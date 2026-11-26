@@ -83,6 +83,28 @@ def test_success_line_counts_the_occurrences_by_kind(
     )
 
 
+def test_served_request_logs_id_size_time_model_and_counts_without_offsets(
+    to_stderr: pytest.CaptureFixture[str],
+) -> None:
+    analyse(FixedRecognizer(FOUND, "m1"))
+
+    line = events(to_stderr)["analyzed"]
+    elapsed = line.pop("elapsed_ms")
+
+    assert (type(elapsed), line) == (
+        int,
+        {
+            "level": "INFO",
+            "event": "analyzed",
+            "reference": "ref-9",
+            "chars": len(TEXT),
+            "model_version": "m1",
+            "count_by_kind": {"PERSON": 1},
+            "outcome": "ok",
+        },
+    )
+
+
 def test_success_writes_no_failure_line(to_stderr: pytest.CaptureFixture[str]) -> None:
     analyse(FixedRecognizer(FOUND, "m1"))
 

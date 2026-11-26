@@ -78,6 +78,8 @@ public sealed class LogSweepReprovesTests
 
     private static void Seed(ComposedFile composed, string marker)
     {
-        _ = composed.TextWrittenBy(logger => logger.ItemFailed(new ItemReference("ZQX-ITEM-0251", "sweep", marker), new InvalidOperationException()));
+        var reference = new ItemReference("ZQX-ITEM-0251", "sweep", marker);
+        var failure = new InvalidOperationException();
+        _ = composed.TextWrittenBy(logger => logger.ItemFailed(reference, failure));
     }
 }

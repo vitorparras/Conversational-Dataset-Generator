@@ -15,11 +15,12 @@ public sealed partial class UnmarkedTextLogTests
     public void UnmarkedTextPassedToTheLogIsRedactedAnyway()
     {
         var marker = LogMarker.Fresh();
+        var item = new UnclassifiedItem(marker);
         using var composed = new ComposedFile();
 
         var file = composed.TextWrittenBy(logger =>
         {
-            logger.TextSeen(new UnclassifiedItem(marker));
+            logger.TextSeen(item);
             logger.TextQuoted(marker);
         });
 

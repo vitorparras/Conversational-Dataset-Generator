@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Core.Boundary.Contracts;
 using Core.Boundary.Fake;
+using Core.Boundary.Text;
 using Core.Host.Submissions;
 using Core.Host.Tests.Analysis;
 using Core.Ingestion;
@@ -9,6 +10,7 @@ using Core.Ingestion.Pseudonymizing;
 using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Core.Host.Tests.Submissions;
@@ -83,6 +85,32 @@ public sealed partial class SubmissionPseudonymizingTests
         Assert.Equal(
             (true, BatchState.Rejected, SubmissionStoring.SubmissionCancelled, "0,0,0", afterTheItems ? "3" : "0"),
             (cancelling.IsCancellationRequested, detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows)), Assert.Single(await world.StoredAsync(HeldOf(outcome.Batch.Value)))));
+    }
+
+    [DatabaseFact]
+    public async Task ExceptionWhilePseudonymizingLogsBatchPositionStepAndReasonOnly()
+    {
+        const string Processed = "ZQX-FAKE-PERSON-1 viu";
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+        var log = new SubmissionLog();
+        var failing = SubmissionWorld.Intake(1_000_000, Conditions, world.Content, world.DataSource, recognizer: new FakeRecognizer()) with
+        {
+            Swap = new PseudonymSwap(new TextBoundaries(), (_, _) => throw new InvalidOperationException($"falha sintética ao trocar {Processed}")),
+        };
+
+        var outcome = await new SubmissionService(failing, world.Batches, world.DataSource, log)
+            .SubmitAsync(Conversation(("ZQXANA", Processed), ("ZQXBETO", "ZQX-FAKE-NOTHING de novo")), Token);
+        var batch = outcome.Batch!.Value;
+        var detail = await world.Service.DetailAsync(Granted, batch, Token);
+
+        Assert.Equal((BatchState.Rejected, SubmissionStoring.WriteFailed, "0,0,0"), (detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows))));
+        var line = Assert.Single(log.Lines, entry => entry.EventId == 352);
+        Assert.Equal(LogLevel.Error, line.Level);
+        Assert.Contains(string.Create(CultureInfo.InvariantCulture, $"Batch={batch} "), line.Line, StringComparison.Ordinal);
+        Assert.Contains($"Step={SubmissionSwapping.DrawStep} ", line.Line, StringComparison.Ordinal);
+        Assert.Contains("Position=0 ", line.Line, StringComparison.Ordinal);
+        Assert.Contains($"Reason={nameof(InvalidOperationException)} ", line.Line, StringComparison.Ordinal);
+        Assert.DoesNotContain(log.Lines, entry => entry.Line.Contains("ZQX", StringComparison.Ordinal) || entry.Line.Contains("falha sintética", StringComparison.Ordinal));
     }
 
     [DatabaseFact]

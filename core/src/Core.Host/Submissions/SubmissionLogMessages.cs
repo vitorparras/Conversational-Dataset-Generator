@@ -18,4 +18,10 @@ internal static partial class SubmissionLogMessages
         Level = LogLevel.Error,
         Message = "Lote {Batch}: o passo {Step} falhou no item da posição {Position}; nenhum item foi gravado")]
     internal static partial void StepFailed(this ILogger logger, long batch, string step, int position);
+
+    [LoggerMessage(
+        EventId = 352,
+        Level = LogLevel.Error,
+        Message = "Lote {Batch}: a troca falhou no passo {Step} antes de gravar o item da posição {Position}, pelo motivo {Reason}; o lote é rejeitado")]
+    internal static partial void SwapFailed(this ILogger logger, long batch, string step, int position, string reason);
 }

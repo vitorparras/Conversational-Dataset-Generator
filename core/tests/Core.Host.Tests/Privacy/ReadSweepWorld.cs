@@ -187,7 +187,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new SweepKeySource()).BuildServiceProvider())
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
-                .AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held))
+                .AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held)).AddSingleton(new IntakeDoor(held))
                 .AddSingleton(provider => SampleReviewParts.DeskOf(provider, new Dictionary<string, string>
                 {
                     ["Ingestion:Conditions"] = string.Join(',', SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest),

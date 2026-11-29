@@ -195,10 +195,10 @@ public sealed partial class SubmissionPseudonymizingTests
         Assert.Equal([$"{homonym}-3 chegou", $"outro {homonym}-3 saiu"], texts);
     }
 
-    /// <summary>How many markers the batch holds; the batch is a number the submission gave, never input.</summary>
     /// <summary>A swap whose draw of the markers throws the failure given.</summary>
     private static PseudonymSwap FailingWith(Exception failure) => new(new TextBoundaries(), (_, _) => throw failure);
 
+    /// <summary>How many markers the batch holds; the batch is a number the submission gave, never input.</summary>
     private static string HeldOf(long batch) => string.Create(CultureInfo.InvariantCulture, $"SELECT count(*)::text FROM content.marker_in_use WHERE batch_id = {batch}");
 
     private static SubmissionRequest Conversation(params (string Sender, string Text)[] messages) => SubmissionWorld.Request(SubmissionWorld.Messages(messages));

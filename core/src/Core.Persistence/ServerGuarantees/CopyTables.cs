@@ -61,6 +61,10 @@ internal static class CopyTables
             new Table("content.item_emptied", ContentQueries.ReadCopyItemEmptied, InDomain: true),
             new Table("content.replication_occurrence", ContentQueries.ReadCopyReplicationOccurrence, InDomain: true),
             new Table("content.replication_mark", ContentQueries.ReadCopyReplicationMark, InDomain: true),
+            new Table("content.date_shift", ContentQueries.ReadCopyDateShift, InDomain: true),
+            new Table("content.reversal_request", ContentQueries.ReadCopyReversalRequest, InDomain: true),
+            new Table("content.reversal_authorization", ContentQueries.ReadCopyReversalAuthorization, InDomain: true),
+            new Table("content.reversal_revelation", ContentQueries.ReadCopyReversalRevelation, InDomain: true),
         };
         return tables;
     }

@@ -19,6 +19,13 @@ public static partial class ContentQueries
         + "FROM content.reversal_request r LEFT JOIN LATERAL (SELECT z.id, z.authorized_by, z.valid_until, v.revealed_at FROM content.reversal_authorization z "
         + "LEFT JOIN content.reversal_revelation v ON v.authorization_id = z.id WHERE z.request_id = r.id ORDER BY z.id DESC LIMIT 1) a ON true) s";
 
+    /// <summary>The requests, authorizations and revelations of the domain declared, as the database writes them, for the copy of the data: the sealed columns never opened.</summary>
+    internal const string ReadCopyReversalRequest = "SELECT pg_catalog.to_jsonb(t)::text FROM content.reversal_request t ORDER BY id";
+
+    internal const string ReadCopyReversalAuthorization = "SELECT pg_catalog.to_jsonb(t)::text FROM content.reversal_authorization t ORDER BY id";
+
+    internal const string ReadCopyReversalRevelation = "SELECT pg_catalog.to_jsonb(t)::text FROM content.reversal_revelation t ORDER BY id";
+
     /// <summary>The moment of the database in the transaction, the one its triggers judge a term with.</summary>
     internal const string ReadReversalNow = "SELECT pg_catalog.now()";
 

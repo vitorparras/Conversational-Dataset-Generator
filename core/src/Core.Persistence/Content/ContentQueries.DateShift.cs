@@ -15,6 +15,9 @@ public static partial class ContentQueries
 
     internal const string ReadShiftKeysAfter = "SELECT id, dek_epoch, dek_wrapped FROM content.date_shift WHERE id > @after ORDER BY id LIMIT @batch";
 
+    /// <summary>The shift of the domain declared, as the database writes it, for the copy of the data: the sealed columns go as the bytes they are, never opened.</summary>
+    internal const string ReadCopyDateShift = "SELECT pg_catalog.to_jsonb(t)::text FROM content.date_shift t ORDER BY id";
+
     /// <summary>Wraps again the key of a shift; only the wrapped key and its epoch change.</summary>
     internal const string RewrapShiftKey = "UPDATE content.date_shift SET dek_epoch = @epoch, dek_wrapped = @wrapped WHERE id = @id";
 }

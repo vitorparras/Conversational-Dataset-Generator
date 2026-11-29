@@ -17,11 +17,11 @@ public sealed class DataCopyTests
 {
     private static readonly string[] Files =
     [
-        "configuration.json", "content.batch_origin.jsonl", "content.ingestion_batch.jsonl", "content.item_emptied.jsonl", "content.item_text.jsonl", "content.replication_mark.jsonl",
-        "content.replication_occurrence.jsonl", "content.reversal_map.jsonl", "content.sanitization_version.jsonl", "manifest.json", "public.configuration_change.jsonl", "public.custody_event.jsonl",
-        "public.derivation_label.jsonl", "public.derivation_label_revocation.jsonl", "public.domain.jsonl", "public.person.jsonl", "public.person_change.jsonl",
-        "public.person_credential.jsonl",
-        "public.sign_in_attempt.jsonl",
+        "configuration.json", "content.batch_origin.jsonl", "content.date_shift.jsonl", "content.ingestion_batch.jsonl", "content.item_emptied.jsonl", "content.item_text.jsonl",
+        "content.replication_mark.jsonl", "content.replication_occurrence.jsonl", "content.reversal_authorization.jsonl", "content.reversal_map.jsonl",
+        "content.reversal_request.jsonl", "content.reversal_revelation.jsonl", "content.sanitization_version.jsonl", "manifest.json", "public.configuration_change.jsonl",
+        "public.custody_event.jsonl", "public.derivation_label.jsonl", "public.derivation_label_revocation.jsonl", "public.domain.jsonl", "public.person.jsonl",
+        "public.person_change.jsonl", "public.person_credential.jsonl", "public.sign_in_attempt.jsonl",
     ];
 
     [DatabaseFact]
@@ -53,6 +53,7 @@ public sealed class DataCopyTests
                 "content.ingestion_batch.jsonl", "content.batch_origin.jsonl", "content.sanitization_version.jsonl", "content.item_text.jsonl", "content.reversal_map.jsonl",
                 "content.item_emptied.jsonl",
                 "content.replication_occurrence.jsonl", "content.replication_mark.jsonl",
+                "content.date_shift.jsonl", "content.reversal_request.jsonl", "content.reversal_authorization.jsonl", "content.reversal_revelation.jsonl",
             ],
             manifest["files"]!.AsArray().Select(file => (string)file!));
         Assert.Equal("203.0.113.0/24", (string)JsonNode.Parse(Assert.Single(attempts))!["network"]!);

@@ -1,0 +1,72 @@
+namespace Core.Host.Tests.Privacy;
+
+/// <summary>
+/// The reads the host offers, each named by the pattern it is mapped under (issue #106): the ones the sweep calls as a person with no authorization of reversal, and the ones it leaves
+/// out, each with what makes it hold nothing of the material. A read mapped and not written here, or written here and no longer mapped, fails the check of the inventory.
+/// </summary>
+internal static class ReadInventory
+{
+    /// <summary>Every read of the host: the pattern, and why it is left out of the sweep; none when the sweep calls it.</summary>
+    internal static readonly IReadOnlyDictionary<string, string?> Reads = new Dictionary<string, string?>(StringComparer.Ordinal)
+    {
+        ["/lotes"] = null,
+        ["/lotes/novo"] = null,
+        ["/lotes/{id:long}"] = null,
+        ["/lotes/{id:long}/revisao"] = null,
+        ["/lotes/{id:long}/revisao/itens/{place:int}/achado"] = null,
+        ["/sanitizacao"] = null,
+        ["/sanitizacao/reexecutar"] = null,
+        ["/sanitizacao/reexecucoes/{id:long}"] = null,
+        ["/reversao/pedir"] = null,
+        ["/reversao/autorizar"] = null,
+        ["/reversao/autorizar/{id:long}"] = null,
+        ["/reversao/meus-pedidos"] = null,
+        ["/reversao/meus-pedidos/{id:long}"] = null,
+        ["/reversao/meus-pedidos/{id:long}/revelar"] = null,
+        ["/esvaziamento"] = null,
+        ["/esvaziamento/confirmar"] = null,
+        ["/ingestion/gate"] = null,
+        ["/ingestion/batches"] = null,
+        ["/ingestion/batches/{id:long}"] = null,
+        ["/"] = "The home page: the menu of the screens the function reaches.",
+        ["/entrada"] = "The sign-in form, read before any session.",
+        ["/session"] = "Answers whether the session stands, with no body.",
+        ["/account/sessions"] = "The sessions of the person who asks.",
+        ["/minha-conta"] = "The account of the person who asks.",
+        ["/minha-conta/email"] = "The address of the person who asks.",
+        ["/minha-conta/senha"] = "The form that changes the password.",
+        ["/minha-conta/sessoes/encerrar"] = "The confirmation that ends the session.",
+        ["/minha-conta/sessoes/encerrar-outras"] = "The confirmation that ends the other sessions.",
+        ["/pessoas"] = "The people of the installation, by name and function.",
+        ["/pessoas/nova"] = "The form that registers a person.",
+        ["/pessoas/{id}/email"] = "The address of a person.",
+        ["/avisos"] = "The notices of the installation to the person.",
+        ["/dominios"] = "The domains, by name.",
+        ["/custodia"] = "The links of the custody chain, by kind, step and digest.",
+        ["/custodia/verificar"] = "The form that checks the chain.",
+        ["/custody/verification"] = "The result of the check of the chain.",
+        ["/custodia/selo"] = "The seal of the chain, by digest.",
+        ["/custody/seal"] = "The seal of the chain, by digest.",
+        ["/audit/server"] = "The server log, which the audit guarantee keeps without the parameters of a statement.",
+        ["/configuracao"] = "The configuration in force, with no secret.",
+        ["/configuracao/alteracoes"] = "The changes of configuration asked for.",
+        ["/configuration"] = "The configuration in force, with no secret.",
+        ["/versions"] = "The versions of the parts.",
+        ["/status"] = "The state of the parts.",
+        ["/estado-do-sistema"] = "The state of the parts.",
+        ["/screens/client.js"] = "A file of the screens, the same for everyone.",
+        ["/screens/client.css"] = "A file of the screens, the same for everyone.",
+    };
+
+    /// <summary>The patterns the sweep calls.</summary>
+    internal static IEnumerable<string> Swept => Reads.Where(read => read.Value is null).Select(read => read.Key);
+
+    /// <summary>What the inventory and the routes mapped disagree on: each read mapped and not written here, and each one written here that is no longer mapped.</summary>
+    /// <param name="mapped">The routes the host maps.</param>
+    internal static IReadOnlyList<string> Disagreements(IEnumerable<MappedRoute> mapped)
+    {
+        var reads = mapped.Where(route => route.Method == "GET").Select(route => route.Pattern).ToHashSet(StringComparer.Ordinal);
+        return [.. reads.Where(read => !Reads.ContainsKey(read)).Select(read => $"GET {read} is not in the inventory"),
+            .. Reads.Keys.Where(read => !reads.Contains(read)).Select(read => $"GET {read} is no longer mapped")];
+    }
+}

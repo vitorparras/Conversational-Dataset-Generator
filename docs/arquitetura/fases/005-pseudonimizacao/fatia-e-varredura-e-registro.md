@@ -32,6 +32,15 @@ o teste passa o texto semeado sem classificação e exige a linha redigida. O CA
 `language-service/tests/unit/test_no_debug_mode.py`, que procura só depuração e recarga: procura
 qualquer opção que leve o corpo ao registro.
 
+### O CA-1 da #107 em duas partes
+
+Sem concessão de domínio no host instalado (#112), a submissão não chega ao fim pelo processo
+real. `FullFlowLogsOfBothProcessesCarryNoSeededValue` semeia o que o host real aceita hoje (texto
+analisado pelo serviço de verdade, arquivo devolvido sem concessão, telas de lote) e varre o
+registro dos dois processos; `SubmissionLoggedThroughTheHostPipelineCarriesNoSeededValue`, em
+`Core.Host.Tests`, leva o envio ao fim pelo registro que o host compõe, com falha na troca e na
+sanitização. **Falta:** com a concessão, o primeiro teste envia pelo processo real até o fim.
+
 ## Peças e padrões
 
 | Peça | Arquivos | Padrão |

@@ -286,6 +286,14 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
         return await client.PostAsync(new Uri("/entrada", UriKind.Relative), content, cancellationToken);
     }
 
+    /// <summary>A post with the session and the content given, such as the parts of a form with a file.</summary>
+    public async Task<HttpResponseMessage> PostContentAsync(string route, HttpContent content, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative)) { Content = content };
+        request.Headers.Add("Cookie", $"{Cookie}={Identifier}");
+        return await client.SendAsync(request, cancellationToken);
+    }
+
     /// <summary>A request carrying the session identifier given, or none when it is null.</summary>
     public async Task<HttpResponseMessage> SendAsAsync(HttpMethod method, string route, string? json, string? session, CancellationToken cancellationToken)
     {

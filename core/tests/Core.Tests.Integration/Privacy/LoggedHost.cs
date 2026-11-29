@@ -1,5 +1,8 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Core.Host.Tests;
@@ -14,6 +17,8 @@ namespace Core.Tests.Integration.Privacy;
 internal sealed partial class LoggedHost : IAsyncDisposable
 {
     private const string Route = "/analysis";
+    private const string SubmissionsRoute = "/ingestion/submissions";
+    private const string SourceFormat = "cdg-conversa/1";
     private static readonly TimeSpan RefusalLimit = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
 
@@ -93,6 +98,33 @@ internal sealed partial class LoggedHost : IAsyncDisposable
     }
 
     /// <summary>Ends the host and everything it started, and hands over what the run left to be read.</summary>
+    /// <summary>Gives the person the function named, which the host reads again at the next request.</summary>
+    public Task BecomeAsync(string function, CancellationToken cancellationToken) =>
+        host.RunAsSuperuserAsync($"UPDATE public.person SET function_name = '{function}' WHERE name = '{host.Name}'", cancellationToken);
+
+    /// <summary>Submits a conversation file to the domain given, as the form of the batch screen sends it, and says how the host answered.</summary>
+    [SuppressMessage("Reliability", "CA2000", Justification = "The form takes the parts it is given and lets go of them with itself.")]
+    public async Task<HttpStatusCode> SubmitAsync(string conversation, int domain, CancellationToken cancellationToken)
+    {
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent(domain.ToString(CultureInfo.InvariantCulture)), "domain" },
+            { new StringContent("conversation"), "declaredForm" },
+            { new StringContent(SourceFormat), "sourceFormat" },
+            { new StringContent("true"), "originUnknown" },
+            { new ByteArrayContent(Encoding.UTF8.GetBytes(conversation)), "file", "conversa.json" },
+        };
+        using var response = await host.PostContentAsync(SubmissionsRoute, form, cancellationToken);
+        return response.StatusCode;
+    }
+
+    /// <summary>Reads a route with the session and says how the host answered.</summary>
+    public async Task<HttpStatusCode> ReadAsync(string route, CancellationToken cancellationToken)
+    {
+        using var response = await host.GetAsync(route, cancellationToken);
+        return response.StatusCode;
+    }
+
     public async Task<LogEvidence> StopAsync()
     {
         var (stdout, stderr) = await host.StopAsync();
@@ -109,5 +141,5 @@ internal sealed partial class LoggedHost : IAsyncDisposable
     private static partial Regex Started();
 
     private int ServiceProcessId() =>
-        int.Parse(Started().Match(LogText).Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        int.Parse(Started().Match(LogText).Groups[1].Value, CultureInfo.InvariantCulture);
 }

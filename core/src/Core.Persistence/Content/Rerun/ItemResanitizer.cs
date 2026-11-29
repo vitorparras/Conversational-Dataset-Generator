@@ -1,9 +1,9 @@
+using System.Data;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Chain.Append;
-using System.Data;
 using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;

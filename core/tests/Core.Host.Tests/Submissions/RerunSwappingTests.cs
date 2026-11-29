@@ -62,7 +62,9 @@ public sealed class RerunSwappingTests
         var second = "ZQX-FAKE-PERSON-1 liga ".Length;
         var held = new RerunSource(twice, [Person(0), Person(second)], "texto antigo zqx", null)
         {
-            ItemId = 1, Map = [Entry(Mentioned, "ZQXZE")], Taken = new HashSet<string>([elsewhere], StringComparer.Ordinal),
+            ItemId = 1,
+            Map = [Entry(Mentioned, "ZQXZE")],
+            Taken = new HashSet<string>([elsewhere], StringComparer.Ordinal),
         };
 
         var produced = Assert.IsType<Resanitized>(DecidedItemTexts.Rerun(Steps(), swap, held));

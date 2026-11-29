@@ -140,7 +140,8 @@ internal sealed class RerunCase
     /// </summary>
     public Task MovedToTheEndAsync(long item) => database.ExecuteAsSuperuserAsync(
         "SET session_replication_role = replica; "
-        + string.Create(CultureInfo.InvariantCulture, $"WITH moved AS (DELETE FROM content.item_text WHERE id = {item} RETURNING *) INSERT INTO content.item_text OVERRIDING SYSTEM VALUE SELECT * FROM moved; ")
+        + string.Create(CultureInfo.InvariantCulture, $"WITH moved AS (DELETE FROM content.item_text WHERE id = {item} RETURNING *) ")
+        + "INSERT INTO content.item_text OVERRIDING SYSTEM VALUE SELECT * FROM moved; "
         + "SET session_replication_role = origin");
 
     /// <summary>The entries of the map of the item that is not emptied, read as the owner and opened with the key its row names, as the reversal opens them.</summary>

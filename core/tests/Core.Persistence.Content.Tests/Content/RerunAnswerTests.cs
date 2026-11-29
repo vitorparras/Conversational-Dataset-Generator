@@ -12,7 +12,8 @@ public sealed class RerunAnswerTests
 
         var answer = RerunAnswer.Of(produced);
 
-        Assert.Equal((produced, (RerunRefusal?)null), (answer.Produced, answer.Refusal));
+        Assert.Same(produced, answer.Produced);
+        Assert.Null(answer.Refusal);
     }
 
     [Fact]
@@ -20,6 +21,7 @@ public sealed class RerunAnswerTests
     {
         var answer = RerunAnswer.Of(null);
 
-        Assert.Equal(((Resanitized?)null, (RerunRefusal?)RerunRefusal.Undecided), (answer.Produced, answer.Refusal));
+        Assert.Null(answer.Produced);
+        Assert.Equal(RerunRefusal.Undecided, answer.Refusal);
     }
 }

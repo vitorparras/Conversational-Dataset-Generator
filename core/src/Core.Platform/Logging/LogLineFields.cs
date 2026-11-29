@@ -4,10 +4,19 @@ using System.Text.RegularExpressions;
 namespace Core.Platform.Logging;
 
 /// <summary>The fields of one log line, and what the line may show of each: the text of a field the platform does not declare is erased from the tags and from the message.</summary>
-/// <param name="pairs">The fields the line was logged with, the template among them.</param>
-internal sealed partial class LogLineFields(IReadOnlyList<KeyValuePair<string, object?>> pairs)
+/// <remarks>The constructor is not a primary one, which the C# parser of the pinned semgrep cannot read.</remarks>
+internal sealed partial class LogLineFields
 {
     private const string OriginalFormatKey = "{OriginalFormat}";
+
+    private readonly IReadOnlyList<KeyValuePair<string, object?>> pairs;
+
+    /// <summary>Initializes a new instance of the <see cref="LogLineFields" /> class.</summary>
+    /// <param name="pairs">The fields the line was logged with, the template among them.</param>
+    internal LogLineFields(IReadOnlyList<KeyValuePair<string, object?>> pairs)
+    {
+        this.pairs = pairs;
+    }
 
     /// <summary>Whether every field may be shown as it is, so that the message can be written as it was formatted.</summary>
     internal bool AllShown => pairs.All(pair => pair.Key == OriginalFormatKey || LogFields.Shows(pair.Key, pair.Value));

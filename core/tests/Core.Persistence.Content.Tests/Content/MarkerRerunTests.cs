@@ -40,6 +40,10 @@ public sealed class MarkerRerunTests : IClassFixture<RerunDatabase>
 
         Assert.Equal(RerunOutcome.Replaced, result.Outcome);
         Assert.Equal($"{Joined($"{kept}:false", $"{added}:false")}|{Joined(kept, added)}", await rerun.MarkersOfAsync(item));
+
+        // The new map is sealed under the key of the old one, which its row names, and opens with it.
+        var entries = await rerun.MapEntriesAsync(item);
+        Assert.Equal((true, true), (entries.Contains(kept, StringComparison.Ordinal), entries.Contains(added, StringComparison.Ordinal)));
         var source = Assert.Single(seen);
         Assert.Equal((item, $"{kept}:{PseudonymizedTexts.OriginalOf(kept)}:False"), (source.ItemId, string.Join(';', source.Map!.Select(entry => $"{entry.Marker}:{entry.Original}:{entry.Author}"))));
 
@@ -112,9 +116,9 @@ public sealed class MarkerRerunTests : IClassFixture<RerunDatabase>
         var held = await rerun.TakenAsync();
         var seen = new List<RerunSource>();
 
-        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => rerun.Resanitizer.ResanitizeAsync(held, Remapping(_ => [Entry(x), Entry(y)], seen.Add), Token));
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => rerun.Resanitizer.ResanitizeAsync(held, Remapping(_ => [Entry(x), Entry(y)], seen.Add), Token));
 
-        Assert.Equal((RerunMarkers.Draws, true), (seen.Count, seen[^1].Taken.Contains(y)));
+        Assert.Equal((RerunMarkers.Draws, true, "Every draw of the rerun met a marker another batch holds."), (seen.Count, seen[^1].Taken.Contains(y), failure.Message));
         Assert.Equal(($"{x}:false|{Joined(x, y)}", $"{y}:false|{Joined(x, y)}"), (await rerun.MarkersOfAsync(a), await rerun.MarkersOfAsync(b)));
     }
 

@@ -4,6 +4,7 @@ using Core.Boundary.Fake;
 using Core.Boundary.Text;
 using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
+using Core.Ingestion.Pseudonymizing;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Domains;
@@ -81,26 +82,29 @@ internal sealed class RerunWorld : IAsyncDisposable
     internal Task<RerunService.Access> OpenAsync(CancellationToken cancellationToken) =>
         Task.FromResult(new RerunService.Access(new ItemResanitizer(Submissions.DataSource, Submissions.Content, Clock), null));
 
-    /// <summary>Starts the worker of the rerun given, with the content opened by the function given or, by default, as the host opens it.</summary>
-    internal Task StartAsync(SanitizationRerun rerun, Func<CancellationToken, Task<RerunService.Access>>? open = null)
+    /// <summary>
+    /// Starts the worker of the rerun given, with the content opened by the function given or, by default, as the host opens it, and with the swap and the recognizer given or, by
+    /// default, the swap of the composition and the fake recognizer.
+    /// </summary>
+    internal Task StartAsync(SanitizationRerun rerun, Func<CancellationToken, Task<RerunService.Access>>? open = null, (PseudonymSwap? Swap, Func<IRecognizer>? Recognizer) use = default)
     {
         var parts = new RerunService.Parts(new DomainListing(Submissions.DataSource), new SanitizationReruns(Submissions.DataSource, Clock), rerun, open ?? OpenAsync)
         {
-            Swap = CompositionRoot.SwapOf(),
-            Recognizer = () => new FakeRecognizer(),
+            Swap = use.Swap ?? CompositionRoot.SwapOf(),
+            Recognizer = use.Recognizer ?? (() => new FakeRecognizer()),
         };
         worker = new RerunService(parts, Clock, loggers);
         return worker.StartAsync(Token);
     }
 
-    /// <summary>Starts the worker as the host builds it, over the database of the world and the key the source given reads.</summary>
-    internal Task StartInHostAsync(IMasterKeySource key, SanitizationRerun rerun)
+    /// <summary>Starts the worker as the host builds it, over the database of the world, the key the source given reads and, when one is given, the recognizer the host registers.</summary>
+    internal Task StartInHostAsync(IMasterKeySource key, SanitizationRerun rerun, IRecognizer? recognizer = null)
     {
-        host = new ServiceCollection()
+        var services = new ServiceCollection()
             .AddSingleton(new ServiceCollection().AddSingleton(Submissions.DataSource).AddSingleton(key).BuildServiceProvider())
             .AddSingleton<TimeProvider>(Clock)
-            .AddSingleton<ILoggerFactory>(loggers)
-            .BuildServiceProvider();
+            .AddSingleton<ILoggerFactory>(loggers);
+        host = (recognizer is null ? services : services.AddSingleton(recognizer)).BuildServiceProvider();
         worker = new RerunService(host, rerun);
         return worker.StartAsync(Token);
     }

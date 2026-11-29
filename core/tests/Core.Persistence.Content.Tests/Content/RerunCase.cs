@@ -134,6 +134,24 @@ internal sealed class RerunCase
         return row[0].Length == 0 ? null : custody.Content.Open(ContentColumns.PseudonymizedText, DomainId, Convert.FromBase64String(row[0]), key);
     }
 
+    /// <summary>
+    /// Writes the row of the item again at the end of the table, with the same identifier and the same bytes, with no trigger nor reference checked while it does, so that the table
+    /// keeps the item after the ones written later and only an order by identifier gives the items in the order they came in.
+    /// </summary>
+    public Task MovedToTheEndAsync(long item) => database.ExecuteAsSuperuserAsync(
+        "SET session_replication_role = replica; "
+        + string.Create(CultureInfo.InvariantCulture, $"WITH moved AS (DELETE FROM content.item_text WHERE id = {item} RETURNING *) INSERT INTO content.item_text OVERRIDING SYSTEM VALUE SELECT * FROM moved; ")
+        + "SET session_replication_role = origin");
+
+    /// <summary>The entries of the map of the item that is not emptied, read as the owner and opened with the key its row names, as the reversal opens them.</summary>
+    public async Task<string> MapEntriesAsync(long item)
+    {
+        var row = (await OwnerTextAsync(
+            "SELECT encode(entries, 'base64') || ',' || dek_epoch || ',' || encode(dek_wrapped, 'base64') FROM content.reversal_map WHERE item_id = @item AND emptied_at IS NULL", item)).Split(',');
+        var key = new ContentKey(int.Parse(row[1], CultureInfo.InvariantCulture), Convert.FromBase64String(row[2]));
+        return custody.Content.Open(ContentColumns.Entries, DomainId, Convert.FromBase64String(row[0]), key);
+    }
+
     /// <summary>How many maps of the item are not emptied, then how many it ever had, read as the owner.</summary>
     public Task<string> MapsOfAsync(long item) => OwnerTextAsync(
         "SELECT count(*) FILTER (WHERE emptied_at IS NULL) || ',' || count(*) FROM content.reversal_map WHERE item_id = @item", item);

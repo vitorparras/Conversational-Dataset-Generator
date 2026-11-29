@@ -56,6 +56,21 @@ public sealed partial class SubmissionPseudonymizingTests
         Assert.DoesNotContain(texts, text => text.Contains("ZQX", StringComparison.Ordinal));
     }
 
+    // Criterion 5 of the phase: what enters the pseudonymized text passed the sanitization first, and then the swap; the phone before the name moves the offsets of the name.
+    [DatabaseFact]
+    public async Task PseudonymizedTextIsTheSanitizedTextSwapped()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+
+        var outcome = await world.SubmitAsync(Conversation(("ZQXANA", "(00) 90000-0000 liga ZQX-FAKE-PERSON-1 ok"), ("ZQXBETO", "e saiu")));
+
+        var sanitized = (await SealedColumns.OpenedAsync(world, ContentColumns.SanitizedText, "item_text"))[0];
+        var pseudonymized = (await SealedColumns.OpenedAsync(world, ContentColumns.PseudonymizedText, "item_text"))[0];
+        var marker = Assert.Single(MarkersIn(pseudonymized));
+        Assert.Equal((SubmissionKind.Done, "[contato] liga ZQX-FAKE-PERSON-1 ok"), (outcome.Kind, sanitized));
+        Assert.Equal(($"[contato] liga {marker}-1 ok", pseudonymized), (sanitized.Replace("ZQX-FAKE-PERSON", marker, StringComparison.Ordinal), pseudonymized));
+    }
+
     [DatabaseFact]
     public async Task BatchRejectedForAnalysisLeavesNoPseudonymizedText()
     {

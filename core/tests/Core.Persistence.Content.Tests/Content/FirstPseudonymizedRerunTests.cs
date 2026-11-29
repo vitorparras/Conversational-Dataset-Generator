@@ -49,6 +49,25 @@ public sealed class FirstPseudonymizedRerunTests : IClassFixture<RerunDatabase>
         Assert.Equal((0, true), (source.Position, source.Map is null));
     }
 
+    // The raw texts of the batch come in the order the items came in, which is the order of their identifiers, even when the table keeps them in another.
+    [DatabaseFact]
+    public async Task RawTextsOfTheBatchComeInTheOrderOfTheItems()
+    {
+        var rerun = await database.CaseAsync();
+        var marker = PseudonymizedTexts.Draw(1)[0];
+        var first = await rerun.ItemAsync(Sanitized);
+        _ = await rerun.ItemAsync(Sanitized, raw: OtherRaw);
+        await rerun.MovedToTheEndAsync(first);
+        _ = await rerun.RequestAsync();
+        var seen = new List<RerunSource>();
+
+        _ = await rerun.Resanitizer.ResanitizeAsync(await rerun.TakenAsync(), First(_ => marker, seen.Add), Token);
+
+        var source = Assert.Single(seen);
+        Assert.Equal([RerunCase.Raw, OtherRaw], source.Batch);
+        Assert.Equal(source.ItemId == first ? 0 : 1, source.Position);
+    }
+
     [DatabaseFact]
     public async Task OldItemWhoseSanitizedComesOutTheSameGetsItsFirstOneAsWell()
     {

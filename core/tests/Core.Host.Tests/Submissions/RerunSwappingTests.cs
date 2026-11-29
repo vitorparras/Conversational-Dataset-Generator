@@ -1,5 +1,6 @@
 using Core.Boundary.Text;
 using Core.Host.Submissions;
+using Core.Ingestion.Pseudonymizing;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Rerun;
@@ -45,13 +46,36 @@ public sealed class RerunSwappingTests
         Assert.Contains($"{marker}:{Original}:False", Entries(produced));
     }
 
+    // The original is new to the item and another message holds it under a marker of its own, which the rerun does not see: both mentions of it share a new marker, drawn without the
+    // markers another batch holds, and none of the map.
+    [Fact]
+    public void NewOriginalAnotherMessageHoldsGetsOneMarkerOfItsOwnForBothMentions()
+    {
+        const string twice = "ZQX-FAKE-PERSON-1 liga ZQX-FAKE-PERSON-2 (00) 90000-0000";
+        const string elsewhere = "PESSOA_00000011";
+        Func<Marker, bool>? inUse = null;
+        var swap = new PseudonymSwap(new TextBoundaries(), (taken, known) => new ConversationMarkers(new MarkerDraw(), inUse = taken, known));
+        var second = "ZQX-FAKE-PERSON-1 liga ".Length;
+        var held = new RerunSource(twice, [Person(0), Person(second)], "texto antigo zqx", null) { ItemId = 1, Map = [Entry(Mentioned, "ZQXZE")], Taken = new HashSet<string>([elsewhere], StringComparer.Ordinal) };
+
+        var produced = Assert.IsType<Resanitized>(DecidedItemTexts.Rerun(Steps(), swap, held));
+
+        var marker = produced.Pseudonymized![..Mentioned.Length];
+        Assert.Equal(($"{marker}-1 liga {marker}-2 [contato]", false), (produced.Pseudonymized, marker == Mentioned));
+        Assert.Equal([$"{marker}:{Original}:False"], Entries(produced));
+        Assert.Equal((true, false), (inUse!(new Marker(MarkerKind.Person, 11)), inUse(new Marker(MarkerKind.Person, 9))));
+    }
+
     /// <summary>The rerun of the item of <see cref="Raw"/>, stored with an older sanitized text, pseudonymized before with the map given.</summary>
     private static Resanitized Rerun(params NewMapEntry[] map)
     {
-        var held = new RerunSource(Raw, [new ItemOccurrence(0, Original.Length, "PERSON", OccurrenceDestination.Pseudonymize)], "texto antigo zqx", null) { ItemId = 1, Map = map };
-        var steps = new SanitizationRerun(new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries()));
-        return Assert.IsType<Resanitized>(DecidedItemTexts.Rerun(steps, CompositionRoot.SwapOf(), held));
+        var held = new RerunSource(Raw, [Person(0)], "texto antigo zqx", null) { ItemId = 1, Map = map };
+        return Assert.IsType<Resanitized>(DecidedItemTexts.Rerun(Steps(), CompositionRoot.SwapOf(), held));
     }
+
+    private static SanitizationRerun Steps() => new(new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries()));
+
+    private static ItemOccurrence Person(int start) => new(start, start + Original.Length, "PERSON", OccurrenceDestination.Pseudonymize);
 
     private static NewMapEntry Entry(string marker, string original, bool author = false) => new(marker, original, author, OccurrenceDestination.Pseudonymize);
 

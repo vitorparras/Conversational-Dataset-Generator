@@ -53,6 +53,21 @@ public sealed class SubmissionDrawsTests
         Assert.Equal(markers, MarkersOf(swapped).Distinct(StringComparer.Ordinal).Count());
     }
 
+    // The swap of the composition: each draw of a new marker asks whether another batch holds it, and draws again while it does; the group keeps the marker it got.
+    [Fact]
+    public void SwapOfTheCompositionDrawsAgainEveryMarkerHeldElsewhere()
+    {
+        var asked = 0;
+
+        var swapped = CompositionRoot.SwapOf().Swap(Mentioning(Referent.Group(1)) with { Sanitized = "ZQXA e ZQXA", Occurrences = [Mention(0, 1), Mention(7, 1)] }, _ => ++asked < 3);
+
+        var marker = Assert.Single(MarkersOf([swapped]).Distinct(StringComparer.Ordinal));
+        Assert.Equal((3, $"{marker} e {marker}", MarkerKind.Person), (asked, swapped.Text, Assert.Single(swapped.Entries).Marker.Kind));
+    }
+
+    private static ReferredOccurrence Mention(int start, int group) =>
+        new(new DecidedOccurrence(new Occurrence(start, start + 4, OccurrenceKinds.Person, "PROPN", "nsubj"), Destination.Pseudonymize), Referent.Group(group));
+
     private static IEnumerable<string> MarkersOf(IEnumerable<Pseudonymized> swapped) => swapped.SelectMany(item => item.Entries).Select(entry => entry.Marker.Text);
 
     private static SwapRequest Mentioning(Referent referent) => new()

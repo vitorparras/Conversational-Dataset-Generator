@@ -58,6 +58,23 @@ public sealed class RerunRoutesTests
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Rerun), (confirm.Status, confirm.Location));
     }
 
+    // A confirmation posted when no item is behind, from a page left open, queues nothing and leads back to the situation.
+    [DatabaseFact]
+    public async Task ConfirmationWithNothingToRerunLeadsBackToTheSituationAndQueuesNothing()
+    {
+        const string requests = "SELECT count(*)::text FROM public.custody_event WHERE step = 'sanitization_rerun'";
+        await using var world = await RerunScreensWorld.StartAsync();
+        _ = await world.Rerun.RequestAsync(CompositionRoot.StepsOf());
+        await world.ConcludeOneAsync();
+        await world.ConcludeOneAsync();
+        var before = await world.Rerun.Submissions.StoredAsync(requests);
+
+        var confirmed = await world.ConfirmAsync();
+
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Rerun, (long?)null), (confirmed.Status, confirmed.Location, (await world.SituationAsync()).OpenRerunId));
+        Assert.Equal(before, await world.Rerun.Submissions.StoredAsync(requests));
+    }
+
     [DatabaseFact]
     public async Task RerunIsConfirmedOnItsOwnPage()
     {

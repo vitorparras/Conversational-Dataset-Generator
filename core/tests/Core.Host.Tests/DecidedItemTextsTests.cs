@@ -89,7 +89,11 @@ public sealed class DecidedItemTextsTests
     {
         const string raw = Marker + "-1 viu " + Marker + "-2 e " + Marker + "-3";
         Func<SwapMarker, bool>? inUse = null;
-        var swap = new PseudonymSwap(new TextBoundaries(), (taken, known) => new ConversationMarkers(new MarkerDraw(), inUse = taken, known));
+        var swap = new PseudonymSwap(new TextBoundaries(), (taken, known) =>
+        {
+            inUse = taken;
+            return new ConversationMarkers(new MarkerDraw(), taken, known);
+        });
         var held = new RerunSource(raw, null, raw, null) { ItemId = 1, Taken = new HashSet<string>(["PESSOA_00000042"], StringComparer.Ordinal) };
         var steps = new SanitizationRerun(new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries()));
 

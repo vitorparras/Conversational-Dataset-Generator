@@ -213,7 +213,7 @@ public sealed class RerunPseudonymizingTests
         await using var world = await RerunWorld.CreateAsync(new FakeRecognizer(), request);
         await world.Submissions.Database.ExecuteAsSuperuserAsync(FirstBeforeTheCoreference);
         var rerun = await world.RequestAsync(CompositionRoot.StepsOf());
-        await world.StartAsync(InForce(), use: (null, () => new CountingRecognizer(new ArgumentException("resposta sintética zqx", "request"))));
+        await world.StartAsync(InForce(), use: (null, () => new CountingRecognizer(new ArgumentException("resposta sintética zqx"))));
 
         await world.IdleAsync();
 

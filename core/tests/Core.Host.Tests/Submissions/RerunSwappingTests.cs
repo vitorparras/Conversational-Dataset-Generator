@@ -54,9 +54,16 @@ public sealed class RerunSwappingTests
         const string twice = "ZQX-FAKE-PERSON-1 liga ZQX-FAKE-PERSON-2 (00) 90000-0000";
         const string elsewhere = "PESSOA_00000011";
         Func<Marker, bool>? inUse = null;
-        var swap = new PseudonymSwap(new TextBoundaries(), (taken, known) => new ConversationMarkers(new MarkerDraw(), inUse = taken, known));
+        var swap = new PseudonymSwap(new TextBoundaries(), (taken, known) =>
+        {
+            inUse = taken;
+            return new ConversationMarkers(new MarkerDraw(), taken, known);
+        });
         var second = "ZQX-FAKE-PERSON-1 liga ".Length;
-        var held = new RerunSource(twice, [Person(0), Person(second)], "texto antigo zqx", null) { ItemId = 1, Map = [Entry(Mentioned, "ZQXZE")], Taken = new HashSet<string>([elsewhere], StringComparer.Ordinal) };
+        var held = new RerunSource(twice, [Person(0), Person(second)], "texto antigo zqx", null)
+        {
+            ItemId = 1, Map = [Entry(Mentioned, "ZQXZE")], Taken = new HashSet<string>([elsewhere], StringComparer.Ordinal),
+        };
 
         var produced = Assert.IsType<Resanitized>(DecidedItemTexts.Rerun(Steps(), swap, held));
 

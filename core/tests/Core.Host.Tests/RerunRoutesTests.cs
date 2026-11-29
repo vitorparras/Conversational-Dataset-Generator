@@ -71,7 +71,7 @@ public sealed class RerunRoutesTests
 
         var confirmed = await world.ConfirmAsync();
 
-        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Rerun, (long?)null), (confirmed.Status, confirmed.Location, (await world.SituationAsync()).OpenRerunId));
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Rerun, null), (confirmed.Status, confirmed.Location, (await world.SituationAsync()).OpenRerunId));
         Assert.Equal(before, await world.Rerun.Submissions.StoredAsync(requests));
     }
 
@@ -84,7 +84,8 @@ public sealed class RerunRoutesTests
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.Contains("<h1>Confirmar a reexecução</h1>", page.Page, StringComparison.Ordinal);
-        var asked = $"2 itens de zqx-domain-a entram na fila, os de versão anterior e os da versão em uso ainda sem a troca de nomes, para voltar a ser sanitizados a partir do texto bruto, pela versão {Current}.";
+        var asked = "2 itens de zqx-domain-a entram na fila, os de versão anterior e os da versão em uso ainda sem a troca de nomes, "
+            + $"para voltar a ser sanitizados a partir do texto bruto, pela versão {Current}.";
         Assert.Contains(asked, page.Page, StringComparison.Ordinal);
         Assert.Contains($"method=\"post\" action=\"{ScreenPaths.RerunConfirm}\"", page.Page, StringComparison.Ordinal);
         Assert.Contains(">Pôr 2 itens na fila</button>", page.Page, StringComparison.Ordinal);

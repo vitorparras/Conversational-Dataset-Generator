@@ -51,7 +51,7 @@ public sealed class RerunSwappingTests
     [Fact]
     public void NewOriginalAnotherMessageHoldsGetsOneMarkerOfItsOwnForBothMentions()
     {
-        const string twice = "ZQX-FAKE-PERSON-1 liga ZQX-FAKE-PERSON-2 (00) 90000-0000";
+        const string twice = "ZQX-FAKE-PERSON-1 liga ZQX-FAKE-PERSON-2 no (00) 90000-0000";
         const string elsewhere = "PESSOA_00000011";
         Func<Marker, bool>? inUse = null;
         var swap = new PseudonymSwap(new TextBoundaries(), (taken, known) =>
@@ -70,7 +70,7 @@ public sealed class RerunSwappingTests
         var produced = Assert.IsType<Resanitized>(DecidedItemTexts.Rerun(Steps(), swap, held));
 
         var marker = produced.Pseudonymized![..Mentioned.Length];
-        Assert.Equal(($"{marker}-1 liga {marker}-2 [contato]", false), (produced.Pseudonymized, marker == Mentioned));
+        Assert.Equal(($"{marker}-1 liga {marker}-2 no [contato]", false), (produced.Pseudonymized, marker == Mentioned));
         Assert.Equal([$"{marker}:{Original}:False"], Entries(produced));
         Assert.Equal((true, false), (inUse!(new Marker(MarkerKind.Person, 11)), inUse(new Marker(MarkerKind.Person, 9))));
     }

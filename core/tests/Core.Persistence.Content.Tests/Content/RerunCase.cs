@@ -135,14 +135,11 @@ internal sealed class RerunCase
     }
 
     /// <summary>
-    /// Writes the row of the item again at the end of the table, with the same identifier and the same bytes, with no trigger nor reference checked while it does, so that the table
-    /// keeps the item after the ones written later and only an order by identifier gives the items in the order they came in.
+    /// Makes the identifier given the one of the next item written, so that an item written later can hold a smaller identifier and the table keeps the items in an order the
+    /// identifiers do not give; the database of the class is its own and its tests run one at a time.
     /// </summary>
-    public Task MovedToTheEndAsync(long item) => database.ExecuteAsSuperuserAsync(
-        "SET session_replication_role = replica; "
-        + string.Create(CultureInfo.InvariantCulture, $"WITH moved AS (DELETE FROM content.item_text WHERE id = {item} RETURNING *) ")
-        + "INSERT INTO content.item_text OVERRIDING SYSTEM VALUE SELECT * FROM moved; "
-        + "SET session_replication_role = origin");
+    public Task NextItemIdentifierAsync(long next) => database.ExecuteAsSuperuserAsync(
+        string.Create(CultureInfo.InvariantCulture, $"SELECT setval(pg_get_serial_sequence('content.item_text', 'id'), {next}, false)"));
 
     /// <summary>The entries of the map of the item that is not emptied, read as the owner and opened with the key its row names, as the reversal opens them.</summary>
     public async Task<string> MapEntriesAsync(long item)

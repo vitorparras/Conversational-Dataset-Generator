@@ -47,7 +47,7 @@ public sealed class RestoredReversalTests
         var source = await RowsAsync(copied.World.DataSource);
         var files = await Task.WhenAll(Tables.Select(table => File.ReadAllLinesAsync(Path.Combine(copied.Folder, table + ".jsonl"), TestContext.Current.CancellationToken)));
 
-        Assert.All(source, row => Assert.NotNull(row));
+        Assert.All(source, Assert.NotNull);
         Assert.Equal(source, files.Select(lines => string.Join('|', lines)));
     }
 
@@ -59,7 +59,7 @@ public sealed class RestoredReversalTests
 
         var source = await RowsAsync(copied.World.DataSource);
 
-        Assert.All(source, row => Assert.NotNull(row));
+        Assert.All(source, Assert.NotNull);
         Assert.Equal(source, await RowsAsync(restored.App));
     }
 

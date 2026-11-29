@@ -33,6 +33,17 @@ public sealed class LineConsoleFormatterTests
     }
 
     [Fact]
+    public void MessageWithAFieldThatMayNotBeShownIsRebuiltWithTheFieldErased()
+    {
+        var entry = Entry(LogLevel.Information, 7, [new("Texto", Marker), new("{OriginalFormat}", "Texto {Texto}")], exception: null);
+
+        var line = Written(entry);
+
+        Assert.Matches($"^{Timestamp} INFO  Sample\\[7\\] Texto  Texto=$", line);
+        Assert.DoesNotContain(Marker, line, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ExceptionChainIsWrittenByTypeAndFramesOnTheSameLine()
     {
         var entry = Entry(LogLevel.Error, 1, [], Thrown());

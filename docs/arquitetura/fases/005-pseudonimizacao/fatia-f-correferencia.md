@@ -30,9 +30,8 @@ a F3 liga a troca à submissão e à reexecução da fase 4. Até ela, nenhum it
 
 **Primeiro pseudonimizado.** A F3 o dá, em segundo plano, pela fila da reexecução da fase 4
 (`RerunService`), a todo item gravado antes dela, mesmo na lista em vigor. O serviço dá só o grupo
-do bruto, num pedido por lote, feito antes da transação de cada item, com os brutos do lote e sem
-autor, que o item antigo não guarda. O item que mudou desde o pedido volta à fila sem gastar
-tentativa. Itens antigos não compartilham marcador: o lote só melhora o grupo na
+do bruto, num pedido por lote, antes da transação de cada item, com os brutos do lote e sem autor,
+que o item antigo não guarda. Itens antigos não compartilham marcador: o lote só melhora o grupo na
 mensagem. Cada ocorrência guardada (`OccurrenceJson`, linha 37) toma o grupo da de mesmo texto,
 posição e tipo; item com ocorrência sem par é recusado, fica sem pseudonimizado e fora da anotação,
 e a fila o conta com o motivo; um pedido novo o enfileira de novo. Nenhum destino muda, salvo o

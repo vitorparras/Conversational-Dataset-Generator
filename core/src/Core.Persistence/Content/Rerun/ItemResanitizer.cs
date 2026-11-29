@@ -8,7 +8,10 @@ using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
 using Answer = System.Func<Core.Persistence.Content.Rerun.RerunSource, Core.Persistence.Content.Rerun.RerunAnswer>;
-using Preparing = System.Func<Core.Persistence.Content.Rerun.RerunSource, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Func<Core.Persistence.Content.Rerun.RerunSource, Core.Persistence.Content.Rerun.RerunAnswer>>>;
+using Preparing = System.Func<
+    Core.Persistence.Content.Rerun.RerunSource,
+    System.Threading.CancellationToken,
+    System.Threading.Tasks.Task<System.Func<Core.Persistence.Content.Rerun.RerunSource, Core.Persistence.Content.Rerun.RerunAnswer>>>;
 
 namespace Core.Persistence.Content.Rerun;
 
@@ -99,12 +102,20 @@ public sealed class ItemResanitizer
         }
 
         var source = await RerunItemSource.OpenedAsync(scope, (protectedContent, hold), stored, cancellationToken).ConfigureAwait(false);
-        if (work.Asked is not { } asked || !asked.Source.Holds(source))
-        {
-            return (new RerunResult(RerunOutcome.Returned), null);
-        }
+        return work.Asked is { } asked && asked.Source.Holds(source)
+            ? await AnsweredAsync(scope, work, (stored, source, asked.Answer), cancellationToken).ConfigureAwait(false)
+            : (new RerunResult(RerunOutcome.Returned), null);
+    }
 
-        var answer = await RerunMarkers.DrawnAsync(scope, (hold, asked.Answer), source, cancellationToken).ConfigureAwait(false);
+    /// <summary>The item, read again as it was when its answer was prepared, given the answer: refused with the reason, failed when the service did not answer, or written.</summary>
+    private async Task<(RerunResult, CustodyResult?)> AnsweredAsync(
+        CustodyScope scope,
+        (RerunHold Hold, (RerunSource Source, Answer Answer)? Asked, DateTimeOffset Now) work,
+        (RerunItemSource.StoredItem Stored, RerunSource Source, Answer Answer) item,
+        CancellationToken cancellationToken)
+    {
+        var (hold, stored) = (work.Hold, item.Stored);
+        var answer = await RerunMarkers.DrawnAsync(scope, (hold, item.Answer), item.Source, cancellationToken).ConfigureAwait(false);
         if (answer.Produced is not { } produced)
         {
             return answer.Refusal is { } refusal

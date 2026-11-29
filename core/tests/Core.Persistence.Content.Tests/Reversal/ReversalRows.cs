@@ -25,13 +25,14 @@ internal static class ReversalRows
         + "SELECT @person, false, 'reversal_authorization', a.id, 'reversal_authorized', 'administrative_act', a.request_id::text FROM a RETURNING item_id";
 
     /// <summary>
-    /// The authorization of a request, by the person, that expired a day ago: the bound of the term is set aside for the one statement, as only the superuser can. The check of
-    /// its event runs before the bound comes back, since a table with a deferred check still pending does not change.
+    /// The authorization of a request, by the person, given two days ago and expired a day ago: the bound of the term is set aside for the one statement, as only the superuser
+    /// can. The check of its event runs before the bound comes back, since a table with a deferred check still pending does not change.
     /// </summary>
     public static Task ExpiredAsync(ContentWorld world, (int Domain, long Request) of, long personId) =>
         world.Database.ExecuteAsSuperuserAsync(
             "ALTER TABLE content.reversal_authorization DISABLE TRIGGER reversal_authorization_is_bounded; "
-            + Authorization.Replace("now() + @term::interval", "now() - interval '1 day'", StringComparison.Ordinal)
+            + Authorization.Replace("authorized_by, valid_until", "authorized_by, authorized_at, valid_until", StringComparison.Ordinal)
+                .Replace("now() + @term::interval", "now() - interval '2 days', now() - interval '1 day'", StringComparison.Ordinal)
             + "; SET CONSTRAINTS ALL IMMEDIATE; ALTER TABLE content.reversal_authorization ENABLE ALWAYS TRIGGER reversal_authorization_is_bounded",
             ("domain", of.Domain), ("request", of.Request), ("person", personId));
 

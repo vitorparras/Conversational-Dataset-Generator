@@ -67,6 +67,16 @@ public sealed class ReversalDatabaseRefusalsTests
     }
 
     [DatabaseFact]
+    public async Task SecondAuthorizationMetWhileItWasWrittenIsClosed()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var refused = await RunStraightAsync(world, ("DO $$ BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '23P01', CONSTRAINT = 'reversal_authorization_one_in_force'; END $$", []));
+
+        Assert.Equal(ReversalOutcome.Closed, refused.Outcome);
+    }
+
+    [DatabaseFact]
     public async Task ReversalRefusalWithoutAKnownNameIsNotTakenForAClosedRequest()
     {
         await using var world = await ContentWorld.CreateAsync();

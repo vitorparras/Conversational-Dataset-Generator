@@ -61,13 +61,17 @@ internal static class ReversalAttempts
         }
     }
 
-    /// <summary>The outcome a refusal of the reversal by the database names; none for any other failure, which is a defect.</summary>
-    private static ReversalOutcome? RefusalOf(PostgresException failed) => failed.SqlState != CustodyStatements.ReversalSqlState ? null : failed.ConstraintName switch
+    /// <summary>
+    /// The outcome a refusal of the reversal by the database names, the second authorization in force met while it was still being written among them; none for any other
+    /// failure, which is a defect.
+    /// </summary>
+    private static ReversalOutcome? RefusalOf(PostgresException failed) => (failed.SqlState, failed.ConstraintName) switch
     {
-        "reversal_authorization_term" => ReversalOutcome.TermInThePast,
-        "reversal_authorization_self" => ReversalOutcome.OwnRequest,
-        "reversal_authorization_closed" => ReversalOutcome.Closed,
-        "reversal_revelation_in_force" => ReversalOutcome.Expired,
+        (CustodyStatements.ReversalSqlState, "reversal_authorization_term") => ReversalOutcome.TermInThePast,
+        (CustodyStatements.ReversalSqlState, "reversal_authorization_self") => ReversalOutcome.OwnRequest,
+        (CustodyStatements.ReversalSqlState, "reversal_authorization_closed") => ReversalOutcome.Closed,
+        (PostgresErrorCodes.ExclusionViolation, "reversal_authorization_one_in_force") => ReversalOutcome.Closed,
+        (CustodyStatements.ReversalSqlState, "reversal_revelation_in_force") => ReversalOutcome.Expired,
         _ => null,
     };
 }

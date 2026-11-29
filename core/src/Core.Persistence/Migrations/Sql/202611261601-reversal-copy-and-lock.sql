@@ -1,6 +1,6 @@
 -- The refusals of the reversal by the database name what they refuse (issue 915): each CE007 carries a constraint of its own, so that the application tells a term not to come, an own
--- request, a request closed and an authorization that no longer holds apart, instead of taking every one for a request closed. A writer outside the serializable transaction of the storage no
--- longer leaves two authorizations in force: the check of the one in force runs under a lock on the request. The copy carries the shift of the dates and the reversal (issue 909), and
+-- request, a request closed and an authorization that no longer holds apart, instead of taking every one for a request closed. No writer, in any isolation, leaves two authorizations
+-- of a request in force: their terms may not meet, and the moment of an authorization is the database's. The copy carries the shift of the dates and the reversal (issue 909), and
 -- the load puts them back while the window of the restore is open, the one time a row comes back as the copy had it: an authorization already expired, a revelation by it and rows
 -- whose events are not of the transaction of the load. Every other clause is the one of the 202611251200, of the 202611261400 and of the 202611191200, as it was.
 CREATE OR REPLACE FUNCTION public.refuse_reversal_authorization() RETURNS trigger
@@ -16,6 +16,9 @@ BEGIN
         RETURN NEW;
     END IF;
 
+    -- The term starts when the database writes it, so that a writer does not move it out of the way of another not yet committed.
+    NEW.authorized_at := pg_catalog.now();
+
     IF NEW.valid_until <= pg_catalog.now() THEN
         RAISE EXCEPTION 'an authorization holds until a moment to come'
             USING ERRCODE = 'CE007', CONSTRAINT = 'reversal_authorization_term', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
@@ -24,15 +27,6 @@ BEGIN
     IF EXISTS (SELECT 1 FROM content.reversal_request r WHERE r.id = NEW.request_id AND r.domain_id = NEW.domain_id AND r.requested_by = NEW.authorized_by) THEN
         RAISE EXCEPTION 'who asked for a reversal does not authorize it'
             USING ERRCODE = 'CE007', CONSTRAINT = 'reversal_authorization_self', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
-    END IF;
-
-    -- Under read committed each statement below reads what committed before it, so the lock on the request makes a second writer wait for the first and then see its row. Under
-    -- repeatable read the check reads the snapshot of the start, which no lock renews; the serializable transaction meets the other at its commit.
-    IF pg_catalog.current_setting('transaction_isolation') = 'repeatable read' THEN
-        RAISE EXCEPTION 'an authorization is written under read committed or serializable'
-            USING ERRCODE = 'CE007', CONSTRAINT = 'reversal_authorization_isolation', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
-    ELSIF pg_catalog.current_setting('transaction_isolation') <> 'serializable' THEN
-        PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('reversal_authorization/' || NEW.request_id, 0));
     END IF;
 
     IF EXISTS (SELECT 1 FROM content.reversal_authorization a WHERE a.request_id = NEW.request_id AND a.domain_id = NEW.domain_id AND a.valid_until > pg_catalog.now())
@@ -44,6 +38,11 @@ BEGIN
     RETURN NEW;
 END
 $refuse$;
+
+-- The check above reads what committed; this one also meets what is still being written. A second authorization whose term meets the term of another of the request waits for
+-- it, whatever its isolation, and is refused once the other commits.
+ALTER TABLE content.reversal_authorization ADD CONSTRAINT reversal_authorization_one_in_force EXCLUDE USING gist (
+    pg_catalog.int8range(request_id, request_id, '[]') WITH OPERATOR(pg_catalog.&&), pg_catalog.tstzrange(authorized_at, valid_until) WITH OPERATOR(pg_catalog.&&));
 
 CREATE OR REPLACE FUNCTION public.refuse_reversal_revelation() RETURNS trigger
 LANGUAGE plpgsql

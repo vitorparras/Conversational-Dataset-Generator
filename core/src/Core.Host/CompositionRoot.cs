@@ -123,7 +123,7 @@ internal static class CompositionRoot
     internal static Persistence.Ingestion.SampleTextReader SampleTextOf(NpgsqlDataSource source, MasterKeyReading reading, IReadOnlySet<string> known) => new(source, ContentOf(reading, known));
     internal static Persistence.Content.Rerun.ItemResanitizer ResanitizerOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time) => new(source, content, time);
     internal static ReversalAccess ReversalOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time, MasterKeyReading reading) =>
-        new(new(source, content, time), new(source, ReadingOf(source, content), time), new(source, ReadingOf(source, content), time), reading);
+        new(new(source, content, time), new(source, ReadingOf(source, content)), new(source, ReadingOf(source, content), time), reading);
     internal static ProtectedContentReader ReadingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, new CustodyChain(source));
     internal static CopyClosing ClosingOf(NpgsqlDataSource source, Persistence.Ingestion.IngestionBatches batches) => new(new Persistence.Ingestion.BatchApprovals(source), batches);
     internal static SanitizationSteps StepsOf() =>

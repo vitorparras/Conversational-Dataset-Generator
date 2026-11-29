@@ -70,5 +70,5 @@ public sealed class ReversalRequestRotationTests
     }
 
     private static ReversalRequestReader ReaderOver(ContentWorld world, ProtectedContent content) =>
-        new(world.DataSource, new ProtectedContentReader(world.DataSource, content, new CustodyChain(world.DataSource)), TimeProvider.System);
+        new(world.DataSource, new ProtectedContentReader(world.DataSource, content, new CustodyChain(world.DataSource)));
 }

@@ -11,19 +11,16 @@ namespace Core.Persistence.Content.Reversal;
 public sealed class ReversalRequestReader
 {
     private readonly NpgsqlDataSource dataSource;
-    private readonly TimeProvider time;
     private readonly ProtectedContentReader reader;
 
-    /// <summary>The requests over the database, opened through the reading of protected content, at the moments the clock gives.</summary>
+    /// <summary>The requests over the database, opened through the reading of protected content, where each stands at the moment of the database.</summary>
     /// <param name="dataSource">The source of the connections, with the application's credential.</param>
     /// <param name="reader">Opens why a request asks and what for, once the chain recorded who read it.</param>
-    /// <param name="time">The clock that says whether an authorization is in force.</param>
-    public ReversalRequestReader(NpgsqlDataSource dataSource, ProtectedContentReader reader, TimeProvider time)
+    public ReversalRequestReader(NpgsqlDataSource dataSource, ProtectedContentReader reader)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(reader);
-        ArgumentNullException.ThrowIfNull(time);
-        (this.dataSource, this.reader, this.time) = (dataSource, reader, time);
+        (this.dataSource, this.reader) = (dataSource, reader);
     }
 
     /// <summary>A request of the domain, with where it stands now; none when the domain holds no such request.</summary>
@@ -31,7 +28,7 @@ public sealed class ReversalRequestReader
     /// <param name="requestId">The request.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
     public Task<ListedReversal?> ReadAsync(int domainId, long requestId, CancellationToken cancellationToken) =>
-        InDomainAsync(domainId, scope => ReversalStanding.ReadAsync(scope, requestId, time.GetUtcNow(), cancellationToken), cancellationToken);
+        InDomainAsync(domainId, scope => ReversalStanding.ReadAsync(scope, requestId, cancellationToken), cancellationToken);
 
     /// <summary>A page of the requests the listing asks for, the newest first; a page below the first is the first.</summary>
     /// <param name="listing">Whose requests, narrowed how, and which page.</param>
@@ -41,7 +38,7 @@ public sealed class ReversalRequestReader
         ArgumentNullException.ThrowIfNull(listing);
         Bound[] narrowed =
         [
-            new("now", NpgsqlDbType.TimestampTz, time.GetUtcNow()), new("mine", NpgsqlDbType.Boolean, listing.Mine), new("person", NpgsqlDbType.Bigint, listing.PersonId),
+            new("mine", NpgsqlDbType.Boolean, listing.Mine), new("person", NpgsqlDbType.Bigint, listing.PersonId),
             new("item", NpgsqlDbType.Bigint, listing.ItemId), new("state", NpgsqlDbType.Text, listing.State?.ToString()),
             new("size", NpgsqlDbType.Integer, ReversalPage.Size), new("skip", NpgsqlDbType.Integer, (Math.Max(listing.Page, 1) - 1) * ReversalPage.Size),
         ];

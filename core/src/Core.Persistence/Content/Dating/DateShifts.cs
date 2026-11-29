@@ -67,7 +67,7 @@ public sealed class DateShifts
     /// <summary>The row of the domain: none, one that does not open (its loss declared, its label or its epoch not loaded, or bytes that do not authenticate), or what it opens to.</summary>
     private async Task<StoredDateShift> StoredAsync(ContentTransaction transaction, int domainId, CancellationToken cancellationToken)
     {
-        if (await DateShiftStatements.ReadAsync(transaction, cancellationToken).ConfigureAwait(false) is not { } row)
+        if (await DateShiftStatements.ReadAsync(transaction, domainId, cancellationToken).ConfigureAwait(false) is not { } row)
         {
             return StoredDateShift.None;
         }

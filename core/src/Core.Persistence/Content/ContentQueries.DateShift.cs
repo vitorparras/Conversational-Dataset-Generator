@@ -3,8 +3,8 @@ namespace Core.Persistence.Content;
 /// <summary>The statements of the shift of the dates (decision 0020): the one row of the domain declared, sealed, and the key that wraps it.</summary>
 public static partial class ContentQueries
 {
-    /// <summary>The sealed shift of the domain declared and the key of its row wrapped with its epoch; the domain holds one row at most.</summary>
-    internal const string ReadDateShift = "SELECT shift, dek_epoch, dek_wrapped FROM content.date_shift";
+    /// <summary>The sealed shift of the domain named, beside the row policy, and the key of its row wrapped with its epoch; the domain holds one row at most.</summary>
+    internal const string ReadDateShift = "SELECT shift, dek_epoch, dek_wrapped FROM content.date_shift WHERE domain_id = @domain";
 
     /// <summary>Keeps the shift drawn for the domain declared unless the domain already holds one, which a second draw loses to.</summary>
     internal const string InsertDateShift =

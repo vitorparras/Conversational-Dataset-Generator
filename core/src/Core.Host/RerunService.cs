@@ -134,7 +134,8 @@ internal sealed class RerunService : BackgroundService
     {
         try
         {
-            var result = await resanitizer.ResanitizeAsync(hold, (held, token) => RerunAnswers.OfAsync((work.Rerun, work.Swap), work.Recognizer, held, token), cancellationToken).ConfigureAwait(false);
+            var result = await resanitizer.ResanitizeAsync(hold, (held, token) => work.Answers.PreparedAsync((work.Rerun, work.Swap), work.Recognizer, held, token), cancellationToken)
+                .ConfigureAwait(false);
             Report(hold, result);
         }
         catch (Exception failure) when (failure is SanitizationStepFailedException or ArgumentException)
@@ -170,6 +171,9 @@ internal sealed class RerunService : BackgroundService
 
         /// <summary>The recognizer at the boundary, one per use, which gives the groups of an item stored before the coreference.</summary>
         internal required Func<IRecognizer> Recognizer { get; init; }
+
+        /// <summary>The answers of the service for the batches of the items, asked once for each batch.</summary>
+        internal RerunAnswers Answers { get; } = new();
     }
 
     /// <summary>The rerun of the held items over the content opened, none when the key was not read, and the reading of the key, let go with it.</summary>

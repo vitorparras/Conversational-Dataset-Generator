@@ -3,7 +3,6 @@ using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody.Chain;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
-using Answering = System.Func<Core.Persistence.Content.Rerun.RerunSource, System.Threading.CancellationToken, System.Threading.Tasks.Task<Core.Persistence.Content.Rerun.RerunAnswer>>;
 
 namespace Core.Persistence.Content.Rerun;
 
@@ -22,11 +21,12 @@ internal static class RerunMarkers
 
     /// <summary>
     /// What the domain makes of the item, drawn again for as many draws as <see cref="Draws"/> until its batch wins every marker new to the item, a marker held by no batch; the markers
-    /// of its map need no draw. What the domain gives no new map is not drawn, and the first map of an item holds no marker of another item, of its batch or not (option 2 of F3).
+    /// of its map need no draw. What the domain gives no new map is not drawn, and the first map of an item holds no marker of another item, of its batch or not (option 2 of F3). The
+    /// answer was prepared before the transaction, so that no draw asks the service again.
     /// </summary>
-    internal static async Task<RerunAnswer> DrawnAsync(CustodyScope scope, (RerunHold Hold, Answering Rerun) work, RerunSource source, CancellationToken cancellationToken)
+    internal static async Task<RerunAnswer> DrawnAsync(CustodyScope scope, (RerunHold Hold, Func<RerunSource, RerunAnswer> Answer) work, RerunSource source, CancellationToken cancellationToken)
     {
-        var answer = await work.Rerun(source, cancellationToken).ConfigureAwait(false);
+        var answer = work.Answer(source);
         if (answer.Produced is not { Map: not null } produced)
         {
             return answer;
@@ -39,7 +39,7 @@ internal static class RerunMarkers
         while (await LostAsync(scope, (work.Hold.DomainId, batch), (held, produced.Map), cancellationToken).ConfigureAwait(false) is { Count: > 0 } lost)
         {
             taken.UnionWith(lost);
-            var next = draw++ < Draws ? await work.Rerun(source with { Taken = taken.ToHashSet(StringComparer.Ordinal) }, cancellationToken).ConfigureAwait(false) : null;
+            var next = draw++ < Draws ? work.Answer(source with { Taken = taken.ToHashSet(StringComparer.Ordinal) }) : null;
             if (next?.Produced is not { Map: not null } again)
             {
                 return next ?? throw new InvalidOperationException("Every draw of the rerun met a marker another batch holds.");

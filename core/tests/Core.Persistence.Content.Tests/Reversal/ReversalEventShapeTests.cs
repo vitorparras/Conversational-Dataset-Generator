@@ -79,19 +79,35 @@ public sealed class ReversalEventShapeTests
     }
 
     [DatabaseTheory]
-    [InlineData("item_text", "reversal_function", "PESSOA 48291307")]
-    [InlineData("item_text", "reversal_function", "PESSOA_48291307 zqx-nome")]
-    [InlineData("item_text", "reversal_scope", "zqx-porquê")]
-    [InlineData("item_text", "reversal_scope", "PESSOA_4829130")]
-    [InlineData("domain", "reversal_scope", "varios itens")]
-    [InlineData("domain", "reversal_scope", "zqx-uso")]
-    public async Task RefusalReferenceCarriesNoText(string kind, string reason, string reference)
+    [InlineData("item_text", "reversal_function", "PESSOA 48291307", "custody_event_emptying_shape")]
+    [InlineData("item_text", "reversal_function", "PESSOA_48291307 zqx-nome", "custody_event_emptying_shape")]
+    [InlineData("item_text", "reversal_scope", "zqx-porquê", "custody_event_emptying_shape")]
+    [InlineData("item_text", "reversal_scope", "PESSOA_4829130", "custody_event_reversal_shape")]
+    [InlineData("domain", "reversal_scope", "varios itens", "custody_event_emptying_shape")]
+    [InlineData("domain", "reversal_scope", "zqx-uso", "custody_event_reversal_shape")]
+    public async Task RefusalReferenceCarriesNoText(string kind, string reason, string reference, string constraint)
     {
         await using var world = await ContentWorld.CreateAsync();
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.ScalarAsync(RefusalOfAnItem, ("kind", kind), ("reason", reason), ("reference", reference)));
 
-        Assert.Equal(PostgresErrorCodes.CheckViolation, refused.SqlState);
+        // A reference with a space or a letter outside the plain ones is refused by the shape of every reference, checked first by its name; any other, by the shape of the reversal.
+        Assert.Equal((PostgresErrorCodes.CheckViolation, constraint), (refused.SqlState, refused.ConstraintName));
+    }
+
+    [DatabaseTheory]
+    [InlineData("041", "custody_event_reversal_shape")]
+    [InlineData("zqx-41", "custody_event_reversal_shape")]
+    [InlineData("1234567890123456789", "custody_event_reversal_shape")]
+    [InlineData("", "custody_event_emptying_shape")]
+    public async Task AuthorizedEventReferenceIsOnlyTheIdentifierOfTheRequest(string reference, string constraint)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.ScalarAsync(
+            OfAKind, ("kind", "reversal_authorization"), ("step", "reversal_authorized"), ("reason", "administrative_act"), ("reference", reference)));
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, constraint), (refused.SqlState, refused.ConstraintName));
     }
 
     [DatabaseTheory]
@@ -116,6 +132,9 @@ public sealed class ReversalEventShapeTests
     [InlineData("UPDATE content.reversal_request SET term_days = 1")]
     [InlineData("UPDATE content.reversal_request SET justification = '\\x01'::bytea")]
     [InlineData("UPDATE content.reversal_request SET requested_by = 3, dek_epoch = dek_epoch")]
+    [InlineData("UPDATE content.reversal_request SET item_id = item_id + 1")]
+    [InlineData("UPDATE content.reversal_request SET domain_id = 2")]
+    [InlineData("UPDATE content.reversal_request SET requested_at = requested_at - interval '1 day'")]
     [InlineData("DELETE FROM content.reversal_request")]
     [InlineData("TRUNCATE content.reversal_request CASCADE")]
     [InlineData("UPDATE content.reversal_authorization SET valid_until = valid_until + interval '1 day'")]

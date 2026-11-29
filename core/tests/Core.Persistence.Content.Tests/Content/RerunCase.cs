@@ -141,6 +141,14 @@ internal sealed class RerunCase
     public Task NextItemIdentifierAsync(long next) => database.ExecuteAsSuperuserAsync(
         string.Create(CultureInfo.InvariantCulture, $"SELECT setval(pg_get_serial_sequence('content.item_text', 'id'), {next}, false)"));
 
+    /// <summary>
+    /// Leaves the planner of the sessions opened from now on only scans of the table in the order it keeps the rows, joined in a nested loop: every index of the items begins with
+    /// the identifier, so that a read through one comes in that order whether it asks for it or not. The database is then of no use to another test.
+    /// </summary>
+    public Task ReadsInTheOrderOfTheTableAsync() => database.ExecuteAsSuperuserAsync(
+        "DO $f$ DECLARE setting text; BEGIN FOREACH setting IN ARRAY ARRAY['enable_indexscan', 'enable_indexonlyscan', 'enable_bitmapscan', 'enable_hashjoin', 'enable_mergejoin'] "
+        + "LOOP EXECUTE format('ALTER DATABASE %I SET %s = off', current_database(), setting); END LOOP; END $f$");
+
     /// <summary>The two items given in the order the table keeps them, which a read with no order of its own follows, read as the owner.</summary>
     public Task<string> TableOrderAsync(long item, long other) => OwnerTextAsync(
         string.Create(CultureInfo.InvariantCulture, $"SELECT string_agg(id::text, ',' ORDER BY ctid) FROM content.item_text WHERE id IN (@item, {other})"), item);

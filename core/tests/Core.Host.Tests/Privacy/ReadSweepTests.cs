@@ -77,7 +77,7 @@ public sealed class ReadSweepTests
             intake => intake with { Swap = new PseudonymSwap(new TextBoundaries(), (_, _) => throw new InvalidOperationException(SeededMessage())) });
 
         var submitted = await world.SubmitAsync(ReadSweepWorld.Conversation("calou"));
-        var batch = (await world.Submissions.Database.FirstColumnAsOwnerAsync("SELECT max(id)::text FROM content.ingestion_batch"))[0];
+        var batch = Assert.Single(await world.Submissions.StoredAsync("SELECT max(id)::text FROM content.ingestion_batch"));
         List<(string Name, Reply Reply)> read =
         [
             ("POST /ingestion/submissions", submitted),

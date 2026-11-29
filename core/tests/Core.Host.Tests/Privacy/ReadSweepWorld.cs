@@ -223,7 +223,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
 
     private async Task AskReversalAsync()
     {
-        var items = await Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM content.item_text ORDER BY id");
+        var items = await Submissions.StoredAsync("SELECT id::text FROM content.item_text ORDER BY id");
         Item = long.Parse(items[0], CultureInfo.InvariantCulture);
         var texts = await SealedColumns.OpenedAsync(Submissions, ContentColumns.PseudonymizedText, "item_text");
         var sent = await PostAsync(

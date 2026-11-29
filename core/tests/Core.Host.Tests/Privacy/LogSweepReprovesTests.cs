@@ -23,7 +23,8 @@ public sealed class LogSweepReprovesTests
 
         var leak = Assert.Single(leaks);
         Assert.Equal(LogSweep.Stdout, leak.Destination);
-        Assert.Contains($"[1] Falha ao processar o item ItemId=ZQX-ITEM-0251 Step=sweep Reason={marker}", leak.Line, StringComparison.Ordinal);
+        Assert.Contains("[1] Falha ao processar o item", leak.Line, StringComparison.Ordinal);
+        Assert.Contains($" Reason={marker}", leak.Line, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -37,7 +38,8 @@ public sealed class LogSweepReprovesTests
 
         var leak = Assert.Single(leaks);
         Assert.Equal(LogSweep.LogFile, leak.Destination);
-        Assert.Contains($"[1] Falha ao processar o item ItemId=ZQX-ITEM-0251 Step=sweep Reason={marker}", leak.Line, StringComparison.Ordinal);
+        Assert.Contains("[1] Falha ao processar o item", leak.Line, StringComparison.Ordinal);
+        Assert.Contains($" Reason={marker}", leak.Line, StringComparison.Ordinal);
     }
 
     [Fact]

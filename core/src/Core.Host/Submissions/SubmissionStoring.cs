@@ -1,5 +1,6 @@
 using Core.Ingestion;
 using Core.Ingestion.Deciding;
+using Core.Ingestion.Pseudonymizing;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
@@ -65,8 +66,8 @@ internal static class SubmissionStoring
 
     /// <summary>
     /// Analyses and sanitizes every text of the material before the first item, then writes each unit as an item of the batch with the occurrences decided in it and its sanitized text,
-    /// and says how it ended: kept, a text with no analysis, a step that failed, a write that failed, a write the database never serialized, told to try again as a collision,
-    /// or a submission cancelled while it analysed or wrote (issue 775);
+    /// and says how it ended: kept, a text with no analysis, a step that failed, an occurrence of another destination the swap met, a write that failed, a write the database never
+    /// serialized, told to try again as a collision, or a submission cancelled while it analysed or wrote (issue 775);
     /// when it was not kept, the items before the one that failed still stand for the rejection to remove.
     /// </summary>
     /// <param name="intake">Holds the writer of the items and the marking of the replicated content.</param>
@@ -104,6 +105,11 @@ internal static class SubmissionStoring
         {
             // Every attempt was serialized behind a submission made together: like a collision of the chain, it is for the caller to try again.
             return Keeping.Collided;
+        }
+        catch (PseudonymOfRemovedException)
+        {
+            // An occurrence of another destination never enters the map: the batch is rejected for it, with nothing sealed.
+            return Keeping.PseudonymOfRemoved;
         }
         catch (Exception failure) when (failure is InvalidOperationException or NpgsqlException)
         {
@@ -145,6 +151,7 @@ internal static class SubmissionStoring
         Keeping.StepFailed => StepFailed,
         Keeping.WriteFailed => WriteFailed,
         Keeping.Collided => Collision,
+        Keeping.PseudonymOfRemoved => BatchMotives.PseudonymOfRemoved,
         Keeping.Kept => throw new ArgumentOutOfRangeException(nameof(failed), failed, "A batch that was kept is not cleaned up."),
         _ => throw new ArgumentOutOfRangeException(nameof(failed), failed, "The writing ended in a way that names no motive."),
     };
@@ -177,7 +184,7 @@ internal static class SubmissionStoring
     internal static SubmissionOutcome? Failure(Keeping keeping, long batch) => keeping switch
     {
         Keeping.Kept => null,
-        Keeping.WriteFailed => new SubmissionOutcome { Kind = SubmissionKind.Unavailable, Code = WriteFailed, Batch = batch },
+        Keeping.WriteFailed or Keeping.PseudonymOfRemoved => new SubmissionOutcome { Kind = SubmissionKind.Unavailable, Code = WriteFailed, Batch = batch },
         Keeping.Cancelled => new SubmissionOutcome { Kind = SubmissionKind.Unavailable, Code = SubmissionCancelled, Batch = batch },
         Keeping.AnalysisUnavailable => new SubmissionOutcome { Kind = SubmissionKind.Unavailable, Code = AnalysisUnavailable, Batch = batch },
         Keeping.StepFailed => new SubmissionOutcome { Kind = SubmissionKind.Unavailable, Code = StepFailed, Batch = batch },
@@ -205,6 +212,12 @@ internal static class SubmissionStoring
 
         /// <summary>A step of the sanitization failed on a text; the batch was rejected as <see cref="StepFailed" /> before any item was written, or was left open with the log.</summary>
         StepFailed,
+
+        /// <summary>
+        /// The swap met an occurrence of another destination, which never enters the map; the batch was rejected as pseudonym_of_removed with nothing sealed, or was left open with the
+        /// log, and the answer is the one of a write that failed.
+        /// </summary>
+        PseudonymOfRemoved,
 
         /// <summary>The record of the steps met another event of the chain; the batch was rejected as <see cref="Collision" />, or was left open with the log.</summary>
         Collided,

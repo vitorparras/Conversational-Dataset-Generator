@@ -2,9 +2,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
-using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
-using Core.Persistence.Tests.Ingestion;
 using Npgsql;
 
 namespace Core.Persistence.Tests.Content;
@@ -175,20 +173,14 @@ public sealed class MarkerStorageTests
         var markers = PseudonymizedTexts.Draw(2);
         var (lost, won) = (markers[0], markers[1]);
         _ = Assert.NotNull((await world.RealWriter.AddPseudonymizedItemAsync(1, 1, PseudonymizedTexts.Holding(lost), Token)).ItemId);
-        var given = new List<string>();
 
-        var added = await new PseudonymizedItems(world.RealWriter, IngestionWorld.BatchesOf(world)).AddAsync(
-            new BatchClosing(2, 2, CustodyAuthor.System),
-            taken =>
-            {
-                given.Add(string.Join(',', taken));
-                return PseudonymizedTexts.Holding(taken.Contains(lost) ? won : lost);
-            },
-            Token);
+        var lostDraw = await world.RealWriter.AddPseudonymizedItemAsync(2, 2, PseudonymizedTexts.Holding(lost), Token);
+        var added = await world.RealWriter.AddPseudonymizedItemAsync(2, 2, PseudonymizedTexts.Holding(lostDraw.Taken.Contains(lost) ? won : lost), Token);
 
         // The second domain sees only the marker it holds: it learned that the first was taken from the index refusing it, never from the row of the other domain.
         var item = Assert.NotNull(added.ItemId);
-        Assert.Equal([string.Empty, lost], given);
+        Assert.Null(lostDraw.ItemId);
+        Assert.Equal([lost], lostDraw.Taken);
         Assert.Equal((won, won, "1,1"), ((string?)await world.InDomainAsync(2, Held), (string?)await world.InDomainAsync(2, OfItem, ("id", item)), (string?)await world.InDomainAsync(2, Items)));
     }
 

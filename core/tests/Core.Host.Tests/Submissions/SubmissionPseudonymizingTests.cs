@@ -139,6 +139,31 @@ public sealed partial class SubmissionPseudonymizingTests
     }
 
     [DatabaseFact]
+    public async Task OccurrenceOfAnotherDestinationRejectsTheBatchAsPseudonymOfRemoved()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+        var log = new SubmissionLog();
+        var intake = SubmissionWorld.Intake(1_000_000, Conditions, world.Content, world.DataSource, recognizer: new FakeRecognizer()) with
+        {
+            Swap = FailingWith(new PseudonymOfRemovedException()),
+        };
+
+        var outcome = await new SubmissionService(intake, world.Batches, world.DataSource, log).SubmitAsync(Conversation(("ZQXANA", "ZQX-FAKE-PERSON-1 viu")), Token);
+
+        // The batch is rejected for the motive of the contract, with nothing sealed, and the caller hears that the write failed.
+        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        Assert.Equal((SubmissionKind.Unavailable, SubmissionStoring.WriteFailed), (outcome.Kind, outcome.Code));
+        Assert.Equal((BatchState.Rejected, "pseudonym_of_removed", "0,0,0"), (detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows))));
+        Assert.Equal(
+            "batch_closed:batch_rejected:pseudonym_of_removed",
+            Assert.Single(await world.StoredAsync(
+                string.Create(
+                CultureInfo.InvariantCulture,
+                $"SELECT step || ':' || reason || ':' || reference FROM public.custody_event WHERE item_kind = 'ingestion_batch' AND item_id = {outcome.Batch} AND step = 'batch_closed'"))));
+        Assert.Contains($"Reason={nameof(PseudonymOfRemovedException)} ", Assert.Single(log.Lines, entry => entry.EventId == 352).Line, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task AuthorGetsAMarkerStoredWithTheItem()
     {
         await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());

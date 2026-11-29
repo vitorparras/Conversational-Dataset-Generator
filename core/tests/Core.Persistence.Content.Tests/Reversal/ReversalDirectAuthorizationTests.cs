@@ -22,26 +22,16 @@ public sealed class ReversalDirectAuthorizationTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var (request, second) = (await ReversalRows.RequestAsync(world, 1, 3), await SecondCuratorAsync(world));
-        await using var first = await BeginAsync(world, "BEGIN ISOLATION LEVEL READ COMMITTED");
+        await using var first = await BeginAsync(world.Database.AppConnectionString, "BEGIN ISOLATION LEVEL READ COMMITTED");
         await RunAsync(first, ReversalRows.Authorization, ("domain", 1), ("request", request), ("person", 1L), ("term", "7 days"));
-        await using var other = await BeginAsync(world, "BEGIN ISOLATION LEVEL READ COMMITTED");
-        var pid = other.ProcessID;
+        var session = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        var written = RunAsync(other, ReversalRows.Authorization, ("domain", 1), ("request", request), ("person", second), ("term", "7 days"));
-        await WaitUntilWaitingAsync(world, pid);
+        var written = AuthorizeInASessionOfItsOwnAsync(world.Database.AppConnectionString, (request, second), session);
+        await WaitUntilWaitingAsync(world, await session.Task.WaitAsync(TimeSpan.FromMinutes(1), Token));
         await RunAsync(first, "COMMIT");
 
-        PostgresException? refused = null;
-        try
-        {
-            await written;
-        }
-        catch (PostgresException failed)
-        {
-            refused = failed;
-        }
-
-        Assert.Equal(("CE007", "reversal_authorization_closed"), (refused?.SqlState, refused?.ConstraintName));
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => written.WaitAsync(TimeSpan.FromMinutes(1), Token));
+        Assert.Equal(("CE007", "reversal_authorization_closed"), (refused.SqlState, refused.ConstraintName));
         Assert.Equal(1L, await CountAsync(world, CountAuthorizations));
     }
 
@@ -50,7 +40,7 @@ public sealed class ReversalDirectAuthorizationTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var request = await ReversalRows.RequestAsync(world, 1, 3);
-        await using var writer = await BeginAsync(world, "BEGIN ISOLATION LEVEL REPEATABLE READ");
+        await using var writer = await BeginAsync(world.Database.AppConnectionString, "BEGIN ISOLATION LEVEL REPEATABLE READ");
 
         var refused = await Assert.ThrowsAsync<PostgresException>(
             () => RunAsync(writer, ReversalRows.Authorization, ("domain", 1), ("request", request), ("person", 1L), ("term", "7 days")));
@@ -60,12 +50,23 @@ public sealed class ReversalDirectAuthorizationTests
     }
 
     /// <summary>A connection of the application with a transaction begun as given and the domain 1 declared in it.</summary>
-    private static async Task<NpgsqlConnection> BeginAsync(ContentWorld world, string begin)
+    private static async Task<NpgsqlConnection> BeginAsync(string connectionString, string begin)
     {
-        var connection = await Sql.OpenAsync(world.Database.AppConnectionString);
+        var connection = await Sql.OpenAsync(connectionString);
         await RunAsync(connection, begin);
         await RunAsync(connection, "SELECT set_config('app.domain', '1', true)");
         return connection;
+    }
+
+    /// <summary>
+    /// The authorization of the request by the person in a read committed transaction of a connection of its own, which it closes once the write ends; the session is told as soon
+    /// as the transaction is open, so that the test can watch it wait.
+    /// </summary>
+    private static async Task AuthorizeInASessionOfItsOwnAsync(string connectionString, (long Request, long Person) of, TaskCompletionSource<int> session)
+    {
+        await using var other = await BeginAsync(connectionString, "BEGIN ISOLATION LEVEL READ COMMITTED");
+        session.SetResult(other.ProcessID);
+        await RunAsync(other, ReversalRows.Authorization, ("domain", 1), ("request", of.Request), ("person", of.Person), ("term", "7 days"));
     }
 
     /// <summary>Waits until the session is held by a lock, as a writer that waits for another is; the sessions of the application see one another.</summary>

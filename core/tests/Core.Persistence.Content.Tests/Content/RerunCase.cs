@@ -141,6 +141,10 @@ internal sealed class RerunCase
     public Task NextItemIdentifierAsync(long next) => database.ExecuteAsSuperuserAsync(
         string.Create(CultureInfo.InvariantCulture, $"SELECT setval(pg_get_serial_sequence('content.item_text', 'id'), {next}, false)"));
 
+    /// <summary>The two items given in the order the table keeps them, which a read with no order of its own follows, read as the owner.</summary>
+    public Task<string> TableOrderAsync(long item, long other) => OwnerTextAsync(
+        string.Create(CultureInfo.InvariantCulture, $"SELECT string_agg(id::text, ',' ORDER BY ctid) FROM content.item_text WHERE id IN (@item, {other})"), item);
+
     /// <summary>The entries of the map of the item that is not emptied, read as the owner and opened with the key its row names, as the reversal opens them.</summary>
     public async Task<string> MapEntriesAsync(long item)
     {

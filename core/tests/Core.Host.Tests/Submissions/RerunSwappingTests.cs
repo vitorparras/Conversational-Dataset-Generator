@@ -70,7 +70,7 @@ public sealed class RerunSwappingTests
         var produced = Assert.IsType<Resanitized>(DecidedItemTexts.Rerun(Steps(), swap, held));
 
         var marker = produced.Pseudonymized![..Mentioned.Length];
-        Assert.Equal(($"{marker}-1 liga {marker}-2 no [contato]", false), (produced.Pseudonymized, marker == Mentioned));
+        Assert.Equal(($"{marker}-1 liga {marker}-2 no [contato]", false, false), (produced.Pseudonymized, marker == Mentioned, marker == elsewhere));
         Assert.Equal([$"{marker}:{Original}:False"], Entries(produced));
         Assert.Equal((true, false), (inUse!(new Marker(MarkerKind.Person, 11)), inUse(new Marker(MarkerKind.Person, 9))));
     }

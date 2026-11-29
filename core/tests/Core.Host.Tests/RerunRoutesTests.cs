@@ -35,7 +35,8 @@ public sealed class RerunRoutesTests
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.Matches(Fact("Versão em uso", $"<code>{Current}</code>"), page.Page);
-        Assert.Matches(new Regex($">{Current}, em uso</th>\\s*<td role=\"cell\">1</td>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
+        Assert.Matches(new Regex($">{Current}, em uso, com a troca feita, não entra</th>\\s*<td role=\"cell\">1</td>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
+        Assert.DoesNotContain("sem a troca de nomes", page.Page, StringComparison.Ordinal);
         Assert.Matches(new Regex($">{Before}</th>\\s*<td role=\"cell\">1</td>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
         Assert.Matches(new Regex($"{ConfirmLink}[^>]*>Reexecutar 1 item</a>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
     }
@@ -66,7 +67,7 @@ public sealed class RerunRoutesTests
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.Contains("<h1>Confirmar a reexecução</h1>", page.Page, StringComparison.Ordinal);
-        var asked = $"2 itens de zqx-domain-a em versão anterior entram na fila para voltar a ser sanitizados a partir do texto bruto, pela versão {Current}.";
+        var asked = $"2 itens de zqx-domain-a entram na fila, os de versão anterior e os da versão em uso ainda sem a troca de nomes, para voltar a ser sanitizados a partir do texto bruto, pela versão {Current}.";
         Assert.Contains(asked, page.Page, StringComparison.Ordinal);
         Assert.Contains($"method=\"post\" action=\"{ScreenPaths.RerunConfirm}\"", page.Page, StringComparison.Ordinal);
         Assert.Contains(">Pôr 2 itens na fila</button>", page.Page, StringComparison.Ordinal);

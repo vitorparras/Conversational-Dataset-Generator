@@ -50,12 +50,24 @@ internal static class ReversalAttempts
             }, cancellationToken).ConfigureAwait(false);
             return recorded is null or { Outcome: CustodyOutcome.Appended } ? answer : new ReversalResult(ReversalOutcome.NotRecorded) { Refusal = recorded };
         }
-        catch (PostgresException failed) when (failed.SqlState is CustodyStatements.ChainBrokenSqlState or CustodyStatements.ReversalSqlState)
+        catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
         {
-            // The database refuses a row with the chain broken, and an authorization that another, committed first, closed.
-            return failed.SqlState == CustodyStatements.ReversalSqlState
-                ? new ReversalResult(ReversalOutcome.Closed)
-                : new ReversalResult(ReversalOutcome.NotRecorded) { Refusal = CustodyRefusals.ChainBroken() };
+            return new ReversalResult(ReversalOutcome.NotRecorded) { Refusal = CustodyRefusals.ChainBroken() };
+        }
+        catch (PostgresException failed) when (RefusalOf(failed) is { } outcome)
+        {
+            // The database refuses what another, committed first, made otherwise, and what a writer that does not judge asks.
+            return new ReversalResult(outcome);
         }
     }
+
+    /// <summary>The outcome a refusal of the reversal by the database names; none for any other failure, which is a defect.</summary>
+    private static ReversalOutcome? RefusalOf(PostgresException failed) => failed.SqlState != CustodyStatements.ReversalSqlState ? null : failed.ConstraintName switch
+    {
+        "reversal_authorization_term" => ReversalOutcome.TermInThePast,
+        "reversal_authorization_self" => ReversalOutcome.OwnRequest,
+        "reversal_authorization_closed" => ReversalOutcome.Closed,
+        "reversal_revelation_in_force" => ReversalOutcome.Expired,
+        _ => null,
+    };
 }

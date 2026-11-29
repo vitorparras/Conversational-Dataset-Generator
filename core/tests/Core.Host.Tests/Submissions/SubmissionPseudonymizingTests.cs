@@ -12,6 +12,7 @@ using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
 
 namespace Core.Host.Tests.Submissions;
 
@@ -27,6 +28,12 @@ public sealed partial class SubmissionPseudonymizingTests
     private const string MarkersOfTheItems = "SELECT (dense_rank() OVER (ORDER BY item_id) - 1) || ':' || marker || ':' || author FROM content.item_marker ORDER BY item_id, marker";
 
     private const string ByBatch = "SELECT batch_id || ':' || count(*) FILTER (WHERE pseudonymized_text IS NOT NULL) || ',' || count(*) FROM content.item_text GROUP BY batch_id ORDER BY batch_id";
+
+    /// <summary>A database that refuses the second item of a batch, after the first was written, so that the pseudonymization fails while it writes.</summary>
+    private const string SecondItemRefused =
+        "CREATE FUNCTION public.zqx_second_item_refused() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + "BEGIN IF EXISTS (SELECT 1 FROM content.item_text WHERE batch_id = NEW.batch_id) THEN RAISE EXCEPTION 'recusa sintética'; END IF; RETURN NEW; END $f$; "
+        + "CREATE TRIGGER zqx_second_item_refused BEFORE INSERT ON content.item_text FOR EACH ROW EXECUTE FUNCTION public.zqx_second_item_refused()";
 
     private static readonly int[] Granted = [SubmissionWorld.Domain];
 
@@ -87,30 +94,48 @@ public sealed partial class SubmissionPseudonymizingTests
             (cancelling.IsCancellationRequested, detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows)), Assert.Single(await world.StoredAsync(HeldOf(outcome.Batch.Value)))));
     }
 
-    [DatabaseFact]
-    public async Task ExceptionWhilePseudonymizingLogsBatchPositionStepAndReasonOnly()
+    [DatabaseTheory]
+    [InlineData(nameof(InvalidOperationException), SubmissionSwapping.DrawStep, 0)]
+    [InlineData(nameof(ArgumentException), SubmissionSwapping.DrawStep, 0)]
+    [InlineData(nameof(PostgresException), SubmissionSwapping.WriteStep, 1)]
+    public async Task ExceptionWhilePseudonymizingLogsBatchPositionStepAndReasonOnly(string reason, string step, int position)
     {
         const string Processed = "ZQX-FAKE-PERSON-1 viu";
         await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
         var log = new SubmissionLog();
-        var failing = SubmissionWorld.Intake(1_000_000, Conditions, world.Content, world.DataSource, recognizer: new FakeRecognizer()) with
+        var intake = SubmissionWorld.Intake(1_000_000, Conditions, world.Content, world.DataSource, recognizer: new FakeRecognizer());
+        intake = reason switch
         {
-            Swap = new PseudonymSwap(new TextBoundaries(), (_, _) => throw new InvalidOperationException($"falha sintética ao trocar {Processed}")),
+            nameof(InvalidOperationException) => intake with { Swap = FailingWith(new InvalidOperationException($"falha sintética ao trocar {Processed}")) },
+            nameof(ArgumentException) => intake with { Swap = FailingWith(new ArgumentException($"falha sintética ao trocar {Processed}")) },
+            _ => intake,
         };
+        if (reason == nameof(PostgresException))
+        {
+            await world.Database.ExecuteAsSuperuserAsync(SecondItemRefused);
+        }
 
-        var outcome = await new SubmissionService(failing, world.Batches, world.DataSource, log)
-            .SubmitAsync(Conversation(("ZQXANA", Processed), ("ZQXBETO", "ZQX-FAKE-NOTHING de novo")), Token);
-        var batch = outcome.Batch!.Value;
-        var detail = await world.Service.DetailAsync(Granted, batch, Token);
+        var service = new SubmissionService(intake, world.Batches, world.DataSource, log);
+        var request = Conversation(("ZQXANA", Processed), ("ZQXBETO", "ZQX-FAKE-NOTHING de novo"));
+        if (reason == nameof(ArgumentException))
+        {
+            _ = await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(request, Token));
+        }
+        else
+        {
+            var outcome = await service.SubmitAsync(request, Token);
+            var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+            Assert.Equal((BatchState.Rejected, SubmissionStoring.WriteFailed, "0,0,0"), (detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows))));
+        }
 
-        Assert.Equal((BatchState.Rejected, SubmissionStoring.WriteFailed, "0,0,0"), (detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows))));
+        var batch = Assert.Single(await world.StoredAsync("SELECT max(id)::text FROM content.ingestion_batch"));
         var line = Assert.Single(log.Lines, entry => entry.EventId == 352);
         Assert.Equal(LogLevel.Error, line.Level);
-        Assert.Contains(string.Create(CultureInfo.InvariantCulture, $"Batch={batch} "), line.Line, StringComparison.Ordinal);
-        Assert.Contains($"Step={SubmissionSwapping.DrawStep} ", line.Line, StringComparison.Ordinal);
-        Assert.Contains("Position=0 ", line.Line, StringComparison.Ordinal);
-        Assert.Contains($"Reason={nameof(InvalidOperationException)} ", line.Line, StringComparison.Ordinal);
-        Assert.DoesNotContain(log.Lines, entry => entry.Line.Contains("ZQX", StringComparison.Ordinal) || entry.Line.Contains("falha sintética", StringComparison.Ordinal));
+        Assert.Contains($"Batch={batch} ", line.Line, StringComparison.Ordinal);
+        Assert.Contains($"Step={step} ", line.Line, StringComparison.Ordinal);
+        Assert.Contains(string.Create(CultureInfo.InvariantCulture, $"Position={position} "), line.Line, StringComparison.Ordinal);
+        Assert.Contains($"Reason={reason} ", line.Line, StringComparison.Ordinal);
+        Assert.DoesNotContain(log.Lines, entry => entry.Line.Contains("ZQX", StringComparison.Ordinal) || entry.Line.Contains("sintética", StringComparison.Ordinal));
     }
 
     [DatabaseFact]
@@ -171,6 +196,9 @@ public sealed partial class SubmissionPseudonymizingTests
     }
 
     /// <summary>How many markers the batch holds; the batch is a number the submission gave, never input.</summary>
+    /// <summary>A swap whose draw of the markers throws the failure given.</summary>
+    private static PseudonymSwap FailingWith(Exception failure) => new(new TextBoundaries(), (_, _) => throw failure);
+
     private static string HeldOf(long batch) => string.Create(CultureInfo.InvariantCulture, $"SELECT count(*)::text FROM content.marker_in_use WHERE batch_id = {batch}");
 
     private static SubmissionRequest Conversation(params (string Sender, string Text)[] messages) => SubmissionWorld.Request(SubmissionWorld.Messages(messages));

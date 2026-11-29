@@ -3,6 +3,7 @@ using Core.Ingestion.Deciding;
 using Core.Ingestion.Pseudonymizing;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content;
+using Npgsql;
 
 namespace Core.Host.Submissions;
 
@@ -27,6 +28,7 @@ internal static class SubmissionSwapping
     /// <param name="logger">Says at which step and before which item the swap failed.</param>
     /// <exception cref="InvalidOperationException">Every draw met a marker another batch holds, or a marker the batch held was taken from it.</exception>
     /// <exception cref="ArgumentException">An occurrence falls outside its text or names nothing a marker stands for.</exception>
+    /// <exception cref="NpgsqlException">The database refused a marker held or an item written.</exception>
     internal static async Task<List<(long Item, ReadUnit Unit)>> WriteAsync(
         SubmissionIntake intake, SubmissionStoring.Kept kept, Cleaned cleaned, ILogger logger, CancellationToken cancellationToken)
     {
@@ -48,7 +50,7 @@ internal static class SubmissionSwapping
                 written.Add((item.ItemId ?? throw new InvalidOperationException("A marker the batch held was taken from it."), unit));
             }
         }
-        catch (Exception failure) when (failure is InvalidOperationException or ArgumentException)
+        catch (Exception failure) when (failure is InvalidOperationException or ArgumentException or NpgsqlException)
         {
             logger.SwapFailed(kept.BatchId, step, written.Count, failure.GetType().Name);
             throw;

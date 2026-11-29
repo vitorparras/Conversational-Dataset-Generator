@@ -38,6 +38,9 @@ o mapa (0010, linha 21) e apaga os marcadores; a reexecução da B só os guarda
 (item, marcador). O marcador novo ao item vem do sorteio da transação ou do lote do item, nunca de
 outro (0057). O item_resanitized exige o pseudonimizado e o mapa novos, e o anterior é esvaziado
 (UPDATE só nas colunas do esvaziamento). O motivo pseudonym_without_pair recusa o item sem par.
+A busca de item_marker por domínio no gatilho já fica só no lote, pelo marker_in_use_once e pela
+checagem do lote. Restringi-la por item_text afrouxaria o 006: a batch_accepted_only esconde os
+outros itens do lote aberto.
 
 ## Fatia C
 

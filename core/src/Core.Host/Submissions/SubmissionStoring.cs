@@ -71,7 +71,7 @@ internal static class SubmissionStoring
     /// </summary>
     /// <param name="intake">Holds the writer of the items and the marking of the replicated content.</param>
     /// <param name="kept">The domain and the batch, open, what the reader gave and the form it was declared in.</param>
-    /// <param name="logger">Says which step of the sanitization failed, and at which item.</param>
+    /// <param name="logger">Says which step of the sanitization or of the swap failed, and at which item.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
     internal static async Task<Keeping> StoreAsync(SubmissionIntake intake, Kept kept, ILogger logger, CancellationToken cancellationToken)
     {
@@ -88,7 +88,7 @@ internal static class SubmissionStoring
                 return Keeping.StepFailed;
             }
 
-            var written = await SubmissionSwapping.WriteAsync(intake, kept, new(decided, positions, sanitized), cancellationToken).ConfigureAwait(false);
+            var written = await SubmissionSwapping.WriteAsync(new(intake, logger), kept, new(decided, positions, sanitized), cancellationToken).ConfigureAwait(false);
             if (kept.Form == MaterialForm.Conversation && intake.Marking is { } marking)
             {
                 await marking.MarkAsync(kept.DomainId, kept.BatchId, written, cancellationToken).ConfigureAwait(false);

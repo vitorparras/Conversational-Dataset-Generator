@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Core.Platform;
 
 namespace Core.Host;
 
@@ -10,12 +9,12 @@ internal static partial class InstallationLogMessages
     [LoggerMessage(EventId = 201, Level = LogLevel.Information, Message = "Instalação real")]
     internal static partial void RealInstallation(
         this ILogger logger,
-        [LogProperties(OmitReferenceName = true)] Installation installation,
+        string installation,
         [LogProperties(OmitReferenceName = true)] SafekeepingDeclaration declaration);
 
     [LoggerMessage(
         EventId = 202,
         Level = LogLevel.Warning,
         Message = "Instalação de demonstração: roda sem cópia de guarda da chave e sem recuperação testada; não ingira material real")]
-    internal static partial void DemonstrationInstallation(this ILogger logger, [LogProperties(OmitReferenceName = true)] Installation installation);
+    internal static partial void DemonstrationInstallation(this ILogger logger, string installation);
 }

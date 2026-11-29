@@ -37,12 +37,12 @@ internal static class InstallationConfiguration
         var installation = services.GetRequiredService<Installation>();
         if (installation.Kind == InstallationKind.Demonstration)
         {
-            logger.DemonstrationInstallation(installation);
+            logger.DemonstrationInstallation(installation.Name);
         }
         else
         {
             var declaration = services.GetRequiredService<SafekeepingDeclaration>();
-            logger.RealInstallation(installation, declaration);
+            logger.RealInstallation(installation.Name, declaration);
         }
 
         StartupCheckLine.Write(logger, services.GetRequiredService<StartupReport>());

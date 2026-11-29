@@ -25,11 +25,22 @@ public sealed class LineConsoleFormatterTests
     [Fact]
     public void FieldsComeOutInOrderWithTheTagsAfterTheMessage()
     {
-        var entry = Entry(LogLevel.Information, 7, [new("key", "value"), new("{OriginalFormat}", "Mensagem {key}")], exception: null);
+        var entry = Entry(LogLevel.Information, 7, [new("Step", "value"), new("{OriginalFormat}", "Mensagem {Step}")], exception: null);
 
         var line = Written(entry);
 
-        Assert.Matches($"^{Timestamp} INFO  Sample\\[7\\] Mensagem value key=value$", line);
+        Assert.Matches($"^{Timestamp} INFO  Sample\\[7\\] Mensagem value Step=value$", line);
+    }
+
+    [Fact]
+    public void MessageWithAFieldThatMayNotBeShownIsRebuiltWithTheFieldErased()
+    {
+        var entry = Entry(LogLevel.Information, 7, [new("Texto", Marker), new("{OriginalFormat}", "Texto {Texto}")], exception: null);
+
+        var line = Written(entry);
+
+        Assert.Matches($"^{Timestamp} INFO  Sample\\[7\\] Texto  Texto=$", line);
+        Assert.DoesNotContain(Marker, line, StringComparison.Ordinal);
     }
 
     [Fact]

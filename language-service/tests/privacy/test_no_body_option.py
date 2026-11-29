@@ -21,7 +21,8 @@ from support.synthetic import SECRET
 
 SOURCE: Final = Path(__file__).resolve().parents[2] / "src" / "language_service"
 SETTING_READERS: Final = re.compile(
-    r"\b(?:os\.environ|environ|getenv|argparse|getopt|optparse|click|typer|dotenv|sys\.argv)\b"
+    r"\b(?:os\.environ|environ|getenv|argparse|getopt|optparse|click|typer|dotenv|sys\.argv"
+    r"|logging\.config|dictConfig|fileConfig|configparser|tomllib)\b"
 )
 OTHER_OPTIONS: Final = (
     [PORT_OPTION, "0", "--log-level", "debug"],

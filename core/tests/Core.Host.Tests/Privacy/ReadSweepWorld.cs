@@ -177,9 +177,6 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
     private static Task<SessionedHost> HostAsync(SubmissionWorld submissions, NpgsqlDataSource held, Action<IEndpointRouteBuilder>? planted, Func<SubmissionIntake, SubmissionIntake>? submitting)
     {
         var source = submissions.DataSource;
-        var desk = new SampleReviewDesk(
-            (new BatchReviews(held, SampleSize), new SampleMarks(held), new CopyClosing(new BatchApprovals(held), new IngestionBatches(held, OriginConditions.Of(["zqx_media"])))),
-            (new PersonRegistry(held), _ => Task.FromResult(new SampleTextAccess(new SampleTextReader(held, submissions.Content), null)), SampleSize));
         var conditions = OriginConditions.Of([SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest]);
         var service = submitting is null
             ? submissions.Service
@@ -190,7 +187,12 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new SweepKeySource()).BuildServiceProvider())
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
-                .AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held)).AddSingleton(desk)
+                .AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held))
+                .AddSingleton(provider => SampleReviewParts.DeskOf(provider, new Dictionary<string, string>
+                {
+                    ["Ingestion:Conditions"] = string.Join(',', SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest),
+                    ["Ingestion:ReviewSampleSize"] = SampleSize.ToString(CultureInfo.InvariantCulture),
+                }))
                 .AddSingleton(SubmissionServiceHolder.Of(service, 1_000_000))
                 .AddSingleton<DomainGrants>(new GrantsByName(SubmissionWorld.NameOf(SubmissionWorld.Domain))),
             routes =>
@@ -221,7 +223,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
 
     private async Task AskReversalAsync()
     {
-        var items = await Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.item_text ORDER BY id");
+        var items = await Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM content.item_text ORDER BY id");
         Item = long.Parse(items[0], CultureInfo.InvariantCulture);
         var texts = await SealedColumns.OpenedAsync(Submissions, ContentColumns.PseudonymizedText, "item_text");
         var sent = await PostAsync(

@@ -97,7 +97,6 @@ internal sealed partial class LoggedHost : IAsyncDisposable
         return reply;
     }
 
-    /// <summary>Ends the host and everything it started, and hands over what the run left to be read.</summary>
     /// <summary>Gives the person the function named, which the host reads again at the next request.</summary>
     public Task BecomeAsync(string function, CancellationToken cancellationToken) =>
         host.RunAsSuperuserAsync($"UPDATE public.person SET function_name = '{function}' WHERE name = '{host.Name}'", cancellationToken);
@@ -125,6 +124,7 @@ internal sealed partial class LoggedHost : IAsyncDisposable
         return response.StatusCode;
     }
 
+    /// <summary>Ends the host and everything it started, and hands over what the run left to be read.</summary>
     public async Task<LogEvidence> StopAsync()
     {
         var (stdout, stderr) = await host.StopAsync();

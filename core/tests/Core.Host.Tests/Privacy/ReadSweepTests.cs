@@ -22,6 +22,15 @@ public sealed class ReadSweepTests
     private const string Planted = "/zqx-plantada-0106";
     private const string Nowhere = "/zqx-sem-endereco-0106";
 
+    /// <summary>
+    /// The reads swept that refuse every address of the world, and how: no rerun is ever started there, since no step of the sanitization changed its version. Every other read answers
+    /// at least one of its addresses, so that the sweep reads a page and not a refusal.
+    /// </summary>
+    private static readonly Dictionary<string, HttpStatusCode> Refused = new(StringComparer.Ordinal)
+    {
+        ["/sanitizacao/reexecucoes/{id:long}"] = HttpStatusCode.NotFound,
+    };
+
     [DatabaseFact]
     public async Task NoReadWithoutReversalReturnsASeededValue()
     {
@@ -31,6 +40,11 @@ public sealed class ReadSweepTests
 
         Assert.Empty(Leaks(read));
         Assert.DoesNotContain(read, answer => (int)answer.Reply.Status >= 500);
+        Assert.Empty(
+            from pattern in ReadInventory.Swept
+            let statuses = world.AddressesOf(pattern).Select(address => Answer(read, $"GET {address} (page)").Status).ToList()
+            where Refused.TryGetValue(pattern, out var refused) ? statuses.Exists(status => status != refused) : statuses.TrueForAll(status => (int)status >= 400)
+            select $"{pattern}: {string.Join(',', statuses)}");
         var review = Answer(read, $"GET {SampleReviewWorld.RouteOf(world.Open)} (page)");
         Assert.Equal(HttpStatusCode.OK, review.Status);
         Assert.InRange(ReadSweepWorld.Marker().Count(review.Page), 2, int.MaxValue);
@@ -63,7 +77,7 @@ public sealed class ReadSweepTests
             intake => intake with { Swap = new PseudonymSwap(new TextBoundaries(), (_, _) => throw new InvalidOperationException(SeededMessage())) });
 
         var submitted = await world.SubmitAsync(ReadSweepWorld.Conversation("calou"));
-        var batch = (await world.Submissions.Database.FirstColumnAsOwnerAsync("SELECT max(id)::text FROM public.ingestion_batch"))[0];
+        var batch = (await world.Submissions.Database.FirstColumnAsOwnerAsync("SELECT max(id)::text FROM content.ingestion_batch"))[0];
         List<(string Name, Reply Reply)> read =
         [
             ("POST /ingestion/submissions", submitted),

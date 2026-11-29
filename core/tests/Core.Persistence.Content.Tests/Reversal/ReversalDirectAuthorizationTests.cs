@@ -31,8 +31,17 @@ public sealed class ReversalDirectAuthorizationTests
         await WaitUntilWaitingAsync(world, pid);
         await RunAsync(first, "COMMIT");
 
-        var refused = await Assert.ThrowsAsync<PostgresException>(() => written.WaitAsync(TimeSpan.FromMinutes(1), Token));
-        Assert.Equal(("CE007", "reversal_authorization_closed"), (refused.SqlState, refused.ConstraintName));
+        PostgresException? refused = null;
+        try
+        {
+            await written;
+        }
+        catch (PostgresException failed)
+        {
+            refused = failed;
+        }
+
+        Assert.Equal(("CE007", "reversal_authorization_closed"), (refused?.SqlState, refused?.ConstraintName));
         Assert.Equal(1L, await CountAsync(world, CountAuthorizations));
     }
 

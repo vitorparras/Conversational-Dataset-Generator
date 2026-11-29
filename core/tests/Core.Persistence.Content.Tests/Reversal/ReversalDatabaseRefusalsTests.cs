@@ -1,6 +1,7 @@
 using Core.Persistence.Content;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 using NpgsqlTypes;

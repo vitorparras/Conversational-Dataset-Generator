@@ -21,17 +21,17 @@ internal static class SubmissionSwapping
     internal const string WriteStep = "pseudonym_write";
 
     /// <summary>Swaps every sanitized text of the material, holds its markers for the batch and writes each unit as a pseudonymized item, in the order of the units.</summary>
-    /// <param name="intake">Holds the swap and the writer.</param>
+    /// <param name="writing">Holds the swap and the writer, and the log that says at which step and before which item the swap failed.</param>
     /// <param name="kept">The domain and the batch, open, what the reader gave and the form it was declared in.</param>
     /// <param name="cleaned">The destinations decided, the position of each unit in the material and what the sanitization left of each unit.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    /// <param name="logger">Says at which step and before which item the swap failed.</param>
     /// <exception cref="InvalidOperationException">Every draw met a marker another batch holds, or a marker the batch held was taken from it.</exception>
     /// <exception cref="ArgumentException">An occurrence falls outside its text or names nothing a marker stands for.</exception>
     /// <exception cref="NpgsqlException">The database refused a marker held or an item written.</exception>
     internal static async Task<List<(long Item, ReadUnit Unit)>> WriteAsync(
-        SubmissionIntake intake, SubmissionStoring.Kept kept, Cleaned cleaned, ILogger logger, CancellationToken cancellationToken)
+        SwapWriting writing, SubmissionStoring.Kept kept, Cleaned cleaned, CancellationToken cancellationToken)
     {
+        var intake = writing.Intake;
         var writer = intake.Writer!;
         var written = new List<(long Item, ReadUnit Unit)>();
         var step = DrawStep;
@@ -52,7 +52,7 @@ internal static class SubmissionSwapping
         }
         catch (Exception failure) when (failure is InvalidOperationException or ArgumentException or NpgsqlException)
         {
-            logger.SwapFailed(kept.BatchId, step, written.Count, failure.GetType().Name);
+            writing.Failed(kept.BatchId, step, written.Count, failure);
             throw;
         }
 

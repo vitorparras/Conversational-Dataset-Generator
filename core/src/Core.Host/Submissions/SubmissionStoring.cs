@@ -88,7 +88,7 @@ internal static class SubmissionStoring
                 return Keeping.StepFailed;
             }
 
-            var written = await SubmissionSwapping.WriteAsync(intake, kept, new(decided, positions, sanitized), logger, cancellationToken).ConfigureAwait(false);
+            var written = await SubmissionSwapping.WriteAsync(new(intake, logger), kept, new(decided, positions, sanitized), cancellationToken).ConfigureAwait(false);
             if (kept.Form == MaterialForm.Conversation && intake.Marking is { } marking)
             {
                 await marking.MarkAsync(kept.DomainId, kept.BatchId, written, cancellationToken).ConfigureAwait(false);

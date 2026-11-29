@@ -35,10 +35,9 @@ pseudonimizado sob pseudonymized_text_read, mesmo com a cadeia quebrada (#939). 
 o mapa (0010, linha 21) e apaga os marcadores; a reexecução da B só os guarda.
 
 **F3, `pseudonymization-wiring`.** marker_in_use ganha o lote; item_marker é único (item, marcador).
-O marcador novo vem do sorteio da transação ou do lote do item, nunca de outro (0057). O
-item_resanitized exige pseudonimizado e mapa novos e esvazia o anterior (UPDATE só dessas colunas);
-pseudonym_without_pair recusa o sem par. O gatilho só acha item_marker no lote, pelo
-marker_in_use_once e pela checagem do lote; filtrar por item_text afrouxaria o 006.
+Marcador novo: sorteio da transação ou lote do item (0057). item_resanitized exige pseudonimizado e
+mapa novos e esvazia o anterior (UPDATE só dessas colunas); pseudonym_without_pair recusa o sem par.
+Filtrar o gatilho por item_text afrouxaria o 006; marker_in_use_once e a checagem do lote bastam.
 
 ## Fatia C
 

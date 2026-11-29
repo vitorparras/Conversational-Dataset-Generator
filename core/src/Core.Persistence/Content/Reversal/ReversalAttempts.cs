@@ -50,6 +50,11 @@ internal static class ReversalAttempts
             }, cancellationToken).ConfigureAwait(false);
             return recorded is null or { Outcome: CustodyOutcome.Appended } ? answer : new ReversalResult(ReversalOutcome.NotRecorded) { Refusal = recorded };
         }
+        catch (PostgresException failed) when (failed.SqlState == PostgresErrorCodes.DeadlockDetected)
+        {
+            // Two authorizations of one request written at once each wait on the other's term; the database ends one, which runs again and meets the other committed.
+            return new ReversalResult(ReversalOutcome.NotRecorded) { Refusal = CustodyRefusals.Conflict() };
+        }
         catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
         {
             return new ReversalResult(ReversalOutcome.NotRecorded) { Refusal = CustodyRefusals.ChainBroken() };

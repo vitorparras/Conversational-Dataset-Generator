@@ -34,7 +34,7 @@ public sealed class ReversalOneInForceStepTests
         SetAside + "(1, 7, 1, now() - interval '1 hour', now() + interval '7 days'), (1, 7, 2, now() - interval '30 minutes', now() + interval '7 days')" + PutBack;
 
     private const string Guards =
-        "SELECT tgname || ':' || tgenabled FROM pg_catalog.pg_trigger WHERE tgrelid = 'content.reversal_authorization'::regclass AND NOT tgisinternal ORDER BY tgname COLLATE \"C\"";
+        "SELECT tgname::text || ':' || tgenabled::text FROM pg_catalog.pg_trigger WHERE tgrelid = 'content.reversal_authorization'::regclass AND NOT tgisinternal ORDER BY tgname COLLATE \"C\"";
 
     private static readonly string[] GuardsAlways =
     [

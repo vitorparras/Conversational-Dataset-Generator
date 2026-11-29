@@ -6,7 +6,7 @@ O domínio nasce de um comando só, `./Core.Host create-domain --name <nome>`, r
 com a credencial de dono do banco ([010](010-credencial-de-dono-do-banco.md)), a configuração de
 `migrate` ([016](016-migracao-do-esquema.md)) e os três caminhos `MasterKey:` de
 [024](024-arquivos-de-custodia-da-chave.md). Não há endpoint HTTP para isso. A
-[decisão 0045](../decisoes/0045-formato-do-rotulo-de-derivacao.md) exige os rótulos das duas
+[decisão 0045](../decisoes/0045-formato-do-rotulo-de-derivacao.md) exige os rótulos das três
 finalidades no arquivo de custódia antes do registro no banco, e a
 [guarda da chave](002-guarda-da-chave.md) exige que a cópia de guarda os receba no mesmo ato.
 
@@ -14,12 +14,12 @@ finalidades no arquivo de custódia antes do registro no banco, e a
 
 1. **Rode o comando.** O id do domínio é o maior id existente mais um. Faltando um rótulo, nada
    é gravado: o comando diz o id que o domínio teria, lista os rótulos que faltam, um por linha
-   (`texto-bruto/<id>/v1` e `mapa-reversao/<id>/v1`), e sai com 17.
+   (`texto-bruto/<id>/v1`, `mapa-reversao/<id>/v1` e `deslocamento-datas/<id>/v1`), e sai com 17.
 2. **Acrescente os rótulos** ao arquivo de rótulos e à cópia de guarda, no mesmo ato. Cópia
    atualizada só quanto à chave fica desatualizada em silêncio.
 3. **Rode o comando de novo.** Numa transação serializável, ele grava o domínio com esse id, as
-   duas linhas de `public.derivation_label` e o evento da criação na cadeia; se qualquer uma das
-   três gravações falhar, nenhuma fica. Sai com 0 e diz o id e a sequência do evento.
+   três linhas de `public.derivation_label` e o evento da criação na cadeia; se qualquer uma das
+   gravações falhar, nenhuma fica. Sai com 0 e diz o id e a sequência do evento.
 4. **Reinicie o servidor**, que lê os rótulos só na partida.
 
 ## Códigos de saída

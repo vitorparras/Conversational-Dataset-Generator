@@ -450,9 +450,9 @@ public sealed class ReversalRoutesTests
         await using var world = await StartAsync();
         var (request, _) = await world.AskedAsync();
         _ = await world.PostAsync(ScreenPaths.ReversalDecideOf(request), Decision("autorizar", world.Tomorrow), world.Second);
-        var shown = world.TomorrowShown;
+        await world.ExpireInTheDatabaseAsync();
+        var shown = await world.LastTermShownAsync();
 
-        world.Clock.Advance(TimeSpan.FromDays(3));
         var page = await world.GetAsync(ScreenPaths.ReversalMineOf(request));
         var list = await world.GetAsync(ScreenPaths.ReversalMine);
         var again = await world.GetAsync(ScreenPaths.ReversalAuthorize, world.Second);
@@ -461,7 +461,6 @@ public sealed class ReversalRoutesTests
         Assert.Matches(new Regex($"href=\"{ScreenPaths.ReversalMineOf(request)}\".*?Vencido", RegexOptions.Singleline, TimeSpan.FromSeconds(1)), list.Page);
         Assert.Contains($"href=\"{ScreenPaths.ReversalDecideOf(request)}\"", again.Page, StringComparison.Ordinal);
 
-        await world.ExpireInTheDatabaseAsync();
         var expired = await world.GetAsync(ScreenPaths.ReversalDecideOf(request), world.Second);
         var renewed = await world.PostAsync(ScreenPaths.ReversalDecideOf(request), Decision("autorizar", world.Tomorrow), world.Second);
 

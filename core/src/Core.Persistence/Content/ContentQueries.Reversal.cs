@@ -26,9 +26,6 @@ public static partial class ContentQueries
 
     internal const string ReadCopyReversalRevelation = "SELECT pg_catalog.to_jsonb(t)::text FROM content.reversal_revelation t ORDER BY id";
 
-    /// <summary>The moment of the database in the transaction, the one its triggers judge a term with.</summary>
-    internal const string ReadReversalNow = "SELECT pg_catalog.now()";
-
     /// <summary>The marker among those of the item; no row when it is not.</summary>
     internal const string ReadReversalMarkerInItem = "SELECT 1 FROM content.item_marker WHERE item_id = @item AND marker = @marker";
 

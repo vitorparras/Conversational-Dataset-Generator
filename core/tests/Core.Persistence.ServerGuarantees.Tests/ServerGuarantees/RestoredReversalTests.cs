@@ -34,15 +34,22 @@ public sealed class RestoredReversalTests
         + "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
         + "SELECT 1, false, 'reversal_revelation', v.id, 'reversal_revealed', 'administrative_act', v.authorization_id::text FROM v";
 
-    private const string Revelation = "INSERT INTO content.reversal_revelation (domain_id, authorization_id) SELECT 1, max(id) FROM content.reversal_authorization";
+    /// <summary>A revelation by each authorization restored: with none restored, nothing is written and nothing is refused.</summary>
+    private const string Revelation = "INSERT INTO content.reversal_revelation (domain_id, authorization_id) SELECT 1, id FROM content.reversal_authorization";
 
-    private static readonly string[] Rows =
-    [
-        "SELECT pg_catalog.string_agg(pg_catalog.to_jsonb(t)::text, '|' ORDER BY id) FROM content.date_shift t",
-        "SELECT pg_catalog.string_agg(pg_catalog.to_jsonb(t)::text, '|' ORDER BY id) FROM content.reversal_request t",
-        "SELECT pg_catalog.string_agg(pg_catalog.to_jsonb(t)::text, '|' ORDER BY id) FROM content.reversal_authorization t",
-        "SELECT pg_catalog.string_agg(pg_catalog.to_jsonb(t)::text, '|' ORDER BY id) FROM content.reversal_revelation t",
-    ];
+    private static readonly string[] Tables = ["content.date_shift", "content.reversal_request", "content.reversal_authorization", "content.reversal_revelation"];
+
+    [DatabaseFact]
+    public async Task CopyCarriesTheShiftTheRequestTheExpiredAuthorizationAndTheRevelationAsTheDatabaseHasThem()
+    {
+        await using var copied = await CopiedWorld.CreateAsync(seed: world => world.RunAsSuperuserAsync(History));
+
+        var source = await RowsAsync(copied.World.DataSource);
+        var files = await Task.WhenAll(Tables.Select(table => File.ReadAllLinesAsync(Path.Combine(copied.Folder, table + ".jsonl"), TestContext.Current.CancellationToken)));
+
+        Assert.DoesNotContain(null, source);
+        Assert.Equal(source, files.Select(lines => string.Join('|', lines)));
+    }
 
     [DatabaseFact]
     public async Task ShiftRequestExpiredAuthorizationAndRevelationComeBackAsTheCopyHasThem()
@@ -70,15 +77,16 @@ public sealed class RestoredReversalTests
     private static async Task<string?[]> RowsAsync(NpgsqlDataSource app)
     {
         var rows = new List<string?>();
-        foreach (var query in Rows)
+        foreach (var table in Tables)
         {
-            rows.Add((string?)await InDomainAsync(app, query));
+            // nosemgrep: sql-concatenation-csharp interpolates only the name of a table of this test, never a value.
+            rows.Add((string?)await InDomainAsync(app, $"SELECT pg_catalog.string_agg(pg_catalog.to_jsonb(t)::text, '|' ORDER BY id) FROM {table} t"));
         }
 
         return [.. rows];
     }
 
-    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of this test, never input.")]
+    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of this test and the names of its tables, never input.")]
     private static async Task<object?> InDomainAsync(NpgsqlDataSource app, string statement)
     {
         await using var transaction = await ContentTransaction.BeginAsync(app, 1, TestContext.Current.CancellationToken);

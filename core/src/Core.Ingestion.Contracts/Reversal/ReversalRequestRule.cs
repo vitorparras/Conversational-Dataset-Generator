@@ -12,7 +12,8 @@ public static class ReversalRequestRule
     private const int Digits = 8;
 
     /// <summary>The longest term a request asks for, in days.</summary>
-    public const int LongestTerm = 365;
+    public static int LongestTerm { get; } = 365;
+
     private static readonly string[] Kinds = ["PESSOA_", "LUGAR_", "ORGANIZACAO_"];
     private static readonly char[] Separators = [',', ';', ' ', '\t', '\r', '\n'];
 
@@ -50,7 +51,7 @@ public static class ReversalRequestRule
         [
             (ReversalRequestField.Item, Array.TrueForAll(items, IsItem)),
             (ReversalRequestField.Marker, Array.TrueForAll(markers, IsMarker)),
-            (ReversalRequestField.Term, term is > 0 and <= LongestTerm),
+            (ReversalRequestField.Term, term > 0 && term <= LongestTerm),
             (ReversalRequestField.Reason, !string.IsNullOrWhiteSpace(draft.Reason)),
             (ReversalRequestField.Use, !string.IsNullOrWhiteSpace(draft.Use)),
         ];

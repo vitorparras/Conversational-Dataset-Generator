@@ -4,15 +4,15 @@
 > com regra, banco, custódia e armazenamento, teto de 1.200 linhas de produção; C2 fecha #614 e
 > #615, com rotas, balcão, telas R1 e R2, navegador e capturas, teto de 900 linhas.
 
-A Curadoria abre `/reversao/pedir` (R1) e pede a reversão de um marcador num item: por que a
-análise não avança sem a identidade, o que fará com ela e por quanto tempo. O escopo é um marcador e
-um item, conferido contra os marcadores do item, em claro, sem abrir o mapa. O envio leva à página
-do pedido em `/reversao/meus-pedidos/{id}`, que diz quem falta. Outra pessoa da Curadoria do mesmo
+A Curadoria abre `/reversao/pedir` (R1) e pede a reversão de um marcador num item: por que a análise
+não avança sem a identidade, o que fará com ela e por quanto tempo. O escopo é um marcador e um
+item, conferido contra os marcadores do item, em claro, sem abrir o mapa. O envio leva à página do
+pedido em `/reversao/meus-pedidos/{id}`, que diz quem falta. Outra pessoa da Curadoria do mesmo
 domínio vê em `/reversao/autorizar` (R2) os pendentes dos outros, sem identidade, com filtro e
 página no endereço, e decide numa página própria, como no esvaziamento (`EmptyingScreensEndpoint`);
 a autorização declara até quando vale. O prazo pedido vai de 1 a 365 dias; a autorização vale no
-máximo até o último dia dele, contado do dia em que é dada, em UTC, e pode encurtar, nunca passar. Um
-pedido vencido volta à R2 com "Venceu em dd/mm" (#915). Formulário incompleto volta com os erros
+máximo até o último dia dele, contado do dia em que é dada, em UTC, e pode encurtar, nunca passar.
+Um pedido vencido volta à R2 com "Venceu em dd/mm" (#915). Formulário incompleto volta com os erros
 ligados aos campos ([0051](../../../decisoes/0051-navegacao-gestao-e-relatorio.md)).
 
 Quem não é da Curadoria recebe a página de endereço inexistente (`ScreenGate`), e a tentativa vira

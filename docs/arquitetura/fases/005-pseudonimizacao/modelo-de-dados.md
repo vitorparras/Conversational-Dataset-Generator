@@ -44,9 +44,9 @@ Filtrar o gatilho por item_text afrouxaria o 006; marker_in_use_once e a checage
 **`reversal-request`.** content.reversal_request (item, marcador, quem pediu e quando, prazo pedido
 de 1 a 365 dias; o porquê e o uso selados com a finalidade do mapa e a chave da linha) e
 content.reversal_authorization (pedido, quem autorizou, quando e até quando), sem UPDATE nem DELETE.
-Um gatilho recusa quem autoriza igual a quem pediu, prazo no passado ou além do último dia do pedido,
-em UTC (202611261603), e segunda autorização em vigor. Os passos, os tipos de item novos e o que cada
-evento aponta, em [eventos da reversão](eventos-da-reversao.md); a R2 lê o texto por `ProtectedContentReader`.
+Um gatilho recusa quem autoriza igual a quem pediu, prazo no passado ou além do último dia do
+pedido, em UTC (202611261603), e segunda autorização em vigor. Passos, tipos e o que cada evento
+aponta: [eventos da reversão](eventos-da-reversao.md); a R2 lê o texto por `ProtectedContentReader`.
 
 ## Fatia D
 

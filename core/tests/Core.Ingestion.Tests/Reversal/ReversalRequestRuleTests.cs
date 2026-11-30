@@ -25,6 +25,8 @@ public sealed class ReversalRequestRuleTests
         { Complete with { Term = null }, ReversalRequestField.Term },
         { Complete with { Term = "0" }, ReversalRequestField.Term },
         { Complete with { Term = "trinta" }, ReversalRequestField.Term },
+        { Complete with { Term = "366" }, ReversalRequestField.Term },
+        { Complete with { Term = "99999999999" }, ReversalRequestField.Term },
         { Complete with { Marker = "PESSOA 48291307" }, ReversalRequestField.Marker },
         { Complete with { Marker = "PESSOA_4829130" }, ReversalRequestField.Marker },
         { Complete with { Marker = "PESSOA_482913071" }, ReversalRequestField.Marker },
@@ -89,6 +91,16 @@ public sealed class ReversalRequestRuleTests
         Assert.Equal(
             (ReversalRequestVerdict.Accepted, new ReversalRequest { ItemId = 118, Marker = "LUGAR_00000001", TermDays = 30, Reason = "zqx-por-que", Use = "zqx-uso" }),
             (judged.Verdict, judged.Request));
+    }
+
+    [Theory]
+    [InlineData("1", 1)]
+    [InlineData("365", 365)]
+    public void RequestOfOneTo365DaysIsAccepted(string term, int days)
+    {
+        var judged = ReversalRequestRule.Judge(Complete with { Term = term });
+
+        Assert.Equal((ReversalRequestVerdict.Accepted, days), (judged.Verdict, judged.Request?.TermDays));
     }
 
     [Theory]

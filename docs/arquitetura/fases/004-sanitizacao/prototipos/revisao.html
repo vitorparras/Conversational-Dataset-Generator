@@ -12,14 +12,16 @@
     só o texto pseudonimizado, com o pseudônimo no lugar da pessoa, o marcador do tipo no lugar do
     que a sanitização tirou e a versão da lista de passos que o produziu. O texto bruto e o
     sanitizado não aparecem nesta tela. O item sem texto pseudonimizado não mostra texto, diz por
-    quê e não pode ser marcado como revisado; ainda pode reprovar o lote. O resto da tela (sorteio,
-    ordem, reprovação, aprovação) é o da fase 3.
+    quê e não pode ser marcado como revisado; nenhum item depois dele pode, e o lote não é aprovado.
+    O primeiro deles, quando a revisão chega a ele, pode recusar o lote sem pedir tipo de achado
+    (#946); a reprovação por dado pessoal segue. O resto da tela (sorteio, ordem, reprovação,
+    aprovação) é o da fase 3.
     Na tela real só um estado aparece por vez; aqui os estados vêm em sequência, cada um na sua âncora.
     Os dados são sintéticos.
 -->
 <body>
     <a class="skip-link" href="#content">Ir para o conteúdo</a>
-    <p role="note">Protótipo para aprovação do dono. Não é a tela final. <a href="index.html">Índice dos protótipos</a>.</p>
+    <p role="note">Protótipo para aprovação do dono. Não é a tela final. <a href="index.html">Índice dos protótipos</a>. O resto da tela é o da <a href="../../003-ingestao/prototipos/revisao.html">fase 3</a>.</p>
     <header class="header">
         <a class="header__name" href="index.html">Gerador de bases conversacionais</a>
         <button id="cabecalho-abrir" class="button button--secondary header__toggle" type="button" aria-expanded="false" aria-controls="cabecalho-menu">Menu</button>
@@ -47,13 +49,15 @@
     </header>
     <main id="content" class="page" tabindex="-1">
         <h1>Revisão da amostra do lote 13</h1>
-        <p class="lead">Leia cada item da amostra, na ordem, e marque-o como revisado. O texto é o pseudonimizado: cada pessoa aparece pelo pseudônimo, e onde aparece um tipo entre colchetes, como [credencial] ou [dado], um valor saiu e nada dele ficou, nem um caractere; [documento] e [contato] chegam com a fatia D. Um dado pessoal em qualquer item reprova o lote inteiro. O resto da tela é o da <a href="../../003-ingestao/prototipos/revisao.html">fase 3</a>.</p>
+        <p class="lead">Leia cada item da amostra, na ordem, e marque-o como revisado. A amostra é a sorteada para o lote, com o tamanho que o domínio declara; ela não se escolhe, não se troca e não se pula. Um dado pessoal em qualquer item reprova o lote inteiro.</p>
 
         <nav aria-label="Estados do protótipo">
             <ul>
                 <li><a href="#sanitizada">Amostra pseudonimizada, em revisão</a></li>
                 <li><a href="#sem-pseudonimizado">Item sem texto pseudonimizado</a></li>
                 <li><a href="#versao-nova">Item lido depois de uma reexecução</a></li>
+                <li><a href="#recusar">Confirmação da recusa do lote</a></li>
+                <li><a href="#recusado">Lote recusado</a></li>
             </ul>
         </nav>
 
@@ -65,6 +69,10 @@
                     <div class="facts__item">
                         <dt>Domínio</dt>
                         <dd>DOMINIO_A</dd>
+                    </div>
+                    <div class="facts__item">
+                        <dt>Tamanho declarado</dt>
+                        <dd>3 itens</dd>
                     </div>
                     <div class="facts__item">
                         <dt>Revisados</dt>
@@ -107,7 +115,7 @@
         <hr />
 
         <section id="sem-pseudonimizado" aria-labelledby="sem-pseudonimizado-estado">
-            <p id="sem-pseudonimizado-estado"><strong>Estado: item sem texto pseudonimizado.</strong> O item 2 não tem texto pseudonimizado, e a Curadoria tentou marcá-lo como revisado: a tela não mostra texto nenhum dele e não oferece marcá-lo como revisado; o lote não é aprovado enquanto ele estiver na amostra, e ainda pode ser reprovado.</p>
+            <p id="sem-pseudonimizado-estado"><strong>Estado: item sem texto pseudonimizado.</strong> O item 2 não tem texto pseudonimizado, e a Curadoria tentou marcá-lo como revisado: a tela não mostra texto nenhum dele, marca-o e não oferece marcá-lo como revisado; o lote não é aprovado enquanto ele estiver na amostra, e pode ser reprovado por dado pessoal ou recusado.</p>
             <div class="notice notice--error" role="alert">
                 <span class="notice__mark" aria-hidden="true">✕</span>
                 <p><span class="notice__kind">Erro:</span> O passo não foi feito: a amostra tem item sem texto pseudonimizado, e ele não pode ser marcado como revisado nem o lote aprovado. Confira o estado abaixo.</p>
@@ -117,12 +125,21 @@
                     <section class="panel" aria-labelledby="sem-pseudonimizado-item-2-titulo">
                         <h2 id="sem-pseudonimizado-item-2-titulo">Item 2 de 3</h2>
                         <p class="sample__version">Este item não tem texto pseudonimizado, e por isso não é mostrado nem pode ser marcado como revisado.</p>
+                        <span class="mark mark--bad"><span class="mark__shape" aria-hidden="true">✕</span>Sem pseudonimizado</span>
                         <div class="actions">
                             <a id="sem-pseudonimizado-achado-2" class="button button--danger" href="../../003-ingestao/prototipos/reprovacao.html">Achei dado pessoal</a>
+                            <a id="sem-pseudonimizado-recusar-2" class="button button--danger" href="#recusar">Recusar: item sem pseudonimizado</a>
                         </div>
                     </section>
                 </li>
             </ol>
+            <section class="panel" aria-labelledby="sem-pseudonimizado-concluir-titulo">
+                <h2 id="sem-pseudonimizado-concluir-titulo">Concluir</h2>
+                <div class="empty-state" role="status">
+                    <p class="empty-state__title">Aprovar não é possível.</p>
+                    <p>A amostra tem item sem texto pseudonimizado, e o lote só sai da revisão reprovado ou recusado.</p>
+                </div>
+            </section>
         </section>
         <hr />
 
@@ -143,6 +160,37 @@
                     </section>
                 </li>
             </ol>
+        </section>
+        <hr />
+
+        <section id="recusar" aria-labelledby="recusar-estado">
+            <p id="recusar-estado"><strong>Estado: confirmação da recusa (GET /lotes/{id}/revisao/itens/{n}/sem-pseudonimizado).</strong> Na tela real o título é "Recusar o lote 13". Não pede tipo de achado.</p>
+            <section class="panel" aria-labelledby="recusar-titulo">
+                <h2 id="recusar-titulo">O que acontece</h2>
+                <div class="notice notice--info" role="status">
+                    <span class="notice__mark" aria-hidden="true">ℹ</span>
+                    <p><span class="notice__kind">Aviso:</span> O item 2 da amostra não tem texto pseudonimizado, e o lote não pode ser aprovado com ele. Recusar apaga todos os itens do lote: nenhum entra no acervo. Para aproveitar o material, o arquivo precisa ser reenviado, e ele volta num lote novo.</p>
+                </div>
+                <form class="form" method="get" action="revisao.html#recusado">
+                    <div class="actions">
+                        <button id="recusar-lote" class="button button--danger" type="submit">Recusar o lote inteiro</button>
+                        <a class="button button--secondary" href="#sem-pseudonimizado">Voltar à amostra sem recusar</a>
+                    </div>
+                </form>
+            </section>
+        </section>
+        <hr />
+
+        <section id="recusado" aria-labelledby="recusado-estado">
+            <p id="recusado-estado"><strong>Estado: lote recusado.</strong> A revisão não oferece mais nada; na lista e no detalhe, o motivo diz "A amostra tinha item sem texto pseudonimizado, e a revisão recusou o lote. O arquivo precisa ser reenviado."</p>
+            <div class="notice notice--info" role="status">
+                <span class="notice__mark" aria-hidden="true">ℹ</span>
+                <p><span class="notice__kind">Aviso:</span> Lote recusado por PESSOA_1 em <time datetime="2026-11-15T14:12:00.0000000+00:00">15/11/2026 às 14:12 UTC</time>: o item 2 da amostra não tinha texto pseudonimizado. Nenhum item dele entrará no acervo; o arquivo precisa ser reenviado.</p>
+            </div>
+            <section class="panel" aria-labelledby="recusado-concluir-titulo">
+                <h2 id="recusado-concluir-titulo">Concluir</h2>
+                <p>O lote já foi recusado.</p>
+            </section>
         </section>
     </main>
 </body>

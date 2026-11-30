@@ -35,7 +35,9 @@ selar nada, com o evento na cadeia. O registro de falha leva lote, posição do 
 porque o item ainda não existe.
 
 **Mapa do item.** Um sorteio por conversa, sem abrir mapa de outro item (0057). Na reexecução, a F3
-abre o mapa do item, com a leitura registrada antes, e reaproveita cada marcador pelo original.
+abre o mapa do item, com a leitura registrada antes, e reaproveita cada marcador pelo original e
+pelo tipo; numa conversa, um nome sem par abre os mapas das outras mensagens dela, cada um com a
+leitura registrada antes, e segue a regra da entrada (0057, emenda de 2026-11-30; 0060).
 
 **Gravador.** `ContentWriter.AddPseudonymizedItemAsync` grava numa transação item, pseudonimizado e
 mapa selados e marcadores, ou nada se outro lote tomou um marcador (o do próprio lote vale, 0057);

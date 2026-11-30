@@ -41,6 +41,33 @@ public sealed class BatchDetailPageTests
         Assert.Equal(new BatchDetailScreen.Recognition(11, "/lotes/11"), detail.Recognized);
     }
 
+    // The accommodation counts the items of every loss and says each loss once, under the form the format carries, and the warning of the receipt reaches the screen.
+    [Fact]
+    public void AccommodationSumsTheItemsAndSaysEachLossOnceUnderTheFormReceived()
+    {
+        var numbers = Nothing with { Accommodations = [new BatchCount("texto:zqx_perda_a,zqx_perda_b", 2), new BatchCount("texto:zqx_perda_b", 1)] };
+        var entry = Entry with { SourceForm = "zqx_html", Receipt = new SubmissionReceipt("zqx-envio", 10, new string('0', 64), "zqx-aviso") };
+
+        var detail = BatchDetailPage.DetailOf(entry, ("zqx-dominio", "zqx-curadora"), numbers);
+
+        var accommodation = Assert.IsType<BatchDetailScreen.Accommodated>(detail.Accommodation);
+        Assert.Equal(("zqx_html", "texto", 3), (accommodation.Source, accommodation.Into, accommodation.Items));
+        Assert.Equal(["zqx_perda_a", "zqx_perda_b"], accommodation.Losses);
+        Assert.Equal("zqx-aviso", detail.Warning);
+    }
+
+    // A batch opened before the format was kept has no form of the format, and the accommodation goes under the form of its first count.
+    [Fact]
+    public void AccommodationOfABatchWithNoFormKeptGoesUnderTheFormOfTheFirstCount()
+    {
+        var numbers = Nothing with { Accommodations = [new BatchCount("texto:zqx_perda_a", 1)] };
+
+        var detail = BatchDetailPage.DetailOf(Entry, ("zqx-dominio", "zqx-curadora"), numbers);
+
+        Assert.Equal(("texto", "texto"), (detail.Accommodation?.Source, detail.Accommodation?.Into));
+        Assert.Null(detail.Warning);
+    }
+
     [Fact]
     public void BatchWithNothingCountedHasNoDestinationsNoMarkersAndNoAccommodation()
     {

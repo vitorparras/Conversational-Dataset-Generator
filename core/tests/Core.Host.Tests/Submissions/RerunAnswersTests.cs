@@ -20,6 +20,23 @@ public sealed class RerunAnswersTests
     private const string Raw = Place + " fica longe";
     private const string Other = "outro texto zqx";
 
+    /// <summary>The first of the items whose raw text is <see cref="Other"/> followed by how far it is from it, for batches that differ in one item.</summary>
+    private const long Others = 100;
+
+    /// <summary>
+    /// What opens the raw texts of the other items, as the reading of the rerun does: <see cref="Raw"/> for the items 7 and 8, <see cref="Other"/> and how far from <see cref="Others"/>
+    /// for those from it, and <see cref="Other"/> for any other; no map and no occurrences, which the first pseudonymized text does not open.
+    /// </summary>
+    private static readonly BatchReading Texts = new(
+        (_, _) => Task.FromResult<IReadOnlyList<NewMapEntry>?>(null),
+        (item, _) => Task.FromResult<string?>(item switch
+        {
+            7 or 8 => Raw,
+            >= Others => $"{Other} {item - Others}",
+            _ => Other,
+        }),
+        (_, _) => Task.FromResult<IReadOnlyList<ItemOccurrence>?>(null));
+
     [Fact]
     public async Task PreservedPlaceOfAnOldItemBecomesAMarker()
     {
@@ -53,7 +70,7 @@ public sealed class RerunAnswersTests
     {
         var recognizer = Answering(new Occurrence(0, Place.Length, OccurrenceKinds.Location, "PROPN", "nsubj"));
 
-        _ = await AnswerAsync(recognizer, Old(OccurrenceDestination.Pseudonymize) with { Batch = [Other, Raw], Position = 1 });
+        _ = await AnswerAsync(recognizer, Old(OccurrenceDestination.Pseudonymize) with { Layout = Layout(6, 7) });
 
         var asked = Assert.Single(recognizer.AskedItems);
         Assert.Equal([new ItemText(Other, null), new ItemText(Raw, null)], asked.Texts);
@@ -65,8 +82,8 @@ public sealed class RerunAnswersTests
     {
         var answered = ItemRecognitionOutcome.Analyzed(new ItemAnalysisResponse([new GroupedOccurrence(1, 0, Place.Length, OccurrenceKinds.Location, "PROPN", "nsubj", 0)], [], "zqx-model-0102"));
 
-        var answer = await RerunAnswers.OfAsync(
-            Work(), () => new GroupsRecognizer(answered), Old(OccurrenceDestination.Pseudonymize) with { Batch = [Other, Raw], Position = 1 }, TestContext.Current.CancellationToken);
+        var held = Old(OccurrenceDestination.Pseudonymize) with { Layout = Layout(6, 7) };
+        var answer = (await new RerunAnswers(_ => Texts).PreparedAsync(Work(), () => new GroupsRecognizer(answered), held, TestContext.Current.CancellationToken))(held);
 
         Assert.StartsWith("LUGAR_", Assert.IsType<Resanitized>(answer.Produced).Pseudonymized, StringComparison.Ordinal);
     }
@@ -94,7 +111,7 @@ public sealed class RerunAnswersTests
     public async Task ItemThatHoldsAMapIsRerunWithoutAskingTheService()
     {
         var recognizer = Answering();
-        var held = Old(OccurrenceDestination.Pseudonymize) with { Batch = null, Map = [new NewMapEntry("LUGAR_00000003", Place, false, OccurrenceDestination.Pseudonymize)] };
+        var held = Old(OccurrenceDestination.Pseudonymize) with { Layout = null, Map = [new NewMapEntry("LUGAR_00000003", Place, false, OccurrenceDestination.Pseudonymize)] };
 
         var answer = await AnswerAsync(recognizer, held);
 
@@ -105,12 +122,12 @@ public sealed class RerunAnswersTests
     public async Task ServiceIsAskedOnceForTheItemsOfABatch()
     {
         var recognizer = Answering(new Occurrence(0, Place.Length, OccurrenceKinds.Location, "PROPN", "nsubj"));
-        var answers = new RerunAnswers();
-        var first = Old(OccurrenceDestination.Pseudonymize) with { Batch = [Raw, Raw], Position = 0 };
-        var second = first with { ItemId = 8, Position = 1 };
+        var answers = new RerunAnswers(_ => Texts);
+        var first = Old(OccurrenceDestination.Pseudonymize) with { Layout = Layout(7, 8) };
+        var second = first with { ItemId = 8 };
 
         var answered = new[] { await PreparedAsync(answers, recognizer, first), await PreparedAsync(answers, recognizer, second) };
-        var otherBatch = await PreparedAsync(answers, recognizer, first with { Batch = [Raw, Other] });
+        var otherBatch = await PreparedAsync(answers, recognizer, first with { Layout = Layout(7, 9) });
 
         Assert.Equal(2, recognizer.AskedItems.Count);
         Assert.Equal([new ItemText(Raw, null), new ItemText(Other, null)], recognizer.AskedItems[1].Texts);
@@ -121,7 +138,7 @@ public sealed class RerunAnswersTests
     public async Task BatchTheServiceDidNotAnswerIsAskedAgain()
     {
         var recognizer = AnsweringRecognizer.Unavailable(UnavailabilityReason.TimedOut);
-        var answers = new RerunAnswers();
+        var answers = new RerunAnswers(_ => Texts);
 
         var answered = new[] { await PreparedAsync(answers, recognizer, Old(OccurrenceDestination.Preserve)), await PreparedAsync(answers, recognizer, Old(OccurrenceDestination.Preserve)) };
 
@@ -133,8 +150,8 @@ public sealed class RerunAnswersTests
     public async Task AnswersAreLetGoAfterAsManyBatchesAsRemembered()
     {
         var recognizer = Answering();
-        var answers = new RerunAnswers();
-        var batches = Enumerable.Range(0, RerunAnswers.Remembered + 1).Select(batch => Old(OccurrenceDestination.Preserve) with { Batch = [Raw, $"{Other} {batch}"] }).ToList();
+        var answers = new RerunAnswers(_ => Texts);
+        var batches = Enumerable.Range(0, RerunAnswers.Remembered + 1).Select(batch => Old(OccurrenceDestination.Preserve) with { Layout = Layout(7, Others + batch) }).ToList();
 
         foreach (var batch in batches.Append(batches[0]).Append(batches[^1]))
         {
@@ -150,12 +167,14 @@ public sealed class RerunAnswersTests
 
     /// <summary>An item of <see cref="Raw"/> stored with no map, its place held with the destination given, alone in its batch.</summary>
     private static RerunSource Old(OccurrenceDestination place) =>
-        new(Raw, [new ItemOccurrence(0, Place.Length, OccurrenceKinds.Location, place)], "texto antigo zqx", null) { ItemId = 7, Batch = [Raw], Position = 0 };
+        new(Raw, [new ItemOccurrence(0, Place.Length, OccurrenceKinds.Location, place)], "texto antigo zqx", null) { ItemId = 7, Layout = Layout(7) };
+
+    /// <summary>A batch of the items given, in their order, none emptied nor holding a map.</summary>
+    private static RerunBatch Layout(params long[] items) => new(false, [.. items.Select(item => new RerunBatchItem(item, false, null))]);
 
     private static AnsweringRecognizer Answering(params Occurrence[] found) => new(RecognitionOutcome.Analyzed(new AnalysisResponse(found, "zqx-model-0102")));
 
-    private static Task<RerunAnswer> AnswerAsync(AnsweringRecognizer recognizer, RerunSource held) =>
-        RerunAnswers.OfAsync(Work(), () => recognizer, held, TestContext.Current.CancellationToken);
+    private static Task<RerunAnswer> AnswerAsync(AnsweringRecognizer recognizer, RerunSource held) => PreparedAsync(new RerunAnswers(_ => Texts), recognizer, held);
 
     private static (SanitizationRerun, Ingestion.Pseudonymizing.PseudonymSwap) Work() =>
         (new SanitizationRerun(new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries())), CompositionRoot.SwapOf());

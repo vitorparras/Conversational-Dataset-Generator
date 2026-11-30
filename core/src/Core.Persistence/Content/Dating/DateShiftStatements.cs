@@ -12,11 +12,12 @@ internal static class DateShiftStatements
     private const int WrappedColumn = 2;
 
     /// <summary>The sealed shift and the key of its row, or none when the domain holds no row.</summary>
-    internal static async Task<SealedShift?> ReadAsync(ContentTransaction transaction, CancellationToken cancellationToken)
+    internal static async Task<SealedShift?> ReadAsync(ContentTransaction transaction, int domainId, CancellationToken cancellationToken)
     {
         var command = transaction.CreateCommand(ContentQueries.ReadDateShift);
         await using (command.ConfigureAwait(false))
         {
+            _ = command.Parameters.Add(new NpgsqlParameter("domain", NpgsqlDbType.Integer) { Value = domainId });
             var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             await using (reader.ConfigureAwait(false))
             {

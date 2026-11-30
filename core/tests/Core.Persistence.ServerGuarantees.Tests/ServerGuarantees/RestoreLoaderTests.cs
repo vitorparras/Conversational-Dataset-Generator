@@ -153,7 +153,7 @@ public sealed class RestoreLoaderTests
 
         Assert.Equal((RestoreOutcome.CopyRefused, RestoreOutcome.CopyRefused), (other.Outcome, lacking.Outcome));
         Assert.Contains($"versão {version + 1}", other.Detail, StringComparison.Ordinal);
-        Assert.Contains("16 das 17 tabelas", lacking.Detail, StringComparison.Ordinal);
+        Assert.Contains("20 das 21 tabelas", lacking.Detail, StringComparison.Ordinal);
         Assert.Equal(["none"], await destination.OwnerColumnAsync(Window));
     }
 

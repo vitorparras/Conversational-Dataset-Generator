@@ -18,10 +18,10 @@ public sealed class ReversalRevelations
     private readonly ProtectedContentReader reader;
     private readonly TimeProvider time;
 
-    /// <summary>The revelations over the database, the map opened through the reading of protected content, judged at the moments the clock gives.</summary>
+    /// <summary>The revelations over the database, the map opened through the reading of protected content, judged at the moment of the database.</summary>
     /// <param name="dataSource">The source of the connections, with the application's credential.</param>
     /// <param name="reader">Opens the map of the item, once the chain recorded who read it.</param>
-    /// <param name="time">The clock that says whether the authorization is in force.</param>
+    /// <param name="time">The clock on which an act that conflicted pauses before it runs again.</param>
     public ReversalRevelations(NpgsqlDataSource dataSource, ProtectedContentReader reader, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
@@ -83,7 +83,7 @@ public sealed class ReversalRevelations
         var recorded = await ReversalAttempts.RetriedAsync(dataSource, async scope =>
         {
             await DeclareAsync(scope, act.DomainId, cancellationToken).ConfigureAwait(false);
-            request = await ReversalStanding.ReadAsync(scope, act.RequestId, time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+            request = await ReversalStanding.ReadAsync(scope, act.RequestId, cancellationToken).ConfigureAwait(false);
             return await JudgeAsync(scope, act, request, cancellationToken).ConfigureAwait(false);
         }, time, cancellationToken).ConfigureAwait(false);
         return recorded.Outcome == ReversalOutcome.Recorded
@@ -95,7 +95,7 @@ public sealed class ReversalRevelations
     private async Task<ReversalRevelation> OpenAsync(ReversalAct act, ListedReversal request, CancellationToken cancellationToken)
     {
         var (at, map) = await InDomainAsync(act.DomainId, async scope => (
-            (await ReversalStanding.ReadAsync(scope, request.Id, time.GetUtcNow(), cancellationToken).ConfigureAwait(false))?.RevealedAt,
+            (await ReversalStanding.ReadAsync(scope, request.Id, cancellationToken).ConfigureAwait(false))?.RevealedAt,
             await ScalarAsync(scope, (ContentQueries.ReadMapOfItem, [new("item", NpgsqlDbType.Bigint, request.ItemId)]), cancellationToken).ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
         if (map is not long mapId)

@@ -14,12 +14,21 @@ internal static class ReversalStanding
 {
     private const string FunctionOfPerson = "SELECT function_name FROM public.person WHERE id = @person";
 
-    internal static async Task<ListedReversal?> ReadAsync(CustodyScope scope, long requestId, DateTimeOffset now, CancellationToken cancellationToken)
+    /// <summary>The moment of the database in the transaction, the one its triggers judge a term with: a row of no domain, so not among the queries of the content.</summary>
+    private const string Now = "SELECT pg_catalog.now()";
+
+    private static readonly Bound[] NoValues = [];
+
+    internal static async Task<ListedReversal?> ReadAsync(CustodyScope scope, long requestId, CancellationToken cancellationToken)
     {
-        Bound[] request = [new("id", NpgsqlDbType.Bigint, requestId), new("now", NpgsqlDbType.TimestampTz, now)];
+        Bound[] request = [new("id", NpgsqlDbType.Bigint, requestId)];
         var rows = await RowsAsync(scope, (ContentQueries.ReadReversalRequest, request), Listed, cancellationToken).ConfigureAwait(false);
         return rows.Count == 0 ? null : rows[0];
     }
+
+    /// <summary>The moment of the database in the transaction of the scope, the only clock of the term.</summary>
+    internal static async Task<DateTimeOffset> NowAsync(CustodyScope scope, CancellationToken cancellationToken) =>
+        (await RowsAsync(scope, (Now, NoValues), row => row.GetFieldValue<DateTimeOffset>(0), cancellationToken).ConfigureAwait(false))[0];
 
     internal static ListedReversal Listed(NpgsqlDataReader row)
     {

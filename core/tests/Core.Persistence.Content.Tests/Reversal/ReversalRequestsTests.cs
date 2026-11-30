@@ -21,6 +21,13 @@ public sealed class ReversalRequestsTests
 {
     private const string ReversalRefusal = "CE007";
 
+    /// <summary>Whether the renewal was authorized after the authorization before it lapsed, and within the act, both by the clock of the database.</summary>
+    private const string RenewedWhen =
+        "SELECT (n.authorized_at > p.valid_until) || '|' || (n.authorized_at BETWEEN @before AND @after) FROM content.reversal_authorization p "
+        + "JOIN content.reversal_authorization n ON n.request_id = p.request_id AND n.id > p.id";
+
+    private const string DatabaseMoment = "SELECT clock_timestamp()";
+
     private const string Authorizations =
         "SELECT string_agg(a.authorized_by || '|' || (a.authorized_at <= now()) || '|' || to_char(a.valid_until AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') || '|' || e.reference, ';' ORDER BY a.id) "
         + "FROM content.reversal_authorization a JOIN public.custody_event e ON e.item_kind = 'reversal_authorization' AND e.item_id = a.id AND e.step = 'reversal_authorized' "
@@ -64,8 +71,10 @@ public sealed class ReversalRequestsTests
         await ReversalRows.ExpiredAsync(world, (1, request), second);
         Assert.Equal(ReversalState.Expired, (await world.ReversalRequestReader.ReadAsync(1, request, Token))!.State);
         var until = DateTimeOffset.UtcNow.AddDays(7);
+        var before = (await world.ScalarAsync(DatabaseMoment))!;
 
         var renewed = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, request, second), until, Token);
+        var after = (await world.ScalarAsync(DatabaseMoment))!;
         var again = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, request, second), until.AddDays(1), Token);
 
         Assert.Equal((ReversalOutcome.Recorded, ReversalOutcome.Closed), (renewed.Outcome, again.Outcome));
@@ -76,6 +85,7 @@ public sealed class ReversalRequestsTests
         Assert.Equal(2, rows.Length);
         Assert.StartsWith($"{second}|true|{past}", rows[0], StringComparison.Ordinal);
         Assert.Equal($"{second}|true|{until.UtcDateTime.ToString("u", CultureInfo.InvariantCulture)[..16]}|{request}", rows[1]);
+        Assert.Equal("true|true", await world.OwnerInDomainAsync(1, RenewedWhen, ("before", before), ("after", after)));
     }
 
     [DatabaseFact]

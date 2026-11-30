@@ -99,9 +99,8 @@ public sealed class ReversalListingTests
 
         string?[] names =
         [
-            Assert.Throws<ArgumentNullException>(() => new ReversalRequestReader(null!, world.Reader, TimeProvider.System)).ParamName,
-            Assert.Throws<ArgumentNullException>(() => new ReversalRequestReader(world.DataSource, null!, TimeProvider.System)).ParamName,
-            Assert.Throws<ArgumentNullException>(() => new ReversalRequestReader(world.DataSource, world.Reader, null!)).ParamName,
+            Assert.Throws<ArgumentNullException>(() => new ReversalRequestReader(null!, world.Reader)).ParamName,
+            Assert.Throws<ArgumentNullException>(() => new ReversalRequestReader(world.DataSource, null!)).ParamName,
             (await Assert.ThrowsAsync<ArgumentNullException>(() => world.ReversalRequestReader.ListAsync(null!, Token))).ParamName,
             (await Assert.ThrowsAsync<ArgumentNullException>(() => world.ReversalRequests.AuthorizeAsync(null!, DateTimeOffset.UtcNow.AddDays(1), Token))).ParamName,
             (await Assert.ThrowsAsync<ArgumentNullException>(() => world.ReversalRequests.DeclineAsync(null!, Token))).ParamName,
@@ -111,7 +110,7 @@ public sealed class ReversalListingTests
             Assert.Throws<ArgumentNullException>(() => new ReversalRequests(world.DataSource, world.Content, null!)).ParamName,
         ];
 
-        Assert.Equal(["dataSource", "reader", "time", "listing", "act", "act", "act", "dataSource", "protectedContent", "time"], names);
+        Assert.Equal(["dataSource", "reader", "listing", "act", "act", "act", "dataSource", "protectedContent", "time"], names);
     }
 
     [DatabaseTheory]

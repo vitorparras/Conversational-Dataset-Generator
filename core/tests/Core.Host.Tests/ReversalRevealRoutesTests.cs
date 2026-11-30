@@ -99,8 +99,9 @@ public sealed class ReversalRevealRoutesTests
     {
         await using var world = await StartAsync();
         var (request, _) = await AuthorizedAsync(world);
-        var (shown, authorization) = (world.TomorrowShown, await world.ScalarAsync("SELECT id::text FROM content.reversal_authorization"));
-        world.Clock.Advance(TimeSpan.FromDays(3));
+        var authorization = await world.ScalarAsync("SELECT id::text FROM content.reversal_authorization");
+        await world.ExpireInTheDatabaseAsync();
+        var shown = await world.LastTermShownAsync();
 
         var refused = await world.PostAsync(ScreenPaths.ReversalRevealOf(request), Nothing);
 

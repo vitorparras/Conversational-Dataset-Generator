@@ -18,7 +18,7 @@ public sealed partial class ReversalRequests
     /// <summary>The requests over the database, sealed through the protected content, at the moments the clock gives.</summary>
     /// <param name="dataSource">The source of the connections, with the application's credential.</param>
     /// <param name="protectedContent">Seals why a request asks and what for.</param>
-    /// <param name="time">The clock that says whether an authorization is in force, and on which an act that conflicted pauses before it runs again.</param>
+    /// <param name="time">The clock on which an act that conflicted pauses before it runs again; whether an authorization is in force is the database's to say.</param>
     public ReversalRequests(NpgsqlDataSource dataSource, ProtectedContent protectedContent, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(dataSource);

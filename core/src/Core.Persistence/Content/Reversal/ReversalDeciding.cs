@@ -38,11 +38,11 @@ internal sealed class ReversalDeciding
         return (new ReversalResult(ReversalOutcome.Recorded) { Id = id }, CustodyEvent.ReversalAuthorized(act.PersonId, id, act.RequestId));
     }
 
-    private async Task<(ReversalResult, CustodyEvent?)> DecideInAsync(CustodyScope scope, ReversalAct act, DateTimeOffset? until, CancellationToken cancellationToken)
+    private static async Task<(ReversalResult, CustodyEvent?)> DecideInAsync(CustodyScope scope, ReversalAct act, DateTimeOffset? until, CancellationToken cancellationToken)
     {
         await DeclareAsync(scope, act.DomainId, cancellationToken).ConfigureAwait(false);
-        var now = time.GetUtcNow();
-        if (await ReversalStanding.ReadAsync(scope, act.RequestId, now, cancellationToken).ConfigureAwait(false) is not { } request)
+        var now = await ReversalStanding.NowAsync(scope, cancellationToken).ConfigureAwait(false);
+        if (await ReversalStanding.ReadAsync(scope, act.RequestId, cancellationToken).ConfigureAwait(false) is not { } request)
         {
             return (new ReversalResult(ReversalOutcome.NotFound), null);
         }

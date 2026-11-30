@@ -192,14 +192,18 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
             + "EXECUTE FUNCTION public.zqx_chain_refuses()");
 
     /// <summary>
-    /// Makes every authorization expired for the database as well, whose clock the world's does not move: the change is set aside for the one statement, as only the superuser can,
-    /// so that a renewal is judged as the day after the term would.
+    /// Makes every authorization expired a day ago in the database, the only clock of the term, which the world's does not move: the change is set aside for the one statement,
+    /// as only the superuser can, so that the screens and a renewal are judged as the day after the term would.
     /// </summary>
     internal Task ExpireInTheDatabaseAsync() =>
         Submissions.Database.ExecuteAsSuperuserAsync(
             "ALTER TABLE content.reversal_authorization DISABLE TRIGGER reversal_authorization_never_changes; "
             + "UPDATE content.reversal_authorization SET authorized_at = now() - interval '2 days', valid_until = now() - interval '1 day'; "
             + "ALTER TABLE content.reversal_authorization ENABLE ALWAYS TRIGGER reversal_authorization_never_changes");
+
+    /// <summary>The day the last authorization held until, as the screens show it, read from the database.</summary>
+    internal Task<string> LastTermShownAsync() =>
+        ScalarAsync("SELECT to_char(valid_until AT TIME ZONE 'UTC', 'DD/MM/YYYY') FROM content.reversal_authorization ORDER BY id DESC LIMIT 1");
 
     /// <summary>From now on the key reads as unreadable, as a file damaged after the start would.</summary>
     internal void LoseTheKey() => key.Lost = true;

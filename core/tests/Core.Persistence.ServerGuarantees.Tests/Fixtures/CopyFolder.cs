@@ -13,6 +13,7 @@ internal sealed class CopyFolder : IDisposable
         "public.custody_event",
         "content.ingestion_batch", "content.batch_origin", "content.sanitization_version", "content.item_text", "content.reversal_map", "content.item_emptied",
         "content.replication_occurrence", "content.replication_mark",
+        "content.date_shift", "content.reversal_request", "content.reversal_authorization", "content.reversal_revelation",
     ];
 
     private static readonly Dictionary<string, string> Keys = new()

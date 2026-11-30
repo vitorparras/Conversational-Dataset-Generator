@@ -112,10 +112,10 @@ public sealed class RerunConversationReadsTests
         var first = await rerun.MarkAsync();
 
         _ = await rerun.ResanitizeAsync(holds[1]);
-        var second = await rerun.MarkAsync();
+        var (second, once) = (await rerun.MarkAsync(), await rerun.ReadsAsync(first));
         _ = await rerun.ResanitizeAsync(holds[2]);
 
-        var (once, again) = (await rerun.ReadsAsync(first), await rerun.ReadsAsync(second));
+        var again = await rerun.ReadsAsync(second);
         string[] opened =
         [
             $"occurrences_read:{items[0]}:true", $"occurrences_read:{items[1]}:true", $"occurrences_read:{items[2]}:true", $"raw_text_read:{items[0]}:true",
@@ -145,16 +145,18 @@ public sealed class RerunConversationReadsTests
     }
 
     // Condition 2: two workers on the two messages of one person, with two spellings, each read before the other wrote; the serializable transaction undoes one, which comes back
-    // and gets the marker of the other.
+    // and gets the marker of the other. The second starts when the first has prepared its answer, so that their readings of the chain, before the transaction, do not meet, and
+    // both go into their transactions together.
     [DatabaseFact]
     public async Task TwoWorkersOnOneConversationEndWithOneMarker()
     {
         await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
         var holds = await rerun.HoldAllAsync();
         using var barrier = new Barrier(2);
-        var met = 0;
+        var (met, prepared) = (0, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
         Task Meeting()
         {
+            _ = prepared.TrySetResult();
             if (barrier.SignalAndWait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken))
             {
                 _ = Interlocked.Increment(ref met);
@@ -163,7 +165,9 @@ public sealed class RerunConversationReadsTests
             return Task.CompletedTask;
         }
 
-        var results = await Task.WhenAll(holds.Select(hold => Task.Run(() => rerun.ResanitizeMeanwhileAsync(hold, Meeting, new RerunAnswers()))));
+        var first = Task.Run(() => rerun.ResanitizeMeanwhileAsync(holds[0], Meeting, new RerunAnswers()));
+        _ = await Task.WhenAny(prepared.Task, first);
+        var results = await Task.WhenAll(first, Task.Run(() => rerun.ResanitizeMeanwhileAsync(holds[1], Meeting, new RerunAnswers())));
         await rerun.DrainAsync();
 
         var after = await rerun.TextsAsync();

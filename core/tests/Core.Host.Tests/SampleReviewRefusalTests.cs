@@ -110,6 +110,23 @@ public sealed class SampleReviewRefusalTests
     }
 
     [DatabaseFact]
+    public async Task ARefusalAtAnItemTheReviewDidNotReachOrAtNoPlaceOfTheSampleIsRefusedAndWritesNothing()
+    {
+        await using var world = await SampleReviewWorld.StartAsync();
+        await world.DrawAndReviewAsync(reviewed: 0);
+        await StripAsync(world, 2);
+
+        var notReached = await world.PostAsync(world.RefusalRoute(2), world.Curator);
+        var noPlace = await world.PostAsync(world.RefusalRoute(0), world.Curator);
+
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.SeeOther), (notReached.Status, noPlace.Status));
+        Assert.EndsWith($"?{SampleReviewScreen.ResultKey}={SampleReviewScreen.RefusedMark}", notReached.Location, StringComparison.Ordinal);
+        Assert.EndsWith($"?{SampleReviewScreen.ResultKey}={SampleReviewScreen.RefusedMark}", noPlace.Location, StringComparison.Ordinal);
+        Assert.Equal((BatchState.Open, null), ((await world.StateAsync())!.State, (await world.StateAsync())!.ReviewerId));
+        Assert.DoesNotContain(await world.StepsAsync("ingestion_batch"), step => step.Contains("batch_reviewed", StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
     public async Task ARefusalWithoutCurationOrOfABatchOutsideTheGrantsIsNotFound()
     {
         await using var world = await SampleReviewWorld.StartAsync();

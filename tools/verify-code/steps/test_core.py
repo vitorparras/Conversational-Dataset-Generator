@@ -2,15 +2,16 @@
 
 Skipped tests do not fail the step, but each project that skipped some is named with the reasons,
 whether the step passes or fails. The tests that start the real language service are left out
-(`Category=RealService`) so the step passes without `uv`; `test_real_service` runs them."""
+(`Category=RealService`) so the step passes without `uv`; `test_real_service` runs them. So is
+Core.Tests.Architecture (MSBuild property `ArchitectureRunsApart`), which `test_architecture`
+runs by itself."""
 
 from __future__ import annotations
 
 import os
 import re
-from collections.abc import Generator
-from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -21,10 +22,11 @@ NAME = "test_core"
 RESULTS = "core"
 REAL_SERVICE_TRAIT = "Category=RealService"
 WITHOUT_REAL_SERVICE = ("--filter-not-trait", REAL_SERVICE_TRAIT)
-MSBUILD_LOG_VARIABLE = "ARCHITECTURE_MSBUILD_LOG"
-MSBUILD_LOG = "architecture-msbuild.log"
+# the project file reads it: with it true, `dotnet test` of the solution does not run the project
+ARCHITECTURE_APART = "ArchitectureRunsApart"
+ARCHITECTURE = "Core.Tests.Architecture"
+APART = "test_architecture"
 MESSAGE_LINES = 200
-MSBUILD_LINE = re.compile(r"^\[msbuild\] (\S+) (\S+) ([0-9]+(?:\.[0-9]+)?)s$")
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,8 @@ class TestRun:
     skipped: int
     skip_reasons: tuple[str, ...]
     failures: tuple[str, ...] = ()
+    start: datetime | None = None
+    finish: datetime | None = None
 
 
 def test_projects(solution: Path) -> tuple[str, ...]:
@@ -78,7 +82,20 @@ def read_trx(path: Path) -> TestRun:
         int(counters.get("notExecuted", "0")),
         tuple(sorted(reason for reason in reasons if reason)),
         failed_tests(root),
+        *window(root),
     )
+
+
+def window(root: ElementTree.Element) -> tuple[datetime | None, datetime | None]:
+    """When the run started and finished, from `Times`; absent or unreadable, neither is known."""
+    times = next((e for e in root.iter() if e.tag.endswith("}Times")), None)
+    if times is None:
+        return (None, None)
+    try:
+        start = datetime.fromisoformat(times.get("start", ""))
+        return (start, datetime.fromisoformat(times.get("finish", "")))
+    except ValueError:
+        return (None, None)
 
 
 def failed_tests(root: ElementTree.Element) -> tuple[str, ...]:
@@ -111,81 +128,55 @@ def describe_failures(runs: tuple[TestRun, ...]) -> tuple[str, ...]:
     return tuple(described)
 
 
+def describe_windows(runs: tuple[TestRun, ...]) -> tuple[str, ...]:
+    """When each project ran and for how long, then how many processors the machine has."""
+    return (
+        *(
+            f"  janela {run.project}: {(run.finish - run.start).total_seconds():.1f}s "
+            f"({run.start:%H:%M:%S} a {run.finish:%H:%M:%S})"
+            for run in runs
+            if run.start is not None and run.finish is not None
+        ),
+        f"vCPUs da máquina: {os.cpu_count()}",
+    )
+
+
 def describe_skips(run: TestRun) -> str:
     """One line per project that skipped tests, with the reasons the tests gave."""
     reasons = "; ".join(run.skip_reasons) or "sem motivo declarado"
     return f"{run.project}: {run.skipped} teste(s) saltado(s) ({reasons})"
 
 
-@contextmanager
-def environment_with(name: str, value: str) -> Generator[None]:
-    """The process environment with ``name`` set for the commands run inside, put back as it was."""
-    previous = os.environ.get(name)
-    os.environ[name] = value
-    try:
-        yield
-    finally:
-        if previous is None:
-            os.environ.pop(name, None)
-        else:
-            os.environ[name] = previous
-
-
-def describe_msbuilds(log: Path) -> tuple[str, ...]:
-    """Each msbuild the architecture tests ran (`project target seconds`), the longest, the total.
-
-    The tests write one `[msbuild] project target seconds` line per run to the file; a line that is
-    not of that form is ignored, and a missing file or one without runs says so in one line."""
-    runs = [
-        (m[1], m[2], float(m[3]))
-        for m in (MSBUILD_LINE.match(line.strip()) for line in _lines(log))
-        if m is not None
-    ]
-    if not runs:
-        return ("msbuild do Core.Tests.Architecture: nenhuma execução registrada",)
-    longest = max(runs, key=lambda run: run[2])
-    total = sum(seconds for _, _, seconds in runs)
-    return (
-        *(f"  msbuild {project} {target} {seconds:.1f}s" for project, target, seconds in runs),
-        f"msbuild do Core.Tests.Architecture: {len(runs)} execuções, total {total:.1f}s, "
-        f"maior {longest[0]} {longest[1]} {longest[2]:.1f}s",
-    )
-
-
-def _lines(log: Path) -> list[str]:
-    return log.read_text(encoding="utf-8").splitlines() if log.is_file() else []
-
-
 def judge(
-    runs: tuple[TestRun, ...], projects: tuple[str, ...], dotnet: CommandOutcome
+    runs: tuple[TestRun, ...], projects: tuple[str, ...], dotnet: CommandOutcome, name: str = NAME
 ) -> StepResult:
-    """The verdict, followed by every project that skipped tests, whether the step passed or not."""
-    result = verdict(runs, projects, dotnet)
+    """The verdict, then every project that skipped tests and when each ran, pass or fail."""
+    result = verdict(runs, projects, dotnet, name)
     skips = tuple(describe_skips(run) for run in runs if run.skipped > 0)
-    return replace(result, details=(*result.details, *skips))
+    return replace(result, details=(*result.details, *skips, *describe_windows(runs)))
 
 
 def verdict(
-    runs: tuple[TestRun, ...], projects: tuple[str, ...], dotnet: CommandOutcome
+    runs: tuple[TestRun, ...], projects: tuple[str, ...], dotnet: CommandOutcome, name: str = NAME
 ) -> StepResult:
     """Every test project ran at least one test, none failed, and `dotnet test` exited clean."""
     executed = {run.project: run.executed for run in runs if run.executed > 0}
     silent = [p for p in projects if p not in executed]
     if silent:
         return failed(
-            NAME,
+            name,
             *(f"o projeto de teste {p} não executou nenhum teste" for p in silent),
             *tail(dotnet.text),
         )
     failures = sum(run.failed for run in runs)
     if failures > 0:
         named = describe_failures(runs)
-        return failed(NAME, f"{failures} teste(s) do núcleo falharam", *named, *tail(dotnet.text))
+        return failed(name, f"{failures} teste(s) do núcleo falharam", *named, *tail(dotnet.text))
     if not dotnet.ok:
         return failed(
-            NAME, "`dotnet test` terminou com erro sem teste reprovado", *tail(dotnet.text)
+            name, "`dotnet test` terminou com erro sem teste reprovado", *tail(dotnet.text)
         )
-    return passed(NAME, f"{sum(executed.values())} testes executados em {len(executed)} projetos")
+    return passed(name, f"{sum(executed.values())} testes executados em {len(executed)} projetos")
 
 
 def run(ctx: Context) -> StepResult:
@@ -204,26 +195,29 @@ def run(ctx: Context) -> StepResult:
         "cobertura",
         "--report-xunit-trx",
         *WITHOUT_REAL_SERVICE,
+        f"-p:{ARCHITECTURE_APART}=true",
         "--results-directory",
         str(results),
     ]
-    log = results / MSBUILD_LOG
-    with environment_with(MSBUILD_LOG_VARIABLE, str(log)):
-        outcome = ctx.run(command, ctx.root)
-    result = conclude(results, solution, outcome)
-    return replace(result, details=(*result.details, *describe_msbuilds(log)))
+    outcome = ctx.run(command, ctx.root)
+    if any(read_trx(trx).project == ARCHITECTURE for trx in results.glob("*.trx")):
+        return failed(NAME, f"o {ARCHITECTURE} rodou no {NAME}: ele roda sozinho no {APART}")
+    projects = tuple(p for p in test_projects(solution) if p != ARCHITECTURE)
+    return conclude(results, projects, outcome)
 
 
-def conclude(results: Path, solution: Path, outcome: CommandOutcome) -> StepResult:
+def conclude(
+    results: Path, projects: tuple[str, ...], outcome: CommandOutcome, name: str = NAME
+) -> StepResult:
     """The verdict from what the run wrote to the results directory."""
     reports = tuple(read_trx(trx) for trx in sorted(results.glob("*.trx")))
     if not reports:
         return failed(
-            NAME,
+            name,
             "nenhum relatório de teste foi escrito: o passo não passa vazio",
             *tail(outcome.text),
         )
-    result = judge(reports, test_projects(solution), outcome)
+    result = judge(reports, projects, outcome, name)
     if result.ok and not any(results.glob("*.cobertura.xml")):
-        return failed(NAME, "nenhum relatório de cobertura Cobertura foi escrito")
+        return failed(name, "nenhum relatório de cobertura Cobertura foi escrito")
     return result

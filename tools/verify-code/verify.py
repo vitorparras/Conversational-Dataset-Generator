@@ -39,6 +39,7 @@ from steps import (
     ruler_proof,
     secrets,
     static_analysis,
+    test_architecture,
     test_core,
     test_real_service,
     test_service,
@@ -64,6 +65,7 @@ class StepSpec:
 STEPS: tuple[StepSpec, ...] = (
     StepSpec(build_core.NAME, build_core.run),
     StepSpec(test_core.NAME, test_core.run),
+    StepSpec(test_architecture.NAME, test_architecture.run),
     StepSpec(test_real_service.NAME, test_real_service.run),
     StepSpec(format_core.NAME, format_core.run),
     StepSpec(lint_tools.NAME, lint_tools.run),

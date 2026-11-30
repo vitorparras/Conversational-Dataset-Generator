@@ -13,7 +13,7 @@ from functools import partial
 from pathlib import Path
 from xml.etree import ElementTree
 
-from steps import test_core, test_real_service, test_service, test_tools
+from steps import test_architecture, test_core, test_real_service, test_service, test_tools
 from steps.areas_doc import EXEMPT, NO, YES, Area, area_of, read_areas, within
 from steps.common import OUTPUT_DIRECTORY, Context, StepResult, failed, passed
 from steps.coverage_report import MeasuredLine, cobertura, coverage_py
@@ -80,6 +80,7 @@ REPORTS: tuple[Report, ...] = (
         "Core",
         (
             f"{test_core.RESULTS}/*.cobertura.xml",
+            f"{test_architecture.RESULTS}/*.cobertura.xml",
             f"{test_real_service.RESULTS}/*.cobertura.xml",
         ),
         lambda path, _root: cobertura(path),

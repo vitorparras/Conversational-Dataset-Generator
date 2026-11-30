@@ -13,7 +13,7 @@ namespace Core.Ingestion.Tests.Sanitizing;
 public sealed class IdentifierStepCostTests
 {
     /// <summary>The collection of the tests that read time on the clock: it runs alone, after the others, so that no other test takes the processor or collects garbage meanwhile.</summary>
-    internal const string Clock = "leitura no relógio";
+    private const string Clock = "leitura no relógio";
 
     /// <summary>The ceiling of the growth of a reading eight times as long, of over ten milliseconds: 8 when linear, twice that with the cache missed, 64 when quadratic.</summary>
     private const double LinearGrowth = 40;
@@ -96,7 +96,7 @@ public sealed class IdentifierStepCostTests
     /// After one reading of each left out, the shortest long reading over the shortest short one, read in rounds of three short readings and one long, until the growth is
     /// within the ceiling or the last round is read.
     /// </summary>
-    internal static double Growth(Func<double> single, Func<double> eightfold)
+    private static double Growth(Func<double> single, Func<double> eightfold)
     {
         _ = single();
         _ = eightfold();
@@ -112,10 +112,10 @@ public sealed class IdentifierStepCostTests
     }
 
     /// <summary>A text with the unit repeated as many times as the length, as invisible characters or digits joined by the writing of a number or of a list.</summary>
-    internal static string Run(string unit, int length) => $"ok {string.Concat(Enumerable.Repeat(unit, length))} fim";
+    private static string Run(string unit, int length) => $"ok {string.Concat(Enumerable.Repeat(unit, length))} fim";
 
     /// <summary>One reading, in milliseconds, of the text given, which comes out as the text expected: whole, or under one marker when removed.</summary>
-    internal static double Reading(string raw, string expected)
+    private static double Reading(string raw, string expected)
     {
         var clock = Stopwatch.StartNew();
         var sanitized = Sanitized(Sanitizer(new IdentifierStep(Boundaries)), raw);

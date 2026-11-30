@@ -14,7 +14,8 @@ namespace Core.Persistence.Ingestion;
 /// <summary>
 /// The review of a batch by sample (issue 83): the system draws the sample, with a generator that cannot be guessed and without the one who reviews choosing an item,
 /// a person reviews it, and one finding of personal data not treated rejects the whole batch. Each step is an event of the chain, written in the very transaction
-/// that changes the batch, and the database refuses the acceptance of a batch whose sample was not reviewed.
+/// that changes the batch, and the database refuses the acceptance of a batch whose sample was not reviewed. The finding of an item without the pseudonymized text is no finding of
+/// personal data and is refused here: it is the refusal of <see cref="SampleRefusals" /> (issue 946).
 /// </summary>
 public sealed class BatchReviews
 {
@@ -62,7 +63,7 @@ public sealed class BatchReviews
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.DomainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.BatchId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ReviewerId);
-        return request.Finding is not null && !CustodyEvent.IsBatchMotive(request.Finding)
+        return request.Finding is not null && (!CustodyEvent.IsBatchMotive(request.Finding) || request.Finding == SampleRefusals.Finding)
             ? Task.FromResult(new BatchReviewResult { Outcome = BatchReviewOutcome.FindingRefused })
             : BatchRetry.RunAsync(() => ReviewingAsync(request, cancellationToken), result => result.Collided, BatchRetry.Attempts, cancellationToken);
     }
@@ -209,11 +210,7 @@ public sealed class BatchReviews
         var motive = new NpgsqlParameter("motive", RejectionMotive);
         var where = new NpgsqlParameter("place", place);
         var rows = await ReviewStatements.ChangeAsync(scope, ContentQueries.CloseBatchReviewFound, cancellationToken, batch, reviewer, finding, motive, where).ConfigureAwait(false);
-        _ = await ReviewStatements.ChangeAsync(scope, ContentQueries.RemoveBatchMarks, cancellationToken, ReviewStatements.Id("id", request.BatchId)).ConfigureAwait(false);
-        _ = await ReviewStatements.ChangeAsync(scope, ContentQueries.RemoveBatchOccurrences, cancellationToken, ReviewStatements.Id("id", request.BatchId)).ConfigureAwait(false);
-        _ = await ReviewStatements.ChangeAsync(scope, ContentQueries.RemoveBatchItemMarkers, cancellationToken, ReviewStatements.Id("id", request.BatchId)).ConfigureAwait(false);
-        _ = await ReviewStatements.ChangeAsync(scope, ContentQueries.RemoveBatchMaps, cancellationToken, ReviewStatements.Id("id", request.BatchId)).ConfigureAwait(false);
-        _ = await ReviewStatements.ChangeAsync(scope, ContentQueries.RemoveBatchItems, cancellationToken, ReviewStatements.Id("id", request.BatchId)).ConfigureAwait(false);
+        await ReviewStatements.RemoveMaterialAsync(scope, request.BatchId, cancellationToken).ConfigureAwait(false);
         return rows;
     }
 

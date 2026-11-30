@@ -10,4 +10,14 @@ public static partial class ContentQueries
     internal const string CloseBatchApproval =
         "UPDATE content.ingestion_batch SET reviewed_by = @reviewer WHERE id = @id AND state = 'open' AND review_sample IS NOT NULL AND reviewed_by IS NULL "
         + "AND public.batch_sample_pseudonymized(id, domain_id, cardinality(string_to_array(review_sample, ',')))";
+
+    /// <summary>
+    /// Records the review that stopped at an item without the pseudonymized text and rejects the batch with it, in the one statement, only at the first item of the sample without the
+    /// text and at a place the review reached (issue 946).
+    /// </summary>
+    internal const string CloseBatchReviewAbsent =
+        "UPDATE content.ingestion_batch SET reviewed_by = @reviewer, review_finding = @finding, finding_position = @place, state = 'rejected', motive = @motive "
+        + "WHERE id = @id AND state = 'open' AND review_sample IS NOT NULL AND reviewed_by IS NULL "
+        + "AND @place BETWEEN 1 AND least(reviewed_position + 1, cardinality(string_to_array(review_sample, ','))) "
+        + "AND NOT public.batch_sample_pseudonymized(id, domain_id, @place) AND public.batch_sample_pseudonymized(id, domain_id, @place - 1)";
 }

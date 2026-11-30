@@ -58,6 +58,15 @@ internal static class ReviewStatements
         }
     }
 
+    /// <summary>Removes the material of a batch rejected by its review, in the transaction that rejects it: the marks, the occurrences, the markers, the maps and the items.</summary>
+    internal static async Task RemoveMaterialAsync(CustodyScope scope, long batchId, CancellationToken cancellationToken)
+    {
+        foreach (var statement in (string[])[ContentQueries.RemoveBatchMarks, ContentQueries.RemoveBatchOccurrences, ContentQueries.RemoveBatchItemMarkers, ContentQueries.RemoveBatchMaps, ContentQueries.RemoveBatchItems])
+        {
+            _ = await ChangeAsync(scope, statement, cancellationToken, Id("id", batchId)).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>The last place to ask about when the question is the whole sample, whatever its size.</summary>
     internal const int WholeSample = int.MaxValue;
 

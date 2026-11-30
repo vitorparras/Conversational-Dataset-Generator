@@ -19,7 +19,33 @@ END
 $stuck$;
 ALTER TABLE content.ingestion_batch FORCE ROW LEVEL SECURITY;
 
--- The function of the 0058 with everything it refused still refused, and the acceptance guarded by the marks and the text of the sample.
+-- The review that stops at an item without the pseudonymized text rejects the batch with a reason of its own, review_refused, so that the chain never tells it as personal data found:
+-- review_found keeps its meaning.
+ALTER TABLE public.custody_event
+    DROP CONSTRAINT custody_event_reason_listed,
+    DROP CONSTRAINT custody_event_batch_shape,
+    ADD CONSTRAINT custody_event_reason_listed CHECK (reason IN
+        ('administrative_act', 'correction_of_record', 'content_read', 'verification_passed', 'verification_failed',
+         'removal_requested_by_subject', 'contract_requirement', 'author_without_function', 'item_already_emptied',
+         'credentials_accepted', 'password_wrong', 'account_not_recognized',
+         'batch_accepted', 'batch_rejected', 'review_clean', 'review_found',
+         'sanitization_identical', 'sanitization_replaced', 'sanitization_refused', 'sanitization_superseded',
+         'reversal_function', 'reversal_scope', 'reversal_self', 'reversal_expired', 'reversal_used', 'reversal_emptied', 'review_refused')),
+    ADD CONSTRAINT custody_event_batch_shape CHECK (
+        (step IN ('batch_opened', 'batch_closed', 'batch_sampled', 'batch_reviewed', 'batch_sanitized', 'batch_pseudonymized', 'origin_read')) = (item_kind = 'ingestion_batch')
+        AND (step = 'batch_closed') = (reason IN ('batch_accepted', 'batch_rejected'))
+        AND (step = 'batch_reviewed') = (reason IN ('review_clean', 'review_found', 'review_refused'))
+        AND (step NOT IN ('batch_opened', 'batch_sampled') OR (reason = 'administrative_act' AND actor_person_id IS NOT NULL))
+        AND (step <> 'batch_reviewed' OR actor_person_id IS NOT NULL)
+        AND (step <> 'origin_read' OR (reason = 'content_read' AND reference IS NULL))
+        AND (step NOT IN ('batch_opened', 'batch_closed', 'batch_sampled', 'batch_reviewed', 'batch_sanitized', 'batch_pseudonymized', 'origin_read') OR corrects IS NULL)
+        AND (step <> 'batch_sanitized' OR (reason = 'administrative_act' AND reference ~ '^[0-9a-f]{64}$'))
+        AND (step <> 'batch_pseudonymized' OR (reason = 'administrative_act' AND reference IS NULL))
+        AND (step <> 'batch_closed' OR (reason = 'batch_rejected') = (reference IS NOT NULL))
+        AND (step <> 'batch_closed' OR reference IS NULL OR reference ~ '^[a-z][a-z0-9_]{0,62}$'));
+
+-- The function of the 0058 with everything it refused still refused, the acceptance guarded by the marks and the text of the sample, and the review that stops at an item without the
+-- text told apart: its reason is review_refused, its motive its own, and it holds only at the first item of the sample without the text.
 CREATE OR REPLACE FUNCTION public.refuse_batch_change() RETURNS trigger
 LANGUAGE plpgsql
 AS $refuse$
@@ -61,8 +87,16 @@ BEGIN
             USING ERRCODE = 'CE005', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
     END IF;
 
+    IF reviewing AND NEW.review_finding = 'sem_pseudonimizado' AND (NEW.motive IS DISTINCT FROM 'sample_item_not_pseudonymized'
+        OR public.batch_sample_pseudonymized(NEW.id, NEW.domain_id, NEW.finding_position)
+        OR NOT public.batch_sample_pseudonymized(NEW.id, NEW.domain_id, NEW.finding_position - 1)) THEN
+        RAISE EXCEPTION 'a review stops at an item without the pseudonymized text only at the first such item of the sample, and rejects the batch with the motive of that'
+            USING ERRCODE = 'CE005', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
+    END IF;
+
     IF (sampling AND NOT public.batch_event_of_this_transaction(NEW.id, 'batch_sampled', 'administrative_act', NULL))
-        OR (reviewing AND NOT public.batch_event_by(NEW.id, 'batch_reviewed', CASE WHEN NEW.review_finding IS NULL THEN 'review_clean' ELSE 'review_found' END, NEW.reviewed_by))
+        OR (reviewing AND NOT public.batch_event_by(NEW.id, 'batch_reviewed',
+            CASE WHEN NEW.review_finding IS NULL THEN 'review_clean' WHEN NEW.review_finding = 'sem_pseudonimizado' THEN 'review_refused' ELSE 'review_found' END, NEW.reviewed_by))
         OR (NEW.state <> 'open' AND NOT public.batch_event_of_this_transaction(NEW.id, 'batch_closed', CASE NEW.state WHEN 'accepted' THEN 'batch_accepted' ELSE 'batch_rejected' END, NEW.motive)) THEN
         RAISE EXCEPTION 'a batch changes only with the event of the change, with the same outcome and motive, in the same transaction'
             USING ERRCODE = 'CE005', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;

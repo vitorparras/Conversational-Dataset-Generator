@@ -80,4 +80,7 @@ public enum CustodyReason
 
     /// <summary>The item of a revelation was emptied, and its map is gone.</summary>
     ReversalEmptied,
+
+    /// <summary>The review of the sample of a batch stopped at an item without the pseudonymized text, and the whole batch was rejected; it found no personal data.</summary>
+    ReviewRefused,
 }

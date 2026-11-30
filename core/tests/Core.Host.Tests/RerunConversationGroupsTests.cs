@@ -1,3 +1,5 @@
+using Core.Host.Tests.Submissions;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Tests.Fixtures;
 using static Core.Host.Tests.ConversationRerun;
@@ -162,6 +164,25 @@ public sealed class RerunConversationGroupsTests
         var result = await rerun.ResanitizeAsync(holds[0]);
 
         Assert.Equal((RerunOutcome.Refused, RerunRefusal.PseudonymWithoutPair, 0), (result.Outcome, result.Refusal, rerun.Recognizer.Calls));
+    }
+
+    // Decision 0061: in a conversation that lost a message, a name new to the message with a pair in the map of another still takes the marker of the pair. Only a name left without a
+    // pair is refused for the message lost, so the pair is looked for first: were the lost message judged before the maps, this message would be refused with the pair at hand.
+    [DatabaseFact]
+    public async Task ConversationThatLostAMessageStillGivesANameWithAPairTheMarkerOfThePair()
+    {
+        await using var rerun = await CreateAsync(
+            Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu"), ("ZQXCAIO", "ok")], ("ZqxJoão", "PERSON"));
+        var before = await rerun.TextsAsync();
+        await rerun.EmptyAsync((await rerun.ItemsAsync())[2]);
+        var holds = await rerun.HoldAllAsync();
+        rerun.Recognizer.Forget();
+
+        var result = await rerun.ResanitizeAsync(holds[1]);
+
+        var after = await SealedColumns.OpenedAsync(rerun.World.Submissions, ContentColumns.PseudonymizedText, "item_text", "WHERE emptied_at IS NULL");
+        Assert.Equal((RerunOutcome.Replaced, 0), (result.Outcome, rerun.Recognizer.Calls));
+        Assert.Equal(MarkerOf(before[0]), MarkerOf(after[1]));
     }
 
     // Item f5: of two markers of the group, the one of the message that came in first; the other stays where it was.

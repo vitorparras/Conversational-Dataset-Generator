@@ -56,10 +56,11 @@ internal sealed class ConversationRerun : IAsyncDisposable
     internal static string MarkerOf(string text) => Assert.Single(Marker.Matches(text)).Value;
 
     /// <summary>The recognizer of the table, finding the words given.</summary>
-    internal static GroupTableRecognizer Table(params GroupTableRecognizer.Word[] words)
+    internal static GroupTableRecognizer Table(GroupTableRecognizer.Word word, params GroupTableRecognizer.Word[] more)
     {
         var table = new GroupTableRecognizer();
-        table.Words.AddRange(words);
+        table.Words.Add(word);
+        table.Words.AddRange(more);
         return table;
     }
 

@@ -3,8 +3,8 @@ using Core.Ingestion.Pseudonymizing;
 namespace Core.Ingestion.Tests.Pseudonymizing;
 
 /// <summary>
-/// The digest of the name of an author (issue 958, decision 0060): names compared without case and accents share it, the accent precomposed or written apart, as the language
-/// service compares them; names that differ in a letter do not.
+/// The digest of the name of an author (issue 958, decision 0060): names of the Latin blocks compared without case and accents share it, the accent precomposed or written apart;
+/// names that differ in a letter, or in a vowel sign of another script, do not.
 /// </summary>
 public sealed class NameDigestTests
 {
@@ -19,6 +19,7 @@ public sealed class NameDigestTests
     [Theory]
     [InlineData("ZqxJoão", "ZqxJoana")]
     [InlineData("ZqxJoão", "ZqxJoão Zqxsilva")]
+    [InlineData("Zqx\u0915\u0941", "Zqx\u0915")]
     public void NamesThatDifferInALetterDoNotShareTheirDigest(string name, string other) =>
         Assert.NotEqual(MessageFacts.NameDigest(name), MessageFacts.NameDigest(other));
 

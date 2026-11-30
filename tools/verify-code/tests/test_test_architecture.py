@@ -1,4 +1,4 @@
-"""Tests for test_architecture: the project alone, empty run, failure, coverage, msbuild log."""
+"""Tests for test_architecture: the project alone, empty run, failure, coverage, dotnet log."""
 
 from __future__ import annotations
 
@@ -132,9 +132,16 @@ class TestArchitectureTests(unittest.TestCase):
         self.assertFalse(result.ok)
 
 
-class MsBuildSummaryTests(unittest.TestCase):
+class ProcessSummaryTests(unittest.TestCase):
+    # the first line is the one DotnetCommandLineTests (Core.Tests.Architecture) asserts
     LOG = (
-        "[msbuild] Core.Host.csproj -t:Compile 2.5s\nruído\n[msbuild] App.csproj -t:Restore 9.0s\n"
+        "[dotnet] msbuild App.csproj -t:Compile wait=1.5s run=2.0s\n"
+        "ruído\n"
+        "[dotnet] restore Core.Host.csproj wait=0.0s run=9.0s\n"
+    )
+    SUMMARY = (
+        "dotnet do Core.Tests.Architecture: 2 processos, execução total 11.0s, "
+        "espera total 1.5s, maior restore Core.Host.csproj 9.0s"
     )
 
     def setUp(self) -> None:
@@ -148,23 +155,24 @@ class MsBuildSummaryTests(unittest.TestCase):
         return {
             "a.trx": support.trx(ARCHITECTURE, 3, failed),
             "x.cobertura.xml": "<coverage />",
-            test_architecture.MSBUILD_LOG: self.LOG,
+            test_architecture.DOTNET_LOG: self.LOG,
         }
 
     def run_step(self, files: dict[str, str], ok: bool = True) -> StepResult:
         runner = support.FakeRunner(CommandOutcome(ok, "dotnet output"), files, self.results)
         return test_architecture.run(support.context(self.root, runner))
 
-    def test_the_summary_lists_each_msbuild_the_longest_and_the_total(self) -> None:
+    def test_the_summary_lists_each_process_its_wait_and_run_the_longest_and_the_totals(
+        self,
+    ) -> None:
         result = self.run_step(self.files())
 
         self.assertTrue(result.ok, result.details)
         self.assertEqual(
             (
-                "  msbuild Core.Host.csproj -t:Compile 2.5s",
-                "  msbuild App.csproj -t:Restore 9.0s",
-                "msbuild do Core.Tests.Architecture: 2 execuções, total 11.5s, "
-                "maior App.csproj -t:Restore 9.0s",
+                "  msbuild App.csproj -t:Compile espera 1.5s execução 2.0s",
+                "  restore Core.Host.csproj espera 0.0s execução 9.0s",
+                self.SUMMARY,
             ),
             result.details[-3:],
         )
@@ -174,19 +182,15 @@ class MsBuildSummaryTests(unittest.TestCase):
 
         self.assertFalse(result.ok)
         self.assertIn("1 teste(s) do núcleo falharam", result.details)
-        self.assertIn(
-            "msbuild do Core.Tests.Architecture: 2 execuções, total 11.5s, "
-            "maior App.csproj -t:Restore 9.0s",
-            result.details,
-        )
+        self.assertIn(self.SUMMARY, result.details)
 
-    def test_a_run_that_logged_no_msbuild_says_so(self) -> None:
-        files = {k: v for k, v in self.files().items() if k != test_architecture.MSBUILD_LOG}
+    def test_a_run_that_logged_no_process_says_so(self) -> None:
+        files = {k: v for k, v in self.files().items() if k != test_architecture.DOTNET_LOG}
 
         result = self.run_step(files)
 
         self.assertEqual(
-            "msbuild do Core.Tests.Architecture: nenhuma execução registrada", result.details[-1]
+            "dotnet do Core.Tests.Architecture: nenhum processo registrado", result.details[-1]
         )
 
     def test_the_command_gets_the_log_in_the_results_directory_and_the_environment_is_put_back(
@@ -195,21 +199,28 @@ class MsBuildSummaryTests(unittest.TestCase):
         seen: list[str | None] = []
 
         def runner(command: Sequence[str], cwd: Path) -> CommandOutcome:
-            seen.append(os.environ.get(test_architecture.MSBUILD_LOG_VARIABLE))
+            seen.append(os.environ.get(test_architecture.DOTNET_LOG_VARIABLE))
             return CommandOutcome(True, "")
 
         test_architecture.run(support.context(self.root, runner))
 
-        self.assertEqual([str(self.results / test_architecture.MSBUILD_LOG)], seen)
-        self.assertNotIn(test_architecture.MSBUILD_LOG_VARIABLE, os.environ)
+        self.assertEqual([str(self.results / test_architecture.DOTNET_LOG)], seen)
+        self.assertNotIn(test_architecture.DOTNET_LOG_VARIABLE, os.environ)
 
     def test_a_value_the_variable_had_before_is_put_back(self) -> None:
-        os.environ[test_architecture.MSBUILD_LOG_VARIABLE] = "antes"
-        self.addCleanup(os.environ.pop, test_architecture.MSBUILD_LOG_VARIABLE, None)
+        os.environ[test_architecture.DOTNET_LOG_VARIABLE] = "antes"
+        self.addCleanup(os.environ.pop, test_architecture.DOTNET_LOG_VARIABLE, None)
 
         self.run_step(self.files())
 
-        self.assertEqual("antes", os.environ[test_architecture.MSBUILD_LOG_VARIABLE])
+        self.assertEqual("antes", os.environ[test_architecture.DOTNET_LOG_VARIABLE])
+
+    def test_the_tests_write_to_the_file_this_variable_names(self) -> None:
+        command = REPOSITORY / "core/tests/Core.Tests.Architecture/CodeRules/DotnetCommand.cs"
+
+        text = command.read_text(encoding="utf-8")
+
+        self.assertIn(f'"{test_architecture.DOTNET_LOG_VARIABLE}"', text)
 
 
 class ArchitectureApartTests(unittest.TestCase):

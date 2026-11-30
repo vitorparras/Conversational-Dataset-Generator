@@ -9,6 +9,8 @@ mostra a versão e só as contagens por passo; o rastro com as posições fica c
 amostra lê só o pseudonimizado (#939), com o marcador no lugar do removido: o tipo, pela tabela da
 fatia B dos [contratos](contratos.md), nunca um caractere do original. O item sem pseudonimizado não
 mostra texto, a tela diz por quê, e ele não é marcado como revisado nem deixa o lote ser aprovado.
+A marcação e a aprovação conferem isso no próprio UPDATE, e a resposta do banco vale só para lote
+do domínio declarado; um lote que não existe não tem amostra inteira (202611261604, #946).
 Sozinha, a fatia só gera [credencial] e [dado]; [documento] e [contato] chegam com a fatia D. Os
 protótipos são `lote.html` e `revisao.html`, em [protótipos](prototipos/index.html).
 

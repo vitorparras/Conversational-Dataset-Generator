@@ -10,7 +10,7 @@ namespace Core.Persistence.Ingestion;
 /// <summary>
 /// The approval of a batch after its whole sample was reviewed clean (#822): review and acceptance are two events and two row changes in one transaction, with the event of the
 /// pseudonymization before the acceptance when some item of the batch is pseudonymized (#102). A sample with an item without the pseudonymized text is not approved, even when every place
-/// of it was marked (#939).
+/// of it was marked (#939), and the statement of the approval itself refuses it (#946).
 /// </summary>
 public sealed class BatchApprovals
 {
@@ -52,17 +52,19 @@ public sealed class BatchApprovals
     {
         await ReviewStatements.DeclareDomainAsync(scope, request.DomainId, cancellationToken).ConfigureAwait(false);
         var held = await ReviewStatements.HeldAsync(scope, request.BatchId, cancellationToken).ConfigureAwait(false);
-        return BatchReviews.Refusal(held, drawing: false)
-            ?? (await ReviewStatements.PseudonymizedAsync(scope, request.BatchId, held!.Sample!.Count, cancellationToken).ConfigureAwait(false) ? null : BatchReviewOutcome.NotPseudonymized);
+        return BatchReviews.Refusal(held, drawing: false);
     }
 
     private static async Task<BatchReviewOutcome?> CloseAsync(CustodyScope scope, BatchApproval request, CancellationToken cancellationToken)
     {
         var rows = await ReviewStatements.ChangeAsync(
-            scope, ContentQueries.CloseBatchReviewClean, cancellationToken, ReviewStatements.Id("id", request.BatchId), ReviewStatements.Id("reviewer", request.ReviewerId)).ConfigureAwait(false);
+            scope, ContentQueries.CloseBatchApproval, cancellationToken, ReviewStatements.Id("id", request.BatchId), ReviewStatements.Id("reviewer", request.ReviewerId)).ConfigureAwait(false);
         if (rows != 1)
         {
-            return BatchReviewOutcome.AlreadyReviewed;
+            // The statement guards the text itself; why it changed nothing is asked after it, so that an item that lost the text in between is told as such.
+            return await ReviewStatements.PseudonymizedAsync(scope, request.BatchId, ReviewStatements.WholeSample, cancellationToken).ConfigureAwait(false)
+                ? BatchReviewOutcome.AlreadyReviewed
+                : BatchReviewOutcome.NotPseudonymized;
         }
 
         try

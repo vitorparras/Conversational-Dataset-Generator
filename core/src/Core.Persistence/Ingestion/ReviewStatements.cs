@@ -58,6 +58,9 @@ internal static class ReviewStatements
         }
     }
 
+    /// <summary>The last place to ask about when the question is the whole sample, whatever its size.</summary>
+    internal const int WholeSample = int.MaxValue;
+
     /// <summary>Whether every item of the sample of the batch, from the first place to the one given, has the pseudonymized text that the review reads.</summary>
     internal static async Task<bool> PseudonymizedAsync(CustodyScope scope, long batchId, int upTo, CancellationToken cancellationToken)
     {

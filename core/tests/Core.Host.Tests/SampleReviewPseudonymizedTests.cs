@@ -9,9 +9,10 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Host.Tests;
 
 /// <summary>
-/// The review of the sample shows only the pseudonymized text (issue 939): no original seeded in the conversation reaches the page of the review nor the one of the finding (CA-1); an item
-/// without the pseudonymized text shows no text, the screen says why, nothing is read and the mark is refused (CA-2); a sample with such an item is not approved even with every place
-/// marked, and a finding still rejects it (CA-3); and each text shown has its reading in the chain, of the pseudonymized text only (CA-4).
+/// The review of the sample shows only the pseudonymized text (issue 939): no original seeded in the conversation reaches the page of the review (CA-1), nor, as a regression, the one
+/// of the finding, which shows no text of an item; an item without the pseudonymized text shows no text, the screen says why, nothing is read and the mark is refused (CA-2); a sample
+/// with such an item is not approved even with every place marked, and a finding still rejects it (CA-3); and each text shown has its reading in the chain, of the pseudonymized text
+/// only (CA-4).
 /// </summary>
 public sealed class SampleReviewPseudonymizedTests
 {
@@ -20,19 +21,30 @@ public sealed class SampleReviewPseudonymizedTests
     private const string Strip = "ALTER TABLE content.item_text DISABLE TRIGGER USER; UPDATE content.item_text SET pseudonymized_text = NULL; ALTER TABLE content.item_text ENABLE TRIGGER USER";
 
     [DatabaseFact]
-    public async Task Ca1TheReviewShowsThePseudonymizedTextAndNoOriginalSeededReachesTheReviewNorTheFinding()
+    public async Task Ca1TheReviewShowsThePseudonymizedTextAndNoOriginalSeededReachesIt()
     {
         await using var world = await SampleReviewWorld.StartAsync(recognizer: new FakeRecognizer(), mention: Mention);
         await world.DrawAndReviewAsync(reviewed: 0);
 
         var review = await world.GetAsync(world.ReviewRoute, world.Curator);
-        var finding = await world.GetAsync(world.FindingRoute(1), world.Curator);
 
         var pseudonymized = await SealedColumns.OpenedAsync(world.Submissions, ContentColumns.PseudonymizedText, "item_text");
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (review.Status, finding.Status));
+        Assert.Equal(HttpStatusCode.OK, review.Status);
         Assert.Equal(2, pseudonymized.Count(text => review.Page.Contains(text, StringComparison.Ordinal)));
         Assert.DoesNotContain(pseudonymized, text => text.Contains(Mention, StringComparison.Ordinal));
         Assert.DoesNotContain("ZQX-FAKE", review.Page, StringComparison.Ordinal);
+    }
+
+    /// <summary>A regression and not a proof of CA-1: the page of the finding shows no text of any item today, and this keeps an original seeded from ever reaching it.</summary>
+    [DatabaseFact]
+    public async Task ThePageOfTheFindingCarriesNoOriginalSeeded()
+    {
+        await using var world = await SampleReviewWorld.StartAsync(recognizer: new FakeRecognizer(), mention: Mention);
+        await world.DrawAndReviewAsync(reviewed: 0);
+
+        var finding = await world.GetAsync(world.FindingRoute(1), world.Curator);
+
+        Assert.Equal(HttpStatusCode.OK, finding.Status);
         Assert.DoesNotContain("ZQX-FAKE", finding.Page, StringComparison.Ordinal);
     }
 

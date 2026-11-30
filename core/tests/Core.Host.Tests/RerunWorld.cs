@@ -52,9 +52,9 @@ internal sealed class RerunWorld : IAsyncDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions and lets go of them with itself.")]
-    internal static async Task<RerunWorld> CreateAsync(IRecognizer? recognizer = null, SubmissionRequest? request = null)
+    internal static async Task<RerunWorld> CreateAsync(IRecognizer? recognizer = null, SubmissionRequest? request = null, SanitizationSteps? steps = null)
     {
-        var submissions = await SubmissionWorld.CreateAsync(recognizer: recognizer, sanitizer: new Sanitizer(Before, new TextBoundaries()));
+        var submissions = await SubmissionWorld.CreateAsync(recognizer: recognizer, sanitizer: new Sanitizer(steps ?? Before, new TextBoundaries()));
         var outcome = await submissions.SubmitAsync(request ?? SubmissionWorld.Request());
         await submissions.AcceptReviewedAsync(outcome.Batch!.Value);
         return new RerunWorld(submissions, outcome.Batch.Value);

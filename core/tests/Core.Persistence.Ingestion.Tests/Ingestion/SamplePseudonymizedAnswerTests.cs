@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -5,7 +6,8 @@ namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>
 /// The answer of the database to whether the sample of a batch has the pseudonymized text up to a place: it speaks only of a batch of the domain the session declared, a batch that is not there
-/// is no sample with the text, no place at all asks nothing, and an item emptied since the draw is no text to show and does not hold the review back.
+/// is no sample with the text, no place at all asks nothing, and an item emptied since the draw is no text to show and does not hold the review back. The statement of the approval
+/// itself asks it, so that an item that loses the text after the reading still keeps the batch out.
 /// </summary>
 public sealed class SamplePseudonymizedAnswerTests
 {
@@ -77,6 +79,19 @@ public sealed class SamplePseudonymizedAnswerTests
         }
 
         Assert.Equal([BatchReviewOutcome.Marked, BatchReviewOutcome.Marked, BatchReviewOutcome.Marked], outcomes);
+    }
+
+    [DatabaseFact]
+    public async Task TheStatementOfTheApprovalItselfChangesNoBatchWhoseSampleHasAnItemWithoutTheText()
+    {
+        await using var world = await BatchesWorld.CreateAsync();
+        var batch = await DrawnAsync(world, IngestionWorld.Domain);
+        _ = await world.AsSuperuserAsync(StripAt, ("id", batch), ("place", 3));
+        var approval = $"WITH changed AS ({ContentQueries.CloseBatchApproval} RETURNING id) SELECT count(*) FROM changed";
+
+        var changed = await world.InDomainAsync(IngestionWorld.Domain, approval, ("id", batch), ("reviewer", IngestionWorld.Person));
+
+        Assert.Equal(0L, (long)changed!);
     }
 
     private static async Task<long> DrawnAsync(BatchesWorld world, int domain)

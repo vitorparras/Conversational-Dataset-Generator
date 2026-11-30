@@ -481,15 +481,7 @@
           "Npgsql": "[10.0.3, )"
         }
       },
-      "core.platform": {
-        "type": "Project",
-        "dependencies": {
-          "Microsoft.Extensions.Compliance.Redaction": "[10.11.0, )",
-          "Microsoft.Extensions.Logging.Console": "[10.0.14, )",
-          "Microsoft.Extensions.Telemetry": "[10.11.0, )"
-        }
-      },
-      "core.tests.database": {
+      "Core.Persistence.Tests.Database": {
         "type": "Project",
         "dependencies": {
           "Core.Persistence": "[0.1.0, )",
@@ -498,6 +490,14 @@
           "Testcontainers": "[4.16.0, )",
           "xunit.v3.assert": "[4.0.2, )",
           "xunit.v3.extensibility.core": "[4.0.2, )"
+        }
+      },
+      "core.platform": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Compliance.Redaction": "[10.11.0, )",
+          "Microsoft.Extensions.Logging.Console": "[10.0.14, )",
+          "Microsoft.Extensions.Telemetry": "[10.11.0, )"
         }
       },
       "core.tests.support": {

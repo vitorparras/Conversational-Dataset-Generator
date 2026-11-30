@@ -15,7 +15,7 @@ namespace Core.Persistence.Ingestion;
 /// The review of a batch by sample (issue 83): the system draws the sample, with a generator that cannot be guessed and without the one who reviews choosing an item,
 /// a person reviews it, and one finding of personal data not treated rejects the whole batch. Each step is an event of the chain, written in the very transaction
 /// that changes the batch, and the database refuses the acceptance of a batch whose sample was not reviewed. The finding of an item without the pseudonymized text is no finding of
-/// personal data and is refused here: it is the refusal of <see cref="SampleRefusals" /> (issue 946).
+/// personal data and is refused here: it is the refusal of the sample of its own (issue 946).
 /// </summary>
 public sealed class BatchReviews
 {
@@ -63,7 +63,7 @@ public sealed class BatchReviews
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.DomainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.BatchId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ReviewerId);
-        return request.Finding is not null && (!CustodyEvent.IsBatchMotive(request.Finding) || request.Finding == SampleRefusals.Finding)
+        return request.Finding is not null && (!CustodyEvent.IsBatchMotive(request.Finding) || request.Finding == ReviewStatements.AbsentFinding)
             ? Task.FromResult(new BatchReviewResult { Outcome = BatchReviewOutcome.FindingRefused })
             : BatchRetry.RunAsync(() => ReviewingAsync(request, cancellationToken), result => result.Collided, BatchRetry.Attempts, cancellationToken);
     }

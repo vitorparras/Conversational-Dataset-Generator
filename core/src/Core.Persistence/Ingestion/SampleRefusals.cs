@@ -14,7 +14,7 @@ namespace Core.Persistence.Ingestion;
 public sealed class SampleRefusals
 {
     /// <summary>The finding the row keeps for this refusal, never one of personal data.</summary>
-    internal const string Finding = "sem_pseudonimizado";
+    internal const string Finding = ReviewStatements.AbsentFinding;
 
     /// <summary>The motive with which this refusal rejects the batch, the same in the row and in the chain.</summary>
     internal const string Motive = "sample_item_not_pseudonymized";

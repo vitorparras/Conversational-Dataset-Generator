@@ -10,6 +10,9 @@ namespace Core.Persistence.Ingestion;
 internal static class ReviewStatements
 {
     internal const string AcceptedState = "accepted";
+
+    /// <summary>The finding the row keeps when the review stops at an item without the pseudonymized text (issue 946), never one of personal data.</summary>
+    internal const string AbsentFinding = "sem_pseudonimizado";
     private const int StateColumn = 0;
     private const int SampleColumn = 1;
     private const int SampledAtColumn = 2;
@@ -61,7 +64,9 @@ internal static class ReviewStatements
     /// <summary>Removes the material of a batch rejected by its review, in the transaction that rejects it: the marks, the occurrences, the markers, the maps and the items.</summary>
     internal static async Task RemoveMaterialAsync(CustodyScope scope, long batchId, CancellationToken cancellationToken)
     {
-        foreach (var statement in (string[])[ContentQueries.RemoveBatchMarks, ContentQueries.RemoveBatchOccurrences, ContentQueries.RemoveBatchItemMarkers, ContentQueries.RemoveBatchMaps, ContentQueries.RemoveBatchItems])
+        string[] statements =
+            [ContentQueries.RemoveBatchMarks, ContentQueries.RemoveBatchOccurrences, ContentQueries.RemoveBatchItemMarkers, ContentQueries.RemoveBatchMaps, ContentQueries.RemoveBatchItems];
+        foreach (var statement in statements)
         {
             _ = await ChangeAsync(scope, statement, cancellationToken, Id("id", batchId)).ConfigureAwait(false);
         }

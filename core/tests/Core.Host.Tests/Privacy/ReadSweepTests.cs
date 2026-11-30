@@ -22,13 +22,18 @@ public sealed class ReadSweepTests
     private const string Planted = "/zqx-plantada-0106";
     private const string Nowhere = "/zqx-sem-endereco-0106";
 
+    /// <summary>What the name of a read followed to the address another one led to holds between the two.</summary>
+    private const string Followed = " -> ";
+
     /// <summary>
-    /// The reads swept that refuse every address of the world, and how: no rerun is ever started there, since no step of the sanitization changed its version. Every other read answers
-    /// at least one of its addresses, so that the sweep reads a page and not a refusal.
+    /// The reads swept whose every address answers the same and never a page, and how: no rerun is ever started there, since no step of the sanitization changed its version; and the
+    /// revelation opens only for a request authorized, which a person with no authorization of reversal never holds, so it leads to the request, whose page is read in its place. Every
+    /// other read answers a page at least at one of its addresses, so that the sweep reads a page and not a refusal nor a way to another one.
     /// </summary>
-    private static readonly Dictionary<string, HttpStatusCode> Refused = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, HttpStatusCode> Fixed = new(StringComparer.Ordinal)
     {
         ["/sanitizacao/reexecucoes/{id:long}"] = HttpStatusCode.NotFound,
+        ["/reversao/meus-pedidos/{id:long}/revelar"] = HttpStatusCode.SeeOther,
     };
 
     [DatabaseFact]
@@ -42,9 +47,17 @@ public sealed class ReadSweepTests
         Assert.DoesNotContain(read, answer => (int)answer.Reply.Status >= 500);
         Assert.Empty(
             from pattern in ReadInventory.Swept
-            let statuses = world.AddressesOf(pattern).Select(address => Answer(read, $"GET {address} (page)").Status).ToList()
-            where Refused.TryGetValue(pattern, out var refused) ? statuses.Exists(status => status != refused) : statuses.TrueForAll(status => (int)status >= 400)
-            select $"{pattern}: {string.Join(',', statuses)}");
+            let answers = world.AddressesOf(pattern).Select(address => Answer(read, $"GET {address} (page)")).ToList()
+            where Fixed.TryGetValue(pattern, out var fixedStatus) ? answers.Exists(answer => answer.Status != fixedStatus) : !answers.Exists(answer => IsPage(answer.Status))
+            select $"{pattern}: {string.Join(',', answers.Select(answer => $"{(int)answer.Status} {answer.Location}"))}");
+
+        // Every way to another address is followed, as a browser follows it, to a page of the host, which the search of the originals above read too.
+        Assert.Empty(
+            from answer in read
+            where (int)answer.Reply.Status is >= 300 and < 400 && !answer.Name.Contains(Followed, StringComparison.Ordinal)
+            where !read.Exists(next => next.Name == $"{answer.Name}{Followed}{answer.Reply.Location}" && IsPage(next.Reply.Status))
+            select $"{answer.Name}: {answer.Reply.Location}");
+        Assert.Equal($"/reversao/meus-pedidos/{world.Reversal}", Answer(read, $"GET /reversao/meus-pedidos/{world.Reversal}/revelar (page)").Location);
         var review = Answer(read, $"GET {SampleReviewWorld.RouteOf(world.Open)} (page)");
         Assert.Equal(HttpStatusCode.OK, review.Status);
         Assert.InRange(ReadSweepWorld.Marker().Count(review.Page), 2, int.MaxValue);
@@ -101,14 +114,22 @@ public sealed class ReadSweepTests
         Assert.Equal(["GET /lotes/{id:long}/zqx-texto is not in the inventory"], ReadInventory.Disagreements(planted));
     }
 
-    /// <summary>Each address, read as a browser asks and as a client of the interface does, each answer named by the address and the way it was asked.</summary>
+    /// <summary>
+    /// Each address, read as a browser asks and as a client of the interface does, each answer named by the address and the way it was asked; an answer that leads to another address of
+    /// the host is followed there, asked the same way, and named by both.
+    /// </summary>
     private static async Task<List<(string Name, Reply Reply)>> ReadsAsync(ReadSweepWorld world, IEnumerable<string> addresses)
     {
         List<(string Name, Reply Reply)> read = [];
-        foreach (var address in addresses)
+        foreach (var (address, browser) in addresses.SelectMany(address => new[] { (address, true), (address, false) }))
         {
-            read.Add(($"GET {address} (page)", await world.ReadAsync(address, browser: true)));
-            read.Add(($"GET {address} (interface)", await world.ReadAsync(address, browser: false)));
+            var name = $"GET {address} ({(browser ? "page" : "interface")})";
+            var reply = await world.ReadAsync(address, browser);
+            read.Add((name, reply));
+            if ((int)reply.Status is >= 300 and < 400 && reply.Location is { } next && next.StartsWith('/'))
+            {
+                read.Add(($"{name}{Followed}{next}", await world.ReadAsync(next, browser)));
+            }
         }
 
         return read;
@@ -122,6 +143,8 @@ public sealed class ReadSweepTests
             select $"{answer.Name}: {seeded}"];
 
     private static Reply Answer(IEnumerable<(string Name, Reply Reply)> read, string name) => read.Single(answer => answer.Name == name).Reply;
+
+    private static bool IsPage(HttpStatusCode status) => (int)status is >= 200 and < 300;
 
     private static string SeededMessage() => $"falha ao trocar {ReadSweepWorld.Mention}-1 de ZQXREMETENTEUM";
 

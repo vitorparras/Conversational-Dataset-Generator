@@ -13,7 +13,7 @@ namespace Core.Ingestion.Tests.Sanitizing;
 public sealed class IdentifierStepCostTests
 {
     /// <summary>The collection of the tests that read time on the clock: it runs alone, after the others, so that no other test takes the processor or collects garbage meanwhile.</summary>
-    private const string Clock = "leitura no relógio";
+    private const string Clock = "clock readings";
 
     /// <summary>The ceiling of the growth of a reading eight times as long, of over ten milliseconds: 8 when linear, twice that with the cache missed, 64 when quadratic.</summary>
     private const double LinearGrowth = 40;
@@ -81,6 +81,36 @@ public sealed class IdentifierStepCostTests
         var growth = Growth(() => 10, longs.Dequeue);
 
         Assert.Equal((90.0, 1), (growth, longs.Count));
+    }
+
+    [Fact]
+    public void GrowthAtTheCeilingStopsAsWithin()
+    {
+        var longs = new Queue<double>([80, 400, 80]);
+
+        var growth = Growth(() => 10, longs.Dequeue);
+
+        Assert.Equal((40.0, 1), (growth, longs.Count));
+    }
+
+    [Fact]
+    public void TheShortestShortReadingOfAllRoundsIsTheOneThatCounts()
+    {
+        var shorts = new Queue<double>([10, 10, 25, 25, .. Enumerable.Repeat(16.0, 3 * (Rounds - 1))]);
+
+        var growth = Growth(shorts.Dequeue, () => 640);
+
+        Assert.Equal((64.0, 0), (growth, shorts.Count));
+    }
+
+    [Fact]
+    public void TheShortestLongReadingOfAllRoundsIsTheOneThatCounts()
+    {
+        var longs = new Queue<double>([80, 500, 900, 900, 900, 900]);
+
+        var growth = Growth(() => 10, longs.Dequeue);
+
+        Assert.Equal((50.0, 0), (growth, longs.Count));
     }
 
     /// <summary>The growth of the removal from a run of the unit as many times as the length to a run eight times as long, each read whole, or under one marker when removed.</summary>

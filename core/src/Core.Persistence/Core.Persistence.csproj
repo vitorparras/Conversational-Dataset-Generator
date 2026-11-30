@@ -21,5 +21,6 @@
     <InternalsVisibleTo Include="Core.Persistence.Custody.Verification.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.Custody.Chain.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.ServerGuarantees.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Tests.Database" />
   </ItemGroup>
 </Project>

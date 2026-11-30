@@ -105,6 +105,28 @@ public sealed class MarkerRerunTests : IClassFixture<RerunDatabase>
         Assert.Equal((null, gone), (another.ItemId, Assert.Single(another.Taken)));
     }
 
+    // The marker gone in one rerun stays held by the batch, so the next rerun gives it back to the item: the item no longer holds it, and its batch does.
+    [DatabaseFact]
+    public async Task MarkerGoneInOneRerunComesBackToTheItemInTheNext()
+    {
+        var rerun = await database.CaseAsync();
+        var markers = PseudonymizedTexts.Draw(2);
+        var (stays, back) = (markers[0], markers[1]);
+        var item = Assert.NotNull((await rerun.PseudonymizedAsync(PseudonymizedTexts.Holding(stays, back))).ItemId);
+        _ = await rerun.RequestAsync();
+        _ = await rerun.Resanitizer.ResanitizeAsync(await rerun.TakenAsync(), Remapping(_ => [Entry(stays)]), Token);
+        var gone = await rerun.MarkersOfAsync(item);
+        _ = await rerun.RequestAsync(RerunCase.LaterSteps);
+        var later = Assert.NotNull(await rerun.Queue.TakeAsync(rerun.DomainId, RerunCase.Later, Token));
+
+        var result = await rerun.Resanitizer.ResanitizeAsync(later, source => Remapping(_ => [Entry(stays), Entry(back)])(source)
+            with { Text = NewText + " outra vez", Version = RerunCase.Later, Steps = RerunCase.LaterSteps, Identical = false }, Token);
+
+        Assert.Equal($"{stays}:false|{Joined(stays, back)}", gone);
+        Assert.Equal(RerunOutcome.Replaced, result.Outcome);
+        Assert.Equal($"{Joined($"{stays}:false", $"{back}:false")}|{Joined(stays, back)}", await rerun.MarkersOfAsync(item));
+    }
+
     [DatabaseFact]
     public async Task RerunDrawsAgainWithoutAMarkerAnotherBatchHolds()
     {

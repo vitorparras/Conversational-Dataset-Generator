@@ -13,22 +13,16 @@ public sealed class NameDigestTests
     [InlineData("ZqxJoão", "zqxjoao")]
     [InlineData("ZqxJoão", "ZqxJoa\u0303o")]
     [InlineData("ZqxÉlça Ŝtȩf", "zqxelca stef")]
-    public void NamesThatDifferInCaseOrAccentsShareTheirDigest(string name, string other)
-    {
+    public void NamesThatDifferInCaseOrAccentsShareTheirDigest(string name, string other) =>
         Assert.Equal(MessageFacts.NameDigest(name), MessageFacts.NameDigest(other));
-    }
 
     [Theory]
     [InlineData("ZqxJoão", "ZqxJoana")]
     [InlineData("ZqxJoão", "ZqxJoão Zqxsilva")]
-    public void NamesThatDifferInALetterDoNotShareTheirDigest(string name, string other)
-    {
+    public void NamesThatDifferInALetterDoNotShareTheirDigest(string name, string other) =>
         Assert.NotEqual(MessageFacts.NameDigest(name), MessageFacts.NameDigest(other));
-    }
 
     [Fact]
-    public void FoldingKeepsTheCaseAndDropsTheAccents()
-    {
+    public void FoldingKeepsTheCaseAndDropsTheAccents() =>
         Assert.Equal("ZqxJoao Elca", NameFolding.Folded("ZqxJoa\u0303o Élça"));
-    }
 }

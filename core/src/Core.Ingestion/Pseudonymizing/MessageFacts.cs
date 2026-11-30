@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Core.Boundary.Contracts;
@@ -74,11 +73,8 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
     }
 
     /// <summary>The digest of a name, regardless of case and accents, so that the facts kept hold no name.</summary>
-    internal static string NameDigest(string name)
-    {
-        var bare = string.Concat(name.Normalize(NormalizationForm.FormD).Where(letter => CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark));
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(bare.Normalize(NormalizationForm.FormC).ToUpperInvariant())));
-    }
+    internal static string NameDigest(string name) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(NameFolding.Folded(name).ToUpperInvariant())));
 
     /// <summary>How many mentions and orphans, and whether it is unknown; never a marker.</summary>
     public override string ToString() => $"MessageFacts {{ ItemId = {ItemId}, Named = {Named.Count}, Orphans = {Orphans.Count}, Unknown = {Unknown} }}";

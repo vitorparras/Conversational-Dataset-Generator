@@ -98,7 +98,7 @@ internal sealed class RerunAnswers(Func<RerunSource, BatchReading?> readingOf)
     /// text did not open or the service did not answer, which is asked again the next time.
     /// </summary>
     private async Task<IReadOnlyList<GroupedOccurrence>?> GroupsAsync(
-        (Func<IRecognizer> Recognizer, BatchReading? Reading) ask, RerunSource held, IReadOnlyCollection<RerunBatchItem> kept, CancellationToken cancellationToken)
+        (Func<IRecognizer> Recognizer, BatchReading? Reading) ask, RerunSource held, List<RerunBatchItem> kept, CancellationToken cancellationToken)
     {
         var key = string.Join(',', kept.Select(other => other.ItemId));
         if (asked.TryGetValue(key, out var known))

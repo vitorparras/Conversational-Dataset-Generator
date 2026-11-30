@@ -157,12 +157,14 @@ public sealed class FirstPseudonymizedRerunTests : IClassFixture<RerunDatabase>
         }, Token);
 
         Assert.Equal((RerunOutcome.Returned, null, "0,0"), (result.Outcome, await rerun.PseudonymizedTextAsync(item), await rerun.MapsOfAsync(item)));
-        Assert.Equal([RerunCase.Raw, OtherRaw], Assert.Single(asked).Batch);
+        var first = Assert.Single(asked);
+        Assert.Equal(RerunCase.Raw, first.Raw);
+        Assert.Equal([new RerunBatchItem(item, false, null), new RerunBatchItem(other, false, null)], first.Layout!.Items);
         var again = await rerun.TakenAsync();
         Assert.Equal((hold.ItemId, hold.Tries), (again.ItemId, again.Tries));
         var seen = new List<RerunSource>();
         Assert.Equal(RerunOutcome.Replaced, (await rerun.Resanitizer.ResanitizeAsync(again, First(_ => marker, seen.Add), Token)).Outcome);
-        Assert.Equal([RerunCase.Raw], Assert.Single(seen).Batch);
+        Assert.Equal([new RerunBatchItem(item, false, null), new RerunBatchItem(other, true, null)], Assert.Single(seen).Layout!.Items);
     }
 
     [DatabaseFact]

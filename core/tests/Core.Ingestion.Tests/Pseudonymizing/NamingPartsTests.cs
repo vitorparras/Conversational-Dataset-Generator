@@ -26,10 +26,7 @@ public sealed class NamingPartsTests
     }
 
     [Fact]
-    public void OutcomeOfAServiceThatDidNotAnswerHoldsNoNamesAndRefusesNothing()
-    {
-        Assert.Equal(new NamingOutcome(null, false), NamingOutcome.Unanswered);
-    }
+    public void OutcomeOfAServiceThatDidNotAnswerHoldsNoNamesAndRefusesNothing() => Assert.Equal(new NamingOutcome(null, false), NamingOutcome.Unanswered);
 
     [Fact]
     public void WrittenOutThePartsOfTheNamingNeverSayAName()

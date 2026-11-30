@@ -88,6 +88,58 @@ public sealed class SampleRefusalsTests
     }
 
     [DatabaseFact]
+    public async Task ARefusalAtTheFirstItemWithoutTheTextBeforeTheReviewReachedItIsRefusedAndWritesNothing()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await DrawnAsync(world, await IngestionWorld.OpenAsync(world), strip: 2, marked: 0);
+        var events = (long)(await world.AsSuperuserAsync(Written))!;
+
+        var refused = await RefuseAsync(world, batch, 2);
+
+        Assert.Equal(
+            (BatchReviewOutcome.SamplePseudonymized, "open,-", events),
+            (refused.Outcome, (string)(await world.AsSuperuserAsync(State, ("id", batch)))!, (long)(await world.AsSuperuserAsync(Written))!));
+    }
+
+    [DatabaseFact]
+    public async Task ARefusalAtAReachedItemWithoutTheTextAfterAnotherSuchIsRefusedAndWritesNothing()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await DrawnAsync(world, await IngestionWorld.OpenAsync(world), strip: null, marked: 2);
+        _ = await world.AsSuperuserAsync(StripAt, ("id", batch), ("place", 2));
+        _ = await world.AsSuperuserAsync(StripAt, ("id", batch), ("place", 3));
+        var events = (long)(await world.AsSuperuserAsync(Written))!;
+
+        var refused = await RefuseAsync(world, batch, 3);
+
+        Assert.Equal(
+            (BatchReviewOutcome.SamplePseudonymized, "open,-", events),
+            (refused.Outcome, (string)(await world.AsSuperuserAsync(State, ("id", batch)))!, (long)(await world.AsSuperuserAsync(Written))!));
+    }
+
+    [DatabaseFact]
+    public async Task ARefusalOfABatchNotThereNotDrawnOrReviewedAlreadyIsAnsweredAsSuchAndWritesNothing()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var undrawn = await IngestionWorld.OpenAsync(world);
+        _ = await IngestionWorld.AddPseudonymizedItemAsync(world, undrawn);
+        var closed = await DrawnAsync(world, await IngestionWorld.OpenAsync(world), strip: 1, marked: 0);
+        Assert.Equal(BatchReviewOutcome.Rejected, (await RefuseAsync(world, closed, 1)).Outcome);
+        var reviewed = await DrawnAsync(world, await IngestionWorld.OpenAsync(world), strip: null, marked: 3);
+        Assert.Equal(
+            BatchReviewOutcome.Reviewed,
+            (await new BatchReviews(world.DataSource, 3).ReviewAsync(new BatchReviewing(IngestionWorld.Domain, reviewed, IngestionWorld.Person), Token)).Outcome);
+        var events = (long)(await world.AsSuperuserAsync(Written))!;
+
+        var answered = ((await RefuseAsync(world, 999_999, 1)).Outcome, (await RefuseAsync(world, undrawn, 1)).Outcome, (await RefuseAsync(world, closed, 1)).Outcome,
+            (await RefuseAsync(world, reviewed, 1)).Outcome);
+
+        Assert.Equal(
+            ((BatchReviewOutcome.NotFound, BatchReviewOutcome.NotSampled, BatchReviewOutcome.AlreadyReviewed, BatchReviewOutcome.AlreadyReviewed), events),
+            (answered, (long)(await world.AsSuperuserAsync(Written))!));
+    }
+
+    [DatabaseFact]
     public async Task AnItemEmptiedSinceTheDrawIsNotRefusedAsWithoutTheText()
     {
         await using var world = await IngestionWorld.CreateAsync();

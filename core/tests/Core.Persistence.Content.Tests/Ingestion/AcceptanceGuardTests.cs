@@ -83,6 +83,18 @@ public sealed class AcceptanceGuardTests
     }
 
     [DatabaseFact]
+    public async Task EveryPlaceMarkedAndEveryItemWithTheTextIsRefusedWithoutADeclaredDomain()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await ReviewedAsync(world, marked: 3);
+
+        // The superuser sees every row and declares no domain: only the guard of the acceptance stands between it and an accepted batch.
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync(Events + "; " + Accept, ("id", batch)));
+
+        Assert.Equal((WithoutEvent, Guard), (refused.SqlState, refused.MessageText));
+    }
+
+    [DatabaseFact]
     public async Task AnItemEmptiedSinceTheMarksDoesNotHoldTheAcceptanceBack()
     {
         await using var world = await IngestionWorld.CreateAsync();

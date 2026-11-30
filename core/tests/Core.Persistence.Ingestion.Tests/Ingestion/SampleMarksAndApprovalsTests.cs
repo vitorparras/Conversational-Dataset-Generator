@@ -154,6 +154,24 @@ public sealed class SampleMarksAndApprovalsTests
     }
 
     [DatabaseFact]
+    public async Task AReviewWithNothingFoundOfASampleWithAnItemThatLostTheTextIsNotAcceptedByTheBatches()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await MarkedAsync(world, await IngestionWorld.OpenAsync(world));
+        Assert.Equal(
+            BatchReviewOutcome.Reviewed,
+            (await new BatchReviews(world.DataSource, 3).ReviewAsync(new BatchReviewing(IngestionWorld.Domain, batch, IngestionWorld.Person), TestContext.Current.CancellationToken)).Outcome);
+        _ = await world.AsSuperuserAsync(StripAt, ("id", batch), ("place", 2));
+        var closings = (long)(await world.AsSuperuserAsync(Closings))!;
+
+        var refused = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System), TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            (BatchOutcome.ReviewMissing, $"open,{IngestionWorld.Person}", closings),
+            (refused.Outcome, (string)(await world.AsSuperuserAsync(State, ("id", batch)))!, (long)(await world.AsSuperuserAsync(Closings))!));
+    }
+
+    [DatabaseFact]
     public async Task AMarkOfAnItemWithoutThePseudonymizedTextIsRefusedAndWritesNothing()
     {
         await using var world = await IngestionWorld.CreateAsync();

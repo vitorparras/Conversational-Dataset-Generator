@@ -57,4 +57,4 @@ registro de cada leitura; o evento não muda o lote nem o item, e o padrão 003 
 | `/lotes/novo` e `/lotes/{id}` | GET, POST; GET | A |
 | `/lotes/{id}/amostra`, `/lotes/{id}/revisao/aprovar`, `/lotes/{id}/revisao/itens/{n}/revisado` | POST | B |
 | `/lotes/{id}/revisao` | GET | B |
-| `/lotes/{id}/revisao/itens/{n}/achado` | GET, POST | B |
+| `/lotes/{id}/revisao/itens/{n}/achado`, `/lotes/{id}/revisao/itens/{n}/sem-pseudonimizado` | GET, POST | B |

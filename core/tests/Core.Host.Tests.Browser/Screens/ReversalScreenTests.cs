@@ -31,7 +31,7 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
         await CaptureAsync(tab.Page, "reversao-pedido");
         _ = await tab.Page.ReloadAsync();
 
-        Assert.Equal("item", await tab.Page.EvaluateAsync<string>("() => document.activeElement.id"));
+        await Expect(tab.Page.Locator("#item")).ToBeFocusedAsync();
         foreach (var typed in new[] { item.ToString(CultureInfo.InvariantCulture), marker, "30", "zqx-motivo-sintetico", "zqx-uso-sintetico" })
         {
             await tab.Page.Keyboard.TypeAsync(typed);

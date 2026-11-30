@@ -23,8 +23,8 @@ public sealed class IngestionContentRefusalTests
         var inOpen = await IngestionWorld.AddItemAsync(world, open);
         _ = await IngestionWorld.AddMapAsync(world, open, inOpen);
         var accepted = await IngestionWorld.OpenAsync(world);
-        var inAccepted = await IngestionWorld.AddItemAsync(world, accepted);
-        _ = await IngestionWorld.AddMapAsync(world, accepted, inAccepted);
+        // The item of the batch that is accepted is written pseudonymized, with its map in the same transaction, since the database accepts only a batch whose sample was marked whole.
+        var inAccepted = await IngestionWorld.AddPseudonymizedItemAsync(world, accepted);
         _ = await IngestionWorld.AcceptAsync(world, accepted);
 
         var refused = new[]

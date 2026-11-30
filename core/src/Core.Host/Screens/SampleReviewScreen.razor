@@ -14,7 +14,13 @@
 {
     <Notice Kind="Notice.Tone.Success">Lote aprovado por @approval.By em <Moment At="approval.At" />, com a amostra @approval.Draw revisada.</Notice>
 }
-@if (Sample.Rejected is { } rejection)
+@if (Sample.Rejected is { Refused: true } refusal)
+{
+    <Notice Kind="Notice.Tone.Info">
+        Lote recusado por @refusal.By em <Moment At="refusal.At" />: o item @Number(refusal.Position) da amostra não tinha texto pseudonimizado. Nenhum item dele entrará no acervo; o arquivo precisa ser reenviado.
+    </Notice>
+}
+else if (Sample.Rejected is { } rejection)
 {
     <Notice Kind="Notice.Tone.Info">
         Lote reprovado por @rejection.By em <Moment At="rejection.At" />: @SampleTexts.FindingOf(rejection.Kind) no item @Number(rejection.Position) da amostra. Nenhum item dele entrará no acervo.
@@ -65,10 +71,14 @@ else
                     {
                         <p>Revise os itens anteriores primeiro.</p>
                     }
+                    @if (!Decided && item.Text is null)
+                    {
+                        <StateMark Kind="StateMark.Tone.Bad">Sem pseudonimizado</StateMark>
+                    }
                     @if (!Decided)
                     {
                         <div class="actions">
-                            @if (item.Position == Next && item.Text is not null)
+                            @if (item.Position == Next && item.Text is not null && !(WithoutText < item.Position))
                             {
                                 <form method="post" action="@($"{Action}/itens/{Number(item.Position)}/revisado")">
                                     <Button Id="@($"revisado-{item.Position}")">Revisado, sem dado pessoal</Button>
@@ -77,6 +87,10 @@ else
                             @if (item.Reviewed || item.Position == Next)
                             {
                                 <Button Id="@($"achado-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/achado")" Kind="Button.Look.Danger">Achei dado pessoal</Button>
+                            }
+                            @if (item.Position == WithoutText && (item.Reviewed || item.Position == Next))
+                            {
+                                <Button Id="@($"recusar-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/sem-pseudonimizado")" Kind="Button.Look.Danger">Recusar: item sem pseudonimizado</Button>
                             }
                         </div>
                     }
@@ -92,7 +106,11 @@ else
         }
         else if (Sample.Rejected is not null)
         {
-            <p>O lote já foi reprovado.</p>
+            <p>@(Sample.Rejected.Refused ? "O lote já foi recusado." : "O lote já foi reprovado.")</p>
+        }
+        else if (WithoutText is not null)
+        {
+            <EmptyState Title="Aprovar não é possível."><p>A amostra tem item sem texto pseudonimizado, e o lote só sai da revisão reprovado ou recusado.</p></EmptyState>
         }
         else if (Complete)
         {
@@ -132,7 +150,11 @@ else
     public sealed record Approval(string By, DateTimeOffset At, string Draw);
 
     /// <summary>The rejection the register keeps: who, when, at which item of the sample and the kind of what was found, never the data itself.</summary>
-    public sealed record Rejection(string By, DateTimeOffset At, int Position, string Kind);
+    public sealed record Rejection(string By, DateTimeOffset At, int Position, string Kind)
+    {
+        /// <summary>Whether the review refused the batch at an item without the pseudonymized text, which tells no personal data found; false for a finding.</summary>
+        public bool Refused { get; init; }
+    }
 
     /// <summary>The sample drawn for a batch, with the size the domain declares, in the order of the draw; none of it is chosen by the screen.</summary>
     public sealed record Drawn(long Batch, string Domain, int Declared, IReadOnlyList<Item> Items, Approval? Approved)
@@ -173,6 +195,12 @@ else
 
     /// <summary>Whether the batch was already approved or rejected; until then a finding can be told at the item being reviewed or at one already reviewed, since one found late still rejects the batch.</summary>
     private bool Decided => Sample.Approved is not null || Sample.Rejected is not null;
+
+    /// <summary>
+    /// The first item of the sample without the pseudonymized text while the batch is not decided: no item after it can be marked, the batch is not approved,
+    /// and it alone may refuse the batch once the review reached it; none when every item has the text.
+    /// </summary>
+    private int? WithoutText => Decided ? null : Sample.Items.FirstOrDefault(item => item.Text is null)?.Position;
 
     /// <summary>Whether every item of the sample was reviewed, which alone offers the approval (CA-4).</summary>
     private bool Complete => Sample.Items.Count > 0 && Sample.Items.All(item => item.Reviewed);

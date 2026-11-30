@@ -7,7 +7,7 @@ namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>
 /// The mark of an item of the sample and the approval of the batch, by their own services (issue 822): a mark is the next place and nothing else, it is written for good,
-/// an approval writes the review and the acceptance together and a file already accepted is not accepted twice.
+/// an approval writes the review and the acceptance together, only after every place was marked, and a file already accepted is not accepted twice (issue 946).
 /// </summary>
 public sealed class SampleMarksAndApprovalsTests
 {
@@ -26,6 +26,14 @@ public sealed class SampleMarksAndApprovalsTests
     /// <summary>Takes the pseudonymized text away from the item at one place of the sample, as an item written before the pseudonymization had none.</summary>
     private const string StripAt =
         "ALTER TABLE content.item_text DISABLE TRIGGER USER; UPDATE content.item_text SET pseudonymized_text = NULL "
+        + "WHERE id = (string_to_array((SELECT review_sample FROM content.ingestion_batch WHERE id = @id), ',')::bigint[])[@place]; "
+        + "ALTER TABLE content.item_text ENABLE TRIGGER USER";
+
+    /// <summary>Empties the item at one place of the sample, with the columns the emptying of the system clears.</summary>
+    private const string EmptyAt =
+        "ALTER TABLE content.item_text DISABLE TRIGGER USER; UPDATE content.item_text SET emptied_at = now(), raw_text = NULL, sanitized_text = NULL, pseudonymized_text = NULL, "
+        + "occurrences = NULL, removed_passages = 0, pseudonymized_passages = 0, preserved_passages = 0, sanitization_version = NULL, sanitization_trail = NULL, "
+        + "sanitization_counts = NULL, sanitization_untreated = NULL, dek_epoch = NULL, dek_wrapped = NULL "
         + "WHERE id = (string_to_array((SELECT review_sample FROM content.ingestion_batch WHERE id = @id), ',')::bigint[])[@place]; "
         + "ALTER TABLE content.item_text ENABLE TRIGGER USER";
 
@@ -72,7 +80,7 @@ public sealed class SampleMarksAndApprovalsTests
     public async Task AnApprovalWritesTheReviewAndTheAcceptanceTogetherAndOnlyOnce()
     {
         await using var world = await IngestionWorld.CreateAsync();
-        var batch = await DrawnAsync(world, await IngestionWorld.OpenAsync(world));
+        var batch = await MarkedAsync(world, await IngestionWorld.OpenAsync(world));
 
         var approved = await ApproveAsync(world, batch);
         var again = await ApproveAsync(world, batch);
@@ -87,8 +95,8 @@ public sealed class SampleMarksAndApprovalsTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batches = IngestionWorld.BatchesOf(world);
-        var first = await DrawnAsync(world, await OpenFileAsync(batches, 'a'));
-        var second = await DrawnAsync(world, await OpenFileAsync(batches, 'b'));
+        var first = await MarkedAsync(world, await OpenFileAsync(batches, 'a'));
+        var second = await MarkedAsync(world, await OpenFileAsync(batches, 'b'));
         var events = (long)(await world.AsSuperuserAsync(Closings))!;
 
         var accepted = await ApproveAsync(world, first);
@@ -97,6 +105,70 @@ public sealed class SampleMarksAndApprovalsTests
         Assert.Equal(
             (BatchReviewOutcome.Approved, BatchReviewOutcome.AlreadyReceived, "open,-", events + 2),
             (accepted.Outcome, repeated.Outcome, (string)(await world.AsSuperuserAsync(State, ("id", second)))!, (long)(await world.AsSuperuserAsync(Closings))!));
+    }
+
+    [DatabaseTheory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task AnApprovalBeforeEveryPlaceWasMarkedIsRefusedAsIncompleteAndWritesNothing(int marked)
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await DrawnAsync(world, await IngestionWorld.OpenAsync(world));
+        for (var place = 1; place <= marked; place++)
+        {
+            Assert.Equal(BatchReviewOutcome.Marked, (await MarkAsync(world, batch, place)).Outcome);
+        }
+
+        var events = (long)(await world.AsSuperuserAsync(Closings))!;
+
+        var refused = await ApproveAsync(world, batch);
+
+        Assert.Equal(
+            (BatchReviewOutcome.ReviewIncomplete, "open,-", events),
+            (refused.Outcome, (string)(await world.AsSuperuserAsync(State, ("id", batch)))!, (long)(await world.AsSuperuserAsync(Closings))!));
+    }
+
+    [DatabaseFact]
+    public async Task AnApprovalWithAnItemEmptiedSinceTheMarksIsApproved()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await MarkedAsync(world, await IngestionWorld.OpenAsync(world));
+        _ = await world.AsSuperuserAsync(EmptyAt, ("id", batch), ("place", 2));
+
+        var approved = await ApproveAsync(world, batch);
+
+        Assert.Equal((BatchReviewOutcome.Approved, $"accepted,{IngestionWorld.Person}"), (approved.Outcome, (string)(await world.AsSuperuserAsync(State, ("id", batch)))!));
+    }
+
+    [DatabaseFact]
+    public async Task AReviewWithNothingFoundBeforeEveryPlaceWasMarkedIsNotAcceptedByTheBatches()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await DrawnAsync(world, await IngestionWorld.OpenAsync(world));
+        Assert.Equal(BatchReviewOutcome.Marked, (await MarkAsync(world, batch, 1)).Outcome);
+        _ = await new BatchReviews(world.DataSource, 3).ReviewAsync(new BatchReviewing(IngestionWorld.Domain, batch, IngestionWorld.Person), TestContext.Current.CancellationToken);
+
+        var refused = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System), TestContext.Current.CancellationToken);
+
+        Assert.Equal((BatchOutcome.ReviewMissing, $"open,{IngestionWorld.Person}"), (refused.Outcome, (string)(await world.AsSuperuserAsync(State, ("id", batch)))!));
+    }
+
+    [DatabaseFact]
+    public async Task AReviewWithNothingFoundOfASampleWithAnItemThatLostTheTextIsNotAcceptedByTheBatches()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await MarkedAsync(world, await IngestionWorld.OpenAsync(world));
+        Assert.Equal(
+            BatchReviewOutcome.Reviewed,
+            (await new BatchReviews(world.DataSource, 3).ReviewAsync(new BatchReviewing(IngestionWorld.Domain, batch, IngestionWorld.Person), TestContext.Current.CancellationToken)).Outcome);
+        _ = await world.AsSuperuserAsync(StripAt, ("id", batch), ("place", 2));
+        var closings = (long)(await world.AsSuperuserAsync(Closings))!;
+
+        var refused = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System), TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            (BatchOutcome.ReviewMissing, $"open,{IngestionWorld.Person}", closings),
+            (refused.Outcome, (string)(await world.AsSuperuserAsync(State, ("id", batch)))!, (long)(await world.AsSuperuserAsync(Closings))!));
     }
 
     [DatabaseFact]
@@ -207,6 +279,18 @@ public sealed class SampleMarksAndApprovalsTests
             TestContext.Current.CancellationToken);
         Assert.Equal(BatchOutcome.Opened, opened.Outcome);
         return opened.BatchId!.Value;
+    }
+
+    /// <summary>The batch drawn with three items with the text and every place of its sample marked, as the desk lets it be approved.</summary>
+    private static async Task<long> MarkedAsync(BatchesWorld world, long batch)
+    {
+        _ = await DrawnAsync(world, batch);
+        for (var place = 1; place <= 3; place++)
+        {
+            Assert.Equal(BatchReviewOutcome.Marked, (await MarkAsync(world, batch, place)).Outcome);
+        }
+
+        return batch;
     }
 
     private static Task<long> DrawnAsync(BatchesWorld world, long batch) => DrawnAsync(world, batch, IngestionWorld.AddPseudonymizedItemAsync);

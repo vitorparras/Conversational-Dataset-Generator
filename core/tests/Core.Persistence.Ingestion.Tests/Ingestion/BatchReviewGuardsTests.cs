@@ -64,6 +64,44 @@ public sealed class BatchReviewGuardsTests
         Assert.Equal(name, refused.ParamName);
     }
 
+    [Fact]
+    public async Task AReadingOfADomainThatIsNotOneIsRefusedAtTheCallItselfBeforeAnyTask()
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        var reviews = new BatchReviews(dataSource, 3);
+
+        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = reviews.ReadAsync(0, 1, TestContext.Current.CancellationToken); });
+
+        Assert.Equal("domainId", refused.ParamName);
+    }
+
+    [Fact]
+    public async Task AReviewOrARefusalWithoutARequestIsRefused()
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+
+        var review = await Assert.ThrowsAsync<ArgumentNullException>(() => new BatchReviews(dataSource, 3).ReviewAsync(null!, TestContext.Current.CancellationToken));
+        var refusal = await Assert.ThrowsAsync<ArgumentNullException>(() => new SampleRefusals(dataSource).RefuseAsync(null!, TestContext.Current.CancellationToken));
+
+        Assert.Equal(("request", "request"), (review.ParamName, refusal.ParamName));
+    }
+
+    [Theory]
+    [InlineData(0, 1, 1, 1, "request.DomainId")]
+    [InlineData(1, 0, 1, 1, "request.BatchId")]
+    [InlineData(1, 1, 0, 1, "request.ReviewerId")]
+    [InlineData(1, 1, 1, 0, "request.Place")]
+    public async Task ARefusalNamedByANumberThatIsNotPositiveIsRefusedByThatNumber(int domain, long batch, long reviewer, int place, string name)
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        var refusals = new SampleRefusals(dataSource);
+        var request = new BatchRefusing(domain, batch, reviewer, place);
+
+        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => refusals.RefuseAsync(request, TestContext.Current.CancellationToken));
+
+        Assert.Equal(name, refused.ParamName);
+    }
+
     [DatabaseFact]
     public async Task AFindingRemovesTheItemsAndMapsOfThatBatchAndOfNoOther()
     {

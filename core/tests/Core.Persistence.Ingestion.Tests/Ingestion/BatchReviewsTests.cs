@@ -90,8 +90,9 @@ public sealed class BatchReviewsTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
-        _ = await ItemsAsync(world, batch, 3);
+        _ = await ItemsAsync(world, batch, 3, IngestionWorld.AddPseudonymizedItemAsync);
         var drawn = await DrawAsync(world, batch, 2);
+        await MarkEveryPlaceAsync(world, batch, drawn.Sample!.Count);
 
         var reviewed = await ReviewAsync(world, batch, null);
         var accepted = await IngestionWorld.AcceptAsync(world, batch);
@@ -100,7 +101,10 @@ public sealed class BatchReviewsTests
         Assert.Equal((BatchReviewOutcome.Reviewed, BatchOutcome.Accepted), (reviewed.Outcome, accepted.Outcome));
         Assert.Equal(drawn.Sample, read!.Sample);
         Assert.Equal((BatchState.Accepted, IngestionWorld.Person, null, true), (read.State, read.ReviewerId, read.Finding, read.ReviewedAt is not null));
-        Assert.Equal($"batch_opened:administrative_act:-,{TheDraw},batch_reviewed:review_clean:-,batch_closed:batch_accepted:-", await world.ScalarAsync(IngestionWorld.Events));
+        // The items carry the pseudonymized text the acceptance asks for (issue 946), so the acceptance records the pseudonymization of the batch before it closes it.
+        Assert.Equal(
+            $"batch_opened:administrative_act:-,{TheDraw},batch_reviewed:review_clean:-,batch_pseudonymized:administrative_act:-,batch_closed:batch_accepted:-",
+            await world.ScalarAsync(IngestionWorld.Events));
     }
 
     [DatabaseFact]
@@ -205,6 +209,23 @@ public sealed class BatchReviewsTests
         Assert.Equal(events, await world.ScalarAsync(IngestionWorld.Events));
     }
 
+    [DatabaseFact]
+    public async Task ADrawAskedByAPersonWhoIsNotActiveIsNotRecordedAndNoSampleIsWritten()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+        _ = await ItemsAsync(world, batch, 2);
+        var events = await world.ScalarAsync(IngestionWorld.Events);
+        var gone = await world.PersonAsync("zqx-gone");
+
+        var refused = await Reviews(world).DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, gone), TestContext.Current.CancellationToken);
+        var read = await Reviews(world).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+
+        Assert.Equal((BatchReviewOutcome.NotRecorded, CustodyOutcome.ActorDeactivated), (refused.Outcome, refused.Refusal?.Outcome));
+        Assert.Null(read!.Sample);
+        Assert.Equal(events, await world.ScalarAsync(IngestionWorld.Events));
+    }
+
     [DatabaseTheory]
     [InlineData(0)]
     [InlineData(-1)]
@@ -225,14 +246,26 @@ public sealed class BatchReviewsTests
     private static Task<BatchReviewResult> ReviewAsync(BatchesWorld world, long batch, string? finding) =>
         Reviews(world).ReviewAsync(new BatchReviewing(IngestionWorld.Domain, batch, IngestionWorld.Person, finding), TestContext.Current.CancellationToken);
 
-    private static async Task<List<long>> ItemsAsync(BatchesWorld world, long batch, int count)
+    private static Task<List<long>> ItemsAsync(BatchesWorld world, long batch, int count) => ItemsAsync(world, batch, count, IngestionWorld.AddItemAsync);
+
+    private static async Task<List<long>> ItemsAsync(BatchesWorld world, long batch, int count, Func<BatchesWorld, long, Task<long>> add)
     {
         var items = new List<long>();
         for (var index = 0; index < count; index++)
         {
-            items.Add(await IngestionWorld.AddItemAsync(world, batch));
+            items.Add(await add(world, batch));
         }
 
         return items;
+    }
+
+    /// <summary>Marks every place of the sample of the batch, in order, as the desk does before the batch can be accepted.</summary>
+    private static async Task MarkEveryPlaceAsync(BatchesWorld world, long batch, int places)
+    {
+        var marks = new SampleMarks(world.DataSource);
+        for (var place = 1; place <= places; place++)
+        {
+            Assert.Equal(BatchReviewOutcome.Marked, (await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, place), TestContext.Current.CancellationToken)).Outcome);
+        }
     }
 }

@@ -10,6 +10,9 @@ namespace Core.Persistence.Ingestion;
 internal static class ReviewStatements
 {
     internal const string AcceptedState = "accepted";
+
+    /// <summary>The finding the row keeps when the review stops at an item without the pseudonymized text (issue 946), never one of personal data.</summary>
+    internal const string AbsentFinding = "sem_pseudonimizado";
     private const int StateColumn = 0;
     private const int SampleColumn = 1;
     private const int SampledAtColumn = 2;
@@ -58,6 +61,17 @@ internal static class ReviewStatements
         }
     }
 
+    /// <summary>Removes the material of a batch rejected by its review, in the transaction that rejects it: the marks, the occurrences, the markers, the maps and the items.</summary>
+    internal static async Task RemoveMaterialAsync(CustodyScope scope, long batchId, CancellationToken cancellationToken)
+    {
+        string[] statements =
+            [ContentQueries.RemoveBatchMarks, ContentQueries.RemoveBatchOccurrences, ContentQueries.RemoveBatchItemMarkers, ContentQueries.RemoveBatchMaps, ContentQueries.RemoveBatchItems];
+        foreach (var statement in statements)
+        {
+            _ = await ChangeAsync(scope, statement, cancellationToken, Id("id", batchId)).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>The last place to ask about when the question is the whole sample, whatever its size.</summary>
     internal const int WholeSample = int.MaxValue;
 
@@ -87,14 +101,20 @@ internal static class ReviewStatements
         }
     }
 
-    /// <summary>Why an open batch cannot be accepted, or null when it can: it would be accepted without a review that found nothing.</summary>
+    /// <summary>
+    /// Why an open batch cannot be accepted, or null when it can: it would be accepted without a review that found nothing, before every place of the sample was marked, or with an item
+    /// of it without the pseudonymized text, which the database refuses as well (issue 946).
+    /// </summary>
     /// <param name="scope">The transaction that closes the batch.</param>
     /// <param name="batchId">The batch.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
     internal static async Task<BatchOutcome?> AcceptanceRefusalAsync(CustodyScope scope, long batchId, CancellationToken cancellationToken)
     {
         var review = await HeldAsync(scope, batchId, cancellationToken).ConfigureAwait(false);
-        return review is { ReviewerId: not null, Finding: null } ? null : BatchOutcome.ReviewMissing;
+        return review is { ReviewerId: not null, Finding: null, Sample: { } sample } && review.ReviewedPosition == sample.Count
+            && await PseudonymizedAsync(scope, batchId, WholeSample, cancellationToken).ConfigureAwait(false)
+            ? null
+            : BatchOutcome.ReviewMissing;
     }
 
     private static List<long> Numbers(string sample) => [.. sample.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(number => long.Parse(number, CultureInfo.InvariantCulture))];

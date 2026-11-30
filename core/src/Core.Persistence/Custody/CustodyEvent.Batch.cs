@@ -60,6 +60,17 @@ public sealed partial record CustodyEvent
         return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.IngestionBatch, batchId), CustodyStep.BatchReviewed, reason);
     }
 
+    /// <summary>The event of the review of the sample of a batch that stopped at an item without the pseudonymized text, by the person who reviewed it; the item is the batch, and the
+    /// event has no reference. It tells no personal data found.</summary>
+    /// <param name="personId">The person who reviewed the sample.</param>
+    /// <param name="batchId">The batch.</param>
+    public static CustodyEvent BatchReviewRefused(long personId, long batchId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(personId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
+        return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.IngestionBatch, batchId), CustodyStep.BatchReviewed, CustodyReason.ReviewRefused);
+    }
+
     /// <summary>The event of the sanitization of the items of a batch, by whoever submitted them; the item is the batch and the reference the version of the list of steps.</summary>
     /// <param name="author">Who submitted the items.</param>
     /// <param name="batchId">The batch.</param>

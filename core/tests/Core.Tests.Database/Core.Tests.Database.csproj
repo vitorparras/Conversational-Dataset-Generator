@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>Core.Persistence.Tests</RootNamespace>
-    <!-- The assembly goes by the name of a test project of Core.Persistence, which it is, so that the writer of its fixtures may reach what the module keeps internal. -->
-    <AssemblyName>Core.Persistence.Tests.Database</AssemblyName>
   </PropertyGroup>
 
   <!-- The database fixtures shared by the test projects of Core.Persistence and by Core.Tests.Integration; it holds no test, so it is a library and no test assembly. -->

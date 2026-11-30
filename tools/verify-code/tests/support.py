@@ -119,6 +119,12 @@ def trx(project: str, executed: int, failed: int, skipped: str = "") -> str:
     return _trx_document(project, _counters(executed, failed, 1 if skipped else 0), skip)
 
 
+def trx_timed(project: str, executed: int, start: str, finish: str) -> str:
+    """A passing TRX report that also says when its run started and finished."""
+    times = f'  <Times creation="{start}" queuing="{start}" start="{start}" finish="{finish}" />\n'
+    return _trx_document(project, times + _counters(executed, 0, 0), "")
+
+
 def trx_failing(project: str, executed: int, name: str, message: str) -> str:
     """A TRX report with one failed test, which has the name and the message given."""
     failure = (

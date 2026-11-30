@@ -1,11 +1,13 @@
 using System.Diagnostics;
+using System.Globalization;
 
 namespace Core.Tests.Architecture.CodeRules;
 
 /// <summary>
 /// A <c>dotnet</c> command run to its end under a time limit; past the limit, or on any failure to wait, the whole process tree is killed.
 /// Only a few run at once in the test process, however many tests ask: each one brings an MSBuild and a compiler with it, and a
-/// machine already busy with the other test projects cannot start that many.
+/// machine already busy with the other test projects cannot start that many. Each command leaves one line, on the error stream and in the
+/// file ARCHITECTURE_DOTNET_LOG names, with how long it waited for its turn and how long it ran: a slow run says which command was slow.
 /// </summary>
 internal static class DotnetCommand
 {
@@ -18,10 +20,24 @@ internal static class DotnetCommand
 
     private static readonly SemaphoreSlim Running = new(AtOnce);
 
-    public static async Task<CommandOutcome> RunAsync(
-        IReadOnlyList<string> arguments, string workingDirectory, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? environment = null)
+    private static readonly Lock Writing = new();
+
+    public static Task<CommandOutcome> RunAsync(
+        IReadOnlyList<string> arguments, string workingDirectory, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? environment = null) =>
+        RunAsync(arguments, workingDirectory, environment, Record, cancellationToken);
+
+    /// <summary>The run, with the line that says its wait and its run handed to <paramref name="record"/> at the end.</summary>
+    internal static async Task<CommandOutcome> RunAsync(
+        IReadOnlyList<string> arguments,
+        string workingDirectory,
+        IReadOnlyDictionary<string, string>? environment,
+        Action<string> record,
+        CancellationToken cancellationToken)
     {
+        var queued = Stopwatch.StartNew();
         await Running.WaitAsync(cancellationToken);
+        var waited = queued.Elapsed;
+        var running = Stopwatch.StartNew();
         try
         {
             return await RunToEndAsync(arguments, workingDirectory, environment ?? new Dictionary<string, string>(), cancellationToken);
@@ -29,6 +45,29 @@ internal static class DotnetCommand
         finally
         {
             _ = Running.Release();
+            record(Line(arguments, workingDirectory, waited, running.Elapsed));
+        }
+    }
+
+    /// <summary>The command, the project or directory it ran on, its target if it names one, the wait for a turn and the run.</summary>
+    internal static string Line(IReadOnlyList<string> arguments, string workingDirectory, TimeSpan waited, TimeSpan ran)
+    {
+        var subject = arguments.Skip(1).FirstOrDefault(argument => !argument.StartsWith('-')) ?? workingDirectory;
+        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(subject));
+        var target = arguments.FirstOrDefault(argument => argument.StartsWith("-t:", StringComparison.Ordinal));
+        var what = target is null ? $"{arguments[0]} {name}" : $"{arguments[0]} {name} {target}";
+        return string.Create(CultureInfo.InvariantCulture, $"[dotnet] {what} wait={waited.TotalSeconds:F1}s run={ran.TotalSeconds:F1}s");
+    }
+
+    private static void Record(string line)
+    {
+        Console.Error.WriteLine(line);
+        if (Environment.GetEnvironmentVariable("ARCHITECTURE_DOTNET_LOG") is { Length: > 0 } log)
+        {
+            lock (Writing)
+            {
+                File.AppendAllText(log, line + Environment.NewLine);
+            }
         }
     }
 

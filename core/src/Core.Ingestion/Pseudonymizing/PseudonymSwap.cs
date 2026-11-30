@@ -13,7 +13,6 @@ namespace Core.Ingestion.Pseudonymizing;
 /// </summary>
 public sealed class PseudonymSwap
 {
-    private readonly ITextBoundaries boundaries;
     private readonly ConversationOpening conversation;
 
     /// <summary>The swap that cuts the text by code points and draws, in the conversation of the item, the markers a referent does not have yet.</summary>
@@ -21,18 +20,18 @@ public sealed class PseudonymSwap
     /// <param name="conversation">Opens the markers of the conversation of an item, with the draw the composition root gives it.</param>
     public PseudonymSwap(ITextBoundaries boundaries, ConversationOpening conversation)
     {
-        this.boundaries = boundaries ?? throw new ArgumentNullException(nameof(boundaries));
+        Boundaries = boundaries ?? throw new ArgumentNullException(nameof(boundaries));
         this.conversation = conversation ?? throw new ArgumentNullException(nameof(conversation));
     }
 
     /// <summary>Counts and cuts the text by code points, as the swap does.</summary>
-    internal ITextBoundaries Boundaries => boundaries;
+    internal ITextBoundaries Boundaries { get; }
 
     /// <summary>The original an occurrence points at in the sanitized text, cut by code points as the swap cuts it.</summary>
     /// <param name="sanitized">The sanitized text the occurrence was found in.</param>
     /// <param name="occurrence">An occurrence of that text.</param>
     /// <exception cref="ArgumentOutOfRangeException">The occurrence ends before it starts or falls outside the text.</exception>
-    public string Original(string sanitized, Occurrence occurrence) => boundaries.Slice(sanitized, occurrence);
+    public string Original(string sanitized, Occurrence occurrence) => Boundaries.Slice(sanitized, occurrence);
 
     /// <summary>The pseudonymized text and the entries of the map of the item.</summary>
     /// <param name="request">The sanitized text, its occurrences and, when the item is pseudonymized again, the item and its map.</param>
@@ -79,7 +78,7 @@ public sealed class PseudonymSwap
 
     private List<Pseudonymized> Swapped(IReadOnlyList<SwapRequest> requests, Func<Marker, bool> inUseElsewhere)
     {
-        var spans = requests.Select(request => Merged(request.Occurrences, boundaries.CodePointCount(request.Sanitized))).ToList();
+        var spans = requests.Select(request => Merged(request.Occurrences, Boundaries.CodePointCount(request.Sanitized))).ToList();
         var markers = conversation(inUseElsewhere, Known(requests));
         return [.. requests.Select((request, index) => Written(request, spans[index], markers))];
     }
@@ -133,17 +132,17 @@ public sealed class PseudonymSwap
         foreach (var span in spans)
         {
             var marker = markers.Of(span.Referent, span.Kind);
-            var entry = new MapEntry(span.Referent, marker, boundaries.Span(text, span.Start, span.End));
+            var entry = new MapEntry(span.Referent, marker, Boundaries.Span(text, span.Start, span.End));
             if (!entries.Contains(entry))
             {
                 entries.Add(entry);
             }
 
-            _ = written.Append(boundaries.Span(text, at, span.Start)).Append(marker.Text);
+            _ = written.Append(Boundaries.Span(text, at, span.Start)).Append(marker.Text);
             at = span.End;
         }
 
-        _ = written.Append(boundaries.Span(text, at, boundaries.CodePointCount(text)));
+        _ = written.Append(Boundaries.Span(text, at, Boundaries.CodePointCount(text)));
         return new Pseudonymized(written.ToString(), entries);
     }
 

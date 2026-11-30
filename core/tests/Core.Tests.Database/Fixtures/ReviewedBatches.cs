@@ -23,12 +23,11 @@ public static class ReviewedBatches
         if (drawn.Outcome == BatchReviewOutcome.Drawn)
         {
             var marks = new SampleMarks(dataSource);
-            for (var place = 1; place <= drawn.Sample!.Count; place++)
+            var place = 1;
+            while (place <= drawn.Sample!.Count
+                && (await marks.MarkAsync(new BatchMarking(domainId, batchId, place), TestContext.Current.CancellationToken)).Outcome == BatchReviewOutcome.Marked)
             {
-                if ((await marks.MarkAsync(new BatchMarking(domainId, batchId, place), TestContext.Current.CancellationToken)).Outcome != BatchReviewOutcome.Marked)
-                {
-                    break;
-                }
+                place++;
             }
 
             var reviewed = await reviews.ReviewAsync(new BatchReviewing(domainId, batchId, reviewerId), TestContext.Current.CancellationToken);

@@ -22,7 +22,7 @@ public sealed class IdentifierStepCostTests
     private const int Rounds = 5;
 
     [Theory]
-    [InlineData("​", 450_000, false)]
+    [InlineData("\u200B", 450_000, false)]
     [InlineData("1-", 15_000, true)]
     [InlineData("1;", 1_000, false)]
     [InlineData("1 ", 12_000, true)]

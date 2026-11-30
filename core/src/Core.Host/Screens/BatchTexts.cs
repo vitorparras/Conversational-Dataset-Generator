@@ -39,6 +39,8 @@ internal static class BatchTexts
             "sanitization_failed",
             "Um passo da sanitização falhou. Nenhum item foi gravado. O registro de diagnóstico guarda o lote, a posição do item e o passo, sem texto."
         },
+        { "review_found_personal_data", "A revisão da amostra achou dado pessoal e reprovou o lote. Nenhum item dele entrará no acervo." },
+        { "sample_item_not_pseudonymized", "A amostra tinha item sem texto pseudonimizado, e a revisão recusou o lote. O arquivo precisa ser reenviado." },
     };
 
     /// <summary>The state in words, as the list and the filter say it.</summary>
@@ -60,7 +62,8 @@ internal static class BatchTexts
     };
 
     /// <summary>
-    /// Why the batch was rejected, in words. The motives are the codes the submission writes (#75): the refusals of the gate and those of the conference of the form.
+    /// Why the batch was rejected, in words. The motives are the codes the submission writes (#75), the refusals of the gate and those of the conference of the form, and those the
+    /// review by sample writes (#946).
     /// A motive the screen does not know is said by its name.
     /// </summary>
     internal static string MotiveOf(string motive) => Motives.TryGetValue(motive, out var said) ? said : $"Motivo registrado: {motive}.";

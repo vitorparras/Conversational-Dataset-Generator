@@ -24,6 +24,9 @@ public enum ReversalOutcome
     /// <summary>The term of the authorization is not to come; nothing was written.</summary>
     TermInThePast,
 
+    /// <summary>The term of the authorization goes past the last day of the term asked; nothing was written.</summary>
+    LongerThanAsked,
+
     /// <summary>The domain holds no such request.</summary>
     NotFound,
 

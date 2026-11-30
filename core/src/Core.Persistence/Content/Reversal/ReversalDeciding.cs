@@ -53,6 +53,7 @@ internal sealed class ReversalDeciding
             AuthorizedBy = act.PersonId,
             AuthorizerIsCuration = await ReversalStanding.IsCurationAsync(scope, act.PersonId, cancellationToken).ConfigureAwait(false),
             ValidUntil = until,
+            TermDays = request.TermDays,
             Now = now,
         };
         return ReversalAuthorizationRule.Judge(ask) switch
@@ -60,6 +61,7 @@ internal sealed class ReversalDeciding
             ReversalAuthorizationVerdict.NotCuration => Refused(ReversalOutcome.NotCuration, CustodyReason.ReversalFunction),
             ReversalAuthorizationVerdict.OwnRequest => Refused(ReversalOutcome.OwnRequest, CustodyReason.ReversalSelf),
             ReversalAuthorizationVerdict.TermInThePast => (new ReversalResult(ReversalOutcome.TermInThePast), null),
+            ReversalAuthorizationVerdict.LongerThanAsked => (new ReversalResult(ReversalOutcome.LongerThanAsked), null),
             ReversalAuthorizationVerdict.Authorized when request.State is ReversalState.Declined or ReversalState.Authorized or ReversalState.Revealed =>
                 (new ReversalResult(ReversalOutcome.Closed), null),
             ReversalAuthorizationVerdict.Authorized => await WriteAsync(scope, act, until, cancellationToken).ConfigureAwait(false),

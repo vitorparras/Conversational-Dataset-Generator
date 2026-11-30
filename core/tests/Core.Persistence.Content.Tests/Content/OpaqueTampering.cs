@@ -8,8 +8,11 @@ namespace Core.Persistence.Tests.Content;
 /// </summary>
 internal static class OpaqueTampering
 {
-    /// <summary>Where the texts, in ordinal order, are split between the two tests that tamper with them, so that neither nears the time the mutation testing gives a test.</summary>
-    public const int TextHalf = 4;
+    /// <summary>The most texts one test tampers with and stays well within the time the mutation testing gives a test: four, the half measured when the texts were eight.</summary>
+    public const int MostTextsPerTest = 4;
+
+    /// <summary>Where the texts, in ordinal order, are split between the two tests that tamper with them: the first takes the larger half when they are odd.</summary>
+    public static int TextHalf => (OpaqueStorage.TextColumns.Count + 1) / 2;
 
     /// <summary>
     /// Writes the columns of the slice of the group in clear one after another, and after each the detector names, among every protected column, exactly the ones written so far, the

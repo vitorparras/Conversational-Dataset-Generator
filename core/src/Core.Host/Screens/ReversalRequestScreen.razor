@@ -13,7 +13,7 @@
                Error="@ErrorOf(ReversalRequestField.Item)" Autofocus="@FocusOn(ReversalRequestField.Item)" />
         <Field Id="marcador" Caption="Marcador" Value="@Draft.Marker" Autocomplete="off" Required="true" RequiredAbove="true"
                Error="@ErrorOf(ReversalRequestField.Marker)" Autofocus="@FocusOn(ReversalRequestField.Marker)" />
-        <Field Id="prazo" Caption="Prazo, em dias" Type="number" Value="@Draft.Term" InputMode="numeric" Autocomplete="off" Required="true" RequiredAbove="true"
+        <Field Id="prazo" Caption="Prazo, em dias" Type="number" Value="@Draft.Term" Min="1" Max="@LongestTerm" InputMode="numeric" Autocomplete="off" Required="true" RequiredAbove="true"
                Error="@ErrorOf(ReversalRequestField.Term)" Autofocus="@FocusOn(ReversalRequestField.Term)" />
     </div>
     <Field Id="motivo" Caption="Por que precisa da identidade" Rows="2" Value="@Draft.Reason" Required="true" RequiredAbove="true"
@@ -55,6 +55,8 @@
     [Parameter]
     public bool NotWritten { get; set; }
 
+    private static readonly string LongestTerm = ReversalRequestRule.LongestTerm.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>The first field refused takes the focus, or the first of the page when none was.</summary>
     private bool FocusOn(ReversalRequestField field) => Problems.Count == 0 ? field == ReversalRequestField.Item : Problems.Keys.Min() == field;
 
@@ -62,7 +64,7 @@
     {
         (Problem.Missing, ReversalRequestField.Item) => "Diga o número do item.",
         (Problem.Missing, ReversalRequestField.Marker) => "Diga o marcador, como PESSOA_00000000.",
-        (Problem.Missing, ReversalRequestField.Term) => "Diga quantos dias.",
+        (Problem.Missing, ReversalRequestField.Term) => $"Diga quantos dias, de 1 a {LongestTerm}.",
         (Problem.Missing, ReversalRequestField.Reason) => "Diga por que precisa da identidade.",
         (Problem.Missing, _) => "Diga o que fará com ela.",
         (Problem.ManyItems, _) => "Um item só. A recusa foi registrada.",

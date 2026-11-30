@@ -7,7 +7,7 @@ using Shown = Core.Host.Screens.ReversalDecisionScreen.Shown;
 
 namespace Core.Host.Endpoints;
 
-/// <summary>The page of the decision on a request, with why it asks and what for when it is still to decide, and the day the authorization is offered until.</summary>
+/// <summary>The page of the decision on a request, with why it asks and what for when it is still to decide, and the days the authorization may hold until.</summary>
 internal static class ReversalDecisionPage
 {
     /// <summary>The day as the field of a date sends it and takes it.</summary>
@@ -18,7 +18,7 @@ internal static class ReversalDecisionPage
     {
         ReversalJustification? text = null;
         var (showing, answered) = (asked.Shown, asked.Status);
-        if (asked.Shown is Shown.Open or Shown.PastDay && request.State is ReversalState.Pending or ReversalState.Expired)
+        if (asked.Shown is Shown.Open or Shown.PastDay or Shown.LongerThanAsked && request.State is ReversalState.Pending or ReversalState.Expired)
         {
             text = await acting.Access.Reader.ReadTextAsync(new ReversalAct(acting.Domain.Id, request.Id, acting.Actor), context.RequestAborted);
             if (text.Outcome != ContentReadOutcome.Read)
@@ -27,13 +27,16 @@ internal static class ReversalDecisionPage
             }
         }
 
-        var offered = DateOnly.FromDateTime(acting.Desk.Time.GetUtcNow().UtcDateTime).AddDays(request.TermDays).ToString("O", CultureInfo.InvariantCulture);
+        var today = DateOnly.FromDateTime(acting.Desk.Time.GetUtcNow().UtcDateTime);
+        var last = today.AddDays(request.TermDays);
         var page = ScreenResult.Of(context, typeof(ReversalDecisionScreen), ReversalDecisionScreen.TitleOf(request.Id, showing), new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(ReversalDecisionScreen.Request)] = request,
             [nameof(ReversalDecisionScreen.Text)] = text,
             [nameof(ReversalDecisionScreen.Requester)] = await acting.Desk.NameOfAsync(request.RequestedBy, context.RequestAborted),
-            [nameof(ReversalDecisionScreen.Until)] = asked.Until ?? offered,
+            [nameof(ReversalDecisionScreen.Until)] = asked.Until ?? last.ToString(DayFormat, CultureInfo.InvariantCulture),
+            [nameof(ReversalDecisionScreen.First)] = today,
+            [nameof(ReversalDecisionScreen.Last)] = last,
             [nameof(ReversalDecisionScreen.Showing)] = showing,
         });
         page.StatusCode = answered;

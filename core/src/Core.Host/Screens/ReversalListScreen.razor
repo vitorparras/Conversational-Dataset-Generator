@@ -21,7 +21,10 @@
                     }
                     else
                     {
-                        <span>Item @context.ItemId · @ReversalScreen.DaysOf(context.TermDays)</span>
+                        <span>Item @context.ItemId · @ReversalScreen.DaysOf(context.TermDays)@if (context.State == ReversalState.Expired)
+                            {
+                                <text> · </text><StateMark Kind="StateMark.Tone.Hidden">Venceu em @ReversalMark.DayMonthOf(context.ValidUntil)</StateMark>
+                            }</span>
                     }
                 </span>
             </a>

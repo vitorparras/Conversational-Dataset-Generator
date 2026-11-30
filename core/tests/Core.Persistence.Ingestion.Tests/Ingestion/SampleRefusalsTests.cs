@@ -1,3 +1,4 @@
+using Core.Persistence.Custody;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
@@ -149,6 +150,22 @@ public sealed class SampleRefusalsTests
         var refused = await RefuseAsync(world, batch, 1);
 
         Assert.Equal((BatchReviewOutcome.SamplePseudonymized, "open,-"), (refused.Outcome, (string)(await world.AsSuperuserAsync(State, ("id", batch)))!));
+    }
+
+    [DatabaseFact]
+    public async Task ARefusalByAReviewerWhoIsNotActiveIsNotRecordedAndWritesNothing()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await DrawnAsync(world, await IngestionWorld.OpenAsync(world), strip: 2, marked: 1);
+        var events = await world.AsSuperuserAsync(Written);
+        var material = await world.AsSuperuserAsync(Material, ("id", batch));
+
+        var refused = await new SampleRefusals(world.DataSource).RefuseAsync(new BatchRefusing(IngestionWorld.Domain, batch, await world.PersonAsync("zqx-gone"), 2), Token);
+
+        Assert.Equal((BatchReviewOutcome.NotRecorded, CustodyOutcome.ActorDeactivated), (refused.Outcome, refused.Refusal?.Outcome));
+        Assert.Equal(
+            ("open,-", material, events),
+            ((string)(await world.AsSuperuserAsync(State, ("id", batch)))!, await world.AsSuperuserAsync(Material, ("id", batch)), await world.AsSuperuserAsync(Written)));
     }
 
     [DatabaseFact]

@@ -209,6 +209,23 @@ public sealed class BatchReviewsTests
         Assert.Equal(events, await world.ScalarAsync(IngestionWorld.Events));
     }
 
+    [DatabaseFact]
+    public async Task ADrawAskedByAPersonWhoIsNotActiveIsNotRecordedAndNoSampleIsWritten()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+        _ = await ItemsAsync(world, batch, 2);
+        var events = await world.ScalarAsync(IngestionWorld.Events);
+        var gone = await world.PersonAsync("zqx-gone");
+
+        var refused = await Reviews(world).DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, gone), TestContext.Current.CancellationToken);
+        var read = await Reviews(world).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+
+        Assert.Equal((BatchReviewOutcome.NotRecorded, CustodyOutcome.ActorDeactivated), (refused.Outcome, refused.Refusal?.Outcome));
+        Assert.Null(read!.Sample);
+        Assert.Equal(events, await world.ScalarAsync(IngestionWorld.Events));
+    }
+
     [DatabaseTheory]
     [InlineData(0)]
     [InlineData(-1)]

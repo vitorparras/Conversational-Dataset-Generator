@@ -1,6 +1,6 @@
 # 0057 — O escopo do marcador é a conversa
 
-> Decisão vigente. 2026-11-23, emendada em 2026-11-25.
+> Decisão vigente. 2026-11-23, emendada em 2026-11-25. Completada pela [0061](0061-reexecucao-numa-conversa.md) na reexecução numa conversa.
 
 ## Contexto
 

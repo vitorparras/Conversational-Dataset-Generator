@@ -35,13 +35,7 @@ que o item antigo não guarda. Itens antigos não compartilham marcador: o lote 
 mensagem. Cada ocorrência guardada (`OccurrenceJson`, linha 37) toma o grupo da de mesmo texto,
 posição e tipo; item com ocorrência sem par é recusado, fica sem pseudonimizado e fora da anotação,
 e a fila o conta com o motivo; um pedido novo o enfileira de novo. Nenhum destino muda, salvo o
-`Preserve` de lugar de item anterior à fatia A (`SanitizationRerun`, linhas 5 a 8): vira `Pseudonymize` ([0056](../../../decisoes/0056-toponimo-vira-marcador.md)).
-
-**Reexecução numa conversa.** A mensagem que já tem mapa segue a regra da entrada: um nome que ela
-não tinha toma o marcador do par noutra mensagem da conversa ou do seu grupo no serviço, pedido com
-os brutos e os autores da conversa, e é recusada quando outra mensagem pode guardar a pessoa com
-outra grafia ([0057](../../../decisoes/0057-escopo-do-marcador-e-a-conversa.md), emenda de
-2026-11-30). Todo conteúdo aberto, do item ou de outra mensagem, grava antes o evento de leitura.
+`Preserve` de lugar de item anterior à fatia A (`SanitizationRerun`, linhas 5 a 8): vira `Pseudonymize` ([0056](../../../decisoes/0056-toponimo-vira-marcador.md)). A reexecução numa conversa segue a [0061](../../../decisoes/0061-reexecucao-numa-conversa.md).
 
 ## Critérios de aceite
 

@@ -30,8 +30,10 @@ reversão, cada um uma linha nova com o evento na mesma transação.
 | Dado pessoal | O marcador revela algo do original | O número é sorteado, sem relação com o nome nem com a ordem de chegada | A: MarkerCarriesNoInitialLengthNorAlphabeticalPosition; MarkerDoesNotRevealTheOrderOfAppearance (#100 CA-4) |
 | Dado pessoal | Uma senha vai para o mapa | Entrada de destino remover lança antes de selar; o gravador a recusa e o evento fica | B: RemovedSpanIsRefusedFromTheMapAndTheAttemptIsRecorded (#101 CA-5) |
 | Dado pessoal | Uma cópia do banco expõe o mapa ou o porquê do pedido | As entradas e o texto do pedido vão selados com a finalidade do mapa e a chave da linha | B: DatabaseCopyHasNoReadableMapEntry (#101 CA-1); C: DatabaseCopyHasNoReadableRequestText |
-| Dado pessoal | A reexecução abre conteúdo sem registro, ou o mapa de outra conversa | Só a reexecução e a revelação abrem mapa; a reexecução abre o do item e, numa conversa, os das outras mensagens dela, e cada conteúdo, do item ou de outra mensagem, só abre com o evento de leitura do sistema gravado antes, em definitivo | B: EveryMapOpeningAddsAnEventWithoutTheValue (#101 CA-3); SwapTakesNoMapButTheOneOfItsItem; F3: ItemsOfADocumentOpenTheirOwnMapAlone; OtherMessagesOpenOnceWithTheirEventsBefore; RawTextsOfTheBatchOpenWithTheirEvents; ReadsStayWhenTheRerunIsUndone |
-| Dado pessoal | A reexecução dá dois marcadores à mesma pessoa da conversa, ou um a duas pessoas | A mesma regra da entrada (0060): o par no mapa de outra mensagem, de mesmo original e tipo, ou o grupo do serviço, como no apelido; recusa quando outra mensagem pode guardar a pessoa com outra grafia, e serviço fora não dá marcador | F3: PersonTheRerunBringsBackInOneMessageGetsTheMarkerItHasInAnother; TwoSpellingsOfOnePersonGetOneMarkerInEitherOrder; TwoSpellingsOfANewPersonInOneMessageGetOneMarker; AuthorNamedWithAnotherSpellingGetsTheMarkerOfTheAuthor; OrphanOfTheSameKindRefusesTheNewPerson; ConversationThatLostAMessageIsRefusedWithoutAskingTheService; ServiceDownLeavesEveryMapAsItWas; TwoWorkersOnOneConversationEndWithOneMarker |
+| Dado pessoal | A reexecução abre conteúdo sem registro, ou o mapa de outra conversa | Só a reexecução e a revelação abrem mapa; a reexecução abre o do item e, numa conversa, os das outras mensagens dela, e cada conteúdo, do item ou de outra mensagem, só abre com o evento de leitura do sistema gravado antes, em definitivo ([0061](../../../decisoes/0061-reexecucao-numa-conversa.md)) | B: EveryMapOpeningAddsAnEventWithoutTheValue (#101 CA-3); SwapTakesNoMapButTheOneOfItsItem; F3: ItemsOfADocumentOpenTheirOwnMapAlone; OtherMessagesOpenOnceWithTheirEventsBefore; RawTextsOfTheBatchOpenWithTheirEvents; ReadsStayWhenTheRerunIsUndone |
+| Dado pessoal | A reexecução dá dois marcadores à mesma pessoa da conversa, ou um a duas pessoas | A mesma regra da entrada (0060, [0061](../../../decisoes/0061-reexecucao-numa-conversa.md)): o par no mapa de outra mensagem, de mesmo original e tipo, ou o grupo do serviço, como no apelido; recusa quando outra mensagem pode guardar a pessoa com outra grafia, e serviço fora não dá marcador | F3: PersonTheRerunBringsBackInOneMessageGetsTheMarkerItHasInAnother; TwoSpellingsOfOnePersonGetOneMarkerInEitherOrder; TwoSpellingsOfANewPersonInOneMessageGetOneMarker; AuthorNamedWithAnotherSpellingGetsTheMarkerOfTheAuthor; OrphanOfTheSameKindRefusesTheNewPerson; ConversationThatLostAMessageIsRefusedWithoutAskingTheService; ServiceDownLeavesEveryMapAsItWas; TwoWorkersOnOneConversationEndWithOneMarker |
+| Precisão | Um texto da conversa esvaziado desde a entrada era o que separava duas pessoas | A mensagem com nome sem par é recusada, mesmo sem fusão à vista ([0061](../../../decisoes/0061-reexecucao-numa-conversa.md)) | F3: ConversationThatLostAMessageIsRefusedWithoutAskingTheService |
+| Custo | A reexecução numa conversa abre os mapas e os brutos das outras mensagens | De cerca de 24.600 a cerca de 25.050 eventos de leitura num lote de 150 com dois trabalhadores, conta sem medição ([0061](../../../decisoes/0061-reexecucao-numa-conversa.md)) | F3: OtherMessagesOpenOnceWithTheirEventsBefore |
 | Dado pessoal | A identidade revelada fica no registro, no log ou em cache | Nenhuma coluna a guarda; a página sai sem cache e o GET não a mostra de novo | D: RevealedValueIsInNoTableLogOrCache (#105 CA-4); RevealedPageIsNotCachedAndIsNotShownAgain (#616 CA-2) |
 | Dado pessoal | Uma leitura nova devolve o original sem reversão | A varredura semeia e procura em toda leitura do inventário; leitura fora dele reprova | E: NoReadWithoutReversalReturnsASeededValue; ContentReadOutsideTheInventoryFailsTheCheck |
 | Dado pessoal | Uma exceção na troca leva o texto ao log | O registro traz lote, posição do item, passo e motivo; a redação do núcleo apaga o campo marcado | E: ExceptionWhilePseudonymizingLogsBatchPositionStepAndReasonOnly (#107 CA-2) |
@@ -56,19 +58,3 @@ no destino selado (`OccurrenceJson`, linha 37), e a política não entra na vers
 (`SanitizationSteps`, linhas 23 a 25). Nesse primeiro pseudonimizado, o `Preserve` de lugar vira
 `Pseudonymize` sem que o serviço o decida, exceção declarada à regra da reexecução
 (`SanitizationRerun`, linhas 5 a 8), pela [0056](../../../decisoes/0056-toponimo-vira-marcador.md).
-
-## Reexecução numa conversa
-
-A mensagem reexecutada segue a mesma regra da entrada
-([0060](../../../decisoes/0060-correferencia-na-resposta-da-fronteira.md),
-[0057](../../../decisoes/0057-escopo-do-marcador-e-a-conversa.md)): um nome sem par no seu mapa toma
-o marcador do par de mesmo original e tipo noutra mensagem ou, como o apelido ou uma grafia que
-difere em mais que caixa ou acento, o do seu grupo no serviço. Uma conversa com texto esvaziado
-desde a entrada recusa a mensagem com nome sem par, mesmo sem fusão à vista, porque o texto que
-some pode ser o que separava duas pessoas. Dois trabalhadores na mesma conversa terminam com um só
-marcador: a transação serializável desfaz um, que lê de novo.
-
-Pior caso, num lote de 150, pela conta e sem medição: cerca de 24.600 eventos de leitura com dois
-trabalhadores, dos quais até 22.500 de mapas (cada item abrindo os 149 outros), até 447 da carga da
-conversa por trabalhador, até 450 da recarga de mensagem cujo mapa mudou e até 150 dos brutos do
-lote dos itens gravados antes da F3.

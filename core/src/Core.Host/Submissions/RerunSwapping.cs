@@ -30,13 +30,13 @@ internal static class RerunSwapping
         List<NewMapEntry> map = [.. own, .. names.Shared.Select(name => new NewMapEntry(name.Value, name.Key.Original, false, OccurrenceDestination.Pseudonymize))];
         var author = own.FirstOrDefault(entry => entry.Author)?.Original;
         var byMarker = ReferentsOf(map, author);
-        var byOriginal = new Dictionary<(string, MarkerKind), Referent>();
+        var byOriginal = new Dictionary<OriginalOfKind, Referent>();
         foreach (var entry in map.OrderBy(entry => entry.Author && string.Equals(entry.Original, author, StringComparison.Ordinal)))
         {
-            _ = byOriginal.TryAdd((entry.Original, MarkerOf(entry.Marker).Kind), byMarker[entry.Marker]);
+            _ = byOriginal.TryAdd(new OriginalOfKind(entry.Original, MarkerOf(entry.Marker).Kind), byMarker[entry.Marker]);
         }
 
-        (string, MarkerKind) Key(DecidedOccurrence occurrence) => (swap.Original(clean.Text, occurrence.Occurrence), MarkerKinds.Of(occurrence.Occurrence.Kind)!.Value);
+        OriginalOfKind Key(DecidedOccurrence occurrence) => new(swap.Original(clean.Text, occurrence.Occurrence), MarkerKinds.Of(occurrence.Occurrence.Kind)!.Value);
         var groups = new Dictionary<int, Referent>();
         foreach (var key in clean.Pseudonyms.Select(Key).Where(key => !byOriginal.ContainsKey(key)))
         {

@@ -2,22 +2,9 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Core.Boundary.Contracts;
-using Core.Ingestion.Pseudonymizing;
 using Core.Ingestion.Sanitizing;
-using Core.Persistence.Content;
-using Core.Persistence.Content.Writing;
 
-namespace Core.Host.Submissions;
-
-/// <summary>A message of a conversation as the rerun opened it: the item, its position among the texts asked, its raw text, its occurrences and the entries of its map.</summary>
-internal sealed record MessageText(long ItemId, int Position, string Raw, IReadOnlyList<ItemOccurrence>? Occurrences, IReadOnlyList<NewMapEntry> Map)
-{
-    /// <summary>The author of the message, the original of the first entry of its map that stands for an author; none when no entry does.</summary>
-    internal string? Author => Map.FirstOrDefault(entry => entry.Author)?.Original;
-
-    /// <summary>The item and the position; never a text.</summary>
-    public override string ToString() => $"MessageText {{ ItemId = {ItemId}, Position = {Position} }}";
-}
+namespace Core.Ingestion.Pseudonymizing;
 
 /// <summary>A mention of a message the service put in a group, with the marker the message holds for it.</summary>
 internal sealed record NamedMention(int Group, int Start, string Marker, MarkerKind Kind);
@@ -42,45 +29,45 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
     internal static MessageFacts Of(MessageText message, ItemAnalysisResponse answer, (SanitizationRerun Steps, PseudonymSwap Swap) work)
     {
         var facts = new MessageFacts(message.ItemId, [], new HashSet<MarkerKind>(), true) { Author = AuthorOf(message, answer) };
-        if (DecidedItemTexts.Held(message.Occurrences) is not { } stored
+        if (message.Stored is not { } stored
             || OccurrencePairing.Paired(stored, answer.Occurrences, message.Position) is not { } paired
             || work.Steps.Rerun(message.Raw, stored, null).Result.Sanitized is not { } produced)
         {
             return facts;
         }
 
-        var markers = new Dictionary<(string, MarkerKind), string>();
+        var markers = new Dictionary<OriginalOfKind, string>();
         foreach (var entry in message.Map.OrderBy(entry => entry.Author))
         {
-            _ = markers.TryAdd((entry.Original, KindOf(entry.Marker)), entry.Marker);
+            _ = markers.TryAdd(new OriginalOfKind(entry.Original, entry.Kind), entry.Marker);
         }
 
         List<NamedMention> named = [];
         foreach (var held in paired)
         {
-            if (MarkerKinds.Of(held.Occurrence.Kind) is { } kind && markers.TryGetValue((work.Swap.Original(message.Raw, held.Occurrence), kind), out var marker))
+            if (MarkerKinds.Of(held.Occurrence.Kind) is { } kind && markers.TryGetValue(new OriginalOfKind(work.Swap.Original(message.Raw, held.Occurrence), kind), out var marker))
             {
                 named.Add(new NamedMention(held.Group!.Value, held.Occurrence.Start, marker, kind));
             }
         }
 
         var given = produced.Pseudonyms.Select(pseudonym => (work.Swap.Original(produced.Text, pseudonym.Occurrence), MarkerKinds.Of(pseudonym.Occurrence.Kind))).ToHashSet();
-        var orphans = message.Map.Where(entry => !entry.Author && !given.Contains((entry.Original, KindOf(entry.Marker)))).Select(entry => KindOf(entry.Marker)).ToHashSet();
+        var orphans = message.Map.Where(entry => !entry.Author && !given.Contains((entry.Original, entry.Kind))).Select(entry => entry.Kind).ToHashSet();
         return facts with { Named = named, Orphans = orphans, Unknown = false };
     }
 
     /// <summary>The group of each name of the message, by its original and kind, as the answer gives it; none when an occurrence of it has no pair.</summary>
-    internal static Dictionary<(string Original, MarkerKind Kind), int>? GroupsOf(MessageText message, ItemAnalysisResponse answer, PseudonymSwap swap)
+    internal static Dictionary<OriginalOfKind, int>? GroupsOf(MessageText message, ItemAnalysisResponse answer, PseudonymSwap swap)
     {
-        if (DecidedItemTexts.Held(message.Occurrences) is not { } stored || OccurrencePairing.Paired(stored, answer.Occurrences, message.Position) is not { } paired)
+        if (message.Stored is not { } stored || OccurrencePairing.Paired(stored, answer.Occurrences, message.Position) is not { } paired)
         {
             return null;
         }
 
-        var groups = new Dictionary<(string, MarkerKind), int>();
+        var groups = new Dictionary<OriginalOfKind, int>();
         foreach (var held in paired.Where(held => MarkerKinds.Of(held.Occurrence.Kind) is not null))
         {
-            _ = groups.TryAdd((swap.Original(message.Raw, held.Occurrence), MarkerKinds.Of(held.Occurrence.Kind)!.Value), held.Group!.Value);
+            _ = groups.TryAdd(new OriginalOfKind(swap.Original(message.Raw, held.Occurrence), MarkerKinds.Of(held.Occurrence.Kind)!.Value), held.Group!.Value);
         }
 
         return groups;
@@ -92,9 +79,6 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
         var bare = string.Concat(name.Normalize(NormalizationForm.FormD).Where(letter => CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark));
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(bare.Normalize(NormalizationForm.FormC).ToUpperInvariant())));
     }
-
-    /// <summary>The kind of a marker, by its prefix.</summary>
-    internal static MarkerKind KindOf(string marker) => RerunSwapping.MarkerOf(marker).Kind;
 
     /// <summary>How many mentions and orphans, and whether it is unknown; never a marker.</summary>
     public override string ToString() => $"MessageFacts {{ ItemId = {ItemId}, Named = {Named.Count}, Orphans = {Orphans.Count}, Unknown = {Unknown} }}";

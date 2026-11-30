@@ -1,8 +1,6 @@
 using Core.Boundary.Contracts;
-using Core.Ingestion.Pseudonymizing;
-using Core.Persistence.Content.Rerun;
 
-namespace Core.Host.Submissions;
+namespace Core.Ingestion.Pseudonymizing;
 
 /// <summary>
 /// The marker each name new to a message takes in its group (issue 958, decision 0060): the one its message holds in the group, of the same kind; for a person, the one of the author
@@ -11,32 +9,30 @@ namespace Core.Host.Submissions;
 /// </summary>
 internal static class ConversationDecision
 {
-    private static readonly RerunAnswer Refused = new(null, RerunRefusal.PseudonymWithoutPair);
-
-    /// <summary>The markers of the names new to the message and the groups of those that take a new one; or the refusal.</summary>
+    /// <summary>The markers of the names new to the message and the groups of those that take a new one; none when the message is refused.</summary>
     /// <param name="messages">The message rerun, and what every message of the conversation holds, in the order they came in.</param>
     /// <param name="answer">The answer of the service for the texts of the conversation.</param>
     /// <param name="swap">Slices the originals.</param>
     /// <param name="found">The names new to the message and the markers the maps gave already.</param>
-    internal static (ConversationNames? Names, RerunAnswer? Settled) Decided(
+    internal static ConversationNames? Decided(
         (MessageText Own, IReadOnlyList<MessageFacts> All) messages,
         ItemAnalysisResponse answer,
         PseudonymSwap swap,
-        (IReadOnlyList<(string Original, MarkerKind Kind)> Fresh, IReadOnlyDictionary<(string Original, MarkerKind Kind), string> Shared) found)
+        (IReadOnlyList<OriginalOfKind> Fresh, IReadOnlyDictionary<OriginalOfKind, string> Shared) found)
     {
         var (own, all) = messages;
         if (MessageFacts.GroupsOf(own, answer, swap) is not { } groups)
         {
-            return (null, Refused);
+            return null;
         }
 
-        var shared = new Dictionary<(string Original, MarkerKind Kind), string>(found.Shared);
-        var fresh = new Dictionary<(string Original, MarkerKind Kind), int>();
+        var shared = new Dictionary<OriginalOfKind, string>(found.Shared);
+        var fresh = new Dictionary<OriginalOfKind, int>();
         foreach (var name in found.Fresh.Where(name => !shared.ContainsKey(name)))
         {
             if (!groups.TryGetValue(name, out var group))
             {
-                return (null, Refused);
+                return null;
             }
 
             if (MarkerOf(name.Kind, group, (own.ItemId, all)) is { } marker)
@@ -45,7 +41,7 @@ internal static class ConversationDecision
             }
             else if (MayHold(name, all))
             {
-                return (null, Refused);
+                return null;
             }
             else
             {
@@ -53,7 +49,7 @@ internal static class ConversationDecision
             }
         }
 
-        return (new ConversationNames(shared, fresh), null);
+        return new ConversationNames(shared, fresh);
     }
 
     /// <summary>The marker of the group, of the kind: the message's own, the author's for a person, or the first message's; none when the group holds none.</summary>
@@ -67,7 +63,7 @@ internal static class ConversationDecision
     }
 
     /// <summary>Whether a message may hold the person of the name under another spelling.</summary>
-    private static bool MayHold((string Original, MarkerKind Kind) name, IReadOnlyList<MessageFacts> all)
+    private static bool MayHold(OriginalOfKind name, IReadOnlyList<MessageFacts> all)
     {
         if (all.Any(facts => facts.Unknown || facts.Orphans.Contains(name.Kind)))
         {

@@ -11,9 +11,3 @@ public sealed record RerunBatch(bool Conversation, IReadOnlyList<RerunBatchItem>
     /// <summary>The form and how many items; never an id.</summary>
     public override string ToString() => $"RerunBatch {{ Conversation = {Conversation}, Items = {Items.Count} }}";
 }
-
-/// <summary>An item of the batch of an item rerun.</summary>
-/// <param name="ItemId">The item.</param>
-/// <param name="Emptied">Whether it was emptied.</param>
-/// <param name="MapId">The map it holds not emptied; none when it holds none.</param>
-public sealed record RerunBatchItem(long ItemId, bool Emptied, long? MapId);

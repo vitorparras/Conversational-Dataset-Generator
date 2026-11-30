@@ -1,25 +1,22 @@
-using Core.Ingestion.Pseudonymizing;
-using Core.Persistence.Content.Writing;
-
-namespace Core.Host.Submissions;
+namespace Core.Ingestion.Pseudonymizing;
 
 /// <summary>The names new to a message, the markers the maps of the other messages gave them, and the entries of the maps opened for them, so that none opens twice.</summary>
 internal sealed class FoundNames
 {
-    private readonly Dictionary<long, IReadOnlyList<NewMapEntry>> opened = [];
+    private readonly Dictionary<long, IReadOnlyList<MessageEntry>> opened = [];
 
     /// <summary>The names new to the message, none paired yet.</summary>
     /// <param name="fresh">The names new to the message, by their original and kind, each once.</param>
-    internal FoundNames(IReadOnlyList<(string Original, MarkerKind Kind)> fresh)
+    internal FoundNames(IReadOnlyList<OriginalOfKind> fresh)
     {
         Fresh = fresh;
     }
 
     /// <summary>The names new to the message.</summary>
-    internal IReadOnlyList<(string Original, MarkerKind Kind)> Fresh { get; }
+    internal IReadOnlyList<OriginalOfKind> Fresh { get; }
 
     /// <summary>The marker each name paired took, by its original and kind.</summary>
-    internal Dictionary<(string Original, MarkerKind Kind), string> Shared { get; } = [];
+    internal Dictionary<OriginalOfKind, string> Shared { get; } = [];
 
     /// <summary>Whether every name has its pair.</summary>
     internal bool Complete => Shared.Count == Fresh.Count;
@@ -35,7 +32,7 @@ internal sealed class FoundNames
     }
 
     /// <summary>The entries of the map, opened already or opened now; empty for a message with no map, and none when it did not open.</summary>
-    internal async Task<IReadOnlyList<NewMapEntry>?> EntriesAsync(BatchReading reading, long? map, CancellationToken cancellationToken)
+    internal async Task<IReadOnlyList<MessageEntry>?> EntriesAsync(MessageReading reading, long? map, CancellationToken cancellationToken)
     {
         if (map is not { } mapId)
         {
@@ -47,7 +44,7 @@ internal sealed class FoundNames
             return entries;
         }
 
-        var read = await reading.Map(mapId, cancellationToken).ConfigureAwait(false);
+        var read = await reading.MapOf(mapId, cancellationToken).ConfigureAwait(false);
         if (read is not null)
         {
             opened[mapId] = read;

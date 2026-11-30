@@ -6,8 +6,9 @@ namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>
 /// The answer of the database to whether the sample of a batch has the pseudonymized text up to a place: it speaks only of a batch of the domain the session declared, a batch that is not there
-/// is no sample with the text, no place at all asks nothing, and an item emptied since the draw is no text to show and does not hold the review back. The statement of the approval
-/// itself asks it, so that an item that loses the text after the reading still keeps the batch out.
+/// is no sample with the text, a session that declared no domain learns nothing, no place at all asks nothing, and an item emptied since the draw is no text to show and does not hold
+/// the review back. The statement of the approval itself asks it, so that an item that loses the text after the reading still keeps the batch out, and a mark that writes nothing is
+/// told by the places up to it only.
 /// </summary>
 public sealed class SamplePseudonymizedAnswerTests
 {
@@ -39,6 +40,28 @@ public sealed class SamplePseudonymizedAnswerTests
         var own = await world.InDomainAsync(OtherDomain, Answer, ("id", batch), ("domain", OtherDomain), ("upto", 3));
 
         Assert.Equal((false, true), ((bool)asked!, (bool)own!));
+    }
+
+    [DatabaseFact]
+    public async Task TheAnswerAboutABatchOfAnotherDomainIsFalseEvenAskedAsOfTheDomainOfTheSession()
+    {
+        await using var world = await BatchesWorld.CreateAsync();
+        var batch = await DrawnAsync(world, OtherDomain);
+
+        var asked = await world.InDomainAsync(IngestionWorld.Domain, Answer, ("id", batch), ("domain", IngestionWorld.Domain), ("upto", 3));
+
+        Assert.False((bool)asked!);
+    }
+
+    [DatabaseFact]
+    public async Task TheAnswerToASessionThatDeclaredNoDomainIsFalse()
+    {
+        await using var world = await BatchesWorld.CreateAsync();
+        var batch = await DrawnAsync(world, IngestionWorld.Domain);
+
+        var asked = await world.AsSuperuserAsync(Answer, ("id", batch), ("domain", IngestionWorld.Domain), ("upto", 3));
+
+        Assert.False((bool)asked!);
     }
 
     [DatabaseFact]
@@ -79,6 +102,21 @@ public sealed class SamplePseudonymizedAnswerTests
         }
 
         Assert.Equal([BatchReviewOutcome.Marked, BatchReviewOutcome.Marked, BatchReviewOutcome.Marked], outcomes);
+    }
+
+    [DatabaseFact]
+    public async Task AMarkRepeatedIsAlreadyMarkedEvenWithAnItemWithoutTheTextLaterInTheSample()
+    {
+        await using var world = await BatchesWorld.CreateAsync();
+        var batch = await DrawnAsync(world, IngestionWorld.Domain);
+        _ = await world.AsSuperuserAsync(StripAt, ("id", batch), ("place", 3));
+        var marks = new SampleMarks(world.DataSource);
+        var marking = new BatchMarking(IngestionWorld.Domain, batch, 1);
+
+        var first = await marks.MarkAsync(marking, TestContext.Current.CancellationToken);
+        var repeated = await marks.MarkAsync(marking, TestContext.Current.CancellationToken);
+
+        Assert.Equal((BatchReviewOutcome.Marked, BatchReviewOutcome.AlreadyMarked), (first.Outcome, repeated.Outcome));
     }
 
     [DatabaseFact]

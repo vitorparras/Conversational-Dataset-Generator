@@ -55,7 +55,8 @@ internal static class ReversalDecisionEndpoint
     });
 
     /// <summary>
-    /// Authorizes until the day chosen, or declines, in the name of the person of the session; a day that is not one, or is past, comes back with what to fix and nothing authorized.
+    /// Authorizes until the day chosen, or declines, in the name of the person of the session; a day that is not one, is past or is past the term asked, comes back with what to fix and
+    /// nothing authorized.
     /// </summary>
     internal static Task<IResult> DecideAsync(HttpContext context, long id, [FromServices] ReversalDesk? desk) => ReversalScreensEndpoint.ActingAsync(context, desk, async acting =>
     {
@@ -104,9 +105,10 @@ internal static class ReversalDecisionEndpoint
             return await ReversalDecisionPage.OfAsync(context, acting, request, new(Shown.Own));
         }
 
-        if (decision.Result.Outcome == ReversalOutcome.TermInThePast)
+        if (decision.Result.Outcome is ReversalOutcome.TermInThePast or ReversalOutcome.LongerThanAsked)
         {
-            return await ReversalDecisionPage.OfAsync(context, acting, request, new(Shown.PastDay, decision.Until));
+            var shown = decision.Result.Outcome == ReversalOutcome.TermInThePast ? Shown.PastDay : Shown.LongerThanAsked;
+            return await ReversalDecisionPage.OfAsync(context, acting, request, new(shown, decision.Until));
         }
 
         if (decision.Result.Outcome == ReversalOutcome.Closed)

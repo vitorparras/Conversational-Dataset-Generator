@@ -17,7 +17,7 @@
     }
     else if (Options is null)
     {
-        <input id="@Id" class="field__input" name="@(Name ?? Id)" type="@Type" value="@Value" autocomplete="@Autocomplete" autofocus="@Autofocus" inputmode="@InputMode"
+        <input id="@Id" class="field__input" name="@(Name ?? Id)" type="@Type" value="@Value" min="@Min" max="@Max" autocomplete="@Autocomplete" autofocus="@Autofocus" inputmode="@InputMode"
                aria-required="@(Required ? "true" : null)" aria-invalid="@(Error is null ? null : "true")" aria-describedby="@DescribedBy" />
     }
     else
@@ -68,6 +68,13 @@
     /// <summary>Whether the text of the box can be selected and copied but not changed.</summary>
     [Parameter]
     public bool ReadOnly { get; set; }
+
+    /// <summary>The least and the most a number or a date takes, as the input writes them; the browser offers within them, and the server still decides.</summary>
+    [Parameter]
+    public string? Min { get; set; }
+
+    [Parameter]
+    public string? Max { get; set; }
 
     /// <summary>What helps fill the field, said before the person types.</summary>
     [Parameter]

@@ -73,6 +73,7 @@ internal static class ReversalAttempts
     private static ReversalOutcome? RefusalOf(PostgresException failed) => (failed.SqlState, failed.ConstraintName) switch
     {
         (CustodyStatements.ReversalSqlState, "reversal_authorization_term") => ReversalOutcome.TermInThePast,
+        (CustodyStatements.ReversalSqlState, "reversal_authorization_longer_than_asked") => ReversalOutcome.LongerThanAsked,
         (CustodyStatements.ReversalSqlState, "reversal_authorization_self") => ReversalOutcome.OwnRequest,
         (CustodyStatements.ReversalSqlState, "reversal_authorization_closed") => ReversalOutcome.Closed,
         (PostgresErrorCodes.ExclusionViolation, "reversal_authorization_one_in_force") => ReversalOutcome.Closed,

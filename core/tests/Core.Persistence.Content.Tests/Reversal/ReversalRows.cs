@@ -13,7 +13,7 @@ internal static class ReversalRows
 
     private const string Request =
         "WITH r AS (INSERT INTO content.reversal_request (domain_id, item_id, marker, requested_by, term_days, justification, dek_epoch, dek_wrapped) "
-        + "VALUES (@domain, 118, 'PESSOA_48291307', @person, 30, '\\x00'::bytea, 1, '\\x00'::bytea) RETURNING id) "
+        + "VALUES (@domain, 118, 'PESSOA_48291307', @person, @term, '\\x00'::bytea, 1, '\\x00'::bytea) RETURNING id) "
         + "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
         + "SELECT @person, false, 'reversal_request', r.id, 'reversal_requested', 'administrative_act', 'PESSOA_48291307' FROM r RETURNING item_id";
 
@@ -36,9 +36,12 @@ internal static class ReversalRows
             + "; SET CONSTRAINTS ALL IMMEDIATE; ALTER TABLE content.reversal_authorization ENABLE ALWAYS TRIGGER reversal_authorization_is_bounded",
             ("domain", of.Domain), ("request", of.Request), ("person", personId));
 
-    /// <summary>A request of the person in the domain, with its event; the identifier of the request.</summary>
-    public static async Task<long> RequestAsync(ContentWorld world, int domainId, long personId) =>
-        (long)(await world.InDomainAsync(domainId, Request, ("domain", domainId), ("person", personId)))!;
+    /// <summary>A request of the person in the domain, for thirty days, with its event; the identifier of the request.</summary>
+    public static Task<long> RequestAsync(ContentWorld world, int domainId, long personId) => RequestForAsync(world, (domainId, personId), 30);
+
+    /// <summary>A request of the person in the domain for the days given, with its event; the identifier of the request.</summary>
+    public static async Task<long> RequestForAsync(ContentWorld world, (int Domain, long Person) by, int termDays) =>
+        (long)(await world.InDomainAsync(by.Domain, Request, ("domain", by.Domain), ("person", by.Person), ("term", termDays)))!;
 
     /// <summary>An authorization of the request by the person, for the term given as an interval such as "30 days", with its event; the identifier of the authorization.</summary>
     public static async Task<long> AuthorizeAsync(ContentWorld world, (int Domain, long Request) of, long personId, string term) =>

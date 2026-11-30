@@ -32,5 +32,8 @@
     /// <summary>The day of an instant, in universal time, as the screens of the reversal write the last day an authorization is valid and the day of a request.</summary>
     internal static string DayOf(DateTimeOffset? at) => at?.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "";
 
+    /// <summary>The day and the month alone, as a list writes the day an authorization lapsed.</summary>
+    internal static string DayMonthOf(DateTimeOffset? at) => at?.UtcDateTime.ToString("dd/MM", CultureInfo.InvariantCulture) ?? "";
+
     internal static string HourOf(DateTimeOffset? at) => at?.UtcDateTime.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "";
 }

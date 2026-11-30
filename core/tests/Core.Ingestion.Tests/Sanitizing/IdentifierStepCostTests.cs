@@ -8,9 +8,13 @@ namespace Core.Ingestion.Tests.Sanitizing;
 /// The removal of identifiers reads a long run of invisible characters or digits in linear time: a reading eight times as long grows within the ceiling. The growth is read in
 /// rounds that put a short and a long reading side by side, so that a load on the runner reaches both ends of the same round; the rule of the rounds is held without a clock.
 /// </summary>
-[Collection(typeof(CostCollection))]
+[CollectionDefinition(IdentifierStepCostTests.Clock, DisableParallelization = true)]
+[Collection(IdentifierStepCostTests.Clock)]
 public sealed class IdentifierStepCostTests
 {
+    /// <summary>The collection of the tests that read time on the clock: it runs alone, after the others, so that no other test takes the processor or collects garbage meanwhile.</summary>
+    private const string Clock = "leitura no relógio";
+
     /// <summary>The ceiling of the growth of a reading eight times as long, of over ten milliseconds: 8 when linear, twice that with the cache missed, 64 when quadratic.</summary>
     private const double LinearGrowth = 40;
 

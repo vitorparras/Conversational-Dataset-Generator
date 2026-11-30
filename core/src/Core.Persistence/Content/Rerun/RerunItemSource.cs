@@ -79,16 +79,17 @@ internal static class RerunItemSource
             opened.Add(read.Text);
         }
 
-        string?[] texts = [.. opened];
-        if (texts is not [{ } raw, var decided, var sanitized, .. var map])
+        if (opened is not [{ } raw, var decided, var sanitized, ..])
         {
             return (null, false);
         }
 
+        var entries = opened.Count > 3 ? opened[3] : null;
+
         return (new RerunSource(raw, decided is null ? null : OccurrenceJson.Read(decided), sanitized, stored.Version)
         {
             ItemId = itemId,
-            Map = map is [{ } entries] ? MapEntryJson.Read(entries) : null,
+            Map = entries is null ? null : MapEntryJson.Read(entries),
             Layout = layout,
             Reading = reading,
             Sealed = stored,

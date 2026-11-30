@@ -13,8 +13,7 @@ namespace Core.Host.Submissions;
 /// with the reason, and a service that does not answer spends a try of it. A message of a conversation whose rerun brings back names its map does not hold takes for them the markers
 /// the conversation gives (issue 958). Every other item is rerun as before.
 /// </summary>
-/// <param name="readingOf">What opens the other items of the batch of an item, each with its event; none when its batch was not read.</param>
-internal sealed class RerunAnswers(Func<RerunSource, BatchReading?> readingOf)
+internal sealed class RerunAnswers
 {
     /// <summary>How many batches the answers are kept for before they are let go.</summary>
     internal const int Remembered = 16;
@@ -23,10 +22,19 @@ internal sealed class RerunAnswers(Func<RerunSource, BatchReading?> readingOf)
 
     private readonly ConversationNaming naming = new();
 
+    private readonly Func<RerunSource, BatchReading?> readingOf;
+
     /// <summary>The answers that open the other items with the reading the item was read with.</summary>
     internal RerunAnswers()
         : this(BatchReading.Of)
     {
+    }
+
+    /// <summary>The answers that open the other items as the function given does.</summary>
+    /// <param name="readingOf">What opens the other items of the batch of an item, each with its event; none when its batch was not read.</param>
+    internal RerunAnswers(Func<RerunSource, BatchReading?> readingOf)
+    {
+        this.readingOf = readingOf;
     }
 
     /// <summary>The answer for the item, asking the service only for an item stored before the coreference or a message with names new to it.</summary>

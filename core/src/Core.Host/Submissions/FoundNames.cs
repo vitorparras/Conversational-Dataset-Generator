@@ -4,10 +4,18 @@ using Core.Persistence.Content.Writing;
 namespace Core.Host.Submissions;
 
 /// <summary>The names new to a message, the markers the maps of the other messages gave them, and the entries of the maps opened for them, so that none opens twice.</summary>
-/// <param name="fresh">The names new to the message, by their original and kind, each once.</param>
-internal sealed class FoundNames(IReadOnlyList<(string Original, MarkerKind Kind)> fresh)
+internal sealed class FoundNames
 {
     private readonly Dictionary<long, IReadOnlyList<NewMapEntry>> opened = [];
+
+    private readonly IReadOnlyList<(string Original, MarkerKind Kind)> fresh;
+
+    /// <summary>The names new to the message, none paired yet.</summary>
+    /// <param name="fresh">The names new to the message, by their original and kind, each once.</param>
+    internal FoundNames(IReadOnlyList<(string Original, MarkerKind Kind)> fresh)
+    {
+        this.fresh = fresh;
+    }
 
     /// <summary>The names new to the message.</summary>
     internal IReadOnlyList<(string Original, MarkerKind Kind)> Fresh => fresh;

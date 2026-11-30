@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from collections.abc import Sequence
 from pathlib import Path
+from unittest import mock
 
 from steps import test_core
 from steps.common import CommandOutcome, run_process
@@ -16,6 +17,9 @@ from . import support
 
 
 class TestCoreTests(unittest.TestCase):
+    START = "2026-11-30T10:00:00.0000000+00:00"
+    FINISH = "2026-11-30T10:00:12.5000000+00:00"
+
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
@@ -200,7 +204,34 @@ class TestCoreTests(unittest.TestCase):
 
         result = test_core.run(support.context(self.root, self.runner(files)))
 
-        self.assertEqual(result.details[:-1], ("5 testes executados em 2 projetos",))
+        self.assertEqual(
+            result.details[:-1],
+            ("5 testes executados em 2 projetos", f"vCPUs da máquina: {os.cpu_count()}"),
+        )
+
+    def test_each_project_says_when_it_ran_and_for_how_long(self) -> None:
+        files = {
+            "a.trx": support.trx_timed("Alpha.Tests", 3, self.START, self.FINISH),
+            "b.trx": support.trx("Beta.Tests", 2, 0),
+            "x.cobertura.xml": "<coverage />",
+        }
+
+        result = test_core.run(support.context(self.root, self.runner(files, ok=False)))
+
+        self.assertFalse(result.ok)
+        self.assertIn("  janela Alpha.Tests: 12.5s (10:00:00 a 10:00:12)", result.details)
+        self.assertFalse(any("janela Beta.Tests" in line for line in result.details))
+
+    def test_the_number_of_processors_is_shown(self) -> None:
+        files = {
+            "a.trx": support.trx("Alpha.Tests", 3, 0),
+            "b.trx": support.trx("Beta.Tests", 2, 0),
+        }
+
+        with mock.patch("os.cpu_count", return_value=4):
+            result = test_core.run(support.context(self.root, self.runner(files)))
+
+        self.assertIn("vCPUs da máquina: 4", result.details)
 
     def test_missing_coverage_report_fails(self) -> None:
         files = {

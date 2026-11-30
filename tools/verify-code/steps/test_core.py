@@ -11,6 +11,7 @@ import re
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -37,6 +38,8 @@ class TestRun:
     skipped: int
     skip_reasons: tuple[str, ...]
     failures: tuple[str, ...] = ()
+    start: datetime | None = None
+    finish: datetime | None = None
 
 
 def test_projects(solution: Path) -> tuple[str, ...]:
@@ -78,7 +81,20 @@ def read_trx(path: Path) -> TestRun:
         int(counters.get("notExecuted", "0")),
         tuple(sorted(reason for reason in reasons if reason)),
         failed_tests(root),
+        *window(root),
     )
+
+
+def window(root: ElementTree.Element) -> tuple[datetime | None, datetime | None]:
+    """When the run started and finished, from `Times`; absent or unreadable, neither is known."""
+    times = next((e for e in root.iter() if e.tag.endswith("}Times")), None)
+    if times is None:
+        return (None, None)
+    try:
+        start = datetime.fromisoformat(times.get("start", ""))
+        return (start, datetime.fromisoformat(times.get("finish", "")))
+    except ValueError:
+        return (None, None)
 
 
 def failed_tests(root: ElementTree.Element) -> tuple[str, ...]:
@@ -109,6 +125,19 @@ def describe_failures(runs: tuple[TestRun, ...]) -> tuple[str, ...]:
             described.append(f"  {run.project}: {headline}")
             described.extend(f"    | {line}" for line in rest)
     return tuple(described)
+
+
+def describe_windows(runs: tuple[TestRun, ...]) -> tuple[str, ...]:
+    """When each project ran and for how long, then how many processors the machine has."""
+    return (
+        *(
+            f"  janela {run.project}: {(run.finish - run.start).total_seconds():.1f}s "
+            f"({run.start:%H:%M:%S} a {run.finish:%H:%M:%S})"
+            for run in runs
+            if run.start is not None and run.finish is not None
+        ),
+        f"vCPUs da máquina: {os.cpu_count()}",
+    )
 
 
 def describe_skips(run: TestRun) -> str:
@@ -159,10 +188,10 @@ def _lines(log: Path) -> list[str]:
 def judge(
     runs: tuple[TestRun, ...], projects: tuple[str, ...], dotnet: CommandOutcome
 ) -> StepResult:
-    """The verdict, followed by every project that skipped tests, whether the step passed or not."""
+    """The verdict, then every project that skipped tests and when each ran, pass or fail."""
     result = verdict(runs, projects, dotnet)
     skips = tuple(describe_skips(run) for run in runs if run.skipped > 0)
-    return replace(result, details=(*result.details, *skips))
+    return replace(result, details=(*result.details, *skips, *describe_windows(runs)))
 
 
 def verdict(

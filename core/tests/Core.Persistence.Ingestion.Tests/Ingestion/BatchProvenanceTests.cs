@@ -17,10 +17,10 @@ public sealed class BatchProvenanceTests
         await using var world = await IngestionWorld.CreateAsync();
         var token = TestContext.Current.CancellationToken;
         var batch = await IngestionWorld.OpenFileAsync(world, IngestionWorld.Domain, 'a');
-        var item = await IngestionWorld.AddItemAsync(world, batch);
+        var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         _ = await IngestionWorld.AcceptAsync(world, batch);
         var bare = await IngestionWorld.OpenAsync(world);
-        var bareItem = await IngestionWorld.AddItemAsync(world, bare);
+        var bareItem = await IngestionWorld.AddPseudonymizedItemAsync(world, bare);
         _ = await IngestionWorld.AcceptAsync(world, bare);
         var register = new BatchRegister(world.DataSource);
 
@@ -37,7 +37,7 @@ public sealed class BatchProvenanceTests
         await using var world = await IngestionWorld.CreateAsync();
         var token = TestContext.Current.CancellationToken;
         var batch = await IngestionWorld.OpenFileAsync(world, IngestionWorld.Domain, 'a');
-        var item = await IngestionWorld.AddItemAsync(world, batch);
+        var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         _ = await IngestionWorld.AcceptAsync(world, batch);
         var register = new BatchRegister(world.DataSource);
 
@@ -58,7 +58,7 @@ public sealed class BatchProvenanceTests
         await using var world = await IngestionWorld.CreateAsync();
         var token = TestContext.Current.CancellationToken;
         var batch = await IngestionWorld.OpenFileAsync(world, Other, 'b');
-        var item = await IngestionWorld.AddItemAsync(world, Other, batch);
+        var item = (long)(await world.InDomainAsync(Other, IngestionWorld.PseudonymizedItem, ("domain", Other), ("batch", batch)))!;
         _ = await IngestionWorld.AcceptInAsync(world, Other, batch);
         var register = new BatchRegister(world.DataSource);
 

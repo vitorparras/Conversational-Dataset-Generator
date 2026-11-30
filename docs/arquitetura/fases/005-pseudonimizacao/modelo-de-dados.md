@@ -7,7 +7,7 @@ item 2) e vêm depois da última do main, a sanitization-rerun da fase 4. Cada p
 cadeia refaz a lista de passos, de motivos, de tipos de item e as formas, como aquela fez
 (`core/src/Core.Persistence/Migrations/Sql/202611201200-sanitization-rerun.sql`, linhas 99 a 140).
 O evento só aponta a linha (tipo e id do item); o que o ato diz fica na linha. As fatias E, F1
-e F2 não têm migração.
+e F2 não têm migração. A 202611261605 traz a razão review_refused, da revisão sem pseudonimizado.
 
 ## Fatia A
 
@@ -27,12 +27,12 @@ marker_in_use (CE006); em item_marker, um marcador novo ao item entra só se gan
 pseudonymized_text passa a bytea selada com a chave do item, `protected:texto-bruto` (0030, l. 24).
 O banco não lê o selado: a restrição adiada pseudonymized_needs_map exige no commit o mapa do item
 na mesma transação, e o gatilho do lote exige batch_pseudonymized no aceite. No lote aberto, gatilho
-e tela leem pelo escopo do sistema (batch_holds_pseudonymized, batch_marker_counts).  Os passos
-novos: batch_pseudonymized, um por lote aceito com item pseudonimizado, gravado no aceite e na mesma
-transação, nunca antes do primeiro item; e o motivo pseudonym_of_removed, que rejeita o lote ao
-chegar entrada de outro destino. Ler um mapa usa reversal_entries_read, um por mapa; a amostra lê o
-pseudonimizado sob pseudonymized_text_read, mesmo com a cadeia quebrada (#939). O esvaziamento zera
-o mapa (0010, linha 21) e apaga os marcadores; a reexecução da B só os guarda.
+e tela leem pelo escopo do sistema (batch_holds_pseudonymized, batch_marker_counts).
+
+Passos novos: batch_pseudonymized, um por lote aceito com item pseudonimizado, na transação do
+aceite, após o primeiro item; o motivo pseudonym_of_removed rejeita o lote se entra outro destino.
+Um reversal_entries_read por mapa lido; a amostra lê sob pseudonymized_text_read, mesmo com a cadeia
+quebrada (#939). Esvaziar zera o mapa (0010:21) e apaga os marcadores; reexecutar a B só os guarda.
 
 **F3, `pseudonymization-wiring`.** marker_in_use ganha o lote; item_marker é único (item, marcador).
 Marcador novo: sorteio da transação ou lote do item (0057). item_resanitized exige pseudonimizado e

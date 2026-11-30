@@ -121,7 +121,8 @@ public sealed class BatchDetailCountsTests
         var batch = await OpenAsync(world, "conversation");
         _ = await WriteAsync(world, custody, batch, []);
         _ = await WriteAsync(world, custody, batch, []);
-        _ = await new ContentWriter(world.DataSource, custody.Content).AddItemTextAsync(IngestionWorld.Domain, batch, ItemTexts.Of("texto bruto zqx"), TestContext.Current.CancellationToken);
+        _ = await new ContentWriter(world.DataSource, custody.Content).AddPseudonymizedItemAsync(
+            IngestionWorld.Domain, batch, ItemTexts.PseudonymizedItem("texto bruto zqx", null, "texto pseudonimizado zqx"), TestContext.Current.CancellationToken);
         var emptied = await WriteAsync(world, custody, batch, []);
         _ = await IngestionWorld.AcceptAsync(world, batch);
         _ = await new ContentEmptier(world.DataSource).EmptyAsync(

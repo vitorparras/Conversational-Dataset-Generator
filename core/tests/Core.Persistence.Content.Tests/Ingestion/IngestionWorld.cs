@@ -39,6 +39,20 @@ internal static class IngestionWorld
     public static Task<long> AddItemAsync(ContentWorld world, long batch) =>
         world.RealWriter.AddItemTextAsync(Domain, batch, ItemTexts.Of("texto bruto sintetico zqx"), TestContext.Current.CancellationToken);
 
+    /// <summary>
+    /// Adds to the batch, as the system does, an item with its pseudonymized text and the map that reverses it, under a marker drawn for the test, and answers its identifier: the item
+    /// of a batch the test accepts, since the review marks only an item with the pseudonymized text and the database accepts only a batch whose sample it marked whole (issue 946).
+    /// </summary>
+    public static Task<long> AddPseudonymizedItemAsync(ContentWorld world, long batch) =>
+        AddPseudonymizedItemAsync(world, batch, PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)));
+
+    /// <summary>Adds to the batch, as the system does, the pseudonymized item given with its map, and answers its identifier.</summary>
+    public static async Task<long> AddPseudonymizedItemAsync(ContentWorld world, long batch, NewItemText item)
+    {
+        var written = await world.RealWriter.AddPseudonymizedItemAsync(Domain, batch, item, TestContext.Current.CancellationToken);
+        return Assert.NotNull(written.ItemId);
+    }
+
     /// <summary>Adds the map of the item to the batch, as the system does, and answers its identifier.</summary>
     public static Task<long> AddMapAsync(ContentWorld world, long batch, long item) =>
         world.RealWriter.AddReversalMapAsync(Domain, new NewReversalMap(batch, item, "mapa sintetico zqx"), TestContext.Current.CancellationToken);

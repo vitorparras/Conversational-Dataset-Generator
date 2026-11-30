@@ -111,15 +111,20 @@ internal sealed class FidelityWorld : IAsyncDisposable
         return result is DBNull ? null : result;
     }
 
-    /// <summary>Opens a batch in the first domain, by the first person, and puts two items in it and the map of the first, as the system does; the batch stays open. The batch is the third.</summary>
+    /// <summary>
+    /// Opens a batch in the first domain, by the first person, and puts two pseudonymized items in it, each with its map, as the system does; the batch stays open. The batch is the third.
+    /// The items have the pseudonymized text so that a test can accept the batch, since the database accepts only a batch whose sample the review marked whole (issue 946).
+    /// </summary>
     public async Task LeaveABatchOpenAsync()
     {
         var token = TestContext.Current.CancellationToken;
         var opened = await new IngestionBatches(DataSource, TestConditions.Known).OpenAsync(new BatchOpening(1, 1), token);
         Assert.Equal((BatchOutcome.Opened, 3L), (opened.Outcome, opened.BatchId));
-        var first = await RealWriter.AddItemTextAsync(1, 3, ItemTexts.Of("texto do lote aberto zqx"), token);
-        _ = await RealWriter.AddItemTextAsync(1, 3, ItemTexts.Of("outro texto do lote aberto zqx"), token);
-        _ = await RealWriter.AddReversalMapAsync(1, new NewReversalMap(3, first, "mapa do lote aberto zqx"), token);
+        var first = await RealWriter.AddPseudonymizedItemAsync(
+            1, 3, ItemTexts.PseudonymizedItem("texto do lote aberto zqx", "texto sanitizado do lote aberto zqx", "texto pseudonimizado do lote aberto zqx"), token);
+        var second = await RealWriter.AddPseudonymizedItemAsync(
+            1, 3, ItemTexts.PseudonymizedItem("outro texto do lote aberto zqx", "outro texto sanitizado do lote aberto zqx", "outro texto pseudonimizado do lote aberto zqx"), token);
+        Assert.Equal((true, true), (first.ItemId.HasValue, second.ItemId.HasValue));
     }
 
     /// <summary>The first value of the first row of the statement, as the application under the domain and in the scope of the system, which sees every batch.</summary>

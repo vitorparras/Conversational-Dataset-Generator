@@ -26,7 +26,7 @@ public sealed class ReplicationTableTests
         await using var world = await IngestionWorld.CreateAsync();
         var store = new ReplicationStore(world.DataSource);
         var batch = await IngestionWorld.OpenAsync(world);
-        var item = await IngestionWorld.AddItemAsync(world, batch);
+        var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         StoredOccurrence[] occurrences = [Occurrence(item, 0, 'a', 'b'), Occurrence(item, 1, 'a', 'c')];
         StoredMark[] marks = [new(item, 0, item, 0), new(item, 1, item, 0)];
 
@@ -45,7 +45,7 @@ public sealed class ReplicationTableTests
         await using var world = await IngestionWorld.CreateAsync();
         var store = new ReplicationStore(world.DataSource);
         var batch = await IngestionWorld.OpenAsync(world);
-        var item = await IngestionWorld.AddItemAsync(world, batch);
+        var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         await store.RecordAsync(new(1, batch), [Occurrence(item, 0, 'a', 'b')], [], TestContext.Current.CancellationToken);
         _ = await IngestionWorld.AcceptAsync(world, batch);
 
@@ -59,12 +59,12 @@ public sealed class ReplicationTableTests
         var store = new ReplicationStore(world.DataSource);
         var token = TestContext.Current.CancellationToken;
         var firstBatch = await IngestionWorld.OpenAsync(world);
-        var first = await IngestionWorld.AddItemAsync(world, firstBatch);
+        var first = await IngestionWorld.AddPseudonymizedItemAsync(world, firstBatch);
         var original = Occurrence(first, 0, 'a', 'b');
         await store.RecordAsync(new(1, firstBatch), [original], [], token);
         _ = await IngestionWorld.AcceptAsync(world, firstBatch);
         var secondBatch = await IngestionWorld.OpenAsync(world);
-        var second = await IngestionWorld.AddItemAsync(world, secondBatch);
+        var second = await IngestionWorld.AddPseudonymizedItemAsync(world, secondBatch);
         var forwarded = Occurrence(second, 0, 'a', 'c');
 
         await store.RecordAsync(new(1, secondBatch), [forwarded], [new(first, 0, first, 0), new(second, 0, first, 0)], token);
@@ -72,7 +72,8 @@ public sealed class ReplicationTableTests
 
         Assert.Equal([original, forwarded], await store.OccurrencesAsync(1, Texts, token));
         Assert.Equal([new StoredMark(first, 0, first, 0), new StoredMark(second, 0, first, 0)], await store.MarksAsync(1, Texts, token));
-        Assert.Equal("2,0", await world.InDomainAsync(1, IngestionWorld.Reachable) as string);
+        // Two maps: each item is written pseudonymized with its own, so that its batch is accepted; the marks added none and removed none.
+        Assert.Equal("2,2", await world.InDomainAsync(1, IngestionWorld.Reachable) as string);
         Assert.Equal("2,2", await world.OwnerInDomainAsync(1, Counts) as string);
     }
 
@@ -83,11 +84,11 @@ public sealed class ReplicationTableTests
         var store = new ReplicationStore(world.DataSource);
         var token = TestContext.Current.CancellationToken;
         var firstBatch = await IngestionWorld.OpenAsync(world);
-        var first = await IngestionWorld.AddItemAsync(world, firstBatch);
+        var first = await IngestionWorld.AddPseudonymizedItemAsync(world, firstBatch);
         await store.RecordAsync(new(1, firstBatch), [Occurrence(first, 0, 'a', 'b'), Occurrence(first, 1, 'a', 'c')], [new(first, 1, first, 0)], token);
         _ = await IngestionWorld.AcceptAsync(world, firstBatch);
         var secondBatch = await IngestionWorld.OpenAsync(world);
-        var second = await IngestionWorld.AddItemAsync(world, secondBatch);
+        var second = await IngestionWorld.AddPseudonymizedItemAsync(world, secondBatch);
 
         await store.RecordAsync(new(1, secondBatch), [Occurrence(second, 0, 'a', 'd')], [new(first, 1, second, 0)], token);
         _ = await IngestionWorld.AcceptAsync(world, secondBatch);
@@ -101,7 +102,7 @@ public sealed class ReplicationTableTests
         await using var world = await IngestionWorld.CreateAsync();
         var store = new ReplicationStore(world.DataSource);
         var batch = await IngestionWorld.OpenAsync(world);
-        var item = await IngestionWorld.AddItemAsync(world, batch);
+        var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         StoredOccurrence[] written = [Occurrence(item, 0, 'a', 'b'), Occurrence(item, 1, 'a', 'c')];
         await store.RecordAsync(new(1, batch), written, [new(item, 1, item, 0)], TestContext.Current.CancellationToken);
         _ = await IngestionWorld.AcceptAsync(world, batch);
@@ -137,7 +138,7 @@ public sealed class ReplicationTableTests
         var store = new ReplicationStore(world.DataSource);
         var token = TestContext.Current.CancellationToken;
         var firstBatch = await IngestionWorld.OpenAsync(world);
-        var first = await IngestionWorld.AddItemAsync(world, firstBatch);
+        var first = await IngestionWorld.AddPseudonymizedItemAsync(world, firstBatch);
         await store.RecordAsync(new(1, firstBatch), [Occurrence(first, 0, 'a', 'b')], [], token);
         _ = await IngestionWorld.AcceptAsync(world, firstBatch);
         var secondBatch = await IngestionWorld.OpenAsync(world);
@@ -157,7 +158,7 @@ public sealed class ReplicationTableTests
         var store = new ReplicationStore(world.DataSource);
         var token = TestContext.Current.CancellationToken;
         var batch = await IngestionWorld.OpenAsync(world);
-        var item = await IngestionWorld.AddItemAsync(world, batch);
+        var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         var wanted = Occurrence(item, 0, 'a', 'b');
         await store.RecordAsync(new(1, batch), [wanted, Occurrence(item, 1, 'c', 'b'), Occurrence(item, 2, 'd', 'b')], [new(item, 0, item, 0), new(item, 1, item, 1)], token);
         _ = await IngestionWorld.AcceptAsync(world, batch);
@@ -174,7 +175,7 @@ public sealed class ReplicationTableTests
         await using var world = await IngestionWorld.CreateAsync();
         var store = new ReplicationStore(world.DataSource);
         var batch = await IngestionWorld.OpenAsync(world);
-        var item = await IngestionWorld.AddItemAsync(world, batch);
+        var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         _ = await IngestionWorld.AcceptAsync(world, batch);
 
         _ = await Assert.ThrowsAsync<BatchNotOpenException>(

@@ -48,6 +48,7 @@ public sealed class SampleCollisionTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await DrawnAsync(world);
+        await MarkEveryPlaceAsync(world, batch, 2);
 
         var approved = await ChainContention.WhilePendingAsync(
             world,
@@ -66,5 +67,15 @@ public sealed class SampleCollisionTests
         var drawn = await new BatchReviews(world.DataSource, 2).DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, IngestionWorld.Person), TestContext.Current.CancellationToken);
         Assert.Equal(BatchReviewOutcome.Drawn, drawn.Outcome);
         return batch;
+    }
+
+    /// <summary>Marks every place of the sample of the batch, in order, as the desk does before the batch can be approved.</summary>
+    private static async Task MarkEveryPlaceAsync(BatchesWorld world, long batch, int places)
+    {
+        var marks = new SampleMarks(world.DataSource);
+        for (var place = 1; place <= places; place++)
+        {
+            Assert.Equal(BatchReviewOutcome.Marked, (await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, place), TestContext.Current.CancellationToken)).Outcome);
+        }
     }
 }

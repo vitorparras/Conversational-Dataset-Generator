@@ -56,5 +56,8 @@ public enum BatchReviewOutcome
 
     /// <summary>An item of the sample has no pseudonymized text: it is not marked as reviewed, and the batch is not approved with it.</summary>
     NotPseudonymized,
+
+    /// <summary>The place is not the first item of the sample without the pseudonymized text, or the review has not reached it: the review is not refused there, and nothing is written.</summary>
+    SamplePseudonymized,
 }
 

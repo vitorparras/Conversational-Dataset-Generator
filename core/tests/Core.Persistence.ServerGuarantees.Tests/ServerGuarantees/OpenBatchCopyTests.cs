@@ -33,10 +33,12 @@ public sealed class OpenBatchCopyTests
         await ReviewedBatches.ReviewCleanAsync(restored.App, 1, 3, 1);
         var accepted = await batches.AcceptAsync(new BatchClosing(1, 3, CustodyAuthor.System), TestContext.Current.CancellationToken);
 
-        Assert.StartsWith("2:1:", before, StringComparison.Ordinal);
+        // Two items and two maps: each item of the open batch is pseudonymized and written with its map, so that the batch can be accepted (issue 946).
+        Assert.StartsWith("2:2:", before, StringComparison.Ordinal);
         Assert.Equal((before, new IngestionBatch(BatchState.Open, null, 1, TestConditions.Strictest)), (after, held));
         Assert.Equal((visibleBefore, BatchOutcome.Accepted), (hiddenWhileOpen, accepted.Outcome));
-        Assert.Equal("3:2", await InTheStockOfAsync(restored, 1));
+        // The item and the map of the stock, and the two items and the two maps of the batch now accepted.
+        Assert.Equal("3:3", await InTheStockOfAsync(restored, 1));
     }
 
     private static async Task<string?> InTheStockOfAsync(RestoredCopy restored, int domain)

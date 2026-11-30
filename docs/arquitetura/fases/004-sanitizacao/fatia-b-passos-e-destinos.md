@@ -11,6 +11,9 @@ fatia B dos [contratos](contratos.md), nunca um caractere do original. O item se
 mostra texto, a tela diz por quê, e ele não é marcado como revisado nem deixa o lote ser aprovado.
 A marcação e a aprovação conferem isso no próprio UPDATE, e a resposta do banco vale só para lote
 do domínio declarado; um lote que não existe não tem amostra inteira (202611261604, #946).
+O aceite exige ainda a amostra toda marcada (202611261605). A revisão que para no primeiro item sem
+pseudonimizado rejeita o lote com a razão review_refused e o motivo sample_item_not_pseudonymized:
+não é dado pessoal achado, que segue sendo review_found.
 Sozinha, a fatia só gera [credencial] e [dado]; [documento] e [contato] chegam com a fatia D. Os
 protótipos são `lote.html` e `revisao.html`, em [protótipos](prototipos/index.html).
 

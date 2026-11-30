@@ -67,7 +67,8 @@ public sealed class PseudonymizedBatchTests
         var accepted = new[] { await IngestionWorld.AcceptAsync(world, plain), await IngestionWorld.AcceptAsync(world, pseudonymized) };
 
         Assert.Equal((BatchOutcome.ReviewMissing, string.Empty), (unreviewed.Outcome, refusedEvents));
-        Assert.Equal([BatchOutcome.Accepted, BatchOutcome.Accepted], accepted.Select(result => result.Outcome));
+        // The sample of the plain batch holds an item without the pseudonymized text: the review stops at it, and no path accepts the batch (issue 946).
+        Assert.Equal([BatchOutcome.ReviewMissing, BatchOutcome.Accepted], accepted.Select(result => result.Outcome));
         Assert.Equal(
             $"{pseudonymized}:batch_pseudonymized:administrative_act:-;{pseudonymized}:batch_closed:batch_accepted:-",
             await world.ScalarAsync(

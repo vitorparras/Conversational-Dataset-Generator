@@ -117,8 +117,8 @@ public sealed class BatchConditionTests
         var token = TestContext.Current.CancellationToken;
         var strict = await IngestionWorld.OpenAsync(world);
         var loose = await IngestionWorld.OpenAsync(world, TestConditions.Loosest);
-        var strictItem = await IngestionWorld.AddItemAsync(world, strict);
-        var looseItem = await IngestionWorld.AddItemAsync(world, loose);
+        var strictItem = await IngestionWorld.AddPseudonymizedItemAsync(world, strict);
+        var looseItem = await IngestionWorld.AddPseudonymizedItemAsync(world, loose);
         _ = await IngestionWorld.AcceptAsync(world, strict);
         _ = await IngestionWorld.AcceptAsync(world, loose);
         var items = new ItemConditions(world.DataSource);
@@ -133,7 +133,7 @@ public sealed class BatchConditionTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world, TestConditions.Middle);
-        var item = await IngestionWorld.AddItemAsync(world, batch);
+        var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         _ = await IngestionWorld.AcceptAsync(world, batch);
 
         var columns = await world.ScalarAsync(
@@ -153,7 +153,7 @@ public sealed class BatchConditionTests
         var open = await IngestionWorld.OpenAsync(world, TestConditions.Middle);
         var item = await IngestionWorld.AddItemAsync(world, open);
         var accepted = await IngestionWorld.OpenAsync(world);
-        var acceptedItem = await IngestionWorld.AddItemAsync(world, accepted);
+        var acceptedItem = await IngestionWorld.AddPseudonymizedItemAsync(world, accepted);
         _ = await IngestionWorld.AcceptAsync(world, accepted);
         var items = new ItemConditions(world.DataSource);
 

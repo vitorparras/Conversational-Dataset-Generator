@@ -38,27 +38,14 @@ public sealed class IngestionBatchRaceTests
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
 
-        await AddCommittedItemAsync(world, batch);
+        // An item committed before the review, with its pseudonymized text, so the sample has something to draw and the review can mark it.
+        _ = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         await ReviewedBatches.ReviewCleanAsync(world.DataSource, IngestionWorld.Domain, batch, IngestionWorld.Person);
 
         var closing = new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System);
         var first = await ChainContention.WhilePendingAsync(world, () => IngestionWorld.BatchesOf(world).AcceptAsync(closing, TestContext.Current.CancellationToken));
 
         Assert.Equal((BatchOutcome.Accepted, "1"), (first.Outcome, await world.ScalarAsync(Counted) as string));
-    }
-
-    /// <summary>An item that is committed before the review, so the sample has something to draw.</summary>
-    private static async Task AddCommittedItemAsync(BatchesWorld world, long batch)
-    {
-        var token = TestContext.Current.CancellationToken;
-        await using var writer = await ContentTransaction.BeginAsync(world.DataSource, IngestionWorld.Domain, token);
-        await using (var insert = writer.CreateCommand(AddItem))
-        {
-            _ = insert.Parameters.AddWithValue("batch", batch);
-            _ = await insert.ExecuteNonQueryAsync(token);
-        }
-
-        await writer.CommitAsync(token);
     }
 
     /// <summary>

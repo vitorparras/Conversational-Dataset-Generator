@@ -108,8 +108,7 @@ public sealed class IngestionBatchesTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
-        var item = await IngestionWorld.AddItemAsync(world, batch);
-        _ = await IngestionWorld.AddMapAsync(world, batch, item);
+        _ = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         var whileOpen = await world.InDomainAsync(IngestionWorld.Domain, IngestionWorld.Reachable);
 
         var accepted = await IngestionWorld.AcceptAsync(world, batch);

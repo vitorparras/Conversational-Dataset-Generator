@@ -27,14 +27,18 @@ public sealed class FirstPseudonymizedRerunTests : IClassFixture<RerunDatabase>
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    /// <summary>The position of the item among the items of its batch, in the order they came in.</summary>
+    private static int PositionOf(RerunSource source) => source.Layout!.Items.Select(other => other.ItemId).ToList().IndexOf(source.ItemId);
+
     [DatabaseFact]
     public async Task ItemWithoutPseudonymizedGetsItsFirstOne()
     {
         var rerun = await database.CaseAsync();
         var marker = PseudonymizedTexts.Draw(1)[0];
         var item = await rerun.ItemAsync(Sanitized);
-        _ = await rerun.ItemAsync(Sanitized, raw: OtherRaw);
-        await rerun.EmptyAsync(await rerun.ItemAsync(Sanitized));
+        var other = await rerun.ItemAsync(Sanitized, raw: OtherRaw);
+        var emptied = await rerun.ItemAsync(Sanitized);
+        await rerun.EmptyAsync(emptied);
         _ = await rerun.ItemAsync(Sanitized, await rerun.AnotherBatchAsync());
         _ = await rerun.RequestAsync();
         var seen = new List<RerunSource>();
@@ -45,8 +49,9 @@ public sealed class FirstPseudonymizedRerunTests : IClassFixture<RerunDatabase>
         Assert.Equal((PseudonymizedTexts.PseudonymizedOf([marker]), NewText), (await rerun.PseudonymizedTextAsync(item), await rerun.SanitizedAsync(item)));
         Assert.Equal(("1,1", $"{marker}:false|{marker}"), (await rerun.MapsOfAsync(item), await rerun.MarkersOfAsync(item)));
         var source = Assert.Single(seen);
-        Assert.Equal([RerunCase.Raw, OtherRaw], source.Batch);
-        Assert.Equal((0, true), (source.Position, source.Map is null));
+        // The item is given its batch with no text, the emptied item marked, and the reading that opens the raw text of the other.
+        Assert.Equal([new RerunBatchItem(item, false, null), new RerunBatchItem(other, false, null), new RerunBatchItem(emptied, true, null)], source.Layout!.Items);
+        Assert.Equal((OtherRaw, true), (await source.Reading!.RawAsync(other, Token), source.Map is null));
     }
 
     [DatabaseFact]
@@ -112,7 +117,7 @@ public sealed class FirstPseudonymizedRerunTests : IClassFixture<RerunDatabase>
         Assert.Equal(RerunOutcome.Replaced, result.Outcome);
         Assert.Equal(($"{shared}:false|{Joined(shared, own)}", $"{own}:false|{Joined(shared, own)}"), (await rerun.MarkersOfAsync(first), await rerun.MarkersOfAsync(second)));
         Assert.Equal(PseudonymizedTexts.PseudonymizedOf([own]), await rerun.PseudonymizedTextAsync(second));
-        Assert.Equal([(0, false), (1, false), (1, true)], seen.Select(source => (source.Position, source.Taken.Contains(shared))));
+        Assert.Equal([(0, false), (1, false), (1, true)], seen.Select(source => (PositionOf(source), source.Taken.Contains(shared))));
     }
 
     [DatabaseFact]

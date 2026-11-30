@@ -18,25 +18,18 @@ public sealed record RerunSource(string Raw, IReadOnlyList<ItemOccurrence>? Occu
     /// <summary>The markers another batch holds, met by the draws before this one; a marker new to the item is none of them.</summary>
     public IReadOnlySet<string> Taken { get; init; } = new HashSet<string>(StringComparer.Ordinal);
 
-    /// <summary>
-    /// The raw texts of the items of its batch not emptied, in the order they came in, for the groups of an item that holds no map; null when it holds one or was never decided.
-    /// </summary>
-    public IReadOnlyList<string>? Batch { get; init; }
+    /// <summary>The batch of the item as it was read with it, with no text; null when it was not read.</summary>
+    public RerunBatch? Layout { get; init; }
 
-    /// <summary>The position of the item among the texts of <see cref="Batch"/>.</summary>
-    public int Position { get; init; }
+    /// <summary>What opens the maps, raw texts and occurrences of the other items of the batch, each with its event; null when the batch was not read.</summary>
+    public ConversationReading? Reading { get; init; }
 
-    /// <summary>Whether the item read again holds what this one held: the same texts, occurrences, map and texts of its batch, whatever markers the draws met.</summary>
-    internal bool Holds(RerunSource again) => ItemId == again.ItemId && Position == again.Position && HoldsTexts(again) && HoldsLists(again);
+    /// <summary>What the item held, sealed, when it was read.</summary>
+    internal RerunItemSource.StoredItem? Sealed { get; init; }
+
+    /// <summary>Whether the item and its batch read again hold what they held: the same sealed columns and map of the item, and the same items of the batch, each with the same map.</summary>
+    internal bool Holds(RerunItemSource.StoredItem again, RerunBatch layout) => Sealed is { } held && held.Same(again) && Layout is { } batch && batch.Same(layout);
 
     /// <summary>The version and how many occurrences; never a text.</summary>
     public override string ToString() => $"RerunSource {{ StoredVersion = {StoredVersion}, Occurrences = {Occurrences?.Count} }}";
-
-    private bool HoldsTexts(RerunSource again) =>
-        string.Equals(Raw, again.Raw, StringComparison.Ordinal) && string.Equals(StoredText, again.StoredText, StringComparison.Ordinal)
-        && string.Equals(StoredVersion, again.StoredVersion, StringComparison.Ordinal);
-
-    private bool HoldsLists(RerunSource again) => Same(Occurrences, again.Occurrences) && Same(Map, again.Map) && Same(Batch, again.Batch);
-
-    private static bool Same<T>(IEnumerable<T>? held, IEnumerable<T>? again) => held is null ? again is null : again is not null && held.SequenceEqual(again);
 }

@@ -47,9 +47,9 @@ public sealed class MarkerRerunTests : IClassFixture<RerunDatabase>
         var source = Assert.Single(seen);
         Assert.Equal((item, $"{kept}:{PseudonymizedTexts.OriginalOf(kept)}:False"), (source.ItemId, string.Join(';', source.Map!.Select(entry => $"{entry.Marker}:{entry.Original}:{entry.Author}"))));
 
-        // The item holds its map: the raw texts of its batch are not opened for it.
-        Assert.Null(source.Batch);
-        Assert.Equal(0, source.Position);
+        // The item holds its map, and its batch is read with no text: the item alone, with the map it held.
+        Assert.Equal(item, Assert.Single(source.Layout!.Items).ItemId);
+        Assert.NotNull(source.Layout.Items[0].MapId);
     }
 
     // The same text of the same version leaves the item as it was, but the new map the rerun gives it is written: the map is the one change of the item.

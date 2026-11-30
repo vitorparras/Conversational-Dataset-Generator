@@ -60,7 +60,12 @@ public sealed class ItemResanitizer
 
     private async Task<RerunResult> ResanitizingAsync(RerunHold hold, Preparing rerun, CancellationToken cancellationToken)
     {
-        var before = await BeforeAsync(hold, cancellationToken).ConfigureAwait(false);
+        var (before, unrecorded) = await BeforeAsync(hold, cancellationToken).ConfigureAwait(false);
+        if (unrecorded)
+        {
+            return new RerunResult(RerunOutcome.NotRecorded);
+        }
+
         (RerunSource Source, Answer Answer)? asked = before is null ? null : (before, await rerun(before, cancellationToken).ConfigureAwait(false));
         var now = time.GetUtcNow();
         var judged = new RerunResult(RerunOutcome.NotHeld);
@@ -94,18 +99,23 @@ public sealed class ItemResanitizer
             return await FinishAsync(scope, work, (new RerunResult(RerunOutcome.Refused, Refusal: RerunRefusal.Emptied), null), cancellationToken).ConfigureAwait(false);
         }
 
-        if (await SealedValueRefusal.OfAsync((dataSource, protectedContent), (stored.Raw, stored.Key), cancellationToken).ConfigureAwait(false) is { } unopened)
+        if (await RefusalAsync(stored, cancellationToken).ConfigureAwait(false) is { } refused)
         {
-            return unopened.Outcome == ContentReadOutcome.KeyLossDeclared
+            return refused.Outcome == ContentReadOutcome.KeyLossDeclared
                 ? await FinishAsync(scope, work, (new RerunResult(RerunOutcome.Refused, Refusal: RerunRefusal.KeyLost), null), cancellationToken).ConfigureAwait(false)
                 : (new RerunResult(RerunOutcome.Failed), null);
         }
 
-        var source = await RerunItemSource.OpenedAsync(scope, (protectedContent, hold), stored, cancellationToken).ConfigureAwait(false);
-        return work.Asked is { } asked && asked.Source.Holds(source)
-            ? await AnsweredAsync(scope, work, (stored, source, asked.Answer), cancellationToken).ConfigureAwait(false)
+        var layout = await RerunItemSource.LayoutAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
+        return work.Asked is { } asked && asked.Source.Holds(stored, layout)
+            ? await AnsweredAsync(scope, work, (stored, asked.Source, asked.Answer), cancellationToken).ConfigureAwait(false)
             : (new RerunResult(RerunOutcome.Returned), null);
     }
+
+    /// <summary>What refuses the item before anything opens: the loss declared of the key of its raw text or of its map, or a label the installation does not hold.</summary>
+    private async Task<ContentReadResult?> RefusalAsync(RerunItemSource.StoredItem stored, CancellationToken cancellationToken) =>
+        await SealedValueRefusal.OfAsync((dataSource, protectedContent), (stored.Raw, stored.Key), cancellationToken).ConfigureAwait(false)
+        ?? (stored.Entries is { } entries ? await SealedValueRefusal.OfAsync((dataSource, protectedContent), (entries, stored.MapKey!), cancellationToken).ConfigureAwait(false) : null);
 
     /// <summary>The item, read again as it was when its answer was prepared, given the answer: refused with the reason, failed when the service did not answer, or written.</summary>
     private async Task<(RerunResult, CustodyResult?)> AnsweredAsync(
@@ -127,21 +137,27 @@ public sealed class ItemResanitizer
         return await FinishAsync(scope, work, (new RerunResult(produced.Identical ? RerunOutcome.Identical : RerunOutcome.Replaced), Write), cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>What the item holds, read before the transaction for the answer to be prepared from; none when it was emptied or its raw text does not open.</summary>
-    private async Task<RerunSource?> BeforeAsync(RerunHold hold, CancellationToken cancellationToken)
+    /// <summary>
+    /// What the item holds, read before the transaction for the answer to be prepared from, with its batch, and opened with an event of the system for each column; none when it was
+    /// emptied or does not open, and unrecorded when the chain did not record a reading, which writes nothing of the rerun.
+    /// </summary>
+    private async Task<(RerunSource? Source, bool Unrecorded)> BeforeAsync(RerunHold hold, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
+        (RerunItemSource.StoredItem Stored, RerunBatch Layout) read;
         await using (transaction.ConfigureAwait(false))
         {
             var scope = transaction.AsCustodyScope();
-            if (await RerunItemSource.ReadAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false) is not [{ } stored]
-                || await SealedValueRefusal.OfAsync((dataSource, protectedContent), (stored.Raw, stored.Key), cancellationToken).ConfigureAwait(false) is not null)
+            if (await RerunItemSource.ReadAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false) is not [{ } stored])
             {
-                return null;
+                return (null, false);
             }
 
-            return await RerunItemSource.OpenedAsync(scope, (protectedContent, hold), stored, cancellationToken).ConfigureAwait(false);
+            read = (stored, await RerunItemSource.LayoutAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false));
         }
+
+        var reading = new ConversationReading(dataSource, protectedContent, hold.DomainId);
+        return await RerunItemSource.OpenedAsync(reading, (hold.ItemId, read.Stored, read.Layout), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The event and the conclusion in the queue first, as the database asks, then the change of the item, and the commit; nothing is kept when the hold is no longer this one.</summary>

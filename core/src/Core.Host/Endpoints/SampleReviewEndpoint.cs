@@ -7,7 +7,10 @@ using Npgsql;
 
 namespace Core.Host.Endpoints;
 
-/// <summary>The routes of the review of the sample (#610), for the curation, none in the menu: draw, review item by item, finding that rejects the batch, approval.</summary>
+/// <summary>
+/// The routes of the review of the sample (#610), for the curation, none in the menu: draw, review item by item, finding that rejects the batch, refusal at an item without the
+/// pseudonymized text (#946), approval.
+/// </summary>
 internal static class SampleReviewEndpoint
 {
     internal static void Map(IEndpointRouteBuilder endpoints)
@@ -19,6 +22,8 @@ internal static class SampleReviewEndpoint
         _ = endpoints.MapPost(ScreenPaths.BatchReviewApprove, ApproveAsync).WithMetadata(access);
         _ = endpoints.MapGet(ScreenPaths.BatchReviewFinding, FindingAsync).WithMetadata(access);
         _ = endpoints.MapPost(ScreenPaths.BatchReviewFinding, RejectAsync).WithMetadata(access);
+        _ = endpoints.MapGet(ScreenPaths.BatchReviewRefusal, RefusalAsync).WithMetadata(access);
+        _ = endpoints.MapPost(ScreenPaths.BatchReviewRefusal, RefuseAsync).WithMetadata(access);
     }
 
     /// <summary>Every outcome of a step goes back to the review with the mark of what became of it in the address; an outcome this does not know is a defect, not a page.</summary>
@@ -51,6 +56,7 @@ internal static class SampleReviewEndpoint
         [BatchReviewOutcome.PlaceNotNext] = SampleReviewScreen.RefusedMark,
         [BatchReviewOutcome.ReviewIncomplete] = SampleReviewScreen.RefusedMark,
         [BatchReviewOutcome.NotPseudonymized] = SampleReviewScreen.NoTextMark,
+        [BatchReviewOutcome.SamplePseudonymized] = SampleReviewScreen.RefusedMark,
     }.ToFrozenDictionary();
 
     private static IResult Back(HttpContext context, long id, string mark) => PageRedirect.Of(context, $"{ScreenPaths.BatchReviewOf(id)}?{SampleReviewScreen.ResultKey}={mark}");
@@ -120,6 +126,23 @@ internal static class SampleReviewEndpoint
 
             return Answered(context, id, await sources.Desk!.RejectAsync(found.Batch, (place, kind!, reviewer), context.RequestAborted).ConfigureAwait(false));
         });
+
+    /// <summary>The confirmation of the refusal, which asks no kind: the item has no text to find anything in, and the refusal tells no personal data found.</summary>
+    private static Task<IResult> RefusalAsync(
+        HttpContext context, long id, int place, [AsParameters] SampleReviewSources sources) =>
+        GuardedAsync(context, (id, sources), (_, _) => Task.FromResult<IResult>(
+            ScreenResult.Of(context, typeof(SampleRefuseScreen), SampleRefuseScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
+            {
+                [nameof(SampleRefuseScreen.Batch)] = id,
+                [nameof(SampleRefuseScreen.Position)] = place,
+                [nameof(SampleRefuseScreen.Action)] = ScreenPaths.BatchRefusalOf(id, place),
+                [nameof(SampleRefuseScreen.Back)] = ScreenPaths.BatchReviewOf(id),
+            })));
+
+    private static Task<IResult> RefuseAsync(
+        HttpContext context, long id, int place, [AsParameters] SampleReviewSources sources) =>
+        GuardedAsync(context, (id, sources), async (found, reviewer) =>
+            Answered(context, id, await sources.Desk!.RefuseAsync(found.Batch, (place, reviewer), context.RequestAborted).ConfigureAwait(false)));
 
     private static RazorComponentResult<ScreenFrame> RejectionScreen(HttpContext context, long id, int place, (string? Finding, string? Error) shown) =>
         ScreenResult.Of(context, typeof(SampleRejectScreen), SampleRejectScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)

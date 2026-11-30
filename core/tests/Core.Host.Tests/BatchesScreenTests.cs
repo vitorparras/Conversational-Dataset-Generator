@@ -36,7 +36,7 @@ public sealed class BatchesScreenTests
     /// <summary>Every motive a rejection can carry: the code of each refusal of the conference and of the gate, written as the submission writes it.</summary>
     public static TheoryData<string> Motives() => [.. AllMotives()];
 
-    private static IEnumerable<string> AllMotives() => Enum.GetValues<RefusalCode>().Select(CodeOf).Concat(GateRefusals).Distinct();
+    internal static IEnumerable<string> AllMotives() => Enum.GetValues<RefusalCode>().Select(CodeOf).Concat(GateRefusals).Distinct();
 
     [Fact]
     public async Task EachBatchShowsItsDomainItsStateWhoSubmittedWhenAndTheReceiptInATableThatStacksOnAPhone()

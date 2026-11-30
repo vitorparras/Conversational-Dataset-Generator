@@ -107,7 +107,7 @@ public sealed class ReversalRoutesTests
         var none = await world.PostAsync(ScreenPaths.ReversalAsk, new Dictionary<string, string>(StringComparer.Ordinal));
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (some.Status, none.Status));
-        Assert.Matches(Error("prazo", "Diga quantos dias."), some.Page);
+        Assert.Matches(Error("prazo", "Diga quantos dias, de 1 a 365."), some.Page);
         Assert.Matches(Error("motivo", "Diga por que precisa da identidade."), some.Page);
         Assert.Equal(2, Regex.Count(some.Page, "aria-invalid=\"true\"", RegexOptions.None, TimeSpan.FromSeconds(1)));
         Assert.Contains($"value=\"{marker}\"", some.Page, StringComparison.Ordinal);
@@ -118,6 +118,23 @@ public sealed class ReversalRoutesTests
         Assert.Equal(5, Regex.Count(none.Page, "aria-invalid=\"true\"", RegexOptions.None, TimeSpan.FromSeconds(1)));
         Assert.Equal(("prazo", "item"), (Focused(some.Page), Focused(none.Page)));
         Assert.Equal(("0", events), (await world.ScalarAsync(CountRequests), await world.ScalarAsync(CountEvents)));
+    }
+
+    [DatabaseFact]
+    public async Task RequestFormAbove365DaysReturnsWithTheTermErrorAndAsksNothing()
+    {
+        await using var world = await StartAsync();
+        var (item, marker) = await world.ItemAsync();
+        var longer = Draft(item, marker);
+        longer["prazo"] = "366";
+
+        var form = await world.GetAsync(ScreenPaths.ReversalAsk);
+        var sent = await world.PostAsync(ScreenPaths.ReversalAsk, longer);
+
+        Assert.Matches(new Regex("<input id=\"prazo\"[^>]*\\bmax=\"365\"", RegexOptions.None, TimeSpan.FromSeconds(1)), form.Page);
+        Assert.Equal(HttpStatusCode.OK, sent.Status);
+        Assert.Matches(Error("prazo", "Diga quantos dias, de 1 a 365."), sent.Page);
+        Assert.Equal(("prazo", "0"), (Focused(sent.Page), await world.ScalarAsync(CountRequests)));
     }
 
     [DatabaseFact]
@@ -470,6 +487,78 @@ public sealed class ReversalRoutesTests
         Assert.Equal((HttpStatusCode.SeeOther, $"{ScreenPaths.ReversalDecideOf(request)}?autorizado"), (renewed.Status, renewed.Location));
         Assert.Equal("2", await world.ScalarAsync(CountAuthorizations));
         Assert.Contains($"Autorizado até {world.TomorrowShown}", (await world.GetAsync(ScreenPaths.ReversalMineOf(request))).Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task DecisionFieldOffersTheTermAskedAsItsLimit()
+    {
+        await using var world = await StartAsync();
+        var (request, _) = await world.AskedAsync();
+
+        var page = await world.GetAsync(ScreenPaths.ReversalDecideOf(request), world.Second);
+
+        var field = Regex.Match(page.Page, "<input id=\"validade\"[^>]*>", RegexOptions.None, TimeSpan.FromSeconds(1)).Value;
+        Assert.Contains($"value=\"{world.DayAfter(30)}\"", field, StringComparison.Ordinal);
+        Assert.Contains($"min=\"{world.DayAfter(0)}\"", field, StringComparison.Ordinal);
+        Assert.Contains($"max=\"{world.DayAfter(30)}\"", field, StringComparison.Ordinal);
+        Assert.Contains($"aria-describedby=\"validade-dica\"", field, StringComparison.Ordinal);
+        Assert.Contains(
+            $"<p id=\"validade-dica\" class=\"field__hint\">Vai até {world.DayAfterShown(30)}, o prazo pedido. Para encurtar, escolha um dia antes.</p>", page.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task AuthorizationLongerThanTheTermAskedReturnsWithTheErrorAndAuthorizesNothing()
+    {
+        await using var world = await StartAsync();
+        var (request, _) = await world.AskedAsync();
+        var events = await world.ScalarAsync(CountEvents);
+
+        var longer = await world.PostAsync(ScreenPaths.ReversalDecideOf(request), Decision("autorizar", world.DayAfter(31)), world.Second);
+        var last = await world.ScalarAsync(LastEvent);
+
+        Assert.Equal(HttpStatusCode.OK, longer.Status);
+        Assert.Matches(Error("validade", $"Nada foi autorizado: o prazo pedido vai até {world.DayAfterShown(30)}."), longer.Page);
+        Assert.Contains($"value=\"{world.DayAfter(31)}\"", longer.Page, StringComparison.Ordinal);
+        Assert.Contains("zqx-motivo-sintetico", longer.Page, StringComparison.Ordinal);
+        Assert.Equal(("validade", "0"), (Focused(longer.Page), await world.ScalarAsync(CountAuthorizations)));
+
+        // The page given back opens the text again, and that reading is the only event the refusal leaves: no authorization and no refusal of one.
+        Assert.Equal(
+            (int.Parse(events, CultureInfo.InvariantCulture) + 1, $"reversal_request|{request}|reversal_request_read|administrative_act||{world.Second}|true"),
+            (int.Parse(await world.ScalarAsync(CountEvents), CultureInfo.InvariantCulture), last));
+    }
+
+    [DatabaseFact]
+    public async Task AuthorizationUntilTheLastDayOfTheTermAskedIsRecorded()
+    {
+        await using var world = await StartAsync();
+        var (request, _) = await world.AskedAsync();
+
+        var sent = await world.PostAsync(ScreenPaths.ReversalDecideOf(request), Decision("autorizar", world.DayAfter(30)), world.Second);
+
+        Assert.Equal((HttpStatusCode.SeeOther, $"{ScreenPaths.ReversalDecideOf(request)}?autorizado"), (sent.Status, sent.Location));
+        Assert.Equal(
+            $"{world.DayAfter(30)} 23:59:59",
+            await world.ScalarAsync("SELECT to_char(valid_until AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS') FROM content.reversal_authorization"));
+    }
+
+    [DatabaseFact]
+    public async Task ExpiredRequestIsListedForApprovalWithTheDayItExpired()
+    {
+        await using var world = await StartAsync();
+        var (expired, _) = await world.AskedAsync();
+        var (pending, _) = await world.AskedAsync();
+        _ = await world.PostAsync(ScreenPaths.ReversalDecideOf(expired), Decision("autorizar", world.Tomorrow), world.Second);
+        await world.ExpireInTheDatabaseAsync();
+        var lapsed = (await world.LastTermShownAsync())[..5];
+
+        var list = await world.GetAsync(ScreenPaths.ReversalAuthorize, world.Second);
+
+        Assert.Contains("2 pedidos de outras pessoas da Curadoria aguardam você.", list.Page, StringComparison.Ordinal);
+        var expiredRow = $"href=\"{ScreenPaths.ReversalDecideOf(expired)}\">((?!</a>).)*Item [0-9]+ · 30 dias((?!</a>).)*Venceu em {Regex.Escape(lapsed)}<";
+        Assert.Matches(new Regex(expiredRow, RegexOptions.Singleline, TimeSpan.FromSeconds(1)), list.Page);
+        Assert.Matches(new Regex($"href=\"{ScreenPaths.ReversalDecideOf(pending)}\">((?!Venceu)(?!</a>).)*</a>", RegexOptions.Singleline, TimeSpan.FromSeconds(1)), list.Page);
+        Assert.Equal(1, Regex.Count(list.Page, "Venceu em", RegexOptions.None, TimeSpan.FromSeconds(1)));
     }
 
     [DatabaseFact]

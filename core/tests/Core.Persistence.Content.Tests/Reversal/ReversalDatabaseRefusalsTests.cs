@@ -31,6 +31,17 @@ public sealed class ReversalDatabaseRefusalsTests
     }
 
     [DatabaseFact]
+    public async Task TermLongerThanAskedRefusedByTheDatabaseIsLongerThanAsked()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ReversalRows.RequestAsync(world, 1, 3);
+
+        var refused = await AuthorizeStraightAsync(world, request, 1, DateTimeOffset.UtcNow.AddDays(31));
+
+        Assert.Equal((ReversalOutcome.LongerThanAsked, 0L), (refused.Outcome, await CountAsync(world, CountAuthorizations)));
+    }
+
+    [DatabaseFact]
     public async Task OwnAuthorizationRefusedByTheDatabaseIsOwnRequest()
     {
         await using var world = await ContentWorld.CreateAsync();

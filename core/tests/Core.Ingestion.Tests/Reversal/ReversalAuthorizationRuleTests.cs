@@ -4,7 +4,7 @@ namespace Core.Ingestion.Tests.Reversal;
 
 /// <summary>
 /// The authorization of a request to reverse a marker (issue 104): only another person of the curation of the domain authorizes, never who asked, and until a moment that has not
-/// passed yet.
+/// passed yet, at most the last day of the term asked counted from the day it is given, in universal time (issue 915).
 /// </summary>
 public sealed class ReversalAuthorizationRuleTests
 {
@@ -16,8 +16,12 @@ public sealed class ReversalAuthorizationRuleTests
         AuthorizedBy = 8,
         AuthorizerIsCuration = true,
         ValidUntil = Now.AddDays(30),
+        TermDays = 30,
         Now = Now,
     };
+
+    /// <summary>The first instant past the last day of the term asked: the thirty days counted from the 25th of November end with the 25th of December.</summary>
+    private static readonly DateTimeOffset PastTheTerm = new(2026, 12, 26, 0, 0, 0, TimeSpan.Zero);
 
     public static TheoryData<ReversalAuthorizationAsk, ReversalAuthorizationVerdict> Refused => new()
     {
@@ -26,6 +30,9 @@ public sealed class ReversalAuthorizationRuleTests
         { ByAnotherCurator with { AuthorizedBy = 7, AuthorizerIsCuration = false }, ReversalAuthorizationVerdict.NotCuration },
         { ByAnotherCurator with { ValidUntil = Now }, ReversalAuthorizationVerdict.TermInThePast },
         { ByAnotherCurator with { ValidUntil = Now.AddTicks(-1) }, ReversalAuthorizationVerdict.TermInThePast },
+        { ByAnotherCurator with { ValidUntil = PastTheTerm }, ReversalAuthorizationVerdict.LongerThanAsked },
+        { ByAnotherCurator with { ValidUntil = Now.AddDays(365) }, ReversalAuthorizationVerdict.LongerThanAsked },
+        { ByAnotherCurator with { ValidUntil = Now.AddDays(2), TermDays = 1 }, ReversalAuthorizationVerdict.LongerThanAsked },
     };
 
     [Theory]
@@ -39,6 +46,41 @@ public sealed class ReversalAuthorizationRuleTests
         var verdict = ReversalAuthorizationRule.Judge(ByAnotherCurator with { ValidUntil = Now.AddTicks(1) });
 
         Assert.Equal(ReversalAuthorizationVerdict.Authorized, verdict);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(29)]
+    public void AuthorizationUntilTheLastDayOfTheTermOrShorterIsAccepted(int daysBefore)
+    {
+        var verdict = ReversalAuthorizationRule.Judge(ByAnotherCurator with { ValidUntil = PastTheTerm.AddDays(-daysBefore).AddTicks(-1) });
+
+        Assert.Equal(ReversalAuthorizationVerdict.Authorized, verdict);
+    }
+
+    [Fact]
+    public void LastDayOfTheTermIsCountedFromTheDayOfTheAuthorizationAndNotFromItsHour()
+    {
+        var lateInTheDay = ByAnotherCurator with { Now = new DateTimeOffset(2026, 11, 25, 23, 59, 0, TimeSpan.Zero) };
+
+        var verdicts = (ReversalAuthorizationRule.Judge(lateInTheDay with { ValidUntil = PastTheTerm.AddTicks(-1) }), ReversalAuthorizationRule.Judge(lateInTheDay with { ValidUntil = PastTheTerm }));
+
+        Assert.Equal((ReversalAuthorizationVerdict.Authorized, ReversalAuthorizationVerdict.LongerThanAsked), verdicts);
+    }
+
+    [Fact]
+    public void DaysOfTheTermAreTheDaysInUniversalTimeWhateverTheOffsetOfTheInstants()
+    {
+        // 22:00 at -03:00 on the 25th is already the 26th in universal time, so the last day of thirty is the 26th of December, which at -03:00 ends at 20:59:59.
+        var lateAtMinusThree = ByAnotherCurator with { Now = new DateTimeOffset(2026, 11, 25, 22, 0, 0, TimeSpan.FromHours(-3)) };
+        var lastSecond = new DateTimeOffset(2026, 12, 26, 20, 59, 59, TimeSpan.FromHours(-3));
+
+        var verdicts = (
+            ReversalAuthorizationRule.Judge(lateAtMinusThree with { ValidUntil = lastSecond }),
+            ReversalAuthorizationRule.Judge(lateAtMinusThree with { ValidUntil = lastSecond.AddSeconds(1) }));
+
+        Assert.Equal((ReversalAuthorizationVerdict.Authorized, ReversalAuthorizationVerdict.LongerThanAsked), verdicts);
     }
 
     [Fact]

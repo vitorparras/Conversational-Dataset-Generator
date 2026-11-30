@@ -140,16 +140,19 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     }
 
     /// <summary>The day after the one of the clock, as the field of the date takes it.</summary>
-    internal string Tomorrow => DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime).AddDays(1).ToString("O", CultureInfo.InvariantCulture);
+    internal string Tomorrow => DayAfter(1);
 
     /// <summary>The day after the one of the clock, as the screens show it.</summary>
-    internal string TomorrowShown
+    internal string TomorrowShown => DayAfterShown(1);
+
+    /// <summary>The day so many days after the one of the clock, in universal time, as the field of the date takes it.</summary>
+    internal string DayAfter(int days) => DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime).AddDays(days).ToString("O", CultureInfo.InvariantCulture);
+
+    /// <summary>The day so many days after the one of the clock, in universal time, as the screens show it.</summary>
+    internal string DayAfterShown(int days)
     {
-        get
-        {
-            var day = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime).AddDays(1);
-            return string.Create(CultureInfo.InvariantCulture, $"{day.Day:00}/{day.Month:00}/{day.Year}");
-        }
+        var day = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime).AddDays(days);
+        return string.Create(CultureInfo.InvariantCulture, $"{day.Day:00}/{day.Month:00}/{day.Year}");
     }
 
     internal async Task<Reply> GetAsync(string route, long? person = null)

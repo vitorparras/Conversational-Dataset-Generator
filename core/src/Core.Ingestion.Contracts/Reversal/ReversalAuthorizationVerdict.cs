@@ -14,4 +14,7 @@ public enum ReversalAuthorizationVerdict
 
     /// <summary>The moment until which it would hold is not to come: nothing is authorized and nothing is recorded.</summary>
     TermInThePast = 3,
+
+    /// <summary>The moment until which it would hold is past the last day of the term asked: nothing is authorized and nothing is recorded.</summary>
+    LongerThanAsked = 4,
 }

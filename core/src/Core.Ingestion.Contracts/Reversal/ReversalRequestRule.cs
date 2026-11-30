@@ -4,12 +4,16 @@ namespace Core.Ingestion.Contracts.Reversal;
 
 /// <summary>
 /// Whether a request to reverse a marker may be asked for (requirement 007): it names one marker, in one declared item, and says why the analysis does not advance without the
-/// identity, what will be done with it and for how many days. A request without the four is incomplete and asks nothing. One that reaches more than one item or marker, no
+/// identity, what will be done with it and for how many days, at most 365. A request without the four is incomplete and asks nothing. One that reaches more than one item or marker, no
 /// item, which is the marker wherever it is in the domain, or no marker, which is the domain as well, is the reidentification of the collection: refused by its scope.
 /// </summary>
 public static class ReversalRequestRule
 {
     private const int Digits = 8;
+
+    /// <summary>The longest term a request asks for, in days.</summary>
+    public static int LongestTerm { get; } = 365;
+
     private static readonly string[] Kinds = ["PESSOA_", "LUGAR_", "ORGANIZACAO_"];
     private static readonly char[] Separators = [',', ';', ' ', '\t', '\r', '\n'];
 
@@ -47,7 +51,7 @@ public static class ReversalRequestRule
         [
             (ReversalRequestField.Item, Array.TrueForAll(items, IsItem)),
             (ReversalRequestField.Marker, Array.TrueForAll(markers, IsMarker)),
-            (ReversalRequestField.Term, term > 0),
+            (ReversalRequestField.Term, term > 0 && term <= LongestTerm),
             (ReversalRequestField.Reason, !string.IsNullOrWhiteSpace(draft.Reason)),
             (ReversalRequestField.Use, !string.IsNullOrWhiteSpace(draft.Use)),
         ];

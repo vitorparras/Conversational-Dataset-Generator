@@ -15,6 +15,9 @@ public sealed record ReversalAuthorizationAsk
     /// <summary>Until when the authorization would hold; none for a decline, which is judged by who decides alone.</summary>
     public required DateTimeOffset? ValidUntil { get; init; }
 
+    /// <summary>For how many days the request asked; the authorization holds at most until the last of them.</summary>
+    public required int TermDays { get; init; }
+
     /// <summary>The moment of the authorization.</summary>
     public required DateTimeOffset Now { get; init; }
 }

@@ -44,7 +44,8 @@
             </details>
             <form class="form" method="post" action="@ScreenPaths.ReversalDecideOf(Request.Id)" novalidate>
                 <Field Id="validade" Name="@ReversalDecisionEndpoint.UntilField" Caption="Autorizar este pedido até" Type="date" Value="@Until"
-                       Error="@(Showing == Shown.PastDay ? "Nada foi autorizado: escolha uma data futura." : null)" Autofocus="@(Showing == Shown.PastDay)" />
+                       Min="@First.ToString("O", CultureInfo.InvariantCulture)" Max="@Last.ToString("O", CultureInfo.InvariantCulture)"
+                       Hint="@($"Vai até {LastShown}, o prazo pedido. Para encurtar, escolha um dia antes.")" Error="@UntilError" Autofocus="@(UntilError is not null)" />
                 <div class="actions">
                     <Button Id="autorizar" Name="@ReversalDecisionEndpoint.DecisionField" Value="@ReversalDecisionEndpoint.Authorize">Autorizar</Button>
                     <Button Id="recusar" Name="@ReversalDecisionEndpoint.DecisionField" Value="@ReversalDecisionEndpoint.Decline" Kind="Button.Look.Secondary">Recusar</Button>
@@ -64,13 +65,14 @@
 
 @code {
     /// <summary>
-    /// What the page shows: the request to decide, or decided, as it stands; the same with a day that is not one or is past; a decision just recorded, confirmed only when the request
-    /// stands so; the refusal of a decision on a request of one's own; and a reading or a decision the chain did not take.
+    /// What the page shows: the request to decide, or decided, as it stands; the same with a day that is not one or is past, or past the last day of the term asked; a decision just
+    /// recorded, confirmed only when the request stands so; the refusal of a decision on a request of one's own; and a reading or a decision the chain did not take.
     /// </summary>
     public enum Shown
     {
         Open,
         PastDay,
+        LongerThanAsked,
         Authorized,
         Declined,
         Own,
@@ -88,12 +90,28 @@
     [Parameter, EditorRequired]
     public string Requester { get; set; } = "";
 
-    /// <summary>The day the authorization is offered until, as the field of a date takes it: the term asked counted from today, or the day typed.</summary>
+    /// <summary>The day the authorization is offered until, as the field of a date takes it: the last day of the term asked, or the day typed.</summary>
     [Parameter, EditorRequired]
     public string Until { get; set; } = "";
 
+    /// <summary>The first and the last day the authorization may hold until: today, and the term asked counted from today, in universal time; a day before the last shortens it.</summary>
+    [Parameter, EditorRequired]
+    public DateOnly First { get; set; }
+
+    [Parameter, EditorRequired]
+    public DateOnly Last { get; set; }
+
     [Parameter]
     public Shown Showing { get; set; }
+
+    private string LastShown => Last.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    private string? UntilError => Showing switch
+    {
+        Shown.PastDay => "Nada foi autorizado: escolha uma data futura.",
+        Shown.LongerThanAsked => $"Nada foi autorizado: o prazo pedido vai até {LastShown}.",
+        _ => null,
+    };
 
     internal static string TitleOf(long id, Shown shown) =>
         string.Create(CultureInfo.InvariantCulture, $"Pedido {id}") + shown switch { Shown.Authorized => " autorizado", Shown.Declined => " recusado", _ => "" };

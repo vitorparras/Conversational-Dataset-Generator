@@ -514,12 +514,18 @@ public sealed class ReversalRoutesTests
         var events = await world.ScalarAsync(CountEvents);
 
         var longer = await world.PostAsync(ScreenPaths.ReversalDecideOf(request), Decision("autorizar", world.DayAfter(31)), world.Second);
+        var last = await world.ScalarAsync(LastEvent);
 
         Assert.Equal(HttpStatusCode.OK, longer.Status);
         Assert.Matches(Error("validade", $"Nada foi autorizado: o prazo pedido vai até {world.DayAfterShown(30)}."), longer.Page);
         Assert.Contains($"value=\"{world.DayAfter(31)}\"", longer.Page, StringComparison.Ordinal);
         Assert.Contains("zqx-motivo-sintetico", longer.Page, StringComparison.Ordinal);
-        Assert.Equal(("validade", "0", events), (Focused(longer.Page), await world.ScalarAsync(CountAuthorizations), await world.ScalarAsync(CountEvents)));
+        Assert.Equal(("validade", "0"), (Focused(longer.Page), await world.ScalarAsync(CountAuthorizations)));
+
+        // The page given back opens the text again, and that reading is the only event the refusal leaves: no authorization and no refusal of one.
+        Assert.Equal(
+            (int.Parse(events, CultureInfo.InvariantCulture) + 1, $"reversal_request|{request}|reversal_request_read|administrative_act||{world.Second}|true"),
+            (int.Parse(await world.ScalarAsync(CountEvents), CultureInfo.InvariantCulture), last));
     }
 
     [DatabaseFact]

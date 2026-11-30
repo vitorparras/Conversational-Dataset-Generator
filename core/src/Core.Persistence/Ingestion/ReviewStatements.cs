@@ -87,14 +87,20 @@ internal static class ReviewStatements
         }
     }
 
-    /// <summary>Why an open batch cannot be accepted, or null when it can: it would be accepted without a review that found nothing.</summary>
+    /// <summary>
+    /// Why an open batch cannot be accepted, or null when it can: it would be accepted without a review that found nothing, before every place of the sample was marked, or with an item
+    /// of it without the pseudonymized text, which the database refuses as well (issue 946).
+    /// </summary>
     /// <param name="scope">The transaction that closes the batch.</param>
     /// <param name="batchId">The batch.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
     internal static async Task<BatchOutcome?> AcceptanceRefusalAsync(CustodyScope scope, long batchId, CancellationToken cancellationToken)
     {
         var review = await HeldAsync(scope, batchId, cancellationToken).ConfigureAwait(false);
-        return review is { ReviewerId: not null, Finding: null } ? null : BatchOutcome.ReviewMissing;
+        return review is { ReviewerId: not null, Finding: null, Sample: { } sample } && review.ReviewedPosition == sample.Count
+            && await PseudonymizedAsync(scope, batchId, WholeSample, cancellationToken).ConfigureAwait(false)
+            ? null
+            : BatchOutcome.ReviewMissing;
     }
 
     private static List<long> Numbers(string sample) => [.. sample.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(number => long.Parse(number, CultureInfo.InvariantCulture))];

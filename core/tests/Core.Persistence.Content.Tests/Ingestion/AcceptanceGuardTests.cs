@@ -25,7 +25,7 @@ public sealed class AcceptanceGuardTests
     private const string StripAt =
         "ALTER TABLE content.item_text DISABLE TRIGGER USER; UPDATE content.item_text SET pseudonymized_text = NULL "
         + "WHERE id = (string_to_array((SELECT review_sample FROM content.ingestion_batch WHERE id = @id), ',')::bigint[])[@place]; "
-        + "ALTER TABLE content.item_text ENABLE TRIGGER USER; SELECT 1";
+        + "ALTER TABLE content.item_text ENABLE TRIGGER USER";
 
     /// <summary>Empties the item at one place of the sample, with the columns the emptying of the system clears.</summary>
     private const string EmptyAt =
@@ -33,7 +33,7 @@ public sealed class AcceptanceGuardTests
         + "occurrences = NULL, removed_passages = 0, pseudonymized_passages = 0, preserved_passages = 0, sanitization_version = NULL, sanitization_trail = NULL, "
         + "sanitization_counts = NULL, sanitization_untreated = NULL, dek_epoch = NULL, dek_wrapped = NULL "
         + "WHERE id = (string_to_array((SELECT review_sample FROM content.ingestion_batch WHERE id = @id), ',')::bigint[])[@place]; "
-        + "ALTER TABLE content.item_text ENABLE TRIGGER USER; SELECT 1";
+        + "ALTER TABLE content.item_text ENABLE TRIGGER USER";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -53,7 +53,7 @@ public sealed class AcceptanceGuardTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await ReviewedAsync(world, marked: 3);
-        _ = await world.OwnerInDomainAsync(IngestionWorld.Domain, StripAt, ("id", batch), ("place", 2));
+        Assert.Equal(1, await world.AsSuperuserAsync(StripAt, ("id", batch), ("place", 2)));
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAfterAsync(Events, IngestionWorld.Domain, Accept, ("id", batch)));
 
@@ -87,7 +87,7 @@ public sealed class AcceptanceGuardTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await ReviewedAsync(world, marked: 3);
-        _ = await world.OwnerInDomainAsync(IngestionWorld.Domain, EmptyAt, ("id", batch), ("place", 2));
+        Assert.Equal(1, await world.AsSuperuserAsync(EmptyAt, ("id", batch), ("place", 2)));
 
         var state = await world.InDomainAfterAsync(Events, IngestionWorld.Domain, Accept, ("id", batch));
 

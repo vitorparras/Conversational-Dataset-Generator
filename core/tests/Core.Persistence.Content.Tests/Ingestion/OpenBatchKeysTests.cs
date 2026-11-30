@@ -16,8 +16,7 @@ namespace Core.Persistence.Tests.Ingestion;
 [Trait("Category", "Database")]
 public sealed class OpenBatchKeysTests
 {
-    private const string Raw = "texto bruto sintetico zqx";
-    private const string Entries = "mapa sintetico zqx";
+    private const string MapOfItem = "SELECT id FROM content.reversal_map WHERE item_id = @id";
     private const string ItemEpoch = "SELECT dek_epoch::text FROM content.item_text WHERE id = @id";
     private const string MapEpoch = "SELECT dek_epoch::text FROM content.reversal_map WHERE id = @id";
     private const string ItemKey = "SELECT dek_wrapped FROM content.item_text WHERE id = @id";
@@ -32,20 +31,22 @@ public sealed class OpenBatchKeysTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
-        var item = await IngestionWorld.AddItemAsync(world, batch);
-        var map = await IngestionWorld.AddMapAsync(world, batch, item);
+        // The item is written pseudonymized, with its map in the same transaction, since the database accepts a batch only with every item of its sample pseudonymized (issue 946).
+        var written = PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1));
+        var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch, written);
         using var epochs = SyntheticCustody.HoldingEpochs([1, 2], ContentWorld.Labels);
 
         var rewrapped = await new EpochRotation(world.DataSource, epochs.Keys).RotateAsync(TestContext.Current.CancellationToken);
         var hiddenWhileOpen = await world.InDomainAsync(IngestionWorld.Domain, IngestionWorld.Reachable) as string;
         _ = await IngestionWorld.AcceptAsync(world, batch);
+        var map = await MapOfAsync(world, item);
 
         var reading = world.ReaderWith(epochs);
         var raw = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, IngestionWorld.Domain, item), TestContext.Current.CancellationToken);
         var entries = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.Entries, IngestionWorld.Domain, map), TestContext.Current.CancellationToken);
         Assert.Equal((2, "0,0"), (rewrapped, hiddenWhileOpen));
         Assert.Equal(
-            ("2", "2", Raw, Entries),
+            ("2", "2", PseudonymizedTexts.Raw, MapEntryJson.Write(written.Map!)),
             (await EpochOfAsync(world, ItemEpoch, item), await EpochOfAsync(world, MapEpoch, map), raw.Text, entries.Text));
     }
 
@@ -55,20 +56,22 @@ public sealed class OpenBatchKeysTests
         await using var world = await IngestionWorld.CreateAsync();
         _ = await world.ScalarAsync(Register);
         var batch = await IngestionWorld.OpenAsync(world);
-        var item = await IngestionWorld.AddItemAsync(world, batch);
-        var map = await IngestionWorld.AddMapAsync(world, batch, item);
+        // The item is written pseudonymized, with its map in the same transaction, since the database accepts a batch only with every item of its sample pseudonymized (issue 946).
+        var written = PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1));
+        var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch, written);
         using var custody = SyntheticCustody.HoldingEpochs([1], WithTheNextGeneration);
 
         var rewrapped = await new DomainRewrap(world.DataSource, 500).RewrapAsync(IngestionWorld.Domain, custody.Keys, custody.Labels, TestContext.Current.CancellationToken);
         var hiddenWhileOpen = await world.InDomainAsync(IngestionWorld.Domain, IngestionWorld.Reachable) as string;
         _ = await IngestionWorld.AcceptAsync(world, batch);
+        var map = await MapOfAsync(world, item);
 
         var reading = world.ReaderWith(custody);
         var raw = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, IngestionWorld.Domain, item), TestContext.Current.CancellationToken);
         var entries = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.Entries, IngestionWorld.Domain, map), TestContext.Current.CancellationToken);
         Assert.Equal((2, "0,0"), (rewrapped, hiddenWhileOpen));
         Assert.Equal(
-            ("texto-bruto/1/v2", "mapa-reversao/1/v2", Raw, Entries),
+            ("texto-bruto/1/v2", "mapa-reversao/1/v2", PseudonymizedTexts.Raw, MapEntryJson.Write(written.Map!)),
             (await LabelOfAsync(world, ItemKey, item), await LabelOfAsync(world, MapKey, map), raw.Text, entries.Text));
     }
 
@@ -147,6 +150,10 @@ public sealed class OpenBatchKeysTests
         await using var command = transaction.CreateCommand(statement);
         return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
     }
+
+    /// <summary>The map the item was written with, read by the domain once the batch is accepted, since nobody but the system sees it while the batch is open.</summary>
+    private static async Task<long> MapOfAsync(ContentWorld world, long item) =>
+        Assert.IsType<long>(await world.InDomainAsync(IngestionWorld.Domain, MapOfItem, ("id", item)));
 
     private static async Task<string?> EpochOfAsync(ContentWorld world, string statement, long id) =>
         await world.InDomainAsync(IngestionWorld.Domain, statement, ("id", id)) as string;

@@ -173,6 +173,23 @@ internal sealed class ContentWorld : IAsyncDisposable
         return result is DBNull ? null : result;
     }
 
+    /// <summary>
+    /// Runs the statement as the superuser, which no row policy holds: the owner does not see the items of an open batch it did not write, so a change to them that a test sets up
+    /// goes this way. Answers the rows the statement changed, so that the test knows the change was made.
+    /// </summary>
+    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]
+    public async Task<int> AsSuperuserAsync(string statement, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = await Sql.OpenAsync(Database.SuperuserConnectionString);
+        await using var command = new NpgsqlCommand(statement, connection);
+        foreach (var (name, value) in parameters)
+        {
+            _ = command.Parameters.AddWithValue(name, value);
+        }
+
+        return await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+    }
+
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]
     private static async Task<object?> InDomainAsync(string connectionString, int domainId, (string? Before, string Statement) statements, (string Name, object Value)[] parameters)
     {

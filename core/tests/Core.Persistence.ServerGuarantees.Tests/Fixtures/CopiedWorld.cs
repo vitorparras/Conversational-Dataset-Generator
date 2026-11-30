@@ -33,7 +33,7 @@ internal sealed class CopiedWorld : IAsyncDisposable
 
     /// <param name="betweenTables">Runs after each table is written, with the world and the name of the table, so a test can write while the copy is under way.</param>
     /// <param name="beforeCopy">Statements the owner runs after the world is made and before the copy is, such as the registering and the revocation of a label.</param>
-    /// <param name="openBatch">Whether a batch is left open, with two items and a map, in the first domain when the copy is made: the batch is the third, after the two seeded.</param>
+    /// <param name="openBatch">Whether a batch is left open, with two pseudonymized items and their maps, in domain 1 when the copy is made: the batch is the third, after the two seeded.</param>
     /// <param name="seed">Runs after the statements of the owner and before the copy, for the rows a test writes as only the superuser can, which no row policy holds.</param>
     [SuppressMessage("Reliability", "CA2000", Justification = "The world goes to the CopiedWorld that is returned, which disposes it.")]
     public static async Task<CopiedWorld> CreateAsync(Func<FidelityWorld, string, Task>? betweenTables = null, string[]? beforeCopy = null,

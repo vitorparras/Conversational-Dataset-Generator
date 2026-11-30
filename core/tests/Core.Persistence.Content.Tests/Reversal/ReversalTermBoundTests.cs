@@ -72,7 +72,7 @@ public sealed class ReversalTermBoundTests
         var second = await SecondCuratorAsync(world);
         var request = await AskedAsync(world);
         var events = await CountAsync(world, CountEvents);
-        var lastDay = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
+        var lastDay = DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime).AddDays(30);
 
         var longer = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, request, second), new DateTimeOffset(lastDay.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), Token);
 
@@ -86,7 +86,7 @@ public sealed class ReversalTermBoundTests
         await using var world = await ContentWorld.CreateAsync();
         var second = await SecondCuratorAsync(world);
         var request = await AskedAsync(world);
-        var until = new DateTimeOffset(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2).ToDateTime(new TimeOnly(23, 59, 59)), TimeSpan.Zero);
+        var until = new DateTimeOffset(DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime).AddDays(2).ToDateTime(new TimeOnly(23, 59, 59)), TimeSpan.Zero);
 
         var shortened = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, request, second), until, Token);
 

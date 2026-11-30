@@ -549,7 +549,8 @@ public sealed class ReversalRoutesTests
         var list = await world.GetAsync(ScreenPaths.ReversalAuthorize, world.Second);
 
         Assert.Contains("2 pedidos de outras pessoas da Curadoria aguardam você.", list.Page, StringComparison.Ordinal);
-        Assert.Matches(new Regex($"href=\"{ScreenPaths.ReversalDecideOf(expired)}\">((?!</a>).)*Item [0-9]+ · 30 dias((?!</a>).)*Venceu em {Regex.Escape(lapsed)}<", RegexOptions.Singleline, TimeSpan.FromSeconds(1)), list.Page);
+        var expiredRow = $"href=\"{ScreenPaths.ReversalDecideOf(expired)}\">((?!</a>).)*Item [0-9]+ · 30 dias((?!</a>).)*Venceu em {Regex.Escape(lapsed)}<";
+        Assert.Matches(new Regex(expiredRow, RegexOptions.Singleline, TimeSpan.FromSeconds(1)), list.Page);
         Assert.Matches(new Regex($"href=\"{ScreenPaths.ReversalDecideOf(pending)}\">((?!Venceu)(?!</a>).)*</a>", RegexOptions.Singleline, TimeSpan.FromSeconds(1)), list.Page);
         Assert.Equal(1, Regex.Count(list.Page, "Venceu em", RegexOptions.None, TimeSpan.FromSeconds(1)));
     }

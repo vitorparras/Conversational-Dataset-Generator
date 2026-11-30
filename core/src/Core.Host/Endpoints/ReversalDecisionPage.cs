@@ -34,7 +34,7 @@ internal static class ReversalDecisionPage
             [nameof(ReversalDecisionScreen.Request)] = request,
             [nameof(ReversalDecisionScreen.Text)] = text,
             [nameof(ReversalDecisionScreen.Requester)] = await acting.Desk.NameOfAsync(request.RequestedBy, context.RequestAborted),
-            [nameof(ReversalDecisionScreen.Until)] = asked.Until ?? last.ToString(DayFormat, CultureInfo.InvariantCulture),
+            [nameof(ReversalDecisionScreen.Until)] = asked.Until ?? last.ToString("O", CultureInfo.InvariantCulture),
             [nameof(ReversalDecisionScreen.First)] = today,
             [nameof(ReversalDecisionScreen.Last)] = last,
             [nameof(ReversalDecisionScreen.Showing)] = showing,

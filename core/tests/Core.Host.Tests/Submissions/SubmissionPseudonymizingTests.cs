@@ -77,7 +77,7 @@ public sealed partial class SubmissionPseudonymizingTests
     public async Task SwapOfTheConversationRunsAfterTheSanitizationOfEachOfItsTexts()
     {
         var order = new NotedOrder();
-        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer(), sanitizer: new Sanitizer(order.Steps(), new TextBoundaries()), swap: order.Swap());
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer(), use: (new Sanitizer(order.Steps(), new TextBoundaries()), order.Swap()));
 
         var outcome = await world.SubmitAsync(Conversation(("ZQXANA", "(00) 90000-0000 liga ZQX-FAKE-PERSON-1 ok"), ("ZQXBETO", "e saiu")));
 

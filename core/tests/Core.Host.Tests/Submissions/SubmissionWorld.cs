@@ -73,7 +73,7 @@ internal sealed class SubmissionWorld : IAsyncDisposable
 
     internal static async Task<SubmissionWorld> CreateAsync(
         long maxBytes = 1_000_000, bool gateOpen = true, IReadOnlyList<string>? labels = null, ReplicationRule? replication = null, int? attempts = null, IRecognizer? recognizer = null,
-        Sanitizer? sanitizer = null, PseudonymSwap? swap = null)
+        (Sanitizer? Cleaner, PseudonymSwap? Swap) use = default)
     {
         var database = await ScratchDatabase.CreateAsync();
         _ = await database.MigrateAsync(EmbeddedMigrations.Load());
@@ -90,8 +90,7 @@ internal sealed class SubmissionWorld : IAsyncDisposable
         var conditions = OriginConditions.Of([Strictest, "zqx_media", Loosest]);
         var content = SealingOf(labels ?? ["texto-bruto/1/v1", "texto-bruto/2/v1", "mapa-reversao/1/v1", "mapa-reversao/2/v1"]);
         var intake = Intake(maxBytes, conditions, content, dataSource, replication, recognizer: recognizer);
-        intake = sanitizer is null ? intake : intake with { Cleaner = sanitizer };
-        intake = swap is null ? intake : intake with { Swap = swap };
+        intake = intake with { Cleaner = use.Cleaner ?? intake.Cleaner, Swap = use.Swap ?? intake.Swap };
         var batches = attempts is { } made ? new IngestionBatches(dataSource, conditions, made) : new IngestionBatches(dataSource, conditions);
         var log = new SubmissionLog();
         var service = new SubmissionService(intake, batches, dataSource, log);

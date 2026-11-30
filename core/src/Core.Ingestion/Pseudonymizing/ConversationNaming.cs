@@ -105,7 +105,7 @@ public sealed class ConversationNaming
     }
 
     /// <summary>What is kept of the conversation of the items given, in the order they came in.</summary>
-    private Conversation ConversationOf(IReadOnlyList<ConversationItem> items)
+    private Conversation ConversationOf(IEnumerable<ConversationItem> items)
     {
         var key = string.Join(',', items.Select(other => other.ItemId));
         if (!conversations.TryGetValue(key, out var conversation))

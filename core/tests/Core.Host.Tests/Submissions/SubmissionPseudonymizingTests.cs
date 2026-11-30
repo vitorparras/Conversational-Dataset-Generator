@@ -7,6 +7,7 @@ using Core.Host.Submissions;
 using Core.Host.Tests.Analysis;
 using Core.Ingestion;
 using Core.Ingestion.Pseudonymizing;
+using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
@@ -69,6 +70,19 @@ public sealed partial class SubmissionPseudonymizingTests
         var marker = Assert.Single(MarkersIn(pseudonymized));
         Assert.Equal((SubmissionKind.Done, "[contato] liga ZQX-FAKE-PERSON-1 ok"), (outcome.Kind, sanitized));
         Assert.Equal(($"[contato] liga {marker}-1 ok", pseudonymized), (sanitized.Replace("ZQX-FAKE-PERSON", marker, StringComparison.Ordinal), pseudonymized));
+    }
+
+    // Criterion 5 of the phase, by its order (issue 952): the conversation is swapped once, after the steps in force sanitized each of its texts, and nothing is sanitized after.
+    [DatabaseFact]
+    public async Task SwapOfTheConversationRunsAfterTheSanitizationOfEachOfItsTexts()
+    {
+        var order = new NotedOrder();
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer(), sanitizer: new Sanitizer(order.Steps(), new TextBoundaries()), swap: order.Swap());
+
+        var outcome = await world.SubmitAsync(Conversation(("ZQXANA", "(00) 90000-0000 liga ZQX-FAKE-PERSON-1 ok"), ("ZQXBETO", "e saiu")));
+
+        Assert.Equal(SubmissionKind.Done, outcome.Kind);
+        Assert.Equal([NotedOrder.Sanitized, NotedOrder.Sanitized, NotedOrder.Swapped], order.Noted);
     }
 
     [DatabaseFact]

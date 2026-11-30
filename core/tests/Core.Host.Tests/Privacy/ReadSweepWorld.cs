@@ -3,11 +3,13 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Boundary.Fake;
+using Core.Boundary.Text;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Review;
 using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
+using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
@@ -25,7 +27,8 @@ namespace Core.Host.Tests.Privacy;
 /// <summary>
 /// The reads of the material behind the real gates over one database (issue #106): two conversations with seeded senders and mentions submitted through the service, one batch reviewed and
 /// approved, so that its items are in the collection, and one left with its sample under review; a request of reversal asked by the curator and one asked by another person of the
-/// domain, neither authorized. The curator is granted the domain and holds no authorization of reversal, which is what the sweep reads as.
+/// domain, neither authorized. The curator is granted the domain and holds no authorization of reversal, which is what the sweep reads as. The items are sanitized by steps older than the ones
+/// in force, so that a rerun has items to queue and its confirmation is a page the sweep reads, and not a way back to the rerun.
 /// </summary>
 internal sealed partial class ReadSweepWorld : IAsyncDisposable
 {
@@ -79,7 +82,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions, the source and the host it is given and lets go of them with itself.")]
     internal static async Task<ReadSweepWorld> StartAsync(Action<IEndpointRouteBuilder>? planted = null, Func<SubmissionIntake, SubmissionIntake>? submitting = null)
     {
-        var submissions = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+        var submissions = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer(), use: (new Sanitizer(RerunWorld.Before, new TextBoundaries()), null));
         await submissions.Database.RunAsOwnerAsync(
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo'), ('zqx-revisora', 'Curadoria do acervo')",
             $"INSERT INTO public.derivation_label (label) VALUES {string.Join(", ", Labels.Select(label => $"('{label}')"))}");

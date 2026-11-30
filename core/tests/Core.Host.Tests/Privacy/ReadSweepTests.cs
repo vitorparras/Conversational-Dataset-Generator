@@ -63,6 +63,7 @@ public sealed class ReadSweepTests
         Assert.InRange(ReadSweepWorld.Marker().Count(review.Page), 2, int.MaxValue);
         Assert.Equal(HttpStatusCode.OK, Answer(read, $"GET {SampleReviewWorld.RouteOf(world.Open)}/itens/1/achado (page)").Status);
         Assert.Contains(world.Item.ToString(System.Globalization.CultureInfo.InvariantCulture), Answer(read, "GET /reversao/meus-pedidos (page)").Page, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, Answer(read, "GET /sanitizacao/reexecutar (page)").Status);
         Assert.Equal(HttpStatusCode.NotFound, Answer(read, $"GET {Nowhere} (page)").Status);
     }
 

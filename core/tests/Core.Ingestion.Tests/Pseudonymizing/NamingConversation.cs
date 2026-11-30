@@ -68,7 +68,7 @@ internal sealed class NamingConversation
     private Task<IReadOnlyList<MessageEntry>?> OpenedAsync(long map)
     {
         MapsOpened.Add(map);
-        return Task.FromResult<IReadOnlyList<MessageEntry>?>(Maps.TryGetValue(map, out var entries) ? entries : []);
+        return Task.FromResult(Maps.TryGetValue(map, out var entries) ? entries : []);
     }
 
     private Task<string?> ReadAsync(long item)

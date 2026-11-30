@@ -25,6 +25,9 @@ public sealed class PseudonymSwap
         this.conversation = conversation ?? throw new ArgumentNullException(nameof(conversation));
     }
 
+    /// <summary>Counts and cuts the text by code points, as the swap does.</summary>
+    internal ITextBoundaries Boundaries => boundaries;
+
     /// <summary>The original an occurrence points at in the sanitized text, cut by code points as the swap cuts it.</summary>
     /// <param name="sanitized">The sanitized text the occurrence was found in.</param>
     /// <param name="occurrence">An occurrence of that text.</param>

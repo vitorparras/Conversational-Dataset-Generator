@@ -1,3 +1,4 @@
+using Core.Boundary.Text;
 using Core.Ingestion.Pseudonymizing;
 
 namespace Core.Ingestion.Tests.Pseudonymizing;
@@ -14,16 +15,16 @@ public sealed class NameDigestTests
     [InlineData("ZqxJoão", "ZqxJoa\u0303o")]
     [InlineData("ZqxÉlça Ŝtȩf", "zqxelca stef")]
     public void NamesThatDifferInCaseOrAccentsShareTheirDigest(string name, string other) =>
-        Assert.Equal(MessageFacts.NameDigest(name), MessageFacts.NameDigest(other));
+        Assert.Equal(MessageFacts.NameDigest(name, new TextBoundaries()), MessageFacts.NameDigest(other, new TextBoundaries()));
 
     [Theory]
     [InlineData("ZqxJoão", "ZqxJoana")]
     [InlineData("ZqxJoão", "ZqxJoão Zqxsilva")]
     [InlineData("Zqx\u0915\u0941", "Zqx\u0915")]
     public void NamesThatDifferInALetterDoNotShareTheirDigest(string name, string other) =>
-        Assert.NotEqual(MessageFacts.NameDigest(name), MessageFacts.NameDigest(other));
+        Assert.NotEqual(MessageFacts.NameDigest(name, new TextBoundaries()), MessageFacts.NameDigest(other, new TextBoundaries()));
 
     [Fact]
     public void FoldingKeepsTheCaseAndDropsTheAccents() =>
-        Assert.Equal("ZqxJoao Elca", NameFolding.Folded("ZqxJoa\u0303o Élça"));
+        Assert.Equal("ZqxJoao Elca", NameFolding.Folded("ZqxJoa\u0303o Élça", new TextBoundaries()));
 }

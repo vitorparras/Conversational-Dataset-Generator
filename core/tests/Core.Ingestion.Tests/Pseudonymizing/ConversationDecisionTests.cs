@@ -43,8 +43,8 @@ public sealed class ConversationDecisionTests
             [new GroupedOccurrence(1, 11, 18, OccurrenceKinds.Person, "PROPN", "nsubj", 1)], [new AuthorGroup(author, group), new AuthorGroup("ZQXBETO", 8)], ModelVersion: null);
         MessageFacts[] all =
         [
-            new(1, [], new HashSet<MarkerKind>(), false) { Author = new AuthorFacts(group, "PESSOA_1", MessageFacts.NameDigest(author)) },
-            new(2, [], new HashSet<MarkerKind>(), false) { Author = new AuthorFacts(8, "PESSOA_2", MessageFacts.NameDigest("ZQXBETO")) },
+            new(1, [], new HashSet<MarkerKind>(), false) { Author = new AuthorFacts(group, "PESSOA_1", MessageFacts.NameDigest(author, new TextBoundaries())) },
+            new(2, [], new HashSet<MarkerKind>(), false) { Author = new AuthorFacts(8, "PESSOA_2", MessageFacts.NameDigest("ZQXBETO", new TextBoundaries())) },
         ];
         return ConversationDecision.Decided((Own, all), answer, Swap, ([Joao], new Dictionary<OriginalOfKind, string>()));
     }

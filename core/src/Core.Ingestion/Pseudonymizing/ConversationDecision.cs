@@ -39,7 +39,7 @@ internal static class ConversationDecision
             {
                 shared[name] = marker;
             }
-            else if (MayHold(name, all))
+            else if (MayHold(name, all, swap.Boundaries))
             {
                 return null;
             }
@@ -63,14 +63,14 @@ internal static class ConversationDecision
     }
 
     /// <summary>Whether a message may hold the person of the name under another spelling.</summary>
-    private static bool MayHold(OriginalOfKind name, IReadOnlyList<MessageFacts> all)
+    private static bool MayHold(OriginalOfKind name, IReadOnlyList<MessageFacts> all, ITextBoundaries boundaries)
     {
         if (all.Any(facts => facts.Unknown || facts.Orphans.Contains(name.Kind)))
         {
             return true;
         }
 
-        var digest = MessageFacts.NameDigest(name.Original);
+        var digest = MessageFacts.NameDigest(name.Original, boundaries);
         return name.Kind == MarkerKind.Person && all.Any(facts => string.Equals(facts.Author?.Name, digest, StringComparison.Ordinal));
     }
 }

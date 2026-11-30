@@ -27,7 +27,7 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
     /// <summary>What the message holds, read against the answer of the service for the texts of its conversation and the steps in force.</summary>
     internal static MessageFacts Of(MessageText message, ItemAnalysisResponse answer, (SanitizationRerun Steps, PseudonymSwap Swap) work)
     {
-        var facts = new MessageFacts(message.ItemId, [], new HashSet<MarkerKind>(), true) { Author = AuthorOf(message, answer) };
+        var facts = new MessageFacts(message.ItemId, [], new HashSet<MarkerKind>(), true) { Author = AuthorOf(message, answer, work.Swap.Boundaries) };
         if (message.Stored is not { } stored
             || OccurrencePairing.Paired(stored, answer.Occurrences, message.Position) is not { } paired
             || work.Steps.Rerun(message.Raw, stored, null).Result.Sanitized is not { } produced)
@@ -73,13 +73,15 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
     }
 
     /// <summary>The digest of a name, regardless of case and accents, so that the facts kept hold no name.</summary>
-    internal static string NameDigest(string name) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(NameFolding.Folded(name).ToUpperInvariant())));
+    /// <param name="name">The name.</param>
+    /// <param name="boundaries">Reads the name by code points.</param>
+    internal static string NameDigest(string name, ITextBoundaries boundaries) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(NameFolding.Folded(name, boundaries).ToUpperInvariant())));
 
     /// <summary>How many mentions and orphans, and whether it is unknown; never a marker.</summary>
     public override string ToString() => $"MessageFacts {{ ItemId = {ItemId}, Named = {Named.Count}, Orphans = {Orphans.Count}, Unknown = {Unknown} }}";
 
-    private static AuthorFacts? AuthorOf(MessageText message, ItemAnalysisResponse answer)
+    private static AuthorFacts? AuthorOf(MessageText message, ItemAnalysisResponse answer, ITextBoundaries boundaries)
     {
         if (message.Map.FirstOrDefault(entry => entry.Author) is not { } author)
         {
@@ -87,6 +89,6 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
         }
 
         var group = answer.AuthorGroups.FirstOrDefault(found => string.Equals(found.Author, author.Original, StringComparison.Ordinal))?.Group;
-        return new AuthorFacts(group, author.Marker, NameDigest(author.Original));
+        return new AuthorFacts(group, author.Marker, NameDigest(author.Original, boundaries));
     }
 }

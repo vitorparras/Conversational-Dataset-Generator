@@ -27,12 +27,12 @@ marker_in_use (CE006); em item_marker, um marcador novo ao item entra só se gan
 pseudonymized_text passa a bytea selada com a chave do item, `protected:texto-bruto` (0030, l. 24).
 O banco não lê o selado: a restrição adiada pseudonymized_needs_map exige no commit o mapa do item
 na mesma transação, e o gatilho do lote exige batch_pseudonymized no aceite. No lote aberto, gatilho
-e tela leem pelo escopo do sistema (batch_holds_pseudonymized, batch_marker_counts).  Os passos
-novos: batch_pseudonymized, um por lote aceito com item pseudonimizado, gravado no aceite e na mesma
-transação, nunca antes do primeiro item; e o motivo pseudonym_of_removed, que rejeita o lote ao
-chegar entrada de outro destino. Ler um mapa usa reversal_entries_read, um por mapa; a amostra lê o
-pseudonimizado sob pseudonymized_text_read, mesmo com a cadeia quebrada (#939). O esvaziamento zera
-o mapa (0010, linha 21) e apaga os marcadores; a reexecução da B só os guarda.
+e tela leem pelo escopo do sistema (batch_holds_pseudonymized, batch_marker_counts).
+
+Os passos novos: batch_pseudonymized, um por lote aceito com item pseudonimizado, gravado no aceite e na mesma transação,
+nunca antes do primeiro item; e o motivo pseudonym_of_removed, que rejeita o lote ao chegar entrada de outro destino. Ler
+um mapa usa reversal_entries_read, um por mapa; a amostra lê o pseudonimizado sob pseudonymized_text_read, mesmo com a
+cadeia quebrada (#939). O esvaziamento zera o mapa (0010, linha 21) e apaga os marcadores; a reexecução da B só os guarda.
 
 **F3, `pseudonymization-wiring`.** marker_in_use ganha o lote; item_marker é único (item, marcador).
 Marcador novo: sorteio da transação ou lote do item (0057). item_resanitized exige pseudonimizado e

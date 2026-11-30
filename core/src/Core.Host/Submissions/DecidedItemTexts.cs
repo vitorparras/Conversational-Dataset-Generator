@@ -49,9 +49,12 @@ internal static class DecidedItemTexts
     /// part of speech nor role, which no step reads. An item pseudonymized whose sanitized text changes is pseudonymized again by the swap, with the markers of its map and of the names
     /// the conversation gives, when given (issue 958).
     /// </summary>
-    internal static Resanitized? Rerun(SanitizationRerun steps, PseudonymSwap swap, RerunSource held, ConversationNames? names = null)
+    internal static Resanitized? Rerun(SanitizationRerun steps, PseudonymSwap swap, RerunSource held, ConversationNames? names = null) =>
+        Rerun(swap, held, steps.Rerun(held.Raw, Held(held), held.StoredText), names);
+
+    /// <summary>What the rerun makes of what the item holds, given what the steps in force made of it, so that they do not run twice on the same item.</summary>
+    internal static Resanitized? Rerun(PseudonymSwap swap, RerunSource held, RerunText produced, ConversationNames? names)
     {
-        var produced = steps.Rerun(held.Raw, Held(held), held.StoredText);
         if (produced.Result.Sanitized is not { } sanitized)
         {
             return null;
@@ -63,7 +66,7 @@ internal static class DecidedItemTexts
             return resanitized;
         }
 
-        var (text, map, shared) = RerunSwapping.Again(swap, held, (sanitized, names ?? ConversationNames.None));
+        var (text, map, shared) = RerunSwapping.Again(swap, held, sanitized, names ?? ConversationNames.None);
         return resanitized with { Pseudonymized = text, Map = map, Shared = shared.Count == 0 ? null : shared };
     }
 

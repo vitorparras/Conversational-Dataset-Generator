@@ -12,30 +12,44 @@ namespace Core.Host.Submissions;
 /// </summary>
 internal static class RerunNaming
 {
-    /// <summary>The answer with the markers the conversation gives the names new to the item, or its refusal, or a try spent; none when the rerun brings back no such name.</summary>
+    /// <summary>
+    /// The answer with the markers the conversation gives the names new to the item, as before when the rerun brings back no such name, or its refusal, or a try spent. The steps in
+    /// force run once on what the item holds, and the answer takes what they made while the item it is given holds the same.
+    /// </summary>
     /// <param name="naming">What keeps the answer of the service for the conversation.</param>
     /// <param name="work">The rerun of the steps in force and the swap.</param>
     /// <param name="item">What the item holds, the recognizer at the boundary, the reading of its batch and the batch.</param>
     /// <param name="cancellationToken">Cancels the readings and the analysis.</param>
-    internal static async Task<Func<RerunSource, RerunAnswer>?> AnswerAsync(
+    internal static async Task<Func<RerunSource, RerunAnswer>> AnswerAsync(
         ConversationNaming naming,
         (SanitizationRerun Steps, PseudonymSwap Swap) work,
         (RerunSource Held, Func<IRecognizer> Recognizer, BatchReading Reading, RerunBatch Layout) item,
         CancellationToken cancellationToken)
     {
-        if (FreshOf(work, item.Held) is not { Count: > 0 } fresh)
+        var produced = ProducedOf(work.Steps, item.Held);
+        RerunText StepsOf(RerunSource again) => Same(again, item.Held) ? produced : ProducedOf(work.Steps, again);
+        if (FreshOf(work.Swap, item.Held, produced) is not { Count: > 0 } fresh)
         {
-            return null;
+            return again => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Swap, again, StepsOf(again), null));
         }
 
         var named = await naming.NamesAsync(WorkOf(work, item.Recognizer, (item.Reading, item.Layout)), OwnOf(item.Held, item.Layout), fresh, cancellationToken).ConfigureAwait(false);
         if (named.Names is { } names)
         {
-            return again => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Steps, work.Swap, again, names));
+            return again => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Swap, again, StepsOf(again), names));
         }
 
         return named.Refused ? _ => new RerunAnswer(null, RerunRefusal.PseudonymWithoutPair) : _ => RerunAnswer.Unanswered;
     }
+
+    /// <summary>What the steps in force make of what the item holds.</summary>
+    private static RerunText ProducedOf(SanitizationRerun steps, RerunSource held) => steps.Rerun(held.Raw, DecidedItemTexts.Held(held), held.StoredText);
+
+    /// <summary>Whether the item given holds the raw text, the occurrences and the stored text the steps ran on.</summary>
+    private static bool Same(RerunSource again, RerunSource held) =>
+        string.Equals(again.Raw, held.Raw, StringComparison.Ordinal)
+        && ReferenceEquals(again.Occurrences, held.Occurrences)
+        && string.Equals(again.StoredText, held.StoredText, StringComparison.Ordinal);
 
     /// <summary>The steps and the swap, the service asked as the submission asks it, and the items of the batch opened by the reading, each with its event.</summary>
     private static NamingWork WorkOf((SanitizationRerun Steps, PseudonymSwap Swap) work, Func<IRecognizer> recognizer, (BatchReading Reading, RerunBatch Layout) batch)
@@ -61,16 +75,15 @@ internal static class RerunNaming
     private static MessageEntry EntryOf(NewMapEntry entry) => new(entry.Marker, RerunSwapping.MarkerOf(entry.Marker).Kind, entry.Original, entry.Author);
 
     /// <summary>The names the rerun of the item brings back with no pair of the same original and kind in its map, each once; none when the text does not change.</summary>
-    private static List<OriginalOfKind> FreshOf((SanitizationRerun Steps, PseudonymSwap Swap) work, RerunSource held)
+    private static List<OriginalOfKind> FreshOf(PseudonymSwap swap, RerunSource held, RerunText produced)
     {
-        var produced = work.Steps.Rerun(held.Raw, DecidedItemTexts.Held(held), held.StoredText);
         if (produced.Identical || produced.Result.Sanitized is not { } sanitized)
         {
             return [];
         }
 
         var known = held.Map!.Select(entry => new OriginalOfKind(entry.Original, RerunSwapping.MarkerOf(entry.Marker).Kind)).ToHashSet();
-        return [.. sanitized.Pseudonyms.Select(pseudonym => new OriginalOfKind(work.Swap.Original(sanitized.Text, pseudonym.Occurrence), MarkerKinds.Of(pseudonym.Occurrence.Kind)!.Value))
+        return [.. sanitized.Pseudonyms.Select(pseudonym => new OriginalOfKind(swap.Original(sanitized.Text, pseudonym.Occurrence), MarkerKinds.Of(pseudonym.Occurrence.Kind)!.Value))
             .Distinct().Where(name => !known.Contains(name))];
     }
 }

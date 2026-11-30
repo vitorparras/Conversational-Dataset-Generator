@@ -22,10 +22,10 @@ internal static class RerunSwapping
     /// </summary>
     /// <param name="swap">Writes the markers.</param>
     /// <param name="held">The item, its map and the markers another batch holds.</param>
-    /// <param name="work">The new sanitized text and the occurrences to pseudonymize in it, and what the conversation gives the names new to the item.</param>
-    internal static (string Text, IReadOnlyList<NewMapEntry> Map, IReadOnlySet<string> Shared) Again(PseudonymSwap swap, RerunSource held, (SanitizedText Clean, ConversationNames Names) work)
+    /// <param name="clean">The new sanitized text and the occurrences to pseudonymize in it.</param>
+    /// <param name="names">What the conversation gives the names new to the item.</param>
+    internal static (string Text, IReadOnlyList<NewMapEntry> Map, IReadOnlySet<string> Shared) Again(PseudonymSwap swap, RerunSource held, SanitizedText clean, ConversationNames names)
     {
-        var (clean, names) = work;
         var own = held.Map ?? throw new ArgumentException("The item rerun holds no map.", nameof(held));
         List<NewMapEntry> map = [.. own, .. names.Shared.Select(name => new NewMapEntry(name.Value, name.Key.Original, false, OccurrenceDestination.Pseudonymize))];
         var author = own.FirstOrDefault(entry => entry.Author)?.Original;

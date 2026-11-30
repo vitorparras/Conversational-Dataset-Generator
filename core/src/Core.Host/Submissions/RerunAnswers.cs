@@ -78,7 +78,7 @@ internal sealed class RerunAnswers
             return AsBefore;
         }
 
-        return await RerunNaming.AnswerAsync(naming, work, (held, recognizer, reading, layout), cancellationToken).ConfigureAwait(false) ?? AsBefore;
+        return await RerunNaming.AnswerAsync(naming, work, (held, recognizer, reading, layout), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The first pseudonymized text of an item stored before the coreference, with the groups of its text among the items of its batch not emptied.</summary>

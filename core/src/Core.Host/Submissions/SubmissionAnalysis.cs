@@ -23,8 +23,10 @@ internal static class SubmissionAnalysis
     {
         var authors = MaterialTexts.AuthorsOf(material);
         List<ItemText> texts = [.. MaterialTexts.Of(material).Select((text, index) => new ItemText(text, authors[index]))];
-        var request = new ItemAnalysisRequest(texts, Language, Guid.NewGuid().ToString(), ContractVersion.Current);
-        var outcome = await recognizer.RecognizeItemAsync(request, cancellationToken).ConfigureAwait(false);
+        var outcome = await recognizer.RecognizeItemAsync(RequestOf(texts), cancellationToken).ConfigureAwait(false);
         return DecidedMaterial.Decide(material, outcome);
     }
+
+    /// <summary>The request for the texts given, in their order, in Portuguese and under a new opaque reference.</summary>
+    internal static ItemAnalysisRequest RequestOf(IReadOnlyList<ItemText> texts) => new(texts, Language, Guid.NewGuid().ToString(), ContractVersion.Current);
 }

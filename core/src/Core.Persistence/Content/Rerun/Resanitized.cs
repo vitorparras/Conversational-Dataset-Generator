@@ -21,6 +21,12 @@ public sealed record Resanitized(string Text, string Version, string Steps, stri
     /// </summary>
     public IReadOnlyList<NewMapEntry>? Map { get; init; }
 
+    /// <summary>
+    /// The markers of the new map that another message of the conversation holds and the item takes for the same person (issue 958): its batch holds them already, and they are not
+    /// drawn; null when the item takes none.
+    /// </summary>
+    public IReadOnlySet<string>? Shared { get; init; }
+
     /// <summary>The version, the counts and whether it is identical; never the text nor the trail.</summary>
     public override string ToString() => $"Resanitized {{ Version = {Version}, Counts = {string.Join(", ", Counts)}, Identical = {Identical} }}";
 }

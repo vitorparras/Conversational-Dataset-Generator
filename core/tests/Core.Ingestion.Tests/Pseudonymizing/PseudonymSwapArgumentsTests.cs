@@ -29,6 +29,27 @@ public sealed class PseudonymSwapArgumentsTests
     }
 
     [Fact]
+    public void MissingRequestsOrCheckOfAConversationIsRefusedByItsName()
+    {
+        // The opening ignores the check it gets, so that only the swap itself can refuse a missing one.
+        var swap = new PseudonymSwap(Boundaries, (_, known) => new ConversationMarkers(Draws.Of(1), _ => false, known));
+
+        var withoutRequests = Assert.Throws<ArgumentNullException>(() => swap.SwapConversation(null!, _ => false));
+        var withoutCheck = Assert.Throws<ArgumentNullException>(() => swap.SwapConversation([], null!));
+
+        Assert.Equal(("requests", "inUseElsewhere"), (withoutRequests.ParamName, withoutCheck.ParamName));
+    }
+
+    [Fact]
+    public void ConversationMissingOneOfItsRequestsIsRefusedByName()
+    {
+        var refused = Assert.Throws<ArgumentException>(() => SwapOf(Draws.Of(1)).SwapConversation([null!], _ => false));
+
+        Assert.Equal("requests", refused.ParamName);
+        Assert.StartsWith("A request of the conversation is missing.", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void MapOfAnotherItemIsRefusedWithItsOwnRefusal()
     {
         var ofAnother = new ItemMap(8, [new MapEntry(Referent.Group(1), new Marker(MarkerKind.Person, 5), "ZQXA")]);

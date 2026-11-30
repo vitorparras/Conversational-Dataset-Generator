@@ -106,7 +106,7 @@ public sealed class ItemResanitizerTests : IClassFixture<RerunDatabase>
         Assert.Equal((RerunOutcome.Refused, RerunRefusal.Undecided), (result.Outcome, result.Refusal));
         var source = Assert.Single(given);
         Assert.Null(source.Occurrences);
-        Assert.Equal((true, 0), (source.Batch is null, source.Position));
+        Assert.Equal([new RerunBatchItem(item, false, null)], source.Layout!.Items);
         Assert.Equal([new RerunItemRefusal(item, rerun.DomainId, RerunRefusal.Undecided)], (await rerun.ProgressAsync(requested.RerunId!.Value)).Refusals);
         Assert.Equal(before, await rerun.SanitizationOfAsync(item));
         Assert.Equal($"item_text,item_resanitized,sanitization_refused,{RerunCase.Target},true", await rerun.RerunEventsOfAsync(item));

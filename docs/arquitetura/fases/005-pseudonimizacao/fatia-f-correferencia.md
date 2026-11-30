@@ -35,7 +35,7 @@ que o item antigo não guarda. Itens antigos não compartilham marcador: o lote 
 mensagem. Cada ocorrência guardada (`OccurrenceJson`, linha 37) toma o grupo da de mesmo texto,
 posição e tipo; item com ocorrência sem par é recusado, fica sem pseudonimizado e fora da anotação,
 e a fila o conta com o motivo; um pedido novo o enfileira de novo. Nenhum destino muda, salvo o
-`Preserve` de lugar de item anterior à fatia A (`SanitizationRerun`, linhas 5 a 8): vira `Pseudonymize` ([0056](../../../decisoes/0056-toponimo-vira-marcador.md)).
+`Preserve` de lugar de item anterior à fatia A (`SanitizationRerun`, linhas 5 a 8): vira `Pseudonymize` ([0056](../../../decisoes/0056-toponimo-vira-marcador.md)). A reexecução numa conversa segue a [0061](../../../decisoes/0061-reexecucao-numa-conversa.md).
 
 ## Critérios de aceite
 
@@ -43,7 +43,7 @@ e a fila o conta com o motivo; um pedido novo o enfileira de novo. Nenhum destin
 |---|---|
 | F1 | CoreferenceMeasurementReportsPrecisionAndFusionApart; MeasurementCoversMessagesMixingLanguages; MeasurementReportsTheLinkToAuthorsApart; MeasurementReportsTimeAndMemoryByConversationSize; ModelBelowTheThresholdFailsTheMeasurement |
 | F2 | OneRequestCarriesEveryTextOfTheItemWithItsAuthor; EveryOccurrenceComesBackInItsTextWithItsGroup; AuthorNamesComeBackWithTheirGroupAndNeverAsOccurrences; OccurrenceOutsideItsTextIsRefused; ResponseWithoutGroupsIsRefusedByTheNewContract; FakeServiceGivesGroups; OneWordMentionJoinsTheOnlyLongerNameHoldingIt; OneWordMentionWithTwoCandidateNamesKeepsItsOwnGroup |
-| F3 | OneRequestPerItem; MentionsOfOneGroupShareTheMarkerAcrossMessages (#100 CA-1); MentionLinkedToAnAuthorGetsTheAuthorMarker; NicknameOfAnAuthorGetsItsOwnMarker; HomonymsInOneConversationShareTheMarker (#100 CA-2); PseudonymizedTextHasTheMarkersAndNoSeededOriginal (#102 CA-1); BatchRejectedForAnalysisLeavesNoPseudonymizedText (#102 CA-5); CancelledWhilePseudonymizingLeavesNoItemWithoutItsMap; AuthorGetsAMarkerStoredWithTheItem; ResanitizedItemIsPseudonymizedAgainInTheSameTransaction; ItemWithoutPseudonymizedGetsItsFirstOne; PreservedPlaceOfAnOldItemBecomesAMarker; OldItemWithAnOccurrenceWithoutPairIsRefusedWithTheReason |
+| F3 | OneRequestPerItem; MentionsOfOneGroupShareTheMarkerAcrossMessages (#100 CA-1); MentionLinkedToAnAuthorGetsTheAuthorMarker; NicknameOfAnAuthorGetsItsOwnMarker; HomonymsInOneConversationShareTheMarker (#100 CA-2); PseudonymizedTextHasTheMarkersAndNoSeededOriginal (#102 CA-1); BatchRejectedForAnalysisLeavesNoPseudonymizedText (#102 CA-5); CancelledWhilePseudonymizingLeavesNoItemWithoutItsMap; AuthorGetsAMarkerStoredWithTheItem; ResanitizedItemIsPseudonymizedAgainInTheSameTransaction; ItemWithoutPseudonymizedGetsItsFirstOne; PreservedPlaceOfAnOldItemBecomesAMarker; OldItemWithAnOccurrenceWithoutPairIsRefusedWithTheReason; PersonTheRerunBringsBackInOneMessageGetsTheMarkerItHasInAnother; TwoSpellingsOfOnePersonGetOneMarkerInEitherOrder; OrphanOfTheSameKindRefusesTheNewPerson; TwoWorkersOnOneConversationEndWithOneMarker |
 
 A F3 fecha a #102: os CA-1 e CA-5 só se provam pela submissão.
 

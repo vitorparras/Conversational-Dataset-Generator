@@ -1,14 +1,16 @@
 using System.Data;
+using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody.Chain;
+using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
 
 namespace Core.Persistence.Content.Rerun;
 
 /// <summary>
-/// What the rerun reads of an item, in the transaction of the rerun: the sealed columns of the item and of its map, then the same opened, with the raw texts of its batch when it holds no
-/// map and its destinations were decided, for the groups of its first pseudonymized text (issue 102, F3).
+/// What the rerun reads of an item: the sealed columns of the item and of its map, and the items of its batch, in the transaction; then, before the transaction of the rerun, the same
+/// opened by the reader, each with its event of the system recorded first (issue 958).
 /// </summary>
 internal static class RerunItemSource
 {
@@ -16,26 +18,82 @@ internal static class RerunItemSource
     internal static Task<List<StoredItem>> ReadAsync(CustodyScope scope, long itemId, CancellationToken cancellationToken) =>
         RowsAsync(scope, (ContentQueries.ReadResanitizationSource, [new("id", NpgsqlDbType.Bigint, itemId)]), Stored, cancellationToken);
 
-    /// <summary>What the item holds, opened by the protected content, with the texts of its batch when it holds no map and its destinations were decided.</summary>
-    internal static async Task<RerunSource> OpenedAsync(CustodyScope scope, (ProtectedContent Content, RerunHold Hold) of, StoredItem stored, CancellationToken cancellationToken)
+    /// <summary>The items of the batch of the item, in the order they came in, each with its map; no text.</summary>
+    internal static async Task<RerunBatch> LayoutAsync(CustodyScope scope, long itemId, CancellationToken cancellationToken)
     {
-        var (content, hold) = of;
-        string? Open(ProtectedColumn column, byte[]? sealedValue) => sealedValue is null ? null : content.Open(column, hold.DomainId, sealedValue, stored.Key);
-        var occurrences = Open(ContentColumns.Occurrences, stored.Occurrences);
-        var read = occurrences is null ? null : OccurrenceJson.Read(occurrences);
-        var source = new RerunSource(Open(ContentColumns.RawText, stored.Raw)!, read, Open(ContentColumns.SanitizedText, stored.Sanitized), stored.Version)
+        var rows = await RowsAsync(scope, (ContentQueries.ReadRerunBatch, [new("id", NpgsqlDbType.Bigint, itemId)]), row => (Item: new RerunBatchItem(
+            row.GetInt64(0), row.GetBoolean(1), row.IsDBNull(2) ? null : row.GetInt64(2)), Conversation: row.GetBoolean(3)), cancellationToken).ConfigureAwait(false);
+        return new RerunBatch(rows is [var first, ..] && first.Conversation, [.. rows.Select(row => row.Item)]);
+    }
+
+    /// <summary>
+    /// What the item holds, read before the transaction for the answer to be prepared from, with its batch, and opened with an event of the system for each column; none when it was
+    /// emptied or does not open, and unrecorded when the chain did not record a reading, which writes nothing of the rerun.
+    /// </summary>
+    internal static async Task<(RerunSource? Source, bool Unrecorded)> BeforeAsync(
+        (NpgsqlDataSource DataSource, ProtectedContentReader Reader) store, RerunHold hold, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(store.DataSource, hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
         {
-            ItemId = hold.ItemId,
-            Map = stored.Entries is { } entries ? MapEntryJson.Read(content.Open(ContentColumns.Entries, hold.DomainId, entries, stored.MapKey!)) : null,
-        };
-        if (source.Map is not null || source.Occurrences is null)
+            var scope = transaction.AsCustodyScope();
+            if (await ReadAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false) is not [{ } stored])
+            {
+                return (null, false);
+            }
+
+            var layout = await LayoutAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
+            var reading = new ConversationReading(store.Reader.ReadAsync, hold.DomainId);
+            return await OpenedAsync(reading, (hold.ItemId, stored, layout), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>What refuses the item before anything opens: the loss declared of the key of its raw text or of its map, or a label the installation does not hold.</summary>
+    internal static async Task<ContentReadResult?> RefusalAsync((NpgsqlDataSource DataSource, ProtectedContent Content) store, StoredItem stored, CancellationToken cancellationToken) =>
+        await SealedValueRefusal.OfAsync(store, (stored.Raw, stored.Key), cancellationToken).ConfigureAwait(false)
+        ?? (stored.Entries is { } entries ? await SealedValueRefusal.OfAsync(store, (entries, stored.MapKey!), cancellationToken).ConfigureAwait(false) : null);
+
+    /// <summary>
+    /// What the item holds, opened by the reader in the order raw text, occurrences, sanitized text and map, each with its event; none when one of them is no longer there or did not
+    /// open, unrecorded when the chain did not record its reading.
+    /// </summary>
+    private static async Task<(RerunSource? Source, bool Unrecorded)> OpenedAsync(
+        ConversationReading reading, (long ItemId, StoredItem Stored, RerunBatch Layout) item, CancellationToken cancellationToken)
+    {
+        var (itemId, stored, layout) = item;
+        List<(ProtectedColumn Column, long RowId)> columns = [(ContentColumns.RawText, itemId), (ContentColumns.Occurrences, itemId), (ContentColumns.SanitizedText, itemId)];
+        if (stored.MapId is { } mapId)
         {
-            return source;
+            columns.Add((ContentColumns.Entries, mapId));
         }
 
-        var batch = await RowsAsync(scope, (ContentQueries.ReadBatchRawTexts, [new("id", NpgsqlDbType.Bigint, hold.ItemId)]), row => (Id: row.GetInt64(0), Raw: content.Open(
-            ContentColumns.RawText, hold.DomainId, (byte[])row.GetValue(1), new ContentKey(row.GetInt32(2), (byte[])row.GetValue(3)))), cancellationToken).ConfigureAwait(false);
-        return source with { Batch = [.. batch.Select(item => item.Raw)], Position = batch.FindIndex(item => item.Id == hold.ItemId) };
+        var opened = new List<string?>(columns.Count);
+        foreach (var (column, rowId) in columns)
+        {
+            var read = await reading.OpenedAsync(column, rowId, cancellationToken).ConfigureAwait(false);
+            if (read.Outcome is not (ContentReadOutcome.Read or ContentReadOutcome.Empty))
+            {
+                return (null, read.Outcome == ContentReadOutcome.NotRecorded);
+            }
+
+            opened.Add(read.Text);
+        }
+
+        if (opened is not [{ } raw, var decided, var sanitized, ..])
+        {
+            return (null, false);
+        }
+
+        var entries = opened.Count > 3 ? opened[3] : null;
+
+        return (new RerunSource(raw, decided is null ? null : OccurrenceJson.Read(decided), sanitized, stored.Version)
+        {
+            ItemId = itemId,
+            Map = entries is null ? null : MapEntryJson.Read(entries),
+            Layout = layout,
+            Reading = reading,
+            Sealed = stored,
+        }, false);
     }
 
     /// <summary>What the item holds, sealed, in the columns of the statement.</summary>
@@ -45,15 +103,36 @@ internal static class RerunItemSource
         T? Next<T>()
             where T : class => row.IsDBNull(at++) ? null : (T)row.GetValue(at - 1);
         var item = new StoredItem(Next<byte[]>()!, Next<byte[]>(), Next<byte[]>(), Next<string>(), new ContentKey(row.GetInt32(at++), Next<byte[]>()!));
-        var entries = Next<byte[]>();
-        return item with { Entries = entries, MapKey = entries is null ? null : new ContentKey(row.GetInt32(at), (byte[])row.GetValue(at + 1)) };
+        if (Next<byte[]>() is not { } entries)
+        {
+            return item;
+        }
+
+        var mapKey = new ContentKey(row.GetInt32(at++), Next<byte[]>()!);
+        return item with { Entries = entries, MapKey = mapKey, MapId = row.GetInt64(at) };
     }
 
-    /// <summary>What the item holds, sealed, with the key of its text, and the entries of its map, sealed, with their key, none when the item is not pseudonymized.</summary>
+    /// <summary>What the item holds, sealed, with the key of its text, and the entries of its map, sealed, with their key and the id of the map, none when it is not pseudonymized.</summary>
     internal sealed record StoredItem(byte[] Raw, byte[]? Occurrences, byte[]? Sanitized, string? Version, ContentKey Key)
     {
         internal byte[]? Entries { get; init; }
 
         internal ContentKey? MapKey { get; init; }
+
+        internal long? MapId { get; init; }
+
+        /// <summary>Whether the item read again holds the same sealed bytes, version, keys and map.</summary>
+        internal bool Same(StoredItem again) => SameText(again) && SameMap(again);
+
+        private bool SameText(StoredItem again) =>
+            Bytes(Raw, again.Raw) && Bytes(Occurrences, again.Occurrences) && Bytes(Sanitized, again.Sanitized) && SameKey(Key, again.Key);
+
+        private bool SameMap(StoredItem again) =>
+            string.Equals(Version, again.Version, StringComparison.Ordinal) && Bytes(Entries, again.Entries) && MapId == again.MapId && SameKey(MapKey, again.MapKey);
+
+        private static bool Bytes(byte[]? held, byte[]? again) => held is null ? again is null : again is not null && held.AsSpan().SequenceEqual(again);
+
+        private static bool SameKey(ContentKey? held, ContentKey? again) =>
+            held is null ? again is null : again is not null && held.Epoch == again.Epoch && held.Wrapped.Span.SequenceEqual(again.Wrapped.Span);
     }
 }

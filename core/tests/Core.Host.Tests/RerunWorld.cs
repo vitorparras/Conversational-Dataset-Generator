@@ -52,9 +52,9 @@ internal sealed class RerunWorld : IAsyncDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions and lets go of them with itself.")]
-    internal static async Task<RerunWorld> CreateAsync(IRecognizer? recognizer = null, SubmissionRequest? request = null)
+    internal static async Task<RerunWorld> CreateAsync(IRecognizer? recognizer = null, SubmissionRequest? request = null, SanitizationSteps? steps = null)
     {
-        var submissions = await SubmissionWorld.CreateAsync(recognizer: recognizer, use: (new Sanitizer(Before, new TextBoundaries()), null));
+        var submissions = await SubmissionWorld.CreateAsync(recognizer: recognizer, use: (new Sanitizer(steps ?? Before, new TextBoundaries()), null));
         var outcome = await submissions.SubmitAsync(request ?? SubmissionWorld.Request());
         await submissions.AcceptReviewedAsync(outcome.Batch!.Value);
         return new RerunWorld(submissions, outcome.Batch.Value);
@@ -80,7 +80,7 @@ internal sealed class RerunWorld : IAsyncDisposable
 
     /// <summary>The content of the world opened for the worker, as the host opens it with the key.</summary>
     internal Task<RerunService.Access> OpenAsync(CancellationToken cancellationToken) =>
-        Task.FromResult(new RerunService.Access(new ItemResanitizer(Submissions.DataSource, Submissions.Content, Clock), null));
+        Task.FromResult(new RerunService.Access(CompositionRoot.ResanitizerOf(Submissions.DataSource, Submissions.Content, Clock), null));
 
     /// <summary>
     /// Starts the worker of the rerun given, with the content opened by the function given or, by default, as the host opens it, and with the swap and the recognizer given or, by

@@ -76,16 +76,20 @@ public static partial class ContentQueries
 
     /// <summary>
     /// What the rerun reads of an item not emptied: the sealed raw text, occurrences and sanitized text, the version, and the key wrapped with its epoch, then the sealed entries of its
-    /// map not emptied and their key, none when the item is not pseudonymized.
+    /// map not emptied, their key and the id of the map, none when the item is not pseudonymized.
     /// </summary>
     internal const string ReadResanitizationSource =
-        "SELECT i.raw_text, i.occurrences, i.sanitized_text, i.sanitization_version, i.dek_epoch, i.dek_wrapped, m.entries, m.dek_epoch, m.dek_wrapped FROM content.item_text i "
+        "SELECT i.raw_text, i.occurrences, i.sanitized_text, i.sanitization_version, i.dek_epoch, i.dek_wrapped, m.entries, m.dek_epoch, m.dek_wrapped, m.id FROM content.item_text i "
         + "LEFT JOIN content.reversal_map m ON m.item_id = i.id AND m.emptied_at IS NULL WHERE i.id = @id AND i.emptied_at IS NULL";
 
-    /// <summary>The items of the batch of an item, not emptied, in the order they came in: the id, the sealed raw text and its key, for the groups of an item that holds no map.</summary>
-    internal const string ReadBatchRawTexts =
-        "SELECT o.id, o.raw_text, o.dek_epoch, o.dek_wrapped FROM content.item_text i JOIN content.item_text o ON o.batch_id = i.batch_id AND o.domain_id = i.domain_id "
-        + "WHERE i.id = @id AND o.emptied_at IS NULL ORDER BY o.id";
+    /// <summary>
+    /// The items of the batch of an item, in the order they came in: the id, whether it was emptied, the id of its map not emptied, none when it holds none, and whether the batch is a
+    /// conversation; no text.
+    /// </summary>
+    internal const string ReadRerunBatch =
+        "SELECT o.id, o.emptied_at IS NOT NULL, m.id, coalesce(b.declared_form = 'conversation', false) FROM content.item_text i JOIN content.item_text o ON o.batch_id = i.batch_id "
+        + "AND o.domain_id = i.domain_id JOIN content.ingestion_batch b ON b.id = i.batch_id LEFT JOIN content.reversal_map m ON m.item_id = o.id AND m.emptied_at IS NULL "
+        + "WHERE i.id = @id ORDER BY o.id";
 
     /// <summary>
     /// Writes the new sanitization of an item not emptied, its version once per domain, and its new pseudonymized text when it has one; the database lets it through only with the rerun

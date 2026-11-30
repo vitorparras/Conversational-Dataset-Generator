@@ -115,13 +115,23 @@ public sealed class SampleRefusalsTests
     public async Task TheSameFileComesInAgainAfterTheRefusalAndIsAccepted()
     {
         await using var world = await IngestionWorld.CreateAsync();
-        var first = await DrawnAsync(world, await IngestionWorld.OpenFileAsync(world, IngestionWorld.Domain, 'a'), strip: 1, marked: 0);
+        var first = await DrawnAsync(world, await SubmitAsync(world, 'a'), strip: 1, marked: 0);
         Assert.Equal(BatchReviewOutcome.Rejected, (await RefuseAsync(world, first, 1)).Outcome);
 
-        var again = await DrawnAsync(world, await IngestionWorld.OpenFileAsync(world, IngestionWorld.Domain, 'a'), strip: null, marked: 3);
+        var again = await DrawnAsync(world, await SubmitAsync(world, 'b'), strip: null, marked: 3);
         var approved = await new BatchApprovals(world.DataSource).ApproveAsync(new BatchApproval(IngestionWorld.Domain, again, IngestionWorld.Person), Token);
 
         Assert.Equal((BatchReviewOutcome.Approved, "accepted,-"), (approved.Outcome, (string)(await world.AsSuperuserAsync(State, ("id", again)))!));
+    }
+
+    /// <summary>Opens a batch for a submission of its own that carries the same file every time: the database takes each submission once, and the file is the digest.</summary>
+    private static async Task<long> SubmitAsync(BatchesWorld world, char submission)
+    {
+        var receipt = new SubmissionReceipt(new string(submission, 32), 10, new string('d', 64));
+        var opened = await IngestionWorld.BatchesOf(world).OpenAsync(
+            new BatchOpening(IngestionWorld.Domain, IngestionWorld.Person, null, new SubmissionOpening(receipt, OriginDeclaration.Unknown)), Token);
+        Assert.Equal(BatchOutcome.Opened, opened.Outcome);
+        return opened.BatchId!.Value;
     }
 
     private static Task<BatchReviewResult> RefuseAsync(BatchesWorld world, long batch, int place) =>

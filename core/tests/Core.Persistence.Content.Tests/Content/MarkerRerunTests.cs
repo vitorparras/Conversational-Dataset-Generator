@@ -119,8 +119,9 @@ public sealed class MarkerRerunTests : IClassFixture<RerunDatabase>
         _ = await rerun.RequestAsync(RerunCase.LaterSteps);
         var later = Assert.NotNull(await rerun.Queue.TakeAsync(rerun.DomainId, RerunCase.Later, Token));
 
-        var result = await rerun.Resanitizer.ResanitizeAsync(later, source => Remapping(_ => [Entry(stays), Entry(back)])(source)
-            with { Text = NewText + " outra vez", Version = RerunCase.Later, Steps = RerunCase.LaterSteps, Identical = false }, Token);
+        var remapped = Remapping(_ => [Entry(stays), Entry(back)]);
+        var result = await rerun.Resanitizer.ResanitizeAsync(
+            later, source => remapped(source) with { Text = NewText + " outra vez", Version = RerunCase.Later, Steps = RerunCase.LaterSteps, Identical = false }, Token);
 
         Assert.Equal($"{stays}:false|{Joined(stays, back)}", gone);
         Assert.Equal(RerunOutcome.Replaced, result.Outcome);

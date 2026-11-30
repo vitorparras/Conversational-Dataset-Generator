@@ -171,7 +171,7 @@ public sealed class RestoredRerunAndMarkersTests
         var lines = await File.ReadAllLinesAsync(Path.Combine(copied.Folder, "content.sanitization_rerun.jsonl"), Token);
 
         Assert.Equal("1,0", (string?)await InDomainAsync(copied.World.DataSource, InTheOrderKept));
-        Assert.Equal(Assert.NotNull(requests), string.Join('|', lines));
+        Assert.Equal(requests, string.Join('|', lines));
         Assert.StartsWith("{\"id\": 0,", lines[0], StringComparison.Ordinal);
     }
 

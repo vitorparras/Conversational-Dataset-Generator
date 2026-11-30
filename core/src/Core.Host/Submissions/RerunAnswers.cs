@@ -3,7 +3,6 @@ using Core.Ingestion.Deciding;
 using Core.Ingestion.Pseudonymizing;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content.Rerun;
-using Core.Persistence.Content.Writing;
 
 namespace Core.Host.Submissions;
 
@@ -74,39 +73,13 @@ internal sealed class RerunAnswers
             return DecidedItemTexts.Held(held) is { } stored ? await FirstAsync(work, (recognizer, reading), (held, stored), cancellationToken).ConfigureAwait(false) : AsBefore;
         }
 
-        if (!layout.Conversation || reading is null || FreshOf(work, held) is not { Count: > 0 } fresh)
+        if (!layout.Conversation || reading is null)
         {
             return AsBefore;
         }
 
-        var named = await naming.NamesAsync(WorkOf(work, recognizer, (reading, layout)), OwnOf(held, layout), fresh, cancellationToken).ConfigureAwait(false);
-        return named.Names is { } names
-            ? again => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Steps, work.Swap, again, names))
-            : named.Refused ? _ => new RerunAnswer(null, RerunRefusal.PseudonymWithoutPair) : _ => RerunAnswer.Unanswered;
+        return await RerunNaming.AnswerAsync(naming, work, (held, recognizer, reading, layout), cancellationToken).ConfigureAwait(false) ?? AsBefore;
     }
-
-    /// <summary>The steps and the swap, the service asked as the submission asks it, and the items of the batch opened by the reading, each with its event.</summary>
-    private static NamingWork WorkOf((SanitizationRerun Steps, PseudonymSwap Swap) work, Func<IRecognizer> recognizer, (BatchReading Reading, RerunBatch Layout) batch)
-    {
-        var (reading, layout) = batch;
-        var opened = new MessageReading(
-            [.. layout.Items.Select(other => new ConversationItem(other.ItemId, other.Emptied, other.MapId))],
-            async (map, token) => (await reading.MapOf(map, token).ConfigureAwait(false))?.Select(EntryOf).ToList(),
-            reading.Raw,
-            async (item, token) => DecidedItemTexts.Held(await reading.Occurrences(item, token).ConfigureAwait(false)));
-        return new NamingWork(
-            work.Steps, work.Swap, async (texts, token) => (await recognizer().RecognizeItemAsync(SubmissionAnalysis.RequestOf(texts), token).ConfigureAwait(false)).Response, opened);
-    }
-
-    /// <summary>The item as it was read, at its position in its batch, with its occurrences as the steps read them and the entries of its map.</summary>
-    private static MessageText OwnOf(RerunSource held, RerunBatch layout)
-    {
-        var position = layout.Items.Select((other, at) => (other.ItemId, At: at)).First(other => other.ItemId == held.ItemId).At;
-        return new(held.ItemId, position, held.Raw, DecidedItemTexts.Held(held), [.. held.Map!.Select(EntryOf)]);
-    }
-
-    /// <summary>An entry of a map, with the kind of its marker.</summary>
-    private static MessageEntry EntryOf(NewMapEntry entry) => new(entry.Marker, RerunSwapping.MarkerOf(entry.Marker).Kind, entry.Original, entry.Author);
 
     /// <summary>The first pseudonymized text of an item stored before the coreference, with the groups of its text among the items of its batch not emptied.</summary>
     private async Task<Func<RerunSource, RerunAnswer>> FirstAsync(
@@ -172,18 +145,4 @@ internal sealed class RerunAnswers
     /// <summary>The raw text of another item of the batch, opened with its event; none when there is no reading or it did not open.</summary>
     private static async Task<string?> RawAsync(BatchReading? reading, long itemId, CancellationToken cancellationToken) =>
         reading is null ? null : await reading.Raw(itemId, cancellationToken).ConfigureAwait(false);
-
-    /// <summary>The names the rerun of the item brings back with no pair of the same original and kind in its map, each once; none when the text does not change.</summary>
-    private static List<OriginalOfKind> FreshOf((SanitizationRerun Steps, PseudonymSwap Swap) work, RerunSource held)
-    {
-        var produced = work.Steps.Rerun(held.Raw, DecidedItemTexts.Held(held), held.StoredText);
-        if (produced.Identical || produced.Result.Sanitized is not { } sanitized)
-        {
-            return [];
-        }
-
-        var known = held.Map!.Select(entry => new OriginalOfKind(entry.Original, RerunSwapping.MarkerOf(entry.Marker).Kind)).ToHashSet();
-        return [.. sanitized.Pseudonyms.Select(pseudonym => new OriginalOfKind(work.Swap.Original(sanitized.Text, pseudonym.Occurrence), MarkerKinds.Of(pseudonym.Occurrence.Kind)!.Value))
-            .Distinct().Where(name => !known.Contains(name))];
-    }
 }

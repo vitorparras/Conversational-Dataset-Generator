@@ -140,7 +140,7 @@ class TestRealServiceTests(unittest.TestCase):
 
 class RealServiceWorkflowTests(unittest.TestCase):
     INSTALLS_UV = "pip install -r tools/verify-code/service-requirements.txt"
-    TEST_CORE = "--step build_core test_core\n"
+    TEST_CORE = "--step build_core test_core test_architecture\n"
 
     def core_job(self) -> str:
         return support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), "dotnet")

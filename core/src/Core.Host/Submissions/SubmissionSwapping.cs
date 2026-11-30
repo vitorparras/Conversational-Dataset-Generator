@@ -25,8 +25,9 @@ internal static class SubmissionSwapping
     /// <param name="kept">The domain and the batch, open, what the reader gave and the form it was declared in.</param>
     /// <param name="cleaned">The destinations decided, the position of each unit in the material and what the sanitization left of each unit.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    /// <exception cref="InvalidOperationException">Every draw met a marker another batch holds, or a marker the batch held was taken from it.</exception>
-    /// <exception cref="ArgumentException">An occurrence falls outside its text or names nothing a marker stands for.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// Every draw met a marker another batch holds, a marker the batch held was taken from it, or an occurrence falls outside its text or names nothing a marker stands for.
+    /// </exception>
     /// <exception cref="NpgsqlException">The database refused a marker held or an item written.</exception>
     internal static async Task<List<(long Item, ReadUnit Unit)>> WriteAsync(
         SwapWriting writing, SubmissionStoring.Kept kept, Cleaned cleaned, CancellationToken cancellationToken)
@@ -53,6 +54,12 @@ internal static class SubmissionSwapping
         catch (Exception failure) when (failure is InvalidOperationException or ArgumentException or NpgsqlException)
         {
             writing.Failed(kept.BatchId, step, written.Count, failure);
+            // An occurrence the swap cannot place is a failure of the writing like any other: the batch is rejected, and the message, which may carry the text, stays in the cause.
+            if (failure is ArgumentException)
+            {
+                throw new InvalidOperationException("The swap could not place an occurrence of the batch.", failure);
+            }
+
             throw;
         }
 

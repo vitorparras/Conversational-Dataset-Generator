@@ -1,6 +1,6 @@
 # 0057 — O escopo do marcador é a conversa
 
-> Decisão vigente. 2026-11-23, emendada em 2026-11-25 e em 2026-11-30.
+> Decisão vigente. 2026-11-23, emendada em 2026-11-25.
 
 ## Contexto
 
@@ -39,9 +39,9 @@ quem aparece nas duas pontas) não se faz no acervo, e fica como melhoria futura
 requisito 006 defendia ao pôr o escopo no domínio.
 
 A troca resolve a conversa nela mesma, num só sorteio para todas as mensagens, e não procura
-marcador em outros mapas; a reexecução abre o mapa do item e, numa conversa, os das outras mensagens
-dela, como diz a emenda de 2026-11-30. Os marcadores em uso ficam numa tabela única na instalação,
-sem o original, cada um preso ao seu lote: nunca vale em outra conversa.
+marcador em outros mapas; só a reexecução de um item abre o mapa daquele item, com o evento de
+leitura, e reaproveita cada marcador casado pelo original. Os marcadores em uso ficam numa tabela
+única na instalação, sem o original, cada um preso ao seu lote: nunca vale em outra conversa.
 
 ## Emenda de 2026-11-25
 
@@ -53,28 +53,6 @@ conversa inteira. O resto não muda: nenhum marcador em outra conversa ou domín
 Limite: os itens gravados antes da F3 não compartilham marcador entre si, porque não guardam o
 autor e recebem o primeiro pseudonimizado cada um no seu pedido, que leva os brutos do lote
 e só melhora o grupo dentro da mensagem.
-
-## Emenda de 2026-11-30
-
-A reexecução de uma mensagem segue a mesma regra da entrada, a da
-[0060](0060-correferencia-na-resposta-da-fronteira.md): a mesma pessoa tem um só marcador na
-conversa. Antes, um nome que a reexecução trazia e o mapa da mensagem não tinha ganhava marcador
-novo, mesmo quando outra mensagem da conversa já dava um à pessoa.
-
-Conversa é o lote de forma declarada conversa; em outro lote, cada item vale como uma conversa e só
-o seu mapa abre. Com um nome sem par no mapa da mensagem, abrem os mapas das outras mensagens, na
-ordem de chegada, até cada nome ter par de mesmo original e mesmo tipo. O que sobra sem par, como o
-apelido ou uma grafia que difere em mais que caixa ou acento, vai ao serviço com os brutos e os
-autores da conversa, e toma o marcador que a própria mensagem tem no grupo, o do autor do grupo,
-para pessoa, ou o da primeira mensagem do grupo que tenha um, sempre do mesmo tipo. Um grupo sem
-marcador ganha um só marcador novo, mesmo com duas grafias na mesma mensagem.
-
-Fundir duas pessoas é o pior erro. Por isso a mensagem é recusada, sem pseudonimizado e com o
-motivo, quando outra mensagem pode guardar a pessoa com outra grafia: um texto da conversa esvaziado
-desde a entrada, uma ocorrência do mesmo tipo sem marcador no mapa, uma mensagem que não se leu ou,
-para pessoa, um autor de mesmo nome sem caixa nem acento. Serviço sem resposta nunca dá marcador
-novo: a mensagem gasta uma tentativa. Cada conteúdo aberto, de qualquer mensagem, grava antes o
-evento de leitura do sistema, em definitivo, e o evento fica mesmo se a transação for desfeita.
 
 ## O que reabre
 

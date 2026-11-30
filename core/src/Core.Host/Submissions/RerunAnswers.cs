@@ -81,9 +81,8 @@ internal sealed class RerunAnswers(Func<RerunSource, BatchReading?> readingOf)
         (RerunSource Held, IReadOnlyList<DecidedOccurrence> Stored) item,
         CancellationToken cancellationToken)
     {
-        var kept = item.Held.Layout!.Items.Where(other => !other.Emptied).ToList();
-        var position = kept.FindIndex(other => other.ItemId == item.Held.ItemId);
-        if (await GroupsAsync(ask, item.Held, kept, cancellationToken).ConfigureAwait(false) is not { } groups)
+        var position = Kept(item.Held).IndexOf(item.Held.ItemId);
+        if (await GroupsAsync(ask, item.Held, cancellationToken).ConfigureAwait(false) is not { } groups)
         {
             return _ => RerunAnswer.Unanswered;
         }
@@ -93,21 +92,25 @@ internal sealed class RerunAnswers(Func<RerunSource, BatchReading?> readingOf)
             : new RerunAnswer(null, RerunRefusal.PseudonymWithoutPair);
     }
 
+    /// <summary>The items of the batch of the item not emptied, in the order they came in.</summary>
+    private static List<long> Kept(RerunSource held) => [.. held.Layout!.Items.Where(other => !other.Emptied).Select(other => other.ItemId)];
+
     /// <summary>
     /// The groups the service gave for the raw texts of the items, the item's own as it holds it and the others opened, asked now when it was not asked for the same items; none when a
     /// text did not open or the service did not answer, which is asked again the next time.
     /// </summary>
     private async Task<IReadOnlyList<GroupedOccurrence>?> GroupsAsync(
-        (Func<IRecognizer> Recognizer, BatchReading? Reading) ask, RerunSource held, List<RerunBatchItem> kept, CancellationToken cancellationToken)
+        (Func<IRecognizer> Recognizer, BatchReading? Reading) ask, RerunSource held, CancellationToken cancellationToken)
     {
-        var key = string.Join(',', kept.Select(other => other.ItemId));
+        var kept = Kept(held);
+        var key = string.Join(',', kept);
         if (asked.TryGetValue(key, out var known))
         {
             return known;
         }
 
         var texts = new List<ItemText>(kept.Count);
-        foreach (var itemId in kept.Select(other => other.ItemId))
+        foreach (var itemId in kept)
         {
             var raw = itemId == held.ItemId ? held.Raw : await RawAsync(ask.Reading, itemId, cancellationToken).ConfigureAwait(false);
             if (raw is null)

@@ -66,11 +66,15 @@ internal sealed class GroupTableRecognizer : IRecognizer
     {
         foreach (var word in Words.Where(word => word.Text is null || text is null || word.Text == text))
         {
-            var index = value.IndexOf(word.Value, StringComparison.Ordinal);
+            var (index, nth) = (value.IndexOf(word.Value, StringComparison.Ordinal), 0);
             while (index >= 0)
             {
-                yield return (word, Points(value, index), Points(value, index + word.Value.Length));
-                index = value.IndexOf(word.Value, index + word.Value.Length, StringComparison.Ordinal);
+                if (word.Nth is null || word.Nth == nth)
+                {
+                    yield return (word, Points(value, index), Points(value, index + word.Value.Length));
+                }
+
+                (index, nth) = (value.IndexOf(word.Value, index + word.Value.Length, StringComparison.Ordinal), nth + 1);
             }
         }
     }
@@ -78,6 +82,6 @@ internal sealed class GroupTableRecognizer : IRecognizer
     /// <summary>The offset in code points, as the contract counts them.</summary>
     private static int Points(string value, int index) => value[..index].EnumerateRunes().Count();
 
-    /// <summary>A word the recognizer finds, of a kind, in a group, in every text or in the text of the position given alone.</summary>
-    internal sealed record Word(string Value, string Kind, int Group, int? Text = null);
+    /// <summary>A word the recognizer finds, of a kind, in a group, in every text or in the text of the position given alone, each time it appears or only the nth time.</summary>
+    internal sealed record Word(string Value, string Kind, int Group, int? Text = null, int? Nth = null);
 }

@@ -55,6 +55,14 @@ internal sealed class ConversationRerun : IAsyncDisposable
     /// <summary>The marker of each item, the one the text of each holds, in the order the items came in.</summary>
     internal static string MarkerOf(string text) => Assert.Single(Marker.Matches(text)).Value;
 
+    /// <summary>The recognizer of the table, finding the words given.</summary>
+    internal static GroupTableRecognizer Table(params GroupTableRecognizer.Word[] words)
+    {
+        var table = new GroupTableRecognizer();
+        table.Words.AddRange(words);
+        return table;
+    }
+
     /// <summary>The markers a text holds, in its order.</summary>
     internal static string[] MarkersOf(string text) => [.. Marker.Matches(text).Select(match => match.Value)];
 
@@ -126,6 +134,22 @@ internal sealed class ConversationRerun : IAsyncDisposable
             {
                 var answer = await (worker ?? answers).PreparedAsync(work, () => Recognizer, held, token);
                 return around is null ? answer : around(answer);
+            },
+            Token);
+    }
+
+    /// <summary>Reruns the held item as one worker does, the test doing what it gives after the answer is prepared and before the transaction.</summary>
+    internal Task<RerunResult> ResanitizeMeanwhileAsync(RerunHold hold, Func<Task> meanwhile)
+    {
+        var resanitizer = new ItemResanitizer(World.Submissions.DataSource, World.Submissions.Content, World.Clock);
+        var work = (RerunOf(null), CompositionRoot.SwapOf());
+        return resanitizer.ResanitizeAsync(
+            hold,
+            async (held, token) =>
+            {
+                var answer = await answers.PreparedAsync(work, () => Recognizer, held, token);
+                await meanwhile();
+                return answer;
             },
             Token);
     }

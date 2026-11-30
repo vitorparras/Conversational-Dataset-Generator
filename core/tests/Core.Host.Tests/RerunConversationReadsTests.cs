@@ -1,9 +1,7 @@
 using Core.Host.Submissions;
-using Core.Host.Tests.Submissions;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Tests.Fixtures;
 using static Core.Host.Tests.ConversationRerun;
-using Word = Core.Host.Tests.Submissions.GroupTableRecognizer.Word;
 
 namespace Core.Host.Tests;
 
@@ -90,9 +88,9 @@ public sealed class RerunConversationReadsTests
         await using var rerun = await CreateAsync(Table(new("ZqxJoão", "PERSON", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
         var (items, maps, stored) = (await rerun.ItemsAsync(), await rerun.MapsAsync(), await rerun.StoredMapsAsync());
         await rerun.World.Submissions.Database.ExecuteAsSuperuserAsync(PseudonymizedRefused);
-        var mark = await rerun.MarkAsync();
+        var (holds, mark) = (await rerun.HoldAllAsync(), await rerun.MarkAsync());
 
-        _ = await rerun.RerunAsync();
+        _ = await Record.ExceptionAsync(() => rerun.ResanitizeAsync(holds[1]));
 
         var reads = await rerun.ReadsAsync(mark);
         Assert.Contains($"{Map}:{maps[1]}:true", reads);
@@ -178,12 +176,21 @@ public sealed class RerunConversationReadsTests
         Assert.Equal(MarkerOf(after[0]), MarkerOf(after[1]));
     }
 
-    private static string[] MapReads(IEnumerable<string> reads) => [.. reads.Where(read => read.StartsWith($"{Map}:", StringComparison.Ordinal))];
-
-    private static GroupTableRecognizer Table(params Word[] words)
+    // Item f7: a map of another message that changed after the answer was prepared, and before the transaction, gives the item back, which comes again and gets the marker of
+    // the other; the serializable transaction has nothing to catch, the other being written before it began.
+    [DatabaseFact]
+    public async Task MapChangedBeforeTheTransactionGivesTheItemBack()
     {
-        var table = new GroupTableRecognizer();
-        table.Words.AddRange(words);
-        return table;
+        await using var rerun = await CreateAsync(Table(new("ZqxJoão", "PERSON", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
+        var holds = await rerun.HoldAllAsync();
+
+        var result = await rerun.ResanitizeMeanwhileAsync(holds[1], async () => _ = await rerun.ResanitizeAsync(holds[0]));
+        await rerun.DrainAsync();
+
+        var after = await rerun.TextsAsync();
+        Assert.Equal(RerunOutcome.Returned, result.Outcome);
+        Assert.Equal(MarkerOf(after[0]), MarkerOf(after[1]));
     }
+
+    private static string[] MapReads(IEnumerable<string> reads) => [.. reads.Where(read => read.StartsWith($"{Map}:", StringComparison.Ordinal))];
 }

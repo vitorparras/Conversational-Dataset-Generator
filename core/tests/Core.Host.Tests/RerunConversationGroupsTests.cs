@@ -1,8 +1,6 @@
-using Core.Host.Tests.Submissions;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Tests.Fixtures;
 using static Core.Host.Tests.ConversationRerun;
-using Word = Core.Host.Tests.Submissions.GroupTableRecognizer.Word;
 
 namespace Core.Host.Tests;
 
@@ -132,6 +130,21 @@ public sealed class RerunConversationGroupsTests
         Assert.Equal(maps, await rerun.StoredMapsAsync());
     }
 
+    // Item f3: the service down spends every try of the message, which ends refused as failed, with every map as it was.
+    [DatabaseFact]
+    public async Task ServiceDownSpendsEveryTryOfTheMessage()
+    {
+        await using var rerun = await CreateAsync(Table(new("ZqxJoao", "PERSON", 1)), [("ZQXANA", "oi"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
+        var maps = await rerun.StoredMapsAsync();
+        rerun.Recognizer.Down = true;
+
+        var progress = await rerun.RerunAsync();
+
+        Assert.Equal((0L, 1L, 1L), (progress.Queued + progress.Held, progress.Identical, progress.Refused));
+        Assert.Equal(RerunRefusal.Failed, Assert.Single(progress.Refusals).Refusal);
+        Assert.Equal(maps, await rerun.StoredMapsAsync());
+    }
+
     // Item f4: a conversation that lost a message since the submission is not grouped again, which could join two people; the service is not asked.
     [DatabaseFact]
     public async Task ConversationThatLostAMessageIsRefusedWithoutAskingTheService()
@@ -200,10 +213,35 @@ public sealed class RerunConversationGroupsTests
         Assert.StartsWith("LUGAR_", MarkerOf(after[1]), StringComparison.Ordinal);
     }
 
-    private static GroupTableRecognizer Table(params Word[] words)
+    // Item f6, in the map of the message: a place of the same text as a person the message holds gets a marker of a place, and the person keeps its own.
+    [DatabaseFact]
+    public async Task PlaceDoesNotTakeTheMarkerOfAPersonOfItsOwnMap()
     {
-        var table = new GroupTableRecognizer();
-        table.Words.AddRange(words);
-        return table;
+        await using var rerun = await CreateAsync(
+            Table(new("ZqxParis", "PERSON", 1, Nth: 0), new("ZqxParis", "LOCATION", 2, Nth: 1)), [("ZQXANA", $"{Cut} ZqxParis foi a ZqxParis")], ("ZqxParis", "LOCATION"));
+        var (before, holds) = (await rerun.TextsAsync(), await rerun.HoldAllAsync());
+
+        var result = await rerun.ResanitizeAsync(holds[0]);
+
+        var markers = MarkersOf((await rerun.TextsAsync())[0]);
+        Assert.Equal((RerunOutcome.Replaced, MarkerOf(before[0])), (result.Outcome, markers[0]));
+        Assert.StartsWith("LUGAR_", markers[1], StringComparison.Ordinal);
+    }
+
+    // Item f6, across the maps: a place takes the marker of the place of its group, never the one of a person of the same text that came in first.
+    [DatabaseFact]
+    public async Task PlaceTakesTheMarkerOfThePlaceOfItsGroup()
+    {
+        await using var rerun = await CreateAsync(
+            Table(new("ZqxParis", "PERSON", 1, Text: 0), new("ZqxParís", "LOCATION", 1, Text: 1), new("ZqxParis", "LOCATION", 1, Text: 2)),
+            [("ZQXANA", "ZqxParis chegou"), ("ZQXBETO", "fui a ZqxParís"), ("ZQXCAIO", $"{Cut} voltei a ZqxParis")],
+            ("ZqxParis", "LOCATION"));
+        var (before, holds) = (await rerun.TextsAsync(), await rerun.HoldAllAsync());
+
+        var result = await rerun.ResanitizeAsync(holds[2]);
+
+        var after = await rerun.TextsAsync();
+        Assert.Equal((RerunOutcome.Replaced, before[0], before[1]), (result.Outcome, after[0], after[1]));
+        Assert.Equal(MarkerOf(before[1]), MarkerOf(after[2]));
     }
 }

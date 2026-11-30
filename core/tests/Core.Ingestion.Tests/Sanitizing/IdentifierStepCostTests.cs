@@ -1,0 +1,156 @@
+using System.Diagnostics;
+using Core.Ingestion.Sanitizing;
+using static Core.Ingestion.Tests.Sanitizing.Sanitizing;
+
+namespace Core.Ingestion.Tests.Sanitizing;
+
+/// <summary>
+/// The removal of identifiers reads a long run of invisible characters or digits in linear time: a reading eight times as long grows within the ceiling. The growth is read in
+/// rounds that put a short and a long reading side by side, so that a load on the runner reaches both ends of the same round; the rule of the rounds is held without a clock.
+/// </summary>
+[CollectionDefinition(Clock, DisableParallelization = true)]
+[Collection(Clock)]
+public sealed class IdentifierStepCostTests
+{
+    /// <summary>The collection of the tests that read time on the clock: it runs alone, after the others, so that no other test takes the processor or collects garbage meanwhile.</summary>
+    private const string Clock = "clock readings";
+
+    /// <summary>The ceiling of the growth of a reading eight times as long, of over ten milliseconds: 8 when linear, twice that with the cache missed, 64 when quadratic.</summary>
+    private const double LinearGrowth = 40;
+
+    /// <summary>The most rounds read before the growth is taken as it stands.</summary>
+    private const int Rounds = 5;
+
+    [Theory]
+    [InlineData("\u200B", 450_000, false)]
+    [InlineData("1-", 15_000, true)]
+    [InlineData("1;", 1_000, false)]
+    [InlineData("1 ", 12_000, true)]
+    public void LongRunOfInvisibleCharactersOrDigitsIsReadInLinearTime(string unit, int length, bool removed)
+    {
+        var growth = Growth(unit, length, removed);
+
+        Assert.InRange(growth, 0, LinearGrowth);
+    }
+
+    [Fact]
+    public void QuadraticGrowthFailsAfterTheLastRound()
+    {
+        var longs = new Queue<double>(Enumerable.Repeat(640.0, Rounds + 2));
+
+        var growth = Growth(() => 10, longs.Dequeue);
+
+        Assert.Equal((64.0, 1), (growth, longs.Count));
+    }
+
+    [Fact]
+    public void ShortReadingsSlowerByLessThanTheCeilingAllowsDoNotPassTheQuadratic()
+    {
+        var shorts = new Queue<double>([10, 15, 15, 15, .. Enumerable.Repeat(10.0, 3 * (Rounds - 1))]);
+
+        var growth = Growth(shorts.Dequeue, () => 640);
+
+        Assert.Equal((64.0, 0), (growth, shorts.Count));
+    }
+
+    [Fact]
+    public void LinearGrowthStopsAtTheFirstRoundWithinTheCeiling()
+    {
+        var longs = new Queue<double>([80, 80, 80]);
+
+        var growth = Growth(() => 10, longs.Dequeue);
+
+        Assert.Equal((8.0, 1), (growth, longs.Count));
+    }
+
+    [Fact]
+    public void LoadOnTheLongReadingOfEveryRoundButTheLastDoesNotFailTheLinear()
+    {
+        var longs = new Queue<double>([80, 900, 900, 900, 900, 80, 80]);
+
+        var growth = Growth(() => 10, longs.Dequeue);
+
+        Assert.Equal((8.0, 1), (growth, longs.Count));
+    }
+
+    [Fact]
+    public void LoadOnTheLongReadingOfEveryRoundFailsTheLinearAfterTheLastRound()
+    {
+        var longs = new Queue<double>([80, 900, 900, 900, 900, 900, 80]);
+
+        var growth = Growth(() => 10, longs.Dequeue);
+
+        Assert.Equal((90.0, 1), (growth, longs.Count));
+    }
+
+    [Fact]
+    public void GrowthAtTheCeilingStopsAsWithin()
+    {
+        var longs = new Queue<double>([80, 400, 80]);
+
+        var growth = Growth(() => 10, longs.Dequeue);
+
+        Assert.Equal((40.0, 1), (growth, longs.Count));
+    }
+
+    [Fact]
+    public void TheShortestShortReadingOfAllRoundsIsTheOneThatCounts()
+    {
+        var shorts = new Queue<double>([10, 10, 25, 25, .. Enumerable.Repeat(16.0, 3 * (Rounds - 1))]);
+
+        var growth = Growth(shorts.Dequeue, () => 640);
+
+        Assert.Equal((64.0, 0), (growth, shorts.Count));
+    }
+
+    [Fact]
+    public void TheShortestLongReadingOfAllRoundsIsTheOneThatCounts()
+    {
+        var longs = new Queue<double>([80, 500, 900, 900, 900, 900]);
+
+        var growth = Growth(() => 10, longs.Dequeue);
+
+        Assert.Equal((50.0, 0), (growth, longs.Count));
+    }
+
+    /// <summary>The growth of the removal from a run of the unit as many times as the length to a run eight times as long, each read whole, or under one marker when removed.</summary>
+    private static double Growth(string unit, int length, bool removed)
+    {
+        var (shortRun, longRun) = (Run(unit, length), Run(unit, 8 * length));
+        var marker = $"ok [documento]{unit[1..]} fim";
+        var (shortOut, longOut) = removed ? (marker, marker) : (shortRun, longRun);
+        return Growth(() => Reading(shortRun, shortOut), () => Reading(longRun, longOut));
+    }
+
+    /// <summary>
+    /// After one reading of each left out, the shortest long reading over the shortest short one, read in rounds of three short readings and one long, until the growth is
+    /// within the ceiling or the last round is read.
+    /// </summary>
+    private static double Growth(Func<double> single, Func<double> eightfold)
+    {
+        _ = single();
+        _ = eightfold();
+        var (shortest, longest, growth) = (double.MaxValue, double.MaxValue, double.MaxValue);
+        for (var round = 0; round < Rounds && growth > LinearGrowth; round++)
+        {
+            shortest = Math.Min(shortest, Enumerable.Range(0, 3).Min(_ => single()));
+            longest = Math.Min(longest, eightfold());
+            growth = longest / shortest;
+        }
+
+        return growth;
+    }
+
+    /// <summary>A text with the unit repeated as many times as the length, as invisible characters or digits joined by the writing of a number or of a list.</summary>
+    private static string Run(string unit, int length) => $"ok {string.Concat(Enumerable.Repeat(unit, length))} fim";
+
+    /// <summary>One reading, in milliseconds, of the text given, which comes out as the text expected: whole, or under one marker when removed.</summary>
+    private static double Reading(string raw, string expected)
+    {
+        var clock = Stopwatch.StartNew();
+        var sanitized = Sanitized(Sanitizer(new IdentifierStep(Boundaries)), raw);
+        var elapsed = clock.Elapsed.TotalMilliseconds;
+        Assert.Equal(expected, sanitized.Text);
+        return elapsed;
+    }
+}

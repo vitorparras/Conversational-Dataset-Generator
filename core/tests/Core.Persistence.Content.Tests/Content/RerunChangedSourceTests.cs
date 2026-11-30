@@ -44,7 +44,7 @@ public sealed class RerunChangedSourceTests : IClassFixture<RerunDatabase>
 
         // The raw text and the batch the service was asked for are the ones the item still holds: only its occurrences differ.
         var prepared = Assert.Single(asked);
-        Assert.Empty(Assert.NotNull(prepared.Occurrences));
+        Assert.Empty(prepared.Occurrences!);
         Assert.Equal([RerunCase.Raw], prepared.Batch);
         Assert.Equal((RerunOutcome.Returned, Sanitized, null, "0,0"), (result.Outcome, await rerun.SanitizedAsync(item), await rerun.PseudonymizedTextAsync(item), await rerun.MapsOfAsync(item)));
         var again = await rerun.TakenAsync();
@@ -71,8 +71,8 @@ public sealed class RerunChangedSourceTests : IClassFixture<RerunDatabase>
 
         // The occurrences the service was asked for are the ones the item still holds, and no batch is read for an item that holds a map: only its map differs.
         var prepared = Assert.Single(asked);
-        Assert.Empty(Assert.NotNull(prepared.Occurrences));
-        Assert.Equal((null, kept), (prepared.Batch, Assert.Single(Assert.NotNull(prepared.Map)).Marker));
+        Assert.Empty(prepared.Occurrences!);
+        Assert.Equal((null, kept), (prepared.Batch, Assert.Single(prepared.Map!).Marker));
         Assert.Equal((RerunOutcome.Returned, PseudonymizedTexts.Sanitized, "1,1"), (result.Outcome, await rerun.SanitizedAsync(item), await rerun.MapsOfAsync(item)));
         var entries = await rerun.MapEntriesAsync(item);
         Assert.Equal((true, false), (entries.Contains(behind, StringComparison.Ordinal), entries.Contains(added, StringComparison.Ordinal)));

@@ -123,8 +123,8 @@ public sealed class ItemResanitizer
                 : (new RerunResult(RerunOutcome.Failed), null);
         }
 
-        Func<Task> write = () => WriteAsync(scope, StatementOf(produced, stored.Version), (hold, produced, stored), cancellationToken);
-        return await FinishAsync(scope, work, (new RerunResult(produced.Identical ? RerunOutcome.Identical : RerunOutcome.Replaced), write), cancellationToken).ConfigureAwait(false);
+        Task Write() => WriteAsync(scope, StatementOf(produced, stored.Version), (hold, produced, stored), cancellationToken);
+        return await FinishAsync(scope, work, (new RerunResult(produced.Identical ? RerunOutcome.Identical : RerunOutcome.Replaced), Write), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>What the item holds, read before the transaction for the answer to be prepared from; none when it was emptied or its raw text does not open.</summary>

@@ -11,11 +11,11 @@ internal sealed class SampleReviewDesk
 {
     private const string Removed = "Pessoa removida";
 
-    private readonly (BatchReviews Reviews, SampleMarks Marks, CopyClosing Closing) steps;
+    private readonly (BatchReviews Reviews, SampleMarks Marks, CopyClosing Closing, SampleRefusals Refusals) steps;
     private readonly (PersonRegistry Registry, Func<CancellationToken, Task<SampleTextAccess>> Texts, int? Declared) around;
 
     internal SampleReviewDesk(
-        (BatchReviews Reviews, SampleMarks Marks, CopyClosing Closing) steps,
+        (BatchReviews Reviews, SampleMarks Marks, CopyClosing Closing, SampleRefusals Refusals) steps,
         (PersonRegistry Registry, Func<CancellationToken, Task<SampleTextAccess>> Texts, int? Declared) around)
     {
         ArgumentNullException.ThrowIfNull(around.Registry);
@@ -40,6 +40,11 @@ internal sealed class SampleReviewDesk
     internal async Task<BatchReviewOutcome> RejectAsync(BatchEntry batch, (int Place, string Kind, long Reviewer) found, CancellationToken cancellationToken) =>
         await TurnedBackAsync(batch, progress => progress.Find(found.Place), cancellationToken).ConfigureAwait(false)
             ?? (await steps.Reviews.ReviewAsync(new BatchReviewing(batch.DomainId, batch.Id, found.Reviewer, found.Kind, found.Place), cancellationToken).ConfigureAwait(false)).Outcome;
+
+    /// <summary>Refuses the whole batch at the item without the pseudonymized text at the place, which the database takes only at the first such item of the sample.</summary>
+    internal async Task<BatchReviewOutcome> RefuseAsync(BatchEntry batch, (int Place, long Reviewer) refused, CancellationToken cancellationToken) =>
+        await TurnedBackAsync(batch, progress => progress.Find(refused.Place), cancellationToken).ConfigureAwait(false)
+            ?? (await steps.Refusals.RefuseAsync(new BatchRefusing(batch.DomainId, batch.Id, refused.Reviewer, refused.Place), cancellationToken).ConfigureAwait(false)).Outcome;
 
     /// <summary>
     /// Approves the batch, only when every item of the sample was reviewed. A copy of a file the domain already accepted is not approved: the database turns the approval back,

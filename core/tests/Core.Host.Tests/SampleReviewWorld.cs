@@ -104,7 +104,7 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
             new PersonNotices(source));
         var held = NpgsqlDataSource.Create(submissions.Database.AppConnectionString);
         var desk = new SampleReviewDesk(
-            (new BatchReviews(held, size), new SampleMarks(held), new CopyClosing(new BatchApprovals(held), new IngestionBatches(held, OriginConditions.Of(["zqx_media"])))),
+            (new BatchReviews(held, size), new SampleMarks(held), new CopyClosing(new BatchApprovals(held), new IngestionBatches(held, OriginConditions.Of(["zqx_media"]))), new SampleRefusals(held)),
             (new PersonRegistry(held), _ => Task.FromResult(new SampleTextAccess(new SampleTextReader(held, submissions.Content), null)), size));
         var host = await SessionedHost.StartAsync(
             services => (log is null ? services : services.AddSingleton(log))
@@ -128,6 +128,8 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
     internal string MarkRoute(int place) => $"{ReviewRoute}/itens/{place}/revisado";
 
     internal string FindingRoute(int place) => $"{ReviewRoute}/itens/{place}/achado";
+
+    internal string RefusalRoute(int place) => $"{ReviewRoute}/itens/{place}/sem-pseudonimizado";
 
     internal string ApproveRoute => ApproveRouteOf(Batch);
 

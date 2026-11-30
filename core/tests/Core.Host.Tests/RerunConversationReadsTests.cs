@@ -36,7 +36,7 @@ public sealed class RerunConversationReadsTests
     [DatabaseFact]
     public async Task ItemsOfADocumentOpenTheirOwnMapAlone()
     {
-        await using var rerun = await CreateAsync(Table(new("ZqxJoão", "PERSON", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
         await rerun.World.Submissions.Database.ExecuteAsSuperuserAsync(AsDocument);
         var (maps, mark) = (await rerun.MapsAsync(), await rerun.MarkAsync());
         rerun.Recognizer.Forget();
@@ -53,7 +53,7 @@ public sealed class RerunConversationReadsTests
     [DatabaseFact]
     public async Task MessageWithNoNewNameOpensItsOwnMapAlone()
     {
-        await using var rerun = await CreateAsync(Table(new("ZqxJoão", "PERSON", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", "e ZqxJoão saiu")]);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", "e ZqxJoão saiu")]);
         var (maps, mark) = (await rerun.MapsAsync(), await rerun.MarkAsync());
 
         var progress = await rerun.RerunAsync();
@@ -67,7 +67,7 @@ public sealed class RerunConversationReadsTests
     public async Task MapsOpenInOrderUntilTheNameHasItsPair()
     {
         await using var rerun = await CreateAsync(
-            Table(new("ZqxJoão", "PERSON", 1), new("ZqxCarla", "PERSON", 2)),
+            Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxCarla", 2)),
             [("ZQXANA", "oi"), ("ZQXBETO", "ZqxJoão chegou"), ("ZQXCAIO", "ZqxCarla falou"), ("ZQXDORA", $"{Cut} e ZqxJoão saiu")],
             Joao);
         var (before, maps, holds) = (await rerun.TextsAsync(), await rerun.MapsAsync(), await rerun.HoldAllAsync());
@@ -85,7 +85,7 @@ public sealed class RerunConversationReadsTests
     [DatabaseFact]
     public async Task ReadsStayWhenTheRerunIsUndone()
     {
-        await using var rerun = await CreateAsync(Table(new("ZqxJoão", "PERSON", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
         var (items, maps, stored) = (await rerun.ItemsAsync(), await rerun.MapsAsync(), await rerun.StoredMapsAsync());
         await rerun.World.Submissions.Database.ExecuteAsSuperuserAsync(PseudonymizedRefused);
         var (holds, mark) = (await rerun.HoldAllAsync(), await rerun.MarkAsync());
@@ -105,7 +105,7 @@ public sealed class RerunConversationReadsTests
     public async Task OtherMessagesOpenOnceWithTheirEventsBefore()
     {
         await using var rerun = await CreateAsync(
-            Table(new("ZqxCarla", "PERSON", 2), new("ZqxJoão", "PERSON", 1), new("ZqxJoao", "PERSON", 1)),
+            Table(PersonOf("ZqxCarla", 2), PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)),
             [("ZQXANA", "ZqxCarla chegou"), ("ZQXBETO", $"{Cut} ZqxJoão saiu"), ("ZQXCAIO", $"{Cut} e ZqxJoao voltou")],
             Joao);
         var (items, maps, holds) = (await rerun.ItemsAsync(), await rerun.MapsAsync(), await rerun.HoldAllAsync());
@@ -134,7 +134,7 @@ public sealed class RerunConversationReadsTests
     [DatabaseFact]
     public async Task RawTextsOfTheBatchOpenWithTheirEvents()
     {
-        await using var rerun = await CreateAsync(Table(new("ZqxJoão", "PERSON", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", "e ZqxJoão saiu")]);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", "e ZqxJoão saiu")]);
         await rerun.World.Submissions.Database.ExecuteAsSuperuserAsync(BeforeTheCoreference);
         var (items, mark) = (await rerun.ItemsAsync(), await rerun.MarkAsync());
 
@@ -149,7 +149,7 @@ public sealed class RerunConversationReadsTests
     [DatabaseFact]
     public async Task TwoWorkersOnOneConversationEndWithOneMarker()
     {
-        await using var rerun = await CreateAsync(Table(new("ZqxJoão", "PERSON", 1), new("ZqxJoao", "PERSON", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
         var holds = await rerun.HoldAllAsync();
         using var barrier = new Barrier(2);
         var met = 0;
@@ -181,7 +181,7 @@ public sealed class RerunConversationReadsTests
     [DatabaseFact]
     public async Task MapChangedBeforeTheTransactionGivesTheItemBack()
     {
-        await using var rerun = await CreateAsync(Table(new("ZqxJoão", "PERSON", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
         var holds = await rerun.HoldAllAsync();
 
         var result = await rerun.ResanitizeMeanwhileAsync(holds[1], async () => _ = await rerun.ResanitizeAsync(holds[0]));

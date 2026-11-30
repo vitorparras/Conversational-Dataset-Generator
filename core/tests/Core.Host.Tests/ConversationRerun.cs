@@ -56,13 +56,15 @@ internal sealed class ConversationRerun : IAsyncDisposable
     internal static string MarkerOf(string text) => Assert.Single(Marker.Matches(text)).Value;
 
     /// <summary>The recognizer of the table, finding the words given.</summary>
-    internal static GroupTableRecognizer Table(GroupTableRecognizer.Word word, params GroupTableRecognizer.Word[] more)
+    internal static GroupTableRecognizer Table(params GroupTableRecognizer.Word[] words)
     {
         var table = new GroupTableRecognizer();
-        table.Words.Add(word);
-        table.Words.AddRange(more);
+        table.Words.AddRange(words);
         return table;
     }
+
+    /// <summary>A person of the table, found in every text, in the group given.</summary>
+    internal static GroupTableRecognizer.Word PersonOf(string value, int group) => new(value, "PERSON", group);
 
     /// <summary>The markers a text holds, in its order.</summary>
     internal static string[] MarkersOf(string text) => [.. Marker.Matches(text).Select(match => match.Value)];

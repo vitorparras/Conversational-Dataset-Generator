@@ -123,8 +123,7 @@ public sealed class ItemResanitizer
                 : (new RerunResult(RerunOutcome.Failed), null);
         }
 
-        var statement = StatementOf(produced, stored.Version);
-        Func<Task>? write = statement is null && produced.Map is null ? null : () => WriteAsync(scope, statement, (hold, produced, stored), cancellationToken);
+        Func<Task> write = () => WriteAsync(scope, StatementOf(produced, stored.Version), (hold, produced, stored), cancellationToken);
         return await FinishAsync(scope, work, (new RerunResult(produced.Identical ? RerunOutcome.Identical : RerunOutcome.Replaced), write), cancellationToken).ConfigureAwait(false);
     }
 

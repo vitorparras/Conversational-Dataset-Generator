@@ -7,7 +7,7 @@ namespace Core.Host.Submissions;
 /// <summary>
 /// The marker each name new to a message takes in its group (issue 958, decision 0060): the one its message holds in the group, of the same kind; for a person, the one of the author
 /// of the group; or the one of the first message of the group that holds one, of the same kind. A name with none takes one new marker for its group, but is refused when a message may
-/// hold the person under another spelling: one that could not be read, one with an orphan of its kind, or, for a person, an author of the same name, lowercase and without accents.
+/// hold the person under another spelling: one that could not be read, one with an orphan of its kind, or, for a person, an author of the same name regardless of case and accents.
 /// </summary>
 internal static class ConversationDecision
 {

@@ -49,6 +49,8 @@ public sealed class RerunBatchOrderTests : IClassFixture<RerunDatabase>
 
         var source = Assert.Single(seen);
         Assert.Equal([first, later], source.Layout!.Items.Select(other => other.ItemId));
-        Assert.Equal((RerunCase.Raw, OtherRaw), (source.ItemId == first ? source.Raw : await source.Reading!.RawAsync(first, TestContext.Current.CancellationToken), await source.Reading!.RawAsync(later, TestContext.Current.CancellationToken)));
+        var token = TestContext.Current.CancellationToken;
+        var firstRaw = source.ItemId == first ? source.Raw : await source.Reading!.RawAsync(first, token);
+        Assert.Equal((RerunCase.Raw, OtherRaw), (firstRaw, await source.Reading!.RawAsync(later, token)));
     }
 }

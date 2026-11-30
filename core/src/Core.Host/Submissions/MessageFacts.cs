@@ -86,11 +86,11 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
         return groups;
     }
 
-    /// <summary>The digest of a name, lowercase and without accents, so that the facts kept hold no name.</summary>
+    /// <summary>The digest of a name, regardless of case and accents, so that the facts kept hold no name.</summary>
     internal static string NameDigest(string name)
     {
         var bare = string.Concat(name.Normalize(NormalizationForm.FormD).Where(letter => CharUnicodeInfo.GetUnicodeCategory(letter) != UnicodeCategory.NonSpacingMark));
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(bare.Normalize(NormalizationForm.FormC).ToLowerInvariant())));
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(bare.Normalize(NormalizationForm.FormC).ToUpperInvariant())));
     }
 
     /// <summary>The kind of a marker, by its prefix.</summary>

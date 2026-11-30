@@ -33,7 +33,11 @@ internal static class RerunMarkers
         }
 
         var held = MarkersOf(source.Map);
-        held.UnionWith(produced.Shared ?? []);
+        if (produced.Shared is { } shared)
+        {
+            held.UnionWith(shared);
+        }
+
         var batch = await BatchOfAsync(scope, work.Hold.ItemId, cancellationToken).ConfigureAwait(false);
         var taken = new HashSet<string>(StringComparer.Ordinal);
         var draw = 1;

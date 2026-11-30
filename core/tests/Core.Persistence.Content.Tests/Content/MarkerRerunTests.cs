@@ -49,7 +49,7 @@ public sealed class MarkerRerunTests : IClassFixture<RerunDatabase>
 
         // The item holds its map, and its batch is read with no text: the item alone, with the map it held.
         Assert.Equal(item, Assert.Single(source.Layout!.Items).ItemId);
-        Assert.NotNull(source.Layout.Items[0].MapId);
+        _ = Assert.NotNull(source.Layout.Items[0].MapId);
     }
 
     // The same text of the same version leaves the item as it was, but the new map the rerun gives it is written: the map is the one change of the item.

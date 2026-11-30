@@ -53,21 +53,21 @@ internal sealed class RerunAnswers(Func<RerunSource, BatchReading?> readingOf)
     private async Task<Func<RerunSource, RerunAnswer>> PreparingAsync(
         (SanitizationRerun Steps, PseudonymSwap Swap) work, Func<IRecognizer> recognizer, RerunSource held, CancellationToken cancellationToken)
     {
-        Func<RerunSource, RerunAnswer> asBefore = again => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Steps, work.Swap, again));
+        RerunAnswer AsBefore(RerunSource again) => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Steps, work.Swap, again));
         var reading = readingOf(held);
         if (held.Layout is not { } layout)
         {
-            return asBefore;
+            return AsBefore;
         }
 
         if (held.Map is null)
         {
-            return DecidedItemTexts.Held(held) is { } stored ? await FirstAsync(work, (recognizer, reading), (held, stored), cancellationToken).ConfigureAwait(false) : asBefore;
+            return DecidedItemTexts.Held(held) is { } stored ? await FirstAsync(work, (recognizer, reading), (held, stored), cancellationToken).ConfigureAwait(false) : AsBefore;
         }
 
         if (!layout.Conversation || reading is null || FreshOf(work, held) is not { Count: > 0 } fresh)
         {
-            return asBefore;
+            return AsBefore;
         }
 
         var (names, settled) = await naming.NamesAsync(new NamingWork(work.Steps, work.Swap, recognizer, reading), (held, layout), fresh, cancellationToken).ConfigureAwait(false);
@@ -98,7 +98,7 @@ internal sealed class RerunAnswers(Func<RerunSource, BatchReading?> readingOf)
     /// text did not open or the service did not answer, which is asked again the next time.
     /// </summary>
     private async Task<IReadOnlyList<GroupedOccurrence>?> GroupsAsync(
-        (Func<IRecognizer> Recognizer, BatchReading? Reading) ask, RerunSource held, IReadOnlyList<RerunBatchItem> kept, CancellationToken cancellationToken)
+        (Func<IRecognizer> Recognizer, BatchReading? Reading) ask, RerunSource held, IReadOnlyCollection<RerunBatchItem> kept, CancellationToken cancellationToken)
     {
         var key = string.Join(',', kept.Select(other => other.ItemId));
         if (asked.TryGetValue(key, out var known))
@@ -107,9 +107,9 @@ internal sealed class RerunAnswers(Func<RerunSource, BatchReading?> readingOf)
         }
 
         var texts = new List<ItemText>(kept.Count);
-        foreach (var other in kept)
+        foreach (var itemId in kept.Select(other => other.ItemId))
         {
-            var raw = other.ItemId == held.ItemId ? held.Raw : ask.Reading is { } reading ? await reading.Raw(other.ItemId, cancellationToken).ConfigureAwait(false) : null;
+            var raw = itemId == held.ItemId ? held.Raw : await RawAsync(ask.Reading, itemId, cancellationToken).ConfigureAwait(false);
             if (raw is null)
             {
                 return null;
@@ -118,8 +118,7 @@ internal sealed class RerunAnswers(Func<RerunSource, BatchReading?> readingOf)
             texts.Add(new ItemText(raw, null));
         }
 
-        var request = new ItemAnalysisRequest(texts, SubmissionAnalysis.Language, Guid.NewGuid().ToString(), ContractVersion.Current);
-        if ((await ask.Recognizer().RecognizeItemAsync(request, cancellationToken).ConfigureAwait(false)).Response is not { } response)
+        if ((await ask.Recognizer().RecognizeItemAsync(SubmissionAnalysis.RequestOf(texts), cancellationToken).ConfigureAwait(false)).Response is not { } response)
         {
             return null;
         }
@@ -132,6 +131,10 @@ internal sealed class RerunAnswers(Func<RerunSource, BatchReading?> readingOf)
         asked[key] = response.Occurrences;
         return response.Occurrences;
     }
+
+    /// <summary>The raw text of another item of the batch, opened with its event; none when there is no reading or it did not open.</summary>
+    private static async Task<string?> RawAsync(BatchReading? reading, long itemId, CancellationToken cancellationToken) =>
+        reading is null ? null : await reading.Raw(itemId, cancellationToken).ConfigureAwait(false);
 
     /// <summary>The names the rerun of the item brings back with no pair of the same original and kind in its map, each once; none when the text does not change.</summary>
     private static List<(string Original, MarkerKind Kind)> FreshOf((SanitizationRerun Steps, PseudonymSwap Swap) work, RerunSource held)

@@ -2,6 +2,7 @@ using System.Data;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody.Chain;
+using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
 
@@ -26,10 +27,37 @@ internal static class RerunItemSource
     }
 
     /// <summary>
+    /// What the item holds, read before the transaction for the answer to be prepared from, with its batch, and opened with an event of the system for each column; none when it was
+    /// emptied or does not open, and unrecorded when the chain did not record a reading, which writes nothing of the rerun.
+    /// </summary>
+    internal static async Task<(RerunSource? Source, bool Unrecorded)> BeforeAsync(
+        (NpgsqlDataSource DataSource, ProtectedContent Content) store, RerunHold hold, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(store.DataSource, hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var scope = transaction.AsCustodyScope();
+            if (await ReadAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false) is not [{ } stored])
+            {
+                return (null, false);
+            }
+
+            var layout = await LayoutAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
+            var reading = new ConversationReading(store.DataSource, store.Content, hold.DomainId);
+            return await OpenedAsync(reading, (hold.ItemId, stored, layout), cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>What refuses the item before anything opens: the loss declared of the key of its raw text or of its map, or a label the installation does not hold.</summary>
+    internal static async Task<ContentReadResult?> RefusalAsync((NpgsqlDataSource DataSource, ProtectedContent Content) store, StoredItem stored, CancellationToken cancellationToken) =>
+        await SealedValueRefusal.OfAsync(store, (stored.Raw, stored.Key), cancellationToken).ConfigureAwait(false)
+        ?? (stored.Entries is { } entries ? await SealedValueRefusal.OfAsync(store, (entries, stored.MapKey!), cancellationToken).ConfigureAwait(false) : null);
+
+    /// <summary>
     /// What the item holds, opened by the reader in the order raw text, occurrences, sanitized text and map, each with its event; none when one of them is no longer there or did not
     /// open, unrecorded when the chain did not record its reading.
     /// </summary>
-    internal static async Task<(RerunSource? Source, bool Unrecorded)> OpenedAsync(
+    private static async Task<(RerunSource? Source, bool Unrecorded)> OpenedAsync(
         ConversationReading reading, (long ItemId, StoredItem Stored, RerunBatch Layout) item, CancellationToken cancellationToken)
     {
         var (itemId, stored, layout) = item;
@@ -51,10 +79,16 @@ internal static class RerunItemSource
             opened.Add(read.Text);
         }
 
-        return opened[0] is not { } raw ? (null, false) : (new RerunSource(raw, opened[1] is { } decided ? OccurrenceJson.Read(decided) : null, opened[2], stored.Version)
+        string?[] texts = [.. opened];
+        if (texts is not [{ } raw, var decided, var sanitized, .. var map])
+        {
+            return (null, false);
+        }
+
+        return (new RerunSource(raw, decided is null ? null : OccurrenceJson.Read(decided), sanitized, stored.Version)
         {
             ItemId = itemId,
-            Map = opened is [_, _, _, { } entries] ? MapEntryJson.Read(entries) : null,
+            Map = map is [{ } entries] ? MapEntryJson.Read(entries) : null,
             Layout = layout,
             Reading = reading,
             Sealed = stored,
@@ -68,8 +102,13 @@ internal static class RerunItemSource
         T? Next<T>()
             where T : class => row.IsDBNull(at++) ? null : (T)row.GetValue(at - 1);
         var item = new StoredItem(Next<byte[]>()!, Next<byte[]>(), Next<byte[]>(), Next<string>(), new ContentKey(row.GetInt32(at++), Next<byte[]>()!));
-        var entries = Next<byte[]>();
-        return entries is null ? item : item with { Entries = entries, MapKey = new ContentKey(row.GetInt32(at), (byte[])row.GetValue(at + 1)), MapId = row.GetInt64(at + 2) };
+        if (Next<byte[]>() is not { } entries)
+        {
+            return item;
+        }
+
+        var mapKey = new ContentKey(row.GetInt32(at++), Next<byte[]>()!);
+        return item with { Entries = entries, MapKey = mapKey, MapId = row.GetInt64(at) };
     }
 
     /// <summary>What the item holds, sealed, with the key of its text, and the entries of its map, sealed, with their key and the id of the map, none when it is not pseudonymized.</summary>
@@ -82,9 +121,13 @@ internal static class RerunItemSource
         internal long? MapId { get; init; }
 
         /// <summary>Whether the item read again holds the same sealed bytes, version, keys and map.</summary>
-        internal bool Same(StoredItem again) =>
-            Bytes(Raw, again.Raw) && Bytes(Occurrences, again.Occurrences) && Bytes(Sanitized, again.Sanitized) && string.Equals(Version, again.Version, StringComparison.Ordinal)
-            && SameKey(Key, again.Key) && Bytes(Entries, again.Entries) && MapId == again.MapId && SameKey(MapKey, again.MapKey);
+        internal bool Same(StoredItem again) => SameText(again) && SameMap(again);
+
+        private bool SameText(StoredItem again) =>
+            Bytes(Raw, again.Raw) && Bytes(Occurrences, again.Occurrences) && Bytes(Sanitized, again.Sanitized) && SameKey(Key, again.Key);
+
+        private bool SameMap(StoredItem again) =>
+            string.Equals(Version, again.Version, StringComparison.Ordinal) && Bytes(Entries, again.Entries) && MapId == again.MapId && SameKey(MapKey, again.MapKey);
 
         private static bool Bytes(byte[]? held, byte[]? again) => held is null ? again is null : again is not null && held.AsSpan().SequenceEqual(again);
 

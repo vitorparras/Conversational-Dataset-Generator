@@ -1,6 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Core.Boundary.Contracts;
 using Core.Boundary.Text;
 using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
@@ -41,6 +41,7 @@ internal sealed class ConversationRerun : IAsyncDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>The conversation of the messages, submitted with steps that forget, in each message holding the cut, the names of the kinds given.</summary>
+    [SuppressMessage("Reliability", "CA2000", Justification = "The conversation takes the world it is given and lets go of it with itself.")]
     internal static async Task<ConversationRerun> CreateAsync(GroupTableRecognizer recognizer, (string Author, string Text)[] messages, params (string Word, string Kind)[] forgotten)
     {
         var request = SubmissionWorld.Request(SubmissionWorld.Messages(messages));
@@ -64,7 +65,8 @@ internal sealed class ConversationRerun : IAsyncDisposable
 
     /// <summary>The map in force of each item, in the order the items came in.</summary>
     internal async Task<long[]> MapsAsync() =>
-        [.. (await World.Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM content.reversal_map WHERE emptied_at IS NULL ORDER BY item_id")).Select(id => long.Parse(id, CultureInfo.InvariantCulture))];
+        [.. (await World.Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM content.reversal_map WHERE emptied_at IS NULL ORDER BY item_id"))
+            .Select(id => long.Parse(id, CultureInfo.InvariantCulture))];
 
     /// <summary>Every map and every marker, byte for byte.</summary>
     internal async Task<string> StoredMapsAsync() => string.Join("\n", await World.Submissions.Database.FirstColumnAsOwnerAsync(
@@ -132,7 +134,8 @@ internal sealed class ConversationRerun : IAsyncDisposable
     internal async Task EmptyAsync(long item)
     {
         await World.Submissions.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo')");
-        var curator = long.Parse(Assert.Single(await World.Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curadora'")), CultureInfo.InvariantCulture);
+        var curators = await World.Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curadora'");
+        var curator = long.Parse(Assert.Single(curators), CultureInfo.InvariantCulture);
         var emptied = await new ContentEmptier(World.Submissions.DataSource).EmptyAsync(
             new ItemEmptying(CustodyAuthor.Person(curator), SubmissionWorld.Domain, item, EmptyingMotive.RemovalRequestedBySubject, "PROT-2026/0097"), Token);
         Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);

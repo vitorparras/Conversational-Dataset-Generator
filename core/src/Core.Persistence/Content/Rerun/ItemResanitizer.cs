@@ -27,16 +27,19 @@ public sealed class ItemResanitizer
 
     private readonly NpgsqlDataSource dataSource;
     private readonly ProtectedContent protectedContent;
+    private readonly ProtectedContentReader reader;
     private readonly TimeProvider time;
 
     /// <summary>The rerun over the database, opening and sealing the texts by the protected content, at the moments the clock gives.</summary>
     /// <param name="dataSource">The source of the connections, with the application's credential.</param>
     /// <param name="protectedContent">Opens the raw text and seals the new one with the key of the item.</param>
+    /// <param name="reader">Opens what the item and its batch hold before the transaction, each with the event of the system's reading recorded first.</param>
     /// <param name="time">The clock of the holds and the conclusions.</param>
-    public ItemResanitizer(NpgsqlDataSource dataSource, ProtectedContent protectedContent, TimeProvider time)
+    public ItemResanitizer(NpgsqlDataSource dataSource, ProtectedContent protectedContent, ProtectedContentReader reader, TimeProvider time)
     {
         this.dataSource = dataSource;
         this.protectedContent = protectedContent;
+        this.reader = reader;
         this.time = time;
     }
 
@@ -59,7 +62,7 @@ public sealed class ItemResanitizer
 
     private async Task<RerunResult> ResanitizingAsync(RerunHold hold, Preparing rerun, CancellationToken cancellationToken)
     {
-        var (before, unrecorded) = await RerunItemSource.BeforeAsync((dataSource, protectedContent), hold, cancellationToken).ConfigureAwait(false);
+        var (before, unrecorded) = await RerunItemSource.BeforeAsync((dataSource, reader), hold, cancellationToken).ConfigureAwait(false);
         if (unrecorded)
         {
             return new RerunResult(RerunOutcome.NotRecorded);

@@ -2,8 +2,6 @@ using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
-using Core.Persistence.Custody.Chain;
-using Npgsql;
 
 namespace Core.Persistence.Content.Rerun;
 
@@ -14,12 +12,12 @@ namespace Core.Persistence.Content.Rerun;
 /// </summary>
 public sealed class ConversationReading
 {
-    private readonly ProtectedContentReader reader;
+    private readonly Func<ContentRead, CancellationToken, Task<ContentReadResult>> read;
     private readonly int domainId;
 
-    internal ConversationReading(NpgsqlDataSource dataSource, ProtectedContent protectedContent, int domainId)
+    internal ConversationReading(Func<ContentRead, CancellationToken, Task<ContentReadResult>> read, int domainId)
     {
-        reader = new ProtectedContentReader(dataSource, protectedContent, new CustodyChain(dataSource));
+        this.read = read;
         this.domainId = domainId;
     }
 
@@ -43,5 +41,5 @@ public sealed class ConversationReading
 
     /// <summary>The column of the row, read by the system with its event recorded first.</summary>
     internal Task<ContentReadResult> OpenedAsync(ProtectedColumn column, long rowId, CancellationToken cancellationToken) =>
-        reader.ReadAsync(new ContentRead(CustodyAuthor.System, column, domainId, rowId), cancellationToken);
+        read(new ContentRead(CustodyAuthor.System, column, domainId, rowId), cancellationToken);
 }

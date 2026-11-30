@@ -44,7 +44,7 @@ internal sealed class RerunCase
         this.custody = custody;
         DomainId = domainId;
         Queue = new SanitizationReruns(application, Clock);
-        Resanitizer = new ItemResanitizer(application, custody.Content, Clock);
+        Resanitizer = new ItemResanitizer(application, custody.Content, new ProtectedContentReader(application, custody.Content, new CustodyChain(application)), Clock);
     }
 
     public static string Target { get; } = VersionOf(TargetSteps);

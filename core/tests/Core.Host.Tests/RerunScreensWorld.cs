@@ -103,7 +103,7 @@ internal sealed partial class RerunScreensWorld : IAsyncDisposable
     internal async Task ConcludeOneAsync()
     {
         var hold = await Rerun.Queue.TakeAsync(SubmissionWorld.Domain, CompositionRoot.StepsOf().Version, Token) ?? throw new InvalidOperationException("No item was queued.");
-        var resanitizer = new ItemResanitizer(Rerun.Submissions.DataSource, Rerun.Submissions.Content, Rerun.Clock);
+        var resanitizer = CompositionRoot.ResanitizerOf(Rerun.Submissions.DataSource, Rerun.Submissions.Content, Rerun.Clock);
         _ = await resanitizer.ResanitizeAsync(hold, held => DecidedItemTexts.Rerun(InForce, CompositionRoot.SwapOf(), held), Token);
     }
 

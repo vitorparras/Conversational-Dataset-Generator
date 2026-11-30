@@ -129,7 +129,7 @@ internal sealed class ConversationRerun : IAsyncDisposable
     /// <summary>Reruns the held item as one worker does, or as the worker given, the answer passing first, when given, by what the test puts around it.</summary>
     internal Task<RerunResult> ResanitizeAsync(RerunHold hold, SanitizationSteps? steps = null, Func<Answer, Answer>? around = null, RerunAnswers? worker = null)
     {
-        var resanitizer = new ItemResanitizer(World.Submissions.DataSource, World.Submissions.Content, World.Clock);
+        var resanitizer = CompositionRoot.ResanitizerOf(World.Submissions.DataSource, World.Submissions.Content, World.Clock);
         var work = (RerunOf(steps), CompositionRoot.SwapOf());
         return resanitizer.ResanitizeAsync(
             hold,
@@ -144,7 +144,7 @@ internal sealed class ConversationRerun : IAsyncDisposable
     /// <summary>Reruns the held item as one worker does, the test doing what it gives after the answer is prepared and before the transaction.</summary>
     internal Task<RerunResult> ResanitizeMeanwhileAsync(RerunHold hold, Func<Task> meanwhile)
     {
-        var resanitizer = new ItemResanitizer(World.Submissions.DataSource, World.Submissions.Content, World.Clock);
+        var resanitizer = CompositionRoot.ResanitizerOf(World.Submissions.DataSource, World.Submissions.Content, World.Clock);
         var work = (RerunOf(null), CompositionRoot.SwapOf());
         return resanitizer.ResanitizeAsync(
             hold,

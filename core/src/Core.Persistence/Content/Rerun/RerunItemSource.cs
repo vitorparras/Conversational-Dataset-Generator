@@ -31,7 +31,7 @@ internal static class RerunItemSource
     /// emptied or does not open, and unrecorded when the chain did not record a reading, which writes nothing of the rerun.
     /// </summary>
     internal static async Task<(RerunSource? Source, bool Unrecorded)> BeforeAsync(
-        (NpgsqlDataSource DataSource, ProtectedContent Content) store, RerunHold hold, CancellationToken cancellationToken)
+        (NpgsqlDataSource DataSource, ProtectedContentReader Reader) store, RerunHold hold, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(store.DataSource, hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
@@ -43,7 +43,7 @@ internal static class RerunItemSource
             }
 
             var layout = await LayoutAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
-            var reading = new ConversationReading(store.DataSource, store.Content, hold.DomainId);
+            var reading = new ConversationReading(store.Reader.ReadAsync, hold.DomainId);
             return await OpenedAsync(reading, (hold.ItemId, stored, layout), cancellationToken).ConfigureAwait(false);
         }
     }

@@ -255,7 +255,7 @@ public sealed class RerunPseudonymizingTests
         var recognizer = new ProbingRecognizer(world.Submissions.Database, two);
         var rerun = await world.RequestAsync(CompositionRoot.StepsOf());
         await world.StartAsync(
-            InForce(), _ => Task.FromResult(new RerunService.Access(new ItemResanitizer(two, world.Submissions.Content, world.Clock), null)), (null, () => recognizer));
+            InForce(), _ => Task.FromResult(new RerunService.Access(CompositionRoot.ResanitizerOf(two, world.Submissions.Content, world.Clock), null)), (null, () => recognizer));
 
         await world.IdleAsync();
 

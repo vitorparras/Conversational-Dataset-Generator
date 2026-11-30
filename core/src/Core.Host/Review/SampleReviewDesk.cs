@@ -107,7 +107,9 @@ internal sealed class SampleReviewDesk
         var by = held.ReviewerId is { } id && names.TryGetValue(id, out var name) ? name : Removed;
         var draw = "dos itens " + string.Join(", ", held.Sample!.Select(item => item.ToString(CultureInfo.InvariantCulture)));
         var approval = held.State == BatchState.Accepted && held.ReviewedAt is { } approvedAt ? new SampleReviewScreen.Approval(by, approvedAt, draw) : null;
-        var rejection = held.Finding is { } kind && held.ReviewedAt is { } rejectedAt ? new SampleReviewScreen.Rejection(by, rejectedAt, held.FindingPosition ?? 0, kind) : null;
+        var rejection = held.Finding is { } kind && held.ReviewedAt is { } rejectedAt
+            ? new SampleReviewScreen.Rejection(by, rejectedAt, held.FindingPosition ?? 0, kind) { Refused = kind == SampleRefusals.Finding }
+            : null;
         return new SampleReviewScreen.Drawn(batch, shown.Domain, around.Declared ?? held.Sample!.Count, shown.Items, approval) { Rejected = rejection };
     }
 }

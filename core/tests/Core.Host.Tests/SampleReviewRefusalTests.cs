@@ -61,16 +61,24 @@ public sealed class SampleReviewRefusalTests
     }
 
     [DatabaseFact]
-    public async Task ARefusalAtTheFirstItemOfTheSampleRejectsTheBatch()
+    public async Task ARefusalAtTheFirstItemOfTheSampleRejectsTheBatchAndTheReviewSaysItWasRefused()
     {
         await using var world = await SampleReviewWorld.StartAsync();
         await world.DrawAndReviewAsync(reviewed: 0);
         await StripAsync(world, 1);
 
+        var before = await world.GetAsync(world.ReviewRoute, world.Curator);
         var refused = await world.PostAsync(world.RefusalRoute(1), world.Curator);
+        var after = await world.GetAsync(world.ReviewRoute, world.Curator);
 
+        Assert.Contains($"href=\"{world.RefusalRoute(1)}\"", before.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain($"{world.ReviewRoute}/aprovar", before.Page, StringComparison.Ordinal);
         Assert.EndsWith($"?{SampleReviewScreen.ResultKey}={SampleReviewScreen.RejectedMark}", refused.Location, StringComparison.Ordinal);
         Assert.Equal((BatchState.Rejected, 1), ((await world.StateAsync())!.State, (await world.StateAsync())!.FindingPosition));
+        Assert.Contains(": o item 1 da amostra não tinha texto pseudonimizado.", after.Page, StringComparison.Ordinal);
+        Assert.Contains("O lote já foi recusado.", after.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Lote reprovado por", after.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("sem-pseudonimizado\"", after.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]

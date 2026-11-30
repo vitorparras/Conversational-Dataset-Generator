@@ -132,16 +132,11 @@ public sealed partial class SubmissionPseudonymizingTests
 
         var service = new SubmissionService(intake, world.Batches, world.DataSource, log);
         var request = Conversation(("ZQXANA", Processed), ("ZQXBETO", "ZQX-FAKE-NOTHING de novo"));
-        if (reason == nameof(ArgumentException))
-        {
-            _ = await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(request, Token));
-        }
-        else
-        {
-            var outcome = await service.SubmitAsync(request, Token);
-            var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
-            Assert.Equal((BatchState.Rejected, SubmissionStoring.WriteFailed, "0,0,0"), (detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows))));
-        }
+
+        // Whatever the failure of the swap, the batch is rejected as a write that failed, never left open behind an error of the server.
+        var outcome = await service.SubmitAsync(request, Token);
+        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        Assert.Equal((BatchState.Rejected, SubmissionStoring.WriteFailed, "0,0,0"), (detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows))));
 
         var batch = Assert.Single(await world.StoredAsync("SELECT max(id)::text FROM content.ingestion_batch"));
         var line = Assert.Single(log.Lines, entry => entry.EventId == 352);
@@ -223,6 +218,20 @@ public sealed partial class SubmissionPseudonymizingTests
         Assert.Contains($"1:{nickname}:false", markers);
     }
 
+    // The swap alone turns its ArgumentException into a write that failed: the same failure before the swap, in the analysis, is not caught as one, and no swap failure is told.
+    [DatabaseFact]
+    public async Task ArgumentExceptionBeforeTheSwapIsNotTakenForAFailureOfTheSwap()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+        var log = new SubmissionLog();
+        var intake = SubmissionWorld.Intake(1_000_000, Conditions, world.Content, world.DataSource, recognizer: new ThrowingRecognizer(new ArgumentException("falha sintética ZQX")));
+        var service = new SubmissionService(intake, world.Batches, world.DataSource, log);
+
+        _ = await Assert.ThrowsAsync<ArgumentException>(() => service.SubmitAsync(Conversation(("ZQXANA", "ZQX-FAKE-PERSON-1 viu")), Token));
+
+        Assert.DoesNotContain(log.Lines, entry => entry.EventId == 352);
+    }
+
     [DatabaseFact]
     public async Task HomonymsInOneConversationShareTheMarker()
     {
@@ -233,6 +242,15 @@ public sealed partial class SubmissionPseudonymizingTests
         var texts = await SealedColumns.OpenedAsync(world, ContentColumns.PseudonymizedText, "item_text");
         var homonym = MarkersIn(texts[0])[0];
         Assert.Equal([$"{homonym}-3 chegou", $"outro {homonym}-3 saiu"], texts);
+    }
+
+    /// <summary>A recognizer that throws the failure given when it is asked for an item.</summary>
+    private sealed class ThrowingRecognizer(Exception failure) : IRecognizer
+    {
+        public Task<RecognitionOutcome> RecognizeAsync(AnalysisRequest request, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The submission asks for the whole item.");
+
+        public Task<ItemRecognitionOutcome> RecognizeItemAsync(ItemAnalysisRequest request, CancellationToken cancellationToken) => throw failure;
     }
 
     /// <summary>A swap whose draw of the markers throws the failure given.</summary>

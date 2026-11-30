@@ -70,7 +70,7 @@
                     </div>
                     <div class="field">
                         <label class="field__label" for="vazio-prazo">Prazo, em dias</label>
-                        <input id="vazio-prazo" class="field__input" name="prazo" type="number" autocomplete="off" aria-required="true" inputmode="numeric" />
+                        <input id="vazio-prazo" class="field__input" name="prazo" type="number" min="1" max="365" autocomplete="off" aria-required="true" inputmode="numeric" />
                     </div>
                 </div>
                 <div class="field">
@@ -106,8 +106,8 @@
                     </div>
                     <div class="field">
                         <label class="field__label" for="erro-prazo">Prazo, em dias</label>
-                        <input id="erro-prazo" class="field__input" name="prazo" type="number" autocomplete="off" aria-required="true" aria-invalid="true" aria-describedby="erro-prazo-erro" inputmode="numeric" />
-                        <p id="erro-prazo-erro" class="field__error" role="alert">Diga quantos dias.</p>
+                        <input id="erro-prazo" class="field__input" name="prazo" type="number" min="1" max="365" autocomplete="off" aria-required="true" aria-invalid="true" aria-describedby="erro-prazo-erro" inputmode="numeric" />
+                        <p id="erro-prazo-erro" class="field__error" role="alert">Diga quantos dias, de 1 a 365.</p>
                     </div>
                 </div>
                 <div class="field">
@@ -141,7 +141,7 @@
                     </div>
                     <div class="field">
                         <label class="field__label" for="escopo-prazo">Prazo, em dias</label>
-                        <input id="escopo-prazo" class="field__input" name="prazo" type="number" value="30" autocomplete="off" aria-required="true" inputmode="numeric" />
+                        <input id="escopo-prazo" class="field__input" name="prazo" type="number" value="30" min="1" max="365" autocomplete="off" aria-required="true" inputmode="numeric" />
                     </div>
                 </div>
                 <div class="field">

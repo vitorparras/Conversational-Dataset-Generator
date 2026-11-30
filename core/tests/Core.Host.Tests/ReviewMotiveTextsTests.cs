@@ -28,7 +28,7 @@ public sealed class ReviewMotiveTextsTests
     [MemberData(nameof(Said))]
     public async Task TheListSaysTheMotiveInItsWordsAndNeverItsCode(string motive, string words)
     {
-        var page = await RenderAsync<BatchesScreen>(new Dictionary<string, object?>
+        var page = await RenderAsync(typeof(BatchesScreen), new Dictionary<string, object?>
         {
             ["Rows"] = new BatchesScreen.Row[] { new(42, "zqx-dominio-a", BatchState.Rejected, motive, "zqx-bia", At, null) },
             ["Granted"] = true,
@@ -43,7 +43,7 @@ public sealed class ReviewMotiveTextsTests
     [MemberData(nameof(Said))]
     public async Task TheDetailSaysTheMotiveInItsWordsAndNeverItsCode(string motive, string words)
     {
-        var page = await RenderAsync<BatchDetailScreen>(new Dictionary<string, object?>
+        var page = await RenderAsync(typeof(BatchDetailScreen), new Dictionary<string, object?>
         {
             ["Batch"] = new BatchDetailScreen.Detail(8, "zqx-dominio-a", BatchState.Rejected, motive, "zqx-bia", At, OriginDeclared: false),
             ["ListAddress"] = "/lotes?estado=rejeitados",
@@ -62,13 +62,12 @@ public sealed class ReviewMotiveTextsTests
         Assert.Equal(said.Count, said.Distinct(StringComparer.Ordinal).Count());
     }
 
-    private static async Task<string> RenderAsync<TScreen>(IDictionary<string, object?> given)
-        where TScreen : IComponent
+    private static async Task<string> RenderAsync(Type screen, IDictionary<string, object?> given)
     {
         await using var services = new ServiceCollection().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
         var html = await renderer.Dispatcher.InvokeAsync(async () =>
-            (await renderer.RenderComponentAsync<TScreen>(ParameterView.FromDictionary(given))).ToHtmlString());
+            (await renderer.RenderComponentAsync(screen, ParameterView.FromDictionary(given))).ToHtmlString());
         return WebUtility.HtmlDecode(html);
     }
 }

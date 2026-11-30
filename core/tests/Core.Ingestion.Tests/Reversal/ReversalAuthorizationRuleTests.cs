@@ -70,6 +70,20 @@ public sealed class ReversalAuthorizationRuleTests
     }
 
     [Fact]
+    public void DaysOfTheTermAreTheDaysInUniversalTimeWhateverTheOffsetOfTheInstants()
+    {
+        // 22:00 at -03:00 on the 25th is already the 26th in universal time, so the last day of thirty is the 26th of December, which at -03:00 ends at 20:59:59.
+        var lateAtMinusThree = ByAnotherCurator with { Now = new DateTimeOffset(2026, 11, 25, 22, 0, 0, TimeSpan.FromHours(-3)) };
+        var lastSecond = new DateTimeOffset(2026, 12, 26, 20, 59, 59, TimeSpan.FromHours(-3));
+
+        var verdicts = (
+            ReversalAuthorizationRule.Judge(lateAtMinusThree with { ValidUntil = lastSecond }),
+            ReversalAuthorizationRule.Judge(lateAtMinusThree with { ValidUntil = lastSecond.AddSeconds(1) }));
+
+        Assert.Equal((ReversalAuthorizationVerdict.Authorized, ReversalAuthorizationVerdict.LongerThanAsked), verdicts);
+    }
+
+    [Fact]
     public void OwnRequestIsRefusedBeforeItsTermIsLookedAt()
     {
         var verdict = ReversalAuthorizationRule.Judge(ByAnotherCurator with { AuthorizedBy = 7, ValidUntil = Now.AddDays(-1) });

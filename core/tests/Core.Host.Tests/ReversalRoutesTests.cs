@@ -131,7 +131,7 @@ public sealed class ReversalRoutesTests
         var form = await world.GetAsync(ScreenPaths.ReversalAsk);
         var sent = await world.PostAsync(ScreenPaths.ReversalAsk, longer);
 
-        Assert.Matches(new Regex("<input id=\"prazo\"[^>]*\bmax=\"365\"", RegexOptions.None, TimeSpan.FromSeconds(1)), form.Page);
+        Assert.Matches(new Regex("<input id=\"prazo\"[^>]*\\bmax=\"365\"", RegexOptions.None, TimeSpan.FromSeconds(1)), form.Page);
         Assert.Equal(HttpStatusCode.OK, sent.Status);
         Assert.Matches(Error("prazo", "Diga quantos dias, de 1 a 365."), sent.Page);
         Assert.Equal(("prazo", "0"), (Focused(sent.Page), await world.ScalarAsync(CountRequests)));

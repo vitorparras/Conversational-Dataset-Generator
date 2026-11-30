@@ -239,6 +239,20 @@ public sealed class ItemResanitizerTests : IClassFixture<RerunDatabase>
         Assert.Equal("rerun", refused.ParamName);
     }
 
+    [DatabaseFact]
+    public async Task RerunWithoutTheAnswerOfTheDomainToPrepareIsRefusedBeforeAnythingIsRead()
+    {
+        var rerun = await database.CaseAsync();
+        _ = await rerun.ItemAsync(Sanitized);
+        _ = await rerun.RequestAsync();
+        var hold = await rerun.TakenAsync();
+        Func<RerunSource, CancellationToken, Task<Func<RerunSource, RerunAnswer>>> preparing = null!;
+
+        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => rerun.Resanitizer.ResanitizeAsync(hold, preparing, TestContext.Current.CancellationToken));
+
+        Assert.Equal("rerun", refused.ParamName);
+    }
+
     // The label of the raw text is not loaded and its loss was not declared: the item cannot be opened here, so each try is spent and the last one refuses it as failed.
     [DatabaseFact]
     public async Task AnItemThatCannotBeOpenedSpendsATryEachTimeAndIsRefusedAsFailedAtTheLast()

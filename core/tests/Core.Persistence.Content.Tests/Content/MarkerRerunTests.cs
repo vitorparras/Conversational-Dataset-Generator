@@ -52,6 +52,25 @@ public sealed class MarkerRerunTests : IClassFixture<RerunDatabase>
         Assert.Equal(0, source.Position);
     }
 
+    // The same text of the same version leaves the item as it was, but the new map the rerun gives it is written: the map is the one change of the item.
+    [DatabaseFact]
+    public async Task IdenticalTextOfTheSameVersionStillWritesTheNewMap()
+    {
+        var rerun = await database.CaseAsync();
+        var markers = PseudonymizedTexts.Draw(2);
+        var (kept, added) = (markers[0], markers[1]);
+        var item = Assert.NotNull((await rerun.PseudonymizedAsync(PseudonymizedTexts.Holding(kept))).ItemId);
+        _ = await rerun.RequestAsync();
+        var before = await rerun.SanitizationOfAsync(item);
+
+        var result = await rerun.Resanitizer.ResanitizeAsync(
+            await rerun.TakenAsync(), source => RerunCase.Rerunning(PseudonymizedTexts.Sanitized, ItemTexts.Version)(source) with { Map = [Entry(kept), Entry(added)] }, Token);
+
+        Assert.Equal((RerunOutcome.Identical, before), (result.Outcome, await rerun.SanitizationOfAsync(item)));
+        var entries = await rerun.MapEntriesAsync(item);
+        Assert.Equal((true, true), (entries.Contains(kept, StringComparison.Ordinal), entries.Contains(added, StringComparison.Ordinal)));
+    }
+
     [DatabaseFact]
     public async Task NewMarkerOfTwoOriginalsStandsForAnAuthorWhenOneOfThemIs()
     {

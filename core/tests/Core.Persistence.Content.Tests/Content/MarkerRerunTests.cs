@@ -105,6 +105,32 @@ public sealed class MarkerRerunTests : IClassFixture<RerunDatabase>
         Assert.Equal((null, gone), (another.ItemId, Assert.Single(another.Taken)));
     }
 
+    // A marker gone from the item in one rerun stays held by its batch and is not given to the item again: when the draw of the next rerun gives it back, the rerun draws again
+    // without it, and the item gets a new marker.
+    [DatabaseFact]
+    public async Task MarkerGoneInOneRerunIsDrawnAgainWithoutItInTheNext()
+    {
+        var rerun = await database.CaseAsync();
+        var markers = PseudonymizedTexts.Draw(3);
+        var (stays, gone, fresh) = (markers[0], markers[1], markers[2]);
+        var item = Assert.NotNull((await rerun.PseudonymizedAsync(PseudonymizedTexts.Holding(stays, gone))).ItemId);
+        _ = await rerun.RequestAsync();
+        _ = await rerun.Resanitizer.ResanitizeAsync(await rerun.TakenAsync(), Remapping(_ => [Entry(stays)]), Token);
+        var left = await rerun.MarkersOfAsync(item);
+        _ = await rerun.RequestAsync(RerunCase.LaterSteps);
+        var later = Assert.NotNull(await rerun.Queue.TakeAsync(rerun.DomainId, RerunCase.Later, Token));
+        var seen = new List<RerunSource>();
+
+        var remapped = Remapping(source => source.Taken.Contains(gone) ? [Entry(stays), Entry(fresh)] : [Entry(stays), Entry(gone)], seen.Add);
+        var result = await rerun.Resanitizer.ResanitizeAsync(
+            later, source => remapped(source) with { Text = NewText + " outra vez", Version = RerunCase.Later, Steps = RerunCase.LaterSteps, Identical = false }, Token);
+
+        Assert.Equal($"{stays}:false|{Joined(stays, gone)}", left);
+        Assert.Equal(RerunOutcome.Replaced, result.Outcome);
+        Assert.Equal(["", gone], seen.Select(source => string.Join(',', source.Taken)));
+        Assert.Equal($"{Joined($"{stays}:false", $"{fresh}:false")}|{Joined(stays, gone, fresh)}", await rerun.MarkersOfAsync(item));
+    }
+
     [DatabaseFact]
     public async Task RerunDrawsAgainWithoutAMarkerAnotherBatchHolds()
     {

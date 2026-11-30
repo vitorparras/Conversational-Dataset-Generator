@@ -3,11 +3,13 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Boundary.Fake;
+using Core.Boundary.Text;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Review;
 using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
+using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
@@ -24,8 +26,9 @@ namespace Core.Host.Tests.Privacy;
 
 /// <summary>
 /// The reads of the material behind the real gates over one database (issue #106): two conversations with seeded senders and mentions submitted through the service, one batch reviewed and
-/// approved, so that its items are in the collection, and one left with its sample under review; a request of reversal asked by the curator and never authorized. The curator is granted
-/// the domain and holds no authorization of reversal, which is what the sweep reads as.
+/// approved, so that its items are in the collection, and one left with its sample under review; a request of reversal asked by the curator and one asked by another person of the
+/// domain, neither authorized. The curator is granted the domain and holds no authorization of reversal, which is what the sweep reads as. The items are sanitized by steps older than the ones
+/// in force, so that a rerun has items to queue and its confirmation is a page the sweep reads, and not a way back to the rerun.
 /// </summary>
 internal sealed partial class ReadSweepWorld : IAsyncDisposable
 {
@@ -65,8 +68,11 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
     /// <summary>The first item of the approved batch, the one the reversal was asked for.</summary>
     internal long Item { get; private set; }
 
-    /// <summary>The request of reversal, asked and never authorized.</summary>
+    /// <summary>The request of reversal the curator asked, never authorized.</summary>
     internal long Reversal { get; private set; }
+
+    /// <summary>The request of reversal another person of the domain asked for the second item, never authorized, which the curator reads for a decision.</summary>
+    internal long OthersReversal { get; private set; }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -76,11 +82,12 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions, the source and the host it is given and lets go of them with itself.")]
     internal static async Task<ReadSweepWorld> StartAsync(Action<IEndpointRouteBuilder>? planted = null, Func<SubmissionIntake, SubmissionIntake>? submitting = null)
     {
-        var submissions = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+        var submissions = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer(), use: (new Sanitizer(RerunWorld.Before, new TextBoundaries()), null));
         await submissions.Database.RunAsOwnerAsync(
-            "INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo')",
+            "INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo'), ('zqx-revisora', 'Curadoria do acervo')",
             $"INSERT INTO public.derivation_label (label) VALUES {string.Join(", ", Labels.Select(label => $"('{label}')"))}");
-        var curator = long.Parse((await submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curadora'"))[0], CultureInfo.InvariantCulture);
+        var people = await submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name IN ('zqx-curadora', 'zqx-revisora') ORDER BY name");
+        var (curator, other) = (long.Parse(people[0], CultureInfo.InvariantCulture), long.Parse(people[1], CultureInfo.InvariantCulture));
         var accepted = await SubmittedAsync(submissions, "viu");
         var open = await SubmittedAsync(submissions, "ouviu");
         var held = NpgsqlDataSource.Create(submissions.Database.AppConnectionString);
@@ -88,7 +95,10 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
         var world = new ReadSweepWorld(submissions, host, held, (curator, accepted, open));
         await world.ReviewAsync(accepted, SampleSize, approve: true);
         await world.ReviewAsync(open, 1, approve: false);
-        await world.AskReversalAsync();
+        var items = await submissions.StoredAsync("SELECT id::text FROM content.item_text ORDER BY id");
+        world.Item = long.Parse(items[0], CultureInfo.InvariantCulture);
+        world.Reversal = await world.AskReversalAsync(curator, 0, world.Item);
+        world.OthersReversal = await world.AskReversalAsync(other, 1, long.Parse(items[1], CultureInfo.InvariantCulture));
         return world;
     }
 
@@ -103,6 +113,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
     {
         _ when pattern.StartsWith("/lotes/{id:long}", StringComparison.Ordinal) || pattern.StartsWith("/ingestion/batches/", StringComparison.Ordinal) =>
             [Filled(pattern, Accepted), Filled(pattern, Open)],
+        "/reversao/autorizar/{id:long}" => [Filled(pattern, Reversal), Filled(pattern, OthersReversal)],
         _ when pattern.StartsWith("/reversao/", StringComparison.Ordinal) => [Filled(pattern, Reversal)],
         _ when pattern.StartsWith("/esvaziamento", StringComparison.Ordinal) => [pattern, $"{pattern}?item={Item}"],
         _ => [Filled(pattern, 1)],
@@ -124,14 +135,17 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
     }
 
     /// <summary>A form posted by the curator as a browser posts it.</summary>
-    internal async Task<Reply> PostAsync(string route, params (string Name, string Value)[] fields)
+    internal Task<Reply> PostAsync(string route, params (string Name, string Value)[] fields) => PostAsAsync(Curator, route, fields);
+
+    /// <summary>A form posted by the person given as a browser posts it.</summary>
+    private async Task<Reply> PostAsAsync(long person, string route, (string Name, string Value)[] fields)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative))
         {
             Content = new FormUrlEncodedContent(fields.Select(field => new KeyValuePair<string, string>(field.Name, field.Value))),
         };
         request.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);
-        using var response = await Host.SendAsync(request, Host.Sessions.Open(Curator), encrypted: true, Token);
+        using var response = await Host.SendAsync(request, Host.Sessions.Open(person), encrypted: true, Token);
         return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
     }
 
@@ -221,17 +235,17 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
         }
     }
 
-    private async Task AskReversalAsync()
+    /// <summary>The request of reversal the person given asks for the item given, at the position given among the items, for the first marker of its text.</summary>
+    private async Task<long> AskReversalAsync(long person, int position, long item)
     {
-        var items = await Submissions.StoredAsync("SELECT id::text FROM content.item_text ORDER BY id");
-        Item = long.Parse(items[0], CultureInfo.InvariantCulture);
         var texts = await SealedColumns.OpenedAsync(Submissions, ContentColumns.PseudonymizedText, "item_text");
-        var sent = await PostAsync(
-            "/reversao/pedir", ("item", Item.ToString(CultureInfo.InvariantCulture)), ("marcador", Marker().Match(texts[0]).Value), ("prazo", "7"), ("motivo", "zqx-motivo-sintetico"),
-            ("uso", "zqx-uso-sintetico"));
+        var sent = await PostAsAsync(
+            person, "/reversao/pedir",
+            [("item", item.ToString(CultureInfo.InvariantCulture)), ("marcador", Marker().Match(texts[position]).Value), ("prazo", "7"), ("motivo", "zqx-motivo-sintetico"),
+                ("uso", "zqx-uso-sintetico")]);
         Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
         var id = (sent.Location ?? throw new InvalidOperationException("The answer leads nowhere."))["/reversao/meus-pedidos/".Length..].Split('?')[0];
-        Reversal = long.Parse(id, CultureInfo.InvariantCulture);
+        return long.Parse(id, CultureInfo.InvariantCulture);
     }
 
     /// <summary>The key of the installation, the same the submissions seal with, for the desk of reversal to read the maps.</summary>

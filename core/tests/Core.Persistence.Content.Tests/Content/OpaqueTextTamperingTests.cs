@@ -9,4 +9,11 @@ public sealed class OpaqueTextTamperingTests
     [DatabaseFact]
     public Task Ca4TextColumnsThatWriteInClearFailTheDetectorAndAreNamedTogether() =>
         OpaqueTampering.TamperOneAfterAnotherAsync(OpaqueStorage.TextColumns, material => material.Texts.Keys, ..OpaqueTampering.TextHalf);
+
+    // A text column added to the storage grows a half: past what one test tampers with in its time, the two classes are not enough.
+    [Fact]
+    public void EachHalfOfTheTextsStaysWithinWhatOneTestTampersWith() =>
+        Assert.True(
+            OpaqueTampering.TextHalf <= OpaqueTampering.MostTextsPerTest,
+            $"{OpaqueStorage.TextColumns.Count} text columns make halves of {OpaqueTampering.TextHalf}: past {OpaqueTampering.MostTextsPerTest}, split the texts in a third class of its own.");
 }

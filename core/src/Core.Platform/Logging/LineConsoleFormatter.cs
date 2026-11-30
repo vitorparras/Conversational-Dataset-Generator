@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Console;
 namespace Core.Platform.Logging;
 
 /// <summary>Writes each event as one plain line: timestamp, level, category, event, message, tags, then the exception's type and frames.
-/// Text that no declared field holds is erased from the message and from the tags.</summary>
+/// Text that no declared field holds is erased from the message and from the tags; a state that is not a list of fields has its whole message omitted, and the line says so.</summary>
 public sealed class LineConsoleFormatter : ConsoleFormatter
 {
     /// <summary>The name the console provider knows this formatter by.</summary>
@@ -15,6 +15,7 @@ public sealed class LineConsoleFormatter : ConsoleFormatter
     private const string TimestampFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
     private const string LineBreakReplacement = " | ";
     private const string InnerExceptionSeparator = " <- ";
+    private const string OmittedMessage = "[mensagem omitida]";
 
     private readonly TimeProvider clock;
 
@@ -29,7 +30,14 @@ public sealed class LineConsoleFormatter : ConsoleFormatter
     public override void Write<TState>(in LogEntry<TState> logEntry, IExternalScopeProvider? scopeProvider, TextWriter textWriter)
     {
         ArgumentNullException.ThrowIfNull(textWriter);
-        var fields = new LogLineFields(logEntry.State as IReadOnlyList<KeyValuePair<string, object?>> ?? []);
+        if (logEntry.State is not IReadOnlyList<KeyValuePair<string, object?>> pairs)
+        {
+            // A state that is not a list of fields declares none, so nothing of its message is classified.
+            textWriter.WriteLine(OneLine(Head(logEntry, OmittedMessage) + Describe(logEntry.Exception)));
+            return;
+        }
+
+        var fields = new LogLineFields(pairs);
         var message = fields.AllShown ? logEntry.Formatter(logEntry.State, logEntry.Exception) : fields.Erased();
         textWriter.WriteLine(OneLine(Head(logEntry, message) + fields.Tags() + Describe(logEntry.Exception)));
     }

@@ -52,7 +52,8 @@ internal static class BatchDetailPage
         [FromServices] DomainListing? Listing,
         [FromServices] OperatorAdministration? Staff);
 
-    private static BatchDetailScreen.Detail DetailOf(BatchEntry entry, (string Domain, string SubmittedBy) named, BatchDetailCounts numbers)
+    /// <summary>What the screen shows of the batch: each count as the database gave it, the destinations only when a passage was counted.</summary>
+    internal static BatchDetailScreen.Detail DetailOf(BatchEntry entry, (string Domain, string SubmittedBy) named, BatchDetailCounts numbers)
     {
         var forms = numbers.Forms.Select(count => new BatchDetailScreen.FormCount(count.Code, int.CreateSaturating(count.Value))).ToList();
         var destinations = numbers.Destinations.Sum(count => count.Value) == 0

@@ -31,7 +31,7 @@ public sealed class SubmissionSanitizingTests
     public async Task StepFailureLogCarriesNoMaterialText()
     {
         var step = SanitizingStep.FailingAt(2);
-        await using var world = await SubmissionWorld.CreateAsync(sanitizer: step.Alone());
+        await using var world = await SubmissionWorld.CreateAsync(use: (step.Alone(), null));
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request(Seeded));
         var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
@@ -53,7 +53,7 @@ public sealed class SubmissionSanitizingTests
     {
         using var cancelling = CancellationTokenSource.CreateLinkedTokenSource(Token);
         var step = SanitizingStep.CancellingAt(2, cancelling);
-        await using var world = await SubmissionWorld.CreateAsync(sanitizer: step.Alone());
+        await using var world = await SubmissionWorld.CreateAsync(use: (step.Alone(), null));
 
         var outcome = await world.Service.SubmitAsync(SubmissionWorld.Request(Seeded), cancelling.Token);
         var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);

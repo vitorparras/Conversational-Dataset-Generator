@@ -14,6 +14,7 @@ public sealed class BatchPseudonymizationPieceTests(BrowserFixture browser, Batc
 {
     private const string Caption = "Marcadores por tipo, só números";
     private const int MostStops = 12;
+    private const string Overflow = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
     private const string FocusTheTitle = "() => { const title = document.querySelector('main h1'); title.setAttribute('tabindex', '-1'); title.focus(); }";
     private const string StopInMain =
         "() => { const stop = document.activeElement; if (!stop || !stop.closest('main')) { return ''; } const named = stop.getAttribute('aria-labelledby'); "
@@ -39,6 +40,25 @@ public sealed class BatchPseudonymizationPieceTests(BrowserFixture browser, Batc
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         await RealBackgroundContrast.AssertAaAsync(tab.Page);
         await ModeCapture.SaveAsync(tab.Page, mode, "detalhe-do-lote-pseudonimizado");
+    }
+
+    // The section on the phone (issue 913): the page does not scroll sideways, the table of the markers is whole inside the screen, and nothing violates WCAG 2.1 A and AA.
+    [Fact]
+    public async Task PseudonymizationSectionFitsThePhoneWithoutScrollingSidewaysAndHasNoViolation()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, detail.Host, detail.Host.Curator);
+        await tab.Page.SetViewportSizeAsync(390, 844);
+        _ = await tab.Page.GotoAsync($"{BatchDetailPieceCase.Detail}?e=pseudonimizado");
+        var table = tab.Page.GetByRole(AriaRole.Region, new() { Name = Caption });
+        await Expect(table).ToBeVisibleAsync();
+
+        var overflow = await tab.Page.EvaluateAsync<int>(Overflow);
+        var box = await table.Locator("table").BoundingBoxAsync() ?? throw new InvalidOperationException("The table of the markers is not on the page.");
+
+        Assert.True(overflow <= 0, $"the page is {overflow} px wider than 390 px.");
+        Assert.True(box.X >= 0 && box.X + box.Width <= 390, $"the table of the markers spans {box.X} to {box.X + box.Width} px of 390 px.");
+        await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
+        await RealBackgroundContrast.AssertAaAsync(tab.Page);
     }
 
     /// <summary>The stops of the keyboard inside the content, from the title on, until the focus leaves it: a region by its caption, any other stop by its text.</summary>

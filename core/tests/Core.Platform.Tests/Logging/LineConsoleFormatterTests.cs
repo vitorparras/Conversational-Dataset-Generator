@@ -94,15 +94,29 @@ public sealed class LineConsoleFormatterTests
         Assert.Matches($"^{Timestamp} {label} Sample", line);
     }
 
+    // A state that is not a list of fields declares none, as ILogger.Log with a text of its own: the message is text the platform never classified, and the line says it was left out.
     [Fact]
-    public void StateThatIsNotAListOfTagsAddsNoTagToTheLine()
+    public void StateThatIsNotAListOfTagsHasItsMessageOmittedAndAddsNoTag()
     {
-        var entry = new LogEntry<string>(LogLevel.Information, "Sample", new EventId(4), "estado", exception: null, static (state, _) => state);
+        var entry = new LogEntry<string>(LogLevel.Information, "Sample", new EventId(4), "ZQX-texto", exception: null, static (state, _) => state);
         using var writer = new StringWriter();
 
         Formatter.Write(entry, scopeProvider: null, writer);
 
-        Assert.Matches($"^{Timestamp} INFO  Sample\\[4\\] estado$", writer.ToString().TrimEnd('\r', '\n'));
+        Assert.Matches($"^{Timestamp} INFO  Sample\\[4\\] \\[mensagem omitida\\]$", writer.ToString().TrimEnd('\r', '\n'));
+    }
+
+    [Fact]
+    public void StateThatIsNotAListOfTagsKeepsTheTypeOfItsExceptionAndNeitherMessage()
+    {
+        var entry = new LogEntry<string>(
+            LogLevel.Error, "Sample", new EventId(5), "ZQX-texto", new InvalidOperationException("ZQX-motivo"), static (state, failure) => $"{state} {failure?.Message}");
+        using var writer = new StringWriter();
+
+        Formatter.Write(entry, scopeProvider: null, writer);
+
+        Assert.Matches(
+            $"^{Timestamp} ERROR Sample\\[5\\] \\[mensagem omitida\\] exception=System\\.InvalidOperationException$", writer.ToString().TrimEnd('\r', '\n'));
     }
 
     [Fact]

@@ -22,19 +22,8 @@ public sealed class RestoredRerunAndMarkersTests
         + "INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition, closed_at) SELECT 1, 'accepted', min(id), 'restrita', now() FROM public.person; "
         + "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_is_born_open; ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event";
 
-    /// <summary>
-    /// The markers held by the first batch and by the third, each given to an item of its batch, and a rerun to the version of the items: the first item concluded, the second held by a
-    /// worker whose hold expired a minute ago, the third queued; in one transaction of the superuser, which no row policy holds and whose domain undeclared the guards of the markers let by.
-    /// </summary>
-    private static readonly string History =
-        "INSERT INTO content.marker_in_use (domain_id, batch_id, marker, kind) VALUES (1, 1, 'PESSOA_10000001', 'person'), (1, 3, 'PESSOA_10000003', 'person'); "
-        + "INSERT INTO content.item_marker (domain_id, item_id, marker, author) VALUES (1, 1, 'PESSOA_10000001', true), (1, 3, 'PESSOA_10000003', false); "
-        + ItemTexts.VersionRow(1) + "; "
-        + "WITH r AS (INSERT INTO content.sanitization_rerun (domain_id, target_version, requested_by, requested_at) "
-        + $"VALUES (1, '{ItemTexts.Version}', 1, now() - interval '1 hour') RETURNING id) "
-        + "INSERT INTO content.sanitization_rerun_item (domain_id, rerun_id, item_id, state, hold_until, concluded_at, result) "
-        + "SELECT 1, r.id, v.item, v.state, v.hold, v.concluded, v.result FROM r, (VALUES (1::bigint, 'done', NULL::timestamptz, now() - interval '30 minutes', 'identical'), "
-        + "(2, 'held', now() - interval '1 minute', NULL, NULL), (3, 'queued', NULL, NULL, NULL)) v (item, state, hold, concluded, result)";
+    /// <summary>The history of <see cref="HistoryHeldUntil"/> with the hold of the second item expired a minute ago.</summary>
+    private static readonly string History = HistoryHeldUntil("now() - interval '1 minute'");
 
     /// <summary>The event of the rerun of the item, which lets its markers change in the same transaction.</summary>
     private const string Resanitized = "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason, reference) "
@@ -49,9 +38,34 @@ public sealed class RestoredRerunAndMarkersTests
         "WITH r AS (INSERT INTO content.sanitization_rerun (domain_id, target_version, requested_by) SELECT 1, target_version, requested_by FROM content.sanitization_rerun RETURNING id) "
         + "INSERT INTO content.sanitization_rerun_item (domain_id, rerun_id, item_id) SELECT 1, id, 2 FROM r";
 
+    /// <summary>A second request, with no item, written after the first and with the id before it: the table keeps the requests in an order other than the one of their ids.</summary>
+    private const string RequestKeptBeforeItsId = "INSERT INTO content.sanitization_rerun (id, domain_id, target_version, requested_by) OVERRIDING SYSTEM VALUE "
+        + "SELECT 0, 1, target_version, requested_by FROM content.sanitization_rerun";
+
+    private const string InTheOrderKept = "SELECT pg_catalog.string_agg(id::text, ',' ORDER BY ctid) FROM content.sanitization_rerun";
+
+    /// <summary>The window of a restore opened, as the load opens it, and a marker taken away without the event of its item: the window lets a marker come back, never go.</summary>
+    private const string TakenAwayWithTheWindowOpen = "INSERT INTO public.restore_window (state) VALUES ('opened'); "
+        + "DO $open$ BEGIN IF NOT public.restore_window_is_open() THEN RAISE EXCEPTION 'the window did not open'; END IF; END $open$; "
+        + "DELETE FROM content.item_marker WHERE item_id = 1";
+
     private static readonly string[] Tables = ["content.marker_in_use", "content.item_marker", "content.sanitization_rerun", "content.sanitization_rerun_item"];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    /// <summary>
+    /// The markers held by the first batch and by the third, each given to an item of its batch, and a rerun to the version of the items: the first item concluded, the second held by a
+    /// worker until the moment given, the third queued; in one transaction of the superuser, which no row policy holds and whose domain undeclared the guards of the markers let by.
+    /// </summary>
+    private static string HistoryHeldUntil(string hold) =>
+        "INSERT INTO content.marker_in_use (domain_id, batch_id, marker, kind) VALUES (1, 1, 'PESSOA_10000001', 'person'), (1, 3, 'PESSOA_10000003', 'person'); "
+        + "INSERT INTO content.item_marker (domain_id, item_id, marker, author) VALUES (1, 1, 'PESSOA_10000001', true), (1, 3, 'PESSOA_10000003', false); "
+        + ItemTexts.VersionRow(1) + "; "
+        + "WITH r AS (INSERT INTO content.sanitization_rerun (domain_id, target_version, requested_by, requested_at) "
+        + $"VALUES (1, '{ItemTexts.Version}', 1, now() - interval '1 hour') RETURNING id) "
+        + "INSERT INTO content.sanitization_rerun_item (domain_id, rerun_id, item_id, state, hold_until, concluded_at, result) "
+        + "SELECT 1, r.id, v.item, v.state, v.hold, v.concluded, v.result FROM r, (VALUES (1::bigint, 'done', NULL::timestamptz, now() - interval '30 minutes', 'identical'), "
+        + $"(2, 'held', {hold}, NULL, NULL), (3, 'queued', NULL, NULL, NULL)) v (item, state, hold, concluded, result)";
 
     [DatabaseFact]
     public async Task CopyCarriesTheMarkersAndTheRerunUnderWayAsTheDatabaseHasThem()
@@ -131,14 +145,61 @@ public sealed class RestoredRerunAndMarkersTests
         Assert.Equal("1:PESSOA_10000001,3:PESSOA_10000003", (string?)await InDomainAsync(restored.App, OfItems));
     }
 
+    [DatabaseFact]
+    public async Task OpenWindowStillRefusesAMarkerTakenAwayWithoutTheEventOfItsItem()
+    {
+        await using var copied = await CopiedWorld.CreateAsync(seed: SeedAsync);
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => copied.World.RunAsSuperuserAsync(TakenAwayWithTheWindowOpen));
+
+        Assert.Equal(
+            (WithoutEvent, "the markers of an item go only with the event of its emptying or of its rerun, or with its batch rejected, in the same transaction"),
+            (refused.SqlState, refused.MessageText));
+        Assert.Equal("1:PESSOA_10000001,3:PESSOA_10000003", (string?)await InDomainAsync(copied.World.DataSource, OfItems));
+    }
+
+    [DatabaseFact]
+    public async Task CopyWritesTheRequestsInTheOrderOfTheirIdsNotInTheOrderTheTableKeepsThem()
+    {
+        await using var copied = await CopiedWorld.CreateAsync(seed: async world =>
+        {
+            await SeedAsync(world);
+            await world.RunAsSuperuserAsync(RequestKeptBeforeItsId);
+        });
+
+        var requests = (await RowsAsync(copied.World.DataSource))[2];
+        var lines = await File.ReadAllLinesAsync(Path.Combine(copied.Folder, "content.sanitization_rerun.jsonl"), Token);
+
+        Assert.Equal("1,0", (string?)await InDomainAsync(copied.World.DataSource, InTheOrderKept));
+        Assert.Equal(requests, string.Join('|', lines));
+        Assert.StartsWith("{\"id\": 0,", lines[0], StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task RestoredRerunLeavesAnItemWhoseHoldHasNotExpiredAndTakesTheQueued()
+    {
+        await using var copied = await CopiedWorld.CreateAsync(seed: world => SeedAsync(world, HistoryHeldUntil("now() + interval '1 hour'")));
+        await using var restored = await RestoredCopy.LoadAsync(copied);
+        var reruns = new SanitizationReruns(restored.App, TimeProvider.System);
+
+        var first = await reruns.TakeAsync(1, ItemTexts.Version, Token);
+        var second = await reruns.TakeAsync(1, ItemTexts.Version, Token);
+
+        Assert.Equal((3L, 0), (Assert.NotNull(first).ItemId, first.Value.Tries));
+        Assert.Null(second);
+    }
+
     /// <summary>Two items in the first batch and one in the third, then the markers and the rerun of <see cref="History"/>.</summary>
-    private static async Task SeedAsync(FidelityWorld world)
+    private static Task SeedAsync(FidelityWorld world) => SeedAsync(world, History);
+
+    /// <summary>Two items in the first batch and one in the third, then the markers and the rerun of the history given.</summary>
+    private static async Task SeedAsync(FidelityWorld world, string history)
     {
         await world.RunAsSuperuserAsync(AnotherBatch);
         _ = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto um zqx", "texto sanitizado um zqx"), Token);
         _ = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto dois zqx", "texto sanitizado dois zqx"), Token);
         _ = await world.RealWriter.AddItemTextAsync(1, 3, ItemTexts.Of("texto bruto tres zqx", "texto sanitizado tres zqx"), Token);
-        await world.RunAsSuperuserAsync(History);
+        await world.RunAsSuperuserAsync(history);
     }
 
     private static async Task<string?[]> RowsAsync(NpgsqlDataSource app)

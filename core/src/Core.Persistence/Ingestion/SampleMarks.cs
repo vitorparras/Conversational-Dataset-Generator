@@ -42,16 +42,13 @@ public sealed class SampleMarks
                 return new BatchReviewResult { Outcome = refused.Value };
             }
 
-            if (!await ReviewStatements.PseudonymizedAsync(scope, request.BatchId, request.Place, cancellationToken).ConfigureAwait(false))
-            {
-                return new BatchReviewResult { Outcome = BatchReviewOutcome.NotPseudonymized };
-            }
-
             var rows = await ReviewStatements.ChangeAsync(
                 scope, ContentQueries.CloseBatchPlace, cancellationToken, ReviewStatements.Id("id", request.BatchId), new NpgsqlParameter("position", request.Place)).ConfigureAwait(false);
             if (rows != 1)
             {
-                return new BatchReviewResult { Outcome = BatchReviewOutcome.AlreadyMarked };
+                // The statement guards the text itself; why it marked nothing is asked after it, so that an item that lost the text in between is told as such.
+                var whole = await ReviewStatements.PseudonymizedAsync(scope, request.BatchId, request.Place, cancellationToken).ConfigureAwait(false);
+                return new BatchReviewResult { Outcome = whole ? BatchReviewOutcome.AlreadyMarked : BatchReviewOutcome.NotPseudonymized };
             }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

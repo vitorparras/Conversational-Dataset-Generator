@@ -81,10 +81,13 @@ public sealed class RerunConversationGroupsTests
         var table = Table(PersonOf("ZqxJoao", 1));
         table.Authors["ZqxJoão"] = 7;
         await using var rerun = await CreateAsync(table, [("ZqxJoão", "oi"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
-        var (before, holds) = (await rerun.TextsAsync(), await rerun.HoldAllAsync());
+        var (before, holds, items) = (await rerun.TextsAsync(), await rerun.HoldAllAsync(), await rerun.ItemsAsync());
+        Assert.Matches("^PESSOA_[0-9]+$", await rerun.AuthorMarkerAsync(items[0]));
+        rerun.Recognizer.Forget();
 
         var result = await rerun.ResanitizeAsync(holds[1]);
 
+        Assert.Equal(1, rerun.Recognizer.Calls);
         Assert.Equal((RerunOutcome.Refused, RerunRefusal.PseudonymWithoutPair), (result.Outcome, result.Refusal));
         Assert.Equal(before, await rerun.TextsAsync());
     }
@@ -235,7 +238,7 @@ public sealed class RerunConversationGroupsTests
     public async Task PlaceTakesTheMarkerOfThePlaceOfItsGroup()
     {
         await using var rerun = await CreateAsync(
-            Table(new Word("ZqxParis", "PERSON", 1, Text: 0), new Word("ZqxParís", "LOCATION", 1, Text: 1), new Word("ZqxParis", "LOCATION", 1, Text: 2)),
+            Table(new Word("ZqxParis", "PERSON", 2, Text: 0), new Word("ZqxParís", "LOCATION", 1, Text: 1), new Word("ZqxParis", "LOCATION", 1, Text: 2)),
             [("ZQXANA", "ZqxParis chegou"), ("ZQXBETO", "fui a ZqxParís"), ("ZQXCAIO", $"{Cut} voltei a ZqxParis")],
             ("ZqxParis", "LOCATION"));
         var (before, holds) = (await rerun.TextsAsync(), await rerun.HoldAllAsync());

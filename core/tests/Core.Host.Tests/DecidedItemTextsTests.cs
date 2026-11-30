@@ -4,9 +4,11 @@ using Core.Boundary.Text;
 using Core.Host.Submissions;
 using Core.Ingestion;
 using Core.Ingestion.Deciding;
+using Core.Ingestion.Pseudonymizing;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Rerun;
+using SwapMarker = Core.Ingestion.Pseudonymizing.Marker;
 
 namespace Core.Host.Tests;
 
@@ -78,6 +80,41 @@ public sealed class DecidedItemTextsTests
         Assert.Equal((Text, CompositionRoot.StepsOf().Version, "codificacao@1\nartefatos@1\nidentificadores@1\ndestinos@1"), (sanitization.Text, sanitization.Version, sanitization.Steps));
         Assert.Equal([0, 0, 0, 0], sanitization.Counts);
         Assert.Equal(Text.Length, TrailJson.Read(sanitization.Trail).RawLength);
+    }
+
+    // The first pseudonymized text of an item stored before the coreference: the mentions of one group share a marker, another group has another, and the draw is told which markers
+    // another item holds.
+    [Fact]
+    public void FirstPseudonymizedGivesOneMarkerToEachGroupDrawnWithoutTheMarkersOthersHold()
+    {
+        const string raw = Marker + "-1 viu " + Marker + "-2 e " + Marker + "-3";
+        Func<SwapMarker, bool>? inUse = null;
+        var swap = new PseudonymSwap(new TextBoundaries(), (taken, known) =>
+        {
+            inUse = taken;
+            return new ConversationMarkers(new MarkerDraw(), taken, known);
+        });
+        var held = new RerunSource(raw, null, raw, null) { ItemId = 1, Taken = new HashSet<string>(["PESSOA_00000042"], StringComparer.Ordinal) };
+        var steps = new SanitizationRerun(new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries()));
+
+        var produced = Assert.IsType<Resanitized>(DecidedItemTexts.First(steps, swap, held, [Mention(raw, 0, 1), Mention(raw, 1, 2), Mention(raw, 2, 1)]));
+
+        var first = produced.Pseudonymized![..15];
+        var second = produced.Pseudonymized[(15 + "-1 viu ".Length)..][..15];
+        Assert.Equal(($"{first}-1 viu {second}-2 e {first}-3", true, true), (produced.Pseudonymized, first.StartsWith("PESSOA_", StringComparison.Ordinal), first != second));
+        Assert.Equal((true, false), (inUse!(new SwapMarker(MarkerKind.Person, 42)), inUse(new SwapMarker(MarkerKind.Person, 43))));
+    }
+
+    /// <summary>The mention of the person that is the nth in the text given, pseudonymized, with the group given.</summary>
+    private static DecidedOccurrence Mention(string text, int nth, int group)
+    {
+        var start = -1;
+        for (var found = 0; found <= nth; found++)
+        {
+            start = text.IndexOf(Marker, start + 1, StringComparison.Ordinal);
+        }
+
+        return new DecidedOccurrence(new Occurrence(start, start + Marker.Length, "PERSON", "", ""), Destination.Pseudonymize) { Group = group };
     }
 
     private static SanitizedText Sanitized(DecidedMaterial decided, string text) =>

@@ -107,8 +107,9 @@
                         <caption id="versao-nova-legenda">Cada linha é uma versão da lista de passos</caption>
                         <thead><tr><th scope="col">Versão</th><th scope="col">Itens</th></tr></thead>
                         <tbody>
-                            <tr><th scope="row" class="data-table__plain">VERSAO_4, em uso</th><td>40</td></tr>
-                            <tr><th scope="row" class="data-table__plain">VERSAO_3</th><td>120</td></tr>
+                            <tr><th scope="row" class="data-table__plain">VERSAO_4, em uso, sem a troca de nomes</th><td>10</td></tr>
+                            <tr><th scope="row" class="data-table__plain">VERSAO_4, em uso, com a troca feita, não entra</th><td>30</td></tr>
+                            <tr><th scope="row" class="data-table__plain">VERSAO_3</th><td>110</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -132,7 +133,7 @@
             <p id="confirmacao-estado"><strong>Estado: confirmar a reexecução.</strong> Página própria, GET /sanitizacao/reexecutar; o envio é o POST do mesmo endereço, que só enfileira e redireciona ao acompanhamento.</p>
             <section class="panel" aria-labelledby="confirmacao-titulo">
                 <h2 id="confirmacao-titulo">Confirmar a reexecução</h2>
-                <p><strong>120 itens</strong> de DOMINIO_A em versão anterior entram na fila para voltar a ser sanitizados a partir do texto bruto, pela versão VERSAO_4. O texto sanitizado de cada um é trocado; o bruto não muda. Item esvaziado, ou com a chave perdida, é recusado com o motivo, e o resto segue.</p>
+                <p><strong>120 itens</strong> de DOMINIO_A entram na fila, os de versão anterior e os da versão em uso ainda sem a troca de nomes, para voltar a ser sanitizados a partir do texto bruto, pela versão VERSAO_4. O texto sanitizado de cada um é trocado; o bruto não muda. Item esvaziado, ou com a chave perdida, é recusado com o motivo, e o resto segue.</p>
                 <p>A reexecução roda em segundo plano: você pode sair desta tela. Um item já na fila de outro pedido não entra de novo. Uma reexecução aberta para outra versão é encerrada como superada.</p>
                 <form class="form" method="get" action="reexecucao.html#na-fila">
                     <div class="actions">
@@ -326,11 +327,11 @@
                     </div>
                     <div class="facts__item">
                         <dt>Substituídos</dt>
-                        <dd>47</dd>
+                        <dd>46</dd>
                     </div>
                     <div class="facts__item">
                         <dt>Recusados</dt>
-                        <dd>3</dd>
+                        <dd>4</dd>
                     </div>
                 </dl>
                 <div class="data-table" role="region" aria-labelledby="concluida-legenda" tabindex="0">
@@ -341,6 +342,7 @@
                             <tr><th scope="row" class="data-table__plain">17</th><td>13</td><td>Esvaziado: o texto não existe mais.</td></tr>
                             <tr><th scope="row" class="data-table__plain">52</th><td>14</td><td>A chave do texto bruto foi perdida.</td></tr>
                             <tr><th scope="row" class="data-table__plain">88</th><td>14</td><td>Falhou em todas as tentativas.</td></tr>
+                            <tr><th scope="row" class="data-table__plain">95</th><td>15</td><td>Uma ocorrência guardada não tem par na resposta do serviço.</td></tr>
                         </tbody>
                     </table>
                 </div>

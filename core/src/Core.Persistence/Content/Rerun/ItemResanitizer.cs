@@ -1,3 +1,4 @@
+using System.Data;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
@@ -6,7 +7,11 @@ using Core.Persistence.Custody.Chain.Append;
 using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
-using Answering = System.Func<Core.Persistence.Content.Rerun.RerunSource, System.Threading.CancellationToken, System.Threading.Tasks.Task<Core.Persistence.Content.Rerun.RerunAnswer>>;
+using Answer = System.Func<Core.Persistence.Content.Rerun.RerunSource, Core.Persistence.Content.Rerun.RerunAnswer>;
+using Preparing = System.Func<
+    Core.Persistence.Content.Rerun.RerunSource,
+    System.Threading.CancellationToken,
+    System.Threading.Tasks.Task<System.Func<Core.Persistence.Content.Rerun.RerunSource, Core.Persistence.Content.Rerun.RerunAnswer>>>;
 
 namespace Core.Persistence.Content.Rerun;
 
@@ -14,7 +19,8 @@ namespace Core.Persistence.Content.Rerun;
 /// The rerun of one held item over its raw text (issue 97), in one serializable transaction: the item is read, the domain reruns it, and the event item_resanitized, the conclusion in the
 /// queue and the new sanitization are written together or not at all, with the new pseudonymized text and map of an item pseudonymized. An identical text is not written again; an emptied
 /// item, one whose key was declared lost or one never decided is refused with the reason; a transaction the database stopped for another gives the item back without spending a try, and a
-/// label the installation did not load spends one.
+/// label the installation did not load spends one. What may ask the service is prepared before the transaction, from the item read then, and the transaction only writes: an item
+/// that changed in between is given back without spending a try, and nothing of it is written.
 /// </summary>
 public sealed class ItemResanitizer
 {
@@ -39,26 +45,31 @@ public sealed class ItemResanitizer
     public Task<RerunResult> ResanitizeAsync(RerunHold hold, Func<RerunSource, Resanitized?> rerun, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(rerun);
-        return ResanitizingAsync(hold, (held, _) => Task.FromResult(RerunAnswer.Of(rerun(held))), cancellationToken);
+        return ResanitizingAsync(hold, (_, _) => Task.FromResult<Answer>(held => RerunAnswer.Of(rerun(held))), cancellationToken);
     }
 
-    /// <summary>Reruns the held item by the answer of the domain, which may ask the service: a refusal concludes it with its reason, and no answer spends a try of it.</summary>
-    public Task<RerunResult> ResanitizeAsync(RerunHold hold, Answering rerun, CancellationToken cancellationToken)
+    /// <summary>
+    /// Reruns the held item by the answer the domain prepares, before the transaction, from what the item held then, and which may ask the service: a refusal concludes it with its reason,
+    /// and no answer spends a try of it.
+    /// </summary>
+    public Task<RerunResult> ResanitizeAsync(RerunHold hold, Preparing rerun, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(rerun);
         return ResanitizingAsync(hold, rerun, cancellationToken);
     }
 
-    private async Task<RerunResult> ResanitizingAsync(RerunHold hold, Answering rerun, CancellationToken cancellationToken)
+    private async Task<RerunResult> ResanitizingAsync(RerunHold hold, Preparing rerun, CancellationToken cancellationToken)
     {
+        var before = await BeforeAsync(hold, cancellationToken).ConfigureAwait(false);
+        (RerunSource Source, Answer Answer)? asked = before is null ? null : (before, await rerun(before, cancellationToken).ConfigureAwait(false));
         var now = time.GetUtcNow();
         var judged = new RerunResult(RerunOutcome.NotHeld);
         var recorded = await CustodyTransaction.RunAsync(dataSource, async scope =>
         {
-            (judged, var appended) = await TreatInAsync(scope, (hold, rerun, now), cancellationToken).ConfigureAwait(false);
+            (judged, var appended) = await TreatInAsync(scope, (hold, asked, now), cancellationToken).ConfigureAwait(false);
             return appended;
         }, cancellationToken).ConfigureAwait(false);
-        if (recorded?.Outcome == CustodyOutcome.Conflict)
+        if (recorded?.Outcome == CustodyOutcome.Conflict || judged.Outcome == RerunOutcome.Returned)
         {
             return new RerunResult(await SpendAsync(dataSource, hold, (ContentQueries.CloseRerunReturned, RerunOutcome.Returned, now), cancellationToken).ConfigureAwait(false));
         }
@@ -73,7 +84,7 @@ public sealed class ItemResanitizer
     }
 
     private async Task<(RerunResult, CustodyResult?)> TreatInAsync(
-        CustodyScope scope, (RerunHold Hold, Answering Rerun, DateTimeOffset Now) work, CancellationToken cancellationToken)
+        CustodyScope scope, (RerunHold Hold, (RerunSource Source, Answer Answer)? Asked, DateTimeOffset Now) work, CancellationToken cancellationToken)
     {
         var hold = work.Hold;
         await DeclareAsync(scope, hold.DomainId, cancellationToken).ConfigureAwait(false);
@@ -91,7 +102,20 @@ public sealed class ItemResanitizer
         }
 
         var source = await RerunItemSource.OpenedAsync(scope, (protectedContent, hold), stored, cancellationToken).ConfigureAwait(false);
-        var answer = await RerunMarkers.DrawnAsync(scope, (hold, work.Rerun), source, cancellationToken).ConfigureAwait(false);
+        return work.Asked is { } asked && asked.Source.Holds(source)
+            ? await AnsweredAsync(scope, work, (stored, source, asked.Answer), cancellationToken).ConfigureAwait(false)
+            : (new RerunResult(RerunOutcome.Returned), null);
+    }
+
+    /// <summary>The item, read again as it was when its answer was prepared, given the answer: refused with the reason, failed when the service did not answer, or written.</summary>
+    private async Task<(RerunResult, CustodyResult?)> AnsweredAsync(
+        CustodyScope scope,
+        (RerunHold Hold, (RerunSource Source, Answer Answer)? Asked, DateTimeOffset Now) work,
+        (RerunItemSource.StoredItem Stored, RerunSource Source, Answer Answer) item,
+        CancellationToken cancellationToken)
+    {
+        var (hold, stored) = (work.Hold, item.Stored);
+        var answer = await RerunMarkers.DrawnAsync(scope, (hold, item.Answer), item.Source, cancellationToken).ConfigureAwait(false);
         if (answer.Produced is not { } produced)
         {
             return answer.Refusal is { } refusal
@@ -99,14 +123,30 @@ public sealed class ItemResanitizer
                 : (new RerunResult(RerunOutcome.Failed), null);
         }
 
-        var statement = StatementOf(produced, stored.Version);
-        Func<Task>? write = statement is null && produced.Map is null ? null : () => WriteAsync(scope, statement, (hold, produced, stored), cancellationToken);
-        return await FinishAsync(scope, work, (new RerunResult(produced.Identical ? RerunOutcome.Identical : RerunOutcome.Replaced), write), cancellationToken).ConfigureAwait(false);
+        Task Write() => WriteAsync(scope, StatementOf(produced, stored.Version), (hold, produced, stored), cancellationToken);
+        return await FinishAsync(scope, work, (new RerunResult(produced.Identical ? RerunOutcome.Identical : RerunOutcome.Replaced), Write), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>What the item holds, read before the transaction for the answer to be prepared from; none when it was emptied or its raw text does not open.</summary>
+    private async Task<RerunSource?> BeforeAsync(RerunHold hold, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var scope = transaction.AsCustodyScope();
+            if (await RerunItemSource.ReadAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false) is not [{ } stored]
+                || await SealedValueRefusal.OfAsync((dataSource, protectedContent), (stored.Raw, stored.Key), cancellationToken).ConfigureAwait(false) is not null)
+            {
+                return null;
+            }
+
+            return await RerunItemSource.OpenedAsync(scope, (protectedContent, hold), stored, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>The event and the conclusion in the queue first, as the database asks, then the change of the item, and the commit; nothing is kept when the hold is no longer this one.</summary>
     private static async Task<(RerunResult, CustodyResult?)> FinishAsync(
-        CustodyScope scope, (RerunHold Hold, Answering Rerun, DateTimeOffset Now) work, (RerunResult Result, Func<Task>? Write) end, CancellationToken cancellationToken)
+        CustodyScope scope, (RerunHold Hold, (RerunSource Source, Answer Answer)? Asked, DateTimeOffset Now) work, (RerunResult Result, Func<Task>? Write) end, CancellationToken cancellationToken)
     {
         var (name, reason) = Concluded(end.Result.Outcome);
         var appended = await CustodyAppend.AppendAsync(scope, CustodyEvent.ItemResanitized(work.Hold.ItemId, reason, work.Hold.Version), cancellationToken).ConfigureAwait(false);

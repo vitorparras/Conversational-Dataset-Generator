@@ -35,7 +35,8 @@ public sealed class RerunRoutesTests
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.Matches(Fact("Versão em uso", $"<code>{Current}</code>"), page.Page);
-        Assert.Matches(new Regex($">{Current}, em uso</th>\\s*<td role=\"cell\">1</td>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
+        Assert.Matches(new Regex($">{Current}, em uso, com a troca feita, não entra</th>\\s*<td role=\"cell\">1</td>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
+        Assert.DoesNotContain("sem a troca de nomes", page.Page, StringComparison.Ordinal);
         Assert.Matches(new Regex($">{Before}</th>\\s*<td role=\"cell\">1</td>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
         Assert.Matches(new Regex($"{ConfirmLink}[^>]*>Reexecutar 1 item</a>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
     }
@@ -57,6 +58,23 @@ public sealed class RerunRoutesTests
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Rerun), (confirm.Status, confirm.Location));
     }
 
+    // A confirmation posted when no item is behind, from a page left open, queues nothing and leads back to the situation.
+    [DatabaseFact]
+    public async Task ConfirmationWithNothingToRerunLeadsBackToTheSituationAndQueuesNothing()
+    {
+        const string requests = "SELECT count(*)::text FROM public.custody_event WHERE step = 'sanitization_rerun'";
+        await using var world = await RerunScreensWorld.StartAsync();
+        _ = await world.Rerun.RequestAsync(CompositionRoot.StepsOf());
+        await world.ConcludeOneAsync();
+        await world.ConcludeOneAsync();
+        var before = await world.Rerun.Submissions.StoredAsync(requests);
+
+        var confirmed = await world.ConfirmAsync();
+
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Rerun, null), (confirmed.Status, confirmed.Location, (await world.SituationAsync()).OpenRerunId));
+        Assert.Equal(before, await world.Rerun.Submissions.StoredAsync(requests));
+    }
+
     [DatabaseFact]
     public async Task RerunIsConfirmedOnItsOwnPage()
     {
@@ -66,7 +84,8 @@ public sealed class RerunRoutesTests
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.Contains("<h1>Confirmar a reexecução</h1>", page.Page, StringComparison.Ordinal);
-        var asked = $"2 itens de zqx-domain-a em versão anterior entram na fila para voltar a ser sanitizados a partir do texto bruto, pela versão {Current}.";
+        var asked = "2 itens de zqx-domain-a entram na fila, os de versão anterior e os da versão em uso ainda sem a troca de nomes, "
+            + $"para voltar a ser sanitizados a partir do texto bruto, pela versão {Current}.";
         Assert.Contains(asked, page.Page, StringComparison.Ordinal);
         Assert.Contains($"method=\"post\" action=\"{ScreenPaths.RerunConfirm}\"", page.Page, StringComparison.Ordinal);
         Assert.Contains(">Pôr 2 itens na fila</button>", page.Page, StringComparison.Ordinal);

@@ -6,6 +6,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Rerun;
+using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
@@ -133,6 +134,42 @@ internal sealed class RerunCase
         var key = new ContentKey(int.Parse(row[1], CultureInfo.InvariantCulture), Convert.FromBase64String(row[2]));
         return row[0].Length == 0 ? null : custody.Content.Open(ContentColumns.PseudonymizedText, DomainId, Convert.FromBase64String(row[0]), key);
     }
+
+    /// <summary>
+    /// Makes the identifier given the one of the next item written, so that an item written later can hold a smaller identifier and the table keeps the items in an order the
+    /// identifiers do not give; the database of the class is its own and its tests run one at a time.
+    /// </summary>
+    public Task NextItemIdentifierAsync(long next) => database.ExecuteAsSuperuserAsync(
+        string.Create(CultureInfo.InvariantCulture, $"SELECT setval(pg_get_serial_sequence('content.item_text', 'id'), {next}, false)"));
+
+    /// <summary>
+    /// Leaves the planner of the sessions opened from now on only scans of the table in the order it keeps the rows, joined in a nested loop: every index of the items begins with
+    /// the identifier, so that a read through one comes in that order whether it asks for it or not. The database is then of no use to another test.
+    /// </summary>
+    public Task ReadsInTheOrderOfTheTableAsync() => database.ExecuteAsSuperuserAsync(
+        "DO $f$ DECLARE setting text; BEGIN FOREACH setting IN ARRAY ARRAY['enable_indexscan', 'enable_indexonlyscan', 'enable_bitmapscan', 'enable_hashjoin', 'enable_mergejoin'] "
+        + "LOOP EXECUTE format('ALTER DATABASE %I SET %s = off', current_database(), setting); END LOOP; END $f$");
+
+    /// <summary>The two items given in the order the table keeps them, which a read with no order of its own follows, read as the owner.</summary>
+    public Task<string> TableOrderAsync(long item, long other) => OwnerTextAsync(
+        string.Create(CultureInfo.InvariantCulture, $"SELECT string_agg(id::text, ',' ORDER BY ctid) FROM content.item_text WHERE id IN (@item, {other})"), item);
+
+    /// <summary>The entries of the map of the item that is not emptied, read as the owner and opened with the key its row names, as the reversal opens them.</summary>
+    public async Task<string> MapEntriesAsync(long item)
+    {
+        var row = (await OwnerTextAsync(
+            "SELECT encode(entries, 'base64') || ',' || dek_epoch || ',' || encode(dek_wrapped, 'base64') FROM content.reversal_map WHERE item_id = @item AND emptied_at IS NULL", item)).Split(',');
+        var key = new ContentKey(int.Parse(row[1], CultureInfo.InvariantCulture), Convert.FromBase64String(row[2]));
+        return custody.Content.Open(ContentColumns.Entries, DomainId, Convert.FromBase64String(row[0]), key);
+    }
+
+    /// <summary>The occurrences of the item replaced behind the rerun by the ones given, sealed under its own key: the raw text, the sanitized text and the batch stay as they were.</summary>
+    public Task ReplaceOccurrencesAsync(long item, IEnumerable<ItemOccurrence> occurrences) =>
+        ReplaceAsync(("content.item_text", "occurrences", "id"), (ContentColumns.Occurrences, OccurrenceJson.Write(occurrences)), item);
+
+    /// <summary>The entries of the map of the item replaced behind the rerun by the ones given, sealed under the key of its row: the item stays as it was.</summary>
+    public Task ReplaceMapAsync(long item, IEnumerable<NewMapEntry> entries) =>
+        ReplaceAsync(("content.reversal_map", "entries", "item_id"), (ContentColumns.Entries, MapEntryJson.Write(entries)), item);
 
     /// <summary>How many maps of the item are not emptied, then how many it ever had, read as the owner.</summary>
     public Task<string> MapsOfAsync(long item) => OwnerTextAsync(
@@ -294,6 +331,23 @@ internal sealed class RerunCase
         await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
         Assert.True(await reader.ReadAsync(TestContext.Current.CancellationToken));
         return reader.GetString(0);
+    }
+
+    /// <summary>
+    /// The value given sealed under the key of the row of the item and written in its column as the superuser, with the triggers of the table off for that write alone and back as
+    /// they were after it: a change no path of production makes, so that one part of what the item holds changes and nothing else does.
+    /// </summary>
+    private async Task ReplaceAsync((string Table, string Column, string Row) at, (ProtectedColumn Sealing, string Text) value, long item)
+    {
+        var row = (await OwnerTextAsync($"SELECT dek_epoch || ',' || encode(dek_wrapped, 'base64') FROM {at.Table} WHERE {at.Row} = @item AND emptied_at IS NULL", item)).Split(',');
+        var key = new ContentKey(int.Parse(row[0], CultureInfo.InvariantCulture), Convert.FromBase64String(row[1]));
+        await database.ExecuteAsSuperuserAsync(
+            $"CREATE TEMP TABLE kept AS SELECT tgname, tgenabled FROM pg_catalog.pg_trigger WHERE tgrelid = '{at.Table}'::regclass AND NOT tgisinternal; "
+            + $"ALTER TABLE {at.Table} DISABLE TRIGGER USER; UPDATE {at.Table} SET {at.Column} = @value WHERE {at.Row} = @item AND emptied_at IS NULL; "
+            + $"DO $f$ DECLARE t record; BEGIN FOR t IN SELECT * FROM kept LOOP EXECUTE format('ALTER TABLE {at.Table} %s TRIGGER %I', "
+            + "CASE t.tgenabled WHEN 'A' THEN 'ENABLE ALWAYS' WHEN 'R' THEN 'ENABLE REPLICA' WHEN 'D' THEN 'DISABLE' ELSE 'ENABLE' END, t.tgname); END LOOP; END $f$",
+            ("value", custody.Content.Reseal(value.Sealing, DomainId, key, value.Text).Envelope.ToArray()),
+            ("item", item));
     }
 
     private async Task<long> CuratorAsync()

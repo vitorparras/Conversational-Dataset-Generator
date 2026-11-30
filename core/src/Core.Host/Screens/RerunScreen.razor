@@ -21,11 +21,11 @@
     {
         <DataTable Id="versoes" Caption="Cada linha é uma versão da lista de passos" Headers="VersionColumns">
             <tbody role="rowgroup">
-                @foreach (var version in Situation.Versions)
+                @foreach (var (name, items) in Rows)
                 {
                     <tr role="row">
-                        <th scope="row" role="rowheader" class="data-table__plain">@NameOf(version.Version)</th>
-                        <td role="cell">@Number(version.Items)</td>
+                        <th scope="row" role="rowheader" class="data-table__plain">@name</th>
+                        <td role="cell">@Number(items)</td>
                     </tr>
                 }
             </tbody>
@@ -66,12 +66,14 @@
 
     private long Total => Situation.Versions.Sum(version => version.Items);
 
-    private string NameOf(string? version) => version switch
-    {
-        null => "Sem sanitização",
-        _ when version == Current => $"{version}, em uso",
-        _ => version,
-    };
+    /// <summary>
+    /// A row for each version, and two for the one in force: its items that hold no map, which a rerun queues, and the ones that hold it, which it does not; the rows that enter add up to
+    /// the button.
+    /// </summary>
+    private IEnumerable<(string Name, long Items)> Rows => Situation.Versions.SelectMany(version => version.Version == Current
+        ? new[] { ($"{version.Version}, em uso, sem a troca de nomes", version.WithoutMap), ($"{version.Version}, em uso, com a troca feita, não entra", version.Items - version.WithoutMap) }
+            .Where(row => row.Item2 > 0)
+        : [(version.Version ?? "Sem sanitização", version.Items)]);
 
     private static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
 }

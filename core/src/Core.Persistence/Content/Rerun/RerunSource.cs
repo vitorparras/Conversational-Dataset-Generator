@@ -26,6 +26,17 @@ public sealed record RerunSource(string Raw, IReadOnlyList<ItemOccurrence>? Occu
     /// <summary>The position of the item among the texts of <see cref="Batch"/>.</summary>
     public int Position { get; init; }
 
+    /// <summary>Whether the item read again holds what this one held: the same texts, occurrences, map and texts of its batch, whatever markers the draws met.</summary>
+    internal bool Holds(RerunSource again) => ItemId == again.ItemId && Position == again.Position && HoldsTexts(again) && HoldsLists(again);
+
     /// <summary>The version and how many occurrences; never a text.</summary>
     public override string ToString() => $"RerunSource {{ StoredVersion = {StoredVersion}, Occurrences = {Occurrences?.Count} }}";
+
+    private bool HoldsTexts(RerunSource again) =>
+        string.Equals(Raw, again.Raw, StringComparison.Ordinal) && string.Equals(StoredText, again.StoredText, StringComparison.Ordinal)
+        && string.Equals(StoredVersion, again.StoredVersion, StringComparison.Ordinal);
+
+    private bool HoldsLists(RerunSource again) => Same(Occurrences, again.Occurrences) && Same(Map, again.Map) && Same(Batch, again.Batch);
+
+    private static bool Same<T>(IEnumerable<T>? held, IEnumerable<T>? again) => held is null ? again is null : again is not null && held.SequenceEqual(again);
 }

@@ -34,10 +34,10 @@ chegar entrada de outro destino. Ler um mapa usa reversal_entries_read, um por m
 pseudonimizado sob pseudonymized_text_read, mesmo com a cadeia quebrada (#939). O esvaziamento zera
 o mapa (0010, linha 21) e apaga os marcadores; a reexecução da B só os guarda.
 
-**F3, `pseudonymization-wiring`.** marker_in_use ganha o lote; item_marker fica só com o único por
-(item, marcador). O marcador novo ao item vem do sorteio da transação ou do lote do item, nunca de
-outro (0057). O item_resanitized exige o pseudonimizado e o mapa novos, e o anterior é esvaziado
-(UPDATE só nas colunas do esvaziamento). O motivo pseudonym_without_pair recusa o item sem par.
+**F3, `pseudonymization-wiring`.** marker_in_use ganha o lote; item_marker é único (item, marcador).
+Marcador novo: sorteio da transação ou lote do item (0057). item_resanitized exige pseudonimizado e
+mapa novos e esvazia o anterior (UPDATE só dessas colunas); pseudonym_without_pair recusa o sem par.
+Filtrar o gatilho por item_text afrouxaria o 006; marker_in_use_once e a checagem do lote bastam.
 
 ## Fatia C
 
@@ -56,5 +56,5 @@ em [eventos da reversão](eventos-da-reversao.md). Nenhuma coluna guarda o valor
 
 ## O que não muda
 
-O bruto, o sanitizado, o rastro e as ocorrências não mudam. As datas do acervo ficam como vieram:
-o deslocamento só se aplica na exportação, da fase 9.
+O bruto, o sanitizado, o rastro e as ocorrências não mudam. As datas do acervo ficam como vieram: o
+deslocamento só se aplica na exportação, da fase 9.

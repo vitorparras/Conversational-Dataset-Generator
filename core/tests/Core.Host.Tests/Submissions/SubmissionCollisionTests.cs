@@ -88,6 +88,23 @@ public sealed class SubmissionCollisionTests
         Assert.Equal((SubmissionKind.Collided, BatchState.Rejected, SubmissionStoring.Collision, 0L), (outcome.Kind, detail!.State, detail.Reason, await world.ItemRowsAsync()));
     }
 
+    // The markers are held in a transaction of their own, and then the writing of the pseudonymized item meets the conflict, which only an item with its pseudonymized text raises: the
+    // caller is told to try again, as for the markers, and no item of the batch is kept.
+    [DatabaseFact]
+    public async Task PseudonymizedItemTheDatabaseNeverSerializesIsToldToTryAgainAndTheBatchIsRejectedForTheCollision()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+        await world.Database.ExecuteAsSuperuserAsync(
+            "CREATE FUNCTION public.zqx_item_conflicts() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + "BEGIN RAISE EXCEPTION 'conflict' USING ERRCODE = '40001'; END $f$; "
+            + "CREATE TRIGGER zqx_item_conflicts BEFORE INSERT ON content.item_text FOR EACH ROW WHEN (NEW.pseudonymized_text IS NOT NULL) EXECUTE FUNCTION public.zqx_item_conflicts()");
+
+        var outcome = await world.SubmitAsync(SubmissionWorld.Request(SubmissionWorld.Messages(("ZQXANA", "ZQX-FAKE-PERSON-1 viu"), ("ZQXBETO", "e saiu"))));
+
+        var detail = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        Assert.Equal((SubmissionKind.Collided, BatchState.Rejected, SubmissionStoring.Collision, 0L), (outcome.Kind, detail!.State, detail.Reason, await world.ItemRowsAsync()));
+    }
+
     [DatabaseFact]
     public async Task OpeningThatMeetsAnotherEventOfTheChainIsToldToTryAgainWithNoBatch()
     {

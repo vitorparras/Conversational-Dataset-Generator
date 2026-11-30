@@ -78,7 +78,7 @@ public sealed class PseudonymizedBatchTests
     }
 
     [DatabaseFact]
-    public async Task RemovedSpanIsRefusedFromTheMapAndTheAttemptIsRecorded()
+    public async Task RemovedSpanNeverReachesTheMapAndTheBatchIsRejectedForIt()
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
@@ -90,10 +90,11 @@ public sealed class PseudonymizedBatchTests
         ]);
         var closing = new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System);
 
+        // The writer never seals the entry; the submission then rejects the batch for it with the motive the register understands.
         _ = await Assert.ThrowsAsync<ArgumentException>(() => world.RealWriter.AddPseudonymizedItemAsync(IngestionWorld.Domain, batch, item, Token));
-        var added = await new PseudonymizedItems(world.RealWriter, IngestionWorld.BatchesOf(world)).AddAsync(closing, _ => item, Token);
+        var rejected = await IngestionWorld.BatchesOf(world).RejectAsync(closing, BatchMotives.PseudonymOfRemoved, Token);
 
-        Assert.Equal((null, (BatchOutcome?)BatchOutcome.Rejected), (added.ItemId, added.Rejection?.Outcome));
+        Assert.Equal(BatchOutcome.Rejected, rejected.Outcome);
         Assert.Equal(("0,0", 0L), ((string?)await world.InDomainAsync(IngestionWorld.Domain, IngestionWorld.Reachable),
             (long)(await world.InDomainAsync(IngestionWorld.Domain, "SELECT count(*) FROM content.marker_in_use"))!));
         Assert.EndsWith("batch_closed:batch_rejected:pseudonym_of_removed", (string)(await world.ScalarAsync(IngestionWorld.Events))!, StringComparison.Ordinal);
@@ -105,15 +106,15 @@ public sealed class PseudonymizedBatchTests
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
         var markers = PseudonymizedTexts.Draw(2);
-        var items = new PseudonymizedItems(world.RealWriter, IngestionWorld.BatchesOf(world));
         var closing = new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System);
-        var first = await items.AddAsync(closing, _ => PseudonymizedTexts.Holding(markers[0]), Token);
+        var first = await world.RealWriter.AddPseudonymizedItemAsync(IngestionWorld.Domain, batch, PseudonymizedTexts.Holding(markers[0]), Token);
         var removed = PseudonymizedTexts.WithMap([new NewMapEntry(markers[1], "zqx-credencial-sintetica", false, OccurrenceDestination.Remove)]);
 
-        var rejected = await items.AddAsync(closing, _ => removed, Token);
+        _ = await Assert.ThrowsAsync<ArgumentException>(() => world.RealWriter.AddPseudonymizedItemAsync(IngestionWorld.Domain, batch, removed, Token));
+        var rejected = await IngestionWorld.BatchesOf(world).RejectAsync(closing, BatchMotives.PseudonymOfRemoved, Token);
 
         // The first item had its marker; the rejection takes the item and its marker rows, the marker stays held, and the chain tells no pseudonymization of the batch.
-        Assert.Equal((true, (BatchOutcome?)BatchOutcome.Rejected), (first.ItemId is not null, rejected.Rejection?.Outcome));
+        Assert.Equal((true, BatchOutcome.Rejected), (first.ItemId is not null, rejected.Outcome));
         Assert.Equal(
             ("0,0", 0L, markers[0]),
             ((string?)await world.InDomainAsync(IngestionWorld.Domain, IngestionWorld.Reachable), (long)(await world.InDomainAsync(IngestionWorld.Domain, "SELECT count(*) FROM content.item_marker"))!,

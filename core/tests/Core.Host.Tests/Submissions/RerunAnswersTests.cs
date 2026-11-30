@@ -101,6 +101,53 @@ public sealed class RerunAnswersTests
         Assert.Equal(("LUGAR_00000003 fica longe", 0), (answer.Produced?.Pseudonymized, recognizer.AskedItems.Count));
     }
 
+    [Fact]
+    public async Task ServiceIsAskedOnceForTheItemsOfABatch()
+    {
+        var recognizer = Answering(new Occurrence(0, Place.Length, OccurrenceKinds.Location, "PROPN", "nsubj"));
+        var answers = new RerunAnswers();
+        var first = Old(OccurrenceDestination.Pseudonymize) with { Batch = [Raw, Raw], Position = 0 };
+        var second = first with { ItemId = 8, Position = 1 };
+
+        var answered = new[] { await PreparedAsync(answers, recognizer, first), await PreparedAsync(answers, recognizer, second) };
+        var otherBatch = await PreparedAsync(answers, recognizer, first with { Batch = [Raw, Other] });
+
+        Assert.Equal(2, recognizer.AskedItems.Count);
+        Assert.Equal([new ItemText(Raw, null), new ItemText(Other, null)], recognizer.AskedItems[1].Texts);
+        Assert.All(answered.Append(otherBatch), answer => Assert.StartsWith("LUGAR_", answer.Produced?.Pseudonymized, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task BatchTheServiceDidNotAnswerIsAskedAgain()
+    {
+        var recognizer = AnsweringRecognizer.Unavailable(UnavailabilityReason.TimedOut);
+        var answers = new RerunAnswers();
+
+        var answered = new[] { await PreparedAsync(answers, recognizer, Old(OccurrenceDestination.Preserve)), await PreparedAsync(answers, recognizer, Old(OccurrenceDestination.Preserve)) };
+
+        Assert.Equal(2, recognizer.AskedItems.Count);
+        Assert.All(answered, answer => Assert.Equal(RerunAnswer.Unanswered, answer));
+    }
+
+    [Fact]
+    public async Task AnswersAreLetGoAfterAsManyBatchesAsRemembered()
+    {
+        var recognizer = Answering();
+        var answers = new RerunAnswers();
+        var batches = Enumerable.Range(0, RerunAnswers.Remembered + 1).Select(batch => Old(OccurrenceDestination.Preserve) with { Batch = [Raw, $"{Other} {batch}"] }).ToList();
+
+        foreach (var batch in batches.Append(batches[0]).Append(batches[^1]))
+        {
+            _ = await PreparedAsync(answers, recognizer, batch);
+        }
+
+        // The batch after the last remembered lets the others go: the first is asked again, and the last, kept, is not.
+        Assert.Equal(RerunAnswers.Remembered + 2, recognizer.AskedItems.Count);
+    }
+
+    private static async Task<RerunAnswer> PreparedAsync(RerunAnswers answers, AnsweringRecognizer recognizer, RerunSource held) =>
+        (await answers.PreparedAsync(Work(), () => recognizer, held, TestContext.Current.CancellationToken))(held);
+
     /// <summary>An item of <see cref="Raw"/> stored with no map, its place held with the destination given, alone in its batch.</summary>
     private static RerunSource Old(OccurrenceDestination place) =>
         new(Raw, [new ItemOccurrence(0, Place.Length, OccurrenceKinds.Location, place)], "texto antigo zqx", null) { ItemId = 7, Batch = [Raw], Position = 0 };

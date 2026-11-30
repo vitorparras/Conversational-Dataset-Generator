@@ -56,6 +56,21 @@ public sealed partial class SubmissionPseudonymizingTests
         Assert.DoesNotContain(texts, text => text.Contains("ZQX", StringComparison.Ordinal));
     }
 
+    // Criterion 5 of the phase: what enters the pseudonymized text passed the sanitization first, and then the swap; the phone before the name moves the offsets of the name.
+    [DatabaseFact]
+    public async Task PseudonymizedTextIsTheSanitizedTextSwapped()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+
+        var outcome = await world.SubmitAsync(Conversation(("ZQXANA", "(00) 90000-0000 liga ZQX-FAKE-PERSON-1 ok"), ("ZQXBETO", "e saiu")));
+
+        var sanitized = (await SealedColumns.OpenedAsync(world, ContentColumns.SanitizedText, "item_text"))[0];
+        var pseudonymized = (await SealedColumns.OpenedAsync(world, ContentColumns.PseudonymizedText, "item_text"))[0];
+        var marker = Assert.Single(MarkersIn(pseudonymized));
+        Assert.Equal((SubmissionKind.Done, "[contato] liga ZQX-FAKE-PERSON-1 ok"), (outcome.Kind, sanitized));
+        Assert.Equal(($"[contato] liga {marker}-1 ok", pseudonymized), (sanitized.Replace("ZQX-FAKE-PERSON", marker, StringComparison.Ordinal), pseudonymized));
+    }
+
     [DatabaseFact]
     public async Task BatchRejectedForAnalysisLeavesNoPseudonymizedText()
     {
@@ -136,6 +151,31 @@ public sealed partial class SubmissionPseudonymizingTests
         Assert.Contains(string.Create(CultureInfo.InvariantCulture, $"Position={position} "), line.Line, StringComparison.Ordinal);
         Assert.Contains($"Reason={reason} ", line.Line, StringComparison.Ordinal);
         Assert.DoesNotContain(log.Lines, entry => entry.Line.Contains("ZQX", StringComparison.Ordinal) || entry.Line.Contains("sintética", StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task OccurrenceOfAnotherDestinationRejectsTheBatchAsPseudonymOfRemoved()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+        var log = new SubmissionLog();
+        var intake = SubmissionWorld.Intake(1_000_000, Conditions, world.Content, world.DataSource, recognizer: new FakeRecognizer()) with
+        {
+            Swap = FailingWith(new PseudonymOfRemovedException()),
+        };
+
+        var outcome = await new SubmissionService(intake, world.Batches, world.DataSource, log).SubmitAsync(Conversation(("ZQXANA", "ZQX-FAKE-PERSON-1 viu")), Token);
+
+        // The batch is rejected for the motive of the contract, with nothing sealed, and the caller hears that the write failed.
+        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        Assert.Equal((SubmissionKind.Unavailable, SubmissionStoring.WriteFailed), (outcome.Kind, outcome.Code));
+        Assert.Equal((BatchState.Rejected, "pseudonym_of_removed", "0,0,0"), (detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows))));
+        Assert.Equal(
+            "batch_closed:batch_rejected:pseudonym_of_removed",
+            Assert.Single(await world.StoredAsync(
+                string.Create(
+                CultureInfo.InvariantCulture,
+                $"SELECT step || ':' || reason || ':' || reference FROM public.custody_event WHERE item_kind = 'ingestion_batch' AND item_id = {outcome.Batch} AND step = 'batch_closed'"))));
+        Assert.Contains($"Reason={nameof(PseudonymOfRemovedException)} ", Assert.Single(log.Lines, entry => entry.EventId == 352).Line, StringComparison.Ordinal);
     }
 
     [DatabaseFact]

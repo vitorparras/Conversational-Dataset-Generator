@@ -34,6 +34,28 @@ public sealed class OccurrencePairingTests
         Assert.Null(OccurrencePairing.Paired(Stored, answered, 1));
     }
 
+    // The answer gives the same occurrence twice, with two groups: the stored one takes the group of the first, and the pairing does not fail.
+    [Fact]
+    public void OccurrenceTheAnswerGivesTwiceTakesTheGroupOfTheFirst()
+    {
+        GroupedOccurrence[] answered = [Found(1, 0, 4, "PERSON", 2), Found(1, 0, 4, "PERSON", 6), Found(1, 9, 13, "LOC", 3)];
+
+        var paired = OccurrencePairing.Paired(Stored, answered, 1);
+
+        Assert.Equal(["0-4:PERSON:Pseudonymize:2", "9-13:LOC:Remove:3"], paired!.Select(Shown));
+    }
+
+    // Two occurrences stored at the same positions and of the same kind, with destinations of their own: both take the group of their one pair, each keeping its destination.
+    [Fact]
+    public void TwoStoredOccurrencesOfOnePlaceBothTakeTheGroupOfItsPair()
+    {
+        DecidedOccurrence[] twice = [Held(0, 4, "PERSON", Destination.Pseudonymize), Held(0, 4, "PERSON", Destination.Remove)];
+
+        var paired = OccurrencePairing.Paired(twice, [Found(1, 0, 4, "PERSON", 2), Found(1, 9, 13, "LOC", 3)], 1);
+
+        Assert.Equal(["0-4:PERSON:Pseudonymize:2", "0-4:PERSON:Remove:2"], paired!.Select(Shown));
+    }
+
     [Fact]
     public void ItemWithNoStoredOccurrenceIsPairedEmpty() => Assert.Empty(OccurrencePairing.Paired([], [Found(0, 0, 4, "PERSON", 1)], 0)!);
 

@@ -88,7 +88,7 @@ public sealed class FirstPseudonymizedRerunTests : IClassFixture<RerunDatabase>
         var item = await rerun.ItemAsync(Sanitized);
         _ = await rerun.RequestAsync();
 
-        var result = await rerun.Resanitizer.ResanitizeAsync(await rerun.TakenAsync(), (_, _) => Task.FromResult(RerunAnswer.Unanswered), Token);
+        var result = await rerun.Resanitizer.ResanitizeAsync(await rerun.TakenAsync(), (_, _) => Task.FromResult<Func<RerunSource, RerunAnswer>>(_ => RerunAnswer.Unanswered), Token);
 
         Assert.Equal((RerunOutcome.Failed, null), (result.Outcome, result.Refusal));
         Assert.Equal((null, "0,0"), (await rerun.PseudonymizedTextAsync(item), await rerun.MapsOfAsync(item)));
@@ -123,13 +123,65 @@ public sealed class FirstPseudonymizedRerunTests : IClassFixture<RerunDatabase>
         var requested = await rerun.RequestAsync();
 
         var result = await rerun.Resanitizer.ResanitizeAsync(
-            await rerun.TakenAsync(), (_, _) => Task.FromResult(new RerunAnswer(null, RerunRefusal.PseudonymWithoutPair)), Token);
+            await rerun.TakenAsync(), (_, _) => Task.FromResult<Func<RerunSource, RerunAnswer>>(_ => new RerunAnswer(null, RerunRefusal.PseudonymWithoutPair)), Token);
 
         Assert.Equal((RerunOutcome.Refused, RerunRefusal.PseudonymWithoutPair), (result.Outcome, result.Refusal));
         Assert.Equal([new RerunItemRefusal(item, rerun.DomainId, RerunRefusal.PseudonymWithoutPair)], (await rerun.ProgressAsync(requested.RerunId!.Value)).Refusals);
         Assert.Equal((null, Sanitized, "0,0"), (await rerun.PseudonymizedTextAsync(item), await rerun.SanitizedAsync(item), await rerun.MapsOfAsync(item)));
         var again = await rerun.RequestAsync(RerunCase.LaterSteps);
         Assert.Equal((RerunOutcome.Queued, 1L), (again.Outcome, (await rerun.ProgressAsync(again.RerunId!.Value)).Queued));
+    }
+
+    [DatabaseFact]
+    public async Task OldItemWhoseBatchChangesWhileTheAnswerIsPreparedIsGivenBackWithNothingWritten()
+    {
+        var rerun = await database.CaseAsync();
+        var marker = PseudonymizedTexts.Draw(1)[0];
+        var item = await rerun.ItemAsync(Sanitized);
+        var other = await rerun.ItemAsync(Sanitized, raw: OtherRaw);
+        _ = await rerun.RequestAsync();
+        var hold = await rerun.TakenAsync();
+        var asked = new List<RerunSource>();
+
+        // The other item of the batch is emptied after the item was read for the service and before the transaction: the texts asked for are no longer the ones of its batch.
+        var result = await rerun.Resanitizer.ResanitizeAsync(hold, async (held, _) =>
+        {
+            asked.Add(held);
+            await rerun.EmptyAsync(other);
+            return source => RerunAnswer.Of(First(_ => marker, _ => { })(source));
+        }, Token);
+
+        Assert.Equal((RerunOutcome.Returned, null, "0,0"), (result.Outcome, await rerun.PseudonymizedTextAsync(item), await rerun.MapsOfAsync(item)));
+        Assert.Equal([RerunCase.Raw, OtherRaw], Assert.Single(asked).Batch);
+        var again = await rerun.TakenAsync();
+        Assert.Equal((hold.ItemId, hold.Tries), (again.ItemId, again.Tries));
+        var seen = new List<RerunSource>();
+        Assert.Equal(RerunOutcome.Replaced, (await rerun.Resanitizer.ResanitizeAsync(again, First(_ => marker, seen.Add), Token)).Outcome);
+        Assert.Equal([RerunCase.Raw], Assert.Single(seen).Batch);
+    }
+
+    [DatabaseFact]
+    public async Task RedrawOfAnOldItemNeverPreparesItsAnswerAgain()
+    {
+        var rerun = await database.CaseAsync();
+        var markers = PseudonymizedTexts.Draw(2);
+        var (shared, own) = (markers[0], markers[1]);
+        _ = await rerun.ItemAsync(Sanitized);
+        var second = await rerun.ItemAsync(Sanitized);
+        _ = await rerun.RequestAsync();
+        _ = await rerun.Resanitizer.ResanitizeAsync(await rerun.TakenAsync(), First(_ => shared, _ => { }), Token);
+        var (prepared, answered) = (0, 0);
+        var drawing = First(source => source.Taken.Contains(shared) ? own : shared, _ => answered++);
+
+        // The first draw of the second item meets the marker of the first and is drawn again: the answer, which may ask the service, was prepared once, before the transaction.
+        var result = await rerun.Resanitizer.ResanitizeAsync(await rerun.TakenAsync(), (_, _) =>
+        {
+            prepared++;
+            return Task.FromResult<Func<RerunSource, RerunAnswer>>(source => RerunAnswer.Of(drawing(source)));
+        }, Token);
+
+        Assert.Equal((RerunOutcome.Replaced, 1, 2), (result.Outcome, prepared, answered));
+        Assert.Equal(PseudonymizedTexts.PseudonymizedOf([own]), await rerun.PseudonymizedTextAsync(second));
     }
 
     /// <summary>

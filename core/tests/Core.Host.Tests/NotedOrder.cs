@@ -7,7 +7,7 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The order in which the sanitization and the swap run (criterion 5 of the phase, issue 952): the first step of the steps in force and the draw of the swap each note when they run,
-/// so that a test reads that each swap comes after the sanitization of the text it swaps, and never before it.
+/// so that a test reads, in the exact list, that each swap comes after the sanitization of the texts it swaps, and never before them.
 /// </summary>
 internal sealed class NotedOrder
 {
@@ -33,15 +33,6 @@ internal sealed class NotedOrder
         noted.Enqueue(Swapped);
         return new ConversationMarkers(new MarkerDraw(), elsewhere, known);
     });
-
-    /// <summary>Asserts that the sanitization ran first, that a swap ran, and that each swap came right after a sanitization.</summary>
-    internal void AssertEachSwapFollowsTheSanitization()
-    {
-        var order = Noted;
-        Assert.Equal(Sanitized, order[0]);
-        Assert.Contains(Swapped, order);
-        Assert.All(Enumerable.Range(1, order.Count - 1).Where(at => order[at] == Swapped), at => Assert.Equal(Sanitized, order[at - 1]));
-    }
 
     /// <summary>A step that notes the text it is given and then does what the step it holds does.</summary>
     private sealed class Noting(ISanitizationStep step, ConcurrentQueue<string> noted) : ISanitizationStep

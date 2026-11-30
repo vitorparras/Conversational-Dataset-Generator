@@ -223,7 +223,8 @@ public sealed class RerunPseudonymizingTests
         Assert.Equal(SanitizationReruns.Tries, world.Log.Lines.Count(line => line.Contains(nameof(ArgumentException), StringComparison.Ordinal)));
     }
 
-    // Criterion 5 of the phase, by its order (issue 952): the rerun swaps an item only after the steps in force sanitized it again, never before.
+    // Criterion 5 of the phase, by its order (issue 952): the rerun swaps an item only after the steps in force sanitized it again, never before; the first item, whose text the phone
+    // changes, is sanitized and swapped before the second is sanitized, and the second, whose text stays, is not swapped.
     [DatabaseFact]
     public async Task RerunSwapsAnItemOnlyAfterTheStepsInForceSanitizedItAgain()
     {
@@ -235,25 +236,31 @@ public sealed class RerunPseudonymizingTests
 
         await world.IdleAsync();
 
-        Assert.Equal(1L, (await world.ProgressAsync(rerun)).Replaced);
-        order.AssertEachSwapFollowsTheSanitization();
+        var progress = await world.ProgressAsync(rerun);
+        Assert.Equal((1L, 1L), (progress.Replaced, progress.Identical));
+        Assert.Equal([NotedOrder.Sanitized, NotedOrder.Swapped, NotedOrder.Sanitized], order.Noted);
     }
 
-    // The service is asked before the transaction of the item opens (issue 952): while it answers, no session of the database is left inside a transaction.
+    // The service is asked before the transaction of the item opens (issue 952): while it answers, no session of the database is left inside a transaction, and both connections
+    // the resanitizer may take are free, which a transaction opened and whose BEGIN is deferred to its first command would not leave them; the reading before the transaction takes
+    // two, the one it reads in and the one that reads the declared losses of keys.
     [DatabaseFact]
     public async Task ServiceIsAskedWithNoTransactionOfTheItemOpen()
     {
         var request = SubmissionWorld.Request(SubmissionWorld.Messages(("ZQXANA", "ZQX-FAKE-PERSON-1 liga (00) 90000-0000 ok"), ("ZQXBETO", "e ZQX-FAKE-PERSON-1 saiu")));
         await using var world = await RerunWorld.CreateAsync(new FakeRecognizer(), request);
         await world.Submissions.Database.ExecuteAsSuperuserAsync(FirstBeforeTheCoreference);
-        var recognizer = new ProbingRecognizer(world.Submissions.Database);
+        var pair = new NpgsqlConnectionStringBuilder(world.Submissions.Database.AppConnectionString) { Pooling = true, MaxPoolSize = 2, Timeout = 3 };
+        await using var two = NpgsqlDataSource.Create(pair.ConnectionString);
+        var recognizer = new ProbingRecognizer(world.Submissions.Database, two);
         var rerun = await world.RequestAsync(CompositionRoot.StepsOf());
-        await world.StartAsync(InForce(), use: (null, () => recognizer));
+        await world.StartAsync(
+            InForce(), _ => Task.FromResult(new RerunService.Access(new ItemResanitizer(two, world.Submissions.Content, world.Clock), null)), (null, () => recognizer));
 
         await world.IdleAsync();
 
         var progress = await world.ProgressAsync(rerun);
-        Assert.Equal(0L, Assert.Single(recognizer.OpenWhenAsked));
+        Assert.Equal((0L, true), Assert.Single(recognizer.WhenAsked));
         Assert.Equal((1L, 0L), (progress.Replaced, progress.Refused));
     }
 
@@ -282,13 +289,16 @@ public sealed class RerunPseudonymizingTests
         }
     }
 
-    /// <summary>The fake recognizer that, each time it is asked for an item, first counts the other sessions of the database left inside a transaction.</summary>
-    private sealed class ProbingRecognizer(ScratchDatabase database) : IRecognizer
+    /// <summary>
+    /// The fake recognizer that, each time it is asked for an item, first counts the other sessions of the database left inside a transaction and tries to take both connections
+    /// of the resanitizer, of which a transaction of the item would hold one.
+    /// </summary>
+    private sealed class ProbingRecognizer(ScratchDatabase database, NpgsqlDataSource resanitizing) : IRecognizer
     {
         private const string InTransaction = "SELECT count(*) FROM pg_catalog.pg_stat_activity "
             + "WHERE datname = current_database() AND pid <> pg_catalog.pg_backend_pid() AND state LIKE 'idle in transaction%'";
 
-        internal List<long> OpenWhenAsked { get; } = [];
+        internal List<(long InTransaction, bool ConnectionsFree)> WhenAsked { get; } = [];
 
         public Task<RecognitionOutcome> RecognizeAsync(AnalysisRequest request, CancellationToken cancellationToken) => throw new InvalidOperationException("Only the item is asked.");
 
@@ -298,10 +308,24 @@ public sealed class RerunPseudonymizingTests
             {
                 await connection.OpenAsync(cancellationToken);
                 await using var command = new NpgsqlCommand(InTransaction, connection);
-                OpenWhenAsked.Add((long)(await command.ExecuteScalarAsync(cancellationToken))!);
+                WhenAsked.Add(((long)(await command.ExecuteScalarAsync(cancellationToken))!, await FreeAsync(cancellationToken)));
             }
 
             return await new FakeRecognizer().RecognizeItemAsync(request, cancellationToken);
+        }
+
+        private async Task<bool> FreeAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await using var first = await resanitizing.OpenConnectionAsync(cancellationToken);
+                await using var second = await resanitizing.OpenConnectionAsync(cancellationToken);
+                return true;
+            }
+            catch (NpgsqlException)
+            {
+                return false;
+            }
         }
     }
 

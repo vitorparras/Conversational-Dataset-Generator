@@ -4,8 +4,8 @@ using static Core.Ingestion.Tests.Pseudonymizing.NamingConversation;
 namespace Core.Ingestion.Tests.Pseudonymizing;
 
 /// <summary>
-/// The parts the naming of issue 958 passes around: the author of a message is the original of the first author entry of its map, and none without one; written out, no part says
-/// a name, only its counts, kinds, ids and markers.
+/// The parts the naming of issue 958 passes around: the author of a message is the original of the first author entry of its map, and none without one; a service that did not
+/// answer refuses nothing; written out, no part says a name, only its counts, kinds, ids and markers.
 /// </summary>
 public sealed class NamingPartsTests
 {
@@ -23,6 +23,12 @@ public sealed class NamingPartsTests
         var message = new MessageText(1, 0, FirstRaw, null, [AnaEntry]);
 
         Assert.Null(message.Author);
+    }
+
+    [Fact]
+    public void OutcomeOfAServiceThatDidNotAnswerHoldsNoNamesAndRefusesNothing()
+    {
+        Assert.Equal(new NamingOutcome(null, false), NamingOutcome.Unanswered);
     }
 
     [Fact]

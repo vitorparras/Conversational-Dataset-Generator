@@ -23,4 +23,17 @@ public sealed class DotnetCommandLineTests
 
         Assert.Equal("[dotnet] --version scratch wait=0.0s run=0.5s", line);
     }
+
+    [Fact]
+    public async Task EachCommandRunLeavesItsOneLineWhenItEnds()
+    {
+        using var scratch = ScratchDirectory.Create();
+        var recorded = new List<string>();
+
+        var outcome = await DotnetCommand.RunAsync(["--version"], scratch.Path, null, recorded.Add, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, outcome.ExitCode);
+        var line = Assert.Single(recorded);
+        Assert.Matches($@"^\[dotnet\] --version {Path.GetFileName(scratch.Path)} wait=[0-9]+\.[0-9]s run=[0-9]+\.[0-9]s$", line);
+    }
 }

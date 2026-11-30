@@ -137,6 +137,7 @@ class ProcessSummaryTests(unittest.TestCase):
     LOG = (
         "[dotnet] msbuild App.csproj -t:Compile wait=1.5s run=2.0s\n"
         "ruído\n"
+        "[dotnet] build Lib.csproj wait=0.5s run=1.0s e mais\n"
         "[dotnet] restore Core.Host.csproj wait=0.0s run=9.0s\n"
     )
     SUMMARY = (

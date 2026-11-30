@@ -2,7 +2,7 @@
 
 The project restores and builds fixtures and a copy of the repository many times over; run with
 the other test projects, it kept `test_core` past the limit of one command (#961). `test_core`
-takes it out of the solution's run with the property `ARCHITECTURE_APART`, and this step runs it
+takes it out of the solution's run with the property `ArchitectureRunsApart`, and this step runs it
 alone, in the same job, on the build `build_core` made. Each dotnet process the tests ran is listed
 with its wait for a turn and its run, then the totals, whether the step passes or fails."""
 

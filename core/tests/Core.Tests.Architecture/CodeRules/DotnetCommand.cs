@@ -22,8 +22,17 @@ internal static class DotnetCommand
 
     private static readonly Lock Writing = new();
 
-    public static async Task<CommandOutcome> RunAsync(
-        IReadOnlyList<string> arguments, string workingDirectory, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? environment = null)
+    public static Task<CommandOutcome> RunAsync(
+        IReadOnlyList<string> arguments, string workingDirectory, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? environment = null) =>
+        RunAsync(arguments, workingDirectory, environment, Record, cancellationToken);
+
+    /// <summary>The run, with the line that says its wait and its run handed to <paramref name="record"/> at the end.</summary>
+    internal static async Task<CommandOutcome> RunAsync(
+        IReadOnlyList<string> arguments,
+        string workingDirectory,
+        IReadOnlyDictionary<string, string>? environment,
+        Action<string> record,
+        CancellationToken cancellationToken)
     {
         var queued = Stopwatch.StartNew();
         await Running.WaitAsync(cancellationToken);
@@ -36,7 +45,7 @@ internal static class DotnetCommand
         finally
         {
             _ = Running.Release();
-            Record(Line(arguments, workingDirectory, waited, running.Elapsed));
+            record(Line(arguments, workingDirectory, waited, running.Elapsed));
         }
     }
 

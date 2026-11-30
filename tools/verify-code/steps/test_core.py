@@ -3,7 +3,8 @@
 Skipped tests do not fail the step, but each project that skipped some is named with the reasons,
 whether the step passes or fails. The tests that start the real language service are left out
 (`Category=RealService`) so the step passes without `uv`; `test_real_service` runs them. So is
-Core.Tests.Architecture (`ARCHITECTURE_APART`), which `test_architecture` runs by itself."""
+Core.Tests.Architecture (MSBuild property `ArchitectureRunsApart`), which `test_architecture`
+runs by itself."""
 
 from __future__ import annotations
 

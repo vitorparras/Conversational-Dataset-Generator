@@ -268,10 +268,23 @@ class TestCoreTests(unittest.TestCase):
         self.assertIn("  janela Alpha.Tests: 12.5s (10:00:00 a 10:00:12)", result.details)
         self.assertFalse(any("janela Beta.Tests" in line for line in result.details))
 
+    def test_a_window_with_a_time_that_does_not_read_is_left_out(self) -> None:
+        files = {
+            "a.trx": support.trx_timed("Alpha.Tests", 3, "ontem", self.FINISH),
+            "b.trx": support.trx("Beta.Tests", 2, 0),
+            "x.cobertura.xml": "<coverage />",
+        }
+
+        result = test_core.run(support.context(self.root, self.runner(files)))
+
+        self.assertTrue(result.ok, result.details)
+        self.assertFalse(any("janela" in line for line in result.details))
+
     def test_the_number_of_processors_is_shown(self) -> None:
         files = {
             "a.trx": support.trx("Alpha.Tests", 3, 0),
             "b.trx": support.trx("Beta.Tests", 2, 0),
+            "x.cobertura.xml": "<coverage />",
         }
 
         with mock.patch("os.cpu_count", return_value=4):

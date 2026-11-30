@@ -1,0 +1,37 @@
+@using System.Globalization
+
+<h1>Recusar o lote @Number(Batch)</h1>
+
+<Panel Id="recusar" Title="O que acontece">
+    <Notice>
+        O item @Number(Position) da amostra não tem texto pseudonimizado, e o lote não pode ser aprovado com ele. Recusar apaga todos os itens do lote: nenhum entra no acervo. Para aproveitar o material, o arquivo precisa ser reenviado, e ele volta num lote novo.
+    </Notice>
+    <form class="form" method="post" action="@Action">
+        <div class="actions">
+            <Button Id="recusar-lote" Kind="Button.Look.Danger">Recusar o lote inteiro</Button>
+            <Button Href="@Back" Kind="Button.Look.Secondary">Voltar à amostra sem recusar</Button>
+        </div>
+    </form>
+</Panel>
+
+@code {
+    /// <summary>The title of the page.</summary>
+    internal const string Title = "Recusar o lote";
+
+    [Parameter, EditorRequired]
+    public long Batch { get; set; }
+
+    /// <summary>The place in the sample of the item without the pseudonymized text.</summary>
+    [Parameter, EditorRequired]
+    public int Position { get; set; }
+
+    /// <summary>Where the refusal is posted.</summary>
+    [Parameter, EditorRequired]
+    public string Action { get; set; } = "";
+
+    /// <summary>The review of the sample, where nothing was decided yet.</summary>
+    [Parameter, EditorRequired]
+    public string Back { get; set; } = "";
+
+    private static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
+}

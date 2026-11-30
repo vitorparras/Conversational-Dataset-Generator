@@ -9,7 +9,6 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Custody;
-using Answer = System.Func<Core.Persistence.Content.Rerun.RerunSource, Core.Persistence.Content.Rerun.RerunAnswer>;
 
 namespace Core.Host.Tests;
 
@@ -72,21 +71,21 @@ internal sealed class ConversationRerun : IAsyncDisposable
     internal Task<string[]> TextsAsync() => SealedColumns.OpenedAsync(World.Submissions, ContentColumns.PseudonymizedText, "item_text");
 
     internal async Task<long[]> ItemsAsync() =>
-        [.. (await World.Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM content.item_text ORDER BY id")).Select(id => long.Parse(id, CultureInfo.InvariantCulture))];
+        [.. (await World.Submissions.StoredAsync("SELECT id::text FROM content.item_text ORDER BY id")).Select(id => long.Parse(id, CultureInfo.InvariantCulture))];
 
     /// <summary>The map in force of each item, in the order the items came in.</summary>
     internal async Task<long[]> MapsAsync() =>
-        [.. (await World.Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM content.reversal_map WHERE emptied_at IS NULL ORDER BY item_id"))
+        [.. (await World.Submissions.StoredAsync("SELECT id::text FROM content.reversal_map WHERE emptied_at IS NULL ORDER BY item_id"))
             .Select(id => long.Parse(id, CultureInfo.InvariantCulture))];
 
     /// <summary>Every map and every marker, byte for byte.</summary>
-    internal async Task<string> StoredMapsAsync() => string.Join("\n", await World.Submissions.Database.FirstColumnAsOwnerAsync(
+    internal async Task<string> StoredMapsAsync() => string.Join("\n", await World.Submissions.StoredAsync(
         "(SELECT id || ':' || coalesce(emptied_at::text, '') || ':' || encode(entries, 'hex') FROM content.reversal_map ORDER BY id) "
         + "UNION ALL (SELECT item_id || ':' || marker || ':' || author FROM content.item_marker ORDER BY item_id, marker)"));
 
     /// <summary>The marker the author of the item stands for.</summary>
     internal async Task<string> AuthorMarkerAsync(long item) =>
-        Assert.Single(await World.Submissions.Database.FirstColumnAsOwnerAsync($"SELECT marker FROM content.item_marker WHERE item_id = {item} AND author"));
+        Assert.Single(await World.Submissions.StoredAsync($"SELECT marker FROM content.item_marker WHERE item_id = {item} AND author"));
 
     /// <summary>The last event of the chain, for the reads after it.</summary>
     internal async Task<long> MarkAsync() =>
@@ -126,23 +125,19 @@ internal sealed class ConversationRerun : IAsyncDisposable
         return [.. holds.OrderBy(hold => hold.ItemId)];
     }
 
-    /// <summary>Reruns the held item as one worker does, or as the worker given, the answer passing first, when given, by what the test puts around it.</summary>
-    internal Task<RerunResult> ResanitizeAsync(RerunHold hold, SanitizationSteps? steps = null, Func<Answer, Answer>? around = null, RerunAnswers? worker = null)
+    /// <summary>Reruns the held item as one worker does.</summary>
+    internal Task<RerunResult> ResanitizeAsync(RerunHold hold, SanitizationSteps? steps = null)
     {
         var resanitizer = CompositionRoot.ResanitizerOf(World.Submissions.DataSource, World.Submissions.Content, World.Clock);
         var work = (RerunOf(steps), CompositionRoot.SwapOf());
         return resanitizer.ResanitizeAsync(
             hold,
-            async (held, token) =>
-            {
-                var answer = await (worker ?? answers).PreparedAsync(work, () => Recognizer, held, token);
-                return around is null ? answer : around(answer);
-            },
+            (held, token) => answers.PreparedAsync(work, () => Recognizer, held, token),
             Token);
     }
 
-    /// <summary>Reruns the held item as one worker does, the test doing what it gives after the answer is prepared and before the transaction.</summary>
-    internal Task<RerunResult> ResanitizeMeanwhileAsync(RerunHold hold, Func<Task> meanwhile)
+    /// <summary>Reruns the held item as one worker does, or as the worker given, the test doing what it gives after the answer is prepared and before the transaction.</summary>
+    internal Task<RerunResult> ResanitizeMeanwhileAsync(RerunHold hold, Func<Task> meanwhile, RerunAnswers? worker = null)
     {
         var resanitizer = CompositionRoot.ResanitizerOf(World.Submissions.DataSource, World.Submissions.Content, World.Clock);
         var work = (RerunOf(null), CompositionRoot.SwapOf());
@@ -150,7 +145,7 @@ internal sealed class ConversationRerun : IAsyncDisposable
             hold,
             async (held, token) =>
             {
-                var answer = await answers.PreparedAsync(work, () => Recognizer, held, token);
+                var answer = await (worker ?? answers).PreparedAsync(work, () => Recognizer, held, token);
                 await meanwhile();
                 return answer;
             },

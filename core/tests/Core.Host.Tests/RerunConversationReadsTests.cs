@@ -153,21 +153,17 @@ public sealed class RerunConversationReadsTests
         var holds = await rerun.HoldAllAsync();
         using var barrier = new Barrier(2);
         var met = 0;
-        Func<RerunSource, RerunAnswer> Waiting(Func<RerunSource, RerunAnswer> answer)
+        Task Meeting()
         {
-            var waited = 0;
-            return source =>
+            if (barrier.SignalAndWait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken))
             {
-                if (Interlocked.Exchange(ref waited, 1) == 0 && barrier.SignalAndWait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken))
-                {
-                    _ = Interlocked.Increment(ref met);
-                }
+                _ = Interlocked.Increment(ref met);
+            }
 
-                return answer(source);
-            };
+            return Task.CompletedTask;
         }
 
-        var results = await Task.WhenAll(holds.Select(hold => Task.Run(() => rerun.ResanitizeAsync(hold, around: Waiting, worker: new RerunAnswers()))));
+        var results = await Task.WhenAll(holds.Select(hold => Task.Run(() => rerun.ResanitizeMeanwhileAsync(hold, Meeting, new RerunAnswers()))));
         await rerun.DrainAsync();
 
         var after = await rerun.TextsAsync();

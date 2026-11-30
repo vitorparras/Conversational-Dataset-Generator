@@ -196,7 +196,7 @@ internal sealed class RerunCase
     }
 
     /// <summary>The rerun over a custody that holds the labels given and nothing else, as an installation that did not load the others.</summary>
-    public ItemResanitizer ResanitizerOver(SyntheticCustody other) => new(application, other.Content, Clock);
+    public ItemResanitizer ResanitizerOver(SyntheticCustody other) => new(application, other.Content, new ProtectedContentReader(application, other.Content, new CustodyChain(application)), Clock);
 
     /// <summary>
     /// Breaks the chain: an event changed outside the system and a verification that failed and was recorded, after which the chain refuses every event; the database is then of no use to

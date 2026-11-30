@@ -3,6 +3,11 @@ namespace Core.Persistence.Content;
 /// <summary>The queries of the markers an item holds and of the ones held in the installation (issue 101).</summary>
 public static partial class ContentQueries
 {
+    /// <summary>The markers held and the markers of each item of the domain declared, as the database writes them, for the copy of the data.</summary>
+    internal const string ReadCopyMarkerInUse = "SELECT pg_catalog.to_jsonb(t)::text FROM content.marker_in_use t ORDER BY id";
+
+    internal const string ReadCopyItemMarker = "SELECT pg_catalog.to_jsonb(t)::text FROM content.item_marker t ORDER BY id";
+
     /// <summary>
     /// Holds the markers of an item in the installation for its batch, the kind read from the word of the marker, and returns the ones the batch holds: the ones won now and the ones an
     /// earlier message of the same conversation won (0057). A marker another batch holds, of this domain or of another, is passed over and not returned, so whoever drew it learns it lost

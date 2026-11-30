@@ -3,6 +3,11 @@ namespace Core.Persistence.Content;
 /// <summary>The statements of the rerun of the sanitization (0064): the queue of the domain declared and the change of the sanitization of an item, never a word of it.</summary>
 public static partial class ContentQueries
 {
+    /// <summary>The requests of the rerun of the domain declared and their items, in whatever state each is, as the database writes them, for the copy of the data.</summary>
+    internal const string ReadCopySanitizationRerun = "SELECT pg_catalog.to_jsonb(t)::text FROM content.sanitization_rerun t ORDER BY id";
+
+    internal const string ReadCopySanitizationRerunItem = "SELECT pg_catalog.to_jsonb(t)::text FROM content.sanitization_rerun_item t ORDER BY id";
+
     /// <summary>The newest open request, with the version it reruns to: one with an item not concluded.</summary>
     internal const string ReadRerunOpen =
         "SELECT r.id, r.target_version FROM content.sanitization_rerun r "

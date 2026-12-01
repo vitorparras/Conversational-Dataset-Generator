@@ -25,9 +25,7 @@ public sealed class HostPortClaimTests
     {
         var port = HostPort.Claim();
 
-        Assert.ThrowsAny<IOException>(() => new FileStream(
-            Path.Combine(ClaimsDirectory, $"{port}.claim"),
-            new FileStreamOptions { Mode = FileMode.OpenOrCreate, Access = FileAccess.ReadWrite, Share = FileShare.None, Options = FileOptions.DeleteOnClose }).Dispose());
+        _ = Assert.ThrowsAny<IOException>(() => HoldClaimOf(port));
     }
 
     [Fact]
@@ -36,5 +34,12 @@ public sealed class HostPortClaimTests
         var port = HostPort.Claim();
 
         Assert.InRange(port, LowestUnprivilegedPort, LowestEphemeralPort - 1);
+    }
+
+    /// <summary>Opens the claim file of the port without sharing it, as another test process would, and lets it go at once.</summary>
+    private static void HoldClaimOf(int port)
+    {
+        var options = new FileStreamOptions { Mode = FileMode.OpenOrCreate, Access = FileAccess.ReadWrite, Share = FileShare.None, Options = FileOptions.DeleteOnClose };
+        new FileStream(Path.Combine(ClaimsDirectory, $"{port}.claim"), options).Dispose();
     }
 }

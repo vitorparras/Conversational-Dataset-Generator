@@ -20,6 +20,12 @@ pedido aberto da versão anterior está superado: o acompanhamento diz isso e le
 pedido novo conclui os itens que faltam nele como superados, sem tocar o texto, e os enfileira pela
 vigente.
 
+**Menção reescrita por um passo.** O sanitizado guarda, para cada pseudonimizado, o trecho do bruto
+de onde veio (`SanitizedText.Sources`). A troca casa a menção com o mapa do item pelo texto dela; se
+ele não estiver no mapa, casa pelo texto que ela tinha no bruto, e o item mantém o marcador. A
+leitura da conversa ([0061](../../../decisoes/0061-reexecucao-numa-conversa.md)) casa do mesmo jeito:
+o nome que o mapa guarda pelo texto do bruto não é nome novo, e a entrada dele não fica órfã.
+
 ## Critérios de aceite
 
 | Projeto | Testes |

@@ -129,11 +129,11 @@ public sealed class ItemResponseValidatorTests
     }
 
     [Theory]
-    [InlineData("LOCATION", 7, "LOCATION", 7)]
-    [InlineData("PERSON", 3, "ORGANIZATION", 8)]
-    public void GroupOfAnAuthorWithAnotherKindThanPersonIsRefused(string firstKind, int firstGroup, string secondKind, int secondGroup)
+    [InlineData("LOCATION", 7)]
+    [InlineData("ORGANIZATION", 8)]
+    public void GroupOfAnAuthorWithAnotherKindThanPersonIsRefused(string kind, int authorGroup)
     {
-        var validation = Validate(WithTwoOccurrences(firstKind, firstGroup, secondKind, secondGroup));
+        var validation = Validate(WithTwoOccurrences(kind, authorGroup, kind, authorGroup));
 
         Assert.Equal((null, ValidationProblem.GroupOfMoreThanOneKind), (validation.Response, validation.Problem));
     }

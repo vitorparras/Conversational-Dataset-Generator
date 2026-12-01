@@ -1,4 +1,3 @@
-using System.Net;
 using Core.Host.Tests;
 
 namespace Core.Tests.Integration.Hosts;
@@ -9,7 +8,9 @@ namespace Core.Tests.Integration.Hosts;
 /// </summary>
 public sealed class HostPortClaimTests
 {
+    private const int LowestUnprivilegedPort = 1024;
     private const int LowestEphemeralPort = 32768;
+    private static readonly string ClaimsDirectory = Path.Combine(Path.GetTempPath(), "cdg-test-host-ports");
 
     [Fact]
     public void PortsClaimedInOneProcessAreNeverTheSameWhileHeld()
@@ -20,10 +21,20 @@ public sealed class HostPortClaimTests
     }
 
     [Fact]
-    public void ClaimedPortIsBelowTheRangeTheSystemHandsOutForPortZero()
+    public void ClaimedPortStaysHeldAgainstAnyOtherClaimant()
     {
         var port = HostPort.Claim();
 
-        Assert.InRange(port, IPEndPoint.MinPort + 1, LowestEphemeralPort - 1);
+        Assert.ThrowsAny<IOException>(() => new FileStream(
+            Path.Combine(ClaimsDirectory, $"{port}.claim"),
+            new FileStreamOptions { Mode = FileMode.OpenOrCreate, Access = FileAccess.ReadWrite, Share = FileShare.None, Options = FileOptions.DeleteOnClose }).Dispose());
+    }
+
+    [Fact]
+    public void ClaimedPortIsBetweenThePrivilegedPortsAndTheRangeTheSystemHandsOutForPortZero()
+    {
+        var port = HostPort.Claim();
+
+        Assert.InRange(port, LowestUnprivilegedPort, LowestEphemeralPort - 1);
     }
 }

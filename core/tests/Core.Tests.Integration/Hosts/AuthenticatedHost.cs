@@ -354,7 +354,24 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
         Identifier = response.IsSuccessStatusCode
             ? SessionIdentifier(response)
             : throw new InvalidOperationException(
-                $"The first entry of the administrator was answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(cancellationToken)}");
+                $"The first entry of the administrator was answered {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync(cancellationToken)}; {await OwnProcessStateAsync()}");
+    }
+
+    /// <summary>
+    /// Whether the host's own process still runs a moment after a refused entry, or the code it ended with: a host that lost its port ends, and then the answer came from
+    /// whoever holds the port. Only the state and the code leave, never what the host wrote, which may carry paths of the machine.
+    /// </summary>
+    private async Task<string> OwnProcessStateAsync()
+    {
+        try
+        {
+            await process.WaitForExitAsync(CancellationToken.None).WaitAsync(DrainTimeout, CancellationToken.None);
+            return $"the host's own process exited with {process.ExitCode}";
+        }
+        catch (TimeoutException)
+        {
+            return "the host's own process is still running";
+        }
     }
 
     private static PersonResult Done(PersonResult result, string step) =>

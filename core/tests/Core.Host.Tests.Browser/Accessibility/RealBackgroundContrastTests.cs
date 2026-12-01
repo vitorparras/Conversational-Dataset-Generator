@@ -30,6 +30,11 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
     private const string BreakDetails = "() => { Object.defineProperty(window, 'contrastDetails', { get: () => ({ push() {} }), set() {} }); }";
 
     private const string ScrollDown = "() => { scrollTo(0, 1000); }";
+
+    /// <summary>The page scrolls 100 px further as soon as the style that hides the text reaches the head; the text sits on the page, not on the window, so its box stays.</summary>
+    private const string ScrollOnHiding = "() => { new MutationObserver(() => { scrollTo(0, 1100); }).observe(document.head, { childList: true }); }";
+
+    private const string FaintFailure = "Texto fraco de prova (1.26 of 4.5)";
     private const string PhotographBytes = "iVBORw0KGgo";
     private const float PointerX = 40;
     private const float PointerY = 210;
@@ -58,6 +63,7 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
         Assert.Contains(Changed, failure.Message, StringComparison.Ordinal);
         Assert.True(move.Success, $"The failure does not show the text that moved: {failure.Message}");
         Assert.Equal(Drop, double.Parse(move.Groups[2].Value, CultureInfo.InvariantCulture) - double.Parse(move.Groups[1].Value, CultureInfo.InvariantCulture), 2);
+        Assert.Contains("scrollY 0 at the reading, 0 after the photograph", failure.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -82,7 +88,7 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
         var failure = await Assert.ThrowsAsync<EmptyException>(() => RealBackgroundContrast.AssertAaAsync(tab.Page));
         var output = TestContext.Current.TestOutputHelper!.Output;
 
-        Assert.Contains("Texto fraco de prova (1.26 of 4.5)", failure.Message, StringComparison.Ordinal);
+        Assert.Contains(FaintFailure, failure.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(Changed, failure.Message, StringComparison.Ordinal);
         Assert.Contains("Texto fraco de prova: box 20,", output, StringComparison.Ordinal);
         Assert.Contains("color 119,119,119 alpha 1", output, StringComparison.Ordinal);
@@ -94,6 +100,19 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
     }
 
     [Fact]
+    public async Task TheDiagnosisTellsTheScrollOfTheReadingFromTheScrollOfThePhotograph()
+    {
+        await using var tab = await OpenAsync(Faint);
+        _ = await tab.Page.EvaluateAsync<object>(ScrollDown);
+        _ = await tab.Page.EvaluateAsync<object>(ScrollOnHiding);
+
+        var failure = await Assert.ThrowsAsync<EmptyException>(() => RealBackgroundContrast.AssertAaAsync(tab.Page));
+
+        Assert.Contains(FaintFailure, failure.Message, StringComparison.Ordinal);
+        Assert.Contains("scrollY 1000 at the reading, 1100 at the photograph", TestContext.Current.TestOutputHelper!.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AnErrorInsideTheDiagnosisKeepsTheFailureAsItWas()
     {
         await using var tab = await OpenAsync(Faint);
@@ -101,7 +120,7 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
 
         var failure = await Assert.ThrowsAsync<EmptyException>(() => RealBackgroundContrast.AssertAaAsync(tab.Page));
 
-        Assert.Contains("Texto fraco de prova (1.26 of 4.5)", failure.Message, StringComparison.Ordinal);
+        Assert.Contains(FaintFailure, failure.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(Changed, failure.Message, StringComparison.Ordinal);
     }
 
@@ -113,7 +132,7 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
 
         var failure = await Assert.ThrowsAsync<EmptyException>(() => RealBackgroundContrast.AssertAaAsync(tab.Page));
 
-        Assert.Contains("Texto fraco de prova (1.26 of 4.5)", failure.Message, StringComparison.Ordinal);
+        Assert.Contains(FaintFailure, failure.Message, StringComparison.Ordinal);
         Assert.Contains("The diagnosis failed: ", TestContext.Current.TestOutputHelper!.Output, StringComparison.Ordinal);
     }
 

@@ -72,6 +72,7 @@ internal static class RealBackgroundContrast
         + "const describe = (r) => r ? `${r.text}: ${round(r.x)},${round(r.y)} ${round(r.w)}x${round(r.h)}` : 'nothing'; "
         + "const moved = []; "
         + "for (let i = 0; i < Math.max(before.length, now.length); i++) { const was = describe(before[i]); const is = describe(now[i]); if (was !== is) { moved.push(`${was} -> ${is}`); } } "
+        + "if (moved.length > 0) { moved.push(`scrollY ${window.readScrollY} at the reading, ${scrollY} after the photograph`); } "
         + "return moved; }";
 
     private const string Measure = """
@@ -155,7 +156,7 @@ internal static class RealBackgroundContrast
         var output = TestContext.Current.TestOutputHelper;
         try
         {
-            foreach (var line in await page.EvaluateAsync<string[]>("() => window.contrastDetails"))
+            foreach (var line in await page.EvaluateAsync<string[]>("() => window.contrastDetails.map(String)"))
             {
                 output?.WriteLine(line);
             }

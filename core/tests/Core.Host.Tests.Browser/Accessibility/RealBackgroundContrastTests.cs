@@ -17,13 +17,22 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
     private const string Changed = "The page changed between the reading and the photograph";
     private const string Still = "<body style=\"margin:0;background:#fff\"><p style=\"position:absolute;left:20px;top:30px;margin:0;color:#000\">Texto parado de prova</p></body>";
     private const string Moving = "<body style=\"margin:0;background:#fff\"><p style=\"position:absolute;left:20px;top:30px;margin:0;color:#000\">Texto que se move de prova</p></body>";
-    private const string Faint = "<body style=\"margin:0;background:#888\"><p style=\"position:absolute;left:20px;top:30px;margin:0;color:#777\">Texto fraco de prova</p></body>";
+    private const string Faint = "<body style=\"margin:0;height:3000px;background:#888\"><p style=\"position:absolute;left:20px;top:1200px;margin:0;color:#777;"
+        + "background:linear-gradient(to right,#888 50%,#999 50%)\">Texto fraco de prova</p></body>";
     private const string FaintMoving = "<body style=\"margin:0;background:#888\"><p style=\"position:absolute;left:20px;top:30px;margin:0;color:#777\">Texto fraco que se move</p></body>";
 
     /// <summary>The text goes 40 px down as soon as the style that hides it reaches the head, that is, after the reading and before the photograph.</summary>
     private const string MoveOnHiding = "() => { new MutationObserver(() => { document.querySelector('p').style.top = '70px'; }).observe(document.head, { childList: true }); }";
 
     private const string BreakMatching = "() => { Element.prototype.matches = () => { throw new Error('made up'); }; }";
+
+    /// <summary>The details of the measure become something the test cannot read back, so the reading of them fails outside the page.</summary>
+    private const string BreakDetails = "() => { Object.defineProperty(window, 'contrastDetails', { get: () => ({ push() {} }), set() {} }); }";
+
+    private const string ScrollDown = "() => { scrollTo(0, 1000); }";
+    private const string PhotographBytes = "iVBORw0KGgo";
+    private const float PointerX = 40;
+    private const float PointerY = 210;
 
     [Fact]
     public async Task APageThatStandsStillPasses()
@@ -67,6 +76,8 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
     public async Task AFaintTextFailsAsBeforeAndLeavesWhatWasMeasuredInTheOutput()
     {
         await using var tab = await OpenAsync(Faint);
+        _ = await tab.Page.EvaluateAsync<object>(ScrollDown);
+        await tab.Page.Mouse.MoveAsync(PointerX, PointerY);
 
         var failure = await Assert.ThrowsAsync<EmptyException>(() => RealBackgroundContrast.AssertAaAsync(tab.Page));
         var output = TestContext.Current.TestOutputHelper!.Output;
@@ -75,9 +86,10 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
         Assert.DoesNotContain(Changed, failure.Message, StringComparison.Ordinal);
         Assert.Contains("Texto fraco de prova: box 20,", output, StringComparison.Ordinal);
         Assert.Contains("color 119,119,119 alpha 1", output, StringComparison.Ordinal);
-        Assert.Contains("darkest 136,136,136 lightest 136,136,136", output, StringComparison.Ordinal);
-        Assert.Contains("scrollY 0 at the reading, 0 at the photograph", output, StringComparison.Ordinal);
-        Assert.Contains("hover false", output, StringComparison.Ordinal);
+        Assert.Contains("darkest 136,136,136 lightest 153,153,153", output, StringComparison.Ordinal);
+        Assert.Contains("scrollY 1000 at the reading, 1000 at the photograph", output, StringComparison.Ordinal);
+        Assert.Contains("hover true", output, StringComparison.Ordinal);
+        Assert.DoesNotContain(PhotographBytes, output, StringComparison.Ordinal);
         Assert.True(File.Exists(PhotographIn(output)), "The photograph of the failure was not saved.");
     }
 
@@ -91,6 +103,18 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
 
         Assert.Contains("Texto fraco de prova (1.26 of 4.5)", failure.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(Changed, failure.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AFailureToReadTheDiagnosisBackKeepsTheFailureAsItWasAndSaysSo()
+    {
+        await using var tab = await OpenAsync(Faint);
+        _ = await tab.Page.EvaluateAsync<object>(BreakDetails);
+
+        var failure = await Assert.ThrowsAsync<EmptyException>(() => RealBackgroundContrast.AssertAaAsync(tab.Page));
+
+        Assert.Contains("Texto fraco de prova (1.26 of 4.5)", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("The diagnosis failed: ", TestContext.Current.TestOutputHelper!.Output, StringComparison.Ordinal);
     }
 
     private static string PhotographIn(string output) => PhotographLine().Match(output).Groups[1].Value.Trim();

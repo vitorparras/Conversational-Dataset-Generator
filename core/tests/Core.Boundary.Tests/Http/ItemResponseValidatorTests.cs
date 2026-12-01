@@ -6,7 +6,7 @@ namespace Core.Boundary.Tests.Http;
 
 /// <summary>
 /// An answer for a whole item is used only when every occurrence names a text of the item and falls inside that text,
-/// and every author named in the request has exactly one group; one problem refuses the whole answer.
+/// every author named in the request has exactly one group, and every group is of one kind; one problem refuses the whole answer.
 /// </summary>
 public sealed class ItemResponseValidatorTests
 {
@@ -121,9 +121,17 @@ public sealed class ItemResponseValidatorTests
     [Theory]
     [InlineData("PERSON", 3, "LOCATION", 3)]
     [InlineData("LOCATION", 3, "ORGANIZATION", 3)]
+    public void GroupOfMoreThanOneKindIsRefused(string firstKind, int firstGroup, string secondKind, int secondGroup)
+    {
+        var validation = Validate(WithTwoOccurrences(firstKind, firstGroup, secondKind, secondGroup));
+
+        Assert.Equal((null, ValidationProblem.GroupOfMoreThanOneKind), (validation.Response, validation.Problem));
+    }
+
+    [Theory]
     [InlineData("LOCATION", 7, "LOCATION", 7)]
     [InlineData("PERSON", 3, "ORGANIZATION", 8)]
-    public void GroupOfMoreThanOneKindIsRefused(string firstKind, int firstGroup, string secondKind, int secondGroup)
+    public void GroupOfAnAuthorWithAnotherKindThanPersonIsRefused(string firstKind, int firstGroup, string secondKind, int secondGroup)
     {
         var validation = Validate(WithTwoOccurrences(firstKind, firstGroup, secondKind, secondGroup));
 

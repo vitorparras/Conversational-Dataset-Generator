@@ -64,7 +64,7 @@ internal static class ItemAnswerCheck
         var mixed = occurrences
             .GroupBy(occurrence => occurrence.Group)
             .Any(group => group.Select(occurrence => occurrence.Kind).Distinct(StringComparer.Ordinal).Count() > 1
-                || (ofAuthors.Contains(group.Key) && group.Any(occurrence => occurrence.Kind != OccurrenceKinds.Person)));
+                || (ofAuthors.Contains(group.Key) && group.Any(occurrence => !string.Equals(occurrence.Kind, OccurrenceKinds.Person, StringComparison.Ordinal))));
         return mixed ? ValidationProblem.GroupOfMoreThanOneKind : null;
     }
 }

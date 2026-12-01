@@ -41,9 +41,9 @@ O pseudonimizado fica como está (fase 5); cada posição se traduz pelo rastro,
 | Os destinos, fatia B | ocorrência de segredo, pela lista de `OccurrenceKinds` | [credencial] |
 | Os destinos, fatia B | qualquer outra ocorrência que `DestinationPolicy.Of` remove | [dado] |
 
-O passo da D roda antes dos destinos. A ocorrência que toca, no todo ou em parte, um trecho já
-removido sai inteira com ele, qualquer que seja o destino, num só marcador, o do primeiro passo
-(#91 CA-5); a posição dela se traduz como "não existe mais" (#92 CA-2).
+O passo da D roda antes dos destinos. Em todo passo, a ocorrência que toca um trecho removido sai
+inteira com ele, qualquer que seja o destino, num só marcador, o do primeiro (#91 CA-5); a posição
+dela é "não existe mais" (#92 CA-2). A que um passo só reescreve segue sobre o que ele escreveu.
 
 **Gravador.** `ContentWriter.AddItemAsync` (linha 43) sela o sanitizado e o rastro com a finalidade
 do bruto, no mesmo `Insertion` (linhas 49 a 56), e grava a versão (0060). A submissão grava

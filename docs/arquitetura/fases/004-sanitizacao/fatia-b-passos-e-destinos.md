@@ -16,6 +16,8 @@ pseudonimizado rejeita o lote com a razão review_refused e o motivo sample_item
 não é dado pessoal achado, que segue sendo review_found.
 Sozinha, a fatia só gera [credencial] e [dado]; [documento] e [contato] chegam com a fatia D. Os
 protótipos são `lote.html` e `revisao.html`, em [protótipos](prototipos/index.html).
+Só o Sanitizer pede as edições a um passo, e só a `CompositionRoot` o constrói (teste
+`SanitizingPathTests`): assim a remoção inteira e o transporte das ocorrências valem em todo passo.
 
 ## Critérios de aceite
 

@@ -86,6 +86,17 @@ public sealed class OccurrenceCarryTests
     }
 
     [Fact]
+    public void NameThatTakesNoCodePointAtTheStartOfARewriteStaysWhereItLies()
+    {
+        var rewriting = new FixedStep("zqx_letras", _ => [SanitizationEdit.Rewriting(3, 5, "q", Boundaries)]);
+
+        var clean = Sanitized(Sanitizer(rewriting, new DestinationsStep()), "Zqxbrio chegou", Pseudonymized(3, 3));
+
+        var pseudonym = Assert.Single(clean.Pseudonyms);
+        Assert.Equal((3, 3), (pseudonym.Occurrence.Start, pseudonym.Occurrence.End));
+    }
+
+    [Fact]
     public void SecretAcrossTheEdgeOfARepeatedLineLeavesUnderItsMarker()
     {
         const string raw = Header + "\nzqxtok fim.\f" + Header + "\nLinha dois.\f" + Header + "\nLinha três.";

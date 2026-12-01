@@ -24,7 +24,10 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
     /// <summary>The author of the message; none when its map holds no author.</summary>
     internal AuthorFacts? Author { get; init; }
 
-    /// <summary>What the message holds, read against the answer of the service for the texts of its conversation and the steps in force.</summary>
+    /// <summary>
+    /// What the message holds, read against the answer of the service for the texts of its conversation and the steps in force; a pseudonym gives its original in the text they make
+    /// and in the raw one, as the map holds a name no step changed.
+    /// </summary>
     internal static MessageFacts Of(MessageText message, ItemAnalysisResponse answer, (SanitizationRerun Steps, PseudonymSwap Swap) work)
     {
         var facts = new MessageFacts(message.ItemId, [], new HashSet<MarkerKind>(), true) { Author = AuthorOf(message, answer, work.Swap.Boundaries) };
@@ -50,7 +53,9 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
             }
         }
 
-        var given = produced.Pseudonyms.Select(pseudonym => (work.Swap.Original(produced.Text, pseudonym.Occurrence), MarkerKinds.Of(pseudonym.Occurrence.Kind))).ToHashSet();
+        var given = produced.Pseudonyms.Select(pseudonym => (work.Swap.Original(produced.Text, pseudonym.Occurrence), MarkerKinds.Of(pseudonym.Occurrence.Kind)))
+            .Concat(produced.Pseudonyms.Zip(produced.Sources, (pseudonym, source) => (work.Swap.Original(message.Raw, source), MarkerKinds.Of(pseudonym.Occurrence.Kind))))
+            .ToHashSet();
         var orphans = message.Map.Where(entry => !entry.Author && !given.Contains((entry.Original, entry.Kind))).Select(entry => entry.Kind).ToHashSet();
         return facts with { Named = named, Orphans = orphans, Unknown = false };
     }

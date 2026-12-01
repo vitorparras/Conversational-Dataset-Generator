@@ -3,6 +3,7 @@ using Core.Ingestion.Deciding;
 using Core.Ingestion.Pseudonymizing;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Sealing;
+using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
 using Core.Persistence.Ingestion;
 using Npgsql;
@@ -63,8 +64,8 @@ internal static class SubmissionStoring
 
     /// <summary>
     /// Analyses and sanitizes every text of the material before the first item, then writes each unit as an item of the batch with the occurrences decided in it and its sanitized text, and says how
-    /// it ended: kept, a text with no analysis, a step that failed, an occurrence of another destination the swap met, a write that failed, a write the database never serialized, told to try again as
-    /// a collision, or a submission cancelled while it analysed or wrote (issue 775); when it was not kept, the items before the one that failed still stand for the rejection to remove.
+    /// it ended: kept, a text with no analysis, a step that failed, an occurrence of another destination the swap met, a write that failed, one the database never serialized or the chain never took,
+    /// told to try again as a collision, or a submission cancelled while it analysed or wrote (issue 775); when not kept, the items before the failed one still stand for the rejection to remove.
     /// </summary>
     /// <param name="intake">Holds the writer of the items and the marking of the replicated content.</param>
     /// <param name="kept">The domain and the batch, open, what the reader gave and the form it was declared in.</param>
@@ -97,9 +98,8 @@ internal static class SubmissionStoring
         {
             return Keeping.Cancelled;
         }
-        catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.SerializationFailure)
+        catch (Exception collided) when (collided is CustodyCollisionException or PostgresException { SqlState: PostgresErrorCodes.SerializationFailure })
         {
-            // Every attempt was serialized behind a submission made together: like a collision of the chain, it is for the caller to try again.
             return Keeping.Collided;
         }
         catch (Exception failure) when (failure is InvalidOperationException or NpgsqlException)

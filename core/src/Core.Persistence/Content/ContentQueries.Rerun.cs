@@ -92,19 +92,20 @@ public static partial class ContentQueries
         + "WHERE i.id = @id ORDER BY o.id";
 
     /// <summary>
-    /// Writes the new sanitization of an item not emptied, its version once per domain, and its new pseudonymized text when it has one; the database lets it through only with the rerun
-    /// in the same transaction.
+    /// Writes the new sanitization of an item not emptied, its version once per domain, and its new pseudonymized text when it has one, and answers the item written, none when it was
+    /// emptied; the database lets it through only with the rerun in the same transaction.
     /// </summary>
     internal const string CloseItemResanitization =
         "WITH version AS (INSERT INTO content.sanitization_version (domain_id, version, steps) SELECT @domain::integer, @version::text, @steps::text WHERE @version::text IS NOT NULL "
         + "ON CONFLICT (version, domain_id) DO NOTHING) UPDATE content.item_text SET sanitized_text = @sanitized, sanitization_version = @version, sanitization_trail = @trail, "
-        + "sanitization_counts = @counts, sanitization_untreated = @untreated, pseudonymized_text = coalesce(@pseudonymized, pseudonymized_text) WHERE id = @id AND emptied_at IS NULL";
+        + "sanitization_counts = @counts, sanitization_untreated = @untreated, pseudonymized_text = coalesce(@pseudonymized, pseudonymized_text) WHERE id = @id AND emptied_at IS NULL "
+        + "RETURNING id";
 
     /// <summary>As <see cref="CloseItemResanitization"/>, keeping the sanitized text, which the rerun produced again as it was.</summary>
     internal const string CloseItemRecount =
         "WITH version AS (INSERT INTO content.sanitization_version (domain_id, version, steps) SELECT @domain::integer, @version::text, @steps::text WHERE @version::text IS NOT NULL "
         + "ON CONFLICT (version, domain_id) DO NOTHING) UPDATE content.item_text SET sanitization_version = @version, sanitization_trail = @trail, "
-        + "sanitization_counts = @counts, sanitization_untreated = @untreated WHERE id = @id AND emptied_at IS NULL";
+        + "sanitization_counts = @counts, sanitization_untreated = @untreated WHERE id = @id AND emptied_at IS NULL RETURNING id";
 
     /// <summary>
     /// As <see cref="CloseItemRecount"/>, with the first pseudonymized text of an item stored before the coreference (issue 102, F3); only this one names the column, so that an item
@@ -114,7 +115,7 @@ public static partial class ContentQueries
         "WITH version AS (INSERT INTO content.sanitization_version (domain_id, version, steps) "
         + "SELECT @domain::integer, @version::text, @steps::text WHERE @version::text IS NOT NULL ON CONFLICT (version, domain_id) DO NOTHING) "
         + "UPDATE content.item_text SET sanitization_version = @version, sanitization_trail = @trail, sanitization_counts = @counts, sanitization_untreated = @untreated, "
-        + "pseudonymized_text = @pseudonymized WHERE id = @id AND emptied_at IS NULL";
+        + "pseudonymized_text = @pseudonymized WHERE id = @id AND emptied_at IS NULL RETURNING id";
 
     /// <summary>How many items of the accepted batches, not emptied, each version holds, and how many of them hold no map, the most recent first and the items with none last.</summary>
     internal const string ReadRerunSituation =

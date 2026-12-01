@@ -35,6 +35,9 @@ public static class ContentColumns
     /// <summary>The table that holds the id of each item emptied, so that the refusals of the database do not read the texts.</summary>
     public static string ItemEmptied { get; } = "item_emptied";
 
+    /// <summary>The table of the clearances: an item is read only when cleared for the version of the sanitizer it was written with.</summary>
+    public static string ItemCleared { get; } = "item_cleared";
+
     /// <summary>The table of the digests of every message, by item and position: what the replicated content is compared by, never the text or the sender.</summary>
     public static string ReplicationOccurrence { get; } = "replication_occurrence";
 
@@ -135,6 +138,11 @@ public static class ContentColumns
         new(ItemEmptied, IdColumn, ClearKind.Identifier),
         new(ItemEmptied, DomainColumn, ClearKind.Domain),
         new(ItemEmptied, ItemColumn, ClearKind.Identifier),
+        new(ItemCleared, IdColumn, ClearKind.Identifier),
+        new(ItemCleared, DomainColumn, ClearKind.Domain),
+        new(ItemCleared, ItemColumn, ClearKind.Identifier),
+        new(ItemCleared, "version", ClearKind.Motive),
+        new(ItemCleared, "cleared_at", ClearKind.Moment),
         new(IngestionBatch, IdColumn, ClearKind.Identifier),
         new(IngestionBatch, DomainColumn, ClearKind.Domain),
         new(IngestionBatch, "state", ClearKind.Status),

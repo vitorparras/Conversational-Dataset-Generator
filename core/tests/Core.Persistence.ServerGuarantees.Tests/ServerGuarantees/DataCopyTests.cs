@@ -17,7 +17,8 @@ public sealed class DataCopyTests
 {
     private static readonly string[] Files =
     [
-        "configuration.json", "content.batch_origin.jsonl", "content.date_shift.jsonl", "content.ingestion_batch.jsonl", "content.item_emptied.jsonl", "content.item_marker.jsonl",
+        "configuration.json", "content.batch_origin.jsonl", "content.date_shift.jsonl", "content.ingestion_batch.jsonl", "content.item_cleared.jsonl", "content.item_emptied.jsonl",
+        "content.item_marker.jsonl",
         "content.item_text.jsonl", "content.marker_in_use.jsonl", "content.replication_mark.jsonl", "content.replication_occurrence.jsonl", "content.reversal_authorization.jsonl",
         "content.reversal_map.jsonl", "content.reversal_request.jsonl", "content.reversal_revelation.jsonl", "content.sanitization_rerun.jsonl",
         "content.sanitization_rerun_item.jsonl", "content.sanitization_version.jsonl", "manifest.json", "public.configuration_change.jsonl",
@@ -35,7 +36,7 @@ public sealed class DataCopyTests
 
         Assert.Equal(DataCopyOutcome.Made, copied.Result.Outcome);
         Assert.Equal(Files, Directory.GetFiles(copied.Folder).Select(file => Path.GetFileName(file)).Order(StringComparer.Ordinal));
-        Assert.Equal((1, int.Parse(version, CultureInfo.InvariantCulture), 25), ((int)manifest["format"]!, (int)manifest["schemaVersion"]!, manifest["files"]!.AsArray().Count));
+        Assert.Equal((1, int.Parse(version, CultureInfo.InvariantCulture), 26), ((int)manifest["format"]!, (int)manifest["schemaVersion"]!, manifest["files"]!.AsArray().Count));
     }
 
     [DatabaseFact]
@@ -51,7 +52,8 @@ public sealed class DataCopyTests
                 "public.domain.jsonl", "public.derivation_label.jsonl", "public.derivation_label_revocation.jsonl", "public.person.jsonl", "public.person_credential.jsonl",
                 "public.person_change.jsonl",
                 "public.sign_in_attempt.jsonl", "public.configuration_change.jsonl", "public.custody_event.jsonl",
-                "content.ingestion_batch.jsonl", "content.batch_origin.jsonl", "content.sanitization_version.jsonl", "content.item_text.jsonl", "content.reversal_map.jsonl",
+                "content.ingestion_batch.jsonl", "content.batch_origin.jsonl", "content.sanitization_version.jsonl", "content.item_text.jsonl", "content.item_cleared.jsonl",
+                "content.reversal_map.jsonl",
                 "content.item_emptied.jsonl",
                 "content.replication_occurrence.jsonl", "content.replication_mark.jsonl",
                 "content.marker_in_use.jsonl", "content.item_marker.jsonl", "content.sanitization_rerun.jsonl", "content.sanitization_rerun_item.jsonl",
@@ -70,7 +72,7 @@ public sealed class DataCopyTests
         var tip = JsonNode.Parse(lines[^1])!;
         var stored = Assert.Single(await copied.World.OwnerColumnAsync("SELECT sequence || ':' || encode(digest, 'hex') FROM public.custody_event ORDER BY sequence DESC LIMIT 1"));
 
-        Assert.Equal(3, lines.Length);
+        Assert.Equal(4, lines.Length);
         Assert.Equal(stored, $"{(long)tip["sequence"]!}:{((string)tip["digest"]!)[2..]}");
     }
 
@@ -102,9 +104,9 @@ public sealed class DataCopyTests
         var atTop = await copied.World.OwnerColumnAsync($"SELECT encode(digest, 'hex') FROM public.custody_event WHERE sequence = {seal.Events}");
         var lines = await File.ReadAllLinesAsync(Path.Combine(copied.Folder, "public.custody_event.jsonl"), TestContext.Current.CancellationToken);
 
-        Assert.Equal(["2:seal_recorded"], recorded);
+        Assert.Equal(["3:seal_recorded"], recorded);
         Assert.Equal([seal.Digest], atTop);
-        Assert.Equal((3L, 3), (seal.Events, lines.Length));
+        Assert.Equal((4L, 4), (seal.Events, lines.Length));
         Assert.Equal(seal.Events, (long)JsonNode.Parse(lines[^1])!["sequence"]!);
     }
 

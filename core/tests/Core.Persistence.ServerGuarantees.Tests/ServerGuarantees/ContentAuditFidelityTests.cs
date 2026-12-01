@@ -62,4 +62,21 @@ public sealed class ContentAuditFidelityTests
         var difference = Assert.Single(differences, found => found.Role == "app");
         Assert.Equal(("content.item_text", 2, 1, null), (difference.Table, difference.Seen, difference.Recorded, difference.KnownGap));
     }
+
+    // The clearance of an item with a version reads the item in its trigger and records its access, so it counts on both sides and the read that skips the point of reading still shows.
+    [DatabaseFact]
+    public async Task TheClearanceOfAnItemIsSeenAndRecordedOnceAndAReadThatSkipsThePointOfReadingStillShows()
+    {
+        var from = DateTimeOffset.UtcNow.AddMinutes(-1);
+        var token = TestContext.Current.CancellationToken;
+        await using var world = await FidelityWorld.CreateAsync();
+        var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx", "texto sanitizado sintetico zqx"), token);
+        _ = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), token);
+        _ = await world.InDomainAsync(1, "SELECT raw_text FROM content.item_text WHERE id = @id", ("id", item));
+
+        var differences = await AuditFidelity.DifferencesAsync(world.DataSource, from);
+
+        var difference = Assert.Single(differences, found => found.Role == "app");
+        Assert.Equal(("content.item_text", 3, 2, null), (difference.Table, difference.Seen, difference.Recorded, difference.KnownGap));
+    }
 }

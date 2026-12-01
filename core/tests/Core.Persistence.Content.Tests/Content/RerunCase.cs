@@ -230,6 +230,31 @@ internal sealed class RerunCase
         return (long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
     }
 
+    /// <summary>
+    /// Makes the chain refuse every access of the clearance as an event that lost the tip of the chain to another, counting each try in a sequence that the rollback does not undo; the
+    /// database is then of no use to another test.
+    /// </summary>
+    public Task ClearancesAlwaysContestedAsync() => database.ExecuteAsSuperuserAsync(
+        "CREATE SEQUENCE public.zqx_clearance_tries; "
+        + "CREATE FUNCTION public.zqx_clearance_contested() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + "BEGIN PERFORM pg_catalog.nextval('public.zqx_clearance_tries'); RAISE EXCEPTION 'contested' USING ERRCODE = '23505', CONSTRAINT = 'custody_event_previous_digest_key'; END $f$; "
+        + "CREATE TRIGGER zqx_clearance_contested BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = 'item_cleared') "
+        + "EXECUTE FUNCTION public.zqx_clearance_contested()");
+
+    /// <summary>How many times the access of a clearance was tried since <see cref="ClearancesAlwaysContestedAsync"/>, read as the superuser.</summary>
+    public async Task<long> ContestedClearancesAsync()
+    {
+        await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
+        await using var command = new NpgsqlCommand("SELECT CASE WHEN is_called THEN last_value ELSE 0 END FROM public.zqx_clearance_tries", connection);
+        return (long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
+    }
+
+    /// <summary>The events of the clearance of the item, each as step, reason, reference and whether the system wrote it, read as the owner.</summary>
+    public Task<string> ClearanceEventsOfAsync(long item) => OwnerTextAsync(
+        "SELECT coalesce(string_agg(step || ',' || reason || ',' || coalesce(reference, '-') || ',' || actor_system, ';' ORDER BY sequence), '') "
+        + "FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @item AND step = 'item_cleared'",
+        item);
+
     /// <summary>Another writer of the chain, which takes the link the rerun read.</summary>
     public void AppendElsewhere()
     {
@@ -241,6 +266,9 @@ internal sealed class RerunCase
     public Task<string> SanitizationOfAsync(long item) => OwnerTextAsync(
         "SELECT md5(concat_ws('|', sanitized_text, sanitization_version, sanitization_trail, sanitization_counts::text, sanitization_untreated::text)) FROM content.item_text WHERE id = @item",
         item);
+
+    /// <summary>The version the item is cleared for, empty while it is withheld, read as the owner.</summary>
+    public Task<string> ClearedForAsync(long item) => OwnerTextAsync("SELECT coalesce((SELECT version FROM content.item_cleared WHERE item_id = @item), '')", item);
 
     /// <summary>The events of the rerun of the item, each as kind, step, reason, reference and whether the system wrote it, read as the owner.</summary>
     public Task<string> RerunEventsOfAsync(long item) => OwnerTextAsync(

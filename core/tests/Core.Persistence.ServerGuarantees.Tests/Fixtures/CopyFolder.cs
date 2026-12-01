@@ -11,7 +11,7 @@ internal sealed class CopyFolder : IDisposable
         "public.domain", "public.derivation_label", "public.derivation_label_revocation", "public.person", "public.person_credential", "public.person_change",
         "public.sign_in_attempt", "public.configuration_change",
         "public.custody_event",
-        "content.ingestion_batch", "content.batch_origin", "content.sanitization_version", "content.item_text", "content.reversal_map", "content.item_emptied",
+        "content.ingestion_batch", "content.batch_origin", "content.sanitization_version", "content.item_text", "content.item_cleared", "content.reversal_map", "content.item_emptied",
         "content.replication_occurrence", "content.replication_mark",
         "content.marker_in_use", "content.item_marker", "content.sanitization_rerun", "content.sanitization_rerun_item",
         "content.date_shift", "content.reversal_request", "content.reversal_authorization", "content.reversal_revelation",

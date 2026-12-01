@@ -70,12 +70,17 @@ public sealed partial class ContentWriter
         using var mapSealing = protectedContent.Begin(ContentColumns.MapKey, domainId);
         var entries = mapSealing.Seal(ContentColumns.Entries, MapEntryJson.Write(item.Map!));
         var held = item.Map!.GroupBy(entry => entry.Marker, StringComparer.Ordinal).Select(same => new HeldMarker(same.Key, same.Any(entry => entry.Author))).ToList();
-        var pending = new PendingItem(batchId, ItemParameters(batchId, item, itemSealing), () => [Bytes("entries", entries), .. KeyOf(mapSealing)], held);
+        var pending = new PendingItem(batchId, ItemParameters(batchId, item, itemSealing), () => [Bytes("entries", entries), .. KeyOf(mapSealing)], held)
+        {
+            ClearedFor = item.Sanitization?.Version,
+        };
         return await WriteAsync((domainId, IsolationLevel.Serializable), transaction => WriteInAsync(transaction, domainId, pending, cancellationToken), cancellationToken)
             .ConfigureAwait(false);
     }
 
-    /// <summary>The item, then its map, then the markers held in the installation; a marker passed over rolls everything back, and the markers of the item come last.</summary>
+    /// <summary>
+    /// The item, then its map, then the markers held in the installation; a marker passed over rolls everything back, and the markers of the item come next, before the clearance of the item.
+    /// </summary>
     private static async Task<PseudonymizedWrite> WriteInAsync(ContentTransaction transaction, int domainId, PendingItem pending, CancellationToken cancellationToken)
     {
         var itemId = (long)(await ScalarAsync(transaction, domainId, (ContentQueries.InsertItemText, pending.Item()), cancellationToken).ConfigureAwait(false))!;
@@ -90,6 +95,11 @@ public sealed partial class ContentWriter
 
         NpgsqlParameter[] items = [ItemOf(itemId), MarkersOf(markers), new("authors", BooleanArray) { Value = pending.Held.Select(marker => marker.Author).ToArray() }];
         _ = await ScalarAsync(transaction, domainId, (ContentQueries.InsertItemMarkers, items), cancellationToken).ConfigureAwait(false);
+        if (pending.ClearedFor is { } version)
+        {
+            await ClearAsync(transaction, domainId, (itemId, version), cancellationToken).ConfigureAwait(false);
+        }
+
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return new PseudonymizedWrite(itemId, []);
     }
@@ -126,6 +136,9 @@ public sealed partial class ContentWriter
 
     private static NpgsqlParameter MarkersOf(string[] markers) => new("markers", TextArray) { Value = markers };
 
-    /// <summary>What the transaction writes, sealed already: the parameters of the item and of the map, and the markers the item holds.</summary>
-    private sealed record PendingItem(long BatchId, Func<NpgsqlParameter[]> Item, Func<NpgsqlParameter[]> Map, IReadOnlyList<HeldMarker> Held);
+    /// <summary>What the transaction writes, sealed already: the parameters of the item and of the map, the markers the item holds, and the version the item is cleared for.</summary>
+    private sealed record PendingItem(long BatchId, Func<NpgsqlParameter[]> Item, Func<NpgsqlParameter[]> Map, IReadOnlyList<HeldMarker> Held)
+    {
+        public string? ClearedFor { get; init; }
+    }
 }

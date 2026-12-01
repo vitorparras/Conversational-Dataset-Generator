@@ -37,7 +37,7 @@ internal static class IngestionWorld
 
     /// <summary>Adds an item to the batch, as the system does, and answers its identifier.</summary>
     public static Task<long> AddItemAsync(ContentWorld world, long batch) =>
-        world.RealWriter.AddItemTextAsync(Domain, batch, ItemTexts.Of("texto bruto sintetico zqx"), TestContext.Current.CancellationToken);
+        world.RealWriter.AddItemTextAsync(Domain, batch, ItemTexts.Of("texto bruto sintetico zqx", "texto sanitizado sintetico zqx"), TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Adds to the batch, as the system does, an item with its pseudonymized text and the map that reverses it, under a marker drawn for the test, and answers its identifier: the item

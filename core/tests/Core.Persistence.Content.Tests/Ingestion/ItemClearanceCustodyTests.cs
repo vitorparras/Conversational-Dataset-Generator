@@ -1,0 +1,133 @@
+using Core.Persistence.Content.Writing;
+using Core.Persistence.Tests.Content;
+using Core.Persistence.Tests.Fixtures;
+using Npgsql;
+
+namespace Core.Persistence.Tests.Ingestion;
+
+/// <summary>
+/// The access of the clearance to an item, recorded by the writer: each item written with a version is cleared with its values and one event item_cleared by the system, in the same
+/// transaction, and an item with no version takes neither. The clearance and its event go together or not at all, either refused; a write whose event loses the tip of the chain
+/// is tried again whole and, after the last try, is a collision with nothing written, while any other uniqueness refused is no collision. Each test has a database of its own.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed class ItemClearanceCustodyTests
+{
+    private const string Contested = "ERRCODE = '23505', CONSTRAINT = 'custody_event_previous_digest_key'";
+    private const string OtherUnique = "ERRCODE = '23505', CONSTRAINT = 'zqx_other_key'";
+    private const string Refusal = "ERRCODE = 'P0001'";
+    private const string OfTheClearance = "WHEN (NEW.step = 'item_cleared')";
+    private const string Nothing = "0,0,0,0";
+    private const string InsertClearance = "INSERT INTO content.item_cleared (domain_id, item_id, version) VALUES (@domain, @item, @version)";
+
+    private const string ClearanceEvents =
+        "SELECT coalesce(string_agg(item_kind || ',' || item_id || ',' || reason || ',' || coalesce(reference, '-') || ',' || actor_system || ',' || coalesce(actor_person_id::text, '-'), "
+        + "';' ORDER BY sequence), '') FROM public.custody_event WHERE step = 'item_cleared'";
+
+    /// <summary>The items, the maps, the clearances and the events of the clearance the database holds, read as the superuser, which no row policy holds.</summary>
+    private const string Left =
+        "SELECT (SELECT count(*) FROM content.item_text) || ',' || (SELECT count(*) FROM content.reversal_map) || ',' || (SELECT count(*) FROM content.item_cleared) || ',' "
+        + "|| (SELECT count(*) FROM public.custody_event WHERE step = 'item_cleared')";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task EachItemWrittenWithAVersionIsClearedForItWithOneEventOfTheSystemWithNoReference()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+        var item = await IngestionWorld.AddItemAsync(world, batch);
+        var pseudonymized = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
+
+        Assert.Equal(
+            ($"item_text,{item},content_read,-,true,-;item_text,{pseudonymized},content_read,-,true,-", $"{ItemTexts.Version};{ItemTexts.Version}"),
+            (await world.ScalarAsync(ClearanceEvents),
+                await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, "SELECT string_agg(version, ';' ORDER BY item_id) FROM content.item_cleared")));
+    }
+
+    [DatabaseFact]
+    public async Task AnItemWrittenWithNoVersionTakesNeitherTheClearanceNorItsEvent()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+
+        _ = await world.RealWriter.AddItemTextAsync(IngestionWorld.Domain, batch, ItemTexts.Of("texto bruto sintetico zqx"), Token);
+
+        Assert.Equal(("1,0,0,0", string.Empty), (await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left), await world.ScalarAsync(ClearanceEvents)));
+    }
+
+    // The clearance is written by its values: a row of another domain than the declared one is the row policy's to refuse, and a row of the declared domain for an item of another, the trigger's.
+    [DatabaseTheory]
+    [InlineData(IngestionWorld.Domain, "42501")]
+    [InlineData(2, "CE005")]
+    public async Task AClearanceUnderAnotherDomainIsRefusedWhicheverDomainTheRowNames(int rowDomain, string refusal)
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var item = await IngestionWorld.AddItemAsync(world, await IngestionWorld.OpenAsync(world));
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(
+            () => world.InDomainAsync(2, InsertClearance, ("domain", rowDomain), ("item", item), ("version", ItemTexts.Version)));
+
+        Assert.Equal(refusal, refused.SqlState);
+    }
+
+    [DatabaseTheory]
+    [InlineData("public.custody_event", OfTheClearance, false)]
+    [InlineData("public.custody_event", OfTheClearance, true)]
+    [InlineData("content.item_cleared", "", false)]
+    [InlineData("content.item_cleared", "", true)]
+    public async Task AClearanceOrItsEventRefusedLeavesNeitherTheItemNorItsMapNorTheOther(string table, string condition, bool pseudonymized)
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+        _ = await RefuseAsync(world, (table, condition), Refusal);
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => WriteAsync(world, batch, pseudonymized));
+
+        Assert.Equal((PostgresErrorCodes.RaiseException, 1L, Nothing), (refused.SqlState, await TriesAsync(world), await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left)));
+    }
+
+    [DatabaseTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AWriteWhoseEventLosesTheTipOfTheChainAtEveryTryIsACollisionAfterThreeAndLeavesNothing(bool pseudonymized)
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+        _ = await RefuseAsync(world, ("public.custody_event", OfTheClearance), Contested);
+
+        _ = await Assert.ThrowsAsync<CustodyCollisionException>(() => WriteAsync(world, batch, pseudonymized));
+
+        Assert.Equal((3L, Nothing), (await TriesAsync(world), await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left)));
+    }
+
+    [DatabaseFact]
+    public async Task AnyOtherUniquenessRefusedIsNotTriedAgainNorTakenForACollision()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+        _ = await RefuseAsync(world, ("public.custody_event", OfTheClearance), OtherUnique);
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => IngestionWorld.AddItemAsync(world, batch));
+
+        Assert.Equal(
+            (PostgresErrorCodes.UniqueViolation, "zqx_other_key", 1L, Nothing),
+            (refused.SqlState, refused.ConstraintName, await TriesAsync(world), await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left)));
+    }
+
+    private static Task<long> WriteAsync(ContentWorld world, long batch, bool pseudonymized) =>
+        pseudonymized ? IngestionWorld.AddPseudonymizedItemAsync(world, batch) : IngestionWorld.AddItemAsync(world, batch);
+
+    /// <summary>
+    /// Makes every insert into the table, of the rows the condition picks, fail with the error given, counting each try in a sequence that the rollback does not undo, by the superuser.
+    /// </summary>
+    private static Task<int> RefuseAsync(ContentWorld world, (string Table, string Condition) rows, string error) => world.AsSuperuserAsync(
+        "CREATE SEQUENCE public.zqx_tries; "
+        + "CREATE FUNCTION public.zqx_refused() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + $"BEGIN PERFORM pg_catalog.nextval('public.zqx_tries'); RAISE EXCEPTION 'zqx' USING {error}; END $f$; "
+        + $"CREATE TRIGGER zqx_refused BEFORE INSERT ON {rows.Table} FOR EACH ROW {rows.Condition} EXECUTE FUNCTION public.zqx_refused()");
+
+    /// <summary>How many times the refused insert was tried since <see cref="RefuseAsync"/>, read as the superuser.</summary>
+    private static async Task<long> TriesAsync(ContentWorld world) =>
+        (long)(await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, "SELECT CASE WHEN is_called THEN last_value ELSE 0 END FROM public.zqx_tries"))!;
+}

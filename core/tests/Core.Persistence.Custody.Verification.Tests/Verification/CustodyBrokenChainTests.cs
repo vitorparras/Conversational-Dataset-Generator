@@ -126,6 +126,19 @@ public sealed class CustodyBrokenChainTests
         Assert.Equal((CustodyOutcome.ChainBroken, 4), (refused.Outcome, (await database.EventsAsync()).Count));
     }
 
+    // The clearance of an item comes with the write of its text, which a broken chain already refuses, so its access is no reading the chain lets in.
+    [DatabaseFact]
+    public async Task AfterAFailureTheAccessOfTheClearanceIsRefusedSinceItComesOnlyWithAWrite()
+    {
+        await using var database = new CustodyDatabase();
+        await BreakAsync(database);
+        var chain = await database.ChainAsync();
+
+        var refused = await chain.AppendAsync(CustodyEvent.ItemCleared(9), TestContext.Current.CancellationToken);
+
+        Assert.Equal((CustodyOutcome.ChainBroken, 4), (refused.Outcome, (await database.EventsAsync()).Count));
+    }
+
     [DatabaseFact]
     public async Task AfterAFailureTheServerRefusesAnAppendFromOutsideTheApplicationWithoutNamingAnyEvent()
     {

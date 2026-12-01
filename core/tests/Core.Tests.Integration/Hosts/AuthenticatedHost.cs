@@ -89,7 +89,7 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
         var database = await ScratchDatabase.CreateAsync();
         _ = await database.MigrateAsync(EmbeddedMigrations.Load());
         var application = NpgsqlDataSource.Create(database.AppConnectionString);
-        var host = new AuthenticatedHost(database, application, setup, new Uri($"https://127.0.0.1:{KeyedHost.FreePort()}"));
+        var host = new AuthenticatedHost(database, application, setup, new Uri($"https://127.0.0.1:{HostPort.Claim()}"));
         try
         {
             await host.PrepareAsync(setup, cancellationToken);

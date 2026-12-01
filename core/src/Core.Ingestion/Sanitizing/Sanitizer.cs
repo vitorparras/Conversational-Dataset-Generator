@@ -6,9 +6,9 @@ namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
 /// Runs the declared steps over a text whose occurrences were decided, in their order, each over the text the step before it left, and records the version of the list in what it
-/// returns (decision 0015). A step returns edits and never the text; the sanitizer applies them, writing the typed marker in the place of what was removed, and carries every
-/// occurrence that survived to the positions of the new text, so that the pseudonymized can be resolved and reversed through the trail (decision 0012). A material whose
-/// destinations were not decided is refused, since nothing then says what may stay.
+/// returns (decision 0015). A step returns edits and never the text; the sanitizer applies them, writing the typed marker in the place of what was removed, a removal reaching
+/// over the whole of an occurrence it touches, and carries every occurrence to the positions of the new text, over what a step wrote in it, so that the pseudonymized can be
+/// resolved and reversed through the trail (decision 0012). A material whose destinations were not decided is refused, since nothing then says what may stay.
 /// </summary>
 public sealed class Sanitizer
 {
@@ -38,14 +38,14 @@ public sealed class Sanitizer
         }
 
         var rawLength = boundaries.CodePointCount(raw);
-        IReadOnlyList<DecidedOccurrence> occurrences = Checked(decided, rawLength);
+        var occurrences = Checked(decided, rawLength).ConvertAll(occurrence => new Carry(occurrence, occurrence.Occurrence));
         var text = raw;
         var length = rawLength;
         var trail = new List<TrailStep>(steps.Steps.Count);
         var report = new List<StepReport>(steps.Steps.Count);
         foreach (var step in steps.Steps)
         {
-            var (applied, untreated) = Run(step, new StepInput(text, occurrences), length);
+            var (applied, untreated) = Run(step, new StepInput(text, occurrences.ConvertAll(carry => carry.Now)), length);
             text = Apply(text, applied);
             occurrences = Carried(occurrences, applied);
             length = applied.OutputLength;
@@ -60,7 +60,8 @@ public sealed class Sanitizer
             Order = steps.Order,
             Trail = new SanitizationTrail(rawLength, trail),
             Report = report,
-            Pseudonyms = [.. occurrences.Where(occurrence => occurrence.Destination == Destination.Pseudonymize)],
+            Pseudonyms = [.. occurrences.Where(Pseudonymized).Select(carry => carry.Now)],
+            Sources = [.. occurrences.Where(Pseudonymized).Select(carry => carry.Raw)],
         });
     }
 
@@ -77,7 +78,8 @@ public sealed class Sanitizer
                 throw new ArgumentException("An edit does not take the code points it says it takes.", nameof(step));
             }
 
-            return (TrailStep.Of(length, edits), step.Untreated(input));
+            var given = TrailStep.Of(length, edits);
+            return (TrailStep.Of(length, WholeRemovals.Widened(given.Edits, input.Occurrences)), step.Untreated(input));
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
         {
@@ -99,15 +101,27 @@ public sealed class Sanitizer
         return [.. decided];
     }
 
-    private static List<DecidedOccurrence> Carried(IReadOnlyCollection<DecidedOccurrence> occurrences, TrailStep step)
+    private static bool Pseudonymized(Carry carry) => carry.Now.Destination == Destination.Pseudonymize;
+
+    /// <summary>
+    /// The occurrences in the text the step left: one no edit touches moves; one a removal touches left with it, whole; one to remove or to pseudonymize that only rewrites touch goes on
+    /// over what they wrote, and leaves only when nothing of it is left; a preserved one that an edit touches leaves.
+    /// </summary>
+    private static List<Carry> Carried(IEnumerable<Carry> occurrences, TrailStep step)
     {
-        var carried = new List<DecidedOccurrence>(occurrences.Count);
-        foreach (var decided in occurrences)
+        var carried = new List<Carry>();
+        foreach (var (decided, raw) in occurrences)
         {
-            var span = step.Forward(decided.Occurrence.Start, decided.Occurrence.End);
+            var (start, end) = (decided.Occurrence.Start, decided.Occurrence.End);
+            var span = step.Forward(start, end);
+            if (!span.Exists && decided.Destination != Destination.Preserve && !step.Removes(start, end))
+            {
+                span = step.Cover(start, end);
+            }
+
             if (span.Exists)
             {
-                carried.Add(decided with { Occurrence = decided.Occurrence with { Start = span.Start, End = span.End } });
+                carried.Add(new Carry(decided with { Occurrence = decided.Occurrence with { Start = span.Start, End = span.End } }, raw));
             }
         }
 
@@ -126,4 +140,7 @@ public sealed class Sanitizer
 
         return builder.Append(boundaries.Span(text, at, step.InputLength)).ToString();
     }
+
+    /// <summary>An occurrence where it now lies, and where it lay in the raw text.</summary>
+    private readonly record struct Carry(DecidedOccurrence Now, Occurrence Raw);
 }

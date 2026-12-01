@@ -54,6 +54,39 @@ internal sealed class TrailStep
     /// <summary>The span of the text the step left, in the text it received.</summary>
     internal TrailSpan Back(int start, int end) => Map(back, start, end);
 
+    /// <summary>
+    /// The smallest span of the text the step left that holds what became of a span of the text it received: where it lies when no edit touches it, and otherwise from the start of
+    /// what the edit at its start wrote to the end of what the edit at its end wrote; gone when nothing of it is left.
+    /// </summary>
+    internal TrailSpan Cover(int start, int end)
+    {
+        var (from, to) = (Image(start, true), Image(end, false));
+        return from < to ? TrailSpan.At(from, to) : TrailSpan.Gone;
+    }
+
+    /// <summary>Whether a removal of the step touches the span, wholly or in part.</summary>
+    internal bool Removes(int start, int end) => Edits.Any(edit => edit.Marker is not null && start < edit.End && edit.Start < end);
+
+    /// <summary>Where a position of the text the step received lies in the text it left; inside an edit, the start of what it wrote for a start and its end for an end.</summary>
+    private int Image(int position, bool start)
+    {
+        var shift = 0;
+        foreach (var segment in forward)
+        {
+            if (start ? segment.FromStart <= position && position < segment.FromEnd : segment.FromStart < position && position <= segment.FromEnd)
+            {
+                return start ? segment.ToStart : segment.ToEnd;
+            }
+
+            if (segment.FromEnd <= position)
+            {
+                shift = segment.ToEnd - segment.FromEnd;
+            }
+        }
+
+        return position + shift;
+    }
+
     private static TrailSpan Map(Segment[] segments, int start, int end)
     {
         var shift = 0;

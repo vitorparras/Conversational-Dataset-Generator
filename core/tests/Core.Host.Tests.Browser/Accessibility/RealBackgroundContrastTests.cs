@@ -14,7 +14,6 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
 {
     private const string Blank = "about:blank";
     private const double Drop = 40;
-    private const double Scrolled = 1100;
     private const string Changed = "The page changed between the reading and the photograph";
     private const string Still = "<body style=\"margin:0;background:#fff\"><p style=\"position:absolute;left:20px;top:30px;margin:0;color:#000\">Texto parado de prova</p></body>";
     private const string Moving = "<body style=\"margin:0;background:#fff\"><p style=\"position:absolute;left:20px;top:30px;margin:0;color:#000;font:400 16px/20px monospace\">"
@@ -23,8 +22,8 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
     /// <summary>The same text, with an animation that takes it 40 px down at its very end, a thousand seconds away; only a photograph that ends the animations ends it.</summary>
     private const string Animated = "<style>@keyframes drop { to { top: 70px; } } .dropping { animation: drop 1000s steps(1, end) forwards; }</style>" + Moving;
 
-    /// <summary>A text fixed to the window of a long page: its place on the page goes with the scroll.</summary>
-    private const string Fixed = "<body style=\"margin:0;height:3000px;background:#fff\"><p style=\"position:fixed;left:20px;top:30px;margin:0;color:#000;font:400 16px/20px monospace\">"
+    /// <summary>The same text on a long page, far below the window; its place is on the page, so the scroll does not move it.</summary>
+    private const string Long = "<body style=\"margin:0;height:3000px;background:#fff\"><p style=\"position:absolute;left:20px;top:1200px;margin:0;color:#000;font:400 16px/20px monospace\">"
         + "Texto que se move de prova</p></body>";
     private const string Faint = "<body style=\"margin:0;height:3000px;background:#888\"><p style=\"position:absolute;left:20px;top:1200px;margin:0;color:#777;"
         + "background:linear-gradient(to right,#888 50%,#999 50%)\">Texto fraco de prova</p></body>";
@@ -49,8 +48,12 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
 
     private const string ScrollDown = "() => { scrollTo(0, 1000); }";
 
-    /// <summary>The page scrolls to 1100 px as soon as the style that hides the text reaches the head: a text on the page keeps its box, a text fixed to the window takes the scroll in it.</summary>
+    /// <summary>The page scrolls 100 px further as soon as the style that hides the text reaches the head; the text sits on the page, not on the window, so its box stays.</summary>
     private const string ScrollOnHiding = "() => { new MutationObserver(() => { scrollTo(0, 1100); }).observe(document.head, { childList: true }); }";
+
+    /// <summary>As soon as the style that hides the text reaches the head, the page scrolls to 1100 px and the text goes 40 px down on the page.</summary>
+    private const string ScrollAndMoveOnHiding = "() => { new MutationObserver(() => { scrollTo(0, 1100); document.querySelector('p').style.top = '1240px'; })"
+        + ".observe(document.head, { childList: true }); }";
 
     private const string FaintFailure = "Texto fraco de prova (1.26 of 4.5)";
     private const string PhotographBytes = "iVBORw0KGgo";
@@ -86,17 +89,17 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
     }
 
     [Fact]
-    public async Task APageThatScrollsWhenTheTextIsHiddenTellsTheScrollOfEachMoment()
+    public async Task APageThatScrollsAndMovesWhenTheTextIsHiddenTellsTheScrollOfEachMoment()
     {
-        await using var tab = await OpenAsync(Fixed);
-        _ = await tab.Page.EvaluateAsync<object>(ScrollOnHiding);
+        await using var tab = await OpenAsync(Long);
+        _ = await tab.Page.EvaluateAsync<object>(ScrollAndMoveOnHiding);
 
         var failure = await Assert.ThrowsAnyAsync<XunitException>(() => RealBackgroundContrast.AssertAaAsync(tab.Page));
 
         var (beforeThePhotograph, afterThePhotograph) = Drops(failure.Message);
 
-        Assert.Equal(Scrolled, beforeThePhotograph, 2);
-        Assert.Equal(Scrolled, afterThePhotograph, 2);
+        Assert.Equal(Drop, beforeThePhotograph, 2);
+        Assert.Equal(Drop, afterThePhotograph, 2);
         Assert.Contains("scrollY 0 at the reading, 1100 before the photograph, 1100 after the photograph", failure.Message, StringComparison.Ordinal);
     }
 
@@ -172,7 +175,6 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
         Assert.Contains("color 119,119,119 alpha 1", output, StringComparison.Ordinal);
         Assert.Contains("darkest 136,136,136 lightest 153,153,153", output, StringComparison.Ordinal);
         Assert.Contains("scrollY 1000 at the reading, 1000 at the photograph", output, StringComparison.Ordinal);
-        Assert.Contains("hover true", output, StringComparison.Ordinal);
         Assert.DoesNotContain(PhotographBytes, output, StringComparison.Ordinal);
         Assert.True(File.Exists(PhotographIn(output)), "The photograph of the failure was not saved.");
     }

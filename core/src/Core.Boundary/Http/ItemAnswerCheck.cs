@@ -5,17 +5,19 @@ namespace Core.Boundary.Http;
 
 /// <summary>
 /// What refuses an answer for a whole item once its shape fits the contract: an occurrence in a text the item does not
-/// have, or outside the text it names; a kind outside the closed list; an author without exactly one group.
+/// have, or outside the text it names; a kind outside the closed list; an author without exactly one group; a group of
+/// more than one kind.
 /// </summary>
 internal static class ItemAnswerCheck
 {
-    /// <summary>The first problem, the occurrences before the authors; null when every value fits the request.</summary>
+    /// <summary>The first problem, the occurrences before the authors and the authors before the kinds of the groups; null when every value fits the request.</summary>
     /// <param name="request">The request the answer is for; its texts are what the offsets are checked against.</param>
     /// <param name="response">The answer, already read as the contract declares it.</param>
     internal static ValidationProblem? FirstProblem(ItemAnalysisRequest request, ItemAnalysisResponse response) =>
         FirstOccurrenceProblem(request.Texts, response.Occurrences)
             ?? FirstKindProblem(response.Occurrences)
-            ?? AuthorGroupProblem(request.Texts, response.AuthorGroups);
+            ?? AuthorGroupProblem(request.Texts, response.AuthorGroups)
+            ?? GroupKindProblem(response.Occurrences, response.AuthorGroups);
 
     /// <summary>The length of each text in code points comes from the converter, never from counting here.</summary>
     private static ValidationProblem? FirstOccurrenceProblem(IEnumerable<ItemText> texts, IEnumerable<GroupedOccurrence> occurrences)
@@ -53,5 +55,16 @@ internal static class ItemAnswerCheck
     {
         var named = texts.Select(text => text.Author).OfType<string>().ToHashSet(StringComparer.Ordinal);
         return groups.Count == named.Count && named.SetEquals(groups.Select(group => group.Author)) ? null : ValidationProblem.AuthorWithoutOneGroup;
+    }
+
+    /// <summary>One kind in each group, and a person in the group of an author: the marker goes by group, so a mixed group would mark a place as a person.</summary>
+    private static ValidationProblem? GroupKindProblem(IEnumerable<GroupedOccurrence> occurrences, IEnumerable<AuthorGroup> authorGroups)
+    {
+        var ofAuthors = authorGroups.Select(group => group.Group).ToHashSet();
+        var mixed = occurrences
+            .GroupBy(occurrence => occurrence.Group)
+            .Any(group => group.Select(occurrence => occurrence.Kind).Distinct(StringComparer.Ordinal).Count() > 1
+                || (ofAuthors.Contains(group.Key) && group.Any(occurrence => !string.Equals(occurrence.Kind, OccurrenceKinds.Person, StringComparison.Ordinal))));
+        return mixed ? ValidationProblem.GroupOfMoreThanOneKind : null;
     }
 }

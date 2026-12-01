@@ -47,6 +47,21 @@ public sealed class HttpItemRecognizerTests : IDisposable
     }
 
     [Fact]
+    public async Task AnswerWithAGroupOfMoreThanOneKindIsMalformedResponse()
+    {
+        const string mixed = /*lang=json,strict*/ """
+            {"occurrences":[{"text_index":0,"start":2,"end":10,"kind":"PERSON","part_of_speech":"PROPN","syntactic_role":"nsubj","group":0},
+                            {"text_index":1,"start":20,"end":28,"kind":"LOCATION","part_of_speech":"PROPN","syntactic_role":"obl","group":0}],
+             "author_groups":[{"author":"ZQX-AUTOR-A","group":2},{"author":"ZQX-AUTOR-B","group":1}],"model_version":"zqx-model-2"}
+            """;
+        using var service = FakeService.Answering(Reply.Ok(mixed));
+
+        var outcome = await AskAsync(service.Port, Item);
+
+        Assert.Equal((null, UnavailabilityReason.MalformedResponse), (outcome.Response, outcome.Reason));
+    }
+
+    [Fact]
     public async Task ServiceDeclaringAnotherContractVersionIsNotSentTheItem()
     {
         using var service = FakeService.Answering(Reply.Version("1"), Reply.Fixture("accepted/item-response.json"));

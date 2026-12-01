@@ -32,4 +32,7 @@ internal enum ValidationProblem
 
     /// <summary>An author of the item has no group, or more than one, or a group comes for a name the request did not carry.</summary>
     AuthorWithoutOneGroup = 9,
+
+    /// <summary>A group joins occurrences of more than one kind, or the group of an author holds an occurrence that is not a person.</summary>
+    GroupOfMoreThanOneKind = 10,
 }

@@ -6,7 +6,7 @@ namespace Core.Boundary.Tests.Http;
 
 /// <summary>
 /// An answer for a whole item is used only when every occurrence names a text of the item and falls inside that text,
-/// and every author named in the request has exactly one group; one problem refuses the whole answer.
+/// every author named in the request has exactly one group, and every group is of one kind; one problem refuses the whole answer.
 /// </summary>
 public sealed class ItemResponseValidatorTests
 {
@@ -119,6 +119,38 @@ public sealed class ItemResponseValidatorTests
     }
 
     [Theory]
+    [InlineData("PERSON", 3, "LOCATION", 3)]
+    [InlineData("LOCATION", 3, "ORGANIZATION", 3)]
+    public void GroupOfMoreThanOneKindIsRefused(string firstKind, int firstGroup, string secondKind, int secondGroup)
+    {
+        var validation = Validate(WithTwoOccurrences(firstKind, firstGroup, secondKind, secondGroup));
+
+        Assert.Equal((null, ValidationProblem.GroupOfMoreThanOneKind), (validation.Response, validation.Problem));
+    }
+
+    [Theory]
+    [InlineData("LOCATION", 7)]
+    [InlineData("ORGANIZATION", 8)]
+    public void GroupOfAnAuthorWithAnotherKindThanPersonIsRefused(string kind, int authorGroup)
+    {
+        var validation = Validate(WithTwoOccurrences(kind, authorGroup, kind, authorGroup));
+
+        Assert.Equal((null, ValidationProblem.GroupOfMoreThanOneKind), (validation.Response, validation.Problem));
+    }
+
+    [Theory]
+    [InlineData("PERSON", 7, "LOCATION", 3)]
+    [InlineData("LOCATION", 3, "ORGANIZATION", 4)]
+    [InlineData("LOCATION", 3, "LOCATION", 3)]
+    [InlineData("PERSON", 7, "PERSON", 8)]
+    public void EveryGroupOfOneKindIsAccepted(string firstKind, int firstGroup, string secondKind, int secondGroup)
+    {
+        var validation = Validate(WithTwoOccurrences(firstKind, firstGroup, secondKind, secondGroup));
+
+        Assert.Equal([(firstKind, firstGroup), (secondKind, secondGroup)], validation.Response!.Occurrences.Select(occurrence => (occurrence.Kind, occurrence.Group)));
+    }
+
+    [Theory]
     [InlineData("1")]
     [InlineData("")]
     public void UnknownContractVersionIsRefusedForAnItem(string declared)
@@ -158,6 +190,15 @@ public sealed class ItemResponseValidatorTests
         Encoding.UTF8.GetBytes(
             $$"""
             {"occurrences":[{"text_index":{{textIndex}},"start":{{start}},"end":{{end}},"kind":"PERSON","part_of_speech":"PROPN","syntactic_role":"obl","group":7}],
+             "author_groups":{{BothAuthors}},"model_version":"zqx-model-2"}
+            """);
+
+    /// <summary>Two occurrences inside the first two texts; the authors hold groups 7 and 8.</summary>
+    private static byte[] WithTwoOccurrences(string firstKind, int firstGroup, string secondKind, int secondGroup) =>
+        Encoding.UTF8.GetBytes(
+            $$"""
+            {"occurrences":[{"text_index":0,"start":0,"end":1,"kind":"{{firstKind}}","part_of_speech":"PROPN","syntactic_role":"obl","group":{{firstGroup}}},
+                            {"text_index":1,"start":0,"end":3,"kind":"{{secondKind}}","part_of_speech":"PROPN","syntactic_role":"obl","group":{{secondGroup}}}],
              "author_groups":{{BothAuthors}},"model_version":"zqx-model-2"}
             """);
 }

@@ -26,7 +26,7 @@ internal static class ResponseValidator
         return Judge<AnalysisResponse>(declaredContractVersion, body, response => FirstOffsetProblem(request.Text, response.Occurrences) ?? FirstKindProblem(response.Occurrences));
     }
 
-    /// <summary>The answer for a whole item, every occurrence inside the text it names and every author with one group, or the problem that refused it.</summary>
+    /// <summary>The answer for a whole item, every occurrence inside the text it names and every author with one group, every group of one kind, or the problem that refused it.</summary>
     /// <param name="request">The request the answer is for; its texts and authors are what the answer is checked against.</param>
     /// <param name="declaredContractVersion">The contract version the service declared it speaks.</param>
     /// <param name="body">The body of the answer, as the bytes received.</param>

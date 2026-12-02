@@ -1,5 +1,5 @@
 -- An item is cleared for the version of the sanitizer it was written with: the clearance is written in the transaction that writes the text, and a change of the text takes it
--- away. This step clears nothing, so an item written before it has no clearance until it is written again; an item with no version is never cleared. The load of a restore puts
+-- away. This step clears nothing, so an item written before it has no clearance until it is written again (a rerun that changes its text or writes it under another version of the steps); an item with no version is never cleared. The load of a restore puts
 -- the clearances back.
 SELECT public.create_content_table('item_cleared',
     $columns$item_id bigint NOT NULL,

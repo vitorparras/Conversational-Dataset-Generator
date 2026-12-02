@@ -46,6 +46,11 @@ internal sealed class SampleReviewDesk
         await TurnedBackAsync(batch, progress => progress.Find(refused.Place), cancellationToken).ConfigureAwait(false)
             ?? (await steps.Refusals.RefuseAsync(new BatchRefusing(batch.DomainId, batch.Id, refused.Reviewer, refused.Place), cancellationToken).ConfigureAwait(false)).Outcome;
 
+    /// <summary>Refuses the whole batch at the withheld item at the place, without reading it, which the database takes only at the first withheld item of the sample.</summary>
+    internal async Task<BatchReviewOutcome> RefuseWithheldAsync(BatchEntry batch, (int Place, long Reviewer) refused, CancellationToken cancellationToken) =>
+        await TurnedBackAsync(batch, progress => progress.Find(refused.Place), cancellationToken).ConfigureAwait(false)
+            ?? (await steps.Refusals.RefuseWithheldAsync(new BatchRefusing(batch.DomainId, batch.Id, refused.Reviewer, refused.Place), cancellationToken).ConfigureAwait(false)).Outcome;
+
     /// <summary>
     /// Approves the batch, only when every item of the sample was reviewed. A copy of a file the domain already accepted is not approved: the database turns the approval back,
     /// and the copy is rejected as already received, so that the batch that holds the file can be shown in its place.
@@ -84,6 +89,8 @@ internal sealed class SampleReviewDesk
     private static BatchReviewOutcome Refused(SampleDecision decision) =>
         decision == SampleDecision.ReviewIncomplete ? BatchReviewOutcome.ReviewIncomplete : BatchReviewOutcome.PlaceNotNext;
 
+    private static bool IsRefusal(string finding) => finding == SampleRefusals.Finding || finding == SampleRefusals.WithheldFinding;
+
     /// <summary>
     /// The outcome that turns a step back before any write: what the state of the batch refuses, by the one rule the database takes (<see cref="BatchReviews.Refusal" />),
     /// or the reason the order of the places refuses it; none when the step may go on.
@@ -108,7 +115,7 @@ internal sealed class SampleReviewDesk
         var draw = "dos itens " + string.Join(", ", held.Sample!.Select(item => item.ToString(CultureInfo.InvariantCulture)));
         var approval = held.State == BatchState.Accepted && held.ReviewedAt is { } approvedAt ? new SampleReviewScreen.Approval(by, approvedAt, draw) : null;
         var rejection = held.Finding is { } kind && held.ReviewedAt is { } rejectedAt
-            ? new SampleReviewScreen.Rejection(by, rejectedAt, held.FindingPosition ?? 0, kind) { Refused = kind == SampleRefusals.Finding }
+            ? new SampleReviewScreen.Rejection(by, rejectedAt, held.FindingPosition ?? 0, kind) { Refused = IsRefusal(kind) }
             : null;
         return new SampleReviewScreen.Drawn(batch, shown.Domain, around.Declared ?? held.Sample!.Count, shown.Items, approval) { Rejected = rejection };
     }

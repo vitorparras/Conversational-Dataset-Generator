@@ -131,6 +131,8 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
 
     internal string RefusalRoute(int place) => $"{ReviewRoute}/itens/{place}/sem-pseudonimizado";
 
+    internal string WithheldRoute(int place) => $"{ReviewRoute}/itens/{place}/retido";
+
     internal string ApproveRoute => ApproveRouteOf(Batch);
 
     internal static string ApproveRouteOf(long batch) => $"{RouteOf(batch)}/aprovar";

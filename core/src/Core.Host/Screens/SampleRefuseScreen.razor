@@ -4,7 +4,7 @@
 
 <Panel Id="recusar" Title="O que acontece">
     <Notice>
-        O item @Number(Position) da amostra não tem texto pseudonimizado, e o lote não pode ser aprovado com ele. Recusar apaga todos os itens do lote: nenhum entra no acervo. Para aproveitar o material, o arquivo precisa ser reenviado, e ele volta num lote novo.
+        @SampleTexts.RefusingAt(Position, Withheld)
     </Notice>
     <form class="form" method="post" action="@Action">
         <div class="actions">
@@ -21,7 +21,7 @@
     [Parameter, EditorRequired]
     public long Batch { get; set; }
 
-    /// <summary>The place in the sample of the item without the pseudonymized text.</summary>
+    /// <summary>The place in the sample of the item without the pseudonymized text, or of the withheld item.</summary>
     [Parameter, EditorRequired]
     public int Position { get; set; }
 
@@ -32,6 +32,10 @@
     /// <summary>The review of the sample, where nothing was decided yet.</summary>
     [Parameter, EditorRequired]
     public string Back { get; set; } = "";
+
+    /// <summary>Whether the refusal is at a withheld item, not cleared for the version of the sanitizer it holds, rather than at an item without the pseudonymized text.</summary>
+    [Parameter]
+    public bool Withheld { get; set; }
 
     private static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
 }

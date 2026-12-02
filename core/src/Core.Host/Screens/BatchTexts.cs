@@ -41,6 +41,10 @@ internal static class BatchTexts
         },
         { "review_found_personal_data", "A revisão da amostra achou dado pessoal e reprovou o lote. Nenhum item dele entrará no acervo." },
         { "sample_item_not_pseudonymized", "A amostra tinha item sem texto pseudonimizado, e a revisão recusou o lote. O arquivo precisa ser reenviado." },
+        {
+            "sample_item_withheld",
+            "A amostra tinha item retido, sem texto liberado para a versão vigente do sanitizador, e a revisão recusou o lote. O arquivo precisa ser reenviado."
+        },
     };
 
     /// <summary>The state in words, as the list and the filter say it.</summary>

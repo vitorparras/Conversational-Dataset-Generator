@@ -55,6 +55,7 @@
             <ul>
                 <li><a href="#sanitizada">Amostra pseudonimizada, em revisão</a></li>
                 <li><a href="#sem-pseudonimizado">Item sem texto pseudonimizado</a></li>
+                <li><a href="#item-retido">Item retido e confirmação da recusa nele</a></li>
                 <li><a href="#versao-nova">Item lido depois de uma reexecução</a></li>
                 <li><a href="#recusar">Confirmação da recusa do lote</a></li>
                 <li><a href="#recusado">Lote recusado</a></li>
@@ -139,6 +140,48 @@
                     <p class="empty-state__title">Aprovar não é possível.</p>
                     <p>A amostra tem item sem texto pseudonimizado, e o lote só sai da revisão reprovado ou recusado.</p>
                 </div>
+            </section>
+        </section>
+        <hr />
+
+        <section id="item-retido" aria-labelledby="item-retido-estado">
+            <p id="item-retido-estado"><strong>Estado: item retido.</strong> O item 2 não foi liberado para a versão vigente do sanitizador, e a Curadoria tentou apontar um achado nele: a tela não lê nem mostra texto nenhum dele, chama-o de item retido e só oferece recusar o lote por ele; o lote não é aprovado enquanto ele estiver na amostra.</p>
+            <div class="notice notice--error" role="alert">
+                <span class="notice__mark" aria-hidden="true">✕</span>
+                <p><span class="notice__kind">Erro:</span> O item está retido: recuse o lote pelo item retido.</p>
+            </div>
+            <ol class="sample">
+                <li id="item-retido-item-2" class="sample__item">
+                    <section class="panel" aria-labelledby="item-retido-item-2-titulo">
+                        <h2 id="item-retido-item-2-titulo">Item 2 de 3</h2>
+                        <p class="sample__version">O texto deste item não foi liberado para a versão vigente do sanitizador e não é mostrado.</p>
+                        <span class="mark mark--bad"><span class="mark__shape" aria-hidden="true">✕</span>Item retido</span>
+                        <div class="actions">
+                            <a id="item-retido-retido-2" class="button button--danger" href="#item-retido-recusar">Recusar o lote: item retido</a>
+                        </div>
+                    </section>
+                </li>
+            </ol>
+            <section class="panel" aria-labelledby="item-retido-concluir-titulo">
+                <h2 id="item-retido-concluir-titulo">Concluir</h2>
+                <div class="empty-state" role="status">
+                    <p class="empty-state__title">Aprovar não é possível.</p>
+                    <p>A amostra tem item retido, e o lote só sai da revisão reprovado ou recusado.</p>
+                </div>
+            </section>
+            <p id="item-retido-recusar"><strong>Confirmação (GET /lotes/{id}/revisao/itens/{n}/retido).</strong> Na tela real o título é "Recusar o lote 13". Não pede tipo de achado.</p>
+            <section class="panel" aria-labelledby="item-retido-recusar-titulo">
+                <h2 id="item-retido-recusar-titulo">O que acontece</h2>
+                <div class="notice notice--info" role="status">
+                    <span class="notice__mark" aria-hidden="true">ℹ</span>
+                    <p><span class="notice__kind">Aviso:</span> O item 2 da amostra está retido: o texto dele não foi liberado para a versão vigente do sanitizador, e o lote não pode ser aprovado com ele. O lote inteiro é descartado, com todo o material enviado, e precisa ser reenviado.</p>
+                </div>
+                <form class="form" method="get" action="revisao.html#recusado">
+                    <div class="actions">
+                        <button id="item-retido-recusar-lote" class="button button--danger" type="submit">Recusar o lote inteiro</button>
+                        <a class="button button--secondary" href="#item-retido">Voltar à amostra sem recusar</a>
+                    </div>
+                </form>
             </section>
         </section>
         <hr />

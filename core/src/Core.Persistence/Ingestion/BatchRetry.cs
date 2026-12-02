@@ -12,7 +12,7 @@ internal static class BatchRetry
     internal const int Attempts = 3;
 
     private const int ShortestWait = 10;
-    private const int LongestWait = 60;
+    private const int LongestWait = 250;
 
     internal static Task WaitAsync(CancellationToken cancellationToken) => Task.Delay(RandomNumberGenerator.GetInt32(ShortestWait, LongestWait), cancellationToken);
 

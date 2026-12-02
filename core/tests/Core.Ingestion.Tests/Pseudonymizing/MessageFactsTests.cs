@@ -1,6 +1,7 @@
 using Core.Boundary.Contracts;
 using Core.Boundary.Text;
 using Core.Ingestion.Pseudonymizing;
+using Core.Ingestion.Sanitizing;
 using static Core.Ingestion.Tests.Pseudonymizing.NamingConversation;
 
 namespace Core.Ingestion.Tests.Pseudonymizing;
@@ -79,6 +80,20 @@ public sealed class MessageFactsTests
         var facts = FactsOf(CaioEntry, AnaEntry, new MessageEntry("LUGAR_2", MarkerKind.Place, "ZqxLapa", false));
 
         Assert.Equal(MarkerKind.Place, Assert.Single(facts.Orphans));
+    }
+
+    // The map was written by steps that left the name as it came; the steps in force repair its letters, and its entry, which the raw text still shows, is no orphan.
+    [Fact]
+    public void EntryOfANameTheStepsRepairIsNoOrphan()
+    {
+        const string misread = "ZqxbrÃ£o";
+        var repairing = new SanitizationRerun(new Sanitizer(new SanitizationSteps([new EncodingRepairStep(new TextBoundaries()), new DestinationsStep()]), new TextBoundaries()));
+        var answer = new ItemAnalysisResponse([new GroupedOccurrence(0, 0, 8, OccurrenceKinds.Person, "PROPN", "nsubj", 4)], [], ModelVersion: null);
+
+        var facts = MessageFacts.Of(new MessageText(1, 0, misread + " chegou", [Person(0, 8)], [new MessageEntry(AnaMarker, MarkerKind.Person, misread, false)]), answer, (repairing, Swap));
+
+        Assert.Empty(facts.Orphans);
+        Assert.Equal(new NamedMention(4, 0, AnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
     }
 
     /// <summary>The facts of the first message of the conversation, both its names decided to pseudonymize, under the map given.</summary>

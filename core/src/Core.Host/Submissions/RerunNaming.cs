@@ -74,7 +74,10 @@ internal static class RerunNaming
     /// <summary>An entry of a map, with the kind of its marker.</summary>
     private static MessageEntry EntryOf(NewMapEntry entry) => new(entry.Marker, RerunSwapping.MarkerOf(entry.Marker).Kind, entry.Original, entry.Author);
 
-    /// <summary>The names the rerun of the item brings back with no pair of the same original and kind in its map, each once; none when the text does not change.</summary>
+    /// <summary>
+    /// The names the rerun of the item brings back with no pair of the same original and kind in its map, each once, but for a name the map holds by its text in the raw one, as it holds
+    /// a name no step changed; none when the text does not change.
+    /// </summary>
     private static List<OriginalOfKind> FreshOf(PseudonymSwap swap, RerunSource held, RerunText produced)
     {
         if (produced.Identical || produced.Result.Sanitized is not { } sanitized)
@@ -83,7 +86,8 @@ internal static class RerunNaming
         }
 
         var known = held.Map!.Select(entry => new OriginalOfKind(entry.Original, RerunSwapping.MarkerOf(entry.Marker).Kind)).ToHashSet();
-        return [.. sanitized.Pseudonyms.Select(pseudonym => new OriginalOfKind(swap.Original(sanitized.Text, pseudonym.Occurrence), MarkerKinds.Of(pseudonym.Occurrence.Kind)!.Value))
-            .Distinct().Where(name => !known.Contains(name))];
+        OriginalOfKind Name(string text, Occurrence occurrence, string kind) => new(swap.Original(text, occurrence), MarkerKinds.Of(kind)!.Value);
+        return [.. sanitized.Pseudonyms.Zip(sanitized.Sources).Where(pair => !known.Contains(Name(held.Raw, pair.Second, pair.First.Occurrence.Kind)))
+            .Select(pair => Name(sanitized.Text, pair.First.Occurrence, pair.First.Occurrence.Kind)).Distinct().Where(name => !known.Contains(name))];
     }
 }

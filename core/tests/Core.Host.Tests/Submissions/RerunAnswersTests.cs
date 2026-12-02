@@ -118,6 +118,24 @@ public sealed class RerunAnswersTests
         Assert.Equal(("LUGAR_00000003 fica longe", 0), (answer.Produced?.Pseudonymized, recognizer.AskedItems.Count));
     }
 
+    // The map of the message was written by steps that left the name as it came; the steps in force repair its letters, and the name, which the map holds by its raw text, is not new.
+    [Fact]
+    public async Task MessageWhoseNameTheStepsRepairKeepsItsMarkerWithoutAskingTheService()
+    {
+        const string misread = "ZqxbrÃ£o";
+        var recognizer = Answering();
+        var held = new RerunSource(misread + " liga (00) 90000-0000", [new ItemOccurrence(0, 8, OccurrenceKinds.Person, OccurrenceDestination.Pseudonymize)], "texto antigo zqx", null)
+        {
+            ItemId = 7,
+            Layout = new RerunBatch(true, [new RerunBatchItem(7, false, 70)]),
+            Map = [new NewMapEntry("PESSOA_00000009", misread, false, OccurrenceDestination.Pseudonymize)],
+        };
+
+        var answer = await AnswerAsync(recognizer, held);
+
+        Assert.Equal(("PESSOA_00000009 liga [contato]", 0), (answer.Produced?.Pseudonymized, recognizer.AskedItems.Count));
+    }
+
     [Fact]
     public async Task ServiceIsAskedOnceForTheItemsOfABatch()
     {

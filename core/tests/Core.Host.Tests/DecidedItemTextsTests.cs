@@ -69,6 +69,11 @@ public sealed class DecidedItemTextsTests
         Assert.Equal("clean", defect.ParamName);
     }
 
+    // A new version of the list puts every item sanitized before it back in line to be rerun; the list in force is fixed here, so that a new one comes in on purpose.
+    [Fact]
+    public void TheListOfStepsInForceKeepsItsVersion() =>
+        Assert.Equal("ec7836651cfeb39ae233b028f126f3611a78478d1aa6a27a39d1f96168667e92", CompositionRoot.StepsOf().Version);
+
     [Fact]
     public async Task TheItemCarriesTheSanitizedTextWithTheVersionAndOneCountForEachDeclaredStep()
     {

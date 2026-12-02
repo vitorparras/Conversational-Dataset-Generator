@@ -13,7 +13,7 @@ namespace Core.Host.Tests.Browser.Accessibility;
 public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
 {
     private const string Blank = "about:blank";
-    private const double Drop = 40;
+    private const decimal Drop = 40;
     private const string Changed = "The page changed between the reading and the photograph";
     private const string Still = "<body style=\"margin:0;background:#fff\"><p style=\"position:absolute;left:20px;top:30px;margin:0;color:#000\">Texto parado de prova</p></body>";
     private const string Moving = "<body style=\"margin:0;background:#fff\"><p style=\"position:absolute;left:20px;top:30px;margin:0;color:#000;font:400 16px/20px monospace\">"
@@ -82,8 +82,8 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
         var (beforeThePhotograph, afterThePhotograph) = Drops(failure.Message);
 
         Assert.Contains(Changed, failure.Message, StringComparison.Ordinal);
-        Assert.Equal(Drop, beforeThePhotograph, 2);
-        Assert.Equal(Drop, afterThePhotograph, 2);
+        AssertDrop(Drop, beforeThePhotograph, failure.Message);
+        AssertDrop(Drop, afterThePhotograph, failure.Message);
         Assert.Contains("scrollY 0 at the reading, 0 before the photograph, 0 after the photograph", failure.Message, StringComparison.Ordinal);
         Assert.Matches(DrawnLine(), failure.Message);
     }
@@ -98,7 +98,7 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
 
         var beforeThePhotograph = Drops(failure.Message).BeforeThePhotograph;
 
-        Assert.Equal(Drop, beforeThePhotograph, 2);
+        AssertDrop(Drop, beforeThePhotograph, failure.Message);
         Assert.Matches(@"scrollY 0 at the reading, 1100 before the photograph, [0-9.]+ after the photograph", failure.Message);
     }
 
@@ -113,8 +113,8 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
         var (beforeThePhotograph, afterThePhotograph) = Drops(failure.Message);
 
         Assert.Contains(Changed, failure.Message, StringComparison.Ordinal);
-        Assert.Equal(0, beforeThePhotograph, 2);
-        Assert.Equal(Drop, afterThePhotograph, 2);
+        AssertDrop(0, beforeThePhotograph, failure.Message);
+        AssertDrop(Drop, afterThePhotograph, failure.Message);
         Assert.Matches(DrawnLine(), failure.Message);
     }
 
@@ -128,7 +128,7 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
         var failure = await Assert.ThrowsAnyAsync<XunitException>(() => RealBackgroundContrast.AssertAaAsync(tab.Page));
 
         Assert.Contains(Changed, failure.Message, StringComparison.Ordinal);
-        Assert.Equal(Drop, Drops(failure.Message).AfterThePhotograph, 2);
+        AssertDrop(Drop, Drops(failure.Message).AfterThePhotograph, failure.Message);
         Assert.Contains("Drawn after the photograph with: [Elemento inventado: unknown (", failure.Message, StringComparison.Ordinal);
     }
 
@@ -142,7 +142,7 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
         var failure = await Assert.ThrowsAnyAsync<XunitException>(() => RealBackgroundContrast.AssertAaAsync(tab.Page));
 
         Assert.Contains(Changed, failure.Message, StringComparison.Ordinal);
-        Assert.Equal(Drop, Drops(failure.Message).AfterThePhotograph, 2);
+        AssertDrop(Drop, Drops(failure.Message).AfterThePhotograph, failure.Message);
         Assert.Contains("Drawn after the photograph with: [unknown (", failure.Message, StringComparison.Ordinal);
     }
 
@@ -219,14 +219,18 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
     private static string PhotographIn(string output) => PhotographLine().Match(output).Groups[1].Value.Trim();
 
     /// <summary>How far the text went down from the reading to right before the photograph and to right after it, as the failure tells it.</summary>
-    private static (double BeforeThePhotograph, double AfterThePhotograph) Drops(string message)
+    private static (decimal BeforeThePhotograph, decimal AfterThePhotograph) Drops(string message)
     {
         var move = MoveLine().Match(message);
         Assert.True(move.Success, $"The failure does not show the text that moved in its three moments: {message}");
         return (Y(2) - Y(1), Y(3) - Y(1));
 
-        double Y(int group) => double.Parse(move.Groups[group].Value, CultureInfo.InvariantCulture);
+        decimal Y(int group) => decimal.Parse(move.Groups[group].Value, CultureInfo.InvariantCulture);
     }
+
+    /// <summary>The drop of the text, exact to the hundredth the failure tells it in; a drop that is not the expected one fails with the whole message as proof.</summary>
+    private static void AssertDrop(decimal expected, decimal actual, string message) =>
+        Assert.True(actual == expected, string.Create(CultureInfo.InvariantCulture, $"The text went down {actual} px, not {expected}: {message}"));
 
     [GeneratedRegex("^Photograph of the failure: (.+)$", RegexOptions.Multiline)]
     private static partial Regex PhotographLine();

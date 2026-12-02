@@ -65,6 +65,19 @@ public sealed class PublishFailureTests
     }
 
     [Fact]
+    public void APublishStoppedByTheLimitTellsTheLimitHowLongItRanAndWhereItStopped()
+    {
+        var output = "  Core.Platform -> bin/Core.Platform.dll\n  Core.Persistence -> bin/Core.Persistence.dll\n";
+
+        var lines = PublishFailure.TimedOut(TimeSpan.FromMinutes(10), TimeSpan.FromSeconds(612.4), output, "").Split(Environment.NewLine);
+
+        Assert.Equal(
+            "dotnet publish did not finish within 00:10:00; it was killed after 612.4 s: Core.Persistence -> bin/Core.Persistence.dll",
+            lines[0]);
+        Assert.Equal(["Core.Platform -> bin/Core.Platform.dll", "Core.Persistence -> bin/Core.Persistence.dll"], lines[1..]);
+    }
+
+    [Fact]
     public void EmptyOutputStillGivesACause() =>
         Assert.Equal("dotnet publish exited with 7: the publish wrote nothing", PublishFailure.Describe(7, "").Split(Environment.NewLine)[0]);
 }

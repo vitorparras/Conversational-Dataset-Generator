@@ -75,6 +75,22 @@ public sealed class RerunSwappingTests
         Assert.Equal((true, false), (inUse!(new Marker(MarkerKind.Person, 11)), inUse(new Marker(MarkerKind.Person, 9))));
     }
 
+    // The map was written by steps that left the mention as it came; the steps in force repair its letters, and it keeps the marker the map gives the text it has in the raw one.
+    [Fact]
+    public void MentionAStepRewritesKeepsTheMarkerOfItsRawText()
+    {
+        const string misread = "ZqxbrÃ£o";
+        var held = new RerunSource(misread + " liga (00) 90000-0000", [new ItemOccurrence(0, 8, "PERSON", OccurrenceDestination.Pseudonymize)], "texto antigo zqx", null)
+        {
+            ItemId = 1,
+            Map = [Entry(Mentioned, misread)],
+        };
+
+        var produced = Assert.IsType<Resanitized>(DecidedItemTexts.Rerun(Steps(), CompositionRoot.SwapOf(), held));
+
+        Assert.Equal($"{Mentioned} liga [contato]", produced.Pseudonymized);
+    }
+
     /// <summary>The rerun of the item of <see cref="Raw"/>, stored with an older sanitized text, pseudonymized before with the map given.</summary>
     private static Resanitized Rerun(params NewMapEntry[] map)
     {

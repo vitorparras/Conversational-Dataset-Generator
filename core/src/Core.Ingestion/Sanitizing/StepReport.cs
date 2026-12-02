@@ -3,7 +3,7 @@ namespace Core.Ingestion.Sanitizing;
 /// <summary>What one step changed: its name, its version and its edits, whose count is what the batch shows.</summary>
 /// <param name="Name">The name the step declares.</param>
 /// <param name="Version">The version the step declares.</param>
-/// <param name="Edits">The edits the step returned, in the positions of the text it received.</param>
+/// <param name="Edits">The edits applied for the step, in the positions of the text it received: those it returned, a removal reaching over the whole of an occurrence it touched.</param>
 public sealed record StepReport(string Name, int Version, IReadOnlyList<SanitizationEdit> Edits)
 {
     /// <summary>How many edits the step made, zero included.</summary>

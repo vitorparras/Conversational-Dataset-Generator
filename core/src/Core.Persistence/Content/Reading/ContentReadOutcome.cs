@@ -23,4 +23,7 @@ public enum ContentReadOutcome
 
     /// <summary>The loss of the key this content is sealed under was declared; nothing was read and nothing is recorded, and the scope of the loss is named.</summary>
     KeyLossDeclared,
+
+    /// <summary>The item is not cleared for the version of the sanitizer it holds, so its text is withheld; nothing was read, and nothing is recorded.</summary>
+    Withheld,
 }

@@ -52,7 +52,9 @@ public sealed class BatchApprovals
     {
         await ReviewStatements.DeclareDomainAsync(scope, request.DomainId, cancellationToken).ConfigureAwait(false);
         var held = await ReviewStatements.HeldAsync(scope, request.BatchId, cancellationToken).ConfigureAwait(false);
-        return BatchReviews.Refusal(held, drawing: false) ?? (held!.ReviewedPosition < held.Sample!.Count ? BatchReviewOutcome.ReviewIncomplete : null);
+        return BatchReviews.Refusal(held, drawing: false)
+            ?? await ReviewStatements.WithheldOutcomeAsync(scope, request.BatchId, ReviewStatements.WholeSample, cancellationToken).ConfigureAwait(false)
+            ?? (held!.ReviewedPosition < held.Sample!.Count ? BatchReviewOutcome.ReviewIncomplete : null);
     }
 
     private static async Task<BatchReviewOutcome?> CloseAsync(CustodyScope scope, BatchApproval request, CancellationToken cancellationToken)
@@ -62,9 +64,10 @@ public sealed class BatchApprovals
         if (rows != 1)
         {
             // The statement guards the text itself; why it changed nothing is asked after it, so that an item that lost the text in between is told as such.
-            return await ReviewStatements.PseudonymizedAsync(scope, request.BatchId, ReviewStatements.WholeSample, cancellationToken).ConfigureAwait(false)
-                ? BatchReviewOutcome.AlreadyReviewed
-                : BatchReviewOutcome.NotPseudonymized;
+            return await ReviewStatements.WithheldOutcomeAsync(scope, request.BatchId, ReviewStatements.WholeSample, cancellationToken).ConfigureAwait(false)
+                ?? (await ReviewStatements.PseudonymizedAsync(scope, request.BatchId, ReviewStatements.WholeSample, cancellationToken).ConfigureAwait(false)
+                    ? BatchReviewOutcome.AlreadyReviewed
+                    : BatchReviewOutcome.NotPseudonymized);
         }
 
         try

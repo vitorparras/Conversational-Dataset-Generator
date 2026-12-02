@@ -19,6 +19,7 @@ public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, Protecte
     private const int WrappedColumn = 3;
     private const int FormColumn = 4;
     private const int LossesColumn = 5;
+    private const int WithheldColumn = 6;
 
     private static readonly FrozenDictionary<ProtectedColumn, ColumnReading> Readings = new Dictionary<ProtectedColumn, ColumnReading>
     {
@@ -39,7 +40,7 @@ public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, Protecte
     public Task<ContentReadResult> ReadAsync(ContentRead request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return ReadingAsync(request, first: false, cancellationToken);
+        return ReadingAsync(request, first: false, held: null, cancellationToken);
     }
 
     /// <summary>
@@ -50,15 +51,20 @@ public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, Protecte
     public Task<ContentReadResult> ReadFirstAsync(ContentRead after, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(after);
-        return ReadingAsync(after, first: true, cancellationToken);
+        return ReadingAsync(after, first: true, held: null, cancellationToken);
     }
 
-    private async Task<ContentReadResult> ReadingAsync(ContentRead request, bool first, CancellationToken cancellationToken)
+    /// <summary>Reads the sanitized text, cleared or not, of the item while the hold given lasts by the clock, recorded as every reading of it. Only the rerun calls it, to compare.</summary>
+    internal Task<ContentReadResult> ReadHeldSanitizedAsync(int domainId, long itemId, (long Entry, DateTimeOffset Until, DateTimeOffset Now) hold, CancellationToken cancellationToken) =>
+        ReadingAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, domainId, itemId), first: false, new Lookup(ContentQueries.ReadHeldSanitizedText, itemId, First: false, [
+            new NpgsqlParameter("entry", hold.Entry), new NpgsqlParameter("held", hold.Until), new NpgsqlParameter("now", hold.Now)]), cancellationToken);
+
+    private async Task<ContentReadResult> ReadingAsync(ContentRead request, bool first, Lookup? held, CancellationToken cancellationToken)
     {
         var reading = Readings.GetValueOrDefault(request.Column) ?? throw new ArgumentException("The column is not a protected column of the content.", nameof(request));
         var statement = first ? reading.First ?? throw new ArgumentException("The column has no first reading.", nameof(request)) : reading.Query;
-        var stored = await FetchAsync(request, new Lookup(statement, request.RowId, first), cancellationToken).ConfigureAwait(false);
-        if (!stored.Found || stored.Envelope is null)
+        var stored = await FetchAsync(request, held ?? new Lookup(statement, request.RowId, first), cancellationToken).ConfigureAwait(false);
+        if (!stored.Found || stored.Envelope is null || stored.Withheld)
         {
             return new ContentReadResult { Outcome = Unread(stored) };
         }
@@ -112,6 +118,7 @@ public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, Protecte
     {
         var command = transaction.CreateCommand(lookup.Statement);
         _ = command.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = lookup.Id });
+        command.Parameters.AddRange(lookup.Bound ?? []);
         return command;
     }
 
@@ -132,7 +139,10 @@ public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, Protecte
             held ? (byte[])reader.GetValue(valueAt) : null,
             Emptied: !first && reader.GetBoolean(1),
             held ? new ContentKey(reader.GetInt32(EpochColumn), (byte[])reader.GetValue(WrappedColumn)) : null,
-            await AccommodationOfAsync(reader, cancellationToken).ConfigureAwait(false));
+            await AccommodationOfAsync(reader, cancellationToken).ConfigureAwait(false))
+        {
+            Withheld = reader.FieldCount > WithheldColumn && reader.GetBoolean(WithheldColumn),
+        };
     }
 
     // The reading of an item selects, after its key, the form it received and the codes of its losses; the reading of a map or of an origin selects neither.
@@ -150,6 +160,7 @@ public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, Protecte
     {
         { Found: false } => ContentReadOutcome.NotFound,
         { Emptied: true } => ContentReadOutcome.Emptied,
+        { Withheld: true, Envelope: not null } => ContentReadOutcome.Withheld,
         _ => ContentReadOutcome.Empty,
     };
 
@@ -158,7 +169,11 @@ public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, Protecte
         public CustodyReason Reason { get; init; } = CustodyReason.ContentRead;
     }
 
-    private sealed record Lookup(string Statement, long Id, bool First);
+    private sealed record Lookup(string Statement, long Id, bool First, NpgsqlParameter[]? Bound = null);
 
-    private sealed record StoredValue(bool Found, long RowId, byte[]? Envelope, bool Emptied, ContentKey? Key = null, ItemAccommodation? Accommodation = null);
+    private sealed record StoredValue(bool Found, long RowId, byte[]? Envelope, bool Emptied, ContentKey? Key = null, ItemAccommodation? Accommodation = null)
+    {
+        /// <summary>Whether the item is not cleared for the version it holds, which only the reading of the sanitized text asks.</summary>
+        public bool Withheld { get; init; }
+    }
 }

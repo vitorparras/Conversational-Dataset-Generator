@@ -41,23 +41,32 @@ internal static class IngestionWorld
 
     /// <summary>Adds an item to the batch of the domain, as <see cref="AddItemAsync(BatchesWorld, long)"/> does for the domain of the tests.</summary>
     public static async Task<long> AddItemAsync(BatchesWorld world, int domain, long batch) =>
-        (long)(await world.InDomainAsync(
-            domain,
-            "INSERT INTO content.item_text (domain_id, batch_id, raw_text, dek_epoch, dek_wrapped) "
-            + "VALUES (@domain, @batch, decode('a1', 'hex'), 1, decode('c3', 'hex')) RETURNING id",
-            ("domain", domain),
-            ("batch", batch)))!;
+        (long)(await world.InDomainAsync(domain, SanitizedItem, ("domain", domain), ("batch", batch)))!;
 
     /// <summary>
     /// The statement that adds an item with its pseudonymized text, sealed as <c>b2</c>, and the map of the item in the same statement, as the database asks of a pseudonymized item;
-    /// the raw text is <c>a1</c>, and there is no sanitized text.
+    /// the raw text is <c>a1</c> and the sanitized text <c>d4</c>, of the version of <see cref="ItemTexts"/>, and the item is cleared for it in the same transaction, as the writer does.
     /// </summary>
-    public const string PseudonymizedItem =
-        "WITH item AS (INSERT INTO content.item_text (domain_id, batch_id, raw_text, pseudonymized_text, dek_epoch, dek_wrapped) "
-        + "VALUES (@domain, @batch, decode('a1', 'hex'), decode('b2', 'hex'), 1, decode('c3', 'hex')) RETURNING id, domain_id, batch_id), "
+    public static string PseudonymizedItem =>
+        $"WITH {VersionOfTheItems} item AS (INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, "
+        + $"sanitization_version, sanitization_trail, sanitization_counts) VALUES (@domain, @batch, decode('a1', 'hex'), decode('d4', 'hex'), decode('b2', 'hex'), 1, decode('c3', 'hex'), "
+        + $"'{ItemTexts.Version}', decode('e5', 'hex'), '{{0}}') RETURNING id, domain_id, batch_id), "
         + "map AS (INSERT INTO content.reversal_map (domain_id, batch_id, item_id, entries, dek_epoch, dek_wrapped) "
         + "SELECT domain_id, batch_id, id, decode('06', 'hex'), 1, decode('07', 'hex') FROM item) "
-        + "SELECT id FROM item";
+        + "SELECT id FROM item; " + ItemTexts.Clearance;
+
+    /// <summary>The version of <see cref="ItemTexts"/> recorded in the domain, the first part of the statements that add an item with a sanitized text.</summary>
+    private static string VersionOfTheItems =>
+        $"version AS (INSERT INTO content.sanitization_version (domain_id, version, steps) VALUES (@domain, '{ItemTexts.Version}', '{ItemTexts.Steps}') ON CONFLICT DO NOTHING),";
+
+    /// <summary>
+    /// The statement that adds an item with its raw text <c>a1</c> and its sanitized text <c>d4</c>, of the version of <see cref="ItemTexts"/>, cleared for it in the same transaction,
+    /// as the writer does; it has no pseudonymized text.
+    /// </summary>
+    private static string SanitizedItem =>
+        $"WITH {VersionOfTheItems} item AS (INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, dek_epoch, dek_wrapped, sanitization_version, "
+        + $"sanitization_trail, sanitization_counts) VALUES (@domain, @batch, decode('a1', 'hex'), decode('d4', 'hex'), 1, decode('c3', 'hex'), '{ItemTexts.Version}', decode('e5', 'hex'), "
+        + "'{0}') RETURNING id) SELECT id FROM item; " + ItemTexts.Clearance;
 
     /// <summary>Adds an item with its pseudonymized text and its map to the batch, which the review of the sample reads and lets be marked, and answers its identifier.</summary>
     public static async Task<long> AddPseudonymizedItemAsync(BatchesWorld world, long batch) =>

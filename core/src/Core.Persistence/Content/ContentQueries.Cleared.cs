@@ -1,8 +1,8 @@
 namespace Core.Persistence.Content;
 
 /// <summary>
-/// The statements of the clearance of an item: the version of the sanitizer the item is cleared for, which is the one it was written with, and the clearance is written in the
-/// transaction that writes its text, after it.
+/// The statements of the clearance of an item: an item is read only when cleared for the version of the sanitizer it was written with, and the clearance is written in the transaction that
+/// writes its text, after it.
 /// </summary>
 public static partial class ContentQueries
 {
@@ -14,4 +14,7 @@ public static partial class ContentQueries
 
     /// <summary>The clearances of the domain declared, as the database writes them, for the copy of the data.</summary>
     internal const string ReadCopyItemCleared = "SELECT pg_catalog.to_jsonb(t)::text FROM content.item_cleared t ORDER BY id";
+
+    /// <summary>Whether an item of the sample of the batch, from the first place to the one given, is withheld; nothing when the domain is not declared.</summary>
+    internal const string ReadSampleWithheld = "SELECT public.batch_sample_withheld(@id, d, @upto) FROM public.declared_domain() AS d WHERE d IS NOT NULL";
 }

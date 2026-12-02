@@ -10,7 +10,7 @@ namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>
 /// The reading of the text of an item of the sample by its own service (issues 822 and 939): the text is the pseudonymized one and never the sanitized nor the raw, the event of the reading
-/// is written once and before the text is opened, the map is never read, an item without the pseudonymized text shows nothing and records nothing, an item outside the sample is not found
+/// is written once and before the text is opened, the map is never read, an item without the pseudonymized text or withheld shows nothing and records nothing, an item outside the sample is not found
 /// and records nothing, a reading that meets another writer on the chain is repeated, and a reading goes on, recorded, while the chain is broken.
 /// </summary>
 public sealed class SampleTextReaderTests
@@ -19,6 +19,11 @@ public sealed class SampleTextReaderTests
         "SELECT string_agg(step, ',' ORDER BY sequence) FROM public.custody_event WHERE step IN ('raw_text_read', 'sanitized_text_read', 'pseudonymized_text_read', 'reversal_entries_read')";
 
     private const string Pseudonymized = "texto pseudonimizado PESSOA_zqx";
+
+    /// <summary>Whether the item holds its pseudonymized text and a version and has no clearance at all: one when it does.</summary>
+    private const string HeldWithoutClearance =
+        "SELECT count(*) FROM content.item_text t WHERE t.id = @id AND t.pseudonymized_text IS NOT NULL AND t.sanitization_version IS NOT NULL "
+        + "AND NOT EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.item_id = t.id)";
 
     private static readonly string[] Labels = ["texto-bruto/1/v1", "mapa-reversao/1/v1", "texto-bruto/2/v1", "mapa-reversao/2/v1"];
 
@@ -49,6 +54,22 @@ public sealed class SampleTextReaderTests
         var read = await ReadAsync(world, custody, batch, item);
 
         Assert.Equal((ContentReadOutcome.Empty, null, item, null), (read.Outcome, read.Text, read.RowId, await world.AsSuperuserAsync(Reads) as string));
+    }
+
+    [DatabaseFact]
+    public async Task AnItemNotClearedForItsVersionIsWithheldShowsNoTextAndNothingIsRecorded()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        using var custody = SyntheticCustody.Holding(Labels);
+        Assert.Equal(ItemTexts.ClearanceTriggersAlways, await world.ScalarAsync(ItemTexts.ClearanceTriggers));
+        var (batch, item) = await SampledAsync(world, custody);
+        _ = await world.AsSuperuserAsync("UPDATE content.item_text SET sanitized_text = sanitized_text WHERE id = @id", ("id", item));
+        Assert.Equal(1L, (long)(await world.AsSuperuserAsync(HeldWithoutClearance, ("id", item)))!);
+        Assert.Equal(1L, (long)(await world.AsSuperuserAsync(ItemTexts.WithheldItems, ("batch", batch)))!);
+
+        var read = await ReadAsync(world, custody, batch, item);
+
+        Assert.Equal((ContentReadOutcome.Withheld, null, item, null), (read.Outcome, read.Text, read.RowId, await world.AsSuperuserAsync(Reads) as string));
     }
 
     [DatabaseFact]

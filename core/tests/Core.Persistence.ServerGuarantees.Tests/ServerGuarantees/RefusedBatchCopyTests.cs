@@ -36,8 +36,8 @@ public sealed class RefusedBatchCopyTests
     {
         var opened = await new IngestionBatches(world.DataSource, TestConditions.Known).OpenAsync(new BatchOpening(1, 1), Token);
         Assert.Equal((BatchOutcome.Opened, 3L), (opened.Outcome, opened.BatchId));
-        _ = await world.RealWriter.AddItemTextAsync(1, 3, ItemTexts.Of("texto do lote recusado zqx"), Token);
-        _ = await world.RealWriter.AddItemTextAsync(1, 3, ItemTexts.Of("outro texto do lote recusado zqx"), Token);
+        _ = await world.RealWriter.AddItemTextAsync(1, 3, ItemTexts.Of("texto do lote recusado zqx", "texto sanitizado do lote recusado zqx"), Token);
+        _ = await world.RealWriter.AddItemTextAsync(1, 3, ItemTexts.Of("outro texto do lote recusado zqx", "outro texto sanitizado do lote recusado zqx"), Token);
         Assert.Equal(BatchReviewOutcome.Drawn, (await new BatchReviews(world.DataSource, 3).DrawAsync(new BatchSampling(1, 3, 1), Token)).Outcome);
 
         var refused = await new SampleRefusals(world.DataSource).RefuseAsync(new BatchRefusing(1, 3, 1, 1), Token);

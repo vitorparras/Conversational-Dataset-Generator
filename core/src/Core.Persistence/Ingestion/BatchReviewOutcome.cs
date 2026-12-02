@@ -59,5 +59,8 @@ public enum BatchReviewOutcome
 
     /// <summary>The place is not the first item of the sample without the pseudonymized text, or the review has not reached it: the review is not refused there, and nothing is written.</summary>
     SamplePseudonymized,
+
+    /// <summary>An item of the sample up to the place is not cleared for the version it holds: the review neither reads it nor passes it, and nothing is written.</summary>
+    Withheld,
 }
 

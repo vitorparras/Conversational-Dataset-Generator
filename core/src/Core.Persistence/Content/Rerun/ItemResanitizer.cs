@@ -62,7 +62,7 @@ public sealed class ItemResanitizer
 
     private async Task<RerunResult> ResanitizingAsync(RerunHold hold, Preparing rerun, CancellationToken cancellationToken)
     {
-        var (before, unrecorded) = await RerunItemSource.BeforeAsync((dataSource, reader), hold, cancellationToken).ConfigureAwait(false);
+        var (before, unrecorded) = await RerunItemSource.BeforeAsync((dataSource, reader), hold, time, cancellationToken).ConfigureAwait(false);
         if (unrecorded)
         {
             return new RerunResult(RerunOutcome.NotRecorded);

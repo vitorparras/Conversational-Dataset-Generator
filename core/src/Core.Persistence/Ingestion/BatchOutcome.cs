@@ -38,4 +38,7 @@ public enum BatchOutcome
 
     /// <summary>Another batch of the domain accepted the same file first, so this one was left open, with its items, for whoever closes it to reject.</summary>
     AlreadyReceived,
+
+    /// <summary>An item of the sample is not cleared for the version it holds: the batch is not accepted while it is withheld.</summary>
+    Withheld,
 }

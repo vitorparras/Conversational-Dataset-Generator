@@ -103,6 +103,7 @@ internal sealed class EncryptedSample
         ContentReadOutcome.NotRecorded or ContentReadOutcome.LabelMissing => SampleVerdict.NotOpened,
         ContentReadOutcome.NotFound => Exhausted(passedOver),
         ContentReadOutcome.Read or ContentReadOutcome.Empty or ContentReadOutcome.Emptied => SampleVerdict.Opened,
+        ContentReadOutcome.Withheld => SampleVerdict.NotOpened,
         _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
     };
 

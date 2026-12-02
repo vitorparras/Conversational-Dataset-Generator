@@ -11,7 +11,8 @@ namespace Core.Persistence.Ingestion;
 
 /// <summary>
 /// The reading of the pseudonymized text of an item of the sample while the batch is open (#822, #939): the event goes first, in the same transaction, and when anything refuses nothing is
-/// recorded. An item without the pseudonymized text is <see cref="ContentReadOutcome.Empty"/>, with nothing recorded and nothing opened.
+/// recorded. An item without the pseudonymized text is <see cref="ContentReadOutcome.Empty"/>, and one not cleared for its version <see cref="ContentReadOutcome.Withheld"/>, with nothing
+/// recorded and nothing opened.
 /// </summary>
 public sealed class SampleTextReader
 {
@@ -48,9 +49,9 @@ public sealed class SampleTextReader
             return null;
         }
 
-        if (step == SampleTextStatements.Absent)
+        if (step is SampleTextStatements.Absent or SampleTextStatements.Withheld)
         {
-            answer.Value = new ContentReadResult { Outcome = ContentReadOutcome.Empty, RowId = request.ItemId };
+            answer.Value = new ContentReadResult { Outcome = step == SampleTextStatements.Withheld ? ContentReadOutcome.Withheld : ContentReadOutcome.Empty, RowId = request.ItemId };
             return null;
         }
 

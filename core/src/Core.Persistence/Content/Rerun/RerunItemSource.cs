@@ -31,7 +31,7 @@ internal static class RerunItemSource
     /// emptied or does not open, and unrecorded when the chain did not record a reading, which writes nothing of the rerun.
     /// </summary>
     internal static async Task<(RerunSource? Source, bool Unrecorded)> BeforeAsync(
-        (NpgsqlDataSource DataSource, ProtectedContentReader Reader) store, RerunHold hold, CancellationToken cancellationToken)
+        (NpgsqlDataSource DataSource, ProtectedContentReader Reader) store, RerunHold hold, TimeProvider time, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(store.DataSource, hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
@@ -44,7 +44,8 @@ internal static class RerunItemSource
 
             var layout = await LayoutAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
             var reading = new ConversationReading(store.Reader.ReadAsync, hold.DomainId);
-            return await OpenedAsync(reading, (hold.ItemId, stored, layout), cancellationToken).ConfigureAwait(false);
+            Task<ContentReadResult> HeldAsync(CancellationToken token) => store.Reader.ReadHeldSanitizedAsync(hold.DomainId, hold.ItemId, (hold.Entry, hold.Until, time.GetUtcNow()), token);
+            return await OpenedAsync(reading, HeldAsync, (hold.ItemId, stored, layout), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -55,10 +56,10 @@ internal static class RerunItemSource
 
     /// <summary>
     /// What the item holds, opened by the reader in the order raw text, occurrences, sanitized text and map, each with its event; none when one of them is no longer there or did not
-    /// open, unrecorded when the chain did not record its reading.
+    /// open, unrecorded when the chain did not record its reading. The sanitized text, cleared or not, is opened by the reading of the held item, apart from the batch, to compare.
     /// </summary>
     private static async Task<(RerunSource? Source, bool Unrecorded)> OpenedAsync(
-        ConversationReading reading, (long ItemId, StoredItem Stored, RerunBatch Layout) item, CancellationToken cancellationToken)
+        ConversationReading reading, Func<CancellationToken, Task<ContentReadResult>> held, (long ItemId, StoredItem Stored, RerunBatch Layout) item, CancellationToken cancellationToken)
     {
         var (itemId, stored, layout) = item;
         List<(ProtectedColumn Column, long RowId)> columns = [(ContentColumns.RawText, itemId), (ContentColumns.Occurrences, itemId), (ContentColumns.SanitizedText, itemId)];
@@ -70,7 +71,7 @@ internal static class RerunItemSource
         var opened = new List<string?>(columns.Count);
         foreach (var (column, rowId) in columns)
         {
-            var read = await reading.OpenedAsync(column, rowId, cancellationToken).ConfigureAwait(false);
+            var read = await (column == ContentColumns.SanitizedText ? held(cancellationToken) : reading.OpenedAsync(column, rowId, cancellationToken)).ConfigureAwait(false);
             if (read.Outcome is not (ContentReadOutcome.Read or ContentReadOutcome.Empty))
             {
                 return (null, read.Outcome == ContentReadOutcome.NotRecorded);

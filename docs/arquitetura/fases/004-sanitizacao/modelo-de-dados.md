@@ -57,9 +57,27 @@ sanitization_replaced, sanitization_refused e sanitization_superseded, este sem 
 **`202611261606-item-cleared`.** content.item_cleared guarda, uma linha por item, a versão da lista
 de passos para a qual o texto do item está liberado. A linha só se grava na transação que grava o
 texto (gatilho item_cleared_with_its_write), e mudar o sanitizado, o pseudonimizado, a versão ou o
-rastro a apaga (item_text_change_withholds); os dois gatilhos são ENABLE ALWAYS. A migração não
-libera nada: o item gravado antes dela fica sem liberação até ser gravado de novo, e o item sem
-versão nunca é liberado. A cópia e a restauração levam a tabela, logo depois dos itens.
+rastro a apaga (item_text_change_withholds); os dois gatilhos são ENABLE ALWAYS. O item não
+esvaziado sem liberação para a versão que guarda é retido. batch_sample_withheld e
+batch_sample_item_withheld respondem só sim ou não; batch_sample_step e batch_sample_text dizem o
+retido antes do item sem pseudonimizado e não abrem texto dele; batch_passes_no_withheld_item barra
+o aceite do lote com retido na amostra. A migração não libera nada: o item gravado antes dela fica
+retido até ser gravado de novo, o que a reexecução faz quando altera o texto ou o grava sob outra
+versão de passos; o item sem versão nunca é liberado. A cópia e a restauração levam a tabela, logo
+depois dos itens.
+
+**`202611261606-item-cleared-custody`.** A liberação se grava pelos valores (domínio, item e
+versão), sem ler o texto do item; quem lê o item é o gatilho, que procura o item gravado na mesma
+transação. Esse acesso ganha o passo item_cleared, gravado pelo sistema na transação da liberação:
+sobre o item, com o motivo content_read e sem referência (custody_event_clearance_shape). Só a
+transação que grava a liberação grava o evento: o item sem versão e o item que a reexecução não
+altera não têm nenhum. Com a cadeia quebrada, o evento é recusado (CE002) e nada se grava.
+
+Limites, para o fim da fase: o banco não recusa uma liberação sem o seu evento, e a auditoria só a
+acusa depois. Na submissão, o evento que perde a ponta da cadeia para outra gravação
+(custody_event_previous_digest_key) refaz a transação inteira, até três vezes, e depois disso nada
+fica e quem enviou recebe colisão; com gravações ao mesmo tempo pode haver mais "tente de novo". Na
+reexecução, a disputa devolve o item à fila, como a do evento item_resanitized.
 
 ## O que não muda
 

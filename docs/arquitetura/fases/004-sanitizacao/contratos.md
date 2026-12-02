@@ -61,8 +61,15 @@ volta à fila, a última tentativa recusa o item e, na subida, o trabalhador ret
 
 ## Liberação por versão
 
-**Escrita → liberação.** A submissão e a reexecução gravam a liberação na transação que
+**Escrita → liberação → leitura.** A submissão e a reexecução gravam a liberação na transação que
 grava o texto, para a versão com que o escreveram, por valores e com o evento item_cleared
 (`ContentWriter`, `ItemResanitizer`); a reexecução só libera o item que de fato alterou. Na
 submissão, a disputa pela ponta da cadeia refaz a escrita e, esgotadas as tentativas, vira
-`CustodyCollisionException` e colisão; na reexecução, devolve o item à fila.
+`CustodyCollisionException` e colisão; na reexecução, devolve o item à fila. O leitor do
+sanitizado devolve `Withheld` para o item retido, sem decifrar nada. A revisão da amostra para no
+primeiro retido: marcação, aprovação e aceite dão `Withheld`, e achado ou recusa não param nele. A
+reexecução (fatia E) libera o retido de lote aceito quando grava o item de novo, com o texto
+alterado ou idêntico sob outra versão de passos, e grava a liberação dessa versão (202611261606). O
+retido idêntico da versão que guarda não é regravado e continua retido. Só a reexecução abre o
+sanitizado do retido, e só o do item que detém, para comparar: a leitura grava o mesmo evento antes
+de abrir, e o texto não vai a resposta, tela, evento, log, exceção nem serviço.

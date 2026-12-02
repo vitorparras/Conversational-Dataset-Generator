@@ -13,6 +13,9 @@ internal static class ReviewStatements
 
     /// <summary>The finding the row keeps when the review stops at an item without the pseudonymized text (issue 946), never one of personal data.</summary>
     internal const string AbsentFinding = "sem_pseudonimizado";
+
+    /// <summary>The finding the row keeps for the review that stopped at a withheld item, never one of personal data.</summary>
+    internal const string WithheldFinding = "item_retido";
     private const int StateColumn = 0;
     private const int SampleColumn = 1;
     private const int SampledAtColumn = 2;
@@ -86,6 +89,10 @@ internal static class ReviewStatements
     /// <summary>The refusal of a review that reached a withheld item up to the place given, or null when none is withheld there.</summary>
     internal static async Task<BatchReviewOutcome?> WithheldOutcomeAsync(CustodyScope scope, long batchId, int upTo, CancellationToken cancellationToken) =>
         await WithheldAsync(scope, batchId, upTo, cancellationToken).ConfigureAwait(false) ? BatchReviewOutcome.Withheld : null;
+
+    /// <summary>The refusal of a step at the item of the place given when it is withheld, or null when it is not.</summary>
+    internal static async Task<BatchReviewOutcome?> ItemWithheldOutcomeAsync(CustodyScope scope, long batchId, int place, CancellationToken cancellationToken) =>
+        await AskAsync(scope, (ContentQueries.ReadSampleItemWithheld, batchId, place), cancellationToken).ConfigureAwait(false) ? BatchReviewOutcome.Withheld : null;
 
     internal static async Task<BatchReview?> HeldAsync(CustodyScope scope, long batchId, CancellationToken cancellationToken)
     {

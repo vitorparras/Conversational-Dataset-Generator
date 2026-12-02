@@ -110,6 +110,7 @@ internal static class CustodyNames
         [CustodyReason.ReversalUsed] = "reversal_used",
         [CustodyReason.ReversalEmptied] = "reversal_emptied",
         [CustodyReason.ReviewRefused] = "review_refused",
+        [CustodyReason.ReviewWithheld] = "review_withheld",
     }.ToFrozenDictionary();
 
     internal static string Of(CustodyItemKind kind) => Kinds[kind];

@@ -83,4 +83,8 @@ public enum CustodyReason
 
     /// <summary>The review of the sample of a batch stopped at an item without the pseudonymized text, and the whole batch was rejected; it found no personal data.</summary>
     ReviewRefused,
+
+    /// <summary>The review of the sample of a batch stopped at an item withheld, not cleared for the version it holds, and the whole batch was rejected; it read no text and found no
+    /// personal data.</summary>
+    ReviewWithheld,
 }

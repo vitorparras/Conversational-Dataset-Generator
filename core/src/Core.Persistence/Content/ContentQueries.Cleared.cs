@@ -17,4 +17,7 @@ public static partial class ContentQueries
 
     /// <summary>Whether an item of the sample of the batch, from the first place to the one given, is withheld; nothing when the domain is not declared.</summary>
     internal const string ReadSampleWithheld = "SELECT public.batch_sample_withheld(@id, d, @upto) FROM public.declared_domain() AS d WHERE d IS NOT NULL";
+
+    /// <summary>Whether the item at the place given of the sample of the batch is withheld; nothing when the domain is not declared.</summary>
+    internal const string ReadSampleItemWithheld = "SELECT public.batch_sample_item_withheld(@id, d, @upto) FROM public.declared_domain() AS d WHERE d IS NOT NULL";
 }

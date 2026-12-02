@@ -35,6 +35,13 @@ public static class ItemTexts
     internal const string ClearanceTriggersAlways = "batch_passes_no_withheld_item:A,item_cleared_with_its_write:A,item_text_change_withholds:A";
 
     /// <summary>
+    /// How the trigger that holds each change of a batch to its order and its event is enabled: a test of a refusal at a withheld item checks first that it answers A, so it fires for
+    /// every role, and never turns it off.
+    /// </summary>
+    internal const string BatchChangeTrigger =
+        "SELECT tgenabled::text FROM pg_catalog.pg_trigger WHERE tgname = 'batch_change_needs_event' AND tgrelid = 'content.ingestion_batch'::regclass";
+
+    /// <summary>
     /// How many items of the batch are not cleared for the version they hold: a test of a withheld item reads it right after it withholds the item, so the item it acts on is shown
     /// withheld, and the only one, before it acts. It reads the texts, so it runs under the domain or as the superuser.
     /// </summary>

@@ -62,5 +62,8 @@ public enum BatchReviewOutcome
 
     /// <summary>An item of the sample up to the place is not cleared for the version it holds: the review neither reads it nor passes it, and nothing is written.</summary>
     Withheld,
+
+    /// <summary>The place is not the first withheld item of the sample, or the review has not reached it: the review is not refused there as withheld, and nothing is written.</summary>
+    NotWithheld,
 }
 

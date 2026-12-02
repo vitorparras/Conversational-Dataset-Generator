@@ -85,6 +85,18 @@ public sealed class OccurrenceCarryTests
         Assert.Equal("Zqxqio", Cut(clean.Text, pseudonym.Occurrence.Start, pseudonym.Occurrence.End));
     }
 
+    // Both go on over the letter the rewrite wrote, so their spans overlap and the swap joins them under the first (PseudonymSwapTests).
+    [Fact]
+    public void TwoNamesOneRewriteTouchesBothGoOnOverWhatItWrote()
+    {
+        var rewriting = new FixedStep("zqx_letras", _ => [SanitizationEdit.Rewriting(3, 8, "q", Boundaries)]);
+
+        var clean = Sanitized(Sanitizer(rewriting, new DestinationsStep()), "Zqxbr Qzkio chegou", Pseudonymized(0, 5), Pseudonymized(6, 11));
+
+        Assert.Equal([(0, 4), (3, 7)], clean.Pseudonyms.Select(pseudonym => (pseudonym.Occurrence.Start, pseudonym.Occurrence.End)));
+        Assert.Equal([(0, 5), (6, 11)], clean.Sources.Select(source => (source.Start, source.End)));
+    }
+
     [Fact]
     public void NameThatTakesNoCodePointAtTheStartOfARewriteStaysWhereItLies()
     {

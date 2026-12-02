@@ -56,6 +56,10 @@ internal static class BatchDetailTexts
     internal const string StepsNote = "Só as contagens por passo. O rastro com as posições de cada edição fica cifrado e não vem a esta tela; "
         + "o que foi removido não aparece em lugar nenhum; os trechos que vão ser pseudonimizados seguem no texto até a fase 5.";
 
+    /// <summary>Why the review shows no text of a withheld item, and the only way out of the batch with it in the sample.</summary>
+    internal const string WithheldNote = "O item retido não foi liberado para a versão que guarda: a revisão não mostra o texto dele, "
+        + "e o lote com ele na amostra só sai pela recusa no item retido.";
+
     /// <summary>The name of a step of the sanitization, by its code; one the screen does not know is said by its code.</summary>
     internal static string StepOf(string code) => code switch
     {

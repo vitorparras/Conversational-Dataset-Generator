@@ -96,7 +96,15 @@
         <FactList>
             <Fact Term="Versão da lista de passos">@version</Fact>
             <Fact Term="Itens sanitizados">@($"{Number(Batch.VersionedItems)} de {Number(Batch.Items)}")</Fact>
+            @if (Batch.WithheldItems > 0)
+            {
+                <Fact Term="Itens retidos">@Number(Batch.WithheldItems)</Fact>
+            }
         </FactList>
+        @if (Batch.WithheldItems > 0)
+        {
+            <p class="facts__note">@BatchDetailTexts.WithheldNote</p>
+        }
         <DataTable Id="sanitizacao-tabela" Caption="Cada linha é um passo, na ordem em que rodou." Headers="StepColumns">
             <tbody role="rowgroup">
                 @foreach (var (step, at) in Batch.Steps.Select((step, at) => (step, at + 1)))
@@ -205,6 +213,9 @@
 
         /// <summary>How many items of the batch are not emptied.</summary>
         public long Items { get; init; }
+
+        /// <summary>How many items of the batch, not emptied, are withheld, whose text the review does not show; none shows nothing of them.</summary>
+        public long WithheldItems { get; init; }
 
         /// <summary>The markers of the pseudonymization by kind; none for a batch with no pseudonymized item, which shows no section of it.</summary>
         public IReadOnlyList<MarkerCount> Markers { get; init; } = Array.Empty<MarkerCount>();

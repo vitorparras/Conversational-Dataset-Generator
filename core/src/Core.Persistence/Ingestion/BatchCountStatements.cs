@@ -15,4 +15,7 @@ internal static class BatchCountStatements
 
     /// <summary>How many markers of each kind the items of the batch hold, the authors apart, and in how many items, from the function that answers numbers alone (issue 101).</summary>
     internal const string Markers = "SELECT count_kind, count_markers, count_items FROM public.batch_marker_counts(@batch, @domain)";
+
+    /// <summary>How many items of the batch, not emptied, are withheld, from the function that answers a number alone.</summary>
+    internal const string Withheld = "SELECT public.batch_withheld_count(@batch, @domain)";
 }

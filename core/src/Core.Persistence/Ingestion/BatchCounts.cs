@@ -50,8 +50,16 @@ public sealed class BatchCounts
             var rows = await RowsAsync(transaction, (BatchCountStatements.Read, domainId, batchId), Count, cancellationToken).ConfigureAwait(false);
             var steps = await RowsAsync(transaction, (BatchCountStatements.Steps, domainId, batchId), Step, cancellationToken).ConfigureAwait(false);
             var markers = await RowsAsync(transaction, (BatchCountStatements.Markers, domainId, batchId), Marker, cancellationToken).ConfigureAwait(false);
+            var withheld = await RowsAsync(transaction, (BatchCountStatements.Withheld, domainId, batchId), reader => reader.GetInt64(0), cancellationToken).ConfigureAwait(false);
             var newest = steps.FirstOrDefault();
-            var numbers = Counted(rows) with { SanitizationVersion = newest?.Version, SanitizedItems = newest?.Sanitized ?? 0, Items = newest?.Items ?? 0, Markers = markers };
+            var numbers = Counted(rows) with
+            {
+                SanitizationVersion = newest?.Version,
+                SanitizedItems = newest?.Sanitized ?? 0,
+                Items = newest?.Items ?? 0,
+                WithheldItems = withheld.Single(),
+                Markers = markers,
+            };
             return numbers with { Steps = [.. steps.Where(step => step.Version is not null && step.Version == newest?.Version).Select(step => step.Numbers!)] };
         }
     }

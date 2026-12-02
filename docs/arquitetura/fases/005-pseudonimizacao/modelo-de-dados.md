@@ -8,7 +8,9 @@ cadeia refaz a lista de passos, de motivos, de tipos de item e as formas, como a
 (`core/src/Core.Persistence/Migrations/Sql/202611201200-sanitization-rerun.sql`, linhas 99 a 140).
 O evento só aponta a linha (tipo e id do item); o que o ato diz fica na linha. As fatias E, F1
 e F2 não têm migração. A 202611261605 traz a razão review_refused, da revisão sem pseudonimizado.
-A 202611261607 traz a razão review_withheld, da revisão que para no item retido.
+A 202611261607 traz a razão review_withheld, da revisão que para no item retido. A 202611261608 traz
+batch_withheld_count, só o número de itens retidos do lote, não esvaziados, para o detalhe; pelo
+escopo do sistema e 0 fora do domínio declarado.
 
 ## Fatia A
 

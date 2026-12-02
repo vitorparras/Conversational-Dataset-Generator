@@ -24,6 +24,9 @@ public sealed record BatchDetailCounts
     /// <summary>How many items of the batch are not emptied.</summary>
     public long Items { get; init; }
 
+    /// <summary>How many items of the batch, not emptied, are withheld: not cleared for the version they hold, so the review shows no text of them.</summary>
+    public long WithheldItems { get; init; }
+
     /// <summary>The most recent version of the list of steps among the ones that sanitized the items of the batch; none when no item was sanitized.</summary>
     public string? SanitizationVersion { get; init; }
 

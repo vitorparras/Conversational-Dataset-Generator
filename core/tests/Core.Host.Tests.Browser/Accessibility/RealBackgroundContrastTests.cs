@@ -96,10 +96,12 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
 
         var failure = await Assert.ThrowsAnyAsync<XunitException>(() => RealBackgroundContrast.AssertAaAsync(tab.Page));
 
+        // Nothing after the photograph scrolls the page, so its scroll now is the one the diagnosis read right after the photograph.
+        var scrollAfterThePhotograph = await tab.Page.EvaluateAsync<string>("() => String(scrollY)");
         var beforeThePhotograph = Drops(failure.Message).BeforeThePhotograph;
 
         AssertDrop(Drop, beforeThePhotograph, failure.Message);
-        Assert.Matches(@"scrollY 0 at the reading, 1100 before the photograph, [0-9.]+ after the photograph", failure.Message);
+        Assert.Contains($"scrollY 0 at the reading, 1100 before the photograph, {scrollAfterThePhotograph} after the photograph", failure.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain.Append;
+using Core.Persistence.Ingestion;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -147,6 +148,7 @@ public sealed partial class ContentWriter(NpgsqlDataSource dataSource, Protected
             catch (PostgresException refused) when (WriteRefusals.Retries(refused, (attempt, MapAttempts)))
             {
                 // Another writing committed first; the attempt that follows sees it and writes everything again, after it.
+                await BatchRetry.WaitAsync(cancellationToken).ConfigureAwait(false);
             }
             catch (PostgresException refused) when (WriteRefusals.Of(refused) is { } said)
             {

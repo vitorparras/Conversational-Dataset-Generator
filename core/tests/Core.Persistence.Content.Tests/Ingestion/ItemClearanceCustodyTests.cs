@@ -16,6 +16,11 @@ public sealed class ItemClearanceCustodyTests
     private const string Contested = "ERRCODE = '23505', CONSTRAINT = 'custody_event_previous_digest_key'";
     private const string OtherUnique = "ERRCODE = '23505', CONSTRAINT = 'zqx_other_key'";
     private const string Refusal = "ERRCODE = 'P0001'";
+    private const string Serialization = "ERRCODE = '40001'";
+
+    /// <summary>The least the database sees between the first try and the last of three, in milliseconds: two waits of ten at least, less the rounding of the clock.</summary>
+    private const long TwoWaits = 15;
+
     private const string OfTheClearance = "WHEN (NEW.step = 'item_cleared')";
     private const string Nothing = "0,0,0,0";
     private const string InsertClearance = "INSERT INTO content.item_cleared (domain_id, item_id, version) VALUES (@domain, @item, @version)";
@@ -115,6 +120,21 @@ public sealed class ItemClearanceCustodyTests
             (refused.SqlState, refused.ConstraintName, await TriesAsync(world), await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left)));
     }
 
+    [DatabaseTheory]
+    [InlineData(Contested, typeof(CustodyCollisionException))]
+    [InlineData(Serialization, typeof(PostgresException))]
+    public async Task AWriteTriedAgainForTheTipOfTheChainOrForTheSerializationWaitsBeforeEachNewTry(string error, Type answer)
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+        _ = await RefuseTimingAsync(world, error);
+
+        var thrown = await Record.ExceptionAsync(() => IngestionWorld.AddPseudonymizedItemAsync(world, batch));
+
+        Assert.Equal((answer, 3L, Nothing), (thrown?.GetType(), await TriesAsync(world), await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left)));
+        Assert.InRange(await FirstToLastTryAsync(world), TwoWaits, long.MaxValue);
+    }
+
     private static Task<long> WriteAsync(ContentWorld world, long batch, bool pseudonymized) =>
         pseudonymized ? IngestionWorld.AddPseudonymizedItemAsync(world, batch) : IngestionWorld.AddItemAsync(world, batch);
 
@@ -126,6 +146,22 @@ public sealed class ItemClearanceCustodyTests
         + "CREATE FUNCTION public.zqx_refused() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
         + $"BEGIN PERFORM pg_catalog.nextval('public.zqx_tries'); RAISE EXCEPTION 'zqx' USING {error}; END $f$; "
         + $"CREATE TRIGGER zqx_refused BEFORE INSERT ON {rows.Table} FOR EACH ROW {rows.Condition} EXECUTE FUNCTION public.zqx_refused()");
+
+    /// <summary>
+    /// As <see cref="RefuseAsync"/> for the event of the clearance, also keeping the time of the database, in milliseconds, of the first try and of the last, in sequences the rollback
+    /// does not undo.
+    /// </summary>
+    private static Task<int> RefuseTimingAsync(ContentWorld world, string error) => world.AsSuperuserAsync(
+        "CREATE SEQUENCE public.zqx_tries; CREATE SEQUENCE public.zqx_first; CREATE SEQUENCE public.zqx_last; "
+        + "CREATE FUNCTION public.zqx_refused() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + "DECLARE now_ms bigint := (extract(epoch FROM pg_catalog.clock_timestamp()) * 1000)::bigint; "
+        + "BEGIN IF pg_catalog.nextval('public.zqx_tries') = 1 THEN PERFORM pg_catalog.setval('public.zqx_first', now_ms); END IF; "
+        + $"PERFORM pg_catalog.setval('public.zqx_last', now_ms); RAISE EXCEPTION 'zqx' USING {error}; END $f$; "
+        + $"CREATE TRIGGER zqx_refused BEFORE INSERT ON public.custody_event FOR EACH ROW {OfTheClearance} EXECUTE FUNCTION public.zqx_refused()");
+
+    /// <summary>The milliseconds the database saw between the first try and the last since <see cref="RefuseTimingAsync"/>, read as the superuser.</summary>
+    private static async Task<long> FirstToLastTryAsync(ContentWorld world) =>
+        (long)(await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, "SELECT l.last_value - f.last_value FROM public.zqx_last l, public.zqx_first f"))!;
 
     /// <summary>How many times the refused insert was tried since <see cref="RefuseAsync"/>, read as the superuser.</summary>
     private static async Task<long> TriesAsync(ContentWorld world) =>

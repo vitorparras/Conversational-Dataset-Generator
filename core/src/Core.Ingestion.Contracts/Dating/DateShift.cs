@@ -11,6 +11,8 @@ public sealed class DateShift
 {
     private const int TenYears = 3650;
 
+    private const int EitherWay = 2;
+
     private DateShift(int days)
     {
         Days = days;
@@ -25,16 +27,14 @@ public sealed class DateShift
     /// <summary>The text a store seals, which <see cref="Read"/> takes back.</summary>
     public string Stored => Days.ToString(CultureInfo.InvariantCulture);
 
-    /// <summary>A shift drawn by the cryptographic generator, every allowed number of days, either way, equally likely: a zero is drawn again.</summary>
+    /// <summary>
+    /// A shift drawn by the cryptographic generator, every allowed number of days, either way, equally likely: the size from 1 to
+    /// <see cref="MostDays"/> and the way are drawn apart, so a zero cannot come out.
+    /// </summary>
     public static DateShift Draw()
     {
-        var drawn = RandomNumberGenerator.GetInt32(-MostDays, MostDays + 1);
-        while (drawn == 0)
-        {
-            drawn = RandomNumberGenerator.GetInt32(-MostDays, MostDays + 1);
-        }
-
-        return new DateShift(drawn);
+        var days = RandomNumberGenerator.GetInt32(1, MostDays + 1);
+        return new DateShift(RandomNumberGenerator.GetInt32(EitherWay) == 0 ? days : -days);
     }
 
     /// <summary>The shift a stored text says, or none when the text is not a number of days a shift may have.</summary>

@@ -44,6 +44,13 @@ QUERY = (
 FAILURE = CommandOutcome(False, "ZQX-MARKER-3318 failed", 1)
 COMMIT = "a" * 40
 NOT_MEASURED = "o tempo da subida não foi medido: result.txt sem `ready_ms`"
+STALLED_BUILD = (
+    "#4 [1/2] FROM docker.io/library/python:3.12-slim-bookworm\n"
+    "#4 DONE 2.1s\n"
+    "#5 [2/2] RUN set -eux; apt-get -o Acquire::Retries=3 update\n"
+    "#5 31.0 Err:1 http://deb.debian.org/debian bookworm InRelease\n"
+    "'docker' passou de 300 s e foi interrompido"
+)
 NOT_READY = "a partida não chegou à linha de pronto (`Now listening on`)"
 
 
@@ -78,8 +85,17 @@ class DockerRunner:
     breaks: Callable[[Sequence[str]], bool] = lambda command: False
     commands: list[list[str]] = field(default_factory=list[list[str]])
 
-    def __call__(self, command: Sequence[str], cwd: Path) -> CommandOutcome:
+    stalled: str = ""
+    limits: list[tuple[str, float]] = field(default_factory=list[tuple[str, float]])
+
+    def __call__(
+        self, command: Sequence[str], cwd: Path, seconds: float | None = None
+    ) -> CommandOutcome:
         self.commands.append(list(command))
+        if seconds is not None:
+            self.limits.append((command[1], seconds))
+        if self.stalled and self.stalled in command:
+            return CommandOutcome(False, STALLED_BUILD, cut=True)
         if self.failing in command or self.breaks(command):
             return FAILURE
         if command[:2] == ["git", "rev-parse"]:
@@ -113,7 +129,8 @@ class OfflineStartTests(unittest.TestCase):
         support.write(self.root, package.PROJECT, "<Project />\n")
 
     def run_step(self, runner: DockerRunner) -> StepResult:
-        return offline_start.run(Context(self.root, self.root / OUTPUT_DIRECTORY, runner))
+        output = self.root / OUTPUT_DIRECTORY
+        return offline_start.run(Context(self.root, output, runner, run_for=runner))
 
     def fails_with(self, **changes: str) -> tuple[str, ...]:
         """The details of the step when the container leaves the evidence with ``changes``."""
@@ -410,6 +427,32 @@ class OfflineStartTests(unittest.TestCase):
 
         self.assertIn("a imagem cdg-offline-build:verify não foi construída", result.details)
         self.assertEqual(runner.docker("create"), [])
+
+    def test_an_image_build_that_stops_advancing_fails_naming_the_stage_it_stopped_at(
+        self,
+    ) -> None:
+        runner = DockerRunner(evidence(), stalled=containers.BUILDER.tag)
+
+        result = self.run_step(runner)
+
+        self.assertFalse(result.ok)
+        self.assertIn("a imagem cdg-offline-build:verify não foi construída", result.details)
+        self.assertIn(
+            "  parou em: #5 [2/2] RUN set -eux; apt-get -o Acquire::Retries=3 update",
+            result.details,
+        )
+        self.assertEqual(runner.docker("create"), [])
+
+    def test_the_three_images_together_have_a_limit_below_the_ceiling_of_the_job(self) -> None:
+        runner = DockerRunner(evidence())
+        job = support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), offline_start.NAME)
+        ceiling = int(job.split("timeout-minutes:", 1)[1].split()[0]) * 60
+
+        _ = self.run_step(runner)
+
+        limits = [seconds for verb, seconds in runner.limits if verb == "build"]
+        self.assertEqual([containers.IMAGE_SECONDS] * 3, limits)
+        self.assertLessEqual(sum(limits), ceiling / 2)
 
     def test_a_folder_that_cannot_be_assembled_fails_before_the_server_starts(self) -> None:
         runner = DockerRunner(evidence(), failing=containers.BUILD)

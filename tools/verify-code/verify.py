@@ -48,7 +48,7 @@ from steps import (
     trivy,
 )
 from steps.common import OUTPUT_DIRECTORY, Context, StepResult, run_process
-from steps.downloads import retrying
+from steps.downloads import retrying, retrying_for
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -225,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
         retrying(run_process),
         args.base,
         args.previous,
-        run_process,
+        retrying_for(run_process),
         args.module,
         args.head_only,
     )

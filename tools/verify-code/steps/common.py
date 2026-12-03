@@ -21,11 +21,13 @@ REAP_SECONDS = 5
 
 @dataclass(frozen=True)
 class CommandOutcome:
-    """What a command printed, whether it exited with zero and, when it ran, its exit code."""
+    """What a command printed, whether it exited with zero, when it ran, its exit code, and whether
+    its time limit cut it."""
 
     ok: bool
     text: str
     code: int | None = None
+    cut: bool = False
 
 
 RunCommand = Callable[[Sequence[str], Path], CommandOutcome]
@@ -97,10 +99,14 @@ def run_process(
         stdout, stderr = process.communicate(timeout=seconds)
     except subprocess.TimeoutExpired:
         _kill_tree(process)
+        printed = ""
         with contextlib.suppress(subprocess.TimeoutExpired):
-            process.communicate(timeout=REAP_SECONDS)
+            stdout, stderr = process.communicate(timeout=REAP_SECONDS)
+            printed = (stdout or "") + (stderr or "")
         _close_pipes(process)
-        return CommandOutcome(False, f"'{command[0]}' passou de {seconds:.0f} s e foi interrompido")
+        cut = f"'{command[0]}' passou de {seconds:.0f} s e foi interrompido"
+        # What it printed before the cut says where it stopped; the cut stays the last line.
+        return CommandOutcome(False, f"{printed.rstrip()}\n{cut}".lstrip(), cut=True)
     except BaseException:
         _kill_tree(process)
         _close_pipes(process)

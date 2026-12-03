@@ -20,7 +20,7 @@ namespace Core.Host.Tests;
 /// <summary>
 /// The screens of the request to reverse a marker and of its authorization (issues 614 and 615) behind the real gates, the real routes and the desk the root registers, over a database of their
 /// own: two people of the curation of the first domain, one of the curation of the second, and the person who annotates, granted the first. The key is read by the root, from a source of the
-/// test that holds the labels of the map; the clock is the world's, so that a term can pass.
+/// test that holds the labels of the map; the clock is the world's, so that the test sets the day.
 /// </summary>
 internal sealed class ReversalScreensWorld : IAsyncDisposable
 {
@@ -42,7 +42,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
 
     private readonly MapKeySource key;
 
-    private ReversalScreensWorld(SubmissionWorld submissions, SessionedHost host, (long Curator, long Second, long Other) people, ManualClock clock, MapKeySource key)
+    private ReversalScreensWorld(SubmissionWorld submissions, SessionedHost host, (long Curator, long Second, long Other) people, StillClock clock, MapKeySource key)
     {
         Submissions = submissions;
         Host = host;
@@ -55,7 +55,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
 
     internal SessionedHost Host { get; }
 
-    internal ManualClock Clock { get; }
+    internal StillClock Clock { get; }
 
     /// <summary>The person of the curation of the first domain who asks.</summary>
     internal long Curator { get; }
@@ -90,8 +90,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
             ]);
         var ids = await database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name LIKE 'zqx-curadora%' ORDER BY name");
         (long Curator, long Second, long Other) people = (Parsed(ids[0]), Parsed(ids[1]), Parsed(ids[2]));
-        var clock = new ManualClock();
-        clock.Advance(DateTimeOffset.UtcNow - clock.GetUtcNow());
+        var clock = new StillClock();
         var source = submissions.DataSource;
         var key = new MapKeySource();
         var host = await SessionedHost.StartAsync(

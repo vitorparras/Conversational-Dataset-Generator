@@ -180,7 +180,8 @@ public sealed class ReversalRequestsTests
         await cancel.CancelAsync();
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => decided.WaitAsync(TimeSpan.FromMinutes(1), Token));
-        Assert.Equal(0L, await CountAsync(world, CountAuthorizations));
+        await first.CommitAsync();
+        Assert.Equal(1L, await CountAsync(world, CountAuthorizations));
     }
 
     [DatabaseFact]

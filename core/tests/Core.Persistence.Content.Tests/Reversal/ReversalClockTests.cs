@@ -1,6 +1,8 @@
 using Core.Persistence.Content.Reversal;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
+using Npgsql;
 using static Core.Persistence.Tests.Reversal.ReversalAsks;
 using static Core.Persistence.Tests.Reversal.ReversalReveals;
 
@@ -53,6 +55,20 @@ public sealed class ReversalClockTests
         var revealed = await revelations.RevealAsync(ByWhoAsked(authorized.Request), Token);
 
         Assert.Equal((ReversalOutcome.Recorded, PseudonymizedTexts.OriginalOf(authorized.Marker)), (revealed.Outcome, revealed.Identity));
+    }
+
+    [DatabaseFact]
+    public async Task MomentOfTheTermIsTheOneOfTheTransactionWhileTheMachineClockMovesOn()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await using var connection = await world.DataSource.OpenConnectionAsync(Token);
+        await using var transaction = await connection.BeginTransactionAsync(Token);
+        await using var aged = new NpgsqlCommand("SELECT pg_catalog.now() FROM pg_catalog.pg_sleep(0.2)", connection, transaction);
+        var started = (DateTime)(await aged.ExecuteScalarAsync(Token))!;
+
+        var now = await ReversalStanding.NowAsync(new CustodyScope(connection, transaction), Token);
+
+        Assert.Equal(started, now.UtcDateTime);
     }
 
     /// <summary>The clock of the system moved by the shift given; its pauses are the system's.</summary>

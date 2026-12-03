@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Playwright;
 
 namespace Core.Host.Tests.Browser.Accessibility;
@@ -15,9 +16,14 @@ internal static class RealBackgroundContrast
     /// <summary>The colours are read once the transitions that a change of setting starts are over, or they would be the ones half way.</summary>
     private const string Settled = "() => Promise.all(document.getAnimations().map(animation => animation.finished))";
 
-    private const string Collect = """
+    /// <summary>
+    /// The texts of the page with their boxes, colours, fonts and elements, and whether the pointer is over them; read at the reading, right before the photograph and right after it,
+    /// to tell a page that changed in between and the step it changed in. A failure to tell the pointer is written down and never stops the reading.
+    /// </summary>
+    private const string Gather = """
         () => {
           const channels = (c) => c.match(/[0-9.]+/g).map(Number);
+          const hoverOf = (e) => { try { return String(e.matches(':hover')); } catch (error) { return `unknown (${error})`; } };
           const runs = [];
           const opacityOf = (e) => { let o = 1; for (; e; e = e.parentElement) { o *= Number(getComputedStyle(e).opacity); } return o; };
           const clippedAway = (e) => {
@@ -38,7 +44,8 @@ internal static class RealBackgroundContrast
             const size = parseFloat(style.fontSize);
             runs.push({ text: text.slice(0, 40), x: rect.left + scrollX, y: rect.top + scrollY, w: rect.width, h: rect.height,
               r: c[0], g: c[1], b: c[2], alpha: (c.length > 3 ? c[3] : 1) * opacityOf(e),
-              large: size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) });
+              large: size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700),
+              font: `${style.fontFamily} ${style.fontSize} ${style.fontWeight}/${style.lineHeight}`, hover: hoverOf(e), element: e });
           };
           const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
           for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -59,8 +66,34 @@ internal static class RealBackgroundContrast
             const rect = { left: r.left + inset('Left'), top: r.top + inset('Top'), width: r.width - inset('Left') - inset('Right'), height: r.height - inset('Top') - inset('Bottom') };
             add(e, shown, rect, e.value ? s.color : getComputedStyle(e, '::placeholder').color);
           }
-          window.textRuns = runs;
-          return runs.length;
+          return runs;
+        }
+        """;
+
+    private const string Collect = "() => { window.textRuns = (" + Gather + ")(); window.readScrollY = scrollY; return window.textRuns.length; }";
+
+    /// <summary>The texts read again right before the photograph, with the text already hidden; it measures nothing and waits for nothing.</summary>
+    private const string Hidden = "() => { window.hiddenRuns = (" + Gather + ")(); window.hiddenScrollY = scrollY; }";
+
+    /// <summary>
+    /// The texts whose box right before or right after the photograph is not the one of the reading, read again right after it, with the box and the font of the three moments; the
+    /// elements that moved are kept for the fonts that draw them. It measures nothing and waits for nothing.
+    /// </summary>
+    private const string Moved = "() => { const now = (" + Gather + ")(); " + """
+        const before = window.textRuns;
+        const hidden = window.hiddenRuns;
+        const round = (v) => Math.round(v * 100) / 100;
+        const box = (r) => r ? `${r.text}: ${round(r.x)},${round(r.y)} ${round(r.w)}x${round(r.h)}` : 'nothing';
+        const describe = (r) => r ? `${box(r)} (${r.font})` : 'nothing';
+        const moved = [];
+        window.movedElements = [];
+        for (let i = 0; i < Math.max(before.length, hidden.length, now.length); i++) {
+          if (box(before[i]) === box(hidden[i]) && box(before[i]) === box(now[i])) { continue; }
+          moved.push(`${describe(before[i])} at the reading, ${describe(hidden[i])} before the photograph, ${describe(now[i])} after the photograph`);
+          if (now[i] && !window.movedElements.some((m) => m.element === now[i].element)) { window.movedElements.push({ text: now[i].text, element: now[i].element }); }
+        }
+        if (moved.length > 0) { moved.push(`scrollY ${window.readScrollY} at the reading, ${window.hiddenScrollY} before the photograph, ${scrollY} after the photograph`); }
+        return moved;
         }
         """;
 
@@ -73,7 +106,12 @@ internal static class RealBackgroundContrast
           const linear = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
           const luminance = (p) => 0.2126 * linear(p[0]) + 0.7152 * linear(p[1]) + 0.0722 * linear(p[2]);
           const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          const round = (v) => Math.round(v * 100) / 100;
+          const describe = (run, box, darkest, lightest) => `${run.text}: box ${round(run.x)},${round(run.y)} ${round(run.w)}x${round(run.h)} css, ${box.join(',')} px; `
+            + `color ${run.r},${run.g},${run.b} alpha ${round(run.alpha)}; darkest ${darkest.join(',')} lightest ${lightest.join(',')}; `
+            + `scrollY ${window.readScrollY} at the reading, ${scrollY} at the photograph; hover ${run.hover} at the reading`;
           const failures = [];
+          window.contrastDetails = [];
           for (const run of window.textRuns) {
             const x = Math.max(0, Math.floor(run.x * devicePixelRatio));
             const y = Math.max(0, Math.floor(run.y * devicePixelRatio));
@@ -91,7 +129,10 @@ internal static class RealBackgroundContrast
             const over = (bg) => luminance([run.r, run.g, run.b].map((v, i) => v * run.alpha + bg[i] * (1 - run.alpha)));
             const worst = Math.min(ratio(over(darkest), low), ratio(over(lightest), high));
             const need = run.large ? 3 : 4.5;
-            if (worst < need) { failures.push(`${run.text} (${worst.toFixed(2)} of ${need})`); }
+            if (worst < need) {
+              failures.push(`${run.text} (${worst.toFixed(2)} of ${need})`);
+              window.contrastDetails.push(describe(run, [x, y, w, h], darkest, lightest));
+            }
           }
           return failures;
         }
@@ -101,7 +142,11 @@ internal static class RealBackgroundContrast
         + "text-decoration-color: transparent !important; caret-color: transparent !important; } "
         + "::-webkit-calendar-picker-indicator { opacity: 0 !important; }";
 
-    /// <summary>Fails with the list of the texts under the ratio they need. The page is as it was after the call, apart from the animations the photograph stopped.</summary>
+    /// <summary>
+    /// Fails with the list of the texts under the ratio they need, and first, with the same list, when a text moved between the reading and the photograph, telling the step it moved in,
+    /// its font in each moment and the fonts that draw it after the photograph. On a failure of the contrast the output of the test gets what was measured of each text and where the
+    /// photograph was saved. The page is as it was after the call, apart from the animations the photograph stopped.
+    /// </summary>
     public static async Task AssertAaAsync(IPage page)
     {
         _ = await page.EvaluateAsync<object>(Settled);
@@ -110,12 +155,102 @@ internal static class RealBackgroundContrast
         var hide = await page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = HideText });
         try
         {
+            _ = await page.EvaluateAsync<object>(Hidden);
             var photograph = await page.ScreenshotAsync(new PageScreenshotOptions { FullPage = true, Animations = ScreenshotAnimations.Disabled });
-            Assert.Empty(await page.EvaluateAsync<string[]>(Measure, Convert.ToBase64String(photograph)));
+            var moved = await page.EvaluateAsync<string[]>(Moved);
+            var failures = await page.EvaluateAsync<string[]>(Measure, Convert.ToBase64String(photograph));
+            if (failures.Length > 0)
+            {
+                await DiagnoseAsync(page, photograph);
+            }
+
+            if (moved.Length > 0)
+            {
+                var drawn = await DrawnFontsAsync(page);
+                Assert.Fail($"The page changed between the reading and the photograph: {string.Join("; ", moved)}. Drawn after the photograph with: [{string.Join("; ", drawn)}]. "
+                    + $"Texts under their ratio: [{string.Join(", ", failures)}].");
+            }
+
+            Assert.Empty(failures);
         }
         finally
         {
             _ = await hide.EvaluateAsync<object>("element => element.remove()");
+        }
+    }
+
+    /// <summary>Writes what was measured of each failing text and saves the photograph; a failure in here is written too and never takes the place of the failure of the contrast.</summary>
+    private static async Task DiagnoseAsync(IPage page, byte[] photograph)
+    {
+        var output = TestContext.Current.TestOutputHelper;
+        try
+        {
+            foreach (var line in await page.EvaluateAsync<string[]>("() => window.contrastDetails.map(String)"))
+            {
+                output?.WriteLine(line);
+            }
+
+            var folder = Path.Combine(AppContext.BaseDirectory, "contrast-failures");
+            _ = Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, $"{Guid.NewGuid():N}.png");
+            await File.WriteAllBytesAsync(path, photograph);
+            output?.WriteLine($"Photograph of the failure: {path}");
+        }
+        catch (Exception failure) when (failure is PlaywrightException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            output?.WriteLine($"The diagnosis failed: {failure.Message}");
+        }
+    }
+
+    /// <summary>
+    /// The fonts of the platform that draw each element that moved, as the browser tells them by its protocol after the photograph; read only when the page changed, and a failure in
+    /// here is written in their place and never takes the place of the failure of the page that changed.
+    /// </summary>
+    private static async Task<IReadOnlyList<string>> DrawnFontsAsync(IPage page)
+    {
+        try
+        {
+            var texts = await page.EvaluateAsync<string[]>("() => window.movedElements.map((m) => String(m.text))");
+            var session = await page.Context.NewCDPSessionAsync(page);
+            try
+            {
+                _ = await session.SendAsync("DOM.enable");
+                _ = await session.SendAsync("CSS.enable");
+                _ = await session.SendAsync("DOM.getDocument");
+                var drawn = new List<string>(texts.Length);
+                for (var index = 0; index < texts.Length; index++)
+                {
+                    drawn.Add($"{texts[index]}: {await DrawnFontAsync(session, index)}");
+                }
+
+                return drawn;
+            }
+            finally
+            {
+                await session.DetachAsync();
+            }
+        }
+        catch (Exception failure) when (failure is PlaywrightException or InvalidOperationException)
+        {
+            return [$"unknown ({failure.Message})"];
+        }
+    }
+
+    private static async Task<string> DrawnFontAsync(ICDPSession session, int index)
+    {
+        try
+        {
+            var element = await session.SendAsync("Runtime.evaluate", new Dictionary<string, object> { ["expression"] = $"window.movedElements[{index}].element" });
+            var objectId = element.GetValueOrDefault().GetProperty("result").GetProperty("objectId").GetString() ?? string.Empty;
+            var node = await session.SendAsync("DOM.requestNode", new Dictionary<string, object> { ["objectId"] = objectId });
+            var nodeId = node.GetValueOrDefault().GetProperty("nodeId").GetInt32();
+            var fonts = await session.SendAsync("CSS.getPlatformFontsForNode", new Dictionary<string, object> { ["nodeId"] = nodeId });
+            return string.Join(" + ", fonts.GetValueOrDefault().GetProperty("fonts").EnumerateArray()
+                .Select(font => $"{font.GetProperty("familyName").GetString()} ({font.GetProperty("glyphCount").GetDouble().ToString(CultureInfo.InvariantCulture)} glyphs)"));
+        }
+        catch (Exception failure) when (failure is PlaywrightException or KeyNotFoundException or InvalidOperationException or FormatException)
+        {
+            return $"unknown ({failure.Message})";
         }
     }
 }

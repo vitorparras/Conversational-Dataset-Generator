@@ -93,15 +93,20 @@ public sealed partial class ContentWriter
             return new PseudonymizedWrite(null, taken);
         }
 
-        NpgsqlParameter[] items = [ItemOf(itemId), MarkersOf(markers), new("authors", BooleanArray) { Value = pending.Held.Select(marker => marker.Author).ToArray() }];
-        _ = await ScalarAsync(transaction, domainId, (ContentQueries.InsertItemMarkers, items), cancellationToken).ConfigureAwait(false);
-        if (pending.ClearedFor is { } version)
-        {
-            await ClearAsync(transaction, domainId, (itemId, version), cancellationToken).ConfigureAwait(false);
-        }
-
+        await MarkAndClearAsync(transaction, (domainId, itemId, markers), pending, cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return new PseudonymizedWrite(itemId, []);
+    }
+
+    /// <summary>The markers of the item, then the clearance of the item for the version it was written with, when it has one.</summary>
+    private static async Task MarkAndClearAsync(ContentTransaction transaction, (int DomainId, long ItemId, string[] Markers) of, PendingItem pending, CancellationToken cancellationToken)
+    {
+        NpgsqlParameter[] items = [ItemOf(of.ItemId), MarkersOf(of.Markers), new("authors", BooleanArray) { Value = pending.Held.Select(marker => marker.Author).ToArray() }];
+        _ = await ScalarAsync(transaction, of.DomainId, (ContentQueries.InsertItemMarkers, items), cancellationToken).ConfigureAwait(false);
+        if (pending.ClearedFor is { } version)
+        {
+            await ClearAsync(transaction, of.DomainId, (of.ItemId, version), cancellationToken).ConfigureAwait(false);
+        }
     }
 
     /// <summary>The markers the batch holds among the ones given, won now or before; the ones another batch holds are not among them.</summary>

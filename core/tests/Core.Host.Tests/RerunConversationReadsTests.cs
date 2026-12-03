@@ -146,7 +146,7 @@ public sealed class RerunConversationReadsTests
 
     // Condition 2: two workers on the two messages of one person, with two spellings, each read before the other wrote; the serializable transaction undoes one, which comes back
     // and gets the marker of the other. The second starts when the first has prepared its answer, so that their readings of the chain, before the transaction, do not meet, and
-    // both go into their transactions together.
+    // both go into their transactions together. Each waits for its marker there, past the check of what it was prepared from, so that only the conflict gives one back.
     [DatabaseFact]
     public async Task TwoWorkersOnOneConversationEndWithOneMarker()
     {
@@ -165,9 +165,12 @@ public sealed class RerunConversationReadsTests
             return Task.CompletedTask;
         }
 
-        var first = Task.Run(() => rerun.ResanitizeMeanwhileAsync(holds[0], Meeting, new RerunAnswers()));
-        _ = await Task.WhenAny(prepared.Task, first);
-        var results = await Task.WhenAll(first, Task.Run(() => rerun.ResanitizeMeanwhileAsync(holds[1], Meeting, new RerunAnswers())));
+        var results = await rerun.WhileNoMarkerIsWonAsync(2, async () =>
+        {
+            var first = Task.Run(() => rerun.ResanitizeMeanwhileAsync(holds[0], Meeting, new RerunAnswers()));
+            _ = await Task.WhenAny(prepared.Task, first);
+            return await Task.WhenAll(first, Task.Run(() => rerun.ResanitizeMeanwhileAsync(holds[1], Meeting, new RerunAnswers())));
+        });
         await rerun.DrainAsync();
 
         var after = await rerun.TextsAsync();

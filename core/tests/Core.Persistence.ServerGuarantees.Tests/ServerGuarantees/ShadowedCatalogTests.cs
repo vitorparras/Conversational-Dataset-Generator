@@ -1,4 +1,3 @@
-using Core.Persistence.Migrations;
 using Core.Persistence.ServerGuarantees;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Startup;
@@ -84,8 +83,7 @@ public sealed class ShadowedCatalogTests
     [DatabaseFact]
     public async Task DerivationLabelCheckStillAccusesTheLabelInUseThatIsNotProvided()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await database.RecordLabelsAsync(["zqx-dominio-a"]);
 
         var result = await ShadowedSession.CheckAsync(database, dataSource => new DerivationLabelCheck(dataSource, LabelsSource.Providing("zqx-dominio-b")));

@@ -1,6 +1,5 @@
 using Core.Persistence.Connection;
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -83,8 +82,7 @@ public sealed class PersonRegistryFirstPersonTests
     [DatabaseFact]
     public async Task TheOwnerOfTheSchemaIsToldFromTheApplicationAndADatabaseNotMigratedHasNoAnswer()
     {
-        await using var migrated = await ScratchDatabase.CreateAsync();
-        _ = await migrated.MigrateAsync(EmbeddedMigrations.Load());
+        await using var migrated = await ScratchDatabase.MigratedAsync();
         await using var bare = await ScratchDatabase.CreateAsync();
         await using var owner = NpgsqlDataSource.Create(migrated.OwnerConnectionString);
         await using var application = NpgsqlDataSource.Create(migrated.AppConnectionString);

@@ -4,7 +4,6 @@ using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Sessions;
@@ -170,8 +169,7 @@ public sealed class BatchScreensRouteTests
 
         internal static async Task<World> StartAsync(bool grantsCurator, bool twentyMore = false)
         {
-            var database = await ScratchDatabase.CreateAsync();
-            _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+            var database = await ScratchDatabase.MigratedAsync();
             await database.RunAsOwnerAsync(
                 "INSERT INTO public.domain (name) VALUES ('zqx-dominio-a'), ('zqx-dominio-b')",
                 "INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo')",

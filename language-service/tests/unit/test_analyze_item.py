@@ -4,10 +4,14 @@ import json
 import logging
 from http import HTTPStatus
 
+import pytest
+from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
 
 from language_service.contract import AnalyzeItemRequest, AnalyzeItemResponse, ItemText
 from language_service.logging_ import RequestLog
+from language_service.recognizers.name_rule import group_by_name
+from language_service.recognizers.occurrence import Occurrence
 from language_service.routes import Routes
 from support.contract_fixtures import fixture_text
 from support.recognizers import Word, WordRecognizer
@@ -97,6 +101,18 @@ def test_one_word_mention_joins_a_longer_mention_holding_it() -> None:
 
     name, part = groups(response)
     assert part == name
+
+
+def test_a_place_before_a_one_word_mention_does_not_keep_it_from_joining() -> None:
+    found = [
+        Occurrence(0, 6, "LOCATION", "PROPN", "obl"),
+        Occurrence(7, 12, "PERSON", "PROPN", "nsubj"),
+        Occurrence(13, 22, "PERSON", "PROPN", "nsubj"),
+    ]
+
+    response = group_by_name([said("Recife souza Ana Souza")], [found], None)
+
+    assert groups(response) == [0, 1, 1]
 
 
 def test_one_word_mention_with_two_candidate_names_keeps_its_own_group() -> None:
@@ -261,6 +277,19 @@ def test_item_of_another_contract_version_is_refused_without_echo(client: TestCl
         HTTPStatus.BAD_REQUEST,
         {"error": "invalid_request"},
     )
+
+
+def test_item_of_another_contract_version_is_refused_before_any_text_is_read() -> None:
+    recognizer = WordRecognizer((Word("Ana"),))
+    routes = Routes(recognizer, RequestLog(logging.getLogger("language_service")))
+    request = AnalyzeItemRequest(
+        texts=[said("Ana veio")], language="pt", reference="ref-0911", contract_version="1"
+    )
+
+    with pytest.raises(RequestValidationError):
+        routes.analyze_item(request)
+
+    assert recognizer.asked == []
 
 
 def test_item_without_its_texts_is_refused_without_echo(client: TestClient) -> None:

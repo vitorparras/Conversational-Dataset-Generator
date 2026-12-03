@@ -47,16 +47,18 @@ internal static class ReversalRevealEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var shown = revealed switch
-        {
-            { Identity: not null } => Shown.Revealed,
-            { Outcome: ReversalOutcome.Recorded } or { Outcome: ReversalOutcome.NotRecorded, RevealedAt: not null } => Shown.NotRead,
-            _ => Denials.GetValueOrDefault(revealed.Outcome, Shown.NotWritten),
-        };
+        var shown = ShownOf(revealed);
         var page = PageOf(context, request, shown, revealed);
         page.StatusCode = shown is Shown.NotWritten or Shown.NotRead ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
         return page;
     });
+
+    private static Shown ShownOf(ReversalRevelation revealed) => revealed switch
+    {
+        { Identity: not null } => Shown.Revealed,
+        { Outcome: ReversalOutcome.Recorded } or { Outcome: ReversalOutcome.NotRecorded, RevealedAt: not null } => Shown.NotRead,
+        _ => Denials.GetValueOrDefault(revealed.Outcome, Shown.NotWritten),
+    };
 
     private static RazorComponentResult<ScreenFrame> PageOf(HttpContext context, ListedReversal request, Shown shown, ReversalRevelation? revealed) =>
         ScreenResult.Of(context, typeof(ReversalRevealScreen), ReversalRevealScreen.TitleOf(request, shown), new Dictionary<string, object?>(StringComparer.Ordinal)

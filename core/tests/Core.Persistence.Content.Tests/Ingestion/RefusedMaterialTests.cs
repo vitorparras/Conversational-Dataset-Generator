@@ -30,8 +30,8 @@ public sealed class RefusedMaterialTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
-        var item = await AddAsync(world, batch);
-        _ = await AddAsync(world, batch);
+        var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
+        _ = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         var occurrence = new StoredOccurrence(item, 0, new string('a', 64), new string('b', 64), 40, Said);
         await new ReplicationStore(world.DataSource).RecordAsync(new ReplicationTarget(IngestionWorld.Domain, batch), [occurrence], [new StoredMark(item, 0, item, 0)], Token);
         Assert.Equal(BatchReviewOutcome.Drawn, (await new BatchReviews(world.DataSource, 3).DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, IngestionWorld.Person), Token)).Outcome);
@@ -42,9 +42,6 @@ public sealed class RefusedMaterialTests
 
         Assert.Equal((BatchReviewOutcome.Rejected, "2,2,2,1,1", "0,0,0,0,0"), (refused.Outcome, before, await MaterialAsync(world, batch)));
     }
-
-    private static async Task<long> AddAsync(ContentWorld world, long batch) =>
-        Assert.NotNull((await world.RealWriter.AddPseudonymizedItemAsync(IngestionWorld.Domain, batch, PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)), Token)).ItemId);
 
     private static async Task<object?> MaterialAsync(ContentWorld world, long batch) => await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Material, ("id", batch));
 }

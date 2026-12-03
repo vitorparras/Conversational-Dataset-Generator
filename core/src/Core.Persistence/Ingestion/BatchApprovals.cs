@@ -63,9 +63,8 @@ public sealed class BatchApprovals
             scope, ContentQueries.CloseBatchApproval, cancellationToken, ReviewStatements.Id("id", request.BatchId), ReviewStatements.Id("reviewer", request.ReviewerId)).ConfigureAwait(false);
         if (rows != 1)
         {
-            // The state was asked in this same transaction, so the statement finds no row only for a withheld item or for one without the text.
-            return await ReviewStatements.WithheldOutcomeAsync(scope, request.BatchId, ReviewStatements.WholeSample, cancellationToken).ConfigureAwait(false)
-                ?? BatchReviewOutcome.NotPseudonymized;
+            // The state and the withheld items were asked in this same transaction, so only an item without the text is left to find no row.
+            return BatchReviewOutcome.NotPseudonymized;
         }
 
         try

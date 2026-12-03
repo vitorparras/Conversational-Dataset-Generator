@@ -31,7 +31,7 @@ public sealed class SampleReviewWithoutTextScreenTests
         Assert.Contains($"href=\"{Action}/itens/1/sem-pseudonimizado\"", page, StringComparison.Ordinal);
         Assert.Equal(1, page.Split(Refusal).Length - 1);
         Assert.Equal(1, page.Split("Sem pseudonimizado</span>").Length - 1);
-        Assert.Contains("mark--bad", page, StringComparison.Ordinal);
+        Assert.Equal((true, false), (ItemOf(page, 1).Contains("mark--bad", StringComparison.Ordinal), ItemOf(page, 2).Contains("mark--bad", StringComparison.Ordinal)));
         Assert.Contains($"href=\"{Action}/itens/1/achado\"", page, StringComparison.Ordinal);
         Assert.Contains($"href=\"{Action}/itens/2/achado\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain($"{Action}/aprovar", page, StringComparison.Ordinal);
@@ -129,6 +129,9 @@ public sealed class SampleReviewWithoutTextScreenTests
         Assert.Contains("Voltar à amostra sem recusar", page, StringComparison.Ordinal);
         Assert.DoesNotContain("type=\"radio\"", page, StringComparison.Ordinal);
     }
+
+    /// <summary>What the page shows of the item at the place, up to the end of its panel.</summary>
+    private static string ItemOf(string page, int place) => page.Split($"<section class=\"panel\" aria-labelledby=\"item-{place}-titulo\"")[1].Split("</section>")[0];
 
     private static SampleReviewScreen.Drawn Sample(int reviewed, int[] withoutText) => new(
         7,

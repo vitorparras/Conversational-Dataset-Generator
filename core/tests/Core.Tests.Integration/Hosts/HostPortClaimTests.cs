@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Core.Host.Tests;
 
 namespace Core.Tests.Integration.Hosts;
@@ -20,10 +21,10 @@ public sealed class HostPortClaimTests
     }
 
     [Fact]
+    [SuppressMessage("Critical Code Smell", "S1215", Justification = "The collection is the event under test: a claim the process does not keep is closed by it.")]
     public void ClaimedPortStaysHeldAgainstAnyOtherClaimant()
     {
         var port = HostPort.Claim();
-        // A claim the process does not keep would be closed by the collector, and the port given to another claimant.
         GC.Collect();
         GC.WaitForPendingFinalizers();
 
@@ -41,10 +42,8 @@ public sealed class HostPortClaimTests
     }
 
     [Fact]
-    public void TheRangeOfTheClaimsIsBetweenThePrivilegedPortsAndTheRangeTheSystemHandsOutForPortZero()
-    {
+    public void TheRangeOfTheClaimsIsBetweenThePrivilegedPortsAndTheRangeTheSystemHandsOutForPortZero() =>
         Assert.All([HostPort.First, HostPort.Last], end => Assert.InRange(end, LowestUnprivilegedPort, LowestEphemeralPort - 1));
-    }
 
     [Fact]
     public void EveryClaimedPortIsInTheRangeOfTheClaims()

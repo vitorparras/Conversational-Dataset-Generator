@@ -78,6 +78,13 @@ class StepDiffTests(fixture.MutationFixture):
 
         self.assertIn("origin/main...HEAD", tools.diffs[0])
 
+    def test_a_run_of_one_module_reads_the_diff_once(self) -> None:
+        tools = runner(SINK)
+
+        self.step(tools, "Core.Platform.Logging")
+
+        self.assertEqual(len(tools.diffs), 1, tools.diffs)
+
     def test_a_diff_that_cannot_be_read_mutates_the_whole_module_and_says_so(self) -> None:
         result = self.step(runner(SINK, unreadable=True))
 

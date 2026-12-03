@@ -225,6 +225,12 @@ def test_each_occurrence_keeps_the_kind_and_analysis_the_recognizer_gave() -> No
     ]
 
 
+def test_response_carries_the_model_version_of_the_recognizer() -> None:
+    recognizer = WordRecognizer((Word("PESSOA_1"),), model_version="zqx-model-2")
+
+    assert analyse(recognizer, said("PESSOA_1 chegou")).model_version == "zqx-model-2"
+
+
 def test_text_without_author_has_its_occurrences_and_no_group_of_author() -> None:
     response = analyse(WordRecognizer((Word("PESSOA_1"),)), said("PESSOA_1 chegou"))
 

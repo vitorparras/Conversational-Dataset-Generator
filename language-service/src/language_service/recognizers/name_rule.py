@@ -72,7 +72,7 @@ def _joined_names(mentioned: Sequence[_Name], authors: Sequence[_Name]) -> dict[
     }
     joined: dict[_Name, _Name] = {}
     for name in dict.fromkeys(mentioned):
-        if name.kind != PERSON or name.place is not None or seen[name] > 1 or " " in name.folded:
+        if name.kind != PERSON or name.place is not None or seen[name] > 1:
             continue
         candidates = [other for other in longer if name.folded in other.folded.split()]
         if len(candidates) == 1:

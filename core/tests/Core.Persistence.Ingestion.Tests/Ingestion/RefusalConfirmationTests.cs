@@ -64,15 +64,34 @@ public sealed class RefusalConfirmationTests
     }
 
     [Fact]
-    public async Task AQuestionWithoutARequestOrAtNoPlaceIsRefused()
+    public async Task AQuestionWithoutARequestIsRefused()
     {
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var refusals = new SampleRefusals(dataSource);
 
         var missing = await Assert.ThrowsAsync<ArgumentNullException>(() => refusals.BarredAsync(null!, withheld: false, Token));
-        var noPlace = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => refusals.BarredAsync(new BatchRefusing(1, 1, 1, 0), withheld: false, Token));
 
-        Assert.Equal(("request", "request.Place"), (missing.ParamName, noPlace.ParamName));
+        Assert.Equal("request", missing.ParamName);
+    }
+
+    [Theory]
+    [InlineData(0, 1, 1, 1, "request.DomainId")]
+    [InlineData(-1, 1, 1, 1, "request.DomainId")]
+    [InlineData(1, 0, 1, 1, "request.BatchId")]
+    [InlineData(1, -1, 1, 1, "request.BatchId")]
+    [InlineData(1, 1, 0, 1, "request.ReviewerId")]
+    [InlineData(1, 1, -1, 1, "request.ReviewerId")]
+    [InlineData(1, 1, 1, 0, "request.Place")]
+    [InlineData(1, 1, 1, -1, "request.Place")]
+    public async Task AQuestionNamedByANumberThatIsNotPositiveIsRefusedByThatNumber(int domain, long batch, long reviewer, int place, string name)
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        var refusals = new SampleRefusals(dataSource);
+        var request = new BatchRefusing(domain, batch, reviewer, place);
+
+        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => refusals.BarredAsync(request, withheld: false, Token));
+
+        Assert.Equal(name, refused.ParamName);
     }
 
     /// <summary>The answer, once the question is shown to have written nothing.</summary>

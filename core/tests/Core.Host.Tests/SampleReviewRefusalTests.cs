@@ -14,7 +14,7 @@ namespace Core.Host.Tests;
 public sealed class SampleReviewRefusalTests
 {
     /// <summary>Takes the pseudonymized text away from the item at one place of the sample, as an item written before the pseudonymization had none.</summary>
-    private const string StripAt =
+    internal const string StripAt =
         "ALTER TABLE content.item_text DISABLE TRIGGER USER; UPDATE content.item_text SET pseudonymized_text = NULL "
         + "WHERE id = (string_to_array((SELECT review_sample FROM content.ingestion_batch WHERE id = @id), ',')::bigint[])[@place]; "
         + "ALTER TABLE content.item_text ENABLE TRIGGER USER";

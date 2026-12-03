@@ -16,7 +16,7 @@ namespace Core.Host.Tests;
 public sealed class SampleReviewWithheldRefusalTests
 {
     /// <summary>Writes the text of the item at one place of the sample again, as it is: the write takes its clearance away, and the item is withheld.</summary>
-    private const string WithholdAt =
+    internal const string WithholdAt =
         "UPDATE content.item_text SET sanitized_text = sanitized_text "
         + "WHERE id = (string_to_array((SELECT review_sample FROM content.ingestion_batch WHERE id = @id), ',')::bigint[])[@place]";
 

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Core.Host.Tests;
 
 namespace Core.Tests.Integration.Hosts;
@@ -10,7 +11,6 @@ public sealed class HostPortClaimTests
 {
     private const int LowestUnprivilegedPort = 1024;
     private const int LowestEphemeralPort = 32768;
-    private static readonly string ClaimsDirectory = Path.Combine(Path.GetTempPath(), "cdg-test-host-ports");
 
     [Fact]
     public void PortsClaimedInOneProcessAreNeverTheSameWhileHeld()
@@ -21,25 +21,42 @@ public sealed class HostPortClaimTests
     }
 
     [Fact]
+    [SuppressMessage("Critical Code Smell", "S1215", Justification = "The collection is the event under test: a claim the process does not keep is closed by it.")]
     public void ClaimedPortStaysHeldAgainstAnyOtherClaimant()
     {
         var port = HostPort.Claim();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
 
         _ = Assert.ThrowsAny<IOException>(() => HoldClaimOf(port));
     }
 
     [Fact]
-    public void ClaimedPortIsBetweenThePrivilegedPortsAndTheRangeTheSystemHandsOutForPortZero()
+    public void AClaimantRefusedLeavesTheClaimHeldForTheNextOne()
     {
         var port = HostPort.Claim();
 
-        Assert.InRange(port, LowestUnprivilegedPort, LowestEphemeralPort - 1);
+        var refusals = Enumerable.Range(0, 2).Select(_ => Record.Exception(() => HoldClaimOf(port))).ToList();
+
+        Assert.All(refusals, refusal => Assert.IsAssignableFrom<IOException>(refusal));
+    }
+
+    [Fact]
+    public void TheRangeOfTheClaimsIsBetweenThePrivilegedPortsAndTheRangeTheSystemHandsOutForPortZero() =>
+        Assert.All([HostPort.First, HostPort.Last], end => Assert.InRange(end, LowestUnprivilegedPort, LowestEphemeralPort - 1));
+
+    [Fact]
+    public void EveryClaimedPortIsInTheRangeOfTheClaims()
+    {
+        var ports = Enumerable.Range(0, 50).Select(_ => HostPort.Claim()).ToList();
+
+        Assert.All(ports, port => Assert.InRange(port, HostPort.First, HostPort.Last));
     }
 
     /// <summary>Opens the claim file of the port without sharing it, as another test process would, and lets it go at once.</summary>
     private static void HoldClaimOf(int port)
     {
         var options = new FileStreamOptions { Mode = FileMode.OpenOrCreate, Access = FileAccess.ReadWrite, Share = FileShare.None, Options = FileOptions.DeleteOnClose };
-        new FileStream(Path.Combine(ClaimsDirectory, $"{port}.claim"), options).Dispose();
+        new FileStream(Path.Combine(HostPort.ClaimsDirectory, $"{port}.claim"), options).Dispose();
     }
 }

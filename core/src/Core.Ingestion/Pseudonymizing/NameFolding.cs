@@ -26,7 +26,7 @@ internal static class NameFolding
 
     /// <summary>Each accented letter of the Latin blocks and its base letter.</summary>
     private static readonly Dictionary<string, string> PlainOf =
-        Accented.Zip(Plain).ToDictionary(pair => char.ToString(pair.First), pair => char.ToString(pair.Second), StringComparer.Ordinal);
+        Enumerable.Range(0, Accented.Length).ToDictionary(at => char.ToString(Accented[at]), at => char.ToString(Plain[at]), StringComparer.Ordinal);
 
     /// <summary>The name with every accented letter of the Latin blocks as its base letter and no combining diacritical mark written apart; its case is kept.</summary>
     /// <param name="name">The name to fold.</param>

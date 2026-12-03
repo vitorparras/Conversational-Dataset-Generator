@@ -15,9 +15,9 @@ namespace Core.Host.Tests;
 [Trait("Category", "Database")]
 public sealed class ReversalRevealRoutesTests
 {
-    private const string CountRevelations = "SELECT count(*)::text FROM content.reversal_revelation";
+    internal const string CountRevelations = "SELECT count(*)::text FROM content.reversal_revelation";
 
-    private const string Steps = "SELECT string_agg(step, ',' ORDER BY sequence) FROM public.custody_event WHERE step IN ('reversal_revealed', 'reversal_entries_read')";
+    internal const string Steps = "SELECT string_agg(step, ',' ORDER BY sequence) FROM public.custody_event WHERE step IN ('reversal_revealed', 'reversal_entries_read')";
 
     private const string RevealedDay = "SELECT to_char(revealed_at AT TIME ZONE 'UTC', 'DD/MM/YYYY') FROM content.reversal_revelation";
 
@@ -25,9 +25,9 @@ public sealed class ReversalRevealRoutesTests
         "SELECT coalesce(string_agg(e::text, '|'), '') || (SELECT coalesce(string_agg(v::text, '|'), '') FROM content.reversal_revelation v) FROM public.custody_event e";
 
     /// <summary>The action that offers a new request, apart from the link of the same path in the menu of every page.</summary>
-    private const string AskAgain = "href=\"" + ScreenPaths.ReversalAsk + "\"[^>]*>Fazer outro pedido</a>";
+    internal const string AskAgain = "href=\"" + ScreenPaths.ReversalAsk + "\"[^>]*>Fazer outro pedido</a>";
 
-    private static readonly IReadOnlyDictionary<string, string> Nothing = new Dictionary<string, string>(StringComparer.Ordinal);
+    internal static readonly IReadOnlyDictionary<string, string> Nothing = new Dictionary<string, string>(StringComparer.Ordinal);
 
     [DatabaseFact]
     public async Task RevealedValueIsInNoTableLogOrCache()
@@ -53,21 +53,14 @@ public sealed class ReversalRevealRoutesTests
     {
         await using var world = await StartAsync();
         var (request, _) = await AuthorizedAsync(world);
-        var (refusedRequest, _) = await AuthorizedAsync(world);
         var authorization = await world.ScalarAsync($"SELECT id::text FROM content.reversal_authorization WHERE request_id = {request}");
 
         var revealed = await world.PostAsync(ScreenPaths.ReversalRevealOf(request), Nothing);
         var revelation = await world.ScalarAsync("SELECT id::text FROM content.reversal_revelation");
         var recorded = await world.ScalarAsync(LastEvent.Replace("FROM public.custody_event", "FROM public.custody_event WHERE step = 'reversal_revealed'", StringComparison.Ordinal));
-        await world.RefuseInTheChainAsync("reversal_revealed");
-        var refused = await world.PostAsync(ScreenPaths.ReversalRevealOf(refusedRequest), Nothing);
 
         Assert.Equal((HttpStatusCode.OK, $"reversal_revelation|{revelation}|reversal_revealed|administrative_act|{authorization}|{world.Curator}|true"), (revealed.Status, recorded));
         Assert.Contains(Original, revealed.Page, StringComparison.Ordinal);
-        Assert.Equal("reversal_revealed,reversal_entries_read", await world.ScalarAsync(Steps));
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.Status);
-        Assert.Contains("Não revelado:</span> a cadeia de custódia não aceitou o registro, e a identidade não foi mostrada.", refused.Page, StringComparison.Ordinal);
-        Assert.DoesNotContain(Original, refused.Page, StringComparison.Ordinal);
         Assert.Equal(("1", "reversal_revealed,reversal_entries_read"), (await world.ScalarAsync(CountRevelations), await world.ScalarAsync(Steps)));
     }
 
@@ -225,7 +218,7 @@ public sealed class ReversalRevealRoutesTests
     }
 
     /// <summary>A request of the first of the curation, authorized by the second until tomorrow.</summary>
-    private static async Task<(long Request, long Item)> AuthorizedAsync(ReversalScreensWorld world)
+    internal static async Task<(long Request, long Item)> AuthorizedAsync(ReversalScreensWorld world)
     {
         var asked = await world.AskedAsync();
         var decided = await world.PostAsync(

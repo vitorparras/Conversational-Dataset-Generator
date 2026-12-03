@@ -65,18 +65,19 @@ class Slice:
 
 def dealt(slices: list[Slice], part: Part) -> list[Slice]:
     """The slices of one part, as ``layout`` places them."""
-    ordered = tuple(sorted(slices, key=lambda s: (-s.weight, s.file, s.start)))
-    places = layout(ordered, part.of)
+    ordered = sorted(slices, key=lambda s: (-s.weight, s.file, s.start))
+    places = layout(tuple((int(piece.weight), covered(piece)) for piece in ordered), part.of)
     return sorted(p for p, n in zip(ordered, places, strict=True) if n == part.number - 1)
 
 
 @lru_cache(maxsize=8)
-def layout(ordered: tuple[Slice, ...], parts: int) -> tuple[int, ...]:
-    """The part of each slice, the heaviest first: the slices that need the coverage of each test
-    in parts of their own, as many as make the heaviest part cost least, when that spares it more
-    than a mutant of the suite (#935); otherwise each slice to the part with the least weight."""
-    weights = [int(piece.weight) for piece in ordered]
-    needs = [covered(piece) for piece in ordered]
+def layout(ordered: tuple[tuple[int, bool], ...], parts: int) -> tuple[int, ...]:
+    """The part of each slice, given as its weight and whether it needs the coverage, the heaviest
+    first: the slices that need the coverage of each test in parts of their own, as many as make
+    the heaviest part cost least, when that spares it more than a mutant of the suite (#935);
+    otherwise each slice to the part with the least weight."""
+    weights = [weight for weight, _ in ordered]
+    needs = [need for _, need in ordered]
     together = spread(weights, parts)
     if parts == 1 or all(needs) or not any(needs):
         return tuple(together)

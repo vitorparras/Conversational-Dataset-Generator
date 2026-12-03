@@ -28,7 +28,6 @@ internal static class ReversalDecisionEndpoint
 
     internal const string Decline = "recusar";
 
-
     /// <summary>The last second of the day chosen; a fraction past it would be rounded by the database into the day after.</summary>
     private static readonly TimeOnly LastSecond = new(23, 59, 59);
 

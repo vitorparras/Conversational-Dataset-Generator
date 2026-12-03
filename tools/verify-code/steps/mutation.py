@@ -20,7 +20,7 @@ from steps.floors import Verdict
 from steps.mutation_judge import judge_language
 from steps.mutation_parts import SEPARATOR, Part, dealt, inert, module_name, parts_of, split_module
 from steps.mutation_policy import critical, read_policy
-from steps.mutation_scope import DiffScope, read
+from steps.mutation_scope import DiffScope, Round, read
 
 NAME = "mutation"
 IDLE = "nenhuma fatia com código a mutar nos arquivos do diff; a suíte não roda"
@@ -75,24 +75,22 @@ def names(root: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
     return tuple(name for area in modules for name in jobs(root, area, table.areas)), problems
 
 
-def wrong_part(ctx: Context, area: Area, areas: tuple[Area, ...], part: Part | None) -> str | None:
+def wrong_part(ctx: Context, area: Area, part: Part | None, once: Round) -> str | None:
     """Why the part asked for is not one of the parts the area runs in, or None when it is."""
     if part is None:
         return None
-    count = mutation_core.part_count(ctx.root, area, areas, read(ctx))
+    count = mutation_core.part_count(ctx.root, area, once.areas, once.scope)
     if part.holds(count):
         return None
     return f"`{area.prefix}` roda em {count} parte(s); `{SEPARATOR}{part.label}` não é uma delas"
 
 
-def halted(
-    ctx: Context, area: Area, areas: tuple[Area, ...], part: Part | None
-) -> StepResult | None:
+def halted(ctx: Context, area: Area, part: Part | None, once: Round) -> StepResult | None:
     """How the run of one module ends before Stryker: refused for a part the area does not run in,
     passed for a part of the diff with no code to mutate; None when Stryker runs."""
-    if wrong := wrong_part(ctx, area, areas, part):
+    if wrong := wrong_part(ctx, area, part, once):
         return failed(NAME, wrong)
-    if ctx.module and part in idle(ctx.root, area, areas, read(ctx)):
+    if ctx.module and part in idle(ctx.root, area, once.areas, once.scope):
         return passed(NAME, f"`{ctx.module}`: {IDLE}")
     return None
 
@@ -112,7 +110,8 @@ def run(ctx: Context) -> StepResult:
     if not modules:
         known = ", ".join(f"`{area.prefix}`" for area in every)
         return failed(NAME, f"`{ctx.module}` não é módulo crítico de {FOLDER}; são: {known}")
-    if (stop := halted(ctx, modules[0], table.areas, part)) is not None:
+    once = Round(table.areas, policy, read(ctx))
+    if (stop := halted(ctx, modules[0], part, once)) is not None:
         return stop
     core = tuple(area for area in modules if within(area.prefix, mutation_core.ROOT))
     service = tuple(area for area in modules if within(area.prefix, mutation_service.ROOT))
@@ -123,14 +122,14 @@ def run(ctx: Context) -> StepResult:
     )
     verdicts = (
         Verdict(tuple(stray)),
-        judge_language(mutation_core.run_core(ctx, core, table.areas, policy), policy),
-        judge_language(mutation_service.run_service(ctx, service, table.areas, policy), policy),
+        judge_language(mutation_core.run_core(ctx, core, once), policy),
+        judge_language(mutation_service.run_service(ctx, service, once), policy),
     )
     failures = tuple(line for verdict in verdicts for line in verdict.failures)
     notes = tuple(line for verdict in verdicts for line in verdict.notes)
     rule = f"{policy.survivor_ceiling} % de sobreviventes e {policy.minutes} min por módulo"
     which = f"módulo `{ctx.module}`" if ctx.module else f"{len(modules)} módulos críticos"
-    scope = f"{which} (coluna Crítica, {len(every)} no total); limite {rule}"
-    lines = (scope, *((read(ctx).line,) if ctx.base else ()), *failures, *notes)
+    header = f"{which} (coluna Crítica, {len(every)} no total); limite {rule}"
+    lines = (header, *((once.scope.line,) if ctx.base else ()), *failures, *notes)
     summarize("\n".join(("### Mutação", "", *(f"- {line}" for line in lines), "")))
     return (failed if failures else passed)(NAME, *lines)

@@ -28,7 +28,9 @@ public sealed class NameDigestTests
     public void FoldingKeepsTheCaseAndDropsTheAccents() =>
         Assert.Equal("ZqxJoao Elca", NameFolding.Folded("ZqxJoa\u0303o Élça", new TextBoundaries()));
 
-    // A letter with no base letter of its own in the table, or one out of place, moves the last one.
+    [Fact]
+    public void EveryAccentedLetterHasItsBaseLetter() => Assert.Equal(NameFolding.Accented.Length, NameFolding.Plain.Length);
+
     [Fact]
     public void FoldingGivesTheFirstAndTheLastLetterOfTheTableTheirBaseLetter() =>
         Assert.Equal("Ay", NameFolding.Folded("Àȳ", new TextBoundaries()));

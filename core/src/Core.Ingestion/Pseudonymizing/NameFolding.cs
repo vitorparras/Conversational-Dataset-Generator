@@ -11,12 +11,14 @@ namespace Core.Ingestion.Pseudonymizing;
 /// </summary>
 internal static class NameFolding
 {
-    private const string Accented =
+    /// <summary>The accented letters of the Latin blocks.</summary>
+    internal const string Accented =
         "ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝàáâãäåçèéêëìíîïñòóôõöùúûüýÿĀāĂăĄąĆćĈĉĊċČčĎďĒēĔĕĖėĘęĚěĜĝĞğĠ"
         + "ġĢģĤĥĨĩĪīĬĭĮįİĴĵĶķĹĺĻļĽľŃńŅņŇňŌōŎŏŐőŔŕŖŗŘřŚśŜŝŞşŠšŢţŤťŨũŪūŬŭŮůŰűŲųŴŵŶŷŸŹźŻżŽžƠơƯưǍǎǏ"
         + "ǐǑǒǓǔǕǖǗǘǙǚǛǜǞǟǠǡǢǣǦǧǨǩǪǫǬǭǮǯǰǴǵǸǹǺǻǼǽǾǿȀȁȂȃȄȅȆȇȈȉȊȋȌȍȎȏȐȑȒȓȔȕȖȗȘșȚțȞȟȦȧȨȩȪȫȬȭȮȯȰȱȲȳ";
 
-    private const string Plain =
+    /// <summary>The base letter of each accented letter, in the same order.</summary>
+    internal const string Plain =
         "AAAAAACEEEEIIIINOOOOOUUUUYaaaaaaceeeeiiiinooooouuuuyyAaAaAaCcCcCcCcDdEeEeEeEeEeGgGgG"
         + "gGgHhIiIiIiIiIJjKkLlLlLlNnNnNnOoOoOoRrRrRrSsSsSsSsTtTtUuUuUuUuUuUuWwYyYZzZzZzOoUuAaI"
         + "iOoUuUuUuUuUuAaAaÆæGgKkOoOoƷʒjGgNnAaÆæØøAaAaEeEeIiIiOoOoRrRrUuUuSsTtHhAaEeOoOoOoOoYy";
@@ -26,7 +28,7 @@ internal static class NameFolding
 
     /// <summary>Each accented letter of the Latin blocks and its base letter.</summary>
     private static readonly Dictionary<string, string> PlainOf =
-        Enumerable.Range(0, Accented.Length).ToDictionary(at => char.ToString(Accented[at]), at => char.ToString(Plain[at]), StringComparer.Ordinal);
+        Accented.Zip(Plain).ToDictionary(pair => char.ToString(pair.First), pair => char.ToString(pair.Second), StringComparer.Ordinal);
 
     /// <summary>The name with every accented letter of the Latin blocks as its base letter and no combining diacritical mark written apart; its case is kept.</summary>
     /// <param name="name">The name to fold.</param>

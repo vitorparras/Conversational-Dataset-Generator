@@ -155,8 +155,11 @@ internal sealed class ConversationRerun : IAsyncDisposable
             Token);
     }
 
-    /// <summary>Starts the reruns while no marker can be won, waits until as many of them as given wait for one, inside their transactions, and lets them go on.</summary>
-    internal async Task<T> WhileNoMarkerIsWonAsync<T>(int waiting, Func<Task<T>> reruns)
+    /// <summary>
+    /// Starts the reruns while no marker can be won, waits until each of them waits for one, inside its transaction, and lets them go on.
+    /// One that ends before that fails the test at once, with its own error when it has one.
+    /// </summary>
+    internal async Task<RerunResult[]> WhileNoMarkerIsWonAsync(Func<Task<Task<RerunResult>[]>> start)
     {
         await using var holder = new NpgsqlConnection(World.Submissions.Database.SuperuserConnectionString);
         await holder.OpenAsync(Token);
@@ -166,19 +169,26 @@ internal sealed class ConversationRerun : IAsyncDisposable
             _ = await locking.ExecuteNonQueryAsync(Token);
         }
 
-        var running = reruns();
+        var running = await start();
+        var ended = Task.WhenAny(running);
         await using var watcher = new NpgsqlConnection(World.Submissions.Database.SuperuserConnectionString);
         await watcher.OpenAsync(Token);
         await using var count = new NpgsqlCommand(WaitingOnALock, watcher);
         var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
-        while ((long)(await count.ExecuteScalarAsync(Token))! < waiting)
+        while ((long)(await count.ExecuteScalarAsync(Token))! < running.Length)
         {
+            if (ended.IsCompleted)
+            {
+                var early = await await ended;
+                Assert.Fail($"A rerun ended as {early.Outcome} before it waited for a marker.");
+            }
+
             Assert.True(DateTimeOffset.UtcNow < deadline, "The reruns did not wait for a marker.");
             await Task.Delay(50, Token);
         }
 
         await held.CommitAsync(Token);
-        return await running;
+        return await Task.WhenAll(running);
     }
 
     /// <summary>Empties the item, as the curation does at the request of the person it speaks of.</summary>

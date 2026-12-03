@@ -2,7 +2,6 @@ using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Configuration;
@@ -91,10 +90,9 @@ internal sealed class ScreenHost : IAsyncDisposable
 
     private static async Task<ScreenHost> StartCoreAsync(ScreenParts parts, CancellationToken cancellationToken)
     {
-        var database = await ScratchDatabase.CreateAsync();
+        var database = await ScratchDatabase.MigratedAsync();
         try
         {
-            _ = await database.MigrateAsync(EmbeddedMigrations.Load());
             await parts.Prepare(database);
             var people = new ScreenPeople();
             var host = new ScreenHost(database, people, await RunAsync(parts, new ScreenSetup(database, people), cancellationToken), parts.Disposing);

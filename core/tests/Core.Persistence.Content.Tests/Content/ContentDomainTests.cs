@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Core.Persistence.Content;
-using Core.Persistence.Migrations;
 using Core.Persistence.ServerGuarantees;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Startup;
@@ -460,8 +459,7 @@ public sealed partial class ContentDomainTests
 
     private static async Task<ScratchDatabase> WithTwoDomainsAsync()
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
             "SELECT public.create_content_table('zqx_item', 'body text NOT NULL')",

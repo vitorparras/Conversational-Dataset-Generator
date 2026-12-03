@@ -1,4 +1,3 @@
-using Core.Persistence.Migrations;
 using Core.Persistence.ServerGuarantees;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Startup;
@@ -37,8 +36,7 @@ public sealed class CatalogReadingTests
     [DatabaseFact]
     public async Task RlsForceCheckReadsTheContentSchemaOfAMigratedDatabase()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync("SELECT public.create_content_table('zqx_item', 'body text NOT NULL')");
 
         var result = await AppStartup.CheckAsync(database, dataSource => new RlsForceCheck(dataSource));
@@ -78,8 +76,7 @@ public sealed class CatalogReadingTests
     [DatabaseFact]
     public async Task ImmutabilityCheckReadsTheTriggersOfAMigratedDatabaseAndAccusesTheOneDisabled()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
 
         var held = await AppStartup.CheckAsync(database, dataSource => new ImmutabilityCheck(dataSource));
         await database.RunAsOwnerAsync("ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_emptied");
@@ -94,8 +91,7 @@ public sealed class CatalogReadingTests
     [DatabaseFact]
     public async Task ImmutabilityCheckAccusesTheFunctionReplacedByOneThatLetsTheChangeThrough()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
             "CREATE OR REPLACE FUNCTION public.refuse_custody_event_change() RETURNS trigger LANGUAGE plpgsql AS $allow$ BEGIN RETURN OLD; END $allow$");
 
@@ -112,8 +108,7 @@ public sealed class CatalogReadingTests
     [InlineData("BEFORE TRUNCATE ON public.custody_event FOR EACH STATEMENT WHEN (false)", "custody_event_never_emptied", "refuse_custody_event_emptying")]
     public async Task ImmutabilityCheckAccusesTheTriggerRecreatedNarrower(string definition, string trigger, string function)
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
             $"DROP TRIGGER {trigger} ON public.custody_event",
             $"CREATE TRIGGER {trigger} {definition} EXECUTE FUNCTION public.{function}()",
@@ -160,8 +155,7 @@ public sealed class CatalogReadingTests
     [DatabaseFact]
     public async Task TableOfItsOwnTheRoleCannotReadIsRefusedWithTheRequirementAndNotAsTheCatalog()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync("REVOKE SELECT ON public.derivation_label FROM app, PUBLIC");
 
         var result = await AppStartup.CheckAsync(database, dataSource => new DerivationLabelCheck(dataSource, LabelsSource.Providing("zqx-domain-a")));

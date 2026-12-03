@@ -4,7 +4,6 @@ using System.Text;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Domains;
-using Core.Persistence.Migrations;
 using Core.Persistence.Recovery;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
@@ -64,8 +63,7 @@ public sealed class RecoveryRehearsalProcessTests
     /// <summary>A database with two domains, each with a raw text and a map sealed under the key of the custody files, and so a chain with events.</summary>
     private static async Task<ScratchDatabase> CopyWithContentAsync()
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         await using (var owner = NpgsqlDataSource.Create(database.OwnerConnectionString))
         {
             var creation = new DomainCreation(owner);

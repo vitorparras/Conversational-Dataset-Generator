@@ -1,9 +1,11 @@
 using Core.Boundary.Contracts;
+using Core.Ingestion.Sanitizing;
 
 namespace Core.Ingestion.Pseudonymizing;
 
 /// <summary>
-/// The marker each name new to a message takes in its group (issue 958, decision 0060): the one its message holds in the group, of the same kind; for a person, the one of the author
+/// The marker each name new to a message takes (issue 958, decision 0060): the one a message holds for the same name as the steps in force write it; or, in its group and of the
+/// same kind, the one its message holds; for a person, the one of the author
 /// of the group; or the one of the first message of the group that holds one, of the same kind. A name with none takes one new marker for its group, but is refused when a message may
 /// hold the person under another spelling: one that could not be read, one with an orphan of its kind, or, for a person, an author of the same name regardless of case and accents.
 /// </summary>
@@ -12,16 +14,16 @@ internal static class ConversationDecision
     /// <summary>The markers of the names new to the message and the groups of those that take a new one; none when the message is refused.</summary>
     /// <param name="messages">The message rerun, and what every message of the conversation holds, in the order they came in.</param>
     /// <param name="answer">The answer of the service for the texts of the conversation.</param>
-    /// <param name="swap">Slices the originals.</param>
+    /// <param name="work">The rerun of the steps in force, and the swap, which slices the originals.</param>
     /// <param name="found">The names new to the message and the markers the maps gave already.</param>
     internal static ConversationNames? Decided(
         (MessageText Own, IReadOnlyList<MessageFacts> All) messages,
         ItemAnalysisResponse answer,
-        PseudonymSwap swap,
+        (SanitizationRerun Steps, PseudonymSwap Swap) work,
         (IReadOnlyList<OriginalOfKind> Fresh, IReadOnlyDictionary<OriginalOfKind, string> Shared) found)
     {
         var (own, all) = messages;
-        if (MessageFacts.GroupsOf(own, answer, swap) is not { } groups)
+        if (MessageFacts.GroupsOf(own, answer, work) is not { } groups)
         {
             return null;
         }
@@ -35,11 +37,13 @@ internal static class ConversationDecision
                 return null;
             }
 
-            if (MarkerOf(name.Kind, group, (own.ItemId, all)) is { } marker)
+            var digest = ConversationMaps.Digest(name);
+            var held = all.SelectMany(facts => facts.Produced).Where(mention => string.Equals(mention.Name, digest, StringComparison.Ordinal)).Select(mention => mention.Marker);
+            if ((held.FirstOrDefault() ?? MarkerOf(name.Kind, group, (own.ItemId, all))) is { } marker)
             {
                 shared[name] = marker;
             }
-            else if (MayHold(name, all, swap.Boundaries))
+            else if (MayHold(name, all, work.Swap.Boundaries))
             {
                 return null;
             }

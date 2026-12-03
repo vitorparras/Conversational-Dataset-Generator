@@ -74,7 +74,7 @@ public sealed class ConversationNaming
         }
 
         var all = items.Select(other => other.ItemId == own.ItemId ? MessageFacts.Of(own, answer, (work.Steps, work.Swap)) : conversation.Facts[(other.ItemId, other.MapId)]);
-        return ConversationDecision.Decided((own, [.. all]), answer, work.Swap, (found.Fresh, found.Shared)) is { } names ? new NamingOutcome(names, false) : NamingOutcome.Refusal;
+        return ConversationDecision.Decided((own, [.. all]), answer, (work.Steps, work.Swap), (found.Fresh, found.Shared)) is { } names ? new NamingOutcome(names, false) : NamingOutcome.Refusal;
     }
 
     /// <summary>Asks the service for the texts of the conversation, each with its author, and keeps the answer; false when it did not answer, which is asked again the next time.</summary>

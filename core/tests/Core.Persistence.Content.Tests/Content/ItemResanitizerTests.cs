@@ -127,6 +127,21 @@ public sealed class ItemResanitizerTests : IClassFixture<RerunDatabase>
         Assert.Equal($"item_text,item_resanitized,sanitization_refused,{RerunCase.Target},true", await rerun.RerunEventsOfAsync(item));
     }
 
+    // The raw text opens; only the key of the map is declared lost, and the item is refused for it all the same.
+    [DatabaseFact]
+    public async Task RerunOfAnItemWhoseMapKeyIsLostIsRefusedWithTheReason()
+    {
+        var rerun = await database.CaseAsync();
+        var item = Assert.NotNull((await rerun.PseudonymizedAsync(PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)[0]))).ItemId);
+        var requested = await rerun.RequestAsync();
+        await rerun.DeclareKeyLossAsync("mapa-reversao");
+
+        var result = await rerun.Resanitizer.ResanitizeAsync(await rerun.TakenAsync(), RerunCase.Rerunning(Resanitized), TestContext.Current.CancellationToken);
+
+        Assert.Equal((RerunOutcome.Refused, RerunRefusal.KeyLost), (result.Outcome, result.Refusal));
+        Assert.Equal([new RerunItemRefusal(item, rerun.DomainId, RerunRefusal.KeyLost)], (await rerun.ProgressAsync(requested.RerunId!.Value)).Refusals);
+    }
+
     [DatabaseFact]
     public async Task NewVersionReplacesTheTextAndRecordsTheVersion()
     {

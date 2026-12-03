@@ -63,7 +63,7 @@ public sealed class BatchReviews
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.DomainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.BatchId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ReviewerId);
-        return request.Finding is not null && (!CustodyEvent.IsBatchMotive(request.Finding) || request.Finding == ReviewStatements.AbsentFinding)
+        return request.Finding is not null && (!CustodyEvent.IsBatchMotive(request.Finding) || request.Finding is ReviewStatements.AbsentFinding or ReviewStatements.WithheldFinding)
             ? Task.FromResult(new BatchReviewResult { Outcome = BatchReviewOutcome.FindingRefused })
             : BatchRetry.RunAsync(() => ReviewingAsync(request, cancellationToken), result => result.Collided, BatchRetry.Attempts, cancellationToken);
     }
@@ -165,7 +165,7 @@ public sealed class BatchReviews
     {
         await ReviewStatements.DeclareDomainAsync(scope, request.DomainId, cancellationToken).ConfigureAwait(false);
         var held = await ReviewStatements.HeldAsync(scope, request.BatchId, cancellationToken).ConfigureAwait(false);
-        if (Refusal(held, drawing: false) is { } refused)
+        if (await RefusalAsync(scope, request, held, cancellationToken).ConfigureAwait(false) is { } refused)
         {
             early.Value = refused;
             return null;
@@ -185,6 +185,11 @@ public sealed class BatchReviews
         early.Value = BatchReviewOutcome.AlreadyReviewed;
         return null;
     }
+
+    /// <summary>Why the review is not recorded: the batch is not one to review, or the finding is told at a withheld item, which the review neither reads nor passes.</summary>
+    private static async Task<BatchReviewOutcome?> RefusalAsync(CustodyScope scope, BatchReviewing request, BatchReview? held, CancellationToken cancellationToken) =>
+        Refusal(held, drawing: false) ?? (request.Finding is null ? null
+            : await ReviewStatements.ItemWithheldOutcomeAsync(scope, request.BatchId, PlaceOf(request, held!), cancellationToken).ConfigureAwait(false));
 
     private static async Task<CustodyResult> AppendAsync(CustodyScope scope, BatchReviewing request, CancellationToken cancellationToken)
     {

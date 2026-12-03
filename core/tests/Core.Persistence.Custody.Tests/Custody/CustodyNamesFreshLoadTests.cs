@@ -30,7 +30,7 @@ public sealed class CustodyNamesFreshLoadTests
         "batch_accepted", "batch_rejected", "review_clean", "review_found",
         "sanitization_identical", "sanitization_replaced", "sanitization_refused", "sanitization_superseded",
         "reversal_function", "reversal_scope", "reversal_self", "reversal_expired", "reversal_used", "reversal_emptied",
-        "review_refused",
+        "review_refused", "review_withheld",
     ];
 
     [Fact]

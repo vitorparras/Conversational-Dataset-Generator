@@ -15,12 +15,14 @@ submissão, a disputa pela ponta da cadeia refaz a escrita e, esgotadas as tenta
 `CustodyCollisionException` e colisão; na reexecução, devolve o item à fila.
 
 **Retido.** O leitor do sanitizado devolve `Withheld` para o item retido, sem decifrar nada. A
-revisão da amostra para no primeiro retido: marcação, aprovação e aceite dão `Withheld`, e achado
-ou recusa não param nele. A reexecução (fatia E) libera o retido de lote aceito quando grava o item
-de novo, com o texto alterado ou idêntico sob outra versão de passos, e grava a liberação dessa
-versão. O retido idêntico da versão que guarda não é regravado e continua retido. Só a reexecução
-abre o sanitizado do retido, e só o do item que detém, para comparar: a leitura grava o mesmo
-evento antes de abrir, e o texto não vai a resposta, tela, evento, log, exceção nem serviço.
+revisão da amostra para no primeiro retido: marcação, achado, aprovação, aceite e recusa por falta
+de pseudonimizado dão `Withheld`; a recusa como retido (`SampleRefusals.RefuseWithheldAsync`)
+rejeita o lote inteiro, com o motivo sample_item_withheld. A reexecução (fatia E) libera o retido
+de lote aceito quando grava o item de novo, com o texto alterado ou idêntico sob outra versão de
+passos, e grava a liberação dessa versão. O retido idêntico da versão que guarda não é regravado e
+continua retido. Só a reexecução abre o sanitizado do retido, e só o do item que detém, para
+comparar: a leitura grava o mesmo evento antes de abrir, e o texto não vai a resposta, tela,
+evento, log, exceção nem serviço.
 
 ## Migrações
 
@@ -42,6 +44,10 @@ altera não têm nenhum. Com a cadeia quebrada, o evento é recusado (CE002) e n
 **`202611261606-item-withheld`.** batch_sample_withheld e batch_sample_item_withheld respondem só
 sim ou não; batch_sample_step e batch_sample_text dizem o retido antes do item sem pseudonimizado e
 não abrem texto dele; batch_passes_no_withheld_item barra o aceite do lote com retido na amostra.
+
+**`202611261607-withheld-refusal`.** A razão review_withheld, da revisão que para no retido, sem
+dizer dado pessoal achado nem item sem texto. A guarda da 202611261606 aceita essa recusa só no
+primeiro retido da amostra, num lugar que a revisão alcançou, e com o motivo dela.
 
 ## Limites
 

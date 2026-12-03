@@ -22,4 +22,14 @@ public static partial class ContentQueries
         + "AND @place BETWEEN 1 AND least(reviewed_position + 1, cardinality(string_to_array(review_sample, ','))) "
         + "AND NOT public.batch_sample_pseudonymized(id, domain_id, @place) AND public.batch_sample_pseudonymized(id, domain_id, @place - 1) "
         + "AND NOT public.batch_sample_item_withheld(id, domain_id, @place)";
+
+    /// <summary>
+    /// Records the review that stopped at a withheld item and rejects the batch with it, in the one statement, only at the first withheld item of the sample and at a place the review
+    /// reached.
+    /// </summary>
+    internal const string CloseBatchReviewWithheld =
+        "UPDATE content.ingestion_batch SET reviewed_by = @reviewer, review_finding = @finding, finding_position = @place, state = 'rejected', motive = @motive "
+        + "WHERE id = @id AND state = 'open' AND review_sample IS NOT NULL AND reviewed_by IS NULL "
+        + "AND @place BETWEEN 1 AND least(reviewed_position + 1, cardinality(string_to_array(review_sample, ','))) "
+        + "AND public.batch_sample_item_withheld(id, domain_id, @place) AND NOT public.batch_sample_withheld(id, domain_id, @place - 1)";
 }

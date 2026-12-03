@@ -6,7 +6,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from steps import changes
+from steps.areas_doc import Area
 from steps.common import Context
+from steps.mutation_policy import MutationPolicy
 
 NIGHTLY = "o módulo inteiro roda na mutação noturna do main"
 UNTOUCHED = "nenhum arquivo do módulo no diff; nada a mutar aqui"
@@ -22,6 +24,15 @@ class DiffScope:
     def keeps(self, files: tuple[str, ...]) -> tuple[str, ...]:
         """The ``files`` this run mutates: all of them, or those the diff changed."""
         return files if self.paths is None else tuple(f for f in files if f in self.paths)
+
+
+@dataclass(frozen=True)
+class Round:
+    """What one run reads once: every area, the rules of the mutation and the scope."""
+
+    areas: tuple[Area, ...]
+    policy: MutationPolicy
+    scope: DiffScope
 
 
 def read(ctx: Context) -> DiffScope:

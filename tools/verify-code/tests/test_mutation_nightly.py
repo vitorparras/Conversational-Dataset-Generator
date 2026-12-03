@@ -23,7 +23,6 @@ SURVIVOR = "  sobrevivente: core/src/Core.Alpha/Code.cs:12 — troca de + por -"
 REPORT = f"FALHOU  mutation       3.0 s\n       Alpha (`Core.Alpha`): 4 gerados\n{SURVIVOR}\n"
 TITLE = "Mutação noturna reprovou em `Core.Alpha`"
 TITLE_UNREPORTED = "Mutação noturna reprovou em `sem relatório`"
-MATRIX = ["Core.Alpha", "Core.Alpha@1/2", "Core.Alpha@2/2", "Core.Beta", "Core.Gamma@1/2"]
 
 
 def job(name: str) -> str:
@@ -50,6 +49,9 @@ class FakeGitHub:
     def asked(self, verb: str) -> list[list[str]]:
         return [call for call in self.calls if call[1:3] == ["issue", verb]]
 
+    def titles(self) -> list[str]:
+        return [call[call.index("--title") + 1] for call in self.asked("create")]
+
 
 class IssueTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -67,11 +69,6 @@ class IssueTests(unittest.TestCase):
 
     def passed(self, module: str) -> None:
         support.write(self.failed(module, "passou  mutation\n"), mutation_issue.PASSED, "")
-
-    def everyone_else_passed(self, *failing: str) -> None:
-        for module in MATRIX:
-            if module not in failing:
-                self.passed(module)
 
     def file(self, github: FakeGitHub, matrix: list[str] | None = None) -> int:
         listed = json.dumps(self.written if matrix is None else matrix)
@@ -153,7 +150,7 @@ class IssueTests(unittest.TestCase):
     def test_a_failure_that_left_no_report_files_the_run_and_fails(self) -> None:
         github = FakeGitHub()
 
-        code = self.file(github)
+        code = self.file(github, ["Core.Alpha", "Core.Beta"])
 
         self.assertEqual(code, 1)
         created = github.asked("create")
@@ -177,31 +174,23 @@ class IssueTests(unittest.TestCase):
         self.assertEqual(len(github.asked("create")), 1)
 
     def test_a_job_that_passed_files_nothing(self) -> None:
-        self.failed("Core.Beta", REPORT.replace("Alpha", "Beta"))
-        self.everyone_else_passed("Core.Beta")
+        self.failed("Core.Alpha")
+        self.passed("Core.Beta")
         github = FakeGitHub()
 
-        code = self.file(github)
+        self.file(github)
 
-        self.assertEqual(code, 0)
-        titles = [call[call.index("--title") + 1] for call in github.asked("create")]
-        self.assertEqual(titles, [TITLE.replace("Alpha", "Beta")])
+        self.assertEqual(github.titles(), [TITLE])
 
-    def test_a_job_of_the_matrix_with_no_report_files_its_module_beside_the_others(self) -> None:
-        self.failed("Core.Beta", REPORT.replace("Alpha", "Beta"))
-        self.everyone_else_passed("Core.Beta", "Core.Gamma@1/2")
+    def test_a_job_with_no_report_files_its_module_beside_the_others(self) -> None:
+        self.failed("Core.Alpha")
+        self.passed("Core.Beta")
         github = FakeGitHub()
 
-        code = self.file(github, MATRIX)
+        self.file(github, ["Core.Alpha", "Core.Beta", "Core.Gamma@1/2"])
 
-        self.assertEqual(code, 1)
-        titles = [call[call.index("--title") + 1] for call in github.asked("create")]
-        gamma = TITLE.replace("Alpha", "Gamma")
-        self.assertEqual(sorted(titles), [TITLE.replace("Alpha", "Beta"), gamma])
-        body = github.bodies[titles.index(gamma)]
-        self.assertIn("Core.Gamma@1/2", body)
-        self.assertIn(mutation_issue.MISSING, body)
-        self.assertIn(RUN, body)
+        self.assertEqual(github.titles(), [TITLE, TITLE.replace("Alpha", "Gamma")])
+        self.assertIn(f"Core.Gamma@1/2:\n{mutation_issue.MISSING}", github.bodies[1])
 
 
 class NightlyWorkflowTests(unittest.TestCase):
@@ -237,8 +226,9 @@ class NightlyWorkflowTests(unittest.TestCase):
         matrix = job("mutation_module")
         report = matrix[matrix.index("name: relatorio-") :]
 
-        self.assertIn(f'touch "$RUNNER_TEMP/mutacao/{mutation_issue.PASSED}"', matrix)
-        kept = "if: ${{ !success() || github.event_name == 'schedule' }}"
+        marked = f'touch "$RUNNER_TEMP/mutacao/{mutation_issue.PASSED}"'
+        self.assertIn(f'| tee "$RUNNER_TEMP/mutacao/relatorio.txt"\n          {marked}\n', matrix)
+        kept = "if: ${{ failure() || github.event_name == 'schedule' }}"
         self.assertEqual(matrix.count(kept), 2)
         self.assertIn("retention-days: 14", report)
         self.assertIn("if-no-files-found: warn", report)

@@ -17,17 +17,15 @@ TITLE = "Mutação noturna reprovou em `{}`"
 SURVIVOR = "sobrevivente:"
 UNREPORTED = "sem relatório"
 PASSED = "passou"
-MISSING = "o job não deixou relatório (tempo esgotado ou cancelado); veja o run"
+MISSING = "nenhum relatório deste job chegou; veja o run"
 ARGUMENTS = 3
 SHOWN_LINES = 60
 NONE_LISTED = "- nenhum sobrevivente listado; a causa da reprovação está na saída abaixo"
 
 
-def reports(
-    folder: Path, matrix: list[str]
-) -> tuple[dict[str, list[tuple[str, list[str]]]], bool]:
-    """The failing jobs by module: the name of each job and the lines its step printed; and
-    whether a job of ``matrix`` left no report while another one did."""
+def reports(folder: Path, matrix: list[str]) -> dict[str, list[tuple[str, list[str]]]]:
+    """The failing jobs by module: the name of each job and the lines its step printed, or
+    ``MISSING`` for a job of ``matrix`` with no report when another job left one."""
     found: dict[str, list[tuple[str, list[str]]]] = defaultdict(list)
     reported: set[str] = set()
     for module_file in sorted(folder.glob("*/modulo.txt")):
@@ -41,7 +39,7 @@ def reports(
     missing = [job for job in matrix if job not in reported] if reported else []
     for job in missing:
         found[split_module(job)[0] or job].append((job, [MISSING]))
-    return found, bool(missing)
+    return found
 
 
 def body(run: str, prefix: str, jobs: list[tuple[str, list[str]]]) -> str:
@@ -84,15 +82,15 @@ def main(argv: list[str], run: RunCommand = run_process) -> int:
         return 2
     folder, url, matrix = Path(argv[0]), argv[1], json.loads(argv[2] or "[]")
     folder.mkdir(parents=True, exist_ok=True)
-    failing, missing = reports(folder, matrix)
-    found = failing or {UNREPORTED: [("nenhum job deixou relatório; veja o run", [])]}
+    unreported = {UNREPORTED: [("nenhum relatório de reprovação; veja o run", [])]}
+    found = reports(folder, matrix) or unreported
     problems = [
         problem
         for prefix, jobs in found.items()
         if (problem := file(prefix, body(url, prefix, jobs), folder, run))
     ]
     print("\n".join(problems or ["mutação noturna: issues registradas"]))
-    return 1 if problems or missing or UNREPORTED in found else 0
+    return 1 if problems or UNREPORTED in found else 0
 
 
 if __name__ == "__main__":

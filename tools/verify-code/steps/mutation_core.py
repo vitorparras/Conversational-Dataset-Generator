@@ -20,7 +20,7 @@ from steps.mutation_judge import LanguageRun, ModuleResult, each
 from steps.mutation_members import slices
 from steps.mutation_parts import Part, Slice, module_name, parts_of, portion, share, split_module
 from steps.mutation_policy import MutationPolicy
-from steps.mutation_scope import DiffScope, mutated_notes
+from steps.mutation_scope import DiffScope, Round, mutated_notes
 from steps.stryker_config import configuration
 from steps.stryker_report import read_stryker
 
@@ -218,14 +218,9 @@ def mutate(ctx: Context, core: CoreTarget, seconds: float, policy: MutationPolic
     return ModuleResult(core.shown, mutants, problems, whole=not core.diff)
 
 
-def run_core(
-    ctx: Context,
-    areas: tuple[Area, ...],
-    everything: tuple[Area, ...],
-    policy: MutationPolicy,
-    scope: DiffScope,
-) -> LanguageRun:
-    """Every core module in turn, each cut at the ceiling it has to itself, within ``scope``."""
+def run_core(ctx: Context, areas: tuple[Area, ...], once: Round) -> LanguageRun:
+    """Every core module in turn, each cut at the ceiling it has to itself."""
+    everything, policy, scope = once.areas, once.policy, once.scope
     _, asked, _ = split_module(ctx.module)
     absent = tuple(area for area in areas if whole(ctx.root, area, everything) is None)
     found = {a: scoped(ctx.root, a, everything, scope) for a in areas if a not in absent}

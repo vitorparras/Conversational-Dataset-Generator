@@ -490,7 +490,7 @@ jobs:
           touch "$RUNNER_TEMP/mutacao/passou"
       - id: log
         name: Dar ao artefato do log um nome sem barra nem arroba
-        if: ${{ !success() || github.event_name == 'schedule' }}
+        if: ${{ failure() || github.event_name == 'schedule' }}
         env:
           MODULE: ${{ matrix.module }}
         run: echo "name=log-da-mutacao-$(echo "$MODULE" | tr '/@' '--')-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
@@ -508,7 +508,7 @@ jobs:
       # At night every job keeps its report, `passou` included when the step passed, so the issue
       # job tells a job that left none (timed out or cancelled) from one that passed.
       - name: Guardar o relatório do passo quando ele reprova, e à noite sempre
-        if: ${{ !success() || github.event_name == 'schedule' }}
+        if: ${{ failure() || github.event_name == 'schedule' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: relatorio-${{ steps.log.outputs.name }}

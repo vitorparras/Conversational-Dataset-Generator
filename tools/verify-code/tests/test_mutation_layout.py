@@ -40,7 +40,8 @@ class LayoutTests(unittest.TestCase):
         apart = [["p.cs"] * 3, ["p.cs"] * 3, ["s.cs"] * 4, ["s.cs"] * 4]
         together = [["p.cs", "p.cs", "s.cs", "s.cs"]] * 2 + [["p.cs", "s.cs", "s.cs"]] * 2
 
-        for first, second, expected in ((flagged, unflagged, together), (unflagged, flagged, apart)):
+        orders = ((flagged, unflagged, together), (unflagged, flagged, apart))
+        for first, second, expected in orders:
             kinds(first, 4)
 
             self.assertEqual(kinds(second, 4), expected)

@@ -3,7 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using Core.Persistence.Domains;
-using Core.Persistence.Migrations;
 using Core.Persistence.Recovery;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
@@ -132,8 +131,7 @@ public sealed class RecoveryRecordProcessTests
     /// <summary>A migrated database with a domain, so that its chain has an event.</summary>
     private static async Task<ScratchDatabase> ProductionAsync()
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         await using var owner = NpgsqlDataSource.Create(database.OwnerConnectionString);
         _ = await new DomainCreation(owner).CreateAsync("zqx-domain-a", DerivationLabels.Of(Labels), TestContext.Current.CancellationToken);
         return database;

@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
@@ -24,8 +23,7 @@ public sealed class RerunDatabase : IAsyncDisposable
     {
         if (database is null)
         {
-            database = await ScratchDatabase.CreateAsync();
-            _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+            database = await ScratchDatabase.MigratedAsync();
             var domains = Enumerable.Range(1, Domains).ToArray();
             await database.RunAsOwnerAsync(
                 [

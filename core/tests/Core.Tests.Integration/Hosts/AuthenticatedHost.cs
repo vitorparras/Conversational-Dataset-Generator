@@ -5,7 +5,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using Core.Host.Tests;
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Tests.Integration.Privacy;
@@ -86,8 +85,7 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
 
     public static async Task<AuthenticatedHost> StartAsync(HostSetup setup, CancellationToken cancellationToken)
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         var application = NpgsqlDataSource.Create(database.AppConnectionString);
         var host = new AuthenticatedHost(database, application, setup, new Uri($"https://127.0.0.1:{HostPort.Claim()}"));
         try

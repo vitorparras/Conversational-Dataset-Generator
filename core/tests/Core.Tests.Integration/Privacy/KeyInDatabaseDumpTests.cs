@@ -1,5 +1,4 @@
 using System.Text;
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 using Core.Tests.Support.Custody;
 
@@ -15,8 +14,7 @@ public sealed class KeyInDatabaseDumpTests
     public async Task DatabaseDumpHoldsNoSpellingOfTheKeyTheHostStartedWith()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         var status = await KeyedHost.RunAsync(database.AppConnectionString, cancellationToken);
 
         var dump = await database.DumpAsync();

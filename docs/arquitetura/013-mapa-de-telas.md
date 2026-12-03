@@ -1,7 +1,8 @@
 # 013 — Mapa de telas
 
 > Descrição. 2026-11-04.
-> Estado no código: só a página base e os componentes, em `core/src/Core.Host/Screens/`
+> Estado no código: parte das telas, entre elas as da reversão (R1 a R3) e a revisão por amostra,
+> e os componentes estão em `core/src/Core.Host/Screens/`
 > ([0052](../decisoes/0052-montagem-das-telas.md)); as rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Toda operação de quem usa o sistema passa por uma tela; a linha de comando fica com a gestão do

@@ -2,7 +2,6 @@ using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Sessions;
@@ -26,8 +25,7 @@ public sealed class NoticeHeaderTests
     [DatabaseFact]
     public async Task TheReachOfWhoEnteredCarriesHowManyNoticesAreUnread()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
         var sessions = new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System);
         var staff = new OperatorAdministration(new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), sessions, new PersonNotices(source));

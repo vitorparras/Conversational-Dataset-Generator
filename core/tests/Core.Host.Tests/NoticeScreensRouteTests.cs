@@ -3,7 +3,6 @@ using System.Net;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Sessions;
@@ -128,8 +127,7 @@ public sealed class NoticeScreensRouteTests
 
         internal static async Task<World> StartAsync()
         {
-            var database = await ScratchDatabase.CreateAsync();
-            _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+            var database = await ScratchDatabase.MigratedAsync();
             var source = NpgsqlDataSource.Create(database.AppConnectionString);
             var staff = new OperatorAdministration(
                 new PersonRegistry(source),

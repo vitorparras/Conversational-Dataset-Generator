@@ -140,7 +140,7 @@ public sealed class AcceptanceGuardTests
         var batch = await IngestionWorld.OpenAsync(world);
         for (var item = 0; item < 3; item++)
         {
-            _ = Assert.NotNull((await world.RealWriter.AddPseudonymizedItemAsync(IngestionWorld.Domain, batch, PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)), Token)).ItemId);
+            _ = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         }
 
         Assert.Equal(BatchReviewOutcome.Drawn, (await new BatchReviews(world.DataSource, 3).DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, IngestionWorld.Person), Token)).Outcome);

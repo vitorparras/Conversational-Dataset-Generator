@@ -220,7 +220,8 @@ class BuildStepTests(unittest.TestCase):
     def setUp(self) -> None:
         document = cast("dict[Any, Any]", yaml.safe_load(WORKFLOW.read_text(encoding="utf-8")))
         steps = cast("list[dict[str, Any]]", document["jobs"]["build"]["steps"])
-        self.script = FAKE_DOTNET + str(steps[-1]["run"])
+        self.step = steps[-1]
+        self.script = FAKE_DOTNET + str(self.step["run"])
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
@@ -254,6 +255,18 @@ class BuildStepTests(unittest.TestCase):
 
     def test_a_badly_formatted_file_of_the_diff_fails_the_remote_build(self) -> None:
         self.assertNotEqual(self.build(REACHED, failing="format core/Core.slnx"), 0)
+
+    def test_the_reach_comes_from_the_outputs_of_the_step_that_computes_it(self) -> None:
+        outputs = {"WHOLE": "whole", "REACHED": "projects", "FILES": "files"}
+
+        for name, output in outputs.items():
+            with self.subTest(name=name):
+                self.assertEqual(self.step["env"][name], f"${{{{ steps.reach.outputs.{output} }}}}")
+
+    def test_builds_the_reached_projects_in_release_as_the_tests_expect(self) -> None:
+        self.build(REACHED)
+
+        self.assertIn("reached.proj --no-restore -c Release", self.calls()[1])
 
     def test_formats_only_the_files_of_the_diff(self) -> None:
         self.build(REACHED)

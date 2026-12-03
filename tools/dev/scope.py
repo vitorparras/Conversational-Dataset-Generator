@@ -3,8 +3,10 @@ A path under no project (props, `global.json`, the solution) or an unreadable di
 
 from __future__ import annotations
 
+import posixpath
+import re
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from steps import changes, mutation_core, reach, test_core
 from steps.common import Context
@@ -13,6 +15,7 @@ CORE = PurePosixPath(mutation_core.SOURCES).parts[0]
 DATABASE = "Core.Tests.Database"
 NOT_RUN = {"Core.Tests.Architecture": "roda o msbuild várias vezes: fica no job da CI"}
 WHOLE = (*reach.WHOLE_NAMES, ".editorconfig")
+LINKED = re.compile(r'<Compile\s+Include="(\.\.[^"]+)"')
 
 
 @dataclass(frozen=True)
@@ -34,6 +37,18 @@ def reaches_all(path: str, graph: reach.Graph) -> bool:
 def csharp_files(root: Path, paths: list[str], graph: reach.Graph) -> tuple[str, ...]:
     placed = (p for p in paths if p.endswith(".cs") and reach.project_of(p, graph))
     return tuple(p for p in placed if (root / p).is_file())
+
+
+def linked_sources(root: Path, csproj: Path) -> list[str]:
+    folder = csproj.parent.relative_to(root).as_posix()
+    links = LINKED.findall(csproj.read_text(encoding="utf-8"))
+    return [posixpath.normpath(f"{folder}/{PureWindowsPath(link).as_posix()}") for link in links]
+
+
+def compiling(root: Path, paths: list[str]) -> set[str]:
+    """The projects that compile a changed file of another project, through a linked `Compile`."""
+    projects = (root / CORE).glob("*/*/*.csproj")
+    return {p.stem for p in projects if not set(paths).isdisjoint(linked_sources(root, p))}
 
 
 def depending_on(graph: reach.Graph, touched: set[str]) -> set[str]:
@@ -70,6 +85,7 @@ def compute(ctx: Context) -> Scope:
     paths = [] if isinstance(found, str) else list(found)
     everything = isinstance(found, str) or any(reaches_all(path, graph) for path in paths)
     touched = {name for path in paths if (name := reach.project_of(path, graph))}
+    touched |= compiling(ctx.root, paths)
     reached = set(graph) if everything else depending_on(graph, touched)
     run, left = split_tests(ctx.root, graph, reached)
     leaves, files = leaves_of(graph, reached), csharp_files(ctx.root, paths, graph)

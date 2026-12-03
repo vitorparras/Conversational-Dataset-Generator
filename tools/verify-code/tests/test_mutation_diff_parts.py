@@ -1,14 +1,20 @@
 """Tests for the mutation of the diff in a module that runs in parts: the list and the step give the
-files of the diff the same share of the parts, and a part of the whole module is refused."""
+files of the diff the same share of the parts, and a part of the whole module is refused; and for
+the parts of the whole module, in the nightly run, with no mutant that counts."""
 
 from __future__ import annotations
+
+import json
 
 from steps import areas_doc, mutation
 from steps.common import OUTPUT_DIRECTORY, Context
 from steps.mutation_scope import read
 
 from . import support
+from .mutation_fixture import ToolRunner
+from .mutation_samples import stryker_report
 from .test_mutation_diff import runner
+from .test_mutation_parts import CODE as ONE_SLICE
 from .test_mutation_parts import FILES, LOGGING, PartsFixture
 
 CHANGED = ("Alpha", "Beta")
@@ -100,3 +106,38 @@ class IdlePartTests(PartsFixture):
         names = mutation.jobs(self.root, self.area(), every)
 
         self.assertEqual(names, tuple(f"{LOGGING}@{n}/4" for n in range(1, 5)))
+
+
+class NightlyPartTests(PartsFixture):
+    """A part of the whole module passes with no mutant that counts only when its slices hold no
+    code or the report of Stryker lists some mutant."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.declare("5")
+        write(self, "Alpha", ONE_SLICE)
+
+    def test_a_part_with_no_code_to_mutate_passes_without_running_the_suite(self) -> None:
+        tools = ToolRunner()
+
+        result = self.run_step(tools, f"{LOGGING}@2/5")
+
+        self.assertTrue(result.ok, result.details)
+        self.assertIn("a suíte não roda", "\n".join(result.details))
+        self.assertEqual(tools.commands, [])
+
+    def test_a_part_whose_report_lists_only_mutants_out_of_the_share_passes(self) -> None:
+        report = stryker_report(self.logging_file, "CompileError", "Ignored")
+
+        result = self.run_step(ToolRunner(stryker=report), f"{LOGGING}@1/5")
+
+        self.assertTrue(result.ok, result.details)
+        self.assertIn("nenhum mutante da parte entra na conta", "\n".join(result.details))
+
+    def test_a_part_whose_report_lists_no_mutant_fails(self) -> None:
+        empty = json.dumps({"schemaVersion": "2", "files": {}})
+
+        result = self.run_step(ToolRunner(stryker=empty), f"{LOGGING}@1/5")
+
+        self.assertFalse(result.ok)
+        self.assertIn("nenhum mutante gerado", "\n".join(result.details))

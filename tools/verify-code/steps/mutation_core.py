@@ -215,7 +215,8 @@ def mutate(ctx: Context, core: CoreTarget, seconds: float, policy: MutationPolic
         report, ctx.root.resolve(), policy.skipped_argument_of
     )
     problems = () if outcome.ok else ("o Stryker terminou com erro", *tail(outcome.text))
-    return ModuleResult(core.shown, mutants, problems, whole=not core.diff)
+    part = core.part is not None
+    return ModuleResult(core.shown, mutants, problems, whole=not core.diff, part=part)
 
 
 def run_core(ctx: Context, areas: tuple[Area, ...], once: Round) -> LanguageRun:

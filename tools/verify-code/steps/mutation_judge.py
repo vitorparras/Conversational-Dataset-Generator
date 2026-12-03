@@ -18,14 +18,15 @@ WHOLE = 100
 
 @dataclass(frozen=True)
 class ModuleResult:
-    """The mutants of one module, what kept them from being read, how long the run took and
-    whether it mutated the whole module or only the files of a diff."""
+    """The mutants of one module, what kept them from being read, how long the run took, whether it
+    mutated the whole module or only the files of a diff, and whether it was one part of several."""
 
     area: Area
     mutants: tuple[Mutant, ...]
     problems: tuple[str, ...] = ()
     seconds: float = 0.0
     whole: bool = True
+    part: bool = False
 
 
 @dataclass(frozen=True)
@@ -103,9 +104,19 @@ def outside(by: dict[MutantStatus, list[Mutant]]) -> tuple[str, ...]:
     return (f"  fora da conta: {broken} não compilam, {ignored} ignorados ou desligados",)
 
 
+def uncounted(result: ModuleResult) -> str | None:
+    """Why a run where no mutant counts may pass: files of a diff may hold none, and the report of a
+    part must list some, all out of the share; None when it fails."""
+    if not result.whole:
+        return "nenhum mutante nos arquivos do diff"
+    if result.part and result.mutants:
+        return "nenhum mutante da parte entra na conta; o relatório lista os que ficaram fora"
+    return None
+
+
 def judge_module(result: ModuleResult, policy: MutationPolicy) -> Verdict:
-    """Counts, survivors by place, and a failure above the ceiling, unchecked or empty; files of
-    a diff may hold no mutant, a whole module may not."""
+    """Counts, survivors by place, and a failure above the ceiling, unchecked or empty, unless
+    ``uncounted`` says why it may be empty."""
     by = {status: [m for m in result.mutants if m.status is status] for status in MutantStatus}
     killed, survived = by[MutantStatus.KILLED], by[MutantStatus.SURVIVED]
     generated = len(killed) + len(survived)
@@ -117,10 +128,11 @@ def judge_module(result: ModuleResult, policy: MutationPolicy) -> Verdict:
     failures = [f"{name}: {problem}" for problem in result.problems]
     if by[MutantStatus.UNCHECKED]:
         failures.append(f"{name}: {len(by[MutantStatus.UNCHECKED])} mutantes não verificados")
-    if generated == 0 and result.whole:
+    reason = uncounted(result)
+    if generated == 0 and reason is None:
         failures.append(f"{name}: nenhum mutante gerado; o passo não passa vazio")
-    if generated == 0 and not result.whole:
-        notes = (*notes, f"{name}: nenhum mutante nos arquivos do diff")
+    if generated == 0 and reason is not None:
+        notes = (*notes, f"{name}: {reason}")
     if len(survived) * WHOLE > policy.survivor_ceiling * generated:
         ceiling = f"passa do limite de {policy.survivor_ceiling} %"
         failures.append(f"{name}: {share(len(survived), generated)} de sobreviventes {ceiling}")

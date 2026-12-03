@@ -1,6 +1,7 @@
 # 054 — Mutação sem a cobertura por teste
 
-> Operacional. 2026-11-26.
+> Operacional. 2026-11-26. Substituída pela [055](055-parte-sem-mutante-que-conte.md) quanto às
+> partes da mutação noturna.
 
 A [039](039-repartir-a-mutacao.md) reparte uma área em partes pelo peso. Esta diz quando uma parte
 dispensa a cobertura por teste e como a divisão junta os trechos para que isso aconteça (#935).

@@ -305,6 +305,21 @@ class KindTests(unittest.TestCase):
 
         self.assertTrue(isinstance(head, Cost) and head.inert)
 
+    def test_a_record_of_only_its_parameters_is_inert(self) -> None:
+        found = slices("namespace N;\n\npublic sealed record R(int A, IReadOnlyList<string> B);")
+
+        self.assertTrue(all(isinstance(w, Cost) and w.inert for _, _, w in found))
+
+    def test_a_record_with_a_default_a_base_call_or_a_body_is_not_inert(self) -> None:
+        for text in (
+            "record R(int A = 1);",
+            "record R(int A) : Base(A);",
+            "record R(int A) { int P => A; }",
+        ):
+            found = slices(text)[0][2]
+
+            self.assertTrue(isinstance(found, Cost) and not found.inert, text)
+
     def test_whatever_may_hold_code_is_not_inert(self) -> None:
         members = (
             "void M() { }",

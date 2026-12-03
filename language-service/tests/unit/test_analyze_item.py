@@ -246,6 +246,17 @@ def test_empty_recognizer_gives_one_group_per_author_and_no_occurrence(
     }
 
 
+def test_item_of_another_contract_version_is_refused_without_echo(client: TestClient) -> None:
+    body = {**json.loads(fixture_text("accepted/item-request.json")), "contract_version": "1"}
+
+    response = client.post("/analyze-item", json=body, headers=SECRET_HEADER)
+
+    assert (response.status_code, response.json()) == (
+        HTTPStatus.BAD_REQUEST,
+        {"error": "invalid_request"},
+    )
+
+
 def test_item_without_its_texts_is_refused_without_echo(client: TestClient) -> None:
     body = {"language": "pt", "reference": "ref-0908", "contract_version": "2"}
 

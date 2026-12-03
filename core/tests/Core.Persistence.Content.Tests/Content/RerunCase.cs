@@ -191,10 +191,10 @@ internal sealed class RerunCase
         Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
     }
 
-    /// <summary>Declares lost the key the raw texts of the domain are sealed under.</summary>
-    public async Task DeclareKeyLossAsync()
+    /// <summary>Declares lost the key of the domain of the purpose given: the one the raw texts are sealed under, unless told otherwise.</summary>
+    public async Task DeclareKeyLossAsync(string purpose = "texto-bruto")
     {
-        Assert.True(KeyLossScope.TryRead($"texto-bruto/{DomainId}/v1", out var scope));
+        Assert.True(KeyLossScope.TryRead($"{purpose}/{DomainId}/v1", out var scope));
         var declared = await new CustodyChain(application).AppendAsync(CustodyEvent.KeyLossDeclared(scope!, KeyLossAttempts.SafekeepingCopy), TestContext.Current.CancellationToken);
         Assert.Equal(CustodyOutcome.Appended, declared.Outcome);
     }

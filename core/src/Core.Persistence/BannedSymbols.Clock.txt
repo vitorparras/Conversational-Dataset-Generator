@@ -1,4 +1,0 @@
-P:System.DateTimeOffset.UtcNow;Read the moment from the TimeProvider given, or from the database where it judges a term
-P:System.DateTimeOffset.Now;Read the moment from the TimeProvider given, or from the database where it judges a term
-P:System.DateTime.UtcNow;Read the moment from the TimeProvider given, or from the database where it judges a term
-P:System.DateTime.Now;Read the moment from the TimeProvider given, or from the database where it judges a term

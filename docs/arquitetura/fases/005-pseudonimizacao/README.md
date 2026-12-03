@@ -8,10 +8,8 @@ verticais, a F em três partes. Cada fatia entrega o esquema, o domínio, a rota
 e o documento de uma funcionalidade usável.
 
 A pseudonimização roda na entrada, logo depois da sanitização e no mesmo comando que grava o item:
-aplica o que a entrada decidiu, sem decidir de novo ([dado
-pessoal](../../../privacidade/001-dado-pessoal.md), linhas 7 a 10). O marcador é sorteado, nunca
-calculado do original, e se repete na conversa e nunca em outra
-([0057](../../../decisoes/0057-escopo-do-marcador-e-a-conversa.md)); o mapa de reversão já tem
+aplica o que a entrada decidiu, sem decidir de novo ([dado pessoal](../../../privacidade/001-dado-pessoal.md), linhas 7 a 10).
+O marcador é sorteado, nunca calculado do original, e se repete na conversa e nunca em outra ([0057](../../../decisoes/0057-escopo-do-marcador-e-a-conversa.md)); o mapa de reversão já tem
 tabela e finalidade próprias (`core/src/Core.Persistence/Migrations/Sql/0010-content-text.sql`,
 linhas 14 a 25). O pseudonimizado é cifrado com a chave do item
 ([0030](../../../decisoes/0030-qual-texto-fica-em-claro.md), linha 24). Onde os documentos ainda
@@ -57,11 +55,6 @@ letras de um nome ainda sem prova, e as #969, #977 e #980, de testes instáveis.
 
 ## Base
 
-- O roadmap: [fase 5](../../../roadmap/005-pseudonimizacao.md).
-- As telas R1 a R3: [telas de reversão](../../017-telas-reversao-esvaziamento-e-relatos.md).
-- O módulo: [pseudonimização](../../007-modulo-pseudonimizacao.md); a política:
-  [reversão](../../../privacidade/007-reversao-da-pseudonimizacao.md).
-- O pacote da fase 4, de que este parte: [fase 4](../004-sanitizacao/README.md).
-- Os padrões de cada peça: [padrões de peça](../../padroes/README.md).
-
-Ver [regras de escrita](../../../regras-de-escrita.md).
+- O roadmap: [fase 5](../../../roadmap/005-pseudonimizacao.md); as telas R1 a R3: [telas de reversão](../../017-telas-reversao-esvaziamento-e-relatos.md).
+- O módulo: [pseudonimização](../../007-modulo-pseudonimizacao.md); a política: [reversão](../../../privacidade/007-reversao-da-pseudonimizacao.md).
+- O pacote da fase 4, de que este parte: [fase 4](../004-sanitizacao/README.md); os padrões de cada peça: [padrões de peça](../../padroes/README.md); a escrita: [regras de escrita](../../../regras-de-escrita.md).

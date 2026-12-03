@@ -117,6 +117,7 @@ internal static class OpaqueStorage
 
     private static async Task<Material> SeedMarkedAsync(ContentWorld world)
     {
+        var seededFrom = await (await PostgresFixture.SharedAsync()).MomentAsync();
         var marked = await MarkedColumnsAsync(world);
         string[] known = [.. Seedable, .. KeyColumns, .. Drawn];
         Assert.Empty(marked.Except(known, StringComparer.Ordinal));
@@ -134,7 +135,7 @@ internal static class OpaqueStorage
         await OpenWithOriginAsync(world, texts[Origin]);
         Assert.Equal(DateShiftOutcome.Kept, (await world.DateShifts.EstablishAsync(1, TestContext.Current.CancellationToken)).Outcome);
         await AssertEveryMarkedColumnHoldsSomethingAsync(world, marked);
-        return new Material(texts, marker) { Keys = await KeysInClearAsync(world) };
+        return new Material(texts, marker) { Keys = await KeysInClearAsync(world), SeededFrom = seededFrom };
     }
 
     /// <summary>Asks, as the curator of the world, for the reversal of the marker of the item, with the text given as why; the storage seals it in a row of its own with a key of its own.</summary>
@@ -175,13 +176,17 @@ internal static class OpaqueStorage
         Assert.Empty(empty);
     }
 
-    /// <summary>The dump of the database and the places in the files of the server where any of the texts or of the extra needles are, with the files forced to disk first.</summary>
+    /// <summary>
+    /// The dump of the database and the places in the files of the server where any of the texts or of the extra needles are, with the files forced to disk first. The texts,
+    /// the marker and the keys are drawn by the seeding, so with no extra needle the search reads the files written since it began; an extra needle may be one no test draws,
+    /// as the synthetic key is, which a file written before could hold, so with any the search reads every file.
+    /// </summary>
     public static Task<Observation> ObserveAsync(ContentWorld world, Material material, params byte[][] extraNeedles)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(material);
         var texts = material.Texts.Values.Append(material.Marker);
-        return ObserveNeedlesAsync(world, material, [.. texts.Select(Encoding.UTF8.GetBytes), .. extraNeedles]);
+        return ObserveNeedlesAsync(world, material, [.. texts.Select(Encoding.UTF8.GetBytes), .. extraNeedles], extraNeedles.Length == 0);
     }
 
     /// <summary>The key of the row of each table in clear, unwrapped the way the path of the application does: this is what a copy of the storage must never show.</summary>
@@ -202,14 +207,16 @@ internal static class OpaqueStorage
         return keys;
     }
 
-    private static async Task<Observation> ObserveNeedlesAsync(ContentWorld world, Material material, byte[][] needles)
+    private static async Task<Observation> ObserveNeedlesAsync(ContentWorld world, Material material, byte[][] needles, bool allDrawn)
     {
         var fixture = await PostgresFixture.SharedAsync();
-        var files = await fixture.ServerFilesHoldingAsync(needles);
+        Task<IReadOnlyList<PostgresFixture.FileMatch>> Search(byte[][] sought) =>
+            allDrawn ? fixture.ServerFilesWrittenSinceHoldingAsync(material.SeededFrom, sought) : fixture.ServerFilesHoldingAsync(sought);
+        var files = await Search(needles);
         var keysInFiles = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (column, key) in material.Keys)
         {
-            if ((await fixture.ServerFilesHoldingAsync(KeyNeedles(key))).Count > 0)
+            if ((await Search(KeyNeedles(key))).Count > 0)
             {
                 _ = keysInFiles.Add(column);
             }
@@ -296,6 +303,9 @@ internal static class OpaqueStorage
     {
         /// <summary>The key of each row in clear, by the column that wraps it.</summary>
         public IReadOnlyDictionary<string, byte[]> Keys { get; init; } = new Dictionary<string, byte[]>();
+
+        /// <summary>The moment by the clock of the server before the seeding drew anything: no file left as it was before it can hold what was drawn.</summary>
+        public required PostgresFixture.ServerMoment SeededFrom { get; init; }
 
         /// <summary>Every marked column the seeding filled.</summary>
         public IEnumerable<string> Columns => Texts.Keys.Concat(Keys.Keys);

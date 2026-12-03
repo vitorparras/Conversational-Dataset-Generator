@@ -19,5 +19,6 @@
     <Compile Include="..\Core.Persistence.Tests\Fixtures\DatabaseWarmup.cs" Link="Fixtures\DatabaseWarmup.cs" />
     <Compile Include="..\Core.Persistence.Content.Tests\Content\SyntheticCustody.cs" Link="Fixtures\SyntheticCustody.cs" />
     <Compile Include="..\Core.Persistence.Content.Tests\Content\SealedRow.cs" Link="Fixtures\SealedRow.cs" />
+    <Compile Include="..\Core.Persistence.Content.Tests\Fixtures\SeededMaps.cs" Link="Fixtures\SeededMaps.cs" />
   </ItemGroup>
 </Project>

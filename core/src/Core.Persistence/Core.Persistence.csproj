@@ -8,6 +8,11 @@
     <PackageReference Include="Npgsql" />
   </ItemGroup>
 
+  <!-- The moments of the persistence come from the clock it is given or from the database, never from the machine. -->
+  <ItemGroup>
+    <AdditionalFiles Include="BannedSymbols.Clock.txt" />
+  </ItemGroup>
+
   <ItemGroup>
     <EmbeddedResource Include="Migrations\Sql\*.sql" LogicalName="Sql/%(Filename)%(Extension)" />
   </ItemGroup>

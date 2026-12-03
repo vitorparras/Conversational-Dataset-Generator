@@ -25,8 +25,8 @@ ligado, reprovam: cada motivo numa linha e saída 1. Modelo reprovado não entra
 
 ## Como rodar
 
-Mede em Linux e em Windows. Os modelos pt `tokenize` e `mwt` do Stanza ficam baixados antes; a
-ferramenta não busca nada. A partir da raiz, com `uv`:
+Mede em Linux e em Windows; noutro sistema, o pico sai sem medida. Os modelos pt `tokenize` e `mwt`
+do Stanza ficam baixados antes; a ferramenta não busca nada. A partir da raiz, com `uv`:
 
 ```
 uv run --no-project --python 3.12 --with stanza==1.15.1 --with peft --with psutil \

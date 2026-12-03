@@ -20,11 +20,11 @@ tamanho máximo nem peso novo na [0041](../../../decisoes/0041-distribuicao-do-s
 
 **F2 — serviço e contrato.** O pedido leva os textos do item na ordem de `MaterialTexts`, cada
 mensagem com o nome do autor. O serviço reconhece cada texto à parte, como a `/analyze`, aplica a
-regra da 0060 ao item e devolve cada ocorrência no seu texto (índice, posições, tipo, análise
-gramatical e grupo) e o grupo de cada nome de autor, que nunca é ocorrência. Palavra é o que o
-espaço separa ("Ana" não é parte de "Ana-Maria"); lugar e organização agrupam só por nome igual. O
-`ResponseValidator` recusa índice fora do item, posição fora do texto, grupo ausente, negativo, de
-mais de um tipo ou de autores de nomes distintos; o `Core.Boundary.Fake` devolve grupos.
+regra da 0060 ao item e devolve cada ocorrência no texto (índice, posições, tipo, análise gramatical
+e grupo) e o grupo de cada nome de autor, nunca ocorrência. Palavra é o que o espaço separa ("Ana"
+não é parte de "Ana-Maria"); lugar e organização agrupam só por nome igual, nunca no grupo do autor.
+O `ResponseValidator` recusa índice fora do item, posição fora do texto, grupo ausente, negativo, de
+mais de um tipo ou de autores de nomes distintos; o `Core.Boundary.Fake` dá grupos.
 
 **F3 — o núcleo usa o grupo.** Um pedido por item; o grupo vira o referente da troca da fatia B, e
 a F3 liga a troca à submissão e à reexecução da fase 4. Até ela, nenhum item recebe pseudonimizado.

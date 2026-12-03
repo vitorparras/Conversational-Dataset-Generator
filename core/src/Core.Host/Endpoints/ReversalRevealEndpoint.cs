@@ -12,7 +12,7 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal static class ReversalRevealEndpoint
 {
-    /// <summary>What each denial says; any other end but the identity revealed is a chain that did not record it.</summary>
+    /// <summary>What each denial says; any other end with no revelation recorded is a chain that did not record it.</summary>
     private static readonly Dictionary<ReversalOutcome, Shown> Denials = new()
     {
         [ReversalOutcome.Expired] = Shown.Expired,
@@ -30,7 +30,10 @@ internal static class ReversalRevealEndpoint
         return request.State == ReversalState.Authorized ? PageOf(context, request, Shown.Confirm, null) : PageRedirect.Of(context, ScreenPaths.ReversalMineOf(id));
     });
 
-    /// <summary>Reveals in the name of the person of the session; a request not authorized is led back to itself, and a chain that did not record the revelation leaves the page unavailable.</summary>
+    /// <summary>
+    /// Reveals in the name of the person of the session; a request not authorized is led back to itself, and a chain that did not record the revelation, or an identity not read after it,
+    /// leaves the page unavailable.
+    /// </summary>
     internal static Task<IResult> RevealAsync(HttpContext context, long id, [FromServices] ReversalDesk? desk) => ReversalScreensEndpoint.ActingAsync(context, desk, async acting =>
     {
         var revealed = await acting.Access.Revelations.RevealAsync(new ReversalAct(acting.Domain.Id, id, acting.Actor), context.RequestAborted);
@@ -44,9 +47,14 @@ internal static class ReversalRevealEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var shown = revealed.Outcome == ReversalOutcome.Recorded && revealed.Identity is not null ? Shown.Revealed : Denials.GetValueOrDefault(revealed.Outcome, Shown.NotWritten);
+        var shown = revealed switch
+        {
+            { Identity: not null } => Shown.Revealed,
+            { Outcome: ReversalOutcome.Recorded } or { Outcome: ReversalOutcome.NotRecorded, RevealedAt: not null } => Shown.NotRead,
+            _ => Denials.GetValueOrDefault(revealed.Outcome, Shown.NotWritten),
+        };
         var page = PageOf(context, request, shown, revealed);
-        page.StatusCode = shown == Shown.NotWritten ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
+        page.StatusCode = shown is Shown.NotWritten or Shown.NotRead ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
         return page;
     });
 

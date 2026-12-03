@@ -34,6 +34,17 @@ class LayoutTests(unittest.TestCase):
 
         self.assertEqual(found, [["p.cs"] * 3, ["p.cs"] * 3, ["s.cs"] * 4, ["s.cs"] * 4])
 
+    def test_the_same_slices_with_other_flags_get_their_own_layout_in_either_order(self) -> None:
+        flagged = suite(8) + plain(6, 100)
+        unflagged = [Slice(p.file, p.start, p.end, int(p.weight)) for p in flagged]
+        apart = [["p.cs"] * 3, ["p.cs"] * 3, ["s.cs"] * 4, ["s.cs"] * 4]
+        together = [["p.cs", "p.cs", "s.cs", "s.cs"]] * 2 + [["p.cs", "s.cs", "s.cs"]] * 2
+
+        for first, second, expected in ((flagged, unflagged, together), (unflagged, flagged, apart)):
+            kinds(first, 4)
+
+            self.assertEqual(kinds(second, 4), expected)
+
     def test_a_separation_that_spares_no_more_than_a_mutant_leaves_the_lightest_part(self) -> None:
         slices = suite(3) + plain(1, 10)
 

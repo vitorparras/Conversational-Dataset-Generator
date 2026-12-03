@@ -488,11 +488,11 @@ class RepositoryAreaTests(unittest.TestCase):
         areas = {a.prefix: a for a in areas_doc.read_areas(root).areas}
 
         self.assertEqual(areas["Core.Persistence.Content"].parts, 96)
-        self.assertEqual(areas["Core.Persistence.Content.Writing"].parts, 24)
+        self.assertEqual(areas["Core.Persistence.Content.Writing"].parts, 68)
         self.assertEqual(areas["Core.Persistence.Content.Sealing"].parts, 3)
         self.assertEqual(areas["Core.Persistence.Content.Rotation"].parts, 3)
-        self.assertEqual(areas["Core.Persistence.Content.Reading"].parts, 1)
-        self.assertEqual(areas["Core.Persistence.Ingestion"].parts, 12)
+        self.assertEqual(areas["Core.Persistence.Content.Reading"].parts, 6)
+        self.assertEqual(areas["Core.Persistence.Ingestion"].parts, 30)
 
     def test_the_analysis_of_the_host_is_mutated_against_a_project_of_its_own(self) -> None:
         root = support.VERIFY_CODE.parents[1]
@@ -553,15 +553,17 @@ class RepositoryAreaTests(unittest.TestCase):
 
         expected = [f"Core.Persistence.Content@{n}/96" for n in range(1, 97)]
         ingestion = [name for name in names if name.startswith("Core.Persistence.Ingestion@")]
+        reading = [name for name in names if name.startswith("Core.Persistence.Content.Reading@")]
         self.assertEqual(
-            (problems, content, writing, sealing, rotation, ingestion),
+            (problems, content, writing, sealing, rotation, ingestion, reading),
             (
                 (),
                 expected,
-                [f"Core.Persistence.Content.Writing@{n}/24" for n in range(1, 25)],
+                [f"Core.Persistence.Content.Writing@{n}/68" for n in range(1, 69)],
                 [f"Core.Persistence.Content.Sealing@{n}/3" for n in range(1, 4)],
                 [f"Core.Persistence.Content.Rotation@{n}/3" for n in range(1, 4)],
-                [f"Core.Persistence.Ingestion@{n}/12" for n in range(1, 13)],
+                [f"Core.Persistence.Ingestion@{n}/30" for n in range(1, 31)],
+                [f"Core.Persistence.Content.Reading@{n}/6" for n in range(1, 7)],
             ),
         )
 

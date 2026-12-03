@@ -84,6 +84,17 @@ public sealed class ReversalAuthorizationRuleTests
     }
 
     [Fact]
+    public void DayThatEndedInUniversalTimeIsPastWhileItIsStillTheLocalDay()
+    {
+        // 21:30 at -03:00 on the 25th is already 00:30 of the 26th in universal time, so the 25th is over.
+        var atTheTurn = ByAnotherCurator with { Now = new DateTimeOffset(2026, 11, 25, 21, 30, 0, TimeSpan.FromHours(-3)) };
+
+        var verdict = ReversalAuthorizationRule.Judge(atTheTurn with { ValidUntil = new DateTimeOffset(2026, 11, 25, 23, 59, 59, TimeSpan.Zero) });
+
+        Assert.Equal(ReversalAuthorizationVerdict.TermInThePast, verdict);
+    }
+
+    [Fact]
     public void OwnRequestIsRefusedBeforeItsTermIsLookedAt()
     {
         var verdict = ReversalAuthorizationRule.Judge(ByAnotherCurator with { AuthorizedBy = 7, ValidUntil = Now.AddDays(-1) });

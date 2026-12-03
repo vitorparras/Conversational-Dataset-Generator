@@ -1,4 +1,5 @@
 using Core.Boundary.Contracts;
+using Core.Ingestion.Sanitizing;
 
 namespace Core.Ingestion.Pseudonymizing;
 
@@ -12,16 +13,16 @@ internal static class ConversationDecision
     /// <summary>The markers of the names new to the message and the groups of those that take a new one; none when the message is refused.</summary>
     /// <param name="messages">The message rerun, and what every message of the conversation holds, in the order they came in.</param>
     /// <param name="answer">The answer of the service for the texts of the conversation.</param>
-    /// <param name="swap">Slices the originals.</param>
+    /// <param name="work">The rerun of the steps in force, and the swap, which slices the originals.</param>
     /// <param name="found">The names new to the message and the markers the maps gave already.</param>
     internal static ConversationNames? Decided(
         (MessageText Own, IReadOnlyList<MessageFacts> All) messages,
         ItemAnalysisResponse answer,
-        PseudonymSwap swap,
+        (SanitizationRerun Steps, PseudonymSwap Swap) work,
         (IReadOnlyList<OriginalOfKind> Fresh, IReadOnlyDictionary<OriginalOfKind, string> Shared) found)
     {
         var (own, all) = messages;
-        if (MessageFacts.GroupsOf(own, answer, swap) is not { } groups)
+        if (MessageFacts.GroupsOf(own, answer, work) is not { } groups)
         {
             return null;
         }
@@ -39,7 +40,7 @@ internal static class ConversationDecision
             {
                 shared[name] = marker;
             }
-            else if (MayHold(name, all, swap.Boundaries))
+            else if (MayHold(name, all, work.Swap.Boundaries))
             {
                 return null;
             }

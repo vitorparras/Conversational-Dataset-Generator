@@ -60,18 +60,23 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
         return facts with { Named = named, Orphans = orphans, Unknown = false };
     }
 
-    /// <summary>The group of each name of the message, by its original and kind, as the answer gives it; none when an occurrence of it has no pair.</summary>
-    internal static Dictionary<OriginalOfKind, int>? GroupsOf(MessageText message, ItemAnalysisResponse answer, PseudonymSwap swap)
+    /// <summary>
+    /// The group of each name of the message, by its kind and its original in the text the steps in force make, as the answer gives it for the raw text, so that a name a step rewrote
+    /// keeps its group; none when an occurrence of it has no pair or the steps refuse it.
+    /// </summary>
+    internal static Dictionary<OriginalOfKind, int>? GroupsOf(MessageText message, ItemAnalysisResponse answer, (SanitizationRerun Steps, PseudonymSwap Swap) work)
     {
-        if (message.Stored is not { } stored || OccurrencePairing.Paired(stored, answer.Occurrences, message.Position) is not { } paired)
+        if (message.Stored is not { } stored
+            || OccurrencePairing.Paired(stored, answer.Occurrences, message.Position) is not { } paired
+            || work.Steps.Rerun(message.Raw, paired, null).Result.Sanitized is not { } produced)
         {
             return null;
         }
 
         var groups = new Dictionary<OriginalOfKind, int>();
-        foreach (var held in paired.Where(held => MarkerKinds.Of(held.Occurrence.Kind) is not null))
+        foreach (var mention in produced.Pseudonyms)
         {
-            _ = groups.TryAdd(new OriginalOfKind(swap.Original(message.Raw, held.Occurrence), MarkerKinds.Of(held.Occurrence.Kind)!.Value), held.Group!.Value);
+            _ = groups.TryAdd(new OriginalOfKind(work.Swap.Original(produced.Text, mention.Occurrence), MarkerKinds.Of(mention.Occurrence.Kind)!.Value), mention.Group!.Value);
         }
 
         return groups;

@@ -82,7 +82,7 @@ public sealed class ConversationDecisionMarkerTests
         var shared = ConversationDecision.Decided(
             (OwnPlace, [Facts(1, AuthorInGroup, new NamedMention(Group, 0, "LUGAR_4", MarkerKind.Place)), Facts(2, null)]),
             Answer,
-            Swap,
+            (NamingConversation.Steps, Swap),
             ([Lapa], new Dictionary<OriginalOfKind, string>()));
 
         Assert.Equal("LUGAR_4", shared!.Shared[Lapa]);
@@ -90,7 +90,7 @@ public sealed class ConversationDecisionMarkerTests
 
     /// <summary>The marker ZqxJoao, the person of the second message in group 1, takes beside the facts given; none when it takes a new one.</summary>
     private static string? PersonMarker(params MessageFacts[] all) =>
-        ConversationDecision.Decided((OwnPerson, all), Answer, Swap, ([Joao], new Dictionary<OriginalOfKind, string>()))!.Shared.GetValueOrDefault(Joao);
+        ConversationDecision.Decided((OwnPerson, all), Answer, (NamingConversation.Steps, Swap), ([Joao], new Dictionary<OriginalOfKind, string>()))!.Shared.GetValueOrDefault(Joao);
 
     private static MessageFacts Facts(long itemId, AuthorFacts? author, params NamedMention[] named) =>
         new(itemId, named, new HashSet<MarkerKind>(), false) { Author = author };

@@ -1,3 +1,5 @@
+using Core.Boundary.Text;
+using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Tests.Fixtures;
 using static Core.Host.Tests.ConversationRerun;
@@ -6,8 +8,8 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// Proof of the marker of a person in a rerun of a conversation whose steps in force repair the letters of the name in one message (issue 1001): one message holds the name as read
-/// in the wrong encoding, the other as written, the service puts both in one group, and the person comes back where the steps of the submission forgot it. Each message is shown by
-/// its outcome, its refusal and its markers, so that a failure tells what the rerun gave each.
+/// in the wrong encoding, the other as written, and the person comes back where the steps of the submission forgot it. Each message is shown by its outcome, its refusal and its
+/// markers, so that a failure tells what the rerun gave each.
 /// </summary>
 public sealed class RerunConversationEncodingProofTests
 {
@@ -18,44 +20,61 @@ public sealed class RerunConversationEncodingProofTests
 
     private static readonly (string, string)[] Forgotten = [(Misread, "PERSON"), (Written, "PERSON")];
 
-    [DatabaseTheory]
-    [InlineData(0, 1)]
-    [InlineData(1, 0)]
-    public async Task PersonTheRerunBringsBackInBothMessagesGetsOneMarkerInEitherOrder(int first, int second)
+    [Fact]
+    public void StepsInForceRepairTheNameReadInTheWrongEncoding()
     {
-        await using var rerun = await CreateAsync(Table(PersonOf(Misread, 1), PersonOf(Written, 1)), [("ZQXANA", $"{Cut} {Misread} chegou"), ("ZQXBETO", $"{Cut} e {Written} saiu")], Forgotten);
-        var holds = await rerun.HoldAllAsync();
+        var produced = new SanitizationRerun(new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries())).Rerun(Misread, [], null);
 
-        var results = new RerunResult[2];
-        results[first] = await rerun.ResanitizeAsync(holds[first]);
-        results[second] = await rerun.ResanitizeAsync(holds[second]);
-
-        var shown = Shown(results, await rerun.TextsAsync());
-        Assert.Equal([shown[0], shown[0]], shown);
-        Assert.Matches("^Replaced\\|\\|PESSOA_[0-9]+$", shown[0]);
+        Assert.Equal(Written, produced.Result.Sanitized!.Text);
     }
 
-    // The message the person comes back in reruns first, as the other one, whose steps in force repair its name, is read by its raw text; that one is rewritten by the repair.
+    // The service may put the two spellings in one group or in two.
     [DatabaseTheory]
-    [InlineData($"{Cut} {Misread} chegou", $"e {Written} saiu", 0, "Identical")]
-    [InlineData($"{Misread} chegou", $"{Cut} e {Written} saiu", 1, "Replaced")]
-    public async Task PersonTheRerunBringsBackInOneMessageGetsTheMarkerTheOtherHolds(string text, string other, int cut, string kept)
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    [InlineData(0, 2)]
+    [InlineData(1, 2)]
+    public async Task PersonTheRerunBringsBackInBothMessagesGetsOneMarkerInEitherOrder(int first, int writtenGroup)
     {
-        await using var rerun = await CreateAsync(Table(PersonOf(Misread, 1), PersonOf(Written, 1)), [("ZQXANA", text), ("ZQXBETO", other)], Forgotten);
-        var (before, holds) = (await rerun.TextsAsync(), await rerun.HoldAllAsync());
-        var held = MarkerOf(before[1 - cut]);
+        await using var rerun = await CreateAsync(
+            Table(PersonOf(Misread, 1), PersonOf(Written, writtenGroup)), [("ZQXANA", $"{Cut} {Misread} chegou"), ("ZQXBETO", $"{Cut} e {Written} saiu")], Forgotten);
+        var before = await rerun.TextsAsync();
 
-        var results = new RerunResult[2];
-        results[cut] = await rerun.ResanitizeAsync(holds[cut]);
-        results[1 - cut] = await rerun.ResanitizeAsync(holds[1 - cut]);
+        var shown = await RerunFromAsync(rerun, first);
+
+        Assert.All(before, text => Assert.Empty(MarkersOf(text)));
+        Assert.Equal([shown[0], shown[0]], shown);
+        Assert.Matches("^Replaced\|\|PESSOA_[0-9]+$", shown[0]);
+    }
+
+    // The message that kept the person is rewritten when the repair changes the name its sanitized text holds.
+    [DatabaseTheory]
+    [InlineData(0, 0, "Identical")]
+    [InlineData(0, 1, "Identical")]
+    [InlineData(1, 0, "Replaced")]
+    [InlineData(1, 1, "Replaced")]
+    public async Task PersonTheRerunBringsBackInOneMessageGetsTheMarkerTheOtherHolds(int cut, int first, string kept)
+    {
+        string[] texts = [$"{Misread} chegou", $"e {Written} saiu"];
+        texts[cut] = $"{Cut} {texts[cut]}";
+        await using var rerun = await CreateAsync(Table(PersonOf(Misread, 1), PersonOf(Written, 1)), [("ZQXANA", texts[0]), ("ZQXBETO", texts[1])], Forgotten);
+        var held = MarkerOf((await rerun.TextsAsync())[1 - cut]);
+
+        var shown = await RerunFromAsync(rerun, first);
 
         var expected = new string[2];
         expected[cut] = $"Replaced||{held}";
         expected[1 - cut] = $"{kept}||{held}";
-        Assert.Equal(expected, Shown(results, await rerun.TextsAsync()));
+        Assert.Equal(expected, shown);
     }
 
-    /// <summary>Each message as the rerun left it: its outcome, its refusal and the markers its text holds, in the order the messages came in.</summary>
-    private static string[] Shown(RerunResult[] results, string[] texts) =>
-        [.. results.Zip(texts, (result, text) => $"{result.Outcome}|{result.Refusal}|{string.Join(',', MarkersOf(text))}")];
+    /// <summary>Reruns the two messages from the one given, and shows each, in the order they came in: its outcome, its refusal and the markers its text holds.</summary>
+    private static async Task<string[]> RerunFromAsync(ConversationRerun rerun, int first)
+    {
+        var holds = await rerun.HoldAllAsync();
+        var results = new RerunResult[2];
+        results[first] = await rerun.ResanitizeAsync(holds[first]);
+        results[1 - first] = await rerun.ResanitizeAsync(holds[1 - first]);
+        return [.. results.Zip(await rerun.TextsAsync(), (result, text) => $"{result.Outcome}|{result.Refusal}|{string.Join(',', MarkersOf(text))}")];
+    }
 }

@@ -220,6 +220,7 @@ class BuildStepTests(unittest.TestCase):
     def setUp(self) -> None:
         document = cast("dict[Any, Any]", yaml.safe_load(WORKFLOW.read_text(encoding="utf-8")))
         steps = cast("list[dict[str, Any]]", document["jobs"]["build"]["steps"])
+        self.steps = steps
         self.step = steps[-1]
         self.script = FAKE_DOTNET + str(self.step["run"])
         folder = tempfile.TemporaryDirectory()
@@ -280,6 +281,16 @@ class BuildStepTests(unittest.TestCase):
         self.assertTrue(build.startswith("dotnet build core/Core.slnx -c Release"))
         self.assertTrue(formatting.startswith("dotnet format core/Core.slnx"))
         self.assertNotIn("--include", formatting)
+
+    def test_a_reach_that_never_came_builds_the_solution(self) -> None:
+        self.build({"WHOLE": "", "REACHED": "", "FILES": ""})
+
+        self.assertTrue(self.calls()[0].startswith("dotnet build core/Core.slnx -c Release"))
+
+    def test_the_architecture_option_counts_as_a_test_project_asked_for(self) -> None:
+        reach = next(step for step in self.steps if step.get("id") == "reach")
+
+        self.assertIn('PROJECTS="${PROJECTS}Core.Tests.Architecture"', reach["run"])
 
     def test_a_diff_that_reaches_no_project_calls_nothing_and_passes(self) -> None:
         self.assertEqual(self.build(NOTHING), 0)

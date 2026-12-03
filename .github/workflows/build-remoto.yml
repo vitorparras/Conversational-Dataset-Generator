@@ -108,7 +108,7 @@ jobs:
           : > "$RUNNER_TEMP/build.log"
           : > "$RUNNER_TEMP/format.log"
           flags=(-m:2 -nodeReuse:false -p:UseSharedCompilation=false -nologo -clp:ErrorsOnly)
-          if [ "$WHOLE" = true ]; then
+          if [ "$WHOLE" != false ]; then
             dotnet build core/Core.slnx -c Release "${flags[@]}" > "$RUNNER_TEMP/build.log" 2>&1
           elif [ -n "$REACHED" ]; then
             # O formato carrega a solução inteira, então a restauração também é dela.
@@ -116,7 +116,7 @@ jobs:
               dotnet build "$RUNNER_TEMP/tools/dev/reached.proj" --no-restore -c Release "${flags[@]}" >> "$RUNNER_TEMP/build.log" 2>&1
           fi
           build=$?
-          if [ "$WHOLE" = true ]; then
+          if [ "$WHOLE" != false ]; then
             dotnet format core/Core.slnx --verify-no-changes --no-restore > "$RUNNER_TEMP/format.log" 2>&1
           elif [ -n "$FILES" ]; then
             IFS=';' read -ra included <<< "$FILES"

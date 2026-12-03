@@ -159,7 +159,7 @@ internal sealed class ConversationRerun : IAsyncDisposable
     /// Starts the reruns while no marker can be won, waits until each of them waits for one, inside its transaction, and lets them go on.
     /// One that ends before that fails the test at once, with its own error when it has one.
     /// </summary>
-    internal async Task<RerunResult[]> WhileNoMarkerIsWonAsync(Func<Task<Task<RerunResult>[]>> start)
+    internal async Task<RerunResult[]> WhileNoMarkerIsWonAsync(params Func<Task<RerunResult>>[] reruns)
     {
         await using var holder = new NpgsqlConnection(World.Submissions.Database.SuperuserConnectionString);
         await holder.OpenAsync(Token);
@@ -169,7 +169,7 @@ internal sealed class ConversationRerun : IAsyncDisposable
             _ = await locking.ExecuteNonQueryAsync(Token);
         }
 
-        var running = await start();
+        Task<RerunResult>[] running = [.. reruns.Select(rerun => rerun())];
         var ended = Task.WhenAny(running);
         await using var watcher = new NpgsqlConnection(World.Submissions.Database.SuperuserConnectionString);
         await watcher.OpenAsync(Token);

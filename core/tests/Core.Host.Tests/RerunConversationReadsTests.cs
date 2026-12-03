@@ -165,12 +165,13 @@ public sealed class RerunConversationReadsTests
             return Task.CompletedTask;
         }
 
-        var results = await rerun.WhileNoMarkerIsWonAsync(async () =>
-        {
-            var first = Task.Run(() => rerun.ResanitizeMeanwhileAsync(holds[0], Meeting, new RerunAnswers()));
-            _ = await Task.WhenAny(prepared.Task, first);
-            return [first, Task.Run(() => rerun.ResanitizeMeanwhileAsync(holds[1], Meeting, new RerunAnswers()))];
-        });
+        var results = await rerun.WhileNoMarkerIsWonAsync(
+            () => Task.Run(() => rerun.ResanitizeMeanwhileAsync(holds[0], Meeting, new RerunAnswers())),
+            () => Task.Run(async () =>
+            {
+                await prepared.Task;
+                return await rerun.ResanitizeMeanwhileAsync(holds[1], Meeting, new RerunAnswers());
+            }));
         await rerun.DrainAsync();
 
         var after = await rerun.TextsAsync();

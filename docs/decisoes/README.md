@@ -75,7 +75,7 @@ deliberada e justificada.
 | [0059](0059-mutacao-do-diff-e-noturna.md) | Mutação do diff no pull request e do módulo inteiro à noite | Substituída por 0062 no número de partes do módulo |
 | [0060](0060-correferencia-na-resposta-da-fronteira.md) | A resposta da fronteira carrega o grupo de correferência | Decisão vigente |
 | [0061](0061-reexecucao-numa-conversa.md) | A reexecução numa conversa segue a regra da entrada | Decisão vigente |
-| [0062](0062-partes-da-mutacao-no-arquivo-de-areas.md) | O número de partes da mutação vive no arquivo de áreas | Decisão vigente |
+| [0062](0062-partes-da-mutacao-de-content.md) | As partes da mutação de Content e da escrita | Decisão vigente |
 
 ## Formato
 

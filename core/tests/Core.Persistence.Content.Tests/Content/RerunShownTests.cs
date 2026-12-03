@@ -37,5 +37,6 @@ public sealed class RerunShownTests
 
         Assert.DoesNotContain("ZQX", shown, StringComparison.Ordinal);
         Assert.Contains(RerunCase.Target, shown, StringComparison.Ordinal);
+        Assert.Equal($"ItemSanitization {{ Version = {RerunCase.Target}, Counts = 1, 0, Untreated = 0, 2 }}", shown);
     }
 }

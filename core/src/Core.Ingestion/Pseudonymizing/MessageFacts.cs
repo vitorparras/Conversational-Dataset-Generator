@@ -24,6 +24,9 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
     /// <summary>The author of the message; none when its map holds no author.</summary>
     internal AuthorFacts? Author { get; init; }
 
+    /// <summary>The digest of each name in the text the steps in force make, with the marker the map holds for it as the raw text has it.</summary>
+    internal IReadOnlyList<(string Name, string Marker)> Produced { get; init; } = [];
+
     /// <summary>
     /// What the message holds, read against the answer of the service for the texts of its conversation and the steps in force; a pseudonym gives its original in the text they make
     /// and in the raw one, as the map holds a name no step changed.
@@ -44,6 +47,10 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
             _ = markers.TryAdd(new OriginalOfKind(entry.Original, entry.Kind), entry.Marker);
         }
 
+        OriginalOfKind Name(string text, Occurrence occurrence, string kind) => new(work.Swap.Original(text, occurrence), MarkerKinds.Of(kind)!.Value);
+        var names = produced.Pseudonyms.Select(pseudonym => pseudonym.Occurrence)
+            .Zip(produced.Sources, (made, source) => (Made: Name(produced.Text, made, made.Kind), Raw: Name(message.Raw, source, made.Kind))).ToList();
+        names.FindAll(name => markers.ContainsKey(name.Made)).ForEach(name => _ = markers.TryAdd(name.Raw, markers[name.Made]));
         List<NamedMention> named = [];
         foreach (var held in paired)
         {
@@ -53,25 +60,26 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
             }
         }
 
-        var given = produced.Pseudonyms.Select(pseudonym => (work.Swap.Original(produced.Text, pseudonym.Occurrence), MarkerKinds.Of(pseudonym.Occurrence.Kind)))
-            .Concat(produced.Pseudonyms.Zip(produced.Sources, (pseudonym, source) => (work.Swap.Original(message.Raw, source), MarkerKinds.Of(pseudonym.Occurrence.Kind))))
-            .ToHashSet();
-        var orphans = message.Map.Where(entry => !entry.Author && !given.Contains((entry.Original, entry.Kind))).Select(entry => entry.Kind).ToHashSet();
-        return facts with { Named = named, Orphans = orphans, Unknown = false };
+        var given = names.SelectMany(name => new[] { name.Made, name.Raw }).ToHashSet();
+        var orphans = message.Map.Where(entry => !entry.Author && !given.Contains(new OriginalOfKind(entry.Original, entry.Kind))).Select(entry => entry.Kind).ToHashSet();
+        var kept = names.Where(name => markers.ContainsKey(name.Raw)).Select(name => (ConversationMaps.Digest(name.Made), markers[name.Raw]));
+        return facts with { Named = named, Orphans = orphans, Unknown = false, Produced = [.. kept] };
     }
 
-    /// <summary>The group of each name of the message, by its original and kind, as the answer gives it; none when an occurrence of it has no pair.</summary>
-    internal static Dictionary<OriginalOfKind, int>? GroupsOf(MessageText message, ItemAnalysisResponse answer, PseudonymSwap swap)
+    /// <summary>The group of each name of the message, by its kind and original in the text the steps make; none when an occurrence has no pair or the steps refuse it.</summary>
+    internal static Dictionary<OriginalOfKind, int>? GroupsOf(MessageText message, ItemAnalysisResponse answer, (SanitizationRerun Steps, PseudonymSwap Swap) work)
     {
-        if (message.Stored is not { } stored || OccurrencePairing.Paired(stored, answer.Occurrences, message.Position) is not { } paired)
+        if (message.Stored is not { } stored
+            || OccurrencePairing.Paired(stored, answer.Occurrences, message.Position) is not { } paired
+            || work.Steps.Rerun(message.Raw, paired, null).Result.Sanitized is not { } produced)
         {
             return null;
         }
 
         var groups = new Dictionary<OriginalOfKind, int>();
-        foreach (var held in paired.Where(held => MarkerKinds.Of(held.Occurrence.Kind) is not null))
+        foreach (var mention in produced.Pseudonyms)
         {
-            _ = groups.TryAdd(new OriginalOfKind(swap.Original(message.Raw, held.Occurrence), MarkerKinds.Of(held.Occurrence.Kind)!.Value), held.Group!.Value);
+            _ = groups.TryAdd(new OriginalOfKind(work.Swap.Original(produced.Text, mention.Occurrence), MarkerKinds.Of(mention.Occurrence.Kind)!.Value), mention.Group!.Value);
         }
 
         return groups;

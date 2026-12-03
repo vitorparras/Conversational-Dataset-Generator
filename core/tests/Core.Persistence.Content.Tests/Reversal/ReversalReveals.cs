@@ -14,6 +14,9 @@ internal static class ReversalReveals
     /// <summary>How many events of the step whose first ones the chain refuses reached it, the refused included.</summary>
     public const string AttemptsInTheChain = "SELECT last_value FROM public.zqx_chain_attempts";
 
+    /// <summary>How many revelations were tried since the first was made to find its authorization taken, that one included.</summary>
+    public const string RevelationsTried = "SELECT last_value FROM public.zqx_revelations_tried";
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>The act of the curator of the world, the person 3, who asked, on the request of the domain 1.</summary>
@@ -51,6 +54,14 @@ internal static class ReversalReveals
             + "CREATE FUNCTION public.zqx_chain_refuses_first() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
             + $"BEGIN IF nextval('public.zqx_chain_attempts') <= {refusals} THEN RAISE EXCEPTION 'refused' USING ERRCODE = '{sqlState}'; END IF; RETURN NEW; END $f$; "
             + $"CREATE TRIGGER zqx_chain_refuses_first BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{step}') EXECUTE FUNCTION public.zqx_chain_refuses_first()");
+
+    /// <summary>Makes the first revelation tried write no row, as one whose authorization another took first, and lets the ones after it be written.</summary>
+    public static Task TakeTheFirstRevelationAsync(ContentWorld world) =>
+        world.Database.ExecuteAsSuperuserAsync(
+            "CREATE SEQUENCE public.zqx_revelations_tried; GRANT SELECT ON SEQUENCE public.zqx_revelations_tried TO PUBLIC; "
+            + "CREATE FUNCTION public.zqx_revelation_taken() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + "BEGIN IF nextval('public.zqx_revelations_tried') = 1 THEN RETURN NULL; END IF; RETURN NEW; END $f$; "
+            + "CREATE TRIGGER zqx_revelation_taken BEFORE INSERT ON content.reversal_revelation FOR EACH ROW EXECUTE FUNCTION public.zqx_revelation_taken()");
 
     /// <summary>
     /// Holds the map of every item locked, so that no reading of it goes through until the hold is let go: a revelation that opened the map before its event was committed would

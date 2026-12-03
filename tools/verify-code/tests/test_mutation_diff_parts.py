@@ -48,6 +48,11 @@ class DiffPartsTests(PartsFixture):
 
         self.assertEqual(sorted(mutated), [["Logging/Alpha.cs"], ["Logging/Beta.cs"]])
 
+    def test_a_run_of_one_part_reads_the_diff_once(self) -> None:
+        mutation.run(self.context(f"{LOGGING}@1/2"))
+
+        self.assertEqual(len(self.tools.diffs), 1, self.tools.diffs)
+
     def test_a_part_of_the_whole_module_is_refused_in_a_run_of_the_diff(self) -> None:
         result = mutation.run(self.context(f"{LOGGING}@3/4"))
 

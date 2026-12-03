@@ -6,6 +6,9 @@ name: Build remoto
 # dele. Roda a partir do main e faz o checkout da branch recebida; por isso funciona para uma branch
 # antiga, que não tem este arquivo. Não grava nada: o token só lê o conteúdo.
 # Com `mutation`, roda também a mutação do diff contra o main, como o pull request (decisão 0059).
+# Disparo, com a branch já no GitHub:
+#   gh workflow run build-remoto.yml --ref main -f branch=<branch> -f mutation=true
+# e o resultado em `gh run watch` no run que aparece em `gh run list --workflow build-remoto.yml`.
 on:
   workflow_dispatch:
     inputs:

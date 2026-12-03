@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Core.Boundary.Contracts;
+using Core.Tests.Support.Net;
 
 namespace Core.Boundary.Tests.Http;
 
@@ -9,6 +10,8 @@ namespace Core.Boundary.Tests.Http;
 /// </summary>
 public sealed class HttpItemRecognizerTests : IDisposable
 {
+    private const int Hang = 60_000;
+
     private static readonly ItemAnalysisRequest Item = ContractFixture.ReadItemRequest("accepted/item-request.json");
 
     private readonly Recognition recognition = new();
@@ -81,7 +84,39 @@ public sealed class HttpItemRecognizerTests : IDisposable
 
         var line = Assert.Single(recognition.Log.Lines);
         Assert.Equal(("ZQX-REF-0908", "3"), (line.Fields["Reference"], line.Fields["Occurrences"]));
-        Assert.DoesNotContain(recognition.Log.Lines, logged => logged.Message.Contains("ZQX-AUTOR", StringComparison.Ordinal));
+        Assert.DoesNotContain(recognition.Log.Lines, logged => logged.ToString().Contains("ZQX-AUTOR", StringComparison.Ordinal) || logged.ToString().Contains("ZQX-MARKER", StringComparison.Ordinal));
+    }
+
+    [Fact(Timeout = Hang)]
+    public async Task ItemTheServiceNeverAnswersWithinTheLimitIsTimedOut()
+    {
+        using var service = FakeService.NeverAnalyzing();
+
+        var outcome = await recognition.Of(service.Port, TimeSpan.FromMilliseconds(200)).RecognizeItemAsync(Item, TestContext.Current.CancellationToken);
+
+        Assert.Equal((null, UnavailabilityReason.TimedOut), (outcome.Response, outcome.Reason));
+    }
+
+    [Fact]
+    public async Task ItemSentToAPortWithNoListenerIsConnectionRefused()
+    {
+        using var closed = new ClosedPort();
+
+        var outcome = await AskAsync(closed.Number, Item);
+
+        Assert.Equal((null, UnavailabilityReason.ConnectionRefused), (outcome.Response, outcome.Reason));
+    }
+
+    [Fact(Timeout = Hang)]
+    public async Task CallerCancellationOfAnItemIsThrownAndNotTurnedIntoAnOutcome()
+    {
+        using var service = FakeService.NeverAnalyzing();
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var recognizing = recognition.Of(service.Port, Recognition.Generous).RecognizeItemAsync(Item, caller.Token);
+
+        await caller.CancelAsync();
+
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => recognizing);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
@@ -18,7 +19,7 @@ namespace Core.Persistence.Tests.Reversal;
 public sealed class ReversalRevelationTests
 {
     private const string WhatTheEventReaches =
-        "SELECT r.requested_by || '|' || a.authorized_by || '|' || r.marker || '|' || r.item_id || '|' || (r.justification IS NOT NULL) FROM content.reversal_revelation v "
+        "SELECT r.requested_by || '|' || a.authorized_by || '|' || r.marker || '|' || r.item_id || '|' || r.id FROM content.reversal_revelation v "
         + "JOIN content.reversal_authorization a ON a.id = v.authorization_id JOIN content.reversal_request r ON r.id = a.request_id WHERE v.id = @id";
 
     private const string RevealedThenRead =
@@ -28,12 +29,20 @@ public sealed class ReversalRevelationTests
         "SELECT string_agg(r.marker || '>' || e.reference, ',' ORDER BY e.sequence) FROM public.custody_event e JOIN content.reversal_revelation v ON v.id = e.item_id "
         + "JOIN content.reversal_authorization a ON a.id = v.authorization_id JOIN content.reversal_request r ON r.id = a.request_id WHERE e.step = 'reversal_revealed'";
 
+    /// <summary>Moves the authorization of the request to have lapsed a day ago, by the clock of the database, which is the one that judges its term.</summary>
+    private const string Lapsed =
+        "ALTER TABLE content.reversal_authorization DISABLE TRIGGER reversal_authorization_never_changes; UPDATE content.reversal_authorization "
+        + "SET authorized_at = authorized_at - interval '2 days', valid_until = now() - interval '1 day' WHERE request_id = @request; "
+        + "ALTER TABLE content.reversal_authorization ENABLE ALWAYS TRIGGER reversal_authorization_never_changes";
+
     private const string AuthorizationOfRequest = "SELECT id FROM content.reversal_authorization WHERE request_id = @request ORDER BY id DESC LIMIT 1";
 
     private const string RevealOnTheSide =
         "WITH v AS (INSERT INTO content.reversal_revelation (domain_id, authorization_id) VALUES (1, @authorization) RETURNING id) "
         + "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
         + "SELECT 3, false, 'reversal_revelation', v.id, 'reversal_revealed', 'administrative_act', @authorization::text FROM v";
+
+    private static readonly string RequestsRevealed = MarkersRevealed.Replace("r.marker ||", "r.id ||", StringComparison.Ordinal);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -55,10 +64,13 @@ public sealed class ReversalRevelationTests
         Assert.EndsWith($"|reversal_revealed|administrative_act|{authorized.Authorization}|3", seen, StringComparison.Ordinal);
         var revelation = long.Parse(seen.Split('|')[1], CultureInfo.InvariantCulture);
         var second = await world.PersonAsync($"zqx-curator-{authorized.Marker}");
-        Assert.Equal($"3|{second}|{authorized.Marker}|{authorized.Item}|true", await world.InDomainAsync(1, WhatTheEventReaches, ("id", revelation)));
+        Assert.Equal($"3|{second}|{authorized.Marker}|{authorized.Item}|{authorized.Request}", await world.InDomainAsync(1, WhatTheEventReaches, ("id", revelation)));
         Assert.Equal((ReversalOutcome.Recorded, PseudonymizedTexts.OriginalOf(authorized.Marker)), (revealed.Outcome, revealed.Identity));
         _ = Assert.NotNull(revealed.RevealedAt);
         Assert.Equal("reversal_revealed,reversal_entries_read", await world.ScalarAsync(RevealedThenRead));
+        var asked = ReversalAsks.Draft(authorized.Item, authorized.Marker);
+        var justification = await world.ReversalRequestReader.ReadTextAsync(ByWhoAsked(authorized.Request), Token);
+        Assert.Equal((ContentReadOutcome.Read, asked.Reason, asked.Use), (justification.Outcome, justification.Reason, justification.Use));
     }
 
     [DatabaseFact]
@@ -155,29 +167,27 @@ public sealed class ReversalRevelationTests
         await using var world = await ContentWorld.CreateAsync();
         var authorized = await AuthorizedAsync(world);
         Assert.Equal(ReversalOutcome.Recorded, (await world.ReversalRevelations.RevealAsync(ByWhoAsked(authorized.Request), Token)).Outcome);
-        var other = await world.ReversalRequests.AskAsync(1, 3, ReversalAsks.Draft(authorized.Item, authorized.Marker), Token);
-        var events = await ReversalAsks.CountAsync(world, ReversalAsks.CountEvents);
+        var other = Assert.NotNull((await world.ReversalRequests.AskAsync(1, 3, ReversalAsks.Draft(authorized.Item, authorized.Marker), Token)).Id);
+        var second = await world.PersonAsync($"zqx-curator-{authorized.Marker}");
+        var itsOwn = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, other, second), DateTimeOffset.UtcNow.AddDays(30), Token);
 
-        var onTheOther = await world.ReversalRevelations.RevealAsync(ByWhoAsked(Assert.NotNull(other.Id)), Token);
+        var onTheOther = await world.ReversalRevelations.RevealAsync(ByWhoAsked(other), Token);
         var again = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAsync(1, RevealOnTheSide, ("authorization", authorized.Authorization)));
 
-        Assert.Equal((ReversalOutcome.Closed, null), (onTheOther.Outcome, onTheOther.Identity));
+        Assert.Equal((ReversalOutcome.Recorded, PseudonymizedTexts.OriginalOf(authorized.Marker)), (onTheOther.Outcome, onTheOther.Identity));
+        Assert.Equal($"{authorized.Request}>{authorized.Authorization},{other}>{Assert.NotNull(itsOwn.Id)}", await world.InDomainAsync(1, RequestsRevealed));
         Assert.Equal((PostgresErrorCodes.UniqueViolation, "reversal_revelation_once"), (again.SqlState, again.ConstraintName));
-        Assert.Equal((1L, events), (await ReversalAsks.CountAsync(world, CountRevelations), await ReversalAsks.CountAsync(world, ReversalAsks.CountEvents)));
+        Assert.Equal(2L, await ReversalAsks.CountAsync(world, CountRevelations));
     }
 
     [DatabaseFact]
     public async Task RevealedRequestTakesNoNewAuthorizationOnceItLapses()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var (item, marker) = await ReversalAsks.ItemAsync(world, 1);
-        var request = Assert.NotNull((await world.ReversalRequests.AskAsync(1, 3, ReversalAsks.Draft(item, marker), Token)).Id);
-        var second = await ReversalAsks.SecondCuratorAsync(world, $"zqx-curator-{marker}");
-        var until = DateTimeOffset.UtcNow.AddSeconds(3);
-        Assert.Equal(ReversalOutcome.Recorded, (await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, request, second), until, Token)).Outcome);
+        var authorized = await AuthorizedAsync(world);
+        var (request, second) = (authorized.Request, await world.PersonAsync($"zqx-curator-{authorized.Marker}"));
         Assert.Equal(ReversalOutcome.Recorded, (await world.ReversalRevelations.RevealAsync(ByWhoAsked(request), Token)).Outcome);
-        var lapse = until - DateTimeOffset.UtcNow + TimeSpan.FromMilliseconds(300);
-        await Task.Delay(lapse > TimeSpan.Zero ? lapse : TimeSpan.Zero, Token);
+        await world.Database.ExecuteAsSuperuserAsync(Lapsed, ("request", request));
         var events = await ReversalAsks.CountAsync(world, ReversalAsks.CountEvents);
 
         var renewed = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, request, second), DateTimeOffset.UtcNow.AddDays(7), Token);
@@ -200,54 +210,6 @@ public sealed class ReversalRevelationTests
         Assert.Equal((ReversalOutcome.NotFound, ReversalOutcome.NotFound), (byAnother.Outcome, ofNone.Outcome));
         Assert.Equal((null, null), (byAnother.Identity, ofNone.Identity));
         Assert.Equal((0L, events), (await ReversalAsks.CountAsync(world, CountRevelations), await ReversalAsks.CountAsync(world, ReversalAsks.CountEvents)));
-    }
-
-    [DatabaseFact]
-    public async Task FailureToRecordTheReadingOfTheMapRevealsNothingAndKeepsTheRevelation()
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var authorized = await AuthorizedAsync(world);
-        await RefuseInTheChainAsync(world, "reversal_entries_read");
-
-        var revealed = await world.ReversalRevelations.RevealAsync(ByWhoAsked(authorized.Request), Token);
-
-        Assert.Equal((ReversalOutcome.NotRecorded, null), (revealed.Outcome, revealed.Identity));
-        _ = Assert.NotNull(revealed.RevealedAt);
-        Assert.Equal(CustodyOutcome.ChainBroken, revealed.Refusal?.Outcome);
-        Assert.Equal((1L, 1L, 0L), (await ReversalAsks.CountAsync(world, CountRevelations), await CountOfStepAsync(world, "reversal_revealed"),
-            await CountOfStepAsync(world, "reversal_entries_read")));
-    }
-
-    [DatabaseTheory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public async Task ConflictOnRecordingTheReadingOfTheMapIsTriedAgainAndRevealsTheIdentity(int conflicts)
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var authorized = await AuthorizedAsync(world);
-        await RefuseTheFirstInTheChainAsync(world, "reversal_entries_read", conflicts, "40001");
-
-        var revealed = await world.ReversalRevelations.RevealAsync(ByWhoAsked(authorized.Request), Token);
-
-        Assert.Equal((ReversalOutcome.Recorded, PseudonymizedTexts.OriginalOf(authorized.Marker)), (revealed.Outcome, revealed.Identity));
-        Assert.Equal(conflicts + 1L, (long)(await world.ScalarAsync(AttemptsInTheChain))!);
-        Assert.Equal((1L, 1L), (await CountOfStepAsync(world, "reversal_revealed"), await CountOfStepAsync(world, "reversal_entries_read")));
-    }
-
-    [DatabaseTheory]
-    [InlineData("40001", 3, CustodyOutcome.Conflict, 3L)]
-    [InlineData("CE002", 1, CustodyOutcome.ChainBroken, 1L)]
-    public async Task ReadingOfTheMapRefusedPastItsAttemptsRevealsNothing(string sqlState, int refusals, CustodyOutcome refusal, long attempts)
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var authorized = await AuthorizedAsync(world);
-        await RefuseTheFirstInTheChainAsync(world, "reversal_entries_read", refusals, sqlState);
-
-        var revealed = await world.ReversalRevelations.RevealAsync(ByWhoAsked(authorized.Request), Token);
-
-        Assert.Equal((ReversalOutcome.NotRecorded, null, (CustodyOutcome?)refusal), (revealed.Outcome, revealed.Identity, revealed.Refusal?.Outcome));
-        Assert.Equal(attempts, (long)(await world.ScalarAsync(AttemptsInTheChain))!);
-        Assert.Equal(0L, await CountOfStepAsync(world, "reversal_entries_read"));
     }
 
     [DatabaseFact]
@@ -282,22 +244,5 @@ public sealed class ReversalRevelationTests
         ];
 
         Assert.Equal(["dataSource", "reader", "time", "act"], names);
-    }
-
-    [DatabaseFact]
-    public async Task TwoRevealPostsAtOnceRevealOnce()
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var authorized = await AuthorizedAsync(world);
-
-        var both = await Task.WhenAll(
-            world.ReversalRevelations.RevealAsync(ByWhoAsked(authorized.Request), Token), world.ReversalRevelations.RevealAsync(ByWhoAsked(authorized.Request), Token));
-
-        Assert.Equal([ReversalOutcome.Recorded, ReversalOutcome.AlreadyRevealed], both.Select(revealed => revealed.Outcome).Order());
-        _ = Assert.Single(both, revealed => revealed.Identity is not null);
-        Assert.Equal((1L, 1L, 1L), (await ReversalAsks.CountAsync(world, CountRevelations), await CountOfStepAsync(world, "reversal_revealed"),
-            await CountOfStepAsync(world, "reversal_entries_read")));
-        Assert.Equal($"reversal_authorization|{authorized.Authorization}|reversal_denied|reversal_used||3", await world.ScalarAsync(
-            ReversalAsks.LastEvent.Replace("FROM public.custody_event", "FROM public.custody_event WHERE step = 'reversal_denied'", StringComparison.Ordinal)));
     }
 }

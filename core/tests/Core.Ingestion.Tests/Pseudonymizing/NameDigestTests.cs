@@ -27,4 +27,11 @@ public sealed class NameDigestTests
     [Fact]
     public void FoldingKeepsTheCaseAndDropsTheAccents() =>
         Assert.Equal("ZqxJoao Elca", NameFolding.Folded("ZqxJoa\u0303o Élça", new TextBoundaries()));
+
+    [Fact]
+    public void EveryAccentedLetterHasItsBaseLetter() => Assert.Equal(NameFolding.Accented.Length, NameFolding.Plain.Length);
+
+    [Fact]
+    public void FoldingGivesTheFirstAndTheLastLetterOfTheTableTheirBaseLetter() =>
+        Assert.Equal("Ay", NameFolding.Folded("Àȳ", new TextBoundaries()));
 }

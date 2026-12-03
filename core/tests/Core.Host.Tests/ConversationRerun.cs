@@ -9,6 +9,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Custody;
+using Npgsql;
 
 namespace Core.Host.Tests;
 
@@ -20,6 +21,8 @@ internal sealed class ConversationRerun : IAsyncDisposable
 {
     /// <summary>The word a message holds for the step of the submission to forget the names of it.</summary>
     internal const string Cut = "zqxcorta";
+
+    private const string WaitingOnALock = "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'";
 
     private const string Reads = "('raw_text_read', 'occurrences_read', 'sanitized_text_read', 'reversal_entries_read', 'item_resanitized')";
 
@@ -150,6 +153,42 @@ internal sealed class ConversationRerun : IAsyncDisposable
                 return answer;
             },
             Token);
+    }
+
+    /// <summary>
+    /// Starts the reruns while no marker can be won, waits until each of them waits for one, inside its transaction, and lets them go on.
+    /// One that ends before that fails the test at once, with its own error when it has one.
+    /// </summary>
+    internal async Task<RerunResult[]> WhileNoMarkerIsWonAsync(params Func<Task<RerunResult>>[] reruns)
+    {
+        await using var holder = new NpgsqlConnection(World.Submissions.Database.SuperuserConnectionString);
+        await holder.OpenAsync(Token);
+        await using var held = await holder.BeginTransactionAsync(Token);
+        await using (var locking = new NpgsqlCommand("LOCK TABLE content.marker_in_use IN SHARE MODE", holder, held))
+        {
+            _ = await locking.ExecuteNonQueryAsync(Token);
+        }
+
+        Task<RerunResult>[] running = [.. reruns.Select(rerun => rerun())];
+        var ended = Task.WhenAny(running);
+        await using var watcher = new NpgsqlConnection(World.Submissions.Database.SuperuserConnectionString);
+        await watcher.OpenAsync(Token);
+        await using var count = new NpgsqlCommand(WaitingOnALock, watcher);
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while ((long)(await count.ExecuteScalarAsync(Token))! < running.Length)
+        {
+            if (ended.IsCompleted)
+            {
+                var early = await await ended;
+                Assert.Fail($"A rerun ended as {early.Outcome} before it waited for a marker.");
+            }
+
+            Assert.True(DateTimeOffset.UtcNow < deadline, "The reruns did not wait for a marker.");
+            await Task.Delay(50, Token);
+        }
+
+        await held.CommitAsync(Token);
+        return await Task.WhenAll(running);
     }
 
     /// <summary>Empties the item, as the curation does at the request of the person it speaks of.</summary>

@@ -32,6 +32,27 @@ public sealed class CustodyBatchEventTests
     }
 
     [Fact]
+    public void TheReviewThatStoppedAtAnItemWithoutTheTextIsThePersonsAboutThatBatchForItsOwnReasonWithNoReference()
+    {
+        var refused = CustodyEvent.BatchReviewRefused(7, 12);
+
+        Assert.Equal(
+            (CustodyAuthor.Person(7), new CustodyItem(CustodyItemKind.IngestionBatch, 12), CustodyStep.BatchReviewed, CustodyReason.ReviewRefused, null, null),
+            (refused.Author, refused.Item, refused.Step, refused.Reason, refused.Reference, refused.Corrects));
+    }
+
+    [Fact]
+    public void TheReviewThatStoppedAtAnItemWithoutTheTextWithoutAPositivePersonOrBatchNumberIsRefusedByTheParameter()
+    {
+        var person = Assert.Throws<ArgumentOutOfRangeException>(() => CustodyEvent.BatchReviewRefused(0, 1));
+        var negativePerson = Assert.Throws<ArgumentOutOfRangeException>(() => CustodyEvent.BatchReviewRefused(-1, 1));
+        var batch = Assert.Throws<ArgumentOutOfRangeException>(() => CustodyEvent.BatchReviewRefused(1, 0));
+        var negativeBatch = Assert.Throws<ArgumentOutOfRangeException>(() => CustodyEvent.BatchReviewRefused(1, -1));
+
+        Assert.Equal(("personId", "personId", "batchId", "batchId"), (person.ParamName, negativePerson.ParamName, batch.ParamName, negativeBatch.ParamName));
+    }
+
+    [Fact]
     public void TheReviewThatStoppedAtAWithheldItemIsThePersonsAboutThatBatchForItsOwnReasonWithNoReference()
     {
         var withheld = CustodyEvent.BatchReviewWithheld(7, 12);

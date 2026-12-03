@@ -15,6 +15,8 @@ public sealed class AcceptanceGuardTests
     private const string WithoutEvent = "CE005";
     private const string Guard = "a batch is accepted only after every place of its sample was marked and with the pseudonymized text of every item of it";
 
+    private const string ReviewGuard = "a batch is accepted only after the review of its sample, and the review found nothing";
+
     private const string Events =
         "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason) VALUES (true, 'ingestion_batch', @id, 'batch_pseudonymized', 'administrative_act'); "
         + "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason) VALUES (true, 'ingestion_batch', @id, 'batch_closed', 'batch_accepted')";
@@ -83,6 +85,17 @@ public sealed class AcceptanceGuardTests
     }
 
     [DatabaseFact]
+    public async Task ASampleNeitherReviewedNorMarkedIsRefusedForTheReviewFirst()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await DrawnAsync(world);
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAfterAsync(Events, IngestionWorld.Domain, Accept, ("id", batch)));
+
+        Assert.Equal((WithoutEvent, ReviewGuard), (refused.SqlState, refused.MessageText));
+    }
+
+    [DatabaseFact]
     public async Task EveryPlaceMarkedAndEveryItemWithTheTextIsRefusedWithoutADeclaredDomain()
     {
         await using var world = await IngestionWorld.CreateAsync();
@@ -109,21 +122,28 @@ public sealed class AcceptanceGuardTests
     /// <summary>A batch of three items with the text, drawn whole, marked up to the place given and reviewed with nothing found, as the review that does not accept leaves it.</summary>
     private static async Task<long> ReviewedAsync(ContentWorld world, int marked)
     {
-        var batch = await IngestionWorld.OpenAsync(world);
-        for (var item = 0; item < 3; item++)
-        {
-            _ = Assert.NotNull((await world.RealWriter.AddPseudonymizedItemAsync(IngestionWorld.Domain, batch, PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)), Token)).ItemId);
-        }
-
-        var reviews = new BatchReviews(world.DataSource, 3);
-        Assert.Equal(BatchReviewOutcome.Drawn, (await reviews.DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, IngestionWorld.Person), Token)).Outcome);
+        var batch = await DrawnAsync(world);
         var marks = new SampleMarks(world.DataSource);
         for (var place = 1; place <= marked; place++)
         {
             Assert.Equal(BatchReviewOutcome.Marked, (await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, place), Token)).Outcome);
         }
 
-        Assert.Equal(BatchReviewOutcome.Reviewed, (await reviews.ReviewAsync(new BatchReviewing(IngestionWorld.Domain, batch, IngestionWorld.Person), Token)).Outcome);
+        var reviewed = await new BatchReviews(world.DataSource, 3).ReviewAsync(new BatchReviewing(IngestionWorld.Domain, batch, IngestionWorld.Person), Token);
+        Assert.Equal(BatchReviewOutcome.Reviewed, reviewed.Outcome);
+        return batch;
+    }
+
+    /// <summary>A batch of three items with the text, drawn whole, with no place marked and no review.</summary>
+    private static async Task<long> DrawnAsync(ContentWorld world)
+    {
+        var batch = await IngestionWorld.OpenAsync(world);
+        for (var item = 0; item < 3; item++)
+        {
+            _ = Assert.NotNull((await world.RealWriter.AddPseudonymizedItemAsync(IngestionWorld.Domain, batch, PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)), Token)).ItemId);
+        }
+
+        Assert.Equal(BatchReviewOutcome.Drawn, (await new BatchReviews(world.DataSource, 3).DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, IngestionWorld.Person), Token)).Outcome);
         return batch;
     }
 }

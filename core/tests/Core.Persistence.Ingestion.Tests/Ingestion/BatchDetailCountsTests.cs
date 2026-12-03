@@ -114,7 +114,26 @@ public sealed class BatchDetailCountsTests
     }
 
     [DatabaseFact]
-    public async Task BatchDetailCountsTellTheSanitizedItemsOutOfTheItemsNotEmptied()
+    public async Task BatchDetailCountsLeaveTheEmptiedItemOutOfTheSanitizedItemsAndOfTheItems()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        using var custody = SyntheticCustody.Holding(Labels);
+        var batch = await OpenAsync(world, "conversation");
+        _ = await WriteAsync(world, custody, batch, []);
+        _ = await WriteAsync(world, custody, batch, []);
+        var emptied = await WriteAsync(world, custody, batch, []);
+        Assert.Equal(BatchOutcome.Accepted, (await IngestionWorld.AcceptAsync(world, batch)).Outcome);
+
+        var emptying = await new ContentEmptier(world.DataSource).EmptyAsync(
+            new ItemEmptying(CustodyAuthor.Person(await world.PersonAsync("zqx-curator")), IngestionWorld.Domain, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0846"),
+            TestContext.Current.CancellationToken);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+
+        Assert.Equal((EmptyingOutcome.Emptied, 2L, 2L), (emptying.Outcome, counts.SanitizedItems, counts.Items));
+    }
+
+    [DatabaseFact]
+    public async Task BatchDetailCountsTellTheSanitizedItemsOutOfTheItemsOfTheBatch()
     {
         await using var world = await IngestionWorld.CreateAsync();
         using var custody = SyntheticCustody.Holding(Labels);
@@ -123,11 +142,6 @@ public sealed class BatchDetailCountsTests
         _ = await WriteAsync(world, custody, batch, []);
         _ = await new ContentWriter(world.DataSource, custody.Content).AddPseudonymizedItemAsync(
             IngestionWorld.Domain, batch, ItemTexts.PseudonymizedItem("texto bruto zqx", null, "texto pseudonimizado zqx"), TestContext.Current.CancellationToken);
-        var emptied = await WriteAsync(world, custody, batch, []);
-        _ = await IngestionWorld.AcceptAsync(world, batch);
-        _ = await new ContentEmptier(world.DataSource).EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(await world.PersonAsync("zqx-curator")), IngestionWorld.Domain, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0846"),
-            TestContext.Current.CancellationToken);
 
         var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 

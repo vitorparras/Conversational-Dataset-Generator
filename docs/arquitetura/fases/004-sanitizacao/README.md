@@ -23,6 +23,7 @@ das edições são cifrados como o bruto; só números ficam em claro
 | [Fatia C](fatia-c-normalizacao.md) | Normalização sem achatar o sinal (#88, #89, #95, #96) |
 | [Fatia D](fatia-d-identificador-e-residuo.md) | Identificador partido e sem resíduo (#91, #94) |
 | [Fatia E](fatia-e-reexecucao.md) | Reexecução sobre o bruto, em segundo plano, com fila e acompanhamento (#97) |
+| [Liberação por versão](liberacao-por-versao.md) | O item liberado para a versão que guarda, e o retido |
 | [Protótipos](prototipos/index.html) | As telas navegáveis, com todos os estados |
 
 ## Roteiro

@@ -44,7 +44,8 @@ internal sealed class RerunCase
         this.custody = custody;
         DomainId = domainId;
         Queue = new SanitizationReruns(application, Clock);
-        Resanitizer = new ItemResanitizer(application, custody.Content, new ProtectedContentReader(application, custody.Content, new CustodyChain(application)), Clock);
+        Reader = new ProtectedContentReader(application, custody.Content, new CustodyChain(application));
+        Resanitizer = new ItemResanitizer(application, custody.Content, Reader, Clock);
     }
 
     public static string Target { get; } = VersionOf(TargetSteps);
@@ -58,6 +59,9 @@ internal sealed class RerunCase
     public SanitizationReruns Queue { get; }
 
     public ItemResanitizer Resanitizer { get; }
+
+    /// <summary>The reader of production the rerun opens the item with.</summary>
+    public ProtectedContentReader Reader { get; }
 
     /// <summary>The queue of another worker, over the same database and the same clock.</summary>
     public SanitizationReruns OtherQueue() => new(application, Clock);
@@ -187,10 +191,10 @@ internal sealed class RerunCase
         Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
     }
 
-    /// <summary>Declares lost the key the raw texts of the domain are sealed under.</summary>
-    public async Task DeclareKeyLossAsync()
+    /// <summary>Declares lost the key of the domain of the purpose given: the one the raw texts are sealed under, unless told otherwise.</summary>
+    public async Task DeclareKeyLossAsync(string purpose = "texto-bruto")
     {
-        Assert.True(KeyLossScope.TryRead($"texto-bruto/{DomainId}/v1", out var scope));
+        Assert.True(KeyLossScope.TryRead($"{purpose}/{DomainId}/v1", out var scope));
         var declared = await new CustodyChain(application).AppendAsync(CustodyEvent.KeyLossDeclared(scope!, KeyLossAttempts.SafekeepingCopy), TestContext.Current.CancellationToken);
         Assert.Equal(CustodyOutcome.Appended, declared.Outcome);
     }
@@ -255,6 +259,27 @@ internal sealed class RerunCase
         + "FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @item AND step = 'item_cleared'",
         item);
 
+    /// <summary>Makes the chain answer every reading of a sanitized text as a serialization conflict, and no other event; the database is then of no use to another test.</summary>
+    public Task SanitizedReadingsAlwaysConflictAsync() => database.ExecuteAsSuperuserAsync(
+        "CREATE FUNCTION public.zqx_reading_conflicts() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + "BEGIN RAISE EXCEPTION 'conflict' USING ERRCODE = '40001'; END $f$; "
+        + "CREATE TRIGGER zqx_reading_conflicts BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = 'sanitized_text_read') "
+        + "EXECUTE FUNCTION public.zqx_reading_conflicts()");
+
+    /// <summary>Makes every reading of a raw text wait two seconds before the chain records it, and no other event; the database is then of no use to another test.</summary>
+    public Task RawReadingsWaitTwoSecondsAsync() => database.ExecuteAsSuperuserAsync(
+        "CREATE FUNCTION public.zqx_reading_waits() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + "BEGIN PERFORM pg_catalog.pg_sleep(2); RETURN NEW; END $f$; "
+        + "CREATE TRIGGER zqx_reading_waits BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = 'raw_text_read') "
+        + "EXECUTE FUNCTION public.zqx_reading_waits()");
+
+    /// <summary>The rerun of this case over another clock.</summary>
+    public ItemResanitizer ResanitizerTimedBy(TimeProvider time) => new(application, custody.Content, Reader, time);
+
+    /// <summary>The entry of the item in the queue, read as the owner.</summary>
+    public async Task<long> EntryOfAsync(long item) =>
+        long.Parse(await OwnerTextAsync("SELECT id::text FROM content.sanitization_rerun_item WHERE item_id = @item", item), CultureInfo.InvariantCulture);
+
     /// <summary>Another writer of the chain, which takes the link the rerun read.</summary>
     public void AppendElsewhere()
     {
@@ -270,10 +295,28 @@ internal sealed class RerunCase
     /// <summary>The version the item is cleared for, empty while it is withheld, read as the owner.</summary>
     public Task<string> ClearedForAsync(long item) => OwnerTextAsync("SELECT coalesce((SELECT version FROM content.item_cleared WHERE item_id = @item), '')", item);
 
+    /// <summary>How the triggers that hold the clearance are enabled, as <see cref="ItemTexts.ClearanceTriggers"/> answers it.</summary>
+    public Task<string> ClearanceTriggersAsync() => OwnerTextAsync(ItemTexts.ClearanceTriggers, 0);
+
+    /// <summary>Takes the clearance away from the item as a write of its text by a path that does not clear it, by the superuser, with every trigger on.</summary>
+    public Task WithholdAsync(long item) => database.ExecuteAsSuperuserAsync("UPDATE content.item_text SET sanitized_text = sanitized_text WHERE id = @item", ("item", item));
+
     /// <summary>The events of the rerun of the item, each as kind, step, reason, reference and whether the system wrote it, read as the owner.</summary>
     public Task<string> RerunEventsOfAsync(long item) => OwnerTextAsync(
         "SELECT coalesce(string_agg(item_kind || ',' || step || ',' || reason || ',' || reference || ',' || actor_system, ';' ORDER BY sequence), '') "
         + "FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @item AND step = 'item_resanitized'",
+        item);
+
+    /// <summary>The events of the readings of the sanitized text of the item, each as step, reason and whether the system read it, read as the owner.</summary>
+    public Task<string> SanitizedReadingsOfAsync(long item) => OwnerTextAsync(
+        "SELECT coalesce(string_agg(step || ',' || reason || ',' || actor_system, ';' ORDER BY sequence), '') "
+        + "FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @item AND step = 'sanitized_text_read'",
+        item);
+
+    /// <summary>The events of the readings of the raw text of the item, each as step, reason and whether the system read it, read as the owner.</summary>
+    public Task<string> RawReadingsOfAsync(long item) => OwnerTextAsync(
+        "SELECT coalesce(string_agg(step || ',' || reason || ',' || actor_system, ';' ORDER BY sequence), '') "
+        + "FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @item AND step = 'raw_text_read'",
         item);
 
     /// <summary>The events of the request, each as kind, step, reason, reference and the name of who asked, read as the owner.</summary>

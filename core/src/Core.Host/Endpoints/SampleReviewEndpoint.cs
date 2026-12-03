@@ -57,6 +57,7 @@ internal static class SampleReviewEndpoint
         [BatchReviewOutcome.ReviewIncomplete] = SampleReviewScreen.RefusedMark,
         [BatchReviewOutcome.NotPseudonymized] = SampleReviewScreen.NoTextMark,
         [BatchReviewOutcome.SamplePseudonymized] = SampleReviewScreen.RefusedMark,
+        [BatchReviewOutcome.Withheld] = SampleReviewScreen.RefusedMark,
     }.ToFrozenDictionary();
 
     private static IResult Back(HttpContext context, long id, string mark) => PageRedirect.Of(context, $"{ScreenPaths.BatchReviewOf(id)}?{SampleReviewScreen.ResultKey}={mark}");

@@ -91,6 +91,10 @@ public static partial class ContentQueries
         + "AND o.domain_id = i.domain_id JOIN content.ingestion_batch b ON b.id = i.batch_id LEFT JOIN content.reversal_map m ON m.item_id = o.id AND m.emptied_at IS NULL "
         + "WHERE i.id = @id ORDER BY o.id";
 
+    /// <summary>The sealed sanitized text, cleared or not, whether it was emptied and the wrapped key with its epoch, of the item under the hold given while it lasts by the clock given.</summary>
+    internal const string ReadHeldSanitizedText = "SELECT sanitized_text, emptied_at IS NOT NULL, dek_epoch, dek_wrapped FROM content.item_text i WHERE id = @id AND EXISTS (SELECT 1 "
+        + "FROM content.sanitization_rerun_item q WHERE q.id = @entry AND q.item_id = i.id AND q.state = 'held' AND q.hold_until = @held::timestamptz AND q.hold_until > @now::timestamptz)";
+
     /// <summary>
     /// Writes the new sanitization of an item not emptied, its version once per domain, and its new pseudonymized text when it has one, and answers the item written, none when it was
     /// emptied; the database lets it through only with the rerun in the same transaction.

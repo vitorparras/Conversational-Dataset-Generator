@@ -14,6 +14,9 @@ internal static class SampleTextStatements
     /// <summary>The step the database answers for an item of the sample without the pseudonymized text, which takes no reading.</summary>
     internal const string Absent = "pseudonymized_text_absent";
 
+    /// <summary>The step the database answers for an item of the sample not cleared for the version it holds, which takes no reading.</summary>
+    internal const string Withheld = "withheld";
+
     private const int SealedColumn = 1;
     private const int EpochColumn = 2;
     private const int WrappedColumn = 3;

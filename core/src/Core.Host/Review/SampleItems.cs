@@ -10,8 +10,8 @@ internal static class SampleItems
     private const string Decided = "O texto deste item não é mais mostrado: o lote já foi decidido.";
 
     /// <summary>
-    /// The items of the open batch, one reading each, in the order of the draw, an item without the pseudonymized text with no text at all; null when any text could not be read, since a
-    /// sample shown in part would be reviewed in part.
+    /// The items of the open batch, one reading each, in the order of the draw, an item without the pseudonymized text or withheld with no text at all; null when any text could not be
+    /// read, since a sample shown in part would be reviewed in part.
     /// </summary>
     internal static async Task<List<SampleReviewScreen.Item>?> OpenAsync(SampleTextReader reader, (long Batch, int Domain, long Reader) at, BatchReview held, CancellationToken cancellationToken)
     {
@@ -19,7 +19,7 @@ internal static class SampleItems
         foreach (var (id, index) in held.Sample!.Select((id, index) => (id, index)))
         {
             var read = await reader.ReadAsync(new SampleReading(at.Domain, at.Batch, id, at.Reader), cancellationToken).ConfigureAwait(false);
-            if (read.Outcome is not (ContentReadOutcome.Read or ContentReadOutcome.Empty))
+            if (read.Outcome is not (ContentReadOutcome.Read or ContentReadOutcome.Empty or ContentReadOutcome.Withheld))
             {
                 return null;
             }

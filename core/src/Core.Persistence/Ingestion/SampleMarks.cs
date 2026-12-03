@@ -47,8 +47,9 @@ public sealed class SampleMarks
             if (rows != 1)
             {
                 // The statement guards the text itself; why it marked nothing is asked after it, so that an item that lost the text in between is told as such.
+                var withheld = await ReviewStatements.WithheldOutcomeAsync(scope, request.BatchId, request.Place, cancellationToken).ConfigureAwait(false);
                 var whole = await ReviewStatements.PseudonymizedAsync(scope, request.BatchId, request.Place, cancellationToken).ConfigureAwait(false);
-                return new BatchReviewResult { Outcome = whole ? BatchReviewOutcome.AlreadyMarked : BatchReviewOutcome.NotPseudonymized };
+                return new BatchReviewResult { Outcome = withheld ?? (whole ? BatchReviewOutcome.AlreadyMarked : BatchReviewOutcome.NotPseudonymized) };
             }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

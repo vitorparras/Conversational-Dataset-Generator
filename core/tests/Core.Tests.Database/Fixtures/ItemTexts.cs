@@ -18,6 +18,30 @@ public static class ItemTexts
     public static string VersionRow(int domain) =>
         $"INSERT INTO content.sanitization_version (domain_id, version, steps) VALUES ({domain}, '{Version}', '{Steps}') ON CONFLICT DO NOTHING";
 
+    /// <summary>
+    /// The statement that clears each item not emptied the transaction wrote, for the version it holds, as the writer of the system does in the transaction that writes the
+    /// text: a test that writes or changes the text of an item by hand runs it after the write, in the same transaction. It is a block, so it adds no row to the count of a command.
+    /// </summary>
+    internal const string Clearance =
+        "DO $clear$ BEGIN INSERT INTO content.item_cleared (domain_id, item_id, version) SELECT domain_id, id, sanitization_version FROM content.item_text "
+        + "WHERE xmin = pg_catalog.pg_current_xact_id()::pg_catalog.xid AND emptied_at IS NULL AND sanitization_version IS NOT NULL ON CONFLICT (item_id) DO NOTHING; END $clear$";
+
+    /// <summary>How each trigger that holds the clearance of an item is enabled: a test of the clearance checks first that all fire for every role, and turns none off.</summary>
+    internal const string ClearanceTriggers =
+        "SELECT string_agg(tgname::text || ':' || tgenabled::text, ',' ORDER BY tgname) FROM pg_catalog.pg_trigger "
+        + "WHERE tgname IN ('batch_passes_no_withheld_item', 'item_cleared_with_its_write', 'item_text_change_withholds')";
+
+    /// <summary>What <see cref="ClearanceTriggers"/> answers when every one of them fires always.</summary>
+    internal const string ClearanceTriggersAlways = "batch_passes_no_withheld_item:A,item_cleared_with_its_write:A,item_text_change_withholds:A";
+
+    /// <summary>
+    /// How many items of the batch are not cleared for the version they hold: a test of a withheld item reads it right after it withholds the item, so the item it acts on is shown
+    /// withheld, and the only one, before it acts. It reads the texts, so it runs under the domain or as the superuser.
+    /// </summary>
+    internal const string WithheldItems =
+        "SELECT count(*) FROM content.item_text t WHERE t.batch_id = @batch "
+        + "AND NOT EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.item_id = t.id AND c.version = t.sanitization_version)";
+
     /// <summary>The texts of an item that only has the raw text, with an empty list of occurrences as the decision.</summary>
     /// <param name="raw">The text as it arrived.</param>
     public static NewItemText Of(string raw) => new(raw, null, []);

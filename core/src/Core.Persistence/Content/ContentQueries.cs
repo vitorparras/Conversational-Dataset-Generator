@@ -15,7 +15,8 @@ public static partial class ContentQueries
     internal const string ReadRawText = "SELECT raw_text, emptied_at IS NOT NULL, dek_epoch, dek_wrapped, accommodated_into, losses FROM content.item_text WHERE id = @id";
 
     /// <summary>The sealed sanitized text of an item, whether the item was emptied, and the key of the item wrapped with its epoch.</summary>
-    internal const string ReadSanitizedText = "SELECT sanitized_text, emptied_at IS NOT NULL, dek_epoch, dek_wrapped, accommodated_into, losses FROM content.item_text WHERE id = @id";
+    internal const string ReadSanitizedText = "SELECT sanitized_text, emptied_at IS NOT NULL, dek_epoch, dek_wrapped, accommodated_into, losses, "
+        + "NOT EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.item_id = i.id AND c.version = i.sanitization_version) FROM content.item_text i WHERE id = @id";
 
     /// <summary>The sealed occurrences of an item, whether the item was emptied, and the key of the item wrapped with its epoch.</summary>
     internal const string ReadOccurrences = "SELECT occurrences, emptied_at IS NOT NULL, dek_epoch, dek_wrapped FROM content.item_text WHERE id = @id";
@@ -213,11 +214,12 @@ public static partial class ContentQueries
 
     /// <summary>
     /// Marks the next place of the sample as reviewed, only if the place before it is the last one marked, so that the second of two who mark the same place writes nothing, and only if the
-    /// items up to it have the pseudonymized text.
+    /// items up to it have the pseudonymized text and none of them is withheld.
     /// </summary>
     internal const string CloseBatchPlace =
         "UPDATE content.ingestion_batch SET reviewed_position = @position WHERE id = @id AND state = 'open' AND review_sample IS NOT NULL AND reviewed_by IS NULL "
-        + "AND reviewed_position = @position - 1 AND @position <= cardinality(string_to_array(review_sample, ',')) AND public.batch_sample_pseudonymized(id, domain_id, @position)";
+        + "AND reviewed_position = @position - 1 AND @position <= cardinality(string_to_array(review_sample, ',')) AND public.batch_sample_pseudonymized(id, domain_id, @position) "
+        + "AND NOT public.batch_sample_withheld(id, domain_id, @position)";
 
     /// <summary>Which reading the item of the sample takes, the pseudonymized text or none when the item has not it; null when the item is not one the review may read.</summary>
     internal const string ReadSampleStep = "SELECT step FROM public.batch_sample_step(@batch, @domain, @item) AS step WHERE step IS NOT NULL";

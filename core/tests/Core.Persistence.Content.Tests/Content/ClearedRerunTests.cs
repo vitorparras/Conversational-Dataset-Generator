@@ -4,8 +4,8 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// The rerun clears the item for the version it leaves it with, in the transaction that writes it, with the access of the clearance: a text replaced, or an identical one under a new
-/// version, is cleared for the new version, and a rerun of the version the item holds writes nothing and records no access.
+/// The rerun clears the item for the version it leaves it with, in the transaction that writes it: a text replaced, or an identical one under a new version, is cleared for the new
+/// version. A rerun of the version the item holds writes nothing, so an item of that version without the clearance stays withheld; only a rerun under another version writes it again.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class ClearedRerunTests : IClassFixture<RerunDatabase>
@@ -19,6 +19,38 @@ public sealed class ClearedRerunTests : IClassFixture<RerunDatabase>
     public ClearedRerunTests(RerunDatabase database)
     {
         this.database = database;
+    }
+
+    [DatabaseTheory]
+    [InlineData(Sanitized, RerunOutcome.Identical)]
+    [InlineData(Resanitized, RerunOutcome.Replaced)]
+    public async Task ARerunUnderANewVersionClearsTheItemWithheldForThatVersion(string text, RerunOutcome outcome)
+    {
+        var rerun = await database.CaseAsync();
+        Assert.Equal(ItemTexts.ClearanceTriggersAlways, await rerun.ClearanceTriggersAsync());
+        var item = await rerun.ItemAsync(Sanitized);
+        await rerun.WithholdAsync(item);
+        var withheld = await rerun.ClearedForAsync(item);
+        _ = await rerun.RequestAsync();
+
+        var result = await rerun.Resanitizer.ResanitizeAsync(await rerun.TakenAsync(), RerunCase.Rerunning(text), TestContext.Current.CancellationToken);
+
+        Assert.Equal((string.Empty, outcome, RerunCase.Target), (withheld, result.Outcome, await rerun.ClearedForAsync(item)));
+    }
+
+    // Declared for this step: the identical rerun of the version the item holds writes nothing, so it does not clear it; a rerun under another version does.
+    [DatabaseFact]
+    public async Task AnItemOfTheVersionOfTheRerunWithoutTheClearanceStaysWithheld()
+    {
+        var rerun = await database.CaseAsync();
+        Assert.Equal(ItemTexts.ClearanceTriggersAlways, await rerun.ClearanceTriggersAsync());
+        var item = await rerun.ItemAsync(Sanitized);
+        await rerun.WithholdAsync(item);
+        _ = await rerun.RequestAsync();
+
+        var result = await rerun.Resanitizer.ResanitizeAsync(await rerun.TakenAsync(), RerunCase.Rerunning(Sanitized, ItemTexts.Version), TestContext.Current.CancellationToken);
+
+        Assert.Equal((RerunOutcome.Identical, string.Empty), (result.Outcome, await rerun.ClearedForAsync(item)));
     }
 
     // The access of the clearance comes only with the clearance written: the write of the item records one, a rerun that writes another, and one that writes nothing none.

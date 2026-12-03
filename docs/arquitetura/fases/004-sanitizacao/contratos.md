@@ -6,16 +6,16 @@ A rota chama o serviço, nunca o armazenamento ([rota](../../padroes/003-rota.md
 `PersonFunctions.Curation` a alcança. A sanitização é domínio puro, em `core/src/Core.Ingestion`.
 A e B mudam `/lotes/{id}`, B muda `/lotes/{id}/revisao`, e E cria `/sanitizacao`,
 `/sanitizacao/reexecutar` (GET e POST) e o acompanhamento, `/sanitizacao/reexecucoes/{id}`.
+A liberação por versão e o item retido estão em [liberação por versão](liberacao-por-versao.md).
 
 ## Fatia A
 
-**Submissão → análise.** `SubmissionJudgement.Of` (linhas 14 e 15) confere a forma e descarta o
-`ConferenceResult.Accepted` (linha 13); ele passa a seguir em `SubmissionStoring.Kept` (linha 150).
-Antes do primeiro item, `SubmissionStoring.StoreAsync` (linha 57) pede ao `IRecognizer`
-(`RecognizeAsync`, linha 7) uma análise por texto de `MaterialTexts.Of` e entrega todas a
-`DecidedMaterial.Decide` (linha 38). Com um texto sem análise, o lote é rejeitado com
-analysis_unavailable e nenhum item é gravado. Todo `AnalysisRequest` leva o idioma "pt", fixo,
-sem campo na I1 nem escolha por domínio.
+**Submissão → análise.** `SubmissionJudgement.Of` (l. 14 e 15) confere a forma e descarta o
+`ConferenceResult.Accepted` (l. 13); ele passa a seguir em `SubmissionStoring.Kept` (l. 150). Antes
+do primeiro item, `SubmissionStoring.StoreAsync` (l. 57) pede ao `IRecognizer` (`RecognizeAsync`,
+l. 7) uma análise por texto de `MaterialTexts.Of` e entrega todas a `DecidedMaterial.Decide`
+(l. 38). Com um texto sem análise, o lote é rejeitado com analysis_unavailable e nenhum item é
+gravado. Todo `AnalysisRequest` leva o idioma "pt", fixo, sem campo na I1 nem escolha por domínio.
 
 **Submissão → gravador.** O item sai só de `DecidedItemTexts.Of` (linha 17). O construtor com
 ocorrências (`core/src/Core.Persistence/Content/Writing/NewItemText.cs`, linha 15) não leva a

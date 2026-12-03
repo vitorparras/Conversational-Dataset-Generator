@@ -14,13 +14,17 @@ public sealed class BatchSampleTextTests
 {
     private static readonly string Both =
         "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, dek_epoch, dek_wrapped, sanitization_version, sanitization_trail, sanitization_counts) "
-        + $"VALUES (@domain, @batch, decode('a1', 'hex'), decode('d4', 'hex'), 1, decode('c3', 'hex'), '{ItemTexts.Version}', decode('e5', 'hex'), '{{0}}') RETURNING id";
+        + $"VALUES (@domain, @batch, decode('a1', 'hex'), decode('d4', 'hex'), 1, decode('c3', 'hex'), '{ItemTexts.Version}', decode('e5', 'hex'), '{{0}}') RETURNING id"
+        + "; " + ItemTexts.Clearance;
 
-    private static readonly string All =
+    /// <summary>The item with the three texts and its map, written by hand without the clearance, so it is withheld for the version it holds.</summary>
+    private static readonly string NotCleared =
         "WITH item AS (INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, sanitization_trail, "
         + $"sanitization_counts) VALUES (@domain, @batch, decode('a1', 'hex'), decode('d4', 'hex'), decode('b2', 'hex'), 1, decode('c3', 'hex'), '{ItemTexts.Version}', decode('e5', 'hex'), '{{0}}') "
         + "RETURNING id, domain_id, batch_id), map AS (INSERT INTO content.reversal_map (domain_id, batch_id, item_id, entries, dek_epoch, dek_wrapped) "
         + "SELECT domain_id, batch_id, id, decode('06', 'hex'), 1, decode('07', 'hex') FROM item) SELECT id FROM item";
+
+    private static readonly string All = NotCleared + "; " + ItemTexts.Clearance;
 
     [DatabaseFact]
     public async Task SampleTextOfAnOpenSampledBatchIsReadOnlyAfterTheReadEvent()
@@ -81,6 +85,22 @@ public sealed class BatchSampleTextTests
         Assert.Equal(("pseudonymized_text_absent", null, "pseudonymized_text_absent", null), (sanitizedStep, sanitizedText, rawStep, rawText));
     }
 
+    [DatabaseFact]
+    public async Task AnItemNotClearedForItsVersionTakesNoReadingAndOpensNothingEvenWithTheReadingRecorded()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        Assert.Equal(ItemTexts.ClearanceTriggersAlways, await world.ScalarAsync(ItemTexts.ClearanceTriggers));
+        var batch = await IngestionWorld.OpenAsync(world);
+        _ = await world.InDomainAsync(IngestionWorld.Domain, ItemTexts.VersionRow(IngestionWorld.Domain));
+        var item = (long)(await world.InDomainAsync(IngestionWorld.Domain, NotCleared, ("domain", IngestionWorld.Domain), ("batch", batch)))!;
+        Assert.Equal(1L, (long)(await world.AsSuperuserAsync(ItemTexts.WithheldItems, ("batch", batch)))!);
+        await DrawAsync(world, batch);
+
+        var (step, text) = await ReadAsync(world, batch, item, withEvent: true);
+
+        Assert.Equal(("withheld", null), (step, text));
+    }
+
     private static async Task DrawAsync(BatchesWorld world, long batch)
     {
         var drawn = await new BatchReviews(world.DataSource, 3).DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, IngestionWorld.Person), TestContext.Current.CancellationToken);
@@ -122,8 +142,8 @@ public sealed class BatchSampleTextTests
                 step = await SampleTextStatements.StepAsync(scope, request, token);
                 if (step is not null && withEvent)
                 {
-                    // An item without the pseudonymized text gets the reading of the sanitized one, so that only the door, and not a missing event, keeps its text shut.
-                    var custodyStep = step == "pseudonymized_text_read" ? CustodyStep.PseudonymizedTextRead : CustodyStep.SanitizedTextRead;
+                    // An item without the pseudonymized text gets the reading of the sanitized one, and a withheld one that of the pseudonymized: only the door, not a missing event, keeps it shut.
+                    var custodyStep = step is "pseudonymized_text_read" or "withheld" ? CustodyStep.PseudonymizedTextRead : CustodyStep.SanitizedTextRead;
                     var custodyItem = new CustodyItem(CustodyItemKind.ItemText, item);
                     _ = await CustodyAppend.AppendAsync(scope, CustodyEvent.Of(CustodyAuthor.Person(request.ReaderId), custodyItem, custodyStep, CustodyReason.ContentRead), token);
                 }

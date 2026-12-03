@@ -6,7 +6,7 @@ A última migração do main é a 0054 (`core/src/Core.Persistence/Migrations/Sq
 reserva da 0055 à 0059. As cinco abaixo seguem sem lacuna e andam juntas se outra entrar antes. A
 fatia A não tem migração: analysis_unavailable cabe na regra de motivo da 0034 (linha 57), e as
 ocorrências já têm coluna (0052, linha 7). C e D também não: um passo novo muda a versão, e a 0060
-guarda a versão nova na primeira vez.
+guarda a versão nova na primeira vez. Item retido: [liberação por versão](liberacao-por-versao.md).
 
 ## Fatia B
 

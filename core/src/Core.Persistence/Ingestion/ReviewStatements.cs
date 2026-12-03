@@ -76,16 +76,16 @@ internal static class ReviewStatements
     internal const int WholeSample = int.MaxValue;
 
     /// <summary>Whether every item of the sample of the batch, from the first place to the one given, has the pseudonymized text that the review reads.</summary>
-    internal static async Task<bool> PseudonymizedAsync(CustodyScope scope, long batchId, int upTo, CancellationToken cancellationToken)
-    {
-        var command = scope.CreateCommand(ContentQueries.ReadSamplePseudonymized);
-        await using (command.ConfigureAwait(false))
-        {
-            _ = command.Parameters.Add(Id("id", batchId));
-            _ = command.Parameters.Add(new NpgsqlParameter("upto", NpgsqlDbType.Integer) { Value = upTo });
-            return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
-        }
-    }
+    internal static Task<bool> PseudonymizedAsync(CustodyScope scope, long batchId, int upTo, CancellationToken cancellationToken) =>
+        AskAsync(scope, (ContentQueries.ReadSamplePseudonymized, batchId, upTo), cancellationToken);
+
+    /// <summary>Whether an item of the sample of the batch, from the first place to the one given, is withheld, which the review neither reads nor passes.</summary>
+    internal static Task<bool> WithheldAsync(CustodyScope scope, long batchId, int upTo, CancellationToken cancellationToken) =>
+        AskAsync(scope, (ContentQueries.ReadSampleWithheld, batchId, upTo), cancellationToken);
+
+    /// <summary>The refusal of a review that reached a withheld item up to the place given, or null when none is withheld there.</summary>
+    internal static async Task<BatchReviewOutcome?> WithheldOutcomeAsync(CustodyScope scope, long batchId, int upTo, CancellationToken cancellationToken) =>
+        await WithheldAsync(scope, batchId, upTo, cancellationToken).ConfigureAwait(false) ? BatchReviewOutcome.Withheld : null;
 
     internal static async Task<BatchReview?> HeldAsync(CustodyScope scope, long batchId, CancellationToken cancellationToken)
     {
@@ -103,18 +103,34 @@ internal static class ReviewStatements
 
     /// <summary>
     /// Why an open batch cannot be accepted, or null when it can: it would be accepted without a review that found nothing, before every place of the sample was marked, or with an item
-    /// of it without the pseudonymized text, which the database refuses as well (issue 946).
+    /// of it without the pseudonymized text or withheld, which the database refuses as well (issue 946).
     /// </summary>
     /// <param name="scope">The transaction that closes the batch.</param>
     /// <param name="batchId">The batch.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
     internal static async Task<BatchOutcome?> AcceptanceRefusalAsync(CustodyScope scope, long batchId, CancellationToken cancellationToken)
     {
+        if (await WithheldAsync(scope, batchId, WholeSample, cancellationToken).ConfigureAwait(false))
+        {
+            return BatchOutcome.Withheld;
+        }
+
         var review = await HeldAsync(scope, batchId, cancellationToken).ConfigureAwait(false);
         return review is { ReviewerId: not null, Finding: null, Sample: { } sample } && review.ReviewedPosition == sample.Count
             && await PseudonymizedAsync(scope, batchId, WholeSample, cancellationToken).ConfigureAwait(false)
             ? null
             : BatchOutcome.ReviewMissing;
+    }
+
+    private static async Task<bool> AskAsync(CustodyScope scope, (string Statement, long BatchId, int UpTo) question, CancellationToken cancellationToken)
+    {
+        var command = scope.CreateCommand(question.Statement);
+        await using (command.ConfigureAwait(false))
+        {
+            _ = command.Parameters.Add(Id("id", question.BatchId));
+            _ = command.Parameters.Add(new NpgsqlParameter("upto", NpgsqlDbType.Integer) { Value = question.UpTo });
+            return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
+        }
     }
 
     private static List<long> Numbers(string sample) => [.. sample.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(number => long.Parse(number, CultureInfo.InvariantCulture))];

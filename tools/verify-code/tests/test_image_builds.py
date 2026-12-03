@@ -111,12 +111,12 @@ class FailedBuildReportTests(unittest.TestCase):
         os.environ[coverage_by_area.SUMMARY] = str(self.summary)
 
     def failing_build(self, output: str) -> StepResult:
-        def runner(command: Sequence[str], cwd: Path) -> CommandOutcome:
-            _ = cwd
+        def runner(command: Sequence[str], cwd: Path, seconds: float = 0) -> CommandOutcome:
+            _ = cwd, seconds
             is_build = list(command)[:2] == ["docker", "build"]
             return CommandOutcome(False, output, 1) if is_build else support.SUCCESS
 
-        context = Context(self.root, self.root / OUTPUT_DIRECTORY, runner)
+        context = Context(self.root, self.root / OUTPUT_DIRECTORY, runner, run_for=runner)
         return offline_start.run(context)
 
     def test_a_failed_build_shows_the_e_lines_before_the_tail_of_the_output(self) -> None:

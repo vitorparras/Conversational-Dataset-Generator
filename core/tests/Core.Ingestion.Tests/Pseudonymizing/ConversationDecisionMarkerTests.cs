@@ -6,7 +6,8 @@ using Core.Ingestion.Pseudonymizing;
 namespace Core.Ingestion.Tests.Pseudonymizing;
 
 /// <summary>
-/// Where a name new to a message rerun takes its marker from (issue 958, decision 0060): first from a mention of its group and kind in the message itself, then, for a person,
+/// Where a name new to a message rerun takes its marker from (issue 958, decision 0060): first from a message that holds one for the same name as the steps in force write it,
+/// then from a mention of its group and kind in the message itself, then, for a person,
 /// from an author of the conversation in its group, and last from the earliest mention of its group and kind in the first other message that has one.
 /// </summary>
 public sealed class ConversationDecisionMarkerTests
@@ -35,6 +36,16 @@ public sealed class ConversationDecisionMarkerTests
         ModelVersion: null);
 
     private static readonly AuthorFacts AuthorInGroup = new(Group, AuthorMarker, "ZQXCAIO");
+
+    [Fact]
+    public void PersonTakesTheMarkerAMessageHoldsForTheSameNameBeforeTheOneOfItsGroup()
+    {
+        var other = Facts(1, null) with { Produced = [(ConversationMaps.Digest(Lapa), "LUGAR_4"), (ConversationMaps.Digest(Joao), OtherMarker)] };
+
+        var marker = PersonMarker(other, Facts(2, null, Person(Group, 11, OwnMarker)));
+
+        Assert.Equal(OtherMarker, marker);
+    }
 
     [Fact]
     public void PersonTakesTheMarkerOfItsGroupInItsOwnMessageFirst()

@@ -44,20 +44,25 @@ public sealed class RerunConversationEncodingProofTests
 
         Assert.All(before, text => Assert.Empty(MarkersOf(text)));
         Assert.Equal([shown[0], shown[0]], shown);
-        Assert.Matches("^Replaced\|\|PESSOA_[0-9]+$", shown[0]);
+        Assert.Matches(@"^Replaced\|\|PESSOA_[0-9]+$", shown[0]);
     }
 
     // The message that kept the person is rewritten when the repair changes the name its sanitized text holds.
     [DatabaseTheory]
-    [InlineData(0, 0, "Identical")]
-    [InlineData(0, 1, "Identical")]
-    [InlineData(1, 0, "Replaced")]
-    [InlineData(1, 1, "Replaced")]
-    public async Task PersonTheRerunBringsBackInOneMessageGetsTheMarkerTheOtherHolds(int cut, int first, string kept)
+    [InlineData(0, 0, 1)]
+    [InlineData(0, 1, 1)]
+    [InlineData(1, 0, 1)]
+    [InlineData(1, 1, 1)]
+    [InlineData(0, 0, 2)]
+    [InlineData(0, 1, 2)]
+    [InlineData(1, 0, 2)]
+    [InlineData(1, 1, 2)]
+    public async Task PersonTheRerunBringsBackInOneMessageGetsTheMarkerTheOtherHolds(int cut, int first, int writtenGroup)
     {
+        var kept = cut == 0 ? "Identical" : "Replaced";
         string[] texts = [$"{Misread} chegou", $"e {Written} saiu"];
         texts[cut] = $"{Cut} {texts[cut]}";
-        await using var rerun = await CreateAsync(Table(PersonOf(Misread, 1), PersonOf(Written, 1)), [("ZQXANA", texts[0]), ("ZQXBETO", texts[1])], Forgotten);
+        await using var rerun = await CreateAsync(Table(PersonOf(Misread, 1), PersonOf(Written, writtenGroup)), [("ZQXANA", texts[0]), ("ZQXBETO", texts[1])], Forgotten);
         var held = MarkerOf((await rerun.TextsAsync())[1 - cut]);
 
         var shown = await RerunFromAsync(rerun, first);

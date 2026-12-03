@@ -24,6 +24,9 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
     /// <summary>The author of the message; none when its map holds no author.</summary>
     internal AuthorFacts? Author { get; init; }
 
+    /// <summary>The digest of each name in the text the steps in force make, with the marker the map holds for it as the raw text has it.</summary>
+    internal IReadOnlyList<(string Name, string Marker)> Produced { get; init; } = [];
+
     /// <summary>
     /// What the message holds, read against the answer of the service for the texts of its conversation and the steps in force; a pseudonym gives its original in the text they make
     /// and in the raw one, as the map holds a name no step changed.
@@ -53,17 +56,16 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
             }
         }
 
-        var given = produced.Pseudonyms.Select(pseudonym => (work.Swap.Original(produced.Text, pseudonym.Occurrence), MarkerKinds.Of(pseudonym.Occurrence.Kind)))
-            .Concat(produced.Pseudonyms.Zip(produced.Sources, (pseudonym, source) => (work.Swap.Original(message.Raw, source), MarkerKinds.Of(pseudonym.Occurrence.Kind))))
-            .ToHashSet();
-        var orphans = message.Map.Where(entry => !entry.Author && !given.Contains((entry.Original, entry.Kind))).Select(entry => entry.Kind).ToHashSet();
-        return facts with { Named = named, Orphans = orphans, Unknown = false };
+        OriginalOfKind Name(string text, Occurrence occurrence, string kind) => new(work.Swap.Original(text, occurrence), MarkerKinds.Of(kind)!.Value);
+        var names = produced.Pseudonyms.Select(pseudonym => pseudonym.Occurrence)
+            .Zip(produced.Sources, (made, source) => (Made: Name(produced.Text, made, made.Kind), Raw: Name(message.Raw, source, made.Kind))).ToList();
+        var given = names.SelectMany(name => new[] { name.Made, name.Raw }).ToHashSet();
+        var orphans = message.Map.Where(entry => !entry.Author && !given.Contains(new OriginalOfKind(entry.Original, entry.Kind))).Select(entry => entry.Kind).ToHashSet();
+        var kept = names.Where(name => markers.ContainsKey(name.Raw)).Select(name => (ConversationMaps.Digest(name.Made), markers[name.Raw]));
+        return facts with { Named = named, Orphans = orphans, Unknown = false, Produced = [.. kept] };
     }
 
-    /// <summary>
-    /// The group of each name of the message, by its kind and its original in the text the steps in force make, as the answer gives it for the raw text, so that a name a step rewrote
-    /// keeps its group; none when an occurrence of it has no pair or the steps refuse it.
-    /// </summary>
+    /// <summary>The group of each name of the message, by its kind and original in the text the steps make; none when an occurrence has no pair or the steps refuse it.</summary>
     internal static Dictionary<OriginalOfKind, int>? GroupsOf(MessageText message, ItemAnalysisResponse answer, (SanitizationRerun Steps, PseudonymSwap Swap) work)
     {
         if (message.Stored is not { } stored

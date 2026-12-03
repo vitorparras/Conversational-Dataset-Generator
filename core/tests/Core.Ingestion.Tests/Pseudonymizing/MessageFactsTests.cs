@@ -101,6 +101,23 @@ public sealed class MessageFactsTests
     }
 
     [Fact]
+    public void NameTheStepsRepairKeepsTheMarkerOfItsRawText()
+    {
+        var facts = MessageFacts.Of(
+            new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], [new MessageEntry(AnaMarker, MarkerKind.Person, Misread, false)]), MisreadAnswer, (Repairing, Swap));
+
+        Assert.Equal((ConversationMaps.Digest(new OriginalOfKind("Zqxbrão", MarkerKind.Person)), AnaMarker), Assert.Single(facts.Produced));
+    }
+
+    [Fact]
+    public void NameTheMapHoldsNoMarkerForIsNotProduced()
+    {
+        var facts = FactsOf(CaioEntry, AnaEntry);
+
+        Assert.Equal((ConversationMaps.Digest(Ana), AnaMarker), Assert.Single(facts.Produced));
+    }
+
+    [Fact]
     public void NameTheStepsRepairHasTheGroupOfItsRawText()
     {
         var groups = MessageFacts.GroupsOf(new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], []), MisreadAnswer, (Repairing, Swap));

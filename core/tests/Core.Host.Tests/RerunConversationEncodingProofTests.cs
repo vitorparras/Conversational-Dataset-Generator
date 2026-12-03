@@ -35,20 +35,23 @@ public sealed class RerunConversationEncodingProofTests
         Assert.Matches("^Replaced\\|\\|PESSOA_[0-9]+$", shown[0]);
     }
 
+    // The message the person comes back in reruns first, as the other one, whose steps in force repair its name, is read by its raw text; that one is rewritten by the repair.
     [DatabaseTheory]
-    [InlineData($"{Cut} {Misread} chegou", $"e {Written} saiu", 0)]
-    [InlineData($"{Misread} chegou", $"{Cut} e {Written} saiu", 1)]
-    public async Task PersonTheRerunBringsBackInOneMessageGetsTheMarkerTheOtherHolds(string text, string other, int cut)
+    [InlineData($"{Cut} {Misread} chegou", $"e {Written} saiu", 0, "Identical")]
+    [InlineData($"{Misread} chegou", $"{Cut} e {Written} saiu", 1, "Replaced")]
+    public async Task PersonTheRerunBringsBackInOneMessageGetsTheMarkerTheOtherHolds(string text, string other, int cut, string kept)
     {
         await using var rerun = await CreateAsync(Table(PersonOf(Misread, 1), PersonOf(Written, 1)), [("ZQXANA", text), ("ZQXBETO", other)], Forgotten);
         var (before, holds) = (await rerun.TextsAsync(), await rerun.HoldAllAsync());
         var held = MarkerOf(before[1 - cut]);
 
-        RerunResult[] results = [await rerun.ResanitizeAsync(holds[0]), await rerun.ResanitizeAsync(holds[1])];
+        var results = new RerunResult[2];
+        results[cut] = await rerun.ResanitizeAsync(holds[cut]);
+        results[1 - cut] = await rerun.ResanitizeAsync(holds[1 - cut]);
 
         var expected = new string[2];
         expected[cut] = $"Replaced||{held}";
-        expected[1 - cut] = $"Identical||{held}";
+        expected[1 - cut] = $"{kept}||{held}";
         Assert.Equal(expected, Shown(results, await rerun.TextsAsync()));
     }
 

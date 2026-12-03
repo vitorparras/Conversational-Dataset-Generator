@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
@@ -14,7 +15,13 @@ internal sealed class PostgresFixture
 {
     private const int ServerPort = 5432;
     private const string DatabaseName = "cdg";
-    private const string SearchScript = "find / \\( -path /proc -o -path /sys -o -path /dev \\) -prune -o -type f -readable -print0 2>/dev/null | xargs -0 -r grep -saoHP -e \"$1\"; true";
+    private const string SearchFiles = "find / \\( -path /proc -o -path /sys -o -path /dev \\) -prune -o -type f";
+    private const string SearchReadable = " -readable -print0 2>/dev/null | xargs -0 -r grep -saoHP -e \"$1\"; true";
+    private const string SearchScript = SearchFiles + SearchReadable;
+    private const string SearchSinceScript = SearchFiles + " -newermt \"$2\"" + SearchReadable;
+
+    // The kernel stamps a write with a clock coarser than the one date reads, so a file written right after the moment could bear an earlier time: starting sooner only widens the search.
+    private const long StampMarginSeconds = 5;
     private static readonly TimeSpan HealthyWithin = TimeSpan.FromMinutes(3);
 
     // Only the test server takes prepared transactions: a test holds a writer in its commit with them, and the image the product ships stays at none.
@@ -110,10 +117,30 @@ internal sealed class PostgresFixture
     public Task<IReadOnlyList<FileMatch>> ServerFilesHoldingAsync(IReadOnlyList<byte[]> needles)
     {
         ArgumentNullException.ThrowIfNull(needles);
-        return SearchServerFilesAsync(needles);
+        return SearchServerFilesAsync(needles, SearchScript);
     }
 
-    private async Task<IReadOnlyList<FileMatch>> SearchServerFilesAsync(IEnumerable<byte[]> needles)
+    /// <summary>
+    /// The same search, over the files written since the moment: only for needles drawn after it, which no file left as it was before can hold. A file the server writes
+    /// again afterwards, appended to or rewritten, bears the time of that write and is searched whole.
+    /// </summary>
+    public Task<IReadOnlyList<FileMatch>> ServerFilesWrittenSinceHoldingAsync(ServerMoment since, IReadOnlyList<byte[]> needles)
+    {
+        ArgumentNullException.ThrowIfNull(since);
+        ArgumentNullException.ThrowIfNull(needles);
+        return SearchServerFilesAsync(needles, SearchSinceScript, "@" + since.EpochSeconds.ToString(CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>The moment now by the clock of the server, the one that stamps its files, moved back by the margin of that stamp.</summary>
+    public async Task<ServerMoment> MomentAsync()
+    {
+        var now = await container.ExecAsync(["date", "+%s"], TestContext.Current.CancellationToken);
+        return now.ExitCode == 0 && long.TryParse(now.Stdout.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
+            ? new ServerMoment(seconds - StampMarginSeconds)
+            : throw new InvalidOperationException($"reading the clock of the server exited with {now.ExitCode}: {now.Stdout}{now.Stderr}");
+    }
+
+    private async Task<IReadOnlyList<FileMatch>> SearchServerFilesAsync(IEnumerable<byte[]> needles, string script, params string[] arguments)
     {
         await using (var connection = new NpgsqlConnection(SuperuserConnectionString))
         {
@@ -123,7 +150,7 @@ internal sealed class PostgresFixture
         }
 
         var pattern = "(?:" + string.Join('|', needles.Select(needle => string.Concat(needle.Select(value => $"\\x{value:x2}")))) + ")";
-        var search = await container.ExecAsync(["env", "LC_ALL=C", "sh", "-c", SearchScript, "sh", pattern], TestContext.Current.CancellationToken);
+        var search = await container.ExecAsync(["env", "LC_ALL=C", "sh", "-c", script, "sh", pattern, .. arguments], TestContext.Current.CancellationToken);
         return search.Stderr.Length == 0
             ? [.. search.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(MatchOf).OfType<FileMatch>()]
             : throw new InvalidOperationException($"the search of the server files failed: {search.Stderr}");
@@ -174,6 +201,9 @@ internal sealed class PostgresFixture
 
     /// <summary>One place a search of the server files found, and the bytes it matched there, as text.</summary>
     internal sealed record FileMatch(string Path, string Text);
+
+    /// <summary>A moment by the clock of the server, in seconds since the epoch, as its files are stamped.</summary>
+    internal sealed record ServerMoment(long EpochSeconds);
 
     private static string NewPassword() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 

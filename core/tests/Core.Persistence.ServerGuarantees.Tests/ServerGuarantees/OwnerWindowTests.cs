@@ -190,8 +190,7 @@ public sealed class OwnerWindowTests
     [DatabaseFact]
     public async Task StartWithTheOwnerRoleIsRefusedByThePrivilegeCheck()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await using var asOwner = NpgsqlDataSource.Create(database.OwnerConnectionString);
 
         var result = await new PrivilegeCheck(asOwner).RunAsync(TestContext.Current.CancellationToken);

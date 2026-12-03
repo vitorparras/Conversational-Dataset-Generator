@@ -9,7 +9,6 @@ using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Verification;
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
 using Npgsql;
@@ -88,8 +87,7 @@ internal sealed class ContentWorld : IAsyncDisposable
     /// <param name="seeded">Whether the world holds a batch accepted for each domain, which the tests that are not about batches write into; a world of the batches holds none.</param>
     public static async Task<ContentWorld> CreateAsync(bool seeded = true)
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-active', 'Anotação'), ('zqx-gone', 'Anotação'), ('zqx-curator', 'Curadoria do acervo')",

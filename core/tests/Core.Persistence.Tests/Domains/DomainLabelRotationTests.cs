@@ -2,7 +2,6 @@ using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Domains;
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
 using Npgsql;
@@ -232,8 +231,7 @@ public sealed class DomainLabelRotationTests
         /// <summary>A migrated database with two domains, each with the labels of its first generation, as the creation leaves them.</summary>
         internal static async Task<World> CreateAsync()
         {
-            var database = await ScratchDatabase.CreateAsync();
-            _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+            var database = await ScratchDatabase.MigratedAsync();
             var world = new World(database, NpgsqlDataSource.Create(database.OwnerConnectionString));
             var creation = new DomainCreation(world.DataSource);
             var both = DerivationLabels.Of(AllOfBoth);

@@ -3,7 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Verification;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -167,8 +166,7 @@ public sealed class PersonCreationProcessTests
 
     private static async Task<ScratchDatabase> MigratedAsync()
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         return database;
     }
 

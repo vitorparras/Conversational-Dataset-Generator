@@ -151,6 +151,11 @@ public sealed class ItemClearanceCustodyTests
         Assert.Equal((3L, Nothing), (await TriesAsync(world), await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left)));
     }
 
+    [Fact]
+    public void ACollisionTellsWhoeverOperatesThatNothingWasWrittenAndTheRequestCanBeRepeated() => Assert.Equal(
+        "Outra gravação chegou ao mesmo elo da cadeia antes, em todas as tentativas; nada foi gravado, e o pedido pode ser repetido.",
+        new CustodyCollisionException().Message);
+
     [DatabaseFact]
     public async Task AnyOtherUniquenessRefusedIsNotTriedAgainNorTakenForACollision()
     {

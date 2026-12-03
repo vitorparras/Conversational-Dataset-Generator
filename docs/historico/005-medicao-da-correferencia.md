@@ -11,7 +11,7 @@ máquina, naquele dia; não é regra nem previsão.
 
 | Item | Valor |
 |---|---|
-| Modelo | Stanza 1.15.1, udcoref_xlm-roberta-lora (pacote es do Stanza), 136 MB de LoRA |
+| Modelo | Stanza 1.15.1, udcoref_xlm-roberta-lora (pacote es do Stanza), 136 MB de LoRA. O Stanza não traz correferência no pacote pt; o udcoref do es é o mesmo de ca, de, en, fr, nb e nn, treinado no CorefUD dessas línguas, sem português |
 | Base que ele carrega | xlm-roberta-large, 2,1 GiB de pesos |
 | Tokenização | Stanza pt: tokenize do pacote bosque_nocharlm e mwt do bosque |
 | Bibliotecas | torch 2.15.0+cpu, transformers 5.24.0, peft 0.22.0, psutil 7.2.2 |
@@ -37,7 +37,10 @@ número; por isso a medição foi ao Actions. Uma primeira execução lá perdeu
 | Cobertura da ligação ao autor | 27/34 | 0,794 |
 
 Reprovado: a precisão geral e a do recorte misto ficam abaixo de 0,95, e a saída foi 1 nas duas
-execuções que terminaram, com as mesmas razões.
+execuções que terminaram, com as mesmas razões. A ligação ao autor pelo modelo não é confiável: das
+37 ligações que ele fez, 9 estavam certas; a 0060 liga a menção ao autor pela regra por nome. Os
+números medem sobre pt um modelo que não foi treinado em pt, e não dizem quanto acertaria um modelo
+treinado nele; a 0060 reabre com modelo novo, medido pelo 053.
 
 A carga levou de 7,97 a 9,01 s, e o RSS carregado ficou entre 1.633 e 1.664 MiB.
 

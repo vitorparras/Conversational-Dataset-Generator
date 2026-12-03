@@ -82,8 +82,7 @@ def main(argv: list[str], run: RunCommand = run_process) -> int:
         return 2
     folder, url, matrix = Path(argv[0]), argv[1], json.loads(argv[2] or "[]")
     folder.mkdir(parents=True, exist_ok=True)
-    unreported = {UNREPORTED: [("nenhum relatório de reprovação; veja o run", [])]}
-    found = reports(folder, matrix) or unreported
+    found = reports(folder, matrix) or {UNREPORTED: [("sem reprovação relatada; veja o run", [])]}
     problems = [
         problem
         for prefix, jobs in found.items()

@@ -56,8 +56,9 @@ internal sealed class PreparedAuthorization : IAsyncDisposable
         await RunAsync(connection, $"{verb} PREPARED '{name}'");
     }
 
-    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of this class and the name of the transaction is a GUID it drew, never input.")]
-    private static async Task RunAsync(NpgsqlConnection connection, string statement, params (string Name, object Value)[] parameters)
+    /// <summary>Runs the statement on the connection, in whatever transaction it holds.</summary>
+    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the tests and the name of a transaction is a GUID they drew, never input.")]
+    internal static async Task RunAsync(NpgsqlConnection connection, string statement, params (string Name, object Value)[] parameters)
     {
         await using var command = new NpgsqlCommand(statement, connection);
         foreach (var (parameterName, value) in parameters)

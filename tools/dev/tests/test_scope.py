@@ -115,6 +115,17 @@ class ComputeTests(unittest.TestCase):
         self.assertIn("Core.Host", found.reached)
         self.assertEqual(("Core.Domain.Tests", "Core.Host.Tests"), found.tests)
 
+    def test_a_file_another_project_compiles_by_link_reaches_both(self) -> None:
+        link = r'<Project><Compile Include="..\Core.Host.Tests\A.cs" Link="A.cs" /></Project>'
+        linking = {"core/tests/Core.Linked.Tests/Core.Linked.Tests.csproj": link}
+        support.commit(self.repo, linking, "chore: link")
+        support.git(self.repo, "branch", "-q", "-f", "base")
+        support.commit(self.repo, {"core/tests/Core.Host.Tests/A.cs": "class A {}"}, "feat: a")
+
+        found = scope.compute(support.context(self.repo, "base"))
+
+        self.assertEqual(("Core.Host.Tests", "Core.Linked.Tests"), found.leaves)
+
     def test_shared_settings_reach_every_project(self) -> None:
         support.commit(self.repo, {"core/Directory.Build.props": "<Project/>"}, "build: props")
 

@@ -107,7 +107,11 @@ public sealed class MapStorageTests
         var byField = await Assert.ThrowsAsync<PostgresException>(
             () => world.OwnerInDomainAsync(1, "SELECT count(*) FROM content.reversal_map WHERE entries ->> 'original' = @original", ("original", original)));
 
-        Assert.Equal((0L, 0L, 2L, UndefinedFunction), ((long)byBytes!, (long)byText!, (long)sealedMaps!, byField.SqlState));
+        var byContent = await Assert.ThrowsAsync<PostgresException>(
+            () => world.OwnerInDomainAsync(1, "SELECT count(*) FROM content.reversal_map WHERE convert_from(entries, 'UTF8') LIKE '%' || @original || '%'", ("original", original)));
+
+        Assert.Equal((0L, 0L, 2L), ((long)byBytes!, (long)byText!, (long)sealedMaps!));
+        Assert.Equal((UndefinedFunction, NotInRepertoire), (byField.SqlState, byContent.SqlState));
     }
 
     [DatabaseFact]

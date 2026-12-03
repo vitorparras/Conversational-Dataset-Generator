@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import itertools
+import platform
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,10 +14,10 @@ from coreference.corpus import Message
 
 @dataclass(frozen=True)
 class Memory:
-    """Resident and peak memory of the process, in bytes."""
+    """Resident and peak memory of the process, in bytes; no peak where the system gives none."""
 
     rss: int
-    peak: int
+    peak: int | None
 
 
 @dataclass(frozen=True)
@@ -36,9 +37,10 @@ def cycled(conversations: Sequence[Sequence[Message]], count: int) -> tuple[Mess
 
 
 def process_memory() -> Memory:
-    """RSS by psutil; the peak is the peak working set on Windows and VmHWM on Linux."""
+    """RSS by psutil; the peak is peak_wset on Windows, VmHWM on Linux and none elsewhere."""
     info = importlib.import_module("psutil").Process().memory_info()
-    return Memory(rss=int(info.rss), peak=int(getattr(info, "peak_wset", 0)) or _linux_peak())
+    peak = _linux_peak() if platform.system() == "Linux" else getattr(info, "peak_wset", None)
+    return Memory(rss=int(info.rss), peak=peak)
 
 
 def _linux_peak() -> int:

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import Final
 
+from fastapi.exceptions import RequestValidationError
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
@@ -49,7 +50,12 @@ class Routes:
             )
 
     def analyze_item(self, body: AnalyzeItemRequest) -> AnalyzeItemResponse:
-        """Each text read alone, as ``analyze`` reads it; the name rule groups the whole item."""
+        """Each text read alone, as ``analyze`` reads it; the name rule groups the whole item.
+
+        A request of another contract version is refused as invalid, before anything is read.
+        """
+        if body.contract_version != CONTRACT_VERSION:
+            raise RequestValidationError([])
         with self.log.watch(body.reference, sum(len(text.text) for text in body.texts)) as watch:
             found = [tuple(self.recognizer.recognize(t.text, body.language)) for t in body.texts]
             watch.reach(Step.RESPOND)

@@ -4,10 +4,14 @@ import json
 import logging
 from http import HTTPStatus
 
+import pytest
+from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
 
 from language_service.contract import AnalyzeItemRequest, AnalyzeItemResponse, ItemText
 from language_service.logging_ import RequestLog
+from language_service.recognizers.name_rule import group_by_name
+from language_service.recognizers.occurrence import Occurrence
 from language_service.routes import Routes
 from support.contract_fixtures import fixture_text
 from support.recognizers import Word, WordRecognizer
@@ -99,6 +103,18 @@ def test_one_word_mention_joins_a_longer_mention_holding_it() -> None:
     assert part == name
 
 
+def test_a_place_before_a_one_word_mention_does_not_keep_it_from_joining() -> None:
+    found = [
+        Occurrence(0, 6, "LOCATION", "PROPN", "obl"),
+        Occurrence(7, 12, "PERSON", "PROPN", "nsubj"),
+        Occurrence(13, 22, "PERSON", "PROPN", "nsubj"),
+    ]
+
+    response = group_by_name([said("Recife souza Ana Souza")], [found], None)
+
+    assert groups(response) == [0, 1, 1]
+
+
 def test_one_word_mention_with_two_candidate_names_keeps_its_own_group() -> None:
     recognizer = WordRecognizer((Word("Ana"), Word("Ana Lima")))
 
@@ -127,11 +143,21 @@ def test_one_word_mention_with_an_author_of_its_text_takes_the_author_group() ->
 
 
 def test_a_word_inside_a_longer_word_is_no_candidate() -> None:
-    recognizer = WordRecognizer((Word("Ana"),))
+    recognizer = WordRecognizer((Word("Ana"), Word("Anabela")))
 
-    response = analyse(recognizer, said("Ana veio", "Anabela Souza"))
+    response = analyse(recognizer, said("Ana veio", "Anabela Souza"), said("Anabela saiu"))
 
-    assert groups(response) != [author_group(response, "Anabela Souza")]
+    ana, anabela = groups(response)
+    assert (anabela, ana == anabela) == (author_group(response, "Anabela Souza"), False)
+
+
+def test_a_hyphen_or_an_apostrophe_does_not_split_a_name_into_words() -> None:
+    recognizer = WordRecognizer((Word("Ana"), Word("Ávila")))
+
+    response = analyse(recognizer, said("Ana e Ávila vieram", "Ana-Maria D'Ávila"))
+
+    ana, avila = groups(response)
+    assert author_group(response, "Ana-Maria D'Ávila") not in (ana, avila)
 
 
 def test_each_pronoun_has_a_group_of_its_own() -> None:
@@ -141,6 +167,15 @@ def test_each_pronoun_has_a_group_of_its_own() -> None:
 
     pronouns = groups(response)
     assert len({*pronouns, author_group(response, "Ela Souza")}) == len(pronouns) + 1
+
+
+def test_a_longer_pronoun_is_no_candidate_of_a_one_word_name() -> None:
+    words = (Word("Ana"), Word("ela mesma Ana", part_of_speech="PRON"))
+
+    response = analyse(WordRecognizer(words), said("Ana veio"), said("ela mesma Ana disse"))
+
+    ana, pronoun = groups(response)
+    assert ana != pronoun
 
 
 def test_places_group_by_their_text_and_never_with_a_person() -> None:
@@ -206,6 +241,12 @@ def test_each_occurrence_keeps_the_kind_and_analysis_the_recognizer_gave() -> No
     ]
 
 
+def test_response_carries_the_model_version_of_the_recognizer() -> None:
+    recognizer = WordRecognizer((Word("PESSOA_1"),), model_version="zqx-model-2")
+
+    assert analyse(recognizer, said("PESSOA_1 chegou")).model_version == "zqx-model-2"
+
+
 def test_text_without_author_has_its_occurrences_and_no_group_of_author() -> None:
     response = analyse(WordRecognizer((Word("PESSOA_1"),)), said("PESSOA_1 chegou"))
 
@@ -225,6 +266,30 @@ def test_empty_recognizer_gives_one_group_per_author_and_no_occurrence(
         "author_groups": [{"author": AUTHOR_A, "group": 0}, {"author": AUTHOR_B, "group": 1}],
         "model_version": None,
     }
+
+
+def test_item_of_another_contract_version_is_refused_without_echo(client: TestClient) -> None:
+    body = {**json.loads(fixture_text("accepted/item-request.json")), "contract_version": "1"}
+
+    response = client.post("/analyze-item", json=body, headers=SECRET_HEADER)
+
+    assert (response.status_code, response.json()) == (
+        HTTPStatus.BAD_REQUEST,
+        {"error": "invalid_request"},
+    )
+
+
+def test_item_of_another_contract_version_is_refused_before_any_text_is_read() -> None:
+    recognizer = WordRecognizer((Word("Ana"),))
+    routes = Routes(recognizer, RequestLog(logging.getLogger("language_service")))
+    request = AnalyzeItemRequest(
+        texts=[said("Ana veio")], language="pt", reference="ref-0911", contract_version="1"
+    )
+
+    with pytest.raises(RequestValidationError):
+        routes.analyze_item(request)
+
+    assert recognizer.asked == []
 
 
 def test_item_without_its_texts_is_refused_without_echo(client: TestClient) -> None:

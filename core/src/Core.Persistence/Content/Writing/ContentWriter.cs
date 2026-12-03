@@ -38,7 +38,7 @@ public sealed partial class ContentWriter(NpgsqlDataSource dataSource, Protected
     /// <param name="domainId">The domain of the item and of the map.</param>
     /// <param name="map">The batch, the item the map belongs to and what each pseudonym replaced.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    public Task<long> AddReversalMapAsync(int domainId, NewReversalMap map, CancellationToken cancellationToken)
+    internal Task<long> AddReversalMapAsync(int domainId, NewReversalMap map, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(map.Entries);

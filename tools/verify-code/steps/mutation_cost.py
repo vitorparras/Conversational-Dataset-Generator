@@ -199,14 +199,21 @@ def pieces(text: str, found: list[Token], first: int, last: int) -> list[tuple[i
     return [(b, Cost(w, static, still)) for b, w in zip(marks[1:], weights, strict=True)]
 
 
+def positional(kinds: list[str]) -> bool:
+    """Whether the only parenthesis opens the parameters of a record (``record Name(``)."""
+    return kinds.count("(") == 1 and kinds[: kinds.index("(")][-2:-1] == ["record"]
+
+
 def inert(text: str, found: list[Token], first: int, last: int) -> bool:
     """Whether the member of ``found[first:last]`` holds no code Stryker could mutate: no call nor
-    parameter list, initializer, expression body, statement, accessor with a body, nor ``++`` or
-    ``--``. What might be code is read as code: a member is inert only when it cannot hold any."""
+    parameter list other than a record's, initializer, expression body, statement, accessor with a
+    body, nor ``++`` or ``--``. What might be code is read as code: a member is inert only when it
+    cannot hold any."""
     kinds = [token.kind for token in found[first:last]]
     start = found[first - 1].end if first > 0 else 0
     end = found[last - 1].end if last > first else start
-    if (CODE | STATEMENTS) & set(kinds) or any(step in text[start:end] for step in STEPS):
+    code = CODE - {"("} if positional(kinds) else CODE
+    if (code | STATEMENTS) & set(kinds) or any(step in text[start:end] for step in STEPS):
         return False
     return not any(a in ACCESSORS and b == "{" for a, b in pairwise(kinds))
 

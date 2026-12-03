@@ -73,6 +73,18 @@ class MutationJudgeTests(unittest.TestCase):
         expected = "nenhum mutante gerado; o passo não passa vazio"
         self.assertEqual(verdict.failures, (f"Registro (`Core.Platform.Logging`): {expected}",))
 
+    def test_a_part_whose_mutants_are_all_out_of_the_share_passes_with_a_note(self) -> None:
+        verdict = judge_module(replace(module(0, 0, BROKEN, IGNORED), part=True), POLICY)
+
+        self.assertEqual(verdict.failures, ())
+        self.assertIn("nenhum mutante da parte entra na conta", verdict.notes[-1])
+
+    def test_a_part_whose_report_lists_no_mutant_fails(self) -> None:
+        verdict = judge_module(replace(module(0, 0), part=True), POLICY)
+
+        expected = "nenhum mutante gerado; o passo não passa vazio"
+        self.assertEqual(verdict.failures, (f"Registro (`Core.Platform.Logging`): {expected}",))
+
     def test_mutants_out_of_the_share_are_counted_by_kind(self) -> None:
         verdict = judge_module(module(4, 0, BROKEN, IGNORED, IGNORED), POLICY)
 

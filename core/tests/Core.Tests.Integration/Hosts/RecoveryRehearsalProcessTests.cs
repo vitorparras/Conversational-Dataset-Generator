@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Domains;
@@ -80,8 +81,11 @@ public sealed class RecoveryRehearsalProcessTests
         var writer = new SeededWriter(new ContentWriter(app, new ProtectedContent(labels, keys, new HashSet<string>(Labels, StringComparer.Ordinal))));
         foreach (var domain in (int[])[1, 2])
         {
-            var item = await writer.AddItemTextAsync(domain, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
-            _ = await writer.AddReversalMapAsync(domain, item, Entries, TestContext.Current.CancellationToken);
+            var item = ItemTexts.PseudonymizedItem(Raw, null, "texto pseudonimizado sintetico zqx-9931") with
+            {
+                Map = [new NewMapEntry(ItemTexts.Marker(), Entries, false, OccurrenceDestination.Pseudonymize)],
+            };
+            _ = await writer.AddPseudonymizedItemAsync(domain, item, TestContext.Current.CancellationToken);
         }
 
         return database;

@@ -23,7 +23,7 @@ from steps.mutation_policy import critical, read_policy
 from steps.mutation_scope import DiffScope, Round, read
 
 NAME = "mutation"
-IDLE = "nenhuma fatia com código a mutar nos arquivos do diff; a suíte não roda"
+IDLE = "nenhuma fatia com código a mutar; a suíte não roda"
 
 
 def listed(table: AreaTable) -> tuple[tuple[Area, ...], tuple[str, ...]]:
@@ -38,27 +38,30 @@ def jobs(
     root: Path, area: Area, areas: tuple[Area, ...], scope: DiffScope | None = None
 ) -> tuple[str, ...]:
     """The names of the jobs of one module: its prefix, or one name per part when it has several;
-    none in a run of the diff that changed no file of it, nor for a part with no code to mutate."""
+    in a run of the diff, none when it changed no file of it, nor for a part with no code."""
     if scope is not None and not scope.keeps(files(root, area, areas)):
         return ()
     count = mutation_core.part_count(root, area, areas, scope)
-    left: frozenset[Part | None] = frozenset() if scope is None else idle(root, area, areas, scope)
+    left: frozenset[Part | None] = (
+        frozenset() if scope is None or scope.paths is None else idle(root, area, areas, scope)
+    )
     return tuple(module_name(area.prefix, part) for part in parts_of(count) if part not in left)
 
 
 def idle(
     root: Path, area: Area, areas: tuple[Area, ...], scope: DiffScope
 ) -> frozenset[Part | None]:
-    """In a run of the diff, the parts of a core module whose slices hold no code Stryker could
-    mutate, so they run no suite (#935); None when it is one part. None in the nightly run."""
-    core_module = within(area.prefix, mutation_core.ROOT) and scope.paths is not None
+    """The parts of a core module whose slices hold no code Stryker could mutate, so they run no
+    suite (#935), None for the only part of a diff. A whole module in one part always runs."""
+    core_module = within(area.prefix, mutation_core.ROOT)
     core = mutation_core.scoped(root, area, areas, scope) if core_module else None
     if core is None:
         return frozenset()
     found = mutation_core.pieces(root, core)
     count = mutation_core.part_count(root, area, areas, scope)
     held = ((part, found if part is None else dealt(found, part)) for part in parts_of(count))
-    return frozenset(part for part, mine in held if inert(mine))
+    diff = scope.paths is not None
+    return frozenset(part for part, mine in held if (diff or part is not None) and inert(mine))
 
 
 def files(root: Path, area: Area, areas: tuple[Area, ...]) -> tuple[str, ...]:
@@ -87,7 +90,7 @@ def wrong_part(ctx: Context, area: Area, part: Part | None, once: Round) -> str 
 
 def halted(ctx: Context, area: Area, part: Part | None, once: Round) -> StepResult | None:
     """How the run of one module ends before Stryker: refused for a part the area does not run in,
-    passed for a part of the diff with no code to mutate; None when Stryker runs."""
+    passed for a part with no code to mutate; None when Stryker runs."""
     if wrong := wrong_part(ctx, area, part, once):
         return failed(NAME, wrong)
     if ctx.module and part in idle(ctx.root, area, once.areas, once.scope):

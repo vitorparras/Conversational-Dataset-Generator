@@ -22,6 +22,8 @@ LOGGING = "Core.Platform.Logging"
 INNER = f"{LOGGING}.Inner"
 FILES = ("Alpha", "Beta", "Delta", "Formatter", "Gamma")
 HIDDEN = "Logging/Inner/Hidden.cs"
+#: A file of one slice with code Stryker could mutate; ``class C {}`` holds none.
+CODE = "enum C { A = 1 }\n"
 FOLDER = areas_doc.FOLDER
 
 
@@ -336,6 +338,11 @@ class ShareTests(unittest.TestCase):
 
 
 class ModuleWithPartTests(PartsFixture):
+    def setUp(self) -> None:
+        super().setUp()
+        for name in FILES:
+            support.write(self.root, f"core/src/Core.Platform/Logging/{name}.cs", CODE)
+
     def test_a_part_runs_stryker_once_over_only_its_files(self) -> None:
         self.declare("3")
         runner = fixture.ToolRunner()

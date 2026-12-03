@@ -26,6 +26,13 @@ public sealed class MessageFactsTests
 
     private static readonly MessageEntry CaioEntry = new(CaioMarker, MarkerKind.Person, Caio, true);
 
+    private const string Misread = "ZqxbrÃ£o";
+
+    private static readonly SanitizationRerun Repairing =
+        new(new Sanitizer(new SanitizationSteps([new EncodingRepairStep(new TextBoundaries()), new DestinationsStep()]), new TextBoundaries()));
+
+    private static readonly ItemAnalysisResponse MisreadAnswer = new([new GroupedOccurrence(0, 0, 8, OccurrenceKinds.Person, "PROPN", "nsubj", 4)], [], ModelVersion: null);
+
     [Fact]
     public void MessageNeverDecidedIsUnknownAndNamesNothing()
     {
@@ -86,14 +93,47 @@ public sealed class MessageFactsTests
     [Fact]
     public void EntryOfANameTheStepsRepairIsNoOrphan()
     {
-        const string misread = "ZqxbrÃ£o";
-        var repairing = new SanitizationRerun(new Sanitizer(new SanitizationSteps([new EncodingRepairStep(new TextBoundaries()), new DestinationsStep()]), new TextBoundaries()));
-        var answer = new ItemAnalysisResponse([new GroupedOccurrence(0, 0, 8, OccurrenceKinds.Person, "PROPN", "nsubj", 4)], [], ModelVersion: null);
-
-        var facts = MessageFacts.Of(new MessageText(1, 0, misread + " chegou", [Person(0, 8)], [new MessageEntry(AnaMarker, MarkerKind.Person, misread, false)]), answer, (repairing, Swap));
+        var facts = MessageFacts.Of(
+            new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], [new MessageEntry(AnaMarker, MarkerKind.Person, Misread, false)]), MisreadAnswer, (Repairing, Swap));
 
         Assert.Empty(facts.Orphans);
         Assert.Equal(new NamedMention(4, 0, AnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
+    }
+
+    // The map was written by the steps in force: it holds the name repaired, which the raw text does not show.
+    [Fact]
+    public void MentionTakesTheMarkerTheMapGivesItsRepairedName()
+    {
+        var facts = MessageFacts.Of(
+            new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], [new MessageEntry(AnaMarker, MarkerKind.Person, "Zqxbrão", false)]), MisreadAnswer, (Repairing, Swap));
+
+        Assert.Empty(facts.Orphans);
+        Assert.Equal(new NamedMention(4, 0, AnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
+    }
+
+    [Fact]
+    public void NameTheStepsRepairKeepsTheMarkerOfItsRawText()
+    {
+        var facts = MessageFacts.Of(
+            new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], [new MessageEntry(AnaMarker, MarkerKind.Person, Misread, false)]), MisreadAnswer, (Repairing, Swap));
+
+        Assert.Equal((ConversationMaps.Digest(new OriginalOfKind("Zqxbrão", MarkerKind.Person)), AnaMarker), Assert.Single(facts.Produced));
+    }
+
+    [Fact]
+    public void NameTheMapHoldsNoMarkerForIsNotProduced()
+    {
+        var facts = FactsOf(CaioEntry, AnaEntry);
+
+        Assert.Equal((ConversationMaps.Digest(Ana), AnaMarker), Assert.Single(facts.Produced));
+    }
+
+    [Fact]
+    public void NameTheStepsRepairHasTheGroupOfItsRawText()
+    {
+        var groups = MessageFacts.GroupsOf(new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], []), MisreadAnswer, (Repairing, Swap));
+
+        Assert.Equal(4, groups![new OriginalOfKind("Zqxbrão", MarkerKind.Person)]);
     }
 
     /// <summary>The facts of the first message of the conversation, both its names decided to pseudonymize, under the map given.</summary>

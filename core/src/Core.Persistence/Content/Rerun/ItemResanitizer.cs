@@ -129,13 +129,19 @@ public sealed class ItemResanitizer
                 : (new RerunResult(RerunOutcome.Failed), null);
         }
 
-        Task Write() => WriteAsync(scope, StatementOf(produced, stored.Version), (hold, produced, stored), cancellationToken);
+        Task<CustodyResult?> Write() => WriteAsync(scope, StatementOf(produced, stored.Version), (hold, produced, stored), cancellationToken);
         return await FinishAsync(scope, work, (new RerunResult(produced.Identical ? RerunOutcome.Identical : RerunOutcome.Replaced), Write), cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>The event and the conclusion in the queue first, as the database asks, then the change of the item, and the commit; nothing is kept when the hold is no longer this one.</summary>
+    /// <summary>
+    /// The event and the conclusion in the queue first, as the database asks, then the change of the item, and the commit; nothing is kept when the hold is no longer this one, nor when
+    /// the event of the clearance of the item changed is refused.
+    /// </summary>
     private static async Task<(RerunResult, CustodyResult?)> FinishAsync(
-        CustodyScope scope, (RerunHold Hold, (RerunSource Source, Answer Answer)? Asked, DateTimeOffset Now) work, (RerunResult Result, Func<Task>? Write) end, CancellationToken cancellationToken)
+        CustodyScope scope,
+        (RerunHold Hold, (RerunSource Source, Answer Answer)? Asked, DateTimeOffset Now) work,
+        (RerunResult Result, Func<Task<CustodyResult?>>? Write) end,
+        CancellationToken cancellationToken)
     {
         var (name, reason) = Concluded(end.Result.Outcome);
         var appended = await CustodyAppend.AppendAsync(scope, CustodyEvent.ItemResanitized(work.Hold.ItemId, reason, work.Hold.Version), cancellationToken).ConfigureAwait(false);
@@ -145,9 +151,9 @@ public sealed class ItemResanitizer
             return (new RerunResult(RerunOutcome.NotHeld), appended.Outcome == CustodyOutcome.Appended ? null : appended);
         }
 
-        if (end.Write is not null)
+        if (end.Write is not null && await end.Write().ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
         {
-            await end.Write().ConfigureAwait(false);
+            return (new RerunResult(RerunOutcome.NotHeld), refused);
         }
 
         return (end.Result, await CustodyAppend.CommitIfAppendedAsync(scope, appended, cancellationToken).ConfigureAwait(false));
@@ -166,7 +172,7 @@ public sealed class ItemResanitizer
 
     /// <summary>
     /// The change of the item: none for the same text of the same version, the counts and the version for the same text of another, with the first pseudonymized text of an item that
-    /// held none, and everything for a new text.
+    /// held none, and everything for a new text; an item changed is cleared again, after the change, for the version written.
     /// </summary>
     private static string? StatementOf(Resanitized produced, string? storedVersion)
     {
@@ -183,7 +189,9 @@ public sealed class ItemResanitizer
         return string.Equals(produced.Version, storedVersion, StringComparison.Ordinal) ? null : ContentQueries.CloseItemRecount;
     }
 
-    private async Task WriteAsync(CustodyScope scope, string? statement, (RerunHold Hold, Resanitized Produced, RerunItemSource.StoredItem Stored) change, CancellationToken cancellationToken)
+    /// <summary>The change of the item and, when the item was changed, its clearance with the event of it; the event refused is answered, for nothing to be kept.</summary>
+    private async Task<CustodyResult?> WriteAsync(
+        CustodyScope scope, string? statement, (RerunHold Hold, Resanitized Produced, RerunItemSource.StoredItem Stored) change, CancellationToken cancellationToken)
     {
         var (hold, produced, stored) = change;
         if (produced.Map is { } map)
@@ -193,7 +201,7 @@ public sealed class ItemResanitizer
 
         if (statement is null)
         {
-            return;
+            return null;
         }
 
         byte[] Sealed(ProtectedColumn column, string text) => protectedContent.Reseal(column, hold.DomainId, stored.Key, text).Envelope.ToArray();
@@ -206,6 +214,13 @@ public sealed class ItemResanitizer
             new("sanitized", NpgsqlDbType.Bytea, replaced ? Sealed(ContentColumns.SanitizedText, produced.Text) : null),
             new("pseudonymized", NpgsqlDbType.Bytea, produced.Pseudonymized is { } swapped ? Sealed(ContentColumns.PseudonymizedText, swapped) : null),
         ];
-        _ = await ScalarAsync(scope, (statement, values), cancellationToken).ConfigureAwait(false);
+        if (await ScalarAsync(scope, (statement, values), cancellationToken).ConfigureAwait(false) is null)
+        {
+            return null;
+        }
+
+        Bound[] cleared = [new("domain", NpgsqlDbType.Integer, hold.DomainId), new("item", NpgsqlDbType.Bigint, hold.ItemId), new("version", NpgsqlDbType.Text, produced.Version)];
+        _ = await ScalarAsync(scope, (ContentQueries.InsertItemClearance, cleared), cancellationToken).ConfigureAwait(false);
+        return await CustodyAppend.AppendAsync(scope, CustodyEvent.ItemCleared(hold.ItemId), cancellationToken).ConfigureAwait(false);
     }
 }

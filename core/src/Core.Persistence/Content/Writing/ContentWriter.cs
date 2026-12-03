@@ -1,9 +1,9 @@
 using System.Data;
 using System.Diagnostics;
-using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
-using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Chain.Append;
+using Core.Persistence.Ingestion;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -15,7 +15,10 @@ namespace Core.Persistence.Content.Writing;
 /// </summary>
 public sealed partial class ContentWriter(NpgsqlDataSource dataSource, ProtectedContent protectedContent)
 {
-    /// <summary>How many times a map is written when the database serializes it behind an emptying that committed first; the next attempt finds the item emptied and is refused.</summary>
+    /// <summary>
+    /// How many times a map is written when the database serializes it behind an emptying that committed first, the next attempt finding the item emptied and refused; and how many
+    /// times an item is written when the event of its clearance meets another writing at the same link of the chain.
+    /// </summary>
     private const int MapAttempts = 3;
 
     private const NpgsqlDbType IntegerArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
@@ -45,7 +48,7 @@ public sealed partial class ContentWriter(NpgsqlDataSource dataSource, Protected
     private async Task<long> AddItemAsync(int domainId, long batchId, NewItemText item, CancellationToken cancellationToken)
     {
         using var sealing = protectedContent.Begin(ContentColumns.ItemKey, domainId);
-        var insertion = new Insertion(ContentQueries.InsertItemText, ItemParameters(batchId, item, sealing), IsolationLevel.ReadCommitted);
+        var insertion = new Insertion(ContentQueries.InsertItemText, ItemParameters(batchId, item, sealing), IsolationLevel.ReadCommitted) { ClearedFor = item.Sanitization?.Version };
         return await InsertAsync(domainId, insertion, cancellationToken).ConfigureAwait(false);
     }
 
@@ -122,9 +125,14 @@ public sealed partial class ContentWriter(NpgsqlDataSource dataSource, Protected
             (domainId, insertion.Isolation),
             async transaction =>
             {
-                var id = await ScalarAsync(transaction, domainId, (insertion.Statement, insertion.Parameters()), cancellationToken).ConfigureAwait(false);
+                var id = (long)(await ScalarAsync(transaction, domainId, (insertion.Statement, insertion.Parameters()), cancellationToken).ConfigureAwait(false))!;
+                if (insertion.ClearedFor is { } version)
+                {
+                    await ClearAsync(transaction, domainId, (id, version), cancellationToken).ConfigureAwait(false);
+                }
+
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-                return (long)id!;
+                return id;
             },
             cancellationToken);
 
@@ -137,25 +145,14 @@ public sealed partial class ContentWriter(NpgsqlDataSource dataSource, Protected
             {
                 return await InTransactionAsync(on, work, cancellationToken).ConfigureAwait(false);
             }
-            catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)
+            catch (PostgresException refused) when (WriteRefusals.Retries(refused, (attempt, MapAttempts)))
             {
-                throw new CustodyChainBrokenException();
+                // Another writing committed first; the attempt that follows sees it and writes everything again, after it.
+                await BatchRetry.WaitAsync(cancellationToken).ConfigureAwait(false);
             }
-            catch (PostgresException refused) when (refused.SqlState == CustodyStatements.EmptiedSqlState)
+            catch (PostgresException refused) when (WriteRefusals.Of(refused) is { } said)
             {
-                throw new ItemEmptiedException();
-            }
-            catch (PostgresException refused) when (refused.SqlState == CustodyStatements.BatchSqlState)
-            {
-                throw new BatchNotOpenException();
-            }
-            catch (PostgresException refused) when (refused.SqlState == CustodyStatements.WithoutEventSqlState && refused.TableName == "item_text")
-            {
-                throw new PseudonymizedRefusedException();
-            }
-            catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.SerializationFailure && attempt < MapAttempts)
-            {
-                // The database serialized this write behind another; the attempt that follows sees what the other committed.
+                throw said;
             }
         }
 
@@ -182,5 +179,19 @@ public sealed partial class ContentWriter(NpgsqlDataSource dataSource, Protected
         }
     }
 
-    private sealed record Insertion(string Statement, Func<NpgsqlParameter[]> Parameters, IsolationLevel Isolation);
+    /// <summary>
+    /// Clears the item just written for the version it was written with, by its values, in the transaction that wrote it; an item with no version is never cleared, so it is not
+    /// called for one.
+    /// </summary>
+    private static async Task ClearAsync(ContentTransaction transaction, int domainId, (long Item, string Version) cleared, CancellationToken cancellationToken)
+    {
+        _ = await ScalarAsync(transaction, domainId, (ContentQueries.InsertItemClearance, [ItemOf(cleared.Item), Text("version", cleared.Version)]), cancellationToken).ConfigureAwait(false);
+        _ = await CustodyAppend.AppendOrRefuseAsync(transaction.AsCustodyScope(), CustodyEvent.ItemCleared(cleared.Item), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>A row to write and, when given, the version the item written is cleared for in the same transaction.</summary>
+    private sealed record Insertion(string Statement, Func<NpgsqlParameter[]> Parameters, IsolationLevel Isolation)
+    {
+        public string? ClearedFor { get; init; }
+    }
 }

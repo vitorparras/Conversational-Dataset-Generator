@@ -170,4 +170,10 @@ public enum CustodyStep
 
     /// <summary>The pseudonymized text of an item was read, recorded before the text is opened.</summary>
     PseudonymizedTextRead,
+
+    /// <summary>
+    /// The clearance of an item read it, by the system, in the transaction that wrote the item and cleared it: the item is the one cleared, the reason is the reading, and there is no
+    /// reference.
+    /// </summary>
+    ItemCleared,
 }

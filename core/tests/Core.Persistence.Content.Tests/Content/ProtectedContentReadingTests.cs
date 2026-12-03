@@ -41,7 +41,8 @@ public sealed class ProtectedContentReadingTests
 
         var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, 1, item), TestContext.Current.CancellationToken);
 
-        Assert.Equal((Sanitized, $"item_text,{item},sanitized_text_read,content_read,system"), (result.Text, await world.ScalarAsync(Events)));
+        Assert.Equal(
+            (Sanitized, $"item_text,{item},item_cleared,content_read,system;item_text,{item},sanitized_text_read,content_read,system"), (result.Text, await world.ScalarAsync(Events)));
     }
 
     [DatabaseFact]

@@ -59,7 +59,7 @@ public sealed class ContentEmptierTests
 
         var verified = await new CustodyVerifier(world.DataSource, TimeProvider.System).VerifyAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal((ContentReadOutcome.Read, 3L, null), (read.Outcome, verified.EventsRead, verified.FirstInconsistent?.Sequence));
+        Assert.Equal((ContentReadOutcome.Read, 4L, null), (read.Outcome, verified.EventsRead, verified.FirstInconsistent?.Sequence));
     }
 
     [DatabaseFact]

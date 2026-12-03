@@ -107,7 +107,10 @@ public sealed class SampleReviewPseudonymizedTests
         var review = await world.GetAsync(world.ReviewRoute, world.Curator);
 
         Assert.Equal(HttpStatusCode.OK, review.Status);
-        Assert.Equal([$"{world.Curator},pseudonymized_text_read,content_read", $"{world.Curator},pseudonymized_text_read,content_read"], await world.StepsAsync("item_text"));
+        Assert.Equal(
+            ["-,item_cleared,content_read", "-,item_cleared,content_read", "-,item_cleared,content_read", "-,item_cleared,content_read",
+             $"{world.Curator},pseudonymized_text_read,content_read", $"{world.Curator},pseudonymized_text_read,content_read"],
+            await world.StepsAsync("item_text"));
         Assert.Empty(await world.Submissions.Database.FirstColumnAsOwnerAsync("SELECT step FROM public.custody_event WHERE step = 'reversal_entries_read'"));
     }
 }

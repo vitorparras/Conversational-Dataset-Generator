@@ -46,18 +46,24 @@ internal static class CustodyAppend
 
     internal static async Task<CustodyResult> AppendAsync(CustodyScope scope, CustodyEvent pending, CancellationToken cancellationToken)
     {
+        try
+        {
+            return await AppendOrRefuseAsync(scope, pending, cancellationToken).ConfigureAwait(false);
+        }
+        catch (PostgresException failed)
+        {
+            return CustodyTransaction.Refused(failed, pending);
+        }
+    }
+
+    /// <summary>Adds the event and answers it appended; the refusal of the server is left to the caller, as the database raised it, for a writing that is not the chain's to judge.</summary>
+    internal static async Task<CustodyResult> AppendOrRefuseAsync(CustodyScope scope, CustodyEvent pending, CancellationToken cancellationToken)
+    {
         var command = scope.CreateCommand(CustodyStatements.Append);
         await using (command.ConfigureAwait(false))
         {
             CustodyParameters.Bind(command, pending);
-            try
-            {
-                return CustodyResult.Appended((long)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!);
-            }
-            catch (PostgresException failed)
-            {
-                return CustodyTransaction.Refused(failed, pending);
-            }
+            return CustodyResult.Appended((long)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!);
         }
     }
 }

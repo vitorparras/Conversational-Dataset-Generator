@@ -7,6 +7,9 @@ internal static class CustodyStatements
     internal const string ActorActiveConstraint = "custody_event_actor_active";
     internal const string CorrectsConstraint = "custody_event_corrects_fkey";
 
+    /// <summary>The unique previous digest, which refuses the second writer at the same link of the chain (migration 0008).</summary>
+    internal const string PreviousDigestConstraint = "custody_event_previous_digest_key";
+
     /// <summary>The SQLSTATE the triggers of the table raise when a change, a removal or an emptying is attempted (migration 0009).</summary>
     internal const string ImmutableSqlState = "CE001";
 

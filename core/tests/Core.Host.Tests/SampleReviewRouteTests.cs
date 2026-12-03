@@ -262,12 +262,16 @@ public sealed class SampleReviewRouteTests
         var page = await world.GetAsync(world.ReviewRoute, world.Curator);
         var reads = await world.Submissions.Database.FirstColumnAsOwnerAsync(
             "SELECT coalesce(actor_person_id::text, '-') || ',' || item_id || ',' || step || ',' || reason FROM public.custody_event WHERE item_kind = 'item_text' ORDER BY step");
+        var items = await world.Submissions.StoredAsync("SELECT id::text FROM content.item_text ORDER BY id");
+        var curatorReads = reads.Skip(items.Count).ToList();
 
         Assert.Contains("ZQXTEXTO", page.Page, StringComparison.Ordinal);
-        Assert.Equal(2, reads.Count);
-        Assert.All(reads, read => Assert.StartsWith($"{world.Curator},", read, StringComparison.Ordinal));
-        Assert.Equal(drawn.Select(item => item.ToString(CultureInfo.InvariantCulture)).Order(StringComparer.Ordinal), reads.Select(read => read.Split(',')[1]).Order(StringComparer.Ordinal));
-        Assert.All(reads, read => Assert.Contains(read.Split(',')[2], ReadSteps));
+        Assert.Equal((4, 6), (items.Count, reads.Count));
+        Assert.Equal(items.Select(item => $"-,{item},item_cleared,content_read").Order(StringComparer.Ordinal), reads.Take(items.Count).Order(StringComparer.Ordinal));
+        Assert.All(curatorReads, read => Assert.StartsWith($"{world.Curator},", read, StringComparison.Ordinal));
+        Assert.Equal(
+            drawn.Select(item => item.ToString(CultureInfo.InvariantCulture)).Order(StringComparer.Ordinal), curatorReads.Select(read => read.Split(',')[1]).Order(StringComparer.Ordinal));
+        Assert.All(curatorReads, read => Assert.Contains(read.Split(',')[2], ReadSteps));
         Assert.DoesNotContain(reads, read => read.Contains("ZQXTEXTO", StringComparison.Ordinal));
     }
 

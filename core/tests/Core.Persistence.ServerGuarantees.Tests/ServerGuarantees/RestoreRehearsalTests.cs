@@ -27,7 +27,7 @@ public sealed class RestoreRehearsalTests
 
         var result = await new RestoreRehearsal(restored.App, TimeProvider.System).RehearseAsync(copied.Result.Seal!, TestContext.Current.CancellationToken);
 
-        Assert.Equal(3, atTheSource.Count);
+        Assert.Equal(4, atTheSource.Count);
         Assert.Equal(atTheSource, atTheCopy.Take(atTheSource.Count));
         Assert.Equal((RehearsalFindings.None, CustodyOutcome.Appended, "held"), (result.Findings, result.Recorded.Outcome, result.Names));
         Assert.True(result.Passed);

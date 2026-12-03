@@ -17,6 +17,9 @@ public sealed class SampleReviewSanitizedTests
 {
     private const string Read = "pseudonymized_text_read,content_read";
 
+    /// <summary>The access of the clearance to each item the system wrote, recorded by the system.</summary>
+    private const string Cleared = "-,item_cleared,content_read";
+
     [DatabaseFact]
     public async Task PseudonymizedTextIsReadOnlyWithTheGrantAndTheReadIsRecorded()
     {
@@ -27,10 +30,11 @@ public sealed class SampleReviewSanitizedTests
         var readsAfterTheRefusal = await ReadsAsync(world);
         var page = await world.GetAsync(world.ReviewRoute, world.Curator);
 
-        Assert.Equal((HttpStatusCode.NotFound, 0), (refused.Status, readsAfterTheRefusal.Count));
+        Assert.Equal(HttpStatusCode.NotFound, refused.Status);
+        Assert.Equal([Cleared, Cleared, Cleared, Cleared], readsAfterTheRefusal);
         Assert.DoesNotContain("ZQXTEXTO", refused.Page, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, page.Status);
-        Assert.Equal([$"{world.Curator},{Read}", $"{world.Curator},{Read}"], await ReadsAsync(world));
+        Assert.Equal([Cleared, Cleared, Cleared, Cleared, $"{world.Curator},{Read}", $"{world.Curator},{Read}"], (await ReadsAsync(world)).Order(StringComparer.Ordinal));
     }
 
     [DatabaseFact]

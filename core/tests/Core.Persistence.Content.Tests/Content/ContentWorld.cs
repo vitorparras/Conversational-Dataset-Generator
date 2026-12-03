@@ -156,6 +156,12 @@ internal sealed class ContentWorld : IAsyncDisposable
     public Task<object?> OwnerInDomainAsync(int domainId, string statement, params (string Name, object Value)[] parameters) =>
         InDomainAsync(Database.OwnerConnectionString, domainId, (null, statement), parameters);
 
+    /// <summary>
+    /// As <see cref="OwnerInDomainAsync"/>, as the superuser, which no row policy holds: a count over the items of an open batch, which the owner does not see, reads this way.
+    /// </summary>
+    public Task<object?> AsSuperuserInDomainAsync(int domainId, string statement, params (string Name, object Value)[] parameters) =>
+        InDomainAsync(Database.SuperuserConnectionString, domainId, (null, statement), parameters);
+
     /// <summary>The first value of the first row of the statement, as the owner.</summary>
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]
     public async Task<object?> ScalarAsync(string statement, params (string Name, object Value)[] parameters)

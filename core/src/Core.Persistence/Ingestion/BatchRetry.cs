@@ -12,7 +12,9 @@ internal static class BatchRetry
     internal const int Attempts = 3;
 
     private const int ShortestWait = 10;
-    private const int LongestWait = 60;
+    private const int LongestWait = 250;
+
+    internal static Task WaitAsync(CancellationToken cancellationToken) => Task.Delay(RandomNumberGenerator.GetInt32(ShortestWait, LongestWait), cancellationToken);
 
     /// <summary>Makes the attempt, and makes it again while the chain refuses it for a collision and there are attempts left; the last answer is the one that comes back.</summary>
     /// <param name="attempt">The write, which opens its own transaction each time it runs.</param>
@@ -32,7 +34,7 @@ internal static class BatchRetry
         var result = await attempt().ConfigureAwait(false);
         for (var made = 1; made < attempts && collided(result); made++)
         {
-            await Task.Delay(RandomNumberGenerator.GetInt32(ShortestWait, LongestWait), cancellationToken).ConfigureAwait(false);
+            await WaitAsync(cancellationToken).ConfigureAwait(false);
             result = await attempt().ConfigureAwait(false);
         }
 

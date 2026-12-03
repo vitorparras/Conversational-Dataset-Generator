@@ -70,14 +70,19 @@ class CommonTests(unittest.TestCase):
         self.assertIn("passou de 1 s e foi interrompido", outcome.text)
 
     def test_a_command_past_its_limit_keeps_what_it_printed_before_the_cut(self) -> None:
-        script = "import time; print('ZQX-MARKER-5120 etapa 2', flush=True); time.sleep(30)"
+        script = (
+            "import sys, time; print('ZQX-MARKER-5120 etapa 1', flush=True); "
+            "print('ZQX-MARKER-5120 etapa 2', file=sys.stderr, flush=True); time.sleep(30)"
+        )
 
         outcome = common.run_process([sys.executable, "-c", script], self.root, 2.0)
 
         self.assertFalse(outcome.ok)
         lines = outcome.text.splitlines()
+        self.assertIn("ZQX-MARKER-5120 etapa 1", lines)
         self.assertIn("ZQX-MARKER-5120 etapa 2", lines)
         self.assertEqual(f"'{sys.executable}' passou de 2 s e foi interrompido", lines[-1])
+        self.assertTrue(outcome.cut)
 
     def test_a_command_past_its_limit_leaves_no_child_or_grandchild_alive(self) -> None:
         pids = self.root / "pids.txt"
@@ -144,6 +149,7 @@ class CommonTests(unittest.TestCase):
         outcome = common.run_process([sys.executable, "-c", script], self.root, 30.0)
 
         self.assertFalse(outcome.ok)
+        self.assertFalse(outcome.cut)
         self.assertEqual(outcome.code, 3)
         self.assertIn("out", outcome.text)
         self.assertIn("err", outcome.text)

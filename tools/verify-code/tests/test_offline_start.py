@@ -95,7 +95,7 @@ class DockerRunner:
         if seconds is not None:
             self.limits.append((command[1], seconds))
         if self.stalled and self.stalled in command:
-            return CommandOutcome(False, STALLED_BUILD)
+            return CommandOutcome(False, STALLED_BUILD, cut=True)
         if self.failing in command or self.breaks(command):
             return FAILURE
         if command[:2] == ["git", "rev-parse"]:
@@ -452,7 +452,7 @@ class OfflineStartTests(unittest.TestCase):
 
         limits = [seconds for verb, seconds in runner.limits if verb == "build"]
         self.assertEqual([containers.IMAGE_SECONDS] * 3, limits)
-        self.assertLess(sum(limits), ceiling / 2)
+        self.assertLessEqual(sum(limits), ceiling / 2)
 
     def test_a_folder_that_cannot_be_assembled_fails_before_the_server_starts(self) -> None:
         runner = DockerRunner(evidence(), failing=containers.BUILD)

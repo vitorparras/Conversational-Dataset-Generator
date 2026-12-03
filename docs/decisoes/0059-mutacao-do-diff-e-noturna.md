@@ -1,15 +1,16 @@
 # 0059 — Mutação do diff no pull request e do módulo inteiro à noite
 
-> Decisão vigente. 2026-11-23. Substitui a [0007](0007-garantia-de-qualidade.md) quanto a onde a
-> mutação roda sobre o módulo inteiro.
+> Decisão substituída por [0062](0062-partes-da-mutacao-de-content.md) quanto ao número
+> de partes do módulo. 2026-11-23. Substitui a [0007](0007-garantia-de-qualidade.md) quanto a onde
+> a mutação roda sobre o módulo inteiro.
 
 ## Contexto
 
 A [0007](0007-garantia-de-qualidade.md) põe a mutação dos módulos críticos no bloqueio, e a
 [017](../operacao/017-teste-de-mutacao.md) muta inteiro cada módulo que o pull request alcança. Um
-módulo grande ocupa muitos jobs: `Core.Persistence.Content` roda em 96 partes, e a área da escrita
-dele, em 24 ([039](../operacao/039-repartir-a-mutacao.md)). Um pull request que muda um arquivo
-dele espera a mutação de todos os outros, que não mudaram.
+módulo grande ocupa muitos jobs: `Core.Persistence.Content` roda em 48 partes
+([039](../operacao/039-repartir-a-mutacao.md)). Um pull request que muda um arquivo dele espera a
+mutação de todos os outros, que não mudaram.
 
 ## Decisão
 

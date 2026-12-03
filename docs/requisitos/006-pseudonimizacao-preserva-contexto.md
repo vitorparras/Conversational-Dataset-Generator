@@ -3,8 +3,9 @@
 > Norma vigente. 2026-11-25.
 
 **Trocar identidade por rótulo mantém o material legível: a mesma pessoa é o mesmo rótulo em todo
-o escopo, pessoas distintas nunca compartilham rótulo, e o tipo de cada menção continua
-reconhecível.**
+o escopo, pessoas distintas nunca compartilham rótulo, salvo os homônimos da mesma conversa
+([0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.md)), e o tipo de cada menção
+continua reconhecível.**
 
 ## Por que existe
 

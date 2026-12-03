@@ -4,6 +4,8 @@
 
 Cada decisão é um arquivo. **Mudar de ideia é escrever um arquivo novo que substitui o antigo** —
 nunca editar o texto do antigo. O substituído permanece, com a linha de autoridade atualizada.
+A 0042 e a 0057 têm emendas datadas no próprio texto; ficam como estão, e a próxima mudança de
+cada uma é por substituição, como a de qualquer outra.
 
 Isso preserva o histórico de cada mudança de rumo, que é o que demonstra que cada virada foi
 deliberada e justificada.
@@ -70,9 +72,10 @@ deliberada e justificada.
 | [0056](0056-toponimo-vira-marcador.md) | O nome de lugar vira marcador | Decisão vigente |
 | [0057](0057-escopo-do-marcador-e-a-conversa.md) | O escopo do marcador é a conversa | Decisão vigente, completada por 0061 na reexecução numa conversa |
 | [0058](0058-padrao-de-usabilidade-e-visual.md) | Padrão de usabilidade e visual das telas | Decisão vigente |
-| [0059](0059-mutacao-do-diff-e-noturna.md) | Mutação do diff no pull request e do módulo inteiro à noite | Decisão vigente |
+| [0059](0059-mutacao-do-diff-e-noturna.md) | Mutação do diff no pull request e do módulo inteiro à noite | Substituída por 0062 no número de partes do módulo |
 | [0060](0060-correferencia-na-resposta-da-fronteira.md) | A resposta da fronteira carrega o grupo de correferência | Decisão vigente |
 | [0061](0061-reexecucao-numa-conversa.md) | A reexecução numa conversa segue a regra da entrada | Decisão vigente |
+| [0062](0062-partes-da-mutacao-de-content.md) | As partes da mutação de Content e da escrita | Decisão vigente |
 
 ## Formato
 

@@ -1,10 +1,17 @@
-"""A resolver that answers with chains chosen by the test, over the mentions of the gold corpus."""
+"""A resolver answering with chains chosen by the test over the gold mentions, and a fixed probe."""
 
 from collections.abc import Callable, Sequence
 
 from coreference.corpus import Conversation, Span
+from coreference.measurement import Probe
+from coreference.sizing import Memory
 
 FIRST, SECOND, THIRD, FOURTH = "g1", "g2", "g3", "g4"
+
+
+def steady_probe() -> Probe:
+    """A clock that stands still and no memory in use."""
+    return Probe(clock=lambda: 0.0, memory=lambda: Memory(rss=0, peak=0))
 
 
 def chains_by_label(

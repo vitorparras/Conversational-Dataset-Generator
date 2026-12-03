@@ -9,7 +9,7 @@ from coreference.measurement import Probe, measure, shortfalls
 from coreference.scoring import Ratio
 from coreference.sizing import Memory, SizeRow
 
-from support.coreference_chains import FIRST, FOURTH, SECOND, THIRD, chains_by_label
+from support.coreference_chains import FIRST, FOURTH, SECOND, THIRD, chains_by_label, steady_probe
 
 CORPUS = measure_coreference.CORPUS
 NO_SIZES: tuple[int, ...] = ()
@@ -17,10 +17,6 @@ MIXED_MENTIONS_IN_THE_CORPUS = 13
 PEOPLE_MENTIONED_IN_MIXED_MESSAGES = 11
 IN_A_MIXED_MESSAGE = (True, False)  # mixed, author_name
 THRESHOLD = 0.9
-
-
-def _steady_probe() -> Probe:
-    return Probe(clock=lambda: 0.0, memory=lambda: Memory(rss=0, peak=0))
 
 
 def _three_people() -> list[Message]:
@@ -39,7 +35,7 @@ def test_coreference_measurement_reports_precision_and_fusion_apart() -> None:
     labels = [None, FIRST, FIRST, None, FIRST, SECOND, None, THIRD, THIRD]
     resolver = chains_by_label(conversation, labels)
 
-    report = measure([messages], resolver, NO_SIZES, _steady_probe())
+    report = measure([messages], resolver, NO_SIZES, steady_probe())
 
     # linked pairs: NOME_C-NOME_C and NOME_E-NOME_E right, both NOME_C with the first NOME_D wrong
     assert report.scores.precision == Ratio(2, 4)
@@ -54,7 +50,7 @@ def test_a_person_split_in_two_groups_lowers_recall_and_fuses_no_one() -> None:
     labels = [None, FIRST, SECOND, None, THIRD, SECOND, None, FOURTH, FOURTH]
     resolver = chains_by_label(conversation, labels)
 
-    report = measure([messages], resolver, NO_SIZES, _steady_probe())
+    report = measure([messages], resolver, NO_SIZES, steady_probe())
 
     assert report.scores.precision == Ratio(2, 2)
     assert report.scores.fusion == Ratio(0, 3)
@@ -71,7 +67,7 @@ def test_measurement_covers_messages_mixing_languages() -> None:
     labels = [None, FIRST, SECOND, None, SECOND, SECOND]
     resolver = chains_by_label(conversation, labels)
 
-    report = measure([messages], resolver, NO_SIZES, _steady_probe())
+    report = measure([messages], resolver, NO_SIZES, steady_probe())
 
     # five pairs touch the mixed message; linked: NOME_D with both mixed mentions (one right) and
     # the two mixed mentions with each other (wrong)
@@ -99,7 +95,7 @@ def test_mixed_precision_below_the_threshold_fails_even_with_good_overall_precis
     conversation = join(messages)
     same_person = [None, FIRST, FIRST, FIRST]
     labels = [*same_person, *same_person, *same_person, None, SECOND, SECOND]
-    report = measure([messages], chains_by_label(conversation, labels), NO_SIZES, _steady_probe())
+    report = measure([messages], chains_by_label(conversation, labels), NO_SIZES, steady_probe())
 
     refusals = shortfalls(report.scores, threshold=THRESHOLD)
 
@@ -117,7 +113,7 @@ def test_measurement_reports_the_link_to_authors_apart() -> None:
     labels = [FIRST, SECOND, THIRD, THIRD, SECOND, FIRST]
     resolver = chains_by_label(conversation, labels)
 
-    report = measure([messages], resolver, NO_SIZES, _steady_probe())
+    report = measure([messages], resolver, NO_SIZES, steady_probe())
 
     # the vocative goes to NOME_B's name; the second NOME_B goes to NOME_A's name
     assert report.scores.author_precision == Ratio(1, 2)
@@ -130,7 +126,7 @@ def test_a_mention_of_someone_else_linked_to_an_author_counts_against_author_pre
     conversation = join(messages)
     resolver = chains_by_label(conversation, [FIRST, FIRST])
 
-    report = measure([messages], resolver, NO_SIZES, _steady_probe())
+    report = measure([messages], resolver, NO_SIZES, steady_probe())
 
     assert report.scores.author_precision == Ratio(0, 1)
     assert report.scores.author_recall == Ratio(0, 0)
@@ -160,7 +156,7 @@ def test_measurement_reports_time_and_memory_by_conversation_size() -> None:
 def test_model_that_links_nothing_fails_the_measurement() -> None:
     messages = [Message("p1", "NOME_A", "o [NOME_C|p3] e o [NOME_C|p3]", mixed=True)]
     resolver = chains_by_label(join(messages), [None, None, None])
-    report = measure([messages], resolver, NO_SIZES, _steady_probe())
+    report = measure([messages], resolver, NO_SIZES, steady_probe())
 
     refusals = shortfalls(report.scores, threshold=0.95)
 

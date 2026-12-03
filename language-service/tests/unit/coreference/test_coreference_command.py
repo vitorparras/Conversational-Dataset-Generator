@@ -13,11 +13,9 @@ from coreference.corpus import Span
 from coreference.measurement import Probe, Resolver
 from coreference.sizing import Memory, process_memory
 
+from support.coreference_chains import steady_probe
+
 USAGE_ERROR = 2
-
-
-def _steady_probe() -> Probe:
-    return Probe(clock=lambda: 0.0, memory=lambda: Memory(rss=0, peak=0))
 
 
 def _one_mixed_message(tmp_path: Path, text: str) -> Path:
@@ -52,7 +50,7 @@ def test_model_below_the_threshold_fails_the_measurement(
 ) -> None:
     corpus = _one_mixed_message(tmp_path, "o [NOME_C|p3] and o [NOME_D|p4]")
     monkeypatch.setattr(measure_coreference, "RESOLVERS", {"fused": _fused_model})
-    monkeypatch.setattr(measure_coreference, "PROBE", _steady_probe())
+    monkeypatch.setattr(measure_coreference, "PROBE", steady_probe())
 
     exit_code = measure_coreference.main(["fused", "m", "--corpus", str(corpus), "--sizes", "1"])
 
@@ -69,7 +67,7 @@ def test_model_with_precision_one_passes_the_measurement(
 ) -> None:
     corpus = _one_mixed_message(tmp_path, "o [NOME_C|p3] and o [NOME_C|p3]")
     monkeypatch.setattr(measure_coreference, "RESOLVERS", {"linked": _linking_model})
-    monkeypatch.setattr(measure_coreference, "PROBE", _steady_probe())
+    monkeypatch.setattr(measure_coreference, "PROBE", steady_probe())
 
     exit_code = measure_coreference.main(["linked", "m", "--corpus", str(corpus), "--sizes", "1"])
 
@@ -88,7 +86,7 @@ def test_the_report_names_the_model_file_without_its_folder(
 ) -> None:
     corpus = _one_mixed_message(tmp_path, "o [NOME_C|p3] and o [NOME_C|p3]")
     monkeypatch.setattr(measure_coreference, "RESOLVERS", {"linked": _linking_model})
-    monkeypatch.setattr(measure_coreference, "PROBE", _steady_probe())
+    monkeypatch.setattr(measure_coreference, "PROBE", steady_probe())
 
     measure_coreference.main(["linked", "/home/PESSOA_1/modelos/coref.pt", "--corpus", str(corpus)])
 
@@ -102,7 +100,7 @@ def test_the_report_carries_the_value_of_each_ratio(
 ) -> None:
     corpus = _one_mixed_message(tmp_path, "o [NOME_C|p3], o [NOME_C|p3] and o [NOME_D|p4]")
     monkeypatch.setattr(measure_coreference, "RESOLVERS", {"fused": _fused_model})
-    monkeypatch.setattr(measure_coreference, "PROBE", _steady_probe())
+    monkeypatch.setattr(measure_coreference, "PROBE", steady_probe())
 
     measure_coreference.main(["fused", "m", "--corpus", str(corpus), "--sizes", "1"])
 
@@ -149,10 +147,33 @@ def test_the_ends_of_the_threshold_range_are_accepted(
 ) -> None:
     corpus = _one_mixed_message(tmp_path, "o [NOME_C|p3] and o [NOME_C|p3]")
     monkeypatch.setattr(measure_coreference, "RESOLVERS", {"linked": _linking_model})
-    monkeypatch.setattr(measure_coreference, "PROBE", _steady_probe())
+    monkeypatch.setattr(measure_coreference, "PROBE", steady_probe())
     options = ["--corpus", str(corpus), "--sizes", "1", "--min-precision", threshold]
 
     assert measure_coreference.main(["linked", "m", *options]) == 0
+
+
+def _linux_status(_path: Path, **_options: str) -> str:
+    return "VmRSS:\t5 kB\nVmHWM:\t7 kB\n"
+
+
+def test_the_peak_memory_on_windows_is_the_peak_working_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    process = SimpleNamespace(memory_info=lambda: SimpleNamespace(rss=5, peak_wset=7))
+    monkeypatch.setitem(sys.modules, "psutil", SimpleNamespace(Process=lambda: process))
+    monkeypatch.setattr(platform, "system", lambda: "Windows")
+
+    assert process_memory() == Memory(rss=5, peak=7)
+
+
+def test_the_peak_memory_on_linux_is_the_high_water_mark(monkeypatch: pytest.MonkeyPatch) -> None:
+    process = SimpleNamespace(memory_info=lambda: SimpleNamespace(rss=5))
+    monkeypatch.setitem(sys.modules, "psutil", SimpleNamespace(Process=lambda: process))
+    monkeypatch.setattr(platform, "system", lambda: "Linux")
+    monkeypatch.setattr(Path, "read_text", _linux_status)
+
+    assert process_memory() == Memory(rss=5, peak=7 * 1024)
 
 
 def test_a_system_other_than_windows_and_linux_has_no_peak_memory(
@@ -163,6 +184,19 @@ def test_a_system_other_than_windows_and_linux_has_no_peak_memory(
     monkeypatch.setattr(platform, "system", lambda: "Darwin")
 
     assert process_memory() == Memory(rss=5, peak=None)
+
+
+def test_the_table_gives_the_peak_memory_in_mib(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    corpus = _one_mixed_message(tmp_path, "o [NOME_C|p3] and o [NOME_C|p3]")
+    probe = Probe(clock=lambda: 0.0, memory=lambda: Memory(rss=0, peak=3 * 1024 * 1024))
+    monkeypatch.setattr(measure_coreference, "RESOLVERS", {"linked": _linking_model})
+    monkeypatch.setattr(measure_coreference, "PROBE", probe)
+
+    measure_coreference.main(["linked", "m", "--corpus", str(corpus), "--sizes", "1"])
+
+    assert capsys.readouterr().err.splitlines()[-1].endswith("pico      3.0 MiB")
 
 
 def test_the_table_says_the_peak_memory_was_not_measured(

@@ -7,16 +7,12 @@ from coreference.measurement import Probe, measure, shortfalls
 from coreference.scoring import Ratio, Scores, groups
 from coreference.sizing import Memory
 
-from support.coreference_chains import FIRST, SECOND, THIRD, chains_by_label
+from support.coreference_chains import FIRST, SECOND, THIRD, chains_by_label, steady_probe
 
 NO_SIZES: tuple[int, ...] = ()
 NOTHING = Ratio(0, 0)
 THRESHOLD = 0.95
 type Chains = tuple[tuple[Span, ...], ...]
-
-
-def _steady_probe() -> Probe:
-    return Probe(clock=lambda: 0.0, memory=lambda: Memory(rss=0, peak=0))
 
 
 def _by_text(*answers: tuple[list[Message], list[str | None]]) -> Callable[[str], Chains]:
@@ -40,7 +36,7 @@ def test_scores_of_many_conversations_add_hits_and_totals() -> None:
         (one_person, [None, FIRST, FIRST]),
     )
 
-    report = measure([three_people, one_person], resolver, NO_SIZES, _steady_probe())
+    report = measure([three_people, one_person], resolver, NO_SIZES, steady_probe())
 
     # 2/4, 2/3 and 2/3 in the first conversation; 1/1, 1/1 and 0/1 in the second
     assert report.scores.precision == Ratio(3, 5)
@@ -63,7 +59,7 @@ def test_fusion_counts_both_people_of_a_wrong_link_and_the_mixed_slice_on_its_ow
     conversation = join(messages)
     labels = [None, FIRST, FIRST, None, SECOND, SECOND]
 
-    report = measure([messages], chains_by_label(conversation, labels), NO_SIZES, _steady_probe())
+    report = measure([messages], chains_by_label(conversation, labels), NO_SIZES, steady_probe())
 
     # the one wrong link joins NOME_C, the first of the pair, and NOME_D, the second
     assert report.scores.fusion == Ratio(2, 3)
@@ -100,7 +96,7 @@ def test_a_mention_in_a_group_joining_two_authors_is_not_linked_to_its_author() 
     conversation = join(messages)
 
     report = measure(
-        [messages], chains_by_label(conversation, [FIRST, FIRST, FIRST]), NO_SIZES, _steady_probe()
+        [messages], chains_by_label(conversation, [FIRST, FIRST, FIRST]), NO_SIZES, steady_probe()
     )
 
     # the group holds both authors' names: the link to NOME_B is ambiguous, so it is not a hit

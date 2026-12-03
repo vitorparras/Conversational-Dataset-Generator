@@ -553,8 +553,9 @@ class RepositoryAreaTests(unittest.TestCase):
 
         expected = [f"Core.Persistence.Content@{n}/96" for n in range(1, 97)]
         ingestion = [name for name in names if name.startswith("Core.Persistence.Ingestion@")]
+        reading = [name for name in names if name.startswith("Core.Persistence.Content.Reading@")]
         self.assertEqual(
-            (problems, content, writing, sealing, rotation, ingestion),
+            (problems, content, writing, sealing, rotation, ingestion, reading),
             (
                 (),
                 expected,
@@ -562,6 +563,7 @@ class RepositoryAreaTests(unittest.TestCase):
                 [f"Core.Persistence.Content.Sealing@{n}/3" for n in range(1, 4)],
                 [f"Core.Persistence.Content.Rotation@{n}/3" for n in range(1, 4)],
                 [f"Core.Persistence.Ingestion@{n}/30" for n in range(1, 31)],
+                [f"Core.Persistence.Content.Reading@{n}/6" for n in range(1, 7)],
             ),
         )
 

@@ -8,9 +8,6 @@ cadeia refaz a lista de passos, de motivos, de tipos de item e as formas, como a
 (`core/src/Core.Persistence/Migrations/Sql/202611201200-sanitization-rerun.sql`, linhas 99 a 140).
 O evento só aponta a linha (tipo e id do item); o que o ato diz fica na linha. As fatias E, F1
 e F2 não têm migração. A 202611261605 traz a razão review_refused, da revisão sem pseudonimizado.
-A 202611261607 traz a razão review_withheld, da revisão que para no item retido. A 202611261608 traz
-batch_withheld_count, só o número de itens retidos do lote, não esvaziados, para o detalhe; pelo
-escopo do sistema e 0 fora do domínio declarado.
 
 ## Fatia A
 
@@ -36,8 +33,6 @@ Passos novos: batch_pseudonymized, um por lote aceito com item pseudonimizado, n
 aceite, após o primeiro item; o motivo pseudonym_of_removed rejeita o lote se entra outro destino.
 Um reversal_entries_read por mapa lido; a amostra lê sob pseudonymized_text_read, mesmo com a cadeia
 quebrada (#939). Esvaziar zera o mapa (0010:21) e apaga os marcadores; reexecutar a B só os guarda.
-O item pseudonimizado com versão é liberado depois dos marcadores, na mesma transação, com o evento
-item_cleared (004, Liberação por versão).
 
 **F3, `pseudonymization-wiring`.** marker_in_use ganha o lote; item_marker é único (item, marcador).
 Marcador novo: sorteio da transação ou lote do item (0057). item_resanitized exige pseudonimizado e

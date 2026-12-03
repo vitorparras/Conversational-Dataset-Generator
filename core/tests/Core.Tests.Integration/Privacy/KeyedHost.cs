@@ -1,8 +1,7 @@
 using System.Diagnostics;
-using System.Net;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Core.Host.Tests;
 using Core.Tests.Support.Audit;
 using Core.Tests.Support.Custody;
 using Core.Tests.Support.Net;
@@ -26,7 +25,7 @@ internal static partial class KeyedHost
     /// <summary>Starts the host with the key and the database the connection string names, waits for it to answer at <c>/status</c>, and returns what it wrote.</summary>
     public static async Task<string> RunAsync(string databaseConnectionString, CancellationToken cancellationToken)
     {
-        var address = new Uri($"https://127.0.0.1:{FreePort()}");
+        var address = new Uri($"https://127.0.0.1:{HostPort.Claim()}");
         using var process = Process.Start(StartInfo(address, databaseConnectionString))
             ?? throw new InvalidOperationException("The host process did not start.");
         var streams = Task.WhenAll(process.StandardError.ReadToEndAsync(CancellationToken.None), process.StandardOutput.ReadToEndAsync(CancellationToken.None));
@@ -130,13 +129,6 @@ internal static partial class KeyedHost
         $"--MasterKey:LabelsFile={CustodyFiles.Shared.LabelsPath}",
         $"--MasterKey:EpochsFile={CustodyFiles.Shared.EpochsPath}",
     ];
-
-    internal static int FreePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
 
     [GeneratedRegex(@"Core\.Host\[342\] Conferência da subida (?<name>\S+): (?<outcome>\w+)")]
     private static partial Regex CheckLine();

@@ -31,7 +31,6 @@ public sealed class CustodyRecoveryTestedListTests : IClassFixture<CustodyDataba
     [InlineData("NULL, true, 'person', 18003, 'recovery_tested', 'administrative_act', NULL, NULL")]
     [InlineData("NULL, true, 'master_key', 18004, 'recovery_tested', 'content_read', NULL, NULL")]
     [InlineData("NULL, true, 'master_key', 0, 'recovery_tested', 'administrative_act', NULL, NULL")]
-    [InlineData("NULL, true, 'master_key', 18006, 'recovery_tested', 'administrative_act', 1, NULL")]
     [InlineData("NULL, true, 'master_key', 18007, 'recovery_tested', 'administrative_act', NULL, 'master'")]
     [InlineData("NULL, true, 'master_key', 18010, 'key_loss_declared', 'administrative_act', NULL, NULL")]
     [InlineData("NULL, true, 'master_key', 8, 'key_loss_declared', 'administrative_act', NULL, 'master'")]
@@ -40,6 +39,17 @@ public sealed class CustodyRecoveryTestedListTests : IClassFixture<CustodyDataba
     public async Task Ca5TheClausesOfTheStepsRefuseWhatIsNotTheirShape(string values)
     {
         var refused = await database.RefusedToOwnerAsync(Row(values));
+
+        Assert.Equal(PostgresErrorCodes.CheckViolation, refused.SqlState);
+    }
+
+    [DatabaseFact]
+    public async Task Ca5TheRecoveryThatCorrectsAnEventIsRefused()
+    {
+        await using var own = new CustodyDatabase();
+        await own.RunAsOwnerAsync(Row("NULL, true, 'master_key', 18005, 'recovery_tested', 'administrative_act', NULL, NULL"));
+
+        var refused = await own.RefusedToOwnerAsync(Row("NULL, true, 'master_key', 18006, 'recovery_tested', 'administrative_act', 1, NULL"));
 
         Assert.Equal(PostgresErrorCodes.CheckViolation, refused.SqlState);
     }

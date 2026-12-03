@@ -49,20 +49,30 @@ class FakeGitHub:
     def asked(self, verb: str) -> list[list[str]]:
         return [call for call in self.calls if call[1:3] == ["issue", verb]]
 
+    def titles(self) -> list[str]:
+        return [call[call.index("--title") + 1] for call in self.asked("create")]
+
 
 class IssueTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.folder = Path(self._tmp.name)
+        self.written: list[str] = []
 
-    def failed(self, module: str, report: str = REPORT) -> None:
+    def failed(self, module: str, report: str = REPORT) -> Path:
         artifact = self.folder / f"relatorio-{module.replace('/', '-').replace('@', '-')}"
         support.write(artifact, "modulo.txt", f"{module}\n")
         support.write(artifact, "relatorio.txt", report)
+        self.written.append(module)
+        return artifact
 
-    def file(self, github: FakeGitHub) -> int:
-        return mutation_issue.main([str(self.folder), RUN], run=github)
+    def passed(self, module: str) -> None:
+        support.write(self.failed(module, "passou  mutation\n"), mutation_issue.PASSED, "")
+
+    def file(self, github: FakeGitHub, matrix: list[str] | None = None) -> int:
+        listed = json.dumps(self.written if matrix is None else matrix)
+        return mutation_issue.main([str(self.folder), RUN, listed], run=github)
 
     def test_a_failure_opens_an_issue_with_the_module_the_run_and_the_survivors(self) -> None:
         self.failed("Core.Alpha")
@@ -125,7 +135,7 @@ class IssueTests(unittest.TestCase):
 
         self.file(github)
 
-        self.assertIn("nenhum sobrevivente listado", github.bodies[0])
+        self.assertIn("listado; veja a saída abaixo, se houver, e o run", github.bodies[0])
         self.assertIn("teto de 20 min excedido", github.bodies[0])
 
     def test_a_listing_that_fails_opens_nothing_and_fails(self) -> None:
@@ -140,7 +150,7 @@ class IssueTests(unittest.TestCase):
     def test_a_failure_that_left_no_report_files_the_run_and_fails(self) -> None:
         github = FakeGitHub()
 
-        code = self.file(github)
+        code = self.file(github, ["Core.Alpha", "Core.Beta"])
 
         self.assertEqual(code, 1)
         created = github.asked("create")
@@ -158,10 +168,29 @@ class IssueTests(unittest.TestCase):
     def test_a_missing_folder_is_a_failure_with_no_report(self) -> None:
         github = FakeGitHub()
 
-        code = mutation_issue.main([str(self.folder / "ausente"), RUN], run=github)
+        code = mutation_issue.main([str(self.folder / "ausente"), RUN, "[]"], run=github)
 
         self.assertEqual(code, 1)
         self.assertEqual(len(github.asked("create")), 1)
+
+    def test_a_job_that_passed_files_nothing(self) -> None:
+        self.failed("Core.Alpha")
+        self.passed("Core.Beta")
+        github = FakeGitHub()
+
+        self.file(github)
+
+        self.assertEqual(github.titles(), [TITLE])
+
+    def test_a_job_with_no_report_files_its_module_beside_the_others(self) -> None:
+        self.failed("Core.Alpha")
+        self.passed("Core.Beta")
+        github = FakeGitHub()
+
+        self.file(github, ["Core.Alpha", "Core.Beta", "Core.Gamma@1/2"])
+
+        self.assertEqual(github.titles(), [TITLE, TITLE.replace("Alpha", "Gamma")])
+        self.assertIn(f"Core.Gamma@1/2:\n{mutation_issue.MISSING}", github.bodies[1])
 
 
 class NightlyWorkflowTests(unittest.TestCase):
@@ -193,12 +222,26 @@ class NightlyWorkflowTests(unittest.TestCase):
         self.assertIn("name: relatorio-${{ steps.log.outputs.name }}", matrix)
         self.assertIn('"$MODULE" > "$RUNNER_TEMP/mutacao/modulo.txt"', matrix)
 
+    def test_at_night_every_job_keeps_its_report_and_marks_a_pass_for_two_weeks(self) -> None:
+        matrix = job("mutation_module")
+        report = matrix[matrix.index("name: relatorio-") :]
+
+        marked = f'touch "$RUNNER_TEMP/mutacao/{mutation_issue.PASSED}"'
+        self.assertIn(f'| tee "$RUNNER_TEMP/mutacao/relatorio.txt"\n          {marked}\n', matrix)
+        kept = "if: ${{ failure() || github.event_name == 'schedule' }}"
+        self.assertEqual(matrix.count(kept), 2)
+        self.assertIn("retention-days: 14", report)
+        self.assertIn("if-no-files-found: warn", report)
+
     def test_only_a_failing_schedule_files_the_issue(self) -> None:
         nightly = job("mutation_nightly")
 
-        self.assertIn("needs: mutation_module\n", nightly)
+        self.assertIn("needs: [mutation_modules, mutation_module]\n", nightly)
         self.assertIn("github.event_name == 'schedule'", nightly)
         self.assertIn("needs.mutation_module.result == 'failure'", nightly)
+        self.assertIn("needs.mutation_module.result == 'cancelled'", nightly)
+        self.assertIn("MODULES: ${{ needs.mutation_modules.outputs.modules }}", nightly)
+        self.assertIn('"$RUN_URL" "$MODULES"', nightly)
         self.assertIn("issues: write", nightly)
         self.assertIn("pattern: relatorio-*", nightly)
         self.assertIn("continue-on-error: true", nightly)

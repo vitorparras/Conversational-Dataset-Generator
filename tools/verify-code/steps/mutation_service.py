@@ -17,7 +17,6 @@ from steps.build_service import REQUIREMENTS, SERVICE, UV
 from steps.common import Context, reset_directory, tail
 from steps.mutant import Mutant, MutantStatus
 from steps.mutation_judge import LanguageRun, ModuleResult, each
-from steps.mutation_policy import MutationPolicy
 from steps.mutation_scope import Round, mutated_notes
 from steps.mutmut_report import Entry, entries, status_of, survivor
 

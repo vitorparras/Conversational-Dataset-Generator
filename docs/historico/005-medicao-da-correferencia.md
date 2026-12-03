@@ -11,7 +11,7 @@ máquina, naquele dia; não é regra nem previsão.
 
 | Item | Valor |
 |---|---|
-| Modelo | Stanza 1.15.1, udcoref_xlm-roberta-lora (pacote es do Stanza), 136 MB de LoRA. O Stanza não traz correferência no pacote pt; o udcoref do es é o mesmo de ca, de, en, fr, nb e nn, treinado no CorefUD dessas línguas, sem português |
+| Modelo | Stanza 1.15.1, udcoref_xlm-roberta-lora (pacote es do Stanza), 136 MB de LoRA. O Stanza 1.15.1, que o comando do 053 instala, não traz correferência no pacote pt, e a lista de modelos dele o mostra; o udcoref do es é o mesmo de ca, de, en, fr, nb e nn, treinado no CorefUD dessas línguas, sem português |
 | Base que ele carrega | xlm-roberta-large, 2,1 GiB de pesos |
 | Tokenização | Stanza pt: tokenize do pacote bosque_nocharlm e mwt do bosque |
 | Bibliotecas | torch 2.15.0+cpu, transformers 5.24.0, peft 0.22.0, psutil 7.2.2 |

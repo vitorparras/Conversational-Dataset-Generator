@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.ServerGuarantees;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -67,8 +66,7 @@ public sealed partial class CustodyListsInTheDatabaseTests
 
     private static async Task<ScratchDatabase> MigratedAsync()
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         return database;
     }
 

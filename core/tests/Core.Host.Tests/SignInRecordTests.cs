@@ -1,5 +1,4 @@
 using System.Net;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Microsoft.Extensions.Logging;
@@ -35,8 +34,7 @@ public sealed class SignInRecordTests
     [DatabaseFact]
     public async Task RefusalThatTheChainTookLeavesNoLineAndAnUnknownOriginHasNoPrefix()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         using var recorded = new RecordedLog();
         using var factory = LoggerFactory.Create(logging => logging.AddProvider(recorded));
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
@@ -51,8 +49,7 @@ public sealed class SignInRecordTests
     /// <summary>A migrated database whose table of attempts refuses every insert with a serialization failure, as a writer that always meets another would, counting the tries.</summary>
     private static async Task<ScratchDatabase> ConflictingDatabaseAsync()
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
             $"CREATE SEQUENCE {Tries}",
             $"GRANT USAGE ON SEQUENCE {Tries} TO app",

@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Core.Host.Endpoints;
 using Core.Persistence.Content.Emptying;
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
@@ -47,8 +46,7 @@ internal sealed class EmptyingWorld : IAsyncDisposable
 
     internal static async Task<EmptyingWorld> CreateAsync()
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-annotator', 'Anotação'), ('zqx-curator', 'Curadoria do acervo'), ('zqx-auditor', 'Auditoria')");

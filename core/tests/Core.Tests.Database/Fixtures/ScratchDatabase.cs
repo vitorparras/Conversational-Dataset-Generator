@@ -11,6 +11,9 @@ namespace Core.Persistence.Tests.Fixtures;
 /// </summary>
 internal sealed class ScratchDatabase : IAsyncDisposable
 {
+    private static readonly Lock ModelGate = new();
+    private static Task<string>? sharedModel;
+
     private readonly string superuserConnectionString;
     private readonly string name;
 
@@ -34,21 +37,36 @@ internal sealed class ScratchDatabase : IAsyncDisposable
     /// <summary>The dump pg_dump writes for this database, run as the superuser.</summary>
     public async Task<string> DumpAsync() => await (await PostgresFixture.SharedAsync()).DumpAsync(name);
 
-    public static async Task<ScratchDatabase> CreateAsync()
+    public static Task<ScratchDatabase> CreateAsync() => CreateAsync(null);
+
+    /// <summary>
+    /// A database of its own with every embedded migration applied: a copy of the model this test process migrated once, with the same steps, the same schema and the same rows.
+    /// The copy is the test's alone and is dropped on dispose like any other.
+    /// </summary>
+    public static async Task<ScratchDatabase> MigratedAsync() => await CreateAsync(await SharedModelAsync());
+
+    /// <summary>
+    /// A model of the caller's own, migrated now with the steps this process loads and closed to connections, since a copy refuses a model someone is connected to;
+    /// dropped on dispose, and at once if the migration fails. For a test that must not lean on the model another test, or another mutant in the same process, made.
+    /// </summary>
+    public static async Task<ScratchDatabase> ModelAsync()
     {
-        var shared = await PostgresFixture.SharedAsync();
-        var name = $"zqx_mig_{Guid.NewGuid():N}";
-        await ExecuteAsync(shared.SuperuserConnectionString, $"CREATE DATABASE {name} OWNER owner");
-        await ExecuteAsync(shared.SuperuserConnectionString, $"REVOKE ALL ON DATABASE {name} FROM PUBLIC");
-        await ExecuteAsync(shared.SuperuserConnectionString, $"GRANT CONNECT ON DATABASE {name} TO app");
-        await ExecuteAsync(
-            Unpooled(shared.SuperuserConnectionString, name),
-            "CREATE EXTENSION pgaudit",
-            "ALTER SCHEMA public OWNER TO owner",
-            "REVOKE ALL ON SCHEMA public FROM PUBLIC",
-            "GRANT USAGE ON SCHEMA public TO app");
-        return new ScratchDatabase(shared.SuperuserConnectionString, name, Unpooled(shared.OwnerConnectionString, name), Unpooled(shared.AppConnectionString, name));
+        var model = await CreateAsync(null);
+        try
+        {
+            _ = await model.MigrateAsync(EmbeddedMigrations.Load());
+            await ExecuteAsync(model.superuserConnectionString, $"ALTER DATABASE {model.name} WITH ALLOW_CONNECTIONS false");
+            return model;
+        }
+        catch
+        {
+            await model.DisposeAsync();
+            throw;
+        }
     }
+
+    /// <summary>A database of its own, copied from this model.</summary>
+    public Task<ScratchDatabase> CopyAsync() => CreateAsync(name);
 
     /// <summary>A role that can connect and use the public schema and holds no grant on any table, dropped on dispose.</summary>
     public Task<ScratchRole> CreateBareRoleAsync() => ScratchRole.CreateAsync(superuserConnectionString, name);
@@ -211,6 +229,48 @@ internal sealed class ScratchDatabase : IAsyncDisposable
 
     public async ValueTask DisposeAsync() =>
         await ExecuteAsync(superuserConnectionString, $"DROP DATABASE IF EXISTS {name} WITH (FORCE)");
+
+    private static async Task<ScratchDatabase> CreateAsync(string? model)
+    {
+        var shared = await PostgresFixture.SharedAsync();
+        var name = $"zqx_mig_{Guid.NewGuid():N}";
+        await ExecuteAsync(shared.SuperuserConnectionString, $"CREATE DATABASE {name} OWNER owner" + (model is null ? string.Empty : $" TEMPLATE {model}"));
+
+        // The grants on the database itself are not part of what a copy takes from its model; what is inside it is.
+        await ExecuteAsync(shared.SuperuserConnectionString, $"REVOKE ALL ON DATABASE {name} FROM PUBLIC");
+        await ExecuteAsync(shared.SuperuserConnectionString, $"GRANT CONNECT ON DATABASE {name} TO app");
+        if (model is null)
+        {
+            await ExecuteAsync(
+                Unpooled(shared.SuperuserConnectionString, name),
+                "CREATE EXTENSION pgaudit",
+                "ALTER SCHEMA public OWNER TO owner",
+                "REVOKE ALL ON SCHEMA public FROM PUBLIC",
+                "GRANT USAGE ON SCHEMA public TO app");
+        }
+
+        return new ScratchDatabase(shared.SuperuserConnectionString, name, Unpooled(shared.OwnerConnectionString, name), Unpooled(shared.AppConnectionString, name));
+    }
+
+    /// <summary>
+    /// The model of <see cref="MigratedAsync"/>, made once per process under a name of its own, so that a server reused from an earlier run never lends a model of older
+    /// steps. Its name is that of a scratch database, so it goes with the container or, on a reused server, with the scratch databases the next run drops on start.
+    /// </summary>
+    private static Task<string> SharedModelAsync()
+    {
+        lock (ModelGate)
+        {
+            // A model that failed is made again, not lent: a test process can outlive the mutant it failed under.
+            if (sharedModel is null || sharedModel.IsFaulted || sharedModel.IsCanceled)
+            {
+                sharedModel = MigrateModelAsync();
+            }
+
+            return sharedModel;
+        }
+    }
+
+    private static async Task<string> MigrateModelAsync() => (await ModelAsync()).name;
 
     private static string Unpooled(string connectionString, string database) =>
         new NpgsqlConnectionStringBuilder(connectionString) { Database = database, Pooling = false }.ConnectionString;

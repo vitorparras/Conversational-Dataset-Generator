@@ -1,7 +1,8 @@
 # 017 — Telas de reversão, esvaziamento e relatos
 
 > Descrição. 2026-11-04.
-> Estado no código: nenhuma tela existe; as rotas estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: R1 a R3 e V1 estão em `core/src/Core.Host/Screens/`; a U2 não existe (#618).
+> As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Atos que mexem no que o sistema guarda ou revela e que exigem registro: reverter um pseudônimo,
 esvaziar um item e decidir um relato de dado pessoal. A reversão é ato de duas pessoas distintas.

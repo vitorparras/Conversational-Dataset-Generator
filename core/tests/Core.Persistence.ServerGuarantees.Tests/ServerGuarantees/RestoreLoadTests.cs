@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using Core.Persistence.Content;
 using Core.Persistence.Custody.Verification;
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 using NpgsqlTypes;
@@ -362,8 +361,7 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
 
         internal static async Task<Destination> CreateAsync()
         {
-            var database = await ScratchDatabase.CreateAsync();
-            _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+            var database = await ScratchDatabase.MigratedAsync();
             return new Destination(database, NpgsqlDataSource.Create(database.AppConnectionString));
         }
 

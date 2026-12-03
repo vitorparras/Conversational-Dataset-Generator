@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 using Core.Tests.Support.Custody;
 using Npgsql;
@@ -20,8 +19,7 @@ public sealed class DomainCreationProcessTests
     [DatabaseFact]
     public async Task Ca4aTheCommandCreatesTheDomainWithTheLabelsAndTheEventAndExitsWithZero()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         using var files = new CustodyFiles();
 
         var (exit, words) = await RunAsync(database, Arguments(files, "zqx-domain-a", "texto-bruto/1/v1", "mapa-reversao/1/v1", "deslocamento-datas/1/v1"));
@@ -38,8 +36,7 @@ public sealed class DomainCreationProcessTests
     [DatabaseFact]
     public async Task Ca4bTheCommandWithALabelMissingNamesItExitsWithItsCodeAndWritesNothing()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         using var files = new CustodyFiles();
 
         var (exit, words) = await RunAsync(database, Arguments(files, "zqx-domain-a", "texto-bruto/1/v1", "deslocamento-datas/1/v1"));
@@ -52,8 +49,7 @@ public sealed class DomainCreationProcessTests
     [DatabaseFact]
     public async Task Ca4cTheCommandWithTheNameOfADomainThatExistsExitsWithItsCodeAndWritesNothingMore()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         using var files = new CustodyFiles();
         var arguments = Arguments(files, "zqx-domain-a", "texto-bruto/1/v1", "mapa-reversao/1/v1", "deslocamento-datas/1/v1", "texto-bruto/2/v1", "mapa-reversao/2/v1", "deslocamento-datas/2/v1");
 
@@ -67,8 +63,7 @@ public sealed class DomainCreationProcessTests
     [DatabaseFact]
     public async Task TheCommandWithoutTheNameRefusesWithTheConfigurationCodeBeforeAnythingElse()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         using var files = new CustodyFiles();
         var withoutName = Arguments(files, "zqx-domain-a", "texto-bruto/1/v1", "mapa-reversao/1/v1", "deslocamento-datas/1/v1")
             .Where(argument => !argument.StartsWith("--name", StringComparison.Ordinal)).ToArray();

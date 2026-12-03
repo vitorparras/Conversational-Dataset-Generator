@@ -1,4 +1,3 @@
-using Core.Persistence.Migrations;
 using Core.Persistence.ServerGuarantees;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
@@ -135,8 +134,7 @@ public sealed class ContentEpochCheckTests
 
     private static async Task<ScratchDatabase> MigratedAsync()
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         return database;
     }
 

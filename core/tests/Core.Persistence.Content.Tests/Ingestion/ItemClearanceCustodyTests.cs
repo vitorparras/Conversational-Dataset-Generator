@@ -20,7 +20,9 @@ public sealed class ItemClearanceCustodyTests
     private const string Refusal = "ERRCODE = 'P0001'";
     private const string Serialization = "ERRCODE = '40001'";
 
-    /// <summary>The least the database sees from a refused try to the item of the next one, in microseconds: a wait of ten milliseconds at least, less one of the timer.</summary>
+    /// <summary>
+    /// The least the database sees from a refused try to the start of the connection of the next one, in microseconds: a wait of ten milliseconds at least, less one of the timer.
+    /// </summary>
     private const long OneWait = 9_000;
 
     private const string OfTheClearance = "WHEN (NEW.step = 'item_cleared')";
@@ -181,7 +183,9 @@ public sealed class ItemClearanceCustodyTests
 
         var thrown = await Record.ExceptionAsync(() => IngestionWorld.AddPseudonymizedItemAsync(world, batch));
 
-        Assert.Equal((answer, 3L, Nothing), (thrown?.GetType(), await TriesAsync(world), await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left)));
+        Assert.Equal(
+            (answer, 3L, Nothing, 0L),
+            (thrown?.GetType(), await TriesAsync(world), await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left), await SameConnectionTriesAsync(world)));
         Assert.InRange(await ShortestWaitAsync(world), OneWait, long.MaxValue);
     }
 
@@ -198,28 +202,38 @@ public sealed class ItemClearanceCustodyTests
         + $"CREATE TRIGGER zqx_refused BEFORE INSERT ON {rows.Table} FOR EACH ROW {rows.Condition} EXECUTE FUNCTION public.zqx_refused()");
 
     /// <summary>
-    /// As <see cref="RefuseAsync"/> for the event of the clearance, also keeping, in microseconds of the database and in sequences the rollback does not undo, the time of the last
-    /// refused try and the shortest time from a refused try to the item the next try writes.
+    /// As <see cref="RefuseAsync"/> for the event of the clearance, also keeping, in microseconds of the database and in sequences the rollback does not undo, the time and the
+    /// connection (pg_backend_pid) of the last refused try, the shortest time from it to the start of the connection that writes the item of the next try, and how many next tries came
+    /// on the connection of the refused one. The writer opens a connection of its own for each try; one reused would have started before the refusal and is counted, not measured.
     /// </summary>
     private static Task<int> RefuseTimingAsync(ContentWorld world, string error) => world.AsSuperuserAsync(
         "CREATE SEQUENCE public.zqx_tries; CREATE SEQUENCE public.zqx_refused_at; CREATE SEQUENCE public.zqx_shortest START WITH 9223372036854775806; "
+        + "CREATE SEQUENCE public.zqx_refused_by; CREATE SEQUENCE public.zqx_same_connection; "
         + "CREATE FUNCTION public.zqx_refused() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
         + "BEGIN PERFORM pg_catalog.nextval('public.zqx_tries'); "
         + "PERFORM pg_catalog.setval('public.zqx_refused_at', (extract(epoch FROM pg_catalog.clock_timestamp()) * 1000000)::bigint); "
+        + "PERFORM pg_catalog.setval('public.zqx_refused_by', pg_catalog.pg_backend_pid()); "
         + $"RAISE EXCEPTION 'zqx' USING {error}; END $f$; "
         + "CREATE FUNCTION public.zqx_next_try() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
         + "DECLARE waited bigint; BEGIN IF (SELECT is_called FROM public.zqx_tries) THEN "
-        + "waited := (extract(epoch FROM pg_catalog.clock_timestamp()) * 1000000)::bigint - (SELECT last_value FROM public.zqx_refused_at); "
+        + "IF pg_catalog.pg_backend_pid() = (SELECT last_value FROM public.zqx_refused_by) THEN PERFORM pg_catalog.nextval('public.zqx_same_connection'); END IF; "
+        + "waited := (extract(epoch FROM (SELECT backend_start FROM pg_catalog.pg_stat_activity WHERE pid = pg_catalog.pg_backend_pid())) * 1000000)::bigint "
+        + "- (SELECT last_value FROM public.zqx_refused_at); "
         + "IF waited < (SELECT last_value FROM public.zqx_shortest) THEN PERFORM pg_catalog.setval('public.zqx_shortest', GREATEST(waited, 1)); END IF; END IF; "
         + "RETURN NEW; END $f$; "
         + $"CREATE TRIGGER zqx_refused BEFORE INSERT ON public.custody_event FOR EACH ROW {OfTheClearance} EXECUTE FUNCTION public.zqx_refused(); "
         + "CREATE TRIGGER zqx_next_try BEFORE INSERT ON content.item_text FOR EACH ROW EXECUTE FUNCTION public.zqx_next_try()");
 
     /// <summary>
-    /// The shortest time, in microseconds, the database saw from a refused try to the item of the try after it since <see cref="RefuseTimingAsync"/>, read as the superuser.
+    /// The shortest time, in microseconds, the database saw from a refused try to the start of the connection of the try after it since <see cref="RefuseTimingAsync"/>, read as the
+    /// superuser.
     /// </summary>
     private static async Task<long> ShortestWaitAsync(ContentWorld world) =>
         (long)(await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, "SELECT last_value FROM public.zqx_shortest"))!;
+
+    /// <summary>How many tries after a refused one wrote their item on the connection of the refused try since <see cref="RefuseTimingAsync"/>, read as the superuser.</summary>
+    private static async Task<long> SameConnectionTriesAsync(ContentWorld world) =>
+        (long)(await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, "SELECT CASE WHEN is_called THEN last_value ELSE 0 END FROM public.zqx_same_connection"))!;
 
     /// <summary>Makes each change of an item that the event given picks clear the item for the version given, in the transaction of the change, by the superuser.</summary>
     private static Task<int> ClearWithAsync(ContentWorld world, string when, string version) => world.AsSuperuserAsync(

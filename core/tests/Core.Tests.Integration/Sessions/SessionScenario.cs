@@ -3,7 +3,6 @@ using System.Net.Http.Headers;
 using System.Text;
 using Core.Host.Tests;
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Tests.Integration.Hosts;
@@ -54,8 +53,7 @@ internal sealed class SessionScenario : IAsyncDisposable
 
     public static async Task<SessionScenario> StartAsync(string idleTimeout, int workFactor, CancellationToken cancellationToken)
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         var application = NpgsqlDataSource.Create(database.AppConnectionString);
         var address = new Uri($"https://127.0.0.1:{HostPort.Claim()}");
         var scenario = new SessionScenario(database, application, address, KeyedHost.StartInfo(address, database.AppConnectionString, idleTimeout, workFactor));

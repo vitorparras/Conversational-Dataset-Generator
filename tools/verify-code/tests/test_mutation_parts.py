@@ -488,7 +488,7 @@ class RepositoryAreaTests(unittest.TestCase):
         areas = {a.prefix: a for a in areas_doc.read_areas(root).areas}
 
         self.assertEqual(areas["Core.Persistence.Content"].parts, 96)
-        self.assertEqual(areas["Core.Persistence.Content.Writing"].parts, 72)
+        self.assertEqual(areas["Core.Persistence.Content.Writing"].parts, 68)
         self.assertEqual(areas["Core.Persistence.Content.Sealing"].parts, 3)
         self.assertEqual(areas["Core.Persistence.Content.Rotation"].parts, 3)
         self.assertEqual(areas["Core.Persistence.Content.Reading"].parts, 6)
@@ -558,7 +558,7 @@ class RepositoryAreaTests(unittest.TestCase):
             (
                 (),
                 expected,
-                [f"Core.Persistence.Content.Writing@{n}/72" for n in range(1, 73)],
+                [f"Core.Persistence.Content.Writing@{n}/68" for n in range(1, 69)],
                 [f"Core.Persistence.Content.Sealing@{n}/3" for n in range(1, 4)],
                 [f"Core.Persistence.Content.Rotation@{n}/3" for n in range(1, 4)],
                 [f"Core.Persistence.Ingestion@{n}/30" for n in range(1, 31)],

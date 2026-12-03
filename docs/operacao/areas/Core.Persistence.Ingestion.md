@@ -5,7 +5,7 @@
 - Projeto/pacote: `Core.Persistence.Ingestion`
 - Piso: 90 %
 - Crítica: sim
-- Partes da mutação: 12
+- Partes da mutação: 30
 - Motivo: Abre o lote sem conteúdo e o encerra, aceito ou rejeitado, cada passo com o evento da
   cadeia na mesma transação serializável; a rejeição remove o conteúdo do lote nessa transação, e o
   banco recusa a mudança sem o evento (#74). Decide o que vira acervo e o que é descartado, por isso
@@ -17,4 +17,6 @@
   as contagens por passo e o elo da sanitização (#842), a parte 1 de 8 passou dos 20 min, com 70
   de 82 mutantes testados (job 135605785449), e por isso a área muta em 10 partes. Com o N de M
   e os não tratados da reexecução (#846), a parte 2 de 10 levou 19,6 min, 20,3 min e depois
-  passou dos 20 (job 137025580657), e por isso a área muta em 12 partes.
+  passou dos 20 (job 137025580657), e por isso a área muta em 12 partes. Com a recusa da revisão
+  no item retido (#993), a parte 3 de 3 do diff tinha 4 min de preparo e 70 mutantes de uns 25 s,
+  e passou dos 20 min (job 143943136522); com 30 partes, fica com uns 28.

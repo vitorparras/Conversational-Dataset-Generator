@@ -8,7 +8,7 @@ import json
 
 from steps import areas_doc, mutation
 from steps.common import OUTPUT_DIRECTORY, Context
-from steps.mutation_scope import read
+from steps.mutation_scope import DiffScope, read
 
 from . import support
 from .mutation_fixture import ToolRunner
@@ -104,6 +104,13 @@ class IdlePartTests(PartsFixture):
         every = areas_doc.read_areas(self.root).areas
 
         names = mutation.jobs(self.root, self.area(), every)
+
+        self.assertEqual(names, tuple(f"{LOGGING}@{n}/4" for n in range(1, 5)))
+
+    def test_a_scope_of_the_whole_module_keeps_every_part(self) -> None:
+        every = areas_doc.read_areas(self.root).areas
+
+        names = mutation.jobs(self.root, self.area(), every, DiffScope(None, "ZQX"))
 
         self.assertEqual(names, tuple(f"{LOGGING}@{n}/4" for n in range(1, 5)))
 

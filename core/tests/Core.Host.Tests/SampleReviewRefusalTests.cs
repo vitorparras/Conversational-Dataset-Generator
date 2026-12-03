@@ -133,9 +133,14 @@ public sealed class SampleReviewRefusalTests
     [InlineData(0, new[] { 2 }, 2)]
     [InlineData(0, new[] { 1 }, 0)]
     [InlineData(0, new[] { 1 }, 3)]
-    public async Task TheConfirmationWhereTheRefusalIsNotTakenGoesBackToTheReviewAndWritesNothing(int reviewed, int[] withoutText, int place)
+    public Task TheConfirmationWhereTheRefusalIsNotTakenGoesBackToTheReviewAndWritesNothing(int reviewed, int[] withoutText, int place)
     {
         ArgumentNullException.ThrowIfNull(withoutText);
+        return ConfirmationGoesBackAsync(reviewed, withoutText, place);
+    }
+
+    private static async Task ConfirmationGoesBackAsync(int reviewed, int[] withoutText, int place)
+    {
         await using var world = await SampleReviewWorld.StartAsync();
         await world.DrawAndReviewAsync(reviewed);
         foreach (var stripped in withoutText)

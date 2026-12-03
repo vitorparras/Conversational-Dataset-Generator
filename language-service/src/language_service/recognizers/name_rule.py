@@ -81,17 +81,17 @@ def _joined_names(mentioned: Sequence[_Name], authors: Sequence[_Name]) -> dict[
 
 
 def _name_of(text: str, text_index: int, occurrence: Occurrence) -> _Name:
-    folded = _fold(text[occurrence.start : occurrence.end])
+    folded = fold(text[occurrence.start : occurrence.end])
     if occurrence.part_of_speech == PRONOUN:
         return _Name(occurrence.kind, folded, (text_index, occurrence.start))
     return _Name(occurrence.kind, folded)
 
 
 def _person(author: str) -> _Name:
-    return _Name(PERSON, _fold(author))
+    return _Name(PERSON, fold(author))
 
 
-def _fold(name: str) -> str:
+def fold(name: str) -> str:
     """The name without case, accents nor repeated spaces, as the rule compares it."""
     decomposed = unicodedata.normalize("NFD", name.casefold())
     return " ".join("".join(c for c in decomposed if not unicodedata.combining(c)).split())

@@ -39,6 +39,6 @@ internal enum ValidationProblem
     /// <summary>An occurrence or an author has a group below zero.</summary>
     NegativeGroup = 11,
 
-    /// <summary>Two authors share a group though their names differ beyond case and accents, as the core folds names (decision 0060).</summary>
+    /// <summary>Two authors share a group though the service compares their names as distinct (decision 0060).</summary>
     GroupOfMoreThanOneAuthor = 12,
 }

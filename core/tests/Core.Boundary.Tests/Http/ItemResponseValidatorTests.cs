@@ -169,7 +169,14 @@ public sealed class ItemResponseValidatorTests
     [Theory]
     [InlineData("ZqxJoão", "zqxjoao")]
     [InlineData("ZqxJoão", "ZqxJoão")]
-    public void AuthorsOfOneNameWithoutCaseAndAccentsMayShareAGroup(string first, string second)
+    [InlineData("ZqxAna", "ZqxAna ")]
+    [InlineData("ZqxAna Zqxlima", "ZqxAna  Zqxlima")]
+    [InlineData("ZqxAna Zqxlima", "ZqxAna\u00A0Zqxlima")]
+    [InlineData("ZqxNguy\u1EC5n", "zqxnguyen")]
+    [InlineData("ZqxWei\u00DF", "ZQXWEISS")]
+    [InlineData("Zqx\uD55C", "Zqx\u1112\u1161\u11AB")]
+    [InlineData("Zqx\uD558", "Zqx\u1112\u1161")]
+    public void AuthorsOfOneNameAsTheServiceComparesItMayShareAGroup(string first, string second)
     {
         var validation = ValidateAuthorsInOneGroup(first, second);
 
@@ -179,6 +186,8 @@ public sealed class ItemResponseValidatorTests
     [Theory]
     [InlineData("ZqxJoão", "ZqxJoana")]
     [InlineData("ZqxJoão", "ZqxJoão Zqxsilva")]
+    [InlineData("ZqxAna Zqxlima", "ZqxAnaZqxlima")]
+    [InlineData("Zqx\uD55C", "Zqx\uD558")]
     [InlineData("ZQX-AUTOR-A", "ZQX-AUTOR-B")]
     public void AuthorsOfDistinctNamesInOneGroupAreRefused(string first, string second)
     {

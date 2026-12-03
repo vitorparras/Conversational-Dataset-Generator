@@ -73,13 +73,12 @@ internal static class ItemAnswerCheck
         return mixed ? ValidationProblem.GroupOfMoreThanOneKind : null;
     }
 
-    /// <summary>Authors share a group only under one name, compared without case and accents as the core folds names (decision 0060): any other sharing would give two people one marker.</summary>
+    /// <summary>Authors share a group only under one name, compared as the service compares names (decision 0060): any other sharing would give two people one marker.</summary>
     private static ValidationProblem? SharedAuthorGroupProblem(IEnumerable<AuthorGroup> authorGroups)
     {
-        var boundaries = new TextBoundaries();
         var shared = authorGroups
             .GroupBy(group => group.Group)
-            .Any(group => group.Select(author => NameFolding.Folded(author.Author, boundaries).ToUpperInvariant()).Distinct(StringComparer.Ordinal).Count() > 1);
+            .Any(group => group.Select(author => ServiceNameFolding.Folded(author.Author)).Distinct(StringComparer.Ordinal).Count() > 1);
         return shared ? ValidationProblem.GroupOfMoreThanOneAuthor : null;
     }
 }

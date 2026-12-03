@@ -14,13 +14,14 @@ submissão, a disputa pela ponta da cadeia refaz a escrita e, esgotadas as tenta
 `CustodyCollisionException` e colisão; na reexecução, devolve o item à fila.
 
 **Retido.** O leitor do sanitizado devolve `Withheld` para o item retido, sem decifrar nada. A
-revisão da amostra para no primeiro retido: marcação, achado, aprovação e aceite dão `Withheld`, e
-a recusa nele rejeita o lote inteiro (`SampleRefusals.RefuseWithheldAsync`), com o motivo
-sample_item_withheld. A reexecução (fatia E) libera o retido de lote aceito quando grava o item
-de novo, com o texto alterado ou idêntico sob outra versão de passos, e grava a liberação dessa
-versão. O retido idêntico da versão que guarda não é regravado e continua retido. Só a reexecução
-abre o sanitizado do retido, e só o do item que detém, para comparar: a leitura grava o mesmo
-evento antes de abrir, e o texto não vai a resposta, tela, evento, log, exceção nem serviço.
+revisão da amostra para no primeiro retido: marcação, achado, aprovação, aceite e recusa por falta
+de pseudonimizado dão `Withheld`; a recusa como retido (`SampleRefusals.RefuseWithheldAsync`)
+rejeita o lote inteiro, com o motivo sample_item_withheld. A reexecução (fatia E) libera o retido
+de lote aceito quando grava o item de novo, com o texto alterado ou idêntico sob outra versão de
+passos, e grava a liberação dessa versão. O retido idêntico da versão que guarda não é regravado e
+continua retido. Só a reexecução abre o sanitizado do retido, e só o do item que detém, para
+comparar: a leitura grava o mesmo evento antes de abrir, e o texto não vai a resposta, tela,
+evento, log, exceção nem serviço.
 
 **Tela.** Na revisão, o retido aparece como "Item retido", sem texto nem marcação, e aprovar não é
 possível. O primeiro deles tem o botão "Recusar o lote: item retido", e a recusa apaga o material:

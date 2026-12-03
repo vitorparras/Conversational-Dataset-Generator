@@ -2,11 +2,12 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Content;
 
-/// <summary>Criterion 4 of requirement 003 for the second half of the texts: each protected text column written in clear fails the detector, named with the ones written before it.</summary>
+/// <summary>Criterion 4 of requirement 003 for the second third of the texts: each protected text column written in clear fails the detector, named with the ones written before it.</summary>
 [Trait("Category", "Database")]
 public sealed class OpaqueLaterTextTamperingTests
 {
     [DatabaseFact]
     public Task Ca4TextColumnsThatWriteInClearFailTheDetectorAndAreNamedTogether() =>
-        OpaqueTampering.TamperOneAfterAnotherAsync(OpaqueStorage.TextColumns, material => material.Texts.Keys, OpaqueTampering.TextHalf..);
+        OpaqueTampering.TamperOneAfterAnotherAsync(
+            OpaqueStorage.TextColumns, material => material.Texts.Keys, OpaqueTampering.TextThird..(2 * OpaqueTampering.TextThird));
 }

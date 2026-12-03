@@ -47,6 +47,22 @@ public sealed class RerunConversationEncodingProofTests
         Assert.Matches(@"^Replaced\|\|PESSOA_[0-9]+$", shown[0]);
     }
 
+    // The service groups the full name, repaired in one message, with the first name of the other.
+    [DatabaseTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task PersonWithTheFullNameRepairedInOneMessageGetsOneMarkerInEitherOrder(int first)
+    {
+        const string FullName = $"{Misread} Lima";
+        await using var rerun = await CreateAsync(
+            Table(PersonOf(FullName, 1), PersonOf(Written, 1)), [("ZQXANA", $"{Cut} {FullName} chegou"), ("ZQXBETO", $"{Cut} e {Written} saiu")], (FullName, "PERSON"), (Written, "PERSON"));
+
+        var shown = await RerunFromAsync(rerun, first);
+
+        Assert.Equal([shown[0], shown[0]], shown);
+        Assert.Matches(@"^Replaced\|\|PESSOA_[0-9]+$", shown[0]);
+    }
+
     // The message that kept the person is rewritten when the repair changes the name its sanitized text holds.
     [DatabaseTheory]
     [InlineData(0, 0, 1)]

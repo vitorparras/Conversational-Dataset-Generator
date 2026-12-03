@@ -47,6 +47,10 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
             _ = markers.TryAdd(new OriginalOfKind(entry.Original, entry.Kind), entry.Marker);
         }
 
+        OriginalOfKind Name(string text, Occurrence occurrence, string kind) => new(work.Swap.Original(text, occurrence), MarkerKinds.Of(kind)!.Value);
+        var names = produced.Pseudonyms.Select(pseudonym => pseudonym.Occurrence)
+            .Zip(produced.Sources, (made, source) => (Made: Name(produced.Text, made, made.Kind), Raw: Name(message.Raw, source, made.Kind))).ToList();
+        names.FindAll(name => markers.ContainsKey(name.Made)).ForEach(name => _ = markers.TryAdd(name.Raw, markers[name.Made]));
         List<NamedMention> named = [];
         foreach (var held in paired)
         {
@@ -56,9 +60,6 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
             }
         }
 
-        OriginalOfKind Name(string text, Occurrence occurrence, string kind) => new(work.Swap.Original(text, occurrence), MarkerKinds.Of(kind)!.Value);
-        var names = produced.Pseudonyms.Select(pseudonym => pseudonym.Occurrence)
-            .Zip(produced.Sources, (made, source) => (Made: Name(produced.Text, made, made.Kind), Raw: Name(message.Raw, source, made.Kind))).ToList();
         var given = names.SelectMany(name => new[] { name.Made, name.Raw }).ToHashSet();
         var orphans = message.Map.Where(entry => !entry.Author && !given.Contains(new OriginalOfKind(entry.Original, entry.Kind))).Select(entry => entry.Kind).ToHashSet();
         var kept = names.Where(name => markers.ContainsKey(name.Raw)).Select(name => (ConversationMaps.Digest(name.Made), markers[name.Raw]));

@@ -100,6 +100,17 @@ public sealed class MessageFactsTests
         Assert.Equal(new NamedMention(4, 0, AnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
     }
 
+    // The map was written by the steps in force: it holds the name repaired, which the raw text does not show.
+    [Fact]
+    public void MentionTakesTheMarkerTheMapGivesItsRepairedName()
+    {
+        var facts = MessageFacts.Of(
+            new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], [new MessageEntry(AnaMarker, MarkerKind.Person, "Zqxbrão", false)]), MisreadAnswer, (Repairing, Swap));
+
+        Assert.Empty(facts.Orphans);
+        Assert.Equal(new NamedMention(4, 0, AnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
+    }
+
     [Fact]
     public void NameTheStepsRepairKeepsTheMarkerOfItsRawText()
     {

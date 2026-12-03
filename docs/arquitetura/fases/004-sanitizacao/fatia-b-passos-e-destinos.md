@@ -13,7 +13,8 @@ A marcação e a aprovação conferem isso no próprio UPDATE, e a resposta do b
 do domínio declarado; um lote que não existe não tem amostra inteira (202611261604, #946).
 O aceite exige ainda a amostra toda marcada (202611261605). A revisão que para no primeiro item sem
 pseudonimizado rejeita o lote com a razão review_refused e o motivo sample_item_not_pseudonymized:
-não é dado pessoal achado, que segue sendo review_found.
+não é dado pessoal achado, que segue sendo review_found. O banco só aceita o motivo de uma recusa,
+esta ou a do item retido, com o achado dela (202612031630).
 Sozinha, a fatia só gera [credencial] e [dado]; [documento] e [contato] chegam com a fatia D. Os
 protótipos são `lote.html` e `revisao.html`, em [protótipos](prototipos/index.html).
 Só o Sanitizer pede as edições a um passo, e só a `CompositionRoot` o constrói (teste

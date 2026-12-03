@@ -203,5 +203,81 @@ class PlanStepTests(unittest.TestCase):
                 self.assertIn("Core.slnx", done.stdout)
 
 
+# Stands for the SDK: writes each call down and fails the one whose text has $FAILING.
+FAKE_DOTNET = """
+dotnet() {
+  echo "dotnet $*" >> "$RUNNER_TEMP/calls"
+  case "$*" in *"$FAILING"*) echo "A.cs(1,1): error CS1002"; return 1 ;; esac
+}
+"""
+REACHED = {"WHOLE": "false", "REACHED": "/x/A.csproj", "FILES": "core/src/A/B.cs;core/src/A/C.cs"}
+WHOLE = {"WHOLE": "true", "REACHED": "", "FILES": ""}
+NOTHING = {"WHOLE": "false", "REACHED": "", "FILES": ""}
+
+
+@unittest.skipIf(BASH is None, "bash is needed to run the build as the runner does")
+class BuildStepTests(unittest.TestCase):
+    def setUp(self) -> None:
+        document = cast("dict[Any, Any]", yaml.safe_load(WORKFLOW.read_text(encoding="utf-8")))
+        steps = cast("list[dict[str, Any]]", document["jobs"]["build"]["steps"])
+        self.script = FAKE_DOTNET + str(steps[-1]["run"])
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def build(self, reach: dict[str, str], failing: str = "none") -> int:
+        assert BASH is not None
+        env = {
+            "ARCHITECTURE": "false",
+            "BRANCH": "x",
+            "PROJECTS": "",
+            "FAILING": failing,
+            "RUNNER_TEMP": self.root.as_posix(),
+            "GITHUB_STEP_SUMMARY": (self.root / "summary").as_posix(),
+            "PATH": "/usr/bin:/bin",
+            **reach,
+        }
+        command = [BASH, "-c", self.script]
+        done = subprocess.run(command, cwd=self.root, env=env, capture_output=True, check=False)
+        return done.returncode
+
+    def calls(self) -> list[str]:
+        path = self.root / "calls"
+        return path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+
+    def test_an_error_in_a_reached_project_fails_the_remote_build(self) -> None:
+        self.assertEqual(self.build(REACHED), 0)
+        self.assertNotEqual(self.build(REACHED, failing="reached.proj"), 0)
+
+    def test_a_restore_that_fails_fails_the_remote_build(self) -> None:
+        self.assertNotEqual(self.build(REACHED, failing="restore core/Core.slnx"), 0)
+
+    def test_a_badly_formatted_file_of_the_diff_fails_the_remote_build(self) -> None:
+        self.assertNotEqual(self.build(REACHED, failing="format core/Core.slnx"), 0)
+
+    def test_formats_only_the_files_of_the_diff(self) -> None:
+        self.build(REACHED)
+
+        self.assertTrue(self.calls()[-1].endswith("--include core/src/A/B.cs core/src/A/C.cs"))
+
+    def test_the_whole_reach_builds_and_formats_the_solution(self) -> None:
+        self.assertEqual(self.build(WHOLE), 0)
+
+        build, formatting = self.calls()
+        self.assertTrue(build.startswith("dotnet build core/Core.slnx -c Release"))
+        self.assertTrue(formatting.startswith("dotnet format core/Core.slnx"))
+        self.assertNotIn("--include", formatting)
+
+    def test_a_diff_that_reaches_no_project_calls_nothing_and_passes(self) -> None:
+        self.assertEqual(self.build(NOTHING), 0)
+        self.assertEqual(self.calls(), [])
+
+    def test_the_reached_projects_are_the_ones_msbuild_receives(self) -> None:
+        text = (support.VERIFY_CODE.parent / "dev" / "reached.proj").read_text(encoding="utf-8")
+
+        self.assertIn('<MSBuild Projects="$(REACHED)"', text)
+        self.assertNotIn("ContinueOnError", text)
+
+
 if __name__ == "__main__":
     unittest.main()

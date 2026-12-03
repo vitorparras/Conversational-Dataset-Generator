@@ -3,8 +3,9 @@ name: Build remoto
 # Só sob demanda, e nunca entre os checks de um pull request: o Dev confere num runner do GitHub o
 # que o build local com trava conferia (o build em Release com analisadores, o formato e, se pedido,
 # os testes de arquitetura e os projetos de teste da lista `tests`), sem depender da memória da máquina
-# dele. Roda a partir do main e faz o checkout da branch recebida; por isso funciona para uma branch
-# antiga, que não tem este arquivo. Não grava nada: o token só lê o conteúdo.
+# dele. Constrói e formata só o que o diff contra o main alcança (tools/dev/remote_build.py).
+# Roda a partir do main e faz o checkout da branch recebida; por isso funciona para uma branch antiga,
+# que não tem este arquivo. Não grava nada: o token só lê o conteúdo.
 # Com `mutation`, roda também a mutação do diff contra o main, como o pull request (decisão 0059).
 # Disparo, com a branch já no GitHub:
 #   gh workflow run build-remoto.yml --ref main -f branch=<branch> -f mutation=true
@@ -51,6 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.branch }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -80,6 +82,17 @@ jobs:
           done
           echo "database=$database" >> "$GITHUB_OUTPUT"
           echo "projects=$projects" >> "$GITHUB_OUTPUT"
+      # As ferramentas vêm do commit do workflow, e não da branch recebida, que pode ser antiga.
+      - id: reach
+        name: Calcular o que o diff alcança
+        env:
+          ARCHITECTURE: ${{ inputs.architecture }}
+          PROJECTS: ${{ steps.plan.outputs.projects }}
+        run: |
+          if [ "$ARCHITECTURE" = true ]; then PROJECTS="${PROJECTS}Core.Tests.Architecture"; fi
+          git archive "$GITHUB_SHA" tools | tar -x -C "$RUNNER_TEMP"
+          PYTHONPATH="$RUNNER_TEMP/tools/verify-code" python3 "$RUNNER_TEMP/tools/dev/remote_build.py" "$PROJECTS" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
       - uses: ./.github/actions/build-database-image
         if: steps.plan.outputs.database == 'true'
       - name: Construir em Release com analisadores, verificar o formato e, se pedido, rodar a arquitetura e os testes
@@ -87,11 +100,28 @@ jobs:
           ARCHITECTURE: ${{ inputs.architecture }}
           BRANCH: ${{ inputs.branch }}
           PROJECTS: ${{ steps.plan.outputs.projects }}
+          WHOLE: ${{ steps.reach.outputs.whole }}
+          REACHED: ${{ steps.reach.outputs.projects }}
+          FILES: ${{ steps.reach.outputs.files }}
         run: |
           set +e
-          dotnet build core/Core.slnx -c Release -m:2 -nodeReuse:false -p:UseSharedCompilation=false -nologo -clp:ErrorsOnly > "$RUNNER_TEMP/build.log" 2>&1
+          : > "$RUNNER_TEMP/build.log"
+          : > "$RUNNER_TEMP/format.log"
+          flags=(-m:2 -nodeReuse:false -p:UseSharedCompilation=false -nologo -clp:ErrorsOnly)
+          if [ "$WHOLE" = true ]; then
+            dotnet build core/Core.slnx -c Release "${flags[@]}" > "$RUNNER_TEMP/build.log" 2>&1
+          elif [ -n "$REACHED" ]; then
+            # O formato carrega a solução inteira, então a restauração também é dela.
+            dotnet restore core/Core.slnx > "$RUNNER_TEMP/build.log" 2>&1 &&
+              dotnet build "$RUNNER_TEMP/tools/dev/reached.proj" --no-restore -c Release "${flags[@]}" >> "$RUNNER_TEMP/build.log" 2>&1
+          fi
           build=$?
-          dotnet format core/Core.slnx --verify-no-changes --no-restore > "$RUNNER_TEMP/format.log" 2>&1
+          if [ "$WHOLE" = true ]; then
+            dotnet format core/Core.slnx --verify-no-changes --no-restore > "$RUNNER_TEMP/format.log" 2>&1
+          elif [ -n "$FILES" ]; then
+            IFS=';' read -ra included <<< "$FILES"
+            dotnet format core/Core.slnx --verify-no-changes --no-restore --include "${included[@]}" > "$RUNNER_TEMP/format.log" 2>&1
+          fi
           format=$?
           architecture=skipped
           tests=skipped

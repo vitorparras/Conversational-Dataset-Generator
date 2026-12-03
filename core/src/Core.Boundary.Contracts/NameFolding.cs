@@ -32,6 +32,8 @@ public static class NameFolding
     /// <param name="boundaries">Reads the name by code points.</param>
     public static string Folded(string name, ITextBoundaries boundaries)
     {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(boundaries);
         var folded = new StringBuilder(name.Length);
         foreach (var point in boundaries.CodePoints(name).Where(point => !Combining.Contains(point)))
         {

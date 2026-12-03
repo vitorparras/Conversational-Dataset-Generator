@@ -18,12 +18,13 @@ regra por nome: mesmo texto, sem caixa e sem acento, é um grupo, e a menção d
 parte de um nome mais longo entra no grupo dele se ele for o único candidato. Sem modelo, não há
 tamanho máximo nem peso novo na [0041](../../../decisoes/0041-distribuicao-do-servico-de-linguagem.md).
 
-**F2 — serviço e contrato.** O pedido leva os textos do item na ordem de `MaterialTexts`, cada mensagem com o nome do autor; o serviço recusa
-pedido de outra versão do contrato. Ele reconhece cada texto à parte, como a `/analyze`, aplica a regra da 0060 ao item inteiro e devolve cada
-ocorrência no seu texto (índice, posições, tipo, análise gramatical e grupo) e o grupo de cada nome de autor, que nunca é ocorrência; o autor é
-candidato da parte do nome, e com dois a menção fica em grupo próprio. Palavra é o que o espaço separa: "Ana" não é candidata de "Ana-Maria",
-nem "Ávila" de "D'Ávila". Lugar e organização agrupam só por nome igual e nunca entram no grupo de um autor. O `ResponseValidator` recusa índice
-fora do item, posição fora do texto, grupo ausente ou negativo e autores de nomes distintos, pela `NameFolding`, num grupo; o `Core.Boundary.Fake` devolve grupos.
+**F2 — serviço e contrato.** O pedido leva os textos do item na ordem de `MaterialTexts`, cada
+mensagem com o nome do autor. O serviço reconhece cada texto à parte, como a `/analyze`, aplica a
+0060 ao item e devolve cada ocorrência no seu texto (índice, posições, tipo, análise gramatical e
+grupo) e o de cada nome de autor, que nunca é ocorrência; o autor é candidato da parte do nome, e
+com dois a menção fica em grupo próprio. Palavra é o que o espaço separa ("Ana" não é parte de
+"Ana-Maria"); lugar e organização agrupam só por nome igual, nunca com autor. O `ResponseValidator`
+recusa índice fora do item, posição fora do texto e grupo ausente; o `Core.Boundary.Fake` dá grupos.
 
 **F3 — o núcleo usa o grupo.** Um pedido por item; o grupo vira o referente da troca da fatia B, e
 a F3 liga a troca à submissão e à reexecução da fase 4. Até ela, nenhum item recebe pseudonimizado.
@@ -45,8 +46,6 @@ e a fila o conta com o motivo; um pedido novo o enfileira de novo. Nenhum destin
 | F2 | OneRequestCarriesEveryTextOfTheItemWithItsAuthor; EveryOccurrenceComesBackInItsTextWithItsGroup; AuthorNamesComeBackWithTheirGroupAndNeverAsOccurrences; OccurrenceOutsideItsTextIsRefused; ResponseWithoutGroupsIsRefusedByTheNewContract; FakeServiceGivesGroups; OneWordMentionJoinsTheOnlyLongerNameHoldingIt; OneWordMentionWithTwoCandidateNamesKeepsItsOwnGroup |
 | F3 | OneRequestPerItem; MentionsOfOneGroupShareTheMarkerAcrossMessages (#100 CA-1); MentionLinkedToAnAuthorGetsTheAuthorMarker; NicknameOfAnAuthorGetsItsOwnMarker; HomonymsInOneConversationShareTheMarker (#100 CA-2); PseudonymizedTextHasTheMarkersAndNoSeededOriginal (#102 CA-1); BatchRejectedForAnalysisLeavesNoPseudonymizedText (#102 CA-5); CancelledWhilePseudonymizingLeavesNoItemWithoutItsMap; AuthorGetsAMarkerStoredWithTheItem; ResanitizedItemIsPseudonymizedAgainInTheSameTransaction; ItemWithoutPseudonymizedGetsItsFirstOne; PreservedPlaceOfAnOldItemBecomesAMarker; OldItemWithAnOccurrenceWithoutPairIsRefusedWithTheReason; PersonTheRerunBringsBackInOneMessageGetsTheMarkerItHasInAnother; TwoSpellingsOfOnePersonGetOneMarkerInEitherOrder; OrphanOfTheSameKindRefusesTheNewPerson; TwoWorkersOnOneConversationEndWithOneMarker |
 
-A F3 fecha a #102: os CA-1 e CA-5 só se provam pela submissão.
-
 ## Peças, raia e dependências
 
 | Peça | Arquivos | Padrão |
@@ -57,4 +56,5 @@ A F3 fecha a #102: os CA-1 e CA-5 só se provam pela submissão.
 
 - **Riscos:** precisão, mistura de línguas, fusão e ligação ao autor, em [riscos](riscos.md).
 - **Raia:** o serviço de linguagem e a fronteira (F1 e F2); a submissão e a reexecução (F3).
-- **Depende de:** F1 e F2, da A; F3, de F2 e da B. **Bloqueia:** a E e o fim da fase.
+- **Depende de:** F1 e F2, da A; F3, de F2 e da B. **Bloqueia:** a E e o fim da fase. A F3 fecha a
+  #102: os CA-1 e CA-5 só se provam pela submissão.

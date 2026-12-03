@@ -15,4 +15,12 @@ public sealed class NameFoldingTests
     [InlineData("Zqx\u0915\u0941", "Zqx\u0915\u0941")]
     public void FoldingKeepsTheCaseAndDropsTheAccents(string name, string folded) =>
         Assert.Equal(folded, NameFolding.Folded(name, new TextBoundaries()));
+
+    [Fact]
+    public void MissingNameIsADefect() =>
+        Assert.Equal("name", Assert.Throws<ArgumentNullException>(() => NameFolding.Folded(null!, new TextBoundaries())).ParamName);
+
+    [Fact]
+    public void MissingBoundariesAreADefect() =>
+        Assert.Equal("boundaries", Assert.Throws<ArgumentNullException>(() => NameFolding.Folded("ZqxJoao", null!)).ParamName);
 }

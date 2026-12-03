@@ -125,6 +125,14 @@ internal static class ServiceNameFolding
         9F05 9F0F 9F16 9F3B 2A600
         """;
 
+    private const int FirstSyllable = 0xAC00;
+    private const int SyllableCount = 11172;
+    private const int FirstLetter = 0x1100;
+    private const int FirstVowel = 0x1161;
+    private const int VowelCount = 21;
+    private const int NoEnding = 0x11A7;
+    private const int EndingCount = 28;
+
     private static readonly Dictionary<string, string> Folds = Read();
 
     /// <summary>The name that two names share when the service takes them as one.</summary>
@@ -137,7 +145,7 @@ internal static class ServiceNameFolding
 
     private static Dictionary<string, string> Read()
     {
-        var folds = Enumerable.Range(0, 11172).ToDictionary(index => char.ToString((char)(0xAC00 + index)), HangulLetters, StringComparer.Ordinal);
+        var folds = Enumerable.Range(0, SyllableCount).ToDictionary(index => char.ToString((char)(FirstSyllable + index)), HangulLetters, StringComparer.Ordinal);
         var point = 0;
         foreach (var entry in Table.ReplaceLineEndings(" ").Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -157,12 +165,12 @@ internal static class ServiceNameFolding
 
     private static int CodePoint(string hexadecimal) => int.Parse(hexadecimal, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
 
-    /// <summary>The letters of a Hangul syllable, which Unicode decomposes by arithmetic: 21 vowels after each first letter and 28 endings after each vowel, the first of them none.</summary>
+    /// <summary>The letters of a Hangul syllable, which Unicode decomposes by arithmetic: every vowel after each first letter and every ending after each vowel, the first of them none.</summary>
     private static string HangulLetters(int syllable)
     {
-        var (open, ending) = Math.DivRem(syllable, 28);
-        var (first, vowel) = Math.DivRem(open, 21);
-        var letters = $"{(char)(0x1100 + first)}{(char)(0x1161 + vowel)}";
-        return ending == 0 ? letters : $"{letters}{(char)(0x11A7 + ending)}";
+        var (open, ending) = Math.DivRem(syllable, EndingCount);
+        var (first, vowel) = Math.DivRem(open, VowelCount);
+        var letters = $"{(char)(FirstLetter + first)}{(char)(FirstVowel + vowel)}";
+        return ending == 0 ? letters : $"{letters}{(char)(NoEnding + ending)}";
     }
 }

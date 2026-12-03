@@ -1,9 +1,13 @@
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
+using Npgsql;
 
 namespace Core.Persistence.Tests.Ingestion;
 
-/// <summary>The counts of a batch are read over a source of connections, and a batch with no item yet has no version and no item counted (issue 101).</summary>
+/// <summary>
+/// The counts of a batch are read over a source of connections, for a batch that is positive, and a batch with no item yet, or none at all, has no version and no item counted
+/// (issue 101).
+/// </summary>
 public sealed class BatchCountsReadingTests
 {
     [Fact]
@@ -12,6 +16,31 @@ public sealed class BatchCountsReadingTests
         var refused = Assert.Throws<ArgumentNullException>(() => new BatchCounts(null!));
 
         Assert.Equal("dataSource", refused.ParamName);
+    }
+
+    [Theory]
+    [InlineData(0L)]
+    [InlineData(-1L)]
+    public async Task CountsOfABatchThatIsNotPositiveAreRefusedAtTheCallItselfBeforeAnyTask(long batchId)
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        var counts = new BatchCounts(dataSource);
+
+        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = counts.ReadAsync(IngestionWorld.Domain, batchId, TestContext.Current.CancellationToken); });
+
+        Assert.Equal("batchId", refused.ParamName);
+    }
+
+    [DatabaseFact]
+    public async Task ABatchThatDoesNotExistReadsWithNoVersionNoItemsAndNoneWithheld()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, 9_999_999, TestContext.Current.CancellationToken);
+
+        Assert.Null(counts.SanitizationVersion);
+        Assert.Equal((0L, 0L, 0L), (counts.Items, counts.SanitizedItems, counts.WithheldItems));
+        Assert.Empty(counts.Steps);
     }
 
     [DatabaseFact]

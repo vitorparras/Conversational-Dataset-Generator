@@ -3,7 +3,6 @@ using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Domains;
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
 using Npgsql;
@@ -234,8 +233,7 @@ public sealed class DomainCreationTests
 
         internal static async Task<World> CreateAsync()
         {
-            var database = await ScratchDatabase.CreateAsync();
-            _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+            var database = await ScratchDatabase.MigratedAsync();
             return new World(database, NpgsqlDataSource.Create(database.OwnerConnectionString));
         }
 

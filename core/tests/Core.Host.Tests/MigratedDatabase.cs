@@ -1,4 +1,3 @@
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
@@ -41,8 +40,7 @@ internal static class MigratedDatabase
 
     private static async Task<ScratchDatabase> CreateAsync()
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         return database;
     }
 }

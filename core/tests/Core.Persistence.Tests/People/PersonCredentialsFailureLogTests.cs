@@ -1,5 +1,4 @@
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.ServerGuarantees;
@@ -68,8 +67,7 @@ public sealed class PersonCredentialsFailureLogTests
 
     private static async Task<ScratchDatabase> MigratedAsync()
     {
-        var scratch = await ScratchDatabase.CreateAsync();
-        _ = await scratch.MigrateAsync(EmbeddedMigrations.Load());
+        var scratch = await ScratchDatabase.MigratedAsync();
         return scratch;
     }
 

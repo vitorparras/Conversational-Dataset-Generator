@@ -33,8 +33,7 @@ public sealed class RestoreWindowCheckTests
     [DatabaseFact]
     public async Task MigratedDatabaseThatNeverLoadedAnythingStartsNormally()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
 
         var result = await AppStartup.CheckAsync(database, dataSource => new RestoreWindowCheck(dataSource));
 
@@ -56,8 +55,7 @@ public sealed class RestoreWindowCheckTests
     [DatabaseFact]
     public async Task DatabaseWhoseLoadDiedWithTheWindowOpenRefusesTheStartNamingTheWindow()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await RunAsAppAsync(database, "SELECT public.restore_open()");
 
         var result = await AppStartup.CheckAsync(database, dataSource => new RestoreWindowCheck(dataSource));
@@ -72,8 +70,7 @@ public sealed class RestoreWindowCheckTests
     [InlineData(false)]
     public async Task WindowThatTheLoadClosedApprovedOrNotDoesNotRefuseTheStart(bool approved)
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await RunAsAppAsync(database, "SELECT public.restore_open()");
         await RunAsAppAsync(database, $"SELECT public.restore_close({(approved ? "true" : "false")})");
 

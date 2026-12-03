@@ -1,4 +1,3 @@
-using Core.Persistence.Migrations;
 using Core.Persistence.ServerGuarantees;
 using Core.Persistence.ServerGuarantees.Restore;
 using Npgsql;
@@ -24,8 +23,7 @@ internal sealed class RestoredCopy : IAsyncDisposable
     /// <summary>Loads the copy of the world into a new database; a load the loader does not conclude as restored fails the test that asked for it.</summary>
     public static async Task<RestoredCopy> LoadAsync(CopiedWorld copied)
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         var restored = new RestoredCopy(database, NpgsqlDataSource.Create(database.AppConnectionString));
         try
         {

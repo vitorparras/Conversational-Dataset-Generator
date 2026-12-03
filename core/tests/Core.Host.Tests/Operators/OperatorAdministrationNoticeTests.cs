@@ -1,6 +1,5 @@
 using Core.Host.Operators;
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Sessions;
@@ -85,8 +84,7 @@ public sealed class OperatorAdministrationNoticeTests
 
         internal static async Task<World> OpenAsync()
         {
-            var database = await ScratchDatabase.CreateAsync();
-            _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+            var database = await ScratchDatabase.MigratedAsync();
             return new World(database, NpgsqlDataSource.Create(database.AppConnectionString));
         }
 

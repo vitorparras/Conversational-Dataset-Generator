@@ -39,15 +39,18 @@ public sealed class DotnetCommandLineTests
         Assert.Matches($@"^\[dotnet\] --version {Path.GetFileName(scratch.Path)} wait=[0-9]+\.[0-9]s run=[0-9]+\.[0-9]s$", line);
     }
 
-    [Fact]
-    public async Task ALineThatCannotBeWrittenLeavesTheFailureOfTheCommandToItsCaller()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ALineThatCannotBeWrittenLeavesTheFailureOfTheCommandToItsCaller(bool denied)
     {
         var missing = Path.Combine(Path.GetTempPath(), $"zqx-marker-4471-{Guid.NewGuid():N}");
         var recorded = new List<string>();
+        Exception refusal = denied ? new UnauthorizedAccessException("the log is not writable") : new IOException("the log is full");
         void Refuse(string line)
         {
             recorded.Add(line);
-            throw new IOException("the log is full");
+            throw refusal;
         }
 
         _ = await Assert.ThrowsAsync<Win32Exception>(() => DotnetCommand.RunAsync(["--version"], missing, null, Refuse, TestContext.Current.CancellationToken));

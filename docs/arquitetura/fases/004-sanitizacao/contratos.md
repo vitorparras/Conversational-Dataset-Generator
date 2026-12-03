@@ -58,11 +58,3 @@ pedido aberto da versão vigente, não grava pedido e leva a ele. Um serviço de
 um item por vez, com prazo, e SanitizationRerun decifra o bruto e reexecuta numa transação
 serializável com o UPDATE, o evento item_resanitized e a conclusão do item na fila. Posse vencida
 volta à fila, a última tentativa recusa o item e, na subida, o trabalhador retoma o que ficou.
-
-## Liberação por versão
-
-**Escrita → liberação.** A submissão e a reexecução gravam a liberação na transação que
-grava o texto, para a versão com que o escreveram, por valores e com o evento item_cleared
-(`ContentWriter`, `ItemResanitizer`); a reexecução só libera o item que de fato alterou. Na
-submissão, a disputa pela ponta da cadeia refaz a escrita e, esgotadas as tentativas, vira
-`CustodyCollisionException` e colisão; na reexecução, devolve o item à fila.

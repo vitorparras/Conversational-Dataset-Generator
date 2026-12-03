@@ -52,15 +52,6 @@ concluiu o item da fila, e nunca num item esvaziado. A cadeia: os passos sanitiz
 pedido) e item_resanitized (um por item), e os motivos sanitization_identical,
 sanitization_replaced, sanitization_refused e sanitization_superseded, este sem UPDATE.
 
-## Liberação por versão
-
-**`202611261606-item-cleared`.** content.item_cleared guarda, uma linha por item, a versão da lista
-de passos para a qual o texto do item está liberado. A linha só se grava na transação que grava o
-texto (gatilho item_cleared_with_its_write), e mudar o sanitizado, o pseudonimizado, a versão ou o
-rastro a apaga (item_text_change_withholds); os dois gatilhos são ENABLE ALWAYS. A migração não
-libera nada: o item gravado antes dela fica sem liberação até ser gravado de novo, e o item sem
-versão nunca é liberado. A cópia e a restauração levam a tabela, logo depois dos itens.
-
 ## O que não muda
 
 A coluna em claro do pseudonimizado fica nula em toda a fase (critério 4 do roadmap); o bruto e as

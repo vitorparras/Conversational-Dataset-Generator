@@ -35,7 +35,7 @@ public sealed class ReversalDeadlockTests
         var clock = new PauseClock();
 
         var decided = new ReversalRequests(world.DataSource, world.Content, clock).AuthorizeAsync(new ReversalAct(1, request, third), DateTimeOffset.UtcNow.AddDays(7), Token);
-        await UntilSomeoneWaitsAsync(world, decided);
+        await UntilSomeoneWaitsAsync(world);
         await PreparedAuthorization.RunAsync(other, ReversalRows.Authorization, ("domain", 1), ("request", request), ("person", second), ("term", "7 days"));
         _ = await Task.WhenAny(clock.Waited, decided).WaitAsync(TimeSpan.FromMinutes(1), Token);
         await PreparedAuthorization.RunAsync(other, "COMMIT");
@@ -59,12 +59,12 @@ public sealed class ReversalDeadlockTests
         await PreparedAuthorization.RunAsync(connection, "SELECT set_config('app.domain', '1', true)");
     }
 
-    /// <summary>Returns once another session waits on a lock, or once the act ends, or after a minute.</summary>
-    private static async Task UntilSomeoneWaitsAsync(ContentWorld world, Task<ReversalResult> deciding)
+    /// <summary>Returns once another session waits on a lock, or after ten seconds.</summary>
+    private static async Task UntilSomeoneWaitsAsync(ContentWorld world)
     {
         await using var connection = await Sql.OpenAsync(world.Database.SuperuserConnectionString);
         await using var command = new NpgsqlCommand(SomeoneWaits, connection);
-        for (var tries = 0; tries < 1200 && !deciding.IsCompleted && await command.ExecuteScalarAsync(Token) is not true; tries++)
+        for (var tries = 0; tries < 200 && await command.ExecuteScalarAsync(Token) is not true; tries++)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(50), Token);
         }

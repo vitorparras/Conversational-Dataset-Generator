@@ -16,14 +16,14 @@ namespace Core.Host.Tests;
 /// </summary>
 internal static class HostPort
 {
-    private const int First = 20000;
-    private const int Last = 29999;
+    internal const int First = 20000;
+    internal const int Last = 29999;
     private const int Attempts = 200;
     private const int SharingViolation = 32;
     private const int LockViolation = 33;
     private const int WouldBlockOnLinux = 11;
 
-    private static readonly string ClaimsDirectory = Path.Combine(Path.GetTempPath(), "cdg-test-host-ports");
+    internal static readonly string ClaimsDirectory = Path.Combine(Path.GetTempPath(), "cdg-test-host-ports");
     private static readonly List<FileStream> Claims = [];
     private static readonly Lock Gate = new();
 

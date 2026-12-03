@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
 using Core.Tests.Support.Custody;
@@ -23,8 +22,7 @@ public sealed class EpochRotationProcessTests
     [DatabaseFact]
     public async Task RotateEpochWrapsTheKeysAgainUnderTheNewestEpochAndRecordsTheEventOnce()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync("INSERT INTO public.domain (name) VALUES ('zqx-domain-a')");
         await AddRowWrappedUnderTheEpochOneAsync(database);
         using var files = new CustodyFiles();
@@ -41,8 +39,7 @@ public sealed class EpochRotationProcessTests
     [DatabaseFact]
     public async Task RotateEpochWithTheEpochsFileLackingTheEpochOfARowRefusesAndChangesNothing()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync("INSERT INTO public.domain (name) VALUES ('zqx-domain-a')");
         await AddRowWrappedUnderTheEpochOneAsync(database);
         using var files = new CustodyFiles();

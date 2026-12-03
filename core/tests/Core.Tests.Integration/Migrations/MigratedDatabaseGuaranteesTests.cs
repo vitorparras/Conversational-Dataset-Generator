@@ -68,8 +68,7 @@ public sealed class MigratedDatabaseGuaranteesTests
 
     private static async Task<CheckResult> RunOnTheMigratedDatabaseAsync(Func<NpgsqlDataSource, IStartupCheck> check)
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         return await AppStartup.CheckAsync(database, check);
     }
 }

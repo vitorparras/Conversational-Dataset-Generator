@@ -220,8 +220,7 @@ public sealed class CustodyDatabase : IAsyncDisposable
     {
         if (database is null)
         {
-            var made = await ScratchDatabase.CreateAsync();
-            _ = await made.MigrateAsync(EmbeddedMigrations.Load());
+            var made = await ScratchDatabase.MigratedAsync();
             database = made;
         }
 

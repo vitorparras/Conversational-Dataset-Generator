@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Core.Host.Settings;
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Settings;
 using Core.Persistence.Tests.Fixtures;
@@ -24,8 +23,7 @@ public sealed class ConfigurationChangeDeskSubmitTests
     [DatabaseFact]
     public async Task TheTechnicalAdministrationWritesTheSubmissionWithItsEvent()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
         var person = await NewPersonAsync(source, PersonFunctions.Administration);
 
@@ -45,8 +43,7 @@ public sealed class ConfigurationChangeDeskSubmitTests
     [DatabaseFact]
     public async Task APersonOfAnotherFunctionOrDeactivatedIsRefusedAndNothingIsWritten()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
         var audit = await NewPersonAsync(source, PersonFunctions.Audit);
         var deactivated = await NewPersonAsync(source, PersonFunctions.Administration);

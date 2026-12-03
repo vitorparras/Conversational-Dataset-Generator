@@ -3,7 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Domains;
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
 using Core.Tests.Support.Custody;
@@ -193,8 +192,7 @@ public sealed class DomainLabelProcessTests
 
     private static async Task<ScratchDatabase> WithTwoDomainsAsync()
     {
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         await using var owner = NpgsqlDataSource.Create(database.OwnerConnectionString);
         var creation = new DomainCreation(owner);
         var both = DerivationLabels.Of(Everything);

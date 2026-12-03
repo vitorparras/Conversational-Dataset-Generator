@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Core.Host.Settings;
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Settings;
 using Core.Persistence.Tests.Fixtures;
@@ -25,8 +24,7 @@ public sealed class ChangeDecisionDeskDecideTests
     [DatabaseFact]
     public async Task AnActiveAdministratorDecidesAndASecondDecisionIsRefused()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
         var change = await ProposedAsync(source);
         var desk = Desk(source);
@@ -46,8 +44,7 @@ public sealed class ChangeDecisionDeskDecideTests
     [DatabaseFact]
     public async Task APersonOfAnotherFunctionOrDeactivatedIsRefusedAndNothingIsWritten()
     {
-        await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await ScratchDatabase.MigratedAsync();
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
         var change = await ProposedAsync(source);
         var audit = await NewPersonAsync(source, PersonFunctions.Audit);

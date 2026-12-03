@@ -1,6 +1,5 @@
 using Core.Host.Endpoints;
 using Core.Persistence.Custody;
-using Core.Persistence.Migrations;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Sessions;
@@ -41,8 +40,7 @@ internal sealed class EntryPagesHost : IAsyncDisposable
             Assert.Skip(DockerAvailability.SkipReason);
         }
 
-        var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var database = await ScratchDatabase.MigratedAsync();
         var log = new RecordedLog();
         var host = await SessionedHost.StartAsync(
             services => services.AddSingleton<ILoggerProvider>(log).AddSingleton(_ => NpgsqlDataSource.Create(database.AppConnectionString)).AddSingleton(SignInOf),

@@ -1,4 +1,6 @@
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Writing;
+using Core.Persistence.Custody;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -74,6 +76,49 @@ public sealed class ItemClearanceCustodyTests
             () => world.InDomainAsync(2, InsertClearance, ("domain", rowDomain), ("item", item), ("version", ItemTexts.Version)));
 
         Assert.Equal(refusal, refused.SqlState);
+    }
+
+    // Each of the three cases below breaks one condition of the trigger in the domain of the item, and the database is left with no clearance at all.
+    [DatabaseFact]
+    public async Task AClearanceInATransactionOtherThanTheWriteOfTheItemIsRefused()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var item = await IngestionWorld.AddItemAsync(world, await IngestionWorld.OpenAsync(world));
+        Assert.Equal(1, await world.AsSuperuserAsync("DELETE FROM content.item_cleared"));
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(
+            () => world.InDomainAsync(IngestionWorld.Domain, InsertClearance, ("domain", IngestionWorld.Domain), ("item", item), ("version", ItemTexts.Version)));
+
+        Assert.Equal(("CE005", "item_cleared", 0L), (refused.SqlState, refused.TableName, await ClearancesAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task AClearanceInTheWriteOfTheItemForAVersionOtherThanTheOneItHoldsIsRefusedWithTheWrite()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+        _ = await ClearWithAsync(world, "AFTER INSERT", new string('0', 64));
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => IngestionWorld.AddItemAsync(world, batch));
+
+        Assert.Equal(("CE005", "item_cleared", Nothing), (refused.SqlState, refused.TableName, await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left)));
+    }
+
+    // An emptied item holds no version (item_text_emptied), so this clearance fails by the version as well as by the emptying.
+    [DatabaseFact]
+    public async Task AClearanceInTheEmptyingOfTheItemIsRefusedWithTheEmptying()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await world.Writer.AddPseudonymizedItemAsync(
+            IngestionWorld.Domain, ItemTexts.PseudonymizedItem("texto bruto zqx", "texto sanitizado zqx", "texto pseudonimizado zqx"), Token);
+        _ = await world.AsSuperuserAsync("DELETE FROM content.item_cleared");
+        _ = await ClearWithAsync(world, "AFTER UPDATE OF emptied_at", ItemTexts.Version);
+        var curator = await world.PersonAsync("zqx-curator");
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.Emptier.EmptyAsync(
+            new ItemEmptying(CustodyAuthor.Person(curator), IngestionWorld.Domain, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token));
+
+        Assert.Equal(("CE005", "item_cleared", 0L), (refused.SqlState, refused.TableName, await ClearancesAsync(world)));
     }
 
     [DatabaseTheory]
@@ -170,6 +215,16 @@ public sealed class ItemClearanceCustodyTests
     /// </summary>
     private static async Task<long> ShortestWaitAsync(ContentWorld world) =>
         (long)(await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, "SELECT last_value FROM public.zqx_shortest"))!;
+
+    /// <summary>Makes each change of an item that the event given picks clear the item for the version given, in the transaction of the change, by the superuser.</summary>
+    private static Task<int> ClearWithAsync(ContentWorld world, string when, string version) => world.AsSuperuserAsync(
+        "CREATE FUNCTION public.zqx_clear() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + $"BEGIN INSERT INTO content.item_cleared (domain_id, item_id, version) VALUES (NEW.domain_id, NEW.id, '{version}'); RETURN NULL; END $f$; "
+        + $"CREATE TRIGGER zqx_clear {when} ON content.item_text FOR EACH ROW EXECUTE FUNCTION public.zqx_clear()");
+
+    /// <summary>The clearances the database holds, read as the superuser, which no row policy holds.</summary>
+    private static async Task<long> ClearancesAsync(ContentWorld world) =>
+        (long)(await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, "SELECT count(*) FROM content.item_cleared"))!;
 
     /// <summary>How many times the refused insert was tried since <see cref="RefuseAsync"/>, read as the superuser.</summary>
     private static async Task<long> TriesAsync(ContentWorld world) =>

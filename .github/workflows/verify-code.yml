@@ -487,9 +487,10 @@ jobs:
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/mutacao" && echo "$MODULE" > "$RUNNER_TEMP/mutacao/modulo.txt"
           python tools/verify-code/verify.py --step mutation --module "$MODULE" ${BASE:+--base "$BASE"} | tee "$RUNNER_TEMP/mutacao/relatorio.txt"
+          touch "$RUNNER_TEMP/mutacao/passou"
       - id: log
         name: Dar ao artefato do log um nome sem barra nem arroba
-        if: failure()
+        if: ${{ !success() || github.event_name == 'schedule' }}
         env:
           MODULE: ${{ matrix.module }}
         run: echo "name=log-da-mutacao-$(echo "$MODULE" | tr '/@' '--')-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
@@ -504,17 +505,21 @@ jobs:
           include-hidden-files: true
           retention-days: 14
           if-no-files-found: ignore
-      - name: Guardar o relatório do passo quando ele reprova
-        if: failure()
+      # At night every job keeps its report, `passou` included when the step passed, so the issue
+      # job tells a job that left none (timed out or cancelled) from one that passed.
+      - name: Guardar o relatório do passo quando ele reprova, e à noite sempre
+        if: ${{ !success() || github.event_name == 'schedule' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: relatorio-${{ steps.log.outputs.name }}
           path: ${{ runner.temp }}/mutacao
+          retention-days: 14
+          if-no-files-found: warn
 
   mutation_nightly:
     name: Issue da mutação noturna
-    needs: mutation_module
-    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.mutation_module.result == 'failure' }}
+    needs: [mutation_modules, mutation_module]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && (needs.mutation_module.result == 'failure' || needs.mutation_module.result == 'cancelled') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -536,7 +541,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python tools/verify-code/mutation_issue.py "$RUNNER_TEMP/relatorios" "$RUN_URL"
+          MODULES: ${{ needs.mutation_modules.outputs.modules }}
+        run: python tools/verify-code/mutation_issue.py "$RUNNER_TEMP/relatorios" "$RUN_URL" "$MODULES"
 
   # Aggregates the matrix under the name the check always had. It always reports: everything skipped
   # when the classification dispensed it or the pull request is a draft, an empty matrix when the list

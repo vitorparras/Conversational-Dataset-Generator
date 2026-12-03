@@ -23,6 +23,7 @@ SURVIVOR = "  sobrevivente: core/src/Core.Alpha/Code.cs:12 — troca de + por -"
 REPORT = f"FALHOU  mutation       3.0 s\n       Alpha (`Core.Alpha`): 4 gerados\n{SURVIVOR}\n"
 TITLE = "Mutação noturna reprovou em `Core.Alpha`"
 TITLE_UNREPORTED = "Mutação noturna reprovou em `sem relatório`"
+MATRIX = ["Core.Alpha", "Core.Alpha@1/2", "Core.Alpha@2/2", "Core.Beta", "Core.Gamma@1/2"]
 
 
 def job(name: str) -> str:
@@ -55,14 +56,26 @@ class IssueTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.folder = Path(self._tmp.name)
+        self.written: list[str] = []
 
-    def failed(self, module: str, report: str = REPORT) -> None:
+    def failed(self, module: str, report: str = REPORT) -> Path:
         artifact = self.folder / f"relatorio-{module.replace('/', '-').replace('@', '-')}"
         support.write(artifact, "modulo.txt", f"{module}\n")
         support.write(artifact, "relatorio.txt", report)
+        self.written.append(module)
+        return artifact
 
-    def file(self, github: FakeGitHub) -> int:
-        return mutation_issue.main([str(self.folder), RUN], run=github)
+    def passed(self, module: str) -> None:
+        support.write(self.failed(module, "passou  mutation\n"), mutation_issue.PASSED, "")
+
+    def everyone_else_passed(self, *failing: str) -> None:
+        for module in MATRIX:
+            if module not in failing:
+                self.passed(module)
+
+    def file(self, github: FakeGitHub, matrix: list[str] | None = None) -> int:
+        listed = json.dumps(self.written if matrix is None else matrix)
+        return mutation_issue.main([str(self.folder), RUN, listed], run=github)
 
     def test_a_failure_opens_an_issue_with_the_module_the_run_and_the_survivors(self) -> None:
         self.failed("Core.Alpha")
@@ -158,10 +171,37 @@ class IssueTests(unittest.TestCase):
     def test_a_missing_folder_is_a_failure_with_no_report(self) -> None:
         github = FakeGitHub()
 
-        code = mutation_issue.main([str(self.folder / "ausente"), RUN], run=github)
+        code = mutation_issue.main([str(self.folder / "ausente"), RUN, "[]"], run=github)
 
         self.assertEqual(code, 1)
         self.assertEqual(len(github.asked("create")), 1)
+
+    def test_a_job_that_passed_files_nothing(self) -> None:
+        self.failed("Core.Beta", REPORT.replace("Alpha", "Beta"))
+        self.everyone_else_passed("Core.Beta")
+        github = FakeGitHub()
+
+        code = self.file(github)
+
+        self.assertEqual(code, 0)
+        titles = [call[call.index("--title") + 1] for call in github.asked("create")]
+        self.assertEqual(titles, [TITLE.replace("Alpha", "Beta")])
+
+    def test_a_job_of_the_matrix_with_no_report_files_its_module_beside_the_others(self) -> None:
+        self.failed("Core.Beta", REPORT.replace("Alpha", "Beta"))
+        self.everyone_else_passed("Core.Beta", "Core.Gamma@1/2")
+        github = FakeGitHub()
+
+        code = self.file(github, MATRIX)
+
+        self.assertEqual(code, 1)
+        titles = [call[call.index("--title") + 1] for call in github.asked("create")]
+        gamma = TITLE.replace("Alpha", "Gamma")
+        self.assertEqual(sorted(titles), [TITLE.replace("Alpha", "Beta"), gamma])
+        body = github.bodies[titles.index(gamma)]
+        self.assertIn("Core.Gamma@1/2", body)
+        self.assertIn(mutation_issue.MISSING, body)
+        self.assertIn(RUN, body)
 
 
 class NightlyWorkflowTests(unittest.TestCase):
@@ -193,12 +233,25 @@ class NightlyWorkflowTests(unittest.TestCase):
         self.assertIn("name: relatorio-${{ steps.log.outputs.name }}", matrix)
         self.assertIn('"$MODULE" > "$RUNNER_TEMP/mutacao/modulo.txt"', matrix)
 
+    def test_at_night_every_job_keeps_its_report_and_marks_a_pass_for_two_weeks(self) -> None:
+        matrix = job("mutation_module")
+        report = matrix[matrix.index("name: relatorio-") :]
+
+        self.assertIn(f'touch "$RUNNER_TEMP/mutacao/{mutation_issue.PASSED}"', matrix)
+        kept = "if: ${{ !success() || github.event_name == 'schedule' }}"
+        self.assertEqual(matrix.count(kept), 2)
+        self.assertIn("retention-days: 14", report)
+        self.assertIn("if-no-files-found: warn", report)
+
     def test_only_a_failing_schedule_files_the_issue(self) -> None:
         nightly = job("mutation_nightly")
 
-        self.assertIn("needs: mutation_module\n", nightly)
+        self.assertIn("needs: [mutation_modules, mutation_module]\n", nightly)
         self.assertIn("github.event_name == 'schedule'", nightly)
         self.assertIn("needs.mutation_module.result == 'failure'", nightly)
+        self.assertIn("needs.mutation_module.result == 'cancelled'", nightly)
+        self.assertIn("MODULES: ${{ needs.mutation_modules.outputs.modules }}", nightly)
+        self.assertIn('"$RUN_URL" "$MODULES"', nightly)
         self.assertIn("issues: write", nightly)
         self.assertIn("pattern: relatorio-*", nightly)
         self.assertIn("continue-on-error: true", nightly)

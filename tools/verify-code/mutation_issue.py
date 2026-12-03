@@ -1,5 +1,7 @@
-"""Usage: mutation_issue.py <reports folder> <run url>. Opens, or comments on, the issue of each
-module the nightly mutation of main failed (decisão 0059): `modulo.txt` and `relatorio.txt`."""
+"""Usage: mutation_issue.py <reports folder> <run url> <jobs of the matrix, as JSON>. Opens, or
+comments on, the issue of each module the nightly mutation of main failed (decisão 0059): from each
+job's `modulo.txt` and `relatorio.txt`, skipping the job that left `passou`; a job of the matrix
+with no report files its module too, as long as some job left one."""
 
 from __future__ import annotations
 
@@ -14,20 +16,32 @@ from steps.mutation_parts import split_module
 TITLE = "Mutação noturna reprovou em `{}`"
 SURVIVOR = "sobrevivente:"
 UNREPORTED = "sem relatório"
-ARGUMENTS = 2
+PASSED = "passou"
+MISSING = "o job não deixou relatório (tempo esgotado ou cancelado); veja o run"
+ARGUMENTS = 3
 SHOWN_LINES = 60
 NONE_LISTED = "- nenhum sobrevivente listado; a causa da reprovação está na saída abaixo"
 
 
-def reports(folder: Path) -> dict[str, list[tuple[str, list[str]]]]:
-    """The failing jobs by module: the name of each job and the lines its step printed."""
+def reports(
+    folder: Path, matrix: list[str]
+) -> tuple[dict[str, list[tuple[str, list[str]]]], bool]:
+    """The failing jobs by module: the name of each job and the lines its step printed; and
+    whether a job of ``matrix`` left no report while another one did."""
     found: dict[str, list[tuple[str, list[str]]]] = defaultdict(list)
+    reported: set[str] = set()
     for module_file in sorted(folder.glob("*/modulo.txt")):
         job = module_file.read_text(encoding="utf-8").strip()
+        reported.add(job)
+        if module_file.with_name(PASSED).is_file():
+            continue
         report = module_file.with_name("relatorio.txt")
         lines = report.read_text(encoding="utf-8").splitlines() if report.is_file() else []
         found[split_module(job)[0] or job].append((job, lines))
-    return found
+    missing = [job for job in matrix if job not in reported] if reported else []
+    for job in missing:
+        found[split_module(job)[0] or job].append((job, [MISSING]))
+    return found, bool(missing)
 
 
 def body(run: str, prefix: str, jobs: list[tuple[str, list[str]]]) -> str:
@@ -68,16 +82,17 @@ def main(argv: list[str], run: RunCommand = run_process) -> int:
     if len(argv) != ARGUMENTS:
         print(__doc__)
         return 2
-    folder, url = Path(argv[0]), argv[1]
+    folder, url, matrix = Path(argv[0]), argv[1], json.loads(argv[2] or "[]")
     folder.mkdir(parents=True, exist_ok=True)
-    found = reports(folder) or {UNREPORTED: [("nenhum job deixou relatório; veja o run", [])]}
+    failing, missing = reports(folder, matrix)
+    found = failing or {UNREPORTED: [("nenhum job deixou relatório; veja o run", [])]}
     problems = [
         problem
         for prefix, jobs in found.items()
         if (problem := file(prefix, body(url, prefix, jobs), folder, run))
     ]
     print("\n".join(problems or ["mutação noturna: issues registradas"]))
-    return 1 if problems or UNREPORTED in found else 0
+    return 1 if problems or missing or UNREPORTED in found else 0
 
 
 if __name__ == "__main__":

@@ -134,7 +134,7 @@ internal static class SampleReviewEndpoint
     /// <summary>The confirmation of the refusal, which asks no kind: the item has no text to find anything in, and the refusal tells no personal data found.</summary>
     private static Task<IResult> RefusalAsync(
         HttpContext context, long id, int place, [AsParameters] SampleReviewSources sources) =>
-        GuardedAsync(context, (id, sources), (_, _) => Task.FromResult<IResult>(RefusalScreen(context, id, place, withheld: false)));
+        ConfirmationAsync(context, (id, place), withheld: false, sources);
 
     private static Task<IResult> RefuseAsync(
         HttpContext context, long id, int place, [AsParameters] SampleReviewSources sources) =>
@@ -144,12 +144,19 @@ internal static class SampleReviewEndpoint
     /// <summary>The confirmation of the refusal at a withheld item, which asks no kind either: no text of the item is read.</summary>
     private static Task<IResult> WithheldAsync(
         HttpContext context, long id, int place, [AsParameters] SampleReviewSources sources) =>
-        GuardedAsync(context, (id, sources), (_, _) => Task.FromResult<IResult>(RefusalScreen(context, id, place, withheld: true)));
+        ConfirmationAsync(context, (id, place), withheld: true, sources);
 
     private static Task<IResult> RefuseWithheldAsync(
         HttpContext context, long id, int place, [AsParameters] SampleReviewSources sources) =>
         GuardedAsync(context, (id, sources), async (found, reviewer) =>
             Answered(context, id, await sources.Desk!.RefuseWithheldAsync(found.Batch, (place, reviewer), context.RequestAborted).ConfigureAwait(false)));
+
+    /// <summary>The confirmation is shown only where the refusal would be taken; anywhere else the person goes back to the review, with the mark the refusal would give.</summary>
+    private static Task<IResult> ConfirmationAsync(HttpContext context, (long Id, int Place) at, bool withheld, SampleReviewSources sources) =>
+        GuardedAsync(context, (at.Id, sources), async (found, reviewer) =>
+            await sources.Desk!.BarredAsync(found.Batch, (at.Place, reviewer), withheld, context.RequestAborted).ConfigureAwait(false) is { } barred
+                ? Answered(context, at.Id, barred)
+                : RefusalScreen(context, at.Id, at.Place, withheld));
 
     private static RazorComponentResult<ScreenFrame> RefusalScreen(HttpContext context, long id, int place, bool withheld) =>
         ScreenResult.Of(context, typeof(SampleRefuseScreen), SampleRefuseScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)

@@ -14,7 +14,7 @@ namespace Core.Host.Tests;
 public sealed class SampleReviewRefusalTests
 {
     /// <summary>Takes the pseudonymized text away from the item at one place of the sample, as an item written before the pseudonymization had none.</summary>
-    private const string StripAt =
+    internal const string StripAt =
         "ALTER TABLE content.item_text DISABLE TRIGGER USER; UPDATE content.item_text SET pseudonymized_text = NULL "
         + "WHERE id = (string_to_array((SELECT review_sample FROM content.ingestion_batch WHERE id = @id), ',')::bigint[])[@place]; "
         + "ALTER TABLE content.item_text ENABLE TRIGGER USER";
@@ -124,6 +124,54 @@ public sealed class SampleReviewRefusalTests
         Assert.EndsWith($"?{SampleReviewScreen.ResultKey}={SampleReviewScreen.RefusedMark}", noPlace.Location, StringComparison.Ordinal);
         Assert.Equal((BatchState.Open, null), ((await world.StateAsync())!.State, (await world.StateAsync())!.ReviewerId));
         Assert.DoesNotContain(await world.StepsAsync("ingestion_batch"), step => step.Contains("batch_reviewed", StringComparison.Ordinal));
+    }
+
+    [DatabaseTheory]
+    [InlineData(0, new int[0], 1)]
+    [InlineData(1, new[] { 2 }, 1)]
+    [InlineData(1, new[] { 1, 2 }, 2)]
+    [InlineData(0, new[] { 2 }, 2)]
+    [InlineData(0, new[] { 1 }, 0)]
+    [InlineData(0, new[] { 1 }, 3)]
+    public Task TheConfirmationWhereTheRefusalIsNotTakenGoesBackToTheReviewAndWritesNothing(int reviewed, int[] withoutText, int place)
+    {
+        ArgumentNullException.ThrowIfNull(withoutText);
+        return ConfirmationGoesBackAsync(reviewed, withoutText, place);
+    }
+
+    private static async Task ConfirmationGoesBackAsync(int reviewed, int[] withoutText, int place)
+    {
+        await using var world = await SampleReviewWorld.StartAsync();
+        await world.DrawAndReviewAsync(reviewed);
+        foreach (var stripped in withoutText)
+        {
+            await StripAsync(world, stripped);
+        }
+
+        var before = await world.StepsAsync("ingestion_batch");
+
+        var confirmation = await world.GetAsync(world.RefusalRoute(place), world.Curator);
+        var refused = await world.PostAsync(world.RefusalRoute(place), world.Curator);
+
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.SeeOther), (confirmation.Status, refused.Status));
+        Assert.Equal($"{world.ReviewRoute}?{SampleReviewScreen.ResultKey}={SampleReviewScreen.RefusedMark}", confirmation.Location);
+        Assert.Equal(refused.Location, confirmation.Location);
+        Assert.Equal(before, await world.StepsAsync("ingestion_batch"));
+    }
+
+    [DatabaseFact]
+    public async Task TheConfirmationOfABatchAlreadyRefusedGoesBackToTheReview()
+    {
+        await using var world = await SampleReviewWorld.StartAsync();
+        await world.DrawAndReviewAsync(reviewed: 0);
+        await StripAsync(world, 1);
+        _ = await world.PostAsync(world.RefusalRoute(1), world.Curator);
+
+        var confirmation = await world.GetAsync(world.RefusalRoute(1), world.Curator);
+
+        Assert.Equal(
+            (HttpStatusCode.SeeOther, $"{world.ReviewRoute}?{SampleReviewScreen.ResultKey}={SampleReviewScreen.RepeatedMark}"),
+            (confirmation.Status, confirmation.Location));
     }
 
     [DatabaseFact]

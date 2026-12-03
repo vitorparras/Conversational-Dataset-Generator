@@ -141,7 +141,7 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
     internal async Task<Reply> GetAsync(string route, long person)
     {
         using var response = await Host.GetAsync(route, Host.Sessions.Open(person), encrypted: true, Token);
-        return new Reply(response.StatusCode, null, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
+        return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
     }
 
     /// <summary>What a form posted to an address is answered with: the status, the place it sends the person to and the page when it shows one.</summary>

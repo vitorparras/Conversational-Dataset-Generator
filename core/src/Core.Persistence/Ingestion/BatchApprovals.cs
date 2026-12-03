@@ -63,11 +63,8 @@ public sealed class BatchApprovals
             scope, ContentQueries.CloseBatchApproval, cancellationToken, ReviewStatements.Id("id", request.BatchId), ReviewStatements.Id("reviewer", request.ReviewerId)).ConfigureAwait(false);
         if (rows != 1)
         {
-            // The statement guards the text itself; why it changed nothing is asked after it, so that an item that lost the text in between is told as such.
-            return await ReviewStatements.WithheldOutcomeAsync(scope, request.BatchId, ReviewStatements.WholeSample, cancellationToken).ConfigureAwait(false)
-                ?? (await ReviewStatements.PseudonymizedAsync(scope, request.BatchId, ReviewStatements.WholeSample, cancellationToken).ConfigureAwait(false)
-                    ? BatchReviewOutcome.AlreadyReviewed
-                    : BatchReviewOutcome.NotPseudonymized);
+            // The state and the withheld items were asked in this same transaction, so only an item without the text is left to find no row.
+            return BatchReviewOutcome.NotPseudonymized;
         }
 
         try

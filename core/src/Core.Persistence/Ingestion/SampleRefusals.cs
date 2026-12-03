@@ -50,6 +50,44 @@ public sealed class SampleRefusals
     /// <param name="cancellationToken">Cancels the request.</param>
     public Task<BatchReviewResult> RefuseWithheldAsync(BatchRefusing request, CancellationToken cancellationToken) => StartAsync(request, AtWithheld, cancellationToken);
 
+    /// <summary>Why the refusal at the place would not be taken, or null when it would, as the confirmation of it asks before any step: it writes nothing and reads no text.</summary>
+    /// <param name="request">The batch, the reviewer and the place of the item, one the review reached.</param>
+    /// <param name="withheld">True for the refusal at a withheld item, false for the one at an item without the pseudonymized text.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    public Task<BatchReviewOutcome?> BarredAsync(BatchRefusing request, bool withheld, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Guard(request);
+        return BarringAsync(request, withheld, cancellationToken);
+    }
+
+    private async Task<BatchReviewOutcome?> BarringAsync(BatchRefusing request, bool withheld, CancellationToken cancellationToken)
+    {
+        var refusal = withheld ? AtWithheld : Absent;
+        var transaction = await ContentTransaction.BeginAsync(dataSource, request.DomainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var scope = transaction.AsCustodyScope();
+            return await EarlyAsync(scope, (request, refusal), cancellationToken).ConfigureAwait(false)
+                ?? (await FirstAsync(scope, request, withheld, cancellationToken).ConfigureAwait(false) ? null : refusal.Missed);
+        }
+    }
+
+    /// <summary>Whether the item at the place is the first of the sample that the refusal is about.</summary>
+    private static async Task<bool> FirstAsync(CustodyScope scope, BatchRefusing request, bool withheld, CancellationToken cancellationToken) => withheld
+        ? await ReviewStatements.ItemWithheldOutcomeAsync(scope, request.BatchId, request.Place, cancellationToken).ConfigureAwait(false) is not null
+            && !await ReviewStatements.WithheldAsync(scope, request.BatchId, request.Place - 1, cancellationToken).ConfigureAwait(false)
+        : !await ReviewStatements.PseudonymizedAsync(scope, request.BatchId, request.Place, cancellationToken).ConfigureAwait(false)
+            && await ReviewStatements.PseudonymizedAsync(scope, request.BatchId, request.Place - 1, cancellationToken).ConfigureAwait(false);
+
+    private static void Guard(BatchRefusing request)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.DomainId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.BatchId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ReviewerId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.Place);
+    }
+
     private static async Task<CustodyResult> AppendAsync(CustodyScope scope, (BatchRefusing Request, Refusing Refusal) step, CancellationToken cancellationToken)
     {
         var (request, refusal) = step;
@@ -101,10 +139,7 @@ public sealed class SampleRefusals
     private Task<BatchReviewResult> StartAsync(BatchRefusing request, Refusing refusal, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.DomainId);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.BatchId);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ReviewerId);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.Place);
+        Guard(request);
         return BatchRetry.RunAsync(() => RefusingAsync((request, refusal), cancellationToken), result => result.Collided, BatchRetry.Attempts, cancellationToken);
     }
 

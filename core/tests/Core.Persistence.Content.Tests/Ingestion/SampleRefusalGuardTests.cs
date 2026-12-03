@@ -8,7 +8,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// <summary>
 /// The database tells the review that stops at an item without the pseudonymized text apart from a finding of personal data (issue 946), on the statement of the review itself with
 /// the events it needs: review_refused holds only with the finding sem_pseudonimizado and that finding only with review_refused, at the first item of the sample without the text and
-/// with the motive of that refusal; the combinations of before hold as they did.
+/// with the motive of that refusal, which no other rejection takes; the combinations of before hold as they did.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class SampleRefusalGuardTests
@@ -16,6 +16,8 @@ public sealed class SampleRefusalGuardTests
     private const string WithoutEvent = "CE005";
     private const string Absent = "sem_pseudonimizado";
     private const string AbsentMotive = "sample_item_not_pseudonymized";
+    private const string WithheldMotive = "sample_item_withheld";
+    private const string MotiveConstraint = "ingestion_batch_refusal_motive";
     private const string Personal = "contact_not_treated";
     private const string PersonalMotive = "review_found_personal_data";
     private const string EventMissing = "a batch changes only with the event of the change, with the same outcome and motive, in the same transaction";
@@ -24,6 +26,11 @@ public sealed class SampleRefusalGuardTests
     private const string Events =
         "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) VALUES (@person, 'ingestion_batch', @id, 'batch_reviewed', @reason); "
         + "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason, reference) VALUES (@person, 'ingestion_batch', @id, 'batch_closed', 'batch_rejected', @motive)";
+
+    private const string ClosingEvent =
+        "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason, reference) VALUES (@person, 'ingestion_batch', @id, 'batch_closed', 'batch_rejected', @motive)";
+
+    private const string Close = "UPDATE content.ingestion_batch SET state = 'rejected', motive = @motive WHERE id = @id RETURNING state";
 
     private const string Review =
         "UPDATE content.ingestion_batch SET reviewed_by = @person, review_finding = @finding, finding_position = @place, state = 'rejected', motive = @motive WHERE id = @id RETURNING state";
@@ -96,6 +103,33 @@ public sealed class SampleRefusalGuardTests
         var refused = await Assert.ThrowsAsync<PostgresException>(() => ReviewAsync(world, batch, "review_refused", Absent, 2, AbsentMotive));
 
         Assert.Equal((WithoutEvent, NotTheFirst), (refused.SqlState, refused.MessageText));
+    }
+
+    [DatabaseTheory]
+    [InlineData(AbsentMotive)]
+    [InlineData(WithheldMotive)]
+    public async Task AFindingOfPersonalDataWithTheMotiveOfARefusalIsRefused(string motive)
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await DrawnAsync(world, marked: 1, stripped: [2]);
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => ReviewAsync(world, batch, "review_found", Personal, 1, motive));
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, MotiveConstraint), (refused.SqlState, refused.ConstraintName));
+    }
+
+    [DatabaseTheory]
+    [InlineData(AbsentMotive)]
+    [InlineData(WithheldMotive)]
+    public async Task ARejectionWithoutAReviewWithTheMotiveOfARefusalIsRefused(string motive)
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(
+            () => world.InDomainAfterAsync(ClosingEvent, IngestionWorld.Domain, Close, ("id", batch), ("person", IngestionWorld.Person), ("motive", motive)));
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, MotiveConstraint), (refused.SqlState, refused.ConstraintName));
     }
 
     private static Task<object?> ReviewAsync(ContentWorld world, long batch, string reason, string finding, int place, string motive) =>

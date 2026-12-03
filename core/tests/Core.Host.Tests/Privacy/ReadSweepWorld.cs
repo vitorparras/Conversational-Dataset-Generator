@@ -99,6 +99,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
         world.Item = long.Parse(items[0], CultureInfo.InvariantCulture);
         world.Reversal = await world.AskReversalAsync(curator, 0, world.Item);
         world.OthersReversal = await world.AskReversalAsync(other, 1, long.Parse(items[1], CultureInfo.InvariantCulture));
+        world.Refusable = [await world.RefusableAsync("leu", SampleReviewWithheldRefusalTests.WithholdAt), await world.RefusableAsync("andou", SampleReviewRefusalTests.StripAt)];
         return world;
     }
 
@@ -112,7 +113,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
     internal IEnumerable<string> AddressesOf(string pattern) => pattern switch
     {
         _ when pattern.StartsWith("/lotes/{id:long}", StringComparison.Ordinal) || pattern.StartsWith("/ingestion/batches/", StringComparison.Ordinal) =>
-            [Filled(pattern, Accepted), Filled(pattern, Open)],
+            [Filled(pattern, Accepted), Filled(pattern, Open), .. Refusable.Select(batch => Filled(pattern, batch))],
         "/reversao/autorizar/{id:long}" => [Filled(pattern, Reversal), Filled(pattern, OthersReversal)],
         _ when pattern.StartsWith("/reversao/", StringComparison.Ordinal) => [Filled(pattern, Reversal)],
         _ when pattern.StartsWith("/esvaziamento", StringComparison.Ordinal) => [pattern, $"{pattern}?item={Item}"],

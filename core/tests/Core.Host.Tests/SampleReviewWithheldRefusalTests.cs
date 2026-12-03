@@ -16,7 +16,7 @@ namespace Core.Host.Tests;
 public sealed class SampleReviewWithheldRefusalTests
 {
     /// <summary>Writes the text of the item at one place of the sample again, as it is: the write takes its clearance away, and the item is withheld.</summary>
-    private const string WithholdAt =
+    internal const string WithholdAt =
         "UPDATE content.item_text SET sanitized_text = sanitized_text "
         + "WHERE id = (string_to_array((SELECT review_sample FROM content.ingestion_batch WHERE id = @id), ',')::bigint[])[@place]";
 
@@ -114,6 +114,21 @@ public sealed class SampleReviewWithheldRefusalTests
         Assert.Equal((BatchState.Open, null), ((await world.StateAsync())!.State, (await world.StateAsync())!.ReviewerId));
         Assert.DoesNotContain(await world.StepsAsync("ingestion_batch"), step => step.Contains("batch_reviewed", StringComparison.Ordinal));
         Assert.Equal(before, (long)(await ScalarAsync(world, countAfter))!);
+    }
+
+    [DatabaseFact]
+    public async Task TheConfirmationOfAnotherRefusalOrAtAnotherPlaceGoesBackToTheReviewWithItsMark()
+    {
+        await using var world = await SampleReviewWorld.StartAsync();
+        await WithholdAsync(world, reviewed: 1, place: 2);
+
+        var withoutText = await world.GetAsync(world.RefusalRoute(2), world.Curator);
+        var notWithheld = await world.GetAsync(world.WithheldRoute(1), world.Curator);
+
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.SeeOther), (withoutText.Status, notWithheld.Status));
+        Assert.Equal($"{world.ReviewRoute}?{SampleReviewScreen.ResultKey}={SampleReviewScreen.WithheldMark}", withoutText.Location);
+        Assert.Equal($"{world.ReviewRoute}?{SampleReviewScreen.ResultKey}={SampleReviewScreen.RefusedMark}", notWithheld.Location);
+        Assert.Equal((BatchState.Open, null), ((await world.StateAsync())!.State, (await world.StateAsync())!.ReviewerId));
     }
 
     [DatabaseFact]

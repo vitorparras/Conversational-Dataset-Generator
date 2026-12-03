@@ -127,11 +127,21 @@ def test_one_word_mention_with_an_author_of_its_text_takes_the_author_group() ->
 
 
 def test_a_word_inside_a_longer_word_is_no_candidate() -> None:
-    recognizer = WordRecognizer((Word("Ana"),))
+    recognizer = WordRecognizer((Word("Ana"), Word("Anabela")))
 
-    response = analyse(recognizer, said("Ana veio", "Anabela Souza"))
+    response = analyse(recognizer, said("Ana veio", "Anabela Souza"), said("Anabela saiu"))
 
-    assert groups(response) != [author_group(response, "Anabela Souza")]
+    ana, anabela = groups(response)
+    assert (anabela, ana == anabela) == (author_group(response, "Anabela Souza"), False)
+
+
+def test_a_hyphen_or_an_apostrophe_does_not_split_a_name_into_words() -> None:
+    recognizer = WordRecognizer((Word("Ana"), Word("Ávila")))
+
+    response = analyse(recognizer, said("Ana e Ávila vieram", "Ana-Maria D'Ávila"))
+
+    ana, avila = groups(response)
+    assert author_group(response, "Ana-Maria D'Ávila") not in (ana, avila)
 
 
 def test_each_pronoun_has_a_group_of_its_own() -> None:
@@ -141,6 +151,15 @@ def test_each_pronoun_has_a_group_of_its_own() -> None:
 
     pronouns = groups(response)
     assert len({*pronouns, author_group(response, "Ela Souza")}) == len(pronouns) + 1
+
+
+def test_a_longer_pronoun_is_no_candidate_of_a_one_word_name() -> None:
+    words = (Word("Ana"), Word("ela mesma Ana", part_of_speech="PRON"))
+
+    response = analyse(WordRecognizer(words), said("Ana veio"), said("ela mesma Ana disse"))
+
+    ana, pronoun = groups(response)
+    assert ana != pronoun
 
 
 def test_places_group_by_their_text_and_never_with_a_person() -> None:

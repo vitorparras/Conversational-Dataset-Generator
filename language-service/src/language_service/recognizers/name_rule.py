@@ -3,8 +3,9 @@
 Names are compared without case and accents. Mentions of one kind with the same name share a group,
 and a person mention shares it with the author of that name. A one-word person mention with no pair
 of its name joins the only longer person name, of a mention or an author, holding that word; with
-two or more candidates it keeps a group of its own. Each pronoun has a group of its own, and no
-group mixes kinds.
+two or more candidates it keeps a group of its own. Words are split by spaces only, so a hyphen or
+an apostrophe keeps "Ana-Maria" and "D'Ávila" one word each. Each pronoun has a group of its own
+and is no candidate, and no group mixes kinds.
 """
 
 import unicodedata
@@ -64,10 +65,14 @@ def group_by_name(
 def _joined_names(mentioned: Sequence[_Name], authors: Sequence[_Name]) -> dict[_Name, _Name]:
     """The one-word person names with no pair that join the only longer person name holding them."""
     seen = Counter([*mentioned, *authors])
-    longer = {name for name in seen if name.kind == PERSON and len(name.folded.split()) > 1}
+    longer = {
+        name
+        for name in seen
+        if name.kind == PERSON and name.place is None and len(name.folded.split()) > 1
+    }
     joined: dict[_Name, _Name] = {}
     for name in dict.fromkeys(mentioned):
-        if name.kind != PERSON or name.place is not None or seen[name] > 1 or " " in name.folded:
+        if name.kind != PERSON or name.place is not None or seen[name] > 1:
             continue
         candidates = [other for other in longer if name.folded in other.folded.split()]
         if len(candidates) == 1:
@@ -76,17 +81,17 @@ def _joined_names(mentioned: Sequence[_Name], authors: Sequence[_Name]) -> dict[
 
 
 def _name_of(text: str, text_index: int, occurrence: Occurrence) -> _Name:
-    folded = _fold(text[occurrence.start : occurrence.end])
+    folded = fold(text[occurrence.start : occurrence.end])
     if occurrence.part_of_speech == PRONOUN:
         return _Name(occurrence.kind, folded, (text_index, occurrence.start))
     return _Name(occurrence.kind, folded)
 
 
 def _person(author: str) -> _Name:
-    return _Name(PERSON, _fold(author))
+    return _Name(PERSON, fold(author))
 
 
-def _fold(name: str) -> str:
+def fold(name: str) -> str:
     """The name without case, accents nor repeated spaces, as the rule compares it."""
     decomposed = unicodedata.normalize("NFD", name.casefold())
     return " ".join("".join(c for c in decomposed if not unicodedata.combining(c)).split())

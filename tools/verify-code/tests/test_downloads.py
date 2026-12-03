@@ -6,7 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from unittest import mock
 
@@ -23,6 +23,9 @@ DNS = CommandOutcome(False, "Could not resolve host: github.com\n", 6)
 BROKEN = CommandOutcome(False, "ERROR: No matching distribution found for zqx-package\n", 1)
 FAILED_TEST = CommandOutcome(False, "Failed ZqxTests.Waits: expected 504 rows\n", 1)
 GOOD = CommandOutcome(True, "ok\n", 0)
+CUT = CommandOutcome(
+    False, "#5 31.0 Connection reset by peer\n'docker' passou de 300 s e foi interrompido", cut=True
+)
 PIP = ["pip", "install", "-r", "requirements.txt"]
 CURL = ["curl", "-sSfL", "https://github.com/gitleaks/gitleaks/releases/download/v8/g.tar.gz"]
 
@@ -239,6 +242,15 @@ class RepeatTests(unittest.TestCase):
         self.assertEqual((outcome, attempts.waits), (BROKEN, [10.0]))
         self.assertIn("Download que caiu", attempts.summaries[0])
 
+    def test_a_download_its_time_limit_cut_is_not_run_again_even_with_the_network_in_it(
+        self,
+    ) -> None:
+        attempts = Attempts(CUT, GOOD)
+
+        outcome = attempts.repeat(["docker", "build", "."])
+
+        self.assertEqual((outcome, attempts.waits), (CUT, []))
+
 
 class RetryingRunnerTests(unittest.TestCase):
     def runner(self, *outcomes: CommandOutcome) -> tuple[list[list[str]], list[float], RunCommand]:
@@ -272,6 +284,35 @@ class RetryingRunnerTests(unittest.TestCase):
                 outcome = run(command, Path())
 
                 self.assertEqual((outcome.ok, len(calls), waits), (False, 1, []))
+
+
+class RetryingRunnerWithLimitTests(unittest.TestCase):
+    def runner(
+        self, *outcomes: CommandOutcome
+    ) -> tuple[list[float], Callable[[Sequence[str], Path, float], CommandOutcome]]:
+        limits: list[float] = []
+        queue = list(outcomes)
+
+        def run(command: Sequence[str], cwd: Path, seconds: float) -> CommandOutcome:
+            _ = command, cwd
+            limits.append(seconds)
+            return queue.pop(0)
+
+        return limits, downloads.retrying_for(run, sleep=lambda _: None, publish=lambda _: None)
+
+    def test_a_download_is_run_again_with_the_same_limit(self) -> None:
+        limits, run = self.runner(GATEWAY, GOOD)
+
+        outcome = run(PIP, Path(), 300)
+
+        self.assertEqual((outcome, limits), (GOOD, [300, 300]))
+
+    def test_a_test_run_is_run_once_with_its_limit(self) -> None:
+        limits, run = self.runner(GATEWAY)
+
+        outcome = run(["dotnet", "test", "core/Core.slnx"], Path(), 300)
+
+        self.assertEqual((outcome, limits), (GATEWAY, [300]))
 
 
 class CommandLineTests(unittest.TestCase):

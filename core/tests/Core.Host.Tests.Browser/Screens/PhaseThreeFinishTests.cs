@@ -19,7 +19,7 @@ public sealed partial class PhaseThreeFinishTests(BrowserFixture browser, PhaseT
 
     public static TheoryData<string, bool> HeaderCases { get; } = Cases();
 
-    public static TheoryData<string, bool, int, int> FocusCases { get; } = FocusCasesOf();
+    public static TheoryData<string, bool, int, int, string> FocusCases { get; } = FocusCasesOf();
 
     public static TheoryData<string> TableCases { get; } = [.. WithTable];
 
@@ -47,13 +47,16 @@ public sealed partial class PhaseThreeFinishTests(BrowserFixture browser, PhaseT
 
     [Theory]
     [MemberData(nameof(FocusCases))]
-    public async Task NoFocusIsHiddenUnderTheHeaderGoingThroughThePageForwardAndBack(string route, bool noticed, int width, int height)
+    public async Task NoFocusIsHiddenUnderTheHeaderGoingThroughThePageForwardAndBack(string route, bool noticed, int width, int height, string focusedOnOpen)
     {
         await using var tab = await OpenAsync(route, noticed, width, height);
+        var start = tab.Page.Locator(focusedOnOpen);
         var hidden = new List<string>();
 
+        await Expect(start).ToBeFocusedAsync();
         hidden.AddRange(await GoThroughAsync(tab.Page, "Tab"));
         _ = await tab.Page.ReloadAsync();
+        await Expect(start).ToBeFocusedAsync();
         hidden.AddRange(await GoThroughAsync(tab.Page, "Shift+Tab"));
 
         Assert.True(hidden.Count == 0, $"{route} at {width}x{height}: {string.Join("; ", hidden)}.");
@@ -114,16 +117,18 @@ public sealed partial class PhaseThreeFinishTests(BrowserFixture browser, PhaseT
         return cases;
     }
 
-    private static TheoryData<string, bool, int, int> FocusCasesOf()
+    /// <summary>Each route at both sizes, with the element that holds the focus once the page opened, where every walk starts: the field the page focuses, or the body.</summary>
+    private static TheoryData<string, bool, int, int, string> FocusCasesOf()
     {
-        var cases = new TheoryData<string, bool, int, int>();
+        var cases = new TheoryData<string, bool, int, int, string>();
         foreach (var route in WithHeader)
         {
-            cases.Add(route, false, PhoneWidth, PhoneHeight);
-            cases.Add(route, false, DesktopWidth, DesktopHeight);
+            var focusedOnOpen = route == "/minha-conta/senha" ? "#senha-atual" : "body";
+            cases.Add(route, false, PhoneWidth, PhoneHeight, focusedOnOpen);
+            cases.Add(route, false, DesktopWidth, DesktopHeight, focusedOnOpen);
         }
 
-        cases.Add("/", true, PhoneWidth, PhoneHeight);
+        cases.Add("/", true, PhoneWidth, PhoneHeight, "body");
         return cases;
     }
 

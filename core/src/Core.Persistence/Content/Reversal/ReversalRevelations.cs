@@ -21,7 +21,7 @@ public sealed class ReversalRevelations
     /// <summary>The revelations over the database, the map opened through the reading of protected content, judged at the moment of the database.</summary>
     /// <param name="dataSource">The source of the connections, with the application's credential.</param>
     /// <param name="reader">Opens the map of the item, once the chain recorded who read it.</param>
-    /// <param name="time">The clock on which an act that conflicted pauses before it runs again.</param>
+    /// <param name="time">The clock on which an act, or a reading of the map, that conflicted pauses before it runs again.</param>
     public ReversalRevelations(NpgsqlDataSource dataSource, ProtectedContentReader reader, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
@@ -110,18 +110,17 @@ public sealed class ReversalRevelations
     }
 
     /// <summary>
-    /// Reads the map, again while the chain refuses the reading as a conflict with another writer, up to three times: the revelation is committed already, and a conflict is
-    /// transient; a chain broken is not tried again.
+    /// Reads the map, again after a pause while the chain refuses the reading as a conflict with another writer, up to three times: the revelation is committed already, and a
+    /// conflict is transient; a chain broken is not tried again.
     /// </summary>
     private async Task<ContentReadResult> ReadMapAsync(ContentRead map, CancellationToken cancellationToken)
     {
-        var tries = 0;
-        ContentReadResult read;
-        do
+        var read = await reader.ReadAsync(map, cancellationToken).ConfigureAwait(false);
+        for (var tries = 1; read.Refusal?.Outcome == CustodyOutcome.Conflict && tries < ReversalAttempts.Attempts; tries++)
         {
+            await Task.Delay(ReversalAttempts.Pause, time, cancellationToken).ConfigureAwait(false);
             read = await reader.ReadAsync(map, cancellationToken).ConfigureAwait(false);
         }
-        while (read.Refusal?.Outcome == CustodyOutcome.Conflict && ++tries < ReversalAttempts.Attempts);
 
         return read;
     }

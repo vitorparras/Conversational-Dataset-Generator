@@ -96,7 +96,7 @@ class TestCoreTests(unittest.TestCase):
         result = test_core.run(support.context(self.root, self.runner(files, ok=False)))
 
         self.assertFalse(result.ok)
-        self.assertIn("1 teste(s) do núcleo falharam", result.details)
+        self.assertIn("1 teste(s) falharam em test_core", result.details)
 
     def test_a_failed_test_is_named_with_the_first_line_of_its_message_and_the_rest_follows(
         self,

@@ -161,7 +161,7 @@ public sealed class ConfigurationChangeScreenTests(BrowserFixture browser, Chang
     }
 
     [Fact]
-    public async Task EveryCodeOfThePendingChangeDrawsInTheMonoFontOfTheTokenAndNotInTheGenericOne()
+    public async Task EveryCodeOfTheScreenDrawsInTheMonoFontOfTheTokenAndNotInTheGenericOne()
     {
         _ = await changes.Case.ProposeAsync("00:20:00");
         await using var tab = await OpenAsync(changes.Case.SecondAdministrator);

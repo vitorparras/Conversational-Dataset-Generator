@@ -6,7 +6,8 @@ using Core.Ingestion.Pseudonymizing;
 namespace Core.Ingestion.Tests.Pseudonymizing;
 
 /// <summary>
-/// Where a name new to a message rerun takes its marker from (issue 958, decision 0060): first from a mention of its group and kind in the message itself, then, for a person,
+/// Where a name new to a message rerun takes its marker from (issue 958, decision 0060): first from a message that holds one for the same name as the steps in force write it,
+/// then from a mention of its group and kind in the message itself, then, for a person,
 /// from an author of the conversation in its group, and last from the earliest mention of its group and kind in the first other message that has one.
 /// </summary>
 public sealed class ConversationDecisionMarkerTests
@@ -35,6 +36,16 @@ public sealed class ConversationDecisionMarkerTests
         ModelVersion: null);
 
     private static readonly AuthorFacts AuthorInGroup = new(Group, AuthorMarker, "ZQXCAIO");
+
+    [Fact]
+    public void PersonTakesTheMarkerAMessageHoldsForTheSameNameBeforeTheOneOfItsGroup()
+    {
+        var other = Facts(1, null) with { Produced = [(ConversationMaps.Digest(Lapa), "LUGAR_4"), (ConversationMaps.Digest(Joao), OtherMarker)] };
+
+        var marker = PersonMarker(other, Facts(2, null, Person(Group, 11, OwnMarker)));
+
+        Assert.Equal(OtherMarker, marker);
+    }
 
     [Fact]
     public void PersonTakesTheMarkerOfItsGroupInItsOwnMessageFirst()
@@ -82,7 +93,7 @@ public sealed class ConversationDecisionMarkerTests
         var shared = ConversationDecision.Decided(
             (OwnPlace, [Facts(1, AuthorInGroup, new NamedMention(Group, 0, "LUGAR_4", MarkerKind.Place)), Facts(2, null)]),
             Answer,
-            Swap,
+            (NamingConversation.Steps, Swap),
             ([Lapa], new Dictionary<OriginalOfKind, string>()));
 
         Assert.Equal("LUGAR_4", shared!.Shared[Lapa]);
@@ -90,7 +101,7 @@ public sealed class ConversationDecisionMarkerTests
 
     /// <summary>The marker ZqxJoao, the person of the second message in group 1, takes beside the facts given; none when it takes a new one.</summary>
     private static string? PersonMarker(params MessageFacts[] all) =>
-        ConversationDecision.Decided((OwnPerson, all), Answer, Swap, ([Joao], new Dictionary<OriginalOfKind, string>()))!.Shared.GetValueOrDefault(Joao);
+        ConversationDecision.Decided((OwnPerson, all), Answer, (NamingConversation.Steps, Swap), ([Joao], new Dictionary<OriginalOfKind, string>()))!.Shared.GetValueOrDefault(Joao);
 
     private static MessageFacts Facts(long itemId, AuthorFacts? author, params NamedMention[] named) =>
         new(itemId, named, new HashSet<MarkerKind>(), false) { Author = author };

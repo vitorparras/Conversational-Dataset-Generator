@@ -8,6 +8,7 @@ language service it starts at 127.0.0.1, as it would with a database on the same
 
 from __future__ import annotations
 
+import re
 import secrets
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -28,6 +29,10 @@ HOST = "cdg-offline-host-run"
 VOLUME = "cdg-offline-service"
 CONTAINERS = (HOST, DATABASE, BUILD)
 READY_SECONDS = 120
+#: How long one image may take to build. A build that stops advancing fails here, naming the stage
+#: it stopped at, well before the 30 minutes of the job cancel the step with no output.
+IMAGE_SECONDS = 300
+STAGE = re.compile(r"^#\d+ \[.*")
 ASSEMBLE_SECONDS = 900
 ASSEMBLE = (
     "set -e; cp -r /input /home/build/repo; "
@@ -76,11 +81,14 @@ def docker(ctx: Context, *arguments: str) -> CommandOutcome:
 def build_images(ctx: Context) -> StepResult | None:
     """None when the three images are built; otherwise the failure, with docker's output."""
     for image in (BUILDER, RUNNER, SERVER):
-        built = docker(ctx, *image.command())
+        built = ctx.run_for(["docker", *image.command()], ctx.root, IMAGE_SECONDS)
         if not built.ok:
             message = f"a imagem {image.tag} não foi construída"
             errors = publish(f"Partida sem rede: {message}", built.text)
-            return failed(NAME, message, *(f"  apt: {line}" for line in errors), *tail(built.text))
+            stages = [line for line in built.text.splitlines() if STAGE.match(line)]
+            stopped = (f"  parou em: {stages[-1]}",) if stages else ()
+            apt = (f"  apt: {line}" for line in errors)
+            return failed(NAME, message, *stopped, *apt, *tail(built.text))
     return None
 
 

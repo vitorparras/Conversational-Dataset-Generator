@@ -178,12 +178,12 @@ internal sealed class PostgresFixture
     /// </summary>
     private async Task DropScratchDatabasesAsync()
     {
-        await using var connection = new NpgsqlConnection(SuperuserConnectionString);
-        await connection.OpenAsync();
         var names = new List<string>();
-        await using (var list = new NpgsqlCommand("SELECT datname FROM pg_database WHERE datname LIKE 'zqx!_mig!_%' ESCAPE '!'", connection))
-        await using (var reader = await list.ExecuteReaderAsync())
+        await using (var connection = new NpgsqlConnection(SuperuserConnectionString))
         {
+            await connection.OpenAsync();
+            await using var list = new NpgsqlCommand("SELECT datname FROM pg_database WHERE datname LIKE 'zqx!_mig!_%' ESCAPE '!'", connection);
+            await using var reader = await list.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
                 names.Add(reader.GetString(0));
@@ -192,10 +192,7 @@ internal sealed class PostgresFixture
 
         foreach (var name in names)
         {
-            await using var drop = new NpgsqlBatch(connection);
-            // nosemgrep: sql-concatenation-csharp interpolates the name of a throwaway test database read from pg_database, never input.
-            drop.BatchCommands.Add(new NpgsqlBatchCommand($"DROP DATABASE IF EXISTS {name} WITH (FORCE)"));
-            _ = await drop.ExecuteNonQueryAsync();
+            await ScratchDatabase.DropAsync(SuperuserConnectionString, name);
         }
     }
 

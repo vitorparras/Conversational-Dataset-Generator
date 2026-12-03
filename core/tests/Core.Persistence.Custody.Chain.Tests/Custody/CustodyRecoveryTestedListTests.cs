@@ -51,7 +51,7 @@ public sealed class CustodyRecoveryTestedListTests : IClassFixture<CustodyDataba
 
         var refused = await own.RefusedToOwnerAsync(Row("NULL, true, 'master_key', 18006, 'recovery_tested', 'administrative_act', 1, NULL"));
 
-        Assert.Equal(PostgresErrorCodes.CheckViolation, refused.SqlState);
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_key_loss_shape"), (refused.SqlState, refused.ConstraintName));
     }
 
     [DatabaseFact]

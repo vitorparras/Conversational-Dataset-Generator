@@ -227,8 +227,30 @@ internal sealed class ScratchDatabase : IAsyncDisposable
         return values;
     }
 
-    public async ValueTask DisposeAsync() =>
-        await ExecuteAsync(superuserConnectionString, $"DROP DATABASE IF EXISTS {name} WITH (FORCE)");
+    public async ValueTask DisposeAsync() => await DropAsync(superuserConnectionString, name);
+
+    /// <summary>
+    /// Drops the database, rolling back first the transactions prepared in it: a test that died before its disposal leaves one behind, and the drop refuses a database it holds,
+    /// even forced.
+    /// </summary>
+    internal static async Task DropAsync(string superuserConnectionString, string database)
+    {
+        string[] prepared;
+        await using (var connection = await Sql.OpenAsync(superuserConnectionString))
+        await using (var command = new NpgsqlCommand("SELECT coalesce(array_agg(gid), '{}') FROM pg_catalog.pg_prepared_xacts WHERE database = @database", connection))
+        {
+            _ = command.Parameters.AddWithValue("database", database);
+            prepared = (string[])(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
+        }
+
+        // A prepared transaction is ended only from a session of its own database.
+        foreach (var gid in prepared)
+        {
+            await ExecuteAsync(Unpooled(superuserConnectionString, database), $"ROLLBACK PREPARED '{gid.Replace("'", "''", StringComparison.Ordinal)}'");
+        }
+
+        await ExecuteAsync(superuserConnectionString, $"DROP DATABASE IF EXISTS {database} WITH (FORCE)");
+    }
 
     private static async Task<ScratchDatabase> CreateAsync(string? model)
     {

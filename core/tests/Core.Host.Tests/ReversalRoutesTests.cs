@@ -6,6 +6,7 @@ using Core.Host.Tests.Submissions;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Tests.Fixtures;
+using Microsoft.Extensions.DependencyInjection;
 using static Core.Host.Tests.ReversalScreensWorld;
 
 namespace Core.Host.Tests;
@@ -504,6 +505,30 @@ public sealed class ReversalRoutesTests
         Assert.Contains($"aria-describedby=\"validade-dica\"", field, StringComparison.Ordinal);
         Assert.Contains(
             $"<p id=\"validade-dica\" class=\"field__hint\">Vai até {world.DayAfterShown(30)}, o prazo pedido. Para encurtar, escolha um dia antes.</p>", page.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task DecisionFieldStartsAtTheDayInUniversalTimeWhileTheLocalDayIsTheOneBefore()
+    {
+        await using var world = await StartAsync();
+        var (request, _) = await world.AskedAsync();
+        world.Clock.Now = new DateTimeOffset(2026, 11, 26, 0, 30, 0, TimeSpan.Zero);
+
+        var page = await world.GetAsync(ScreenPaths.ReversalDecideOf(request), world.Second);
+
+        var field = Regex.Match(page.Page, "<input id=\"validade\"[^>]*>", RegexOptions.None, TimeSpan.FromSeconds(1)).Value;
+        Assert.Contains("min=\"2026-11-26\"", field, StringComparison.Ordinal);
+        Assert.Contains("max=\"2026-12-26\"", field, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithNoDatabaseDeclaredTheHostSaysItCannot()
+    {
+        await using var host = await SessionedHost.StartAsync(services => services.AddSingleton(_ => new ServiceCollection().BuildServiceProvider()), ReversalScreensEndpoint.Map, Token);
+
+        using var listed = await host.GetAsync(ScreenPaths.ReversalMine, host.Sessions.Open(7), encrypted: true, Token);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, listed.StatusCode);
     }
 
     [DatabaseFact]

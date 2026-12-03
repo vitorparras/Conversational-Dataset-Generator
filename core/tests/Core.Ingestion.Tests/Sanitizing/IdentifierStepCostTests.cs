@@ -15,7 +15,7 @@ public sealed class IdentifierStepCostTests
     /// <summary>The collection of the tests that read time on the clock: it runs alone, after the others, so that no other test takes the processor or collects garbage meanwhile.</summary>
     private const string Clock = "clock readings";
 
-    /// <summary>The ceiling of the growth of a reading eight times as long, of over ten milliseconds: 8 when linear, twice that with the cache missed, 64 when quadratic.</summary>
+    /// <summary>The ceiling of the growth of a reading eight times as long: 8 when linear, twice that with the cache missed, 64 when quadratic.</summary>
     private const double LinearGrowth = 40;
 
     /// <summary>The most rounds read before the growth is taken as it stands.</summary>
@@ -36,7 +36,8 @@ public sealed class IdentifierStepCostTests
     [Fact]
     public void QuadraticGrowthFailsAfterTheLastRound()
     {
-        var longs = new Queue<double>(Enumerable.Repeat(640.0, Rounds + 2));
+        // The reading left out, the five rounds and one reading left over: the count holds the limit of rounds by itself.
+        var longs = new Queue<double>(Enumerable.Repeat(640.0, 7));
 
         var growth = Growth(() => 10, longs.Dequeue);
 

@@ -296,7 +296,7 @@ h1 + .lead { margin-top: 0; }
 .facts__item:last-child { border-bottom: 0; }
 .facts__item > dt { flex: 0 1 var(--term-width); font-weight: var(--weight-strong); }
 .facts__item > dd { flex: 1 1 var(--fact-width); min-width: 0; margin: 0; }
-.facts code { font-family: var(--font-mono); overflow-wrap: anywhere; }
+.facts code { overflow-wrap: anywhere; }
 .facts__note { display: block; margin-top: var(--space-1); color: var(--ink-muted); font-size: var(--text-sm); }
 
 /* Data table: on a screen narrower than its columns the table scrolls inside its region, which the keyboard reaches, and never the page. */
@@ -308,7 +308,7 @@ h1 + .lead { margin-top: 0; }
 .data-table__group { padding-top: var(--space-5); font-family: var(--font-display); font-size: var(--text-lg); }
 .data-table__plain { font-weight: var(--weight-text); }
 .data-table__mark { display: inline-block; margin-left: var(--space-2); }
-.data-table code { font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.data-table code { font-size: var(--text-sm); overflow-wrap: anywhere; }
 .data-table .button { white-space: nowrap; }
 
 /* A digest cut to its start for the eye; the whole value stays in the page, for a reader of screens and for whoever copies it. */

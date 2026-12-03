@@ -1,0 +1,6 @@
+<Project DefaultTargets="Build">
+  <!-- Constrói numa invocação só, em paralelo, os projetos da variável de ambiente REACHED. -->
+  <Target Name="Build">
+    <MSBuild Projects="$(REACHED)" BuildInParallel="true" />
+  </Target>
+</Project>

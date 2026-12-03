@@ -171,7 +171,7 @@ def verdict(
     failures = sum(run.failed for run in runs)
     if failures > 0:
         named = describe_failures(runs)
-        return failed(name, f"{failures} teste(s) do núcleo falharam", *named, *tail(dotnet.text))
+        return failed(name, f"{failures} teste(s) falharam em {name}", *named, *tail(dotnet.text))
     if not dotnet.ok:
         return failed(
             name, "`dotnet test` terminou com erro sem teste reprovado", *tail(dotnet.text)

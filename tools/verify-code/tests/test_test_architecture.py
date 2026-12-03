@@ -97,7 +97,7 @@ class TestArchitectureTests(unittest.TestCase):
         result = self.run_step(files, ok=False)
 
         self.assertFalse(result.ok)
-        self.assertIn("1 teste(s) do núcleo falharam", result.details)
+        self.assertIn("1 teste(s) falharam em test_architecture", result.details)
         self.assertIn(f"  {ARCHITECTURE}: Regra.Quebrada: esperado 1", result.details)
 
     def test_dotnet_error_without_failed_test_still_fails(self) -> None:
@@ -182,7 +182,7 @@ class ProcessSummaryTests(unittest.TestCase):
         result = self.run_step(self.files(failed=1), ok=False)
 
         self.assertFalse(result.ok)
-        self.assertIn("1 teste(s) do núcleo falharam", result.details)
+        self.assertIn("1 teste(s) falharam em test_architecture", result.details)
         self.assertIn(self.SUMMARY, result.details)
 
     def test_a_run_that_logged_no_process_says_so(self) -> None:

@@ -38,14 +38,37 @@ internal static class DotnetCommand
         await Running.WaitAsync(cancellationToken);
         var waited = queued.Elapsed;
         var running = Stopwatch.StartNew();
+        var ended = false;
         try
         {
-            return await RunToEndAsync(arguments, workingDirectory, environment ?? new Dictionary<string, string>(), cancellationToken);
+            var outcome = await RunToEndAsync(arguments, workingDirectory, environment ?? new Dictionary<string, string>(), cancellationToken);
+            ended = true;
+            return outcome;
         }
         finally
         {
             _ = Running.Release();
-            record(Line(arguments, workingDirectory, waited, running.Elapsed));
+            RecordKeepingTheFailure(record, Line(arguments, workingDirectory, waited, running.Elapsed), ended);
+        }
+    }
+
+    /// <summary>
+    /// Hands the line to <paramref name="record"/>. When the command itself failed, a failure to write the line is dropped, so that the
+    /// command's own exception is the one the test sees; when the command ended, a failure to write the line is thrown.
+    /// </summary>
+    private static void RecordKeepingTheFailure(Action<string> record, string line, bool ended)
+    {
+        try
+        {
+            record(line);
+        }
+        catch (IOException) when (!ended)
+        {
+            // The command's own exception is already on its way to the caller; the line is lost with it.
+        }
+        catch (UnauthorizedAccessException) when (!ended)
+        {
+            // As above: a log the run may not write to does not hide why the command failed.
         }
     }
 

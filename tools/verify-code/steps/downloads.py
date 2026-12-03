@@ -16,7 +16,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from steps.common import CommandOutcome, RunCommand
+from steps.common import CommandOutcome, RunCommand, RunFor
 from steps.coverage_by_area import summarize
 
 WAITS = (10.0, 30.0, 90.0)
@@ -191,12 +191,13 @@ def repeat(
     sleep: Sleep = wait_announcing,
     publish: Publish = summarize,
 ) -> CommandOutcome:
-    """Runs ``attempt`` again while it fails with a network failure, waiting longer each time."""
+    """Runs ``attempt`` again while it fails with a network failure, waiting longer each time; one
+    its time limit cut is not run again, so a download that stops advancing costs its limit once."""
     outcome = attempt()
     found: Evidence | None = None
     tries = 1
     for wait in WAITS:
-        if outcome.ok or not failure_lines(outcome.text):
+        if outcome.ok or outcome.cut or not failure_lines(outcome.text):
             break
         found = evidence(command, outcome.text)
         sleep(wait)
@@ -218,5 +219,18 @@ def retrying(
         if not is_download(command):
             return run(command, cwd)
         return repeat(lambda: run(command, cwd), command, sleep=sleep, publish=publish)
+
+    return run_again
+
+
+def retrying_for(
+    run: RunFor, *, sleep: Sleep = wait_announcing, publish: Publish = summarize
+) -> RunFor:
+    """``run`` with a time limit that tries a download again; any other command goes as it is."""
+
+    def run_again(command: Sequence[str], cwd: Path, seconds: float) -> CommandOutcome:
+        if not is_download(command):
+            return run(command, cwd, seconds)
+        return repeat(lambda: run(command, cwd, seconds), command, sleep=sleep, publish=publish)
 
     return run_again

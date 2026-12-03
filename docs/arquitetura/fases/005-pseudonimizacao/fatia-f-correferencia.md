@@ -20,11 +20,11 @@ tamanho máximo nem peso novo na [0041](../../../decisoes/0041-distribuicao-do-s
 
 **F2 — serviço e contrato.** O pedido leva os textos do item na ordem de `MaterialTexts`, cada
 mensagem com o nome do autor. O serviço reconhece cada texto à parte, como a `/analyze`, aplica a
-0060 ao item e devolve cada ocorrência no seu texto (índice, posições, tipo, análise gramatical e
-grupo) e o de cada nome de autor, que nunca é ocorrência; o autor é candidato da parte do nome, e
-com dois a menção fica em grupo próprio. Palavra é o que o espaço separa ("Ana" não é parte de
-"Ana-Maria"); lugar e organização agrupam só por nome igual, nunca com autor. O `ResponseValidator`
-recusa índice fora do item, posição fora do texto e grupo ausente; o `Core.Boundary.Fake` dá grupos.
+regra da 0060 ao item e devolve cada ocorrência no seu texto (índice, posições, tipo, análise
+gramatical e grupo) e o grupo de cada nome de autor, que nunca é ocorrência. Palavra é o que o
+espaço separa ("Ana" não é parte de "Ana-Maria"); lugar e organização agrupam só por nome igual. O
+`ResponseValidator` recusa índice fora do item, posição fora do texto, grupo ausente, negativo, de
+mais de um tipo ou de autores de nomes distintos; o `Core.Boundary.Fake` devolve grupos.
 
 **F3 — o núcleo usa o grupo.** Um pedido por item; o grupo vira o referente da troca da fatia B, e
 a F3 liga a troca à submissão e à reexecução da fase 4. Até ela, nenhum item recebe pseudonimizado.
@@ -50,7 +50,7 @@ e a fila o conta com o motivo; um pedido novo o enfileira de novo. Nenhum destin
 
 | Peça | Arquivos | Padrão |
 |---|---|---|
-| Medição e decisão (F1) | o procedimento 015, uma ferramenta em `language-service/tools`, a decisão nova | — |
+| Medição e decisão (F1) | o [procedimento 053](../../../operacao/053-medicao-da-correferencia.md), uma ferramenta em `language-service/tools`, a [0060](../../../decisoes/0060-correferencia-na-resposta-da-fronteira.md) | — |
 | Contrato e serviço (F2) | `language-service/src/language_service/recognizers`, `Core.Boundary.Contracts`, `ResponseValidator` | [002](../../padroes/002-servico-de-dominio.md) |
 | Núcleo (F3) | `SubmissionAnalysis`, `DecidedOccurrence`, a troca da fatia B, `RerunService` | [002](../../padroes/002-servico-de-dominio.md), [001](../../padroes/001-armazenamento.md) |
 

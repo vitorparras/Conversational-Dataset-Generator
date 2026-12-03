@@ -1,3 +1,5 @@
+using System.ComponentModel;
+
 namespace Core.Tests.Architecture.CodeRules;
 
 /// <summary>
@@ -35,5 +37,32 @@ public sealed class DotnetCommandLineTests
         Assert.Equal(0, outcome.ExitCode);
         var line = Assert.Single(recorded);
         Assert.Matches($@"^\[dotnet\] --version {Path.GetFileName(scratch.Path)} wait=[0-9]+\.[0-9]s run=[0-9]+\.[0-9]s$", line);
+    }
+
+    [Fact]
+    public async Task ALineThatCannotBeWrittenLeavesTheFailureOfTheCommandToItsCaller()
+    {
+        var missing = Path.Combine(Path.GetTempPath(), $"zqx-marker-4471-{Guid.NewGuid():N}");
+        var recorded = new List<string>();
+        void Refuse(string line)
+        {
+            recorded.Add(line);
+            throw new IOException("the log is full");
+        }
+
+        _ = await Assert.ThrowsAsync<Win32Exception>(() => DotnetCommand.RunAsync(["--version"], missing, null, Refuse, TestContext.Current.CancellationToken));
+
+        _ = Assert.Single(recorded);
+    }
+
+    [Fact]
+    public async Task ALineThatCannotBeWrittenAfterTheCommandEndedFailsTheRun()
+    {
+        using var scratch = ScratchDirectory.Create();
+
+        var refused = await Assert.ThrowsAsync<IOException>(() => DotnetCommand.RunAsync(
+            ["--version"], scratch.Path, null, _ => throw new IOException("the log is full"), TestContext.Current.CancellationToken));
+
+        Assert.Equal("the log is full", refused.Message);
     }
 }

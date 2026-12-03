@@ -20,6 +20,7 @@
   21 de 21 do diff levou 11,6 min de preparo, 7 deles na cobertura dos 729 testes, e tinha 16
   mutantes de uns 75 s, e passou dos 20 min; com 68, o número de trechos da área e o máximo de
   partes, fica com 6 a 8, de 19 a 21 min, no limite). Limite conhecido (#991): `WriteInAsync`, de
-  `ContentWriter.Pseudonymized.cs`, é um membro só, com 9 mutantes de uns 73 s; sozinho na parte,
-  com 11,8 min de preparo, leva uns 23 min, e mais partes não o dividem.
+  `core/src/Core.Persistence/Content/Writing/ContentWriter.Pseudonymized.cs`, é um membro só,
+  com 9 mutantes de uns 73 s; sozinho na parte, com 11,8 min de preparo, leva uns 23 min, e mais
+  partes não o dividem.
   Sem projeto de teste próprio: roda os testes de `Core.Persistence.Content.Tests`

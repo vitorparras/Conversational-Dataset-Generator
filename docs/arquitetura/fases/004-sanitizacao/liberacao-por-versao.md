@@ -2,9 +2,8 @@
 
 > Norma pendente. 2026-12-02. Os números das migrações se fixam quando o PR abre.
 
-O texto do item sai do banco só liberado para a versão da lista de passos que o item guarda; o
-item não esvaziado sem essa liberação é retido. Este documento detalha o item retido para os
-[contratos](contratos.md) e o [modelo de dados](modelo-de-dados.md) da fase.
+O texto do item só sai do banco liberado para a versão de passos que o item guarda; sem a liberação,
+o item não esvaziado é retido. Detalha [contratos](contratos.md) e [modelo](modelo-de-dados.md).
 
 ## Contratos
 
@@ -23,6 +22,10 @@ passos, e grava a liberação dessa versão. O retido idêntico da versão que g
 continua retido. Só a reexecução abre o sanitizado do retido, e só o do item que detém, para
 comparar: a leitura grava o mesmo evento antes de abrir, e o texto não vai a resposta, tela,
 evento, log, exceção nem serviço.
+
+**Tela.** Na revisão, o retido aparece como "Item retido", sem texto nem marcação, e aprovar não é
+possível. O primeiro deles tem o botão "Recusar o lote: item retido", e a recusa apaga o material:
+o lote precisa ser reenviado. O protótipo é `revisao.html`, em [protótipos](prototipos/index.html).
 
 ## Migrações
 
@@ -49,10 +52,8 @@ não abrem texto dele; batch_passes_no_withheld_item barra o aceite do lote com 
 dizer dado pessoal achado nem item sem texto. A guarda da 202611261606 aceita essa recusa só no
 primeiro retido da amostra, num lugar que a revisão alcançou, e com o motivo dela.
 
-## Limites
-
-Para o fim da fase: o banco não recusa uma liberação sem o seu evento, e a auditoria só a acusa
-depois. Na submissão, o evento que perde a ponta da cadeia para outra gravação
+**Limites, para o fim da fase.** O banco não recusa uma liberação sem o seu evento, e a auditoria
+só a acusa depois. Na submissão, o evento que perde a ponta da cadeia para outra gravação
 (custody_event_previous_digest_key) refaz a transação inteira, até três vezes, e depois disso nada
 fica e quem enviou recebe colisão; com gravações ao mesmo tempo pode haver mais "tente de novo". Na
 reexecução, a disputa devolve o item à fila, como a do evento item_resanitized.

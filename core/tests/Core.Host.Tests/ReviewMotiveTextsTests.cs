@@ -10,7 +10,7 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The motives the review by sample writes on a batch it rejects (issue 946), in words of their own in the list of batches and in the detail of a batch: the finding of personal data and
-/// the refusal at an item without the pseudonymized text, each said whole and never by the code the database holds, and neither said as another motive is.
+/// the refusal at an item without the pseudonymized text or at a withheld item, each said whole and never by the code the database holds, and neither said as another motive is.
 /// </summary>
 public sealed class ReviewMotiveTextsTests
 {
@@ -20,6 +20,7 @@ public sealed class ReviewMotiveTextsTests
     [
         ("review_found_personal_data", "A revisão da amostra achou dado pessoal e reprovou o lote. Nenhum item dele entrará no acervo."),
         ("sample_item_not_pseudonymized", "A amostra tinha item sem texto pseudonimizado, e a revisão recusou o lote. O arquivo precisa ser reenviado."),
+        ("sample_item_withheld", "A amostra tinha item retido, sem texto liberado para a versão vigente do sanitizador, e a revisão recusou o lote. O arquivo precisa ser reenviado."),
     ];
 
     public static TheoryData<string, string> Said() => [.. Texts];

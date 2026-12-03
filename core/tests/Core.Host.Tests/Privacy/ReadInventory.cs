@@ -14,6 +14,7 @@ internal static class ReadInventory
         ["/lotes/{id:long}"] = null,
         ["/lotes/{id:long}/revisao"] = null,
         ["/lotes/{id:long}/revisao/itens/{place:int}/achado"] = null,
+        ["/lotes/{id:long}/revisao/itens/{place:int}/retido"] = null,
         ["/lotes/{id:long}/revisao/itens/{place:int}/sem-pseudonimizado"] = null,
         ["/sanitizacao"] = null,
         ["/sanitizacao/reexecutar"] = null,

@@ -8,7 +8,7 @@
 
 @if (ResultNotice is { } result)
 {
-    <Notice Kind="@(Result is RefusedMark or NoTextMark ? Notice.Tone.Error : Notice.Tone.Info)">@result</Notice>
+    <Notice Kind="@(Result is RefusedMark or NoTextMark or WithheldMark ? Notice.Tone.Error : Notice.Tone.Info)">@result</Notice>
 }
 @if (Sample.Approved is { } approval)
 {
@@ -17,7 +17,8 @@
 @if (Sample.Rejected is { Refused: true } refusal)
 {
     <Notice Kind="Notice.Tone.Info">
-        Lote recusado por @refusal.By em <Moment At="refusal.At" />: o item @Number(refusal.Position) da amostra não tinha texto pseudonimizado. Nenhum item dele entrará no acervo; o arquivo precisa ser reenviado.
+        Lote recusado por @refusal.By em
+        <Moment At="refusal.At" />: o item @Number(refusal.Position) da amostra @SampleTexts.RefusalOf(refusal.Kind). Nenhum item dele entrará no acervo; o arquivo precisa ser reenviado.
     </Notice>
 }
 else if (Sample.Rejected is { } rejection)
@@ -52,7 +53,7 @@ else
                 <Panel Id="@($"item-{item.Position}")" Title="@($"Item {Number(item.Position)} de {Number(Sample.Items.Count)}")">
                     @if (!Decided && item.Text is null)
                     {
-                        <p class="sample__version">@SampleTexts.Absent</p>
+                        <p class="sample__version">@(item.Withheld ? SampleTexts.Withheld : SampleTexts.Absent)</p>
                     }
                     else if (!Decided)
                     {
@@ -73,7 +74,7 @@ else
                     }
                     @if (!Decided && item.Text is null)
                     {
-                        <StateMark Kind="StateMark.Tone.Bad">Sem pseudonimizado</StateMark>
+                        <StateMark Kind="StateMark.Tone.Bad">@(item.Withheld ? "Item retido" : "Sem pseudonimizado")</StateMark>
                     }
                     @if (!Decided)
                     {
@@ -84,13 +85,17 @@ else
                                     <Button Id="@($"revisado-{item.Position}")">Revisado, sem dado pessoal</Button>
                                 </form>
                             }
-                            @if (item.Reviewed || item.Position == Next)
+                            @if (!item.Withheld && (item.Reviewed || item.Position == Next))
                             {
                                 <Button Id="@($"achado-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/achado")" Kind="Button.Look.Danger">Achei dado pessoal</Button>
                             }
-                            @if (item.Position == WithoutText && (item.Reviewed || item.Position == Next))
+                            @if (item.Position == RefusableWithoutText && (item.Reviewed || item.Position == Next))
                             {
                                 <Button Id="@($"recusar-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/sem-pseudonimizado")" Kind="Button.Look.Danger">Recusar: item sem pseudonimizado</Button>
+                            }
+                            @if (item.Position == FirstWithheld && (item.Reviewed || item.Position == Next))
+                            {
+                                <Button Id="@($"retido-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/retido")" Kind="Button.Look.Danger">Recusar o lote: item retido</Button>
                             }
                         </div>
                     }
@@ -110,7 +115,9 @@ else
         }
         else if (WithoutText is not null)
         {
-            <EmptyState Title="Aprovar não é possível."><p>A amostra tem item sem texto pseudonimizado, e o lote só sai da revisão reprovado ou recusado.</p></EmptyState>
+            <EmptyState Title="Aprovar não é possível.">
+                <p>A amostra tem @(Sample.Items.Any(item => item.Withheld) ? "item retido" : "item sem texto pseudonimizado"), e o lote só sai da revisão reprovado ou recusado.</p>
+            </EmptyState>
         }
         else if (Complete)
         {
@@ -143,8 +150,15 @@ else
     /// <summary>The step was refused because an item of the sample has no pseudonymized text, which is neither marked as reviewed nor let into an approval.</summary>
     internal const string NoTextMark = "sem-pseudonimizado";
 
-    /// <summary>One item of the sample, at its place in the draw, in its pseudonymized text, which is null when the item has none, and whether it was reviewed.</summary>
-    public sealed record Item(int Position, string? Text, bool Reviewed);
+    /// <summary>The step was refused because the item at its place is withheld, which the review neither reads nor passes: the batch is refused at the withheld item.</summary>
+    internal const string WithheldMark = "item-retido";
+
+    /// <summary>One item of the sample, at its place in the draw, in its pseudonymized text, which is null when the item has none or is withheld, and whether it was reviewed.</summary>
+    public sealed record Item(int Position, string? Text, bool Reviewed)
+    {
+        /// <summary>Whether the item is withheld, not cleared for the version of the sanitizer it holds, so that no text of it is read or shown.</summary>
+        public bool Withheld { get; init; }
+    }
 
     /// <summary>The approval the register keeps: who, when and which sample.</summary>
     public sealed record Approval(string By, DateTimeOffset At, string Draw);
@@ -185,6 +199,7 @@ else
         RepeatedMark => "Esse passo já estava feito: a tela mostra o que ficou registrado.",
         RefusedMark => "O passo não foi feito: o item não está na vez ou o lote não aceita mais esse passo. Confira o estado abaixo.",
         NoTextMark => "O passo não foi feito: a amostra tem item sem texto pseudonimizado, e ele não pode ser marcado como revisado nem o lote aprovado. Confira o estado abaixo.",
+        WithheldMark => "O item está retido: recuse o lote pelo item retido.",
         _ => null,
     };
 
@@ -197,10 +212,16 @@ else
     private bool Decided => Sample.Approved is not null || Sample.Rejected is not null;
 
     /// <summary>
-    /// The first item of the sample without the pseudonymized text while the batch is not decided: no item after it can be marked, the batch is not approved,
-    /// and it alone may refuse the batch once the review reached it; none when every item has the text.
+    /// The first item of the sample that shows no text, without the pseudonymized text or withheld, while the batch is not decided: no item after it can be marked and the batch
+    /// is not approved; none when every item shows its text.
     /// </summary>
     private int? WithoutText => Decided ? null : Sample.Items.FirstOrDefault(item => item.Text is null)?.Position;
+
+    /// <summary>The first item without the pseudonymized text that is not withheld, which alone offers the refusal of an item without the text.</summary>
+    private int? RefusableWithoutText => Decided ? null : Sample.Items.FirstOrDefault(item => item.Text is null && !item.Withheld)?.Position;
+
+    /// <summary>The first withheld item, which alone offers the refusal of the batch at a withheld item.</summary>
+    private int? FirstWithheld => Decided ? null : Sample.Items.FirstOrDefault(item => item.Withheld)?.Position;
 
     /// <summary>Whether every item of the sample was reviewed, which alone offers the approval (CA-4).</summary>
     private bool Complete => Sample.Items.Count > 0 && Sample.Items.All(item => item.Reviewed);

@@ -9,8 +9,8 @@ namespace Core.Host.Tests.Browser.Screens;
 /// <summary>
 /// The review of a sample with an item without the pseudonymized text and the refusal of its batch (issue 946) in a real Chromium: the item is marked so, no item after it offers the mark
 /// and the approval is replaced by why it is not possible; the keyboard alone reaches the refusal beside the finding, sees what the refusal does and comes back without refusing; a refused
-/// batch says so and offers nothing to do; and the pages have no violation of WCAG 2.1 A and AA in the light and in the dark and fit the width of a phone and of 1280 px. Every stop of the
-/// keyboard is read only after the focus reached it.
+/// batch says so and offers nothing to do; a withheld item is named so and offers only the refusal at it; and the pages have no violation of WCAG 2.1 A and AA in the light and in
+/// the dark and fit the width of a phone and of 1280 px. Every stop of the keyboard is read only after the focus reached it.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class SampleRefusalPieceTests(BrowserFixture browser, SampleReviewHostFixture review) : IClassFixture<SampleReviewHostFixture>
@@ -18,6 +18,8 @@ public sealed class SampleRefusalPieceTests(BrowserFixture browser, SampleReview
     private const string WithoutText = SampleReviewPieceCase.Review + "?e=sem-texto";
     private const string Refused = SampleReviewPieceCase.Review + "?e=recusada";
     private const string Refusal = SampleReviewPieceCase.Review + "/itens/2/sem-pseudonimizado";
+    private const string Withheld = SampleReviewPieceCase.Review + "?e=retido";
+    private const string WithheldRefusal = SampleReviewPieceCase.Review + "/itens/2/retido";
     private const string ReviewTitle = "Revisão da amostra do lote 41";
     private const string RefusalTitle = "Recusar o lote 41";
     private const string Back = "Voltar à amostra sem recusar";
@@ -63,6 +65,21 @@ public sealed class SampleRefusalPieceTests(BrowserFixture browser, SampleReview
     }
 
     [Fact]
+    public async Task TheWithheldItemIsNamedSoOffersOnlyTheRefusalAtItAndItsConfirmationSaysTheBatchMustBeSentAgain()
+    {
+        await using var tab = await OpenAsync(Withheld, ReviewTitle);
+
+        await Expect(tab.Page.Locator(".mark--bad")).ToHaveTextAsync(new Regex("Item retido$"));
+        await Expect(tab.Page.Locator("#retido-2")).ToHaveTextAsync("Recusar o lote: item retido");
+        await Expect(tab.Page.Locator("#achado-2, #recusar-2, [id^=revisado-], #aprovar")).ToHaveCountAsync(0);
+        await tab.Page.Locator("#retido-2").ClickAsync();
+
+        await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = RefusalTitle, Level = 1 })).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator(".notice")).ToContainTextAsync("O lote inteiro é descartado, com todo o material enviado, e precisa ser reenviado.");
+        await Expect(tab.Page.Locator("main form")).ToHaveAttributeAsync("action", WithheldRefusal);
+    }
+
+    [Fact]
     public async Task ARefusedBatchSaysWhoRefusedItAndOffersNothingToDo()
     {
         await using var tab = await OpenAsync(Refused, ReviewTitle);
@@ -80,6 +97,10 @@ public sealed class SampleRefusalPieceTests(BrowserFixture browser, SampleReview
     [InlineData("Dark", Refused, ReviewTitle, "revisao-recusada")]
     [InlineData("Light", Refusal, RefusalTitle, "recusar")]
     [InlineData("Dark", Refusal, RefusalTitle, "recusar")]
+    [InlineData("Light", Withheld, ReviewTitle, "revisao-retido")]
+    [InlineData("Dark", Withheld, ReviewTitle, "revisao-retido")]
+    [InlineData("Light", WithheldRefusal, RefusalTitle, "recusar-retido")]
+    [InlineData("Dark", WithheldRefusal, RefusalTitle, "recusar-retido")]
     public async Task ThePagesHaveNoViolationOfWcagAAndAaInTheLightAndInTheDark(string name, string route, string title, string capture)
     {
         var mode = MediaMode.Named(name);

@@ -24,7 +24,10 @@ internal static class SampleItems
                 return null;
             }
 
-            items.Add(new SampleReviewScreen.Item(index + 1, read.Outcome == ContentReadOutcome.Read ? read.Text! : null, index + 1 <= held.ReviewedPosition));
+            items.Add(new SampleReviewScreen.Item(index + 1, read.Outcome == ContentReadOutcome.Read ? read.Text! : null, index + 1 <= held.ReviewedPosition)
+            {
+                Withheld = read.Outcome == ContentReadOutcome.Withheld,
+            });
         }
 
         return items;

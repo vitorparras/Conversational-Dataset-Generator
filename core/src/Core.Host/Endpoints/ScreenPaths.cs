@@ -38,6 +38,7 @@ internal static class ScreenPaths
     internal const string BatchReviewApprove = "/lotes/{id:long}/revisao/aprovar";
     internal const string BatchReviewFinding = "/lotes/{id:long}/revisao/itens/{place:int}/achado";
     internal const string BatchReviewRefusal = "/lotes/{id:long}/revisao/itens/{place:int}/sem-pseudonimizado";
+    internal const string BatchReviewWithheld = "/lotes/{id:long}/revisao/itens/{place:int}/retido";
     internal const string Rerun = "/sanitizacao";
     internal const string RerunConfirm = "/sanitizacao/reexecutar";
     internal const string RerunProgress = "/sanitizacao/reexecucoes/{id:long}";
@@ -62,6 +63,9 @@ internal static class ScreenPaths
 
     /// <summary>The address where the review refuses a batch at the item of the sample without the pseudonymized text.</summary>
     internal static string BatchRefusalOf(long id, int place) => string.Create(CultureInfo.InvariantCulture, $"/lotes/{id}/revisao/itens/{place}/sem-pseudonimizado");
+
+    /// <summary>The address where the review refuses a batch at the withheld item of the sample.</summary>
+    internal static string BatchWithheldOf(long id, int place) => string.Create(CultureInfo.InvariantCulture, $"/lotes/{id}/revisao/itens/{place}/retido");
 
     /// <summary>The address where a request of the rerun is followed.</summary>
     internal static string RerunProgressOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/sanitizacao/reexecucoes/{id}");

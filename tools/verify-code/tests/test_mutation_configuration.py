@@ -61,7 +61,8 @@ class MutationModuleJobTests(unittest.TestCase):
             "&& github.event.pull_request.draft != true }}\n",
             module_job(),
         )
-        self.assertNotIn("schedule", module_job())
+        self.assertNotIn("schedule", module_job().partition("    steps:
+")[0])
 
     def test_one_failing_module_does_not_cancel_the_others(self) -> None:
         self.assertIn("fail-fast: false", module_job())

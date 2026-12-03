@@ -135,7 +135,7 @@ class IssueTests(unittest.TestCase):
 
         self.file(github)
 
-        self.assertIn("nenhum sobrevivente listado", github.bodies[0])
+        self.assertIn("listado; veja a saída abaixo, se houver, e o run", github.bodies[0])
         self.assertIn("teto de 20 min excedido", github.bodies[0])
 
     def test_a_listing_that_fails_opens_nothing_and_fails(self) -> None:

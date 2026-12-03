@@ -20,7 +20,7 @@ PASSED = "passou"
 MISSING = "nenhum relatório deste job chegou; veja o run"
 ARGUMENTS = 3
 SHOWN_LINES = 60
-NONE_LISTED = "- nenhum sobrevivente listado; a causa da reprovação está na saída abaixo"
+NONE_LISTED = "- nenhum sobrevivente listado; veja a saída abaixo, se houver, e o run"
 
 
 def reports(folder: Path, matrix: list[str]) -> dict[str, list[tuple[str, list[str]]]]:

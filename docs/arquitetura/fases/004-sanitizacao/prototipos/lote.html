@@ -51,6 +51,7 @@
             <ul>
                 <li><a href="#sanitizado">Sanitizado, com as contagens por passo</a></li>
                 <li><a href="#so-destinos">Só a aplicação dos destinos, com um passo em zero</a></li>
+                <li><a href="#retidos">Com itens retidos, sem liberação para a versão que guardam</a></li>
                 <li><a href="#indisponivel">Rejeitado: serviço de linguagem indisponível</a></li>
                 <li><a href="#falha-no-passo">Rejeitado: falha num passo da sanitização</a></li>
             </ul>
@@ -83,6 +84,29 @@
                     </table>
                 </div>
                 <p class="facts__note">Só as contagens por passo. O rastro com as posições de cada edição fica cifrado e não vem a esta tela; o que foi removido não aparece em lugar nenhum; os trechos que vão ser pseudonimizados seguem no texto até a fase 5.</p>
+            </section>
+        </section>
+        <hr />
+
+        <section id="retidos" aria-labelledby="retidos-estado">
+            <p id="retidos-estado"><strong>Estado: aberto, com itens retidos.</strong> A contagem e a nota só aparecem quando há item retido; a tabela de passos segue como no estado sanitizado.</p>
+            <section class="panel" aria-labelledby="retidos-titulo">
+                <h2 id="retidos-titulo">Sanitização</h2>
+                <dl class="facts">
+                    <div class="facts__item">
+                        <dt>Versão da lista de passos</dt>
+                        <dd>VERSAO_3</dd>
+                    </div>
+                    <div class="facts__item">
+                        <dt>Itens sanitizados</dt>
+                        <dd>3 de 3</dd>
+                    </div>
+                    <div class="facts__item">
+                        <dt>Itens retidos</dt>
+                        <dd>2</dd>
+                    </div>
+                </dl>
+                <p class="facts__note">O item retido não foi liberado para a versão que guarda: a revisão não mostra o texto dele, e o lote com ele na amostra só sai pela recusa no item retido.</p>
             </section>
         </section>
         <hr />

@@ -16,6 +16,8 @@ namespace Core.Host.Tests;
 /// </summary>
 public sealed class BatchDetailScreenTests
 {
+    private const string WithheldNote = "O item retido não foi liberado para a versão que guarda: a revisão não mostra o texto dele, e o lote com ele na amostra só sai pela recusa no item retido.";
+
     private static readonly DateTimeOffset At = new(2026, 11, 9, 10, 0, 0, TimeSpan.Zero);
 
     /// <summary>A synthetic digest in the form of the version of the steps, which is a digest and never a word of the material.</summary>
@@ -139,6 +141,33 @@ public sealed class BatchDetailScreenTests
         var page = await RenderAsync(Sanitized with { VersionedItems = 3, Items = 4 });
 
         Assert.Matches(Fact("Itens sanitizados", "3 de 4"), page);
+    }
+
+    [Fact]
+    public async Task BatchScreenShowsHowManyItemsAreWithheldAndWhyTheReviewShowsNoTextOfThem()
+    {
+        var page = await RenderAsync(Sanitized with { VersionedItems = 3, Items = 3, WithheldItems = 2 });
+
+        Assert.Matches(Fact("Itens retidos", "2"), page);
+        Assert.Contains(WithheldNote, page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BatchScreenShowsASingleWithheldItem()
+    {
+        var page = await RenderAsync(Sanitized with { VersionedItems = 3, Items = 3, WithheldItems = 1 });
+
+        Assert.Matches(Fact("Itens retidos", "1"), page);
+        Assert.Contains(WithheldNote, page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task BatchScreenSaysNothingOfWithheldItemsWhenNoneIs()
+    {
+        var page = await RenderAsync(Sanitized with { VersionedItems = 3, Items = 3 });
+
+        Assert.DoesNotContain("Itens retidos", page, StringComparison.Ordinal);
+        Assert.DoesNotContain(WithheldNote, page, StringComparison.Ordinal);
     }
 
     [Fact]

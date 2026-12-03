@@ -14,6 +14,14 @@ public sealed class BatchDetailPageTests
     private static readonly BatchDetailCounts Nothing = new() { Forms = [], Destinations = [], Accommodations = [], Marked = 0, Firsts = 0 };
 
     [Fact]
+    public void DetailCarriesHowManyItemsAreWithheldAsCounted()
+    {
+        var detail = BatchDetailPage.DetailOf(Entry, ("zqx-dominio", "zqx-curadora"), Nothing with { Items = 3, WithheldItems = 2 });
+
+        Assert.Equal((2L, 3L), (detail.WithheldItems, detail.Items));
+    }
+
+    [Fact]
     public void DetailCarriesTheMarkersTheStepsTheReplicasAndTheVersionAsCounted()
     {
         var numbers = Nothing with

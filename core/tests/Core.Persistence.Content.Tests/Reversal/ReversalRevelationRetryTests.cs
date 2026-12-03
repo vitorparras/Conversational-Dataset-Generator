@@ -7,7 +7,7 @@ using static Core.Persistence.Tests.Reversal.ReversalReveals;
 namespace Core.Persistence.Tests.Reversal;
 
 /// <summary>
-/// The revelation that meets another writer, or a chain that refuses the reading of the map: what conflicts pauses and runs again, up to its attempts, and no identity leaves
+/// The revelation that meets another writer, a map gone or a chain that refuses its reading: what conflicts pauses and runs again, up to its attempts, and no identity leaves
 /// without the event of its reading.
 /// </summary>
 [Trait("Category", "Database")]
@@ -61,6 +61,24 @@ public sealed class ReversalRevelationRetryTests
         Assert.Equal((ReversalOutcome.NotRecorded, null, (CustodyOutcome?)refusal), (revealed.Outcome, revealed.Identity, revealed.Refusal?.Outcome));
         Assert.Equal(attempts, (long)(await world.ScalarAsync(AttemptsInTheChain))!);
         Assert.Equal(0L, await CountOfStepAsync(world, "reversal_entries_read"));
+    }
+
+    [DatabaseFact]
+    public async Task MapGoneAfterTheRevelationIsRecordedIsDeniedAsEmptied()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var authorized = await AuthorizedAsync(world);
+        await world.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE content.reversal_map DISABLE TRIGGER map_emptied_with_item, DISABLE TRIGGER map_change_needs_event; "
+            + "UPDATE content.reversal_map SET emptied_at = now(), entries = NULL, dek_epoch = NULL, dek_wrapped = NULL WHERE item_id = @item; "
+            + "ALTER TABLE content.reversal_map ENABLE ALWAYS TRIGGER map_emptied_with_item, ENABLE ALWAYS TRIGGER map_change_needs_event",
+            ("item", authorized.Item));
+
+        var revealed = await world.ReversalRevelations.RevealAsync(ByWhoAsked(authorized.Request), Token);
+
+        Assert.Equal((ReversalOutcome.Emptied, null), (revealed.Outcome, revealed.Identity));
+        _ = Assert.NotNull(revealed.RevealedAt);
+        Assert.Equal((1L, 0L), (await ReversalAsks.CountAsync(world, CountRevelations), await CountOfStepAsync(world, "reversal_entries_read")));
     }
 
     [DatabaseFact]

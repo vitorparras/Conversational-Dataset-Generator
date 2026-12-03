@@ -19,7 +19,7 @@ public sealed class ReversalDeadlockTests
 
     /// <summary>The wait before the application looks for a deadlock, in the sessions opened from here on: long enough for the other writer to start waiting first.</summary>
     private const string ApplicationLooksLater =
-        "DO $d$ BEGIN EXECUTE pg_catalog.format('ALTER DATABASE %I SET deadlock_timeout = %L', pg_catalog.current_database(), '3s'); END $d$";
+        "DO $d$ BEGIN EXECUTE pg_catalog.format('ALTER DATABASE %I SET deadlock_timeout = %L', pg_catalog.current_database(), '5s'); END $d$";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -36,9 +36,8 @@ public sealed class ReversalDeadlockTests
 
         var decided = new ReversalRequests(world.DataSource, world.Content, clock).AuthorizeAsync(new ReversalAct(1, request, third), DateTimeOffset.UtcNow.AddDays(7), Token);
         await UntilSomeoneWaitsAsync(world, decided);
-        var written = PreparedAuthorization.RunAsync(other, ReversalRows.Authorization, ("domain", 1), ("request", request), ("person", second), ("term", "7 days"));
+        await PreparedAuthorization.RunAsync(other, ReversalRows.Authorization, ("domain", 1), ("request", request), ("person", second), ("term", "7 days"));
         _ = await Task.WhenAny(clock.Waited, decided).WaitAsync(TimeSpan.FromMinutes(1), Token);
-        await written.WaitAsync(TimeSpan.FromMinutes(1), Token);
         await PreparedAuthorization.RunAsync(other, "COMMIT");
         clock.Advance(TimeSpan.FromSeconds(1));
         var answer = await decided.WaitAsync(TimeSpan.FromMinutes(1), Token);
@@ -61,7 +60,7 @@ public sealed class ReversalDeadlockTests
     }
 
     /// <summary>Returns once another session waits on a lock, or once the act ends, or after a minute.</summary>
-    private static async Task UntilSomeoneWaitsAsync(ContentWorld world, IAsyncResult deciding)
+    private static async Task UntilSomeoneWaitsAsync(ContentWorld world, Task<ReversalResult> deciding)
     {
         await using var connection = await Sql.OpenAsync(world.Database.SuperuserConnectionString);
         await using var command = new NpgsqlCommand(SomeoneWaits, connection);

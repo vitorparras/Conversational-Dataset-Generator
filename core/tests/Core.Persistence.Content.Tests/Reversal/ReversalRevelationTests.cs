@@ -181,6 +181,19 @@ public sealed class ReversalRevelationTests
     }
 
     [DatabaseFact]
+    public async Task RequestNotYetAuthorizedIsClosedWithNoEvent()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ReversalAsks.AskedAsync(world);
+        var events = await ReversalAsks.CountAsync(world, ReversalAsks.CountEvents);
+
+        var revealed = await world.ReversalRevelations.RevealAsync(ByWhoAsked(request), Token);
+
+        Assert.Equal((ReversalOutcome.Closed, null), (revealed.Outcome, revealed.Identity));
+        Assert.Equal((0L, events), (await ReversalAsks.CountAsync(world, CountRevelations), await ReversalAsks.CountAsync(world, ReversalAsks.CountEvents)));
+    }
+
+    [DatabaseFact]
     public async Task RevealedRequestTakesNoNewAuthorizationOnceItLapses()
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -210,24 +223,6 @@ public sealed class ReversalRevelationTests
         Assert.Equal((ReversalOutcome.NotFound, ReversalOutcome.NotFound), (byAnother.Outcome, ofNone.Outcome));
         Assert.Equal((null, null), (byAnother.Identity, ofNone.Identity));
         Assert.Equal((0L, events), (await ReversalAsks.CountAsync(world, CountRevelations), await ReversalAsks.CountAsync(world, ReversalAsks.CountEvents)));
-    }
-
-    [DatabaseFact]
-    public async Task MapGoneAfterTheRevelationIsRecordedIsDeniedAsEmptied()
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var authorized = await AuthorizedAsync(world);
-        await world.Database.ExecuteAsSuperuserAsync(
-            "ALTER TABLE content.reversal_map DISABLE TRIGGER map_emptied_with_item, DISABLE TRIGGER map_change_needs_event; "
-            + "UPDATE content.reversal_map SET emptied_at = now(), entries = NULL, dek_epoch = NULL, dek_wrapped = NULL WHERE item_id = @item; "
-            + "ALTER TABLE content.reversal_map ENABLE ALWAYS TRIGGER map_emptied_with_item, ENABLE ALWAYS TRIGGER map_change_needs_event",
-            ("item", authorized.Item));
-
-        var revealed = await world.ReversalRevelations.RevealAsync(ByWhoAsked(authorized.Request), Token);
-
-        Assert.Equal((ReversalOutcome.Emptied, null), (revealed.Outcome, revealed.Identity));
-        _ = Assert.NotNull(revealed.RevealedAt);
-        Assert.Equal((1L, 0L), (await ReversalAsks.CountAsync(world, CountRevelations), await CountOfStepAsync(world, "reversal_entries_read")));
     }
 
     [DatabaseFact]

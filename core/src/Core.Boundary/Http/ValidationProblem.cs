@@ -35,4 +35,10 @@ internal enum ValidationProblem
 
     /// <summary>A group joins occurrences of more than one kind, or the group of an author holds an occurrence that is not a person.</summary>
     GroupOfMoreThanOneKind = 10,
+
+    /// <summary>An occurrence or an author has a group below zero.</summary>
+    NegativeGroup = 11,
+
+    /// <summary>Two authors share a group though their names differ beyond case and accents, as the core folds names (decision 0060).</summary>
+    GroupOfMoreThanOneAuthor = 12,
 }

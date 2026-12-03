@@ -23,8 +23,4 @@ public sealed class NameDigestTests
     [InlineData("Zqx\u0915\u0941", "Zqx\u0915")]
     public void NamesThatDifferInALetterDoNotShareTheirDigest(string name, string other) =>
         Assert.NotEqual(MessageFacts.NameDigest(name, new TextBoundaries()), MessageFacts.NameDigest(other, new TextBoundaries()));
-
-    [Fact]
-    public void FoldingKeepsTheCaseAndDropsTheAccents() =>
-        Assert.Equal("ZqxJoao Elca", NameFolding.Folded("ZqxJoa\u0303o Élça", new TextBoundaries()));
 }

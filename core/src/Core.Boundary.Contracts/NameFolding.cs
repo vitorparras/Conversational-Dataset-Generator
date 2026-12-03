@@ -1,7 +1,6 @@
 using System.Text;
-using Core.Boundary.Contracts;
 
-namespace Core.Ingestion.Pseudonymizing;
+namespace Core.Boundary.Contracts;
 
 /// <summary>
 /// A name without its accents (decision 0060): a letter of the Latin blocks that decomposes into one base letter and marks becomes that letter, and a combining diacritical mark
@@ -9,7 +8,7 @@ namespace Core.Ingestion.Pseudonymizing;
 /// folding of the service is promised. The core runs with the invariant globalization, under which <see cref="string.Normalize(NormalizationForm)"/> decomposes nothing, so the letters
 /// are kept here, taken from the decomposition of Unicode for U+00C0 to U+024F.
 /// </summary>
-internal static class NameFolding
+public static class NameFolding
 {
     private const string Accented =
         "ÀÁÂÃÄÅÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜÝàáâãäåçèéêëìíîïñòóôõöùúûüýÿĀāĂăĄąĆćĈĉĊċČčĎďĒēĔĕĖėĘęĚěĜĝĞğĠ"
@@ -31,7 +30,7 @@ internal static class NameFolding
     /// <summary>The name with every accented letter of the Latin blocks as its base letter and no combining diacritical mark written apart; its case is kept.</summary>
     /// <param name="name">The name to fold.</param>
     /// <param name="boundaries">Reads the name by code points.</param>
-    internal static string Folded(string name, ITextBoundaries boundaries)
+    public static string Folded(string name, ITextBoundaries boundaries)
     {
         var folded = new StringBuilder(name.Length);
         foreach (var point in boundaries.CodePoints(name).Where(point => !Combining.Contains(point)))

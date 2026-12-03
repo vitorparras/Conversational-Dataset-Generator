@@ -6,7 +6,8 @@ namespace Core.Boundary.Tests.Http;
 
 /// <summary>
 /// An answer for a whole item is used only when every occurrence names a text of the item and falls inside that text,
-/// every author named in the request has exactly one group, and every group is of one kind; one problem refuses the whole answer.
+/// every author named in the request has exactly one group, no group is negative, every group is of one kind, and authors share a group only under
+/// one name; one problem refuses the whole answer.
 /// </summary>
 public sealed class ItemResponseValidatorTests
 {
@@ -151,6 +152,42 @@ public sealed class ItemResponseValidatorTests
     }
 
     [Theory]
+    [InlineData(-1, 7)]
+    [InlineData(7, -1)]
+    public void NegativeGroupIsRefused(int occurrenceGroup, int authorGroup)
+    {
+        var body = $$"""
+            {"occurrences":[{"text_index":0,"start":0,"end":1,"kind":"PERSON","part_of_speech":"PROPN","syntactic_role":"obl","group":{{occurrenceGroup}}}],
+             "author_groups":[{"author":"ZQX-AUTOR-A","group":{{authorGroup}}},{"author":"ZQX-AUTOR-B","group":8}],"model_version":null}
+            """;
+
+        var validation = Validate(Encoding.UTF8.GetBytes(body));
+
+        Assert.Equal((null, ValidationProblem.NegativeGroup), (validation.Response, validation.Problem));
+    }
+
+    [Theory]
+    [InlineData("ZqxJoão", "zqxjoao")]
+    [InlineData("ZqxJoão", "ZqxJoão")]
+    public void AuthorsOfOneNameWithoutCaseAndAccentsMayShareAGroup(string first, string second)
+    {
+        var validation = ValidateAuthorsInOneGroup(first, second);
+
+        Assert.Equal([(first, 0), (second, 0)], validation.Response!.AuthorGroups.Select(group => (group.Author, group.Group)));
+    }
+
+    [Theory]
+    [InlineData("ZqxJoão", "ZqxJoana")]
+    [InlineData("ZqxJoão", "ZqxJoão Zqxsilva")]
+    [InlineData("ZQX-AUTOR-A", "ZQX-AUTOR-B")]
+    public void AuthorsOfDistinctNamesInOneGroupAreRefused(string first, string second)
+    {
+        var validation = ValidateAuthorsInOneGroup(first, second);
+
+        Assert.Equal((null, ValidationProblem.GroupOfMoreThanOneAuthor), (validation.Response, validation.Problem));
+    }
+
+    [Theory]
     [InlineData("1")]
     [InlineData("")]
     public void UnknownContractVersionIsRefusedForAnItem(string declared)
@@ -185,6 +222,15 @@ public sealed class ItemResponseValidatorTests
     }
 
     private static ResponseValidation<ItemAnalysisResponse> Validate(byte[] body) => ResponseValidator.ValidateItem(Request, ContractVersion.Current, body);
+
+    /// <summary>An item of two texts, one by each author, answered with both authors in group 0.</summary>
+    private static ResponseValidation<ItemAnalysisResponse> ValidateAuthorsInOneGroup(string first, string second)
+    {
+        var request = new ItemAnalysisRequest([new ItemText("oi", first), new ItemText("oi", second)], "pt", "ZQX-REF-0908", ContractVersion.Current);
+        var body = $$"""{"occurrences":[],"author_groups":[{"author":"{{first}}","group":0},{"author":"{{second}}","group":0}],"model_version":null}""";
+
+        return ResponseValidator.ValidateItem(request, ContractVersion.Current, Encoding.UTF8.GetBytes(body));
+    }
 
     private static byte[] WithOccurrence(int textIndex, int start, int end) =>
         Encoding.UTF8.GetBytes(

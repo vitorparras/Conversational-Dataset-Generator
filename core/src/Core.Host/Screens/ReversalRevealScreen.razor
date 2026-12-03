@@ -30,7 +30,7 @@
         <h1>Pedido @Request.Id</h1>
         <Notice Kind="Notice.Tone.Error" Lead="Não revelado">@Reason</Notice>
         <div class="actions">
-            @if (Showing is Shown.Expired or Shown.Used)
+            @if (Showing is Shown.Expired or Shown.Used or Shown.NotRead)
             {
                 <Button Href="@ScreenPaths.ReversalAsk">Fazer outro pedido</Button>
             }
@@ -49,6 +49,7 @@
         Used,
         Emptied,
         NotWritten,
+        NotRead,
     }
 
     /// <summary>The request of the person of the session, as it stands now.</summary>
@@ -71,6 +72,7 @@
         Shown.Expired => $"a autorização venceu em {ReversalMark.DayOf(Request.ValidUntil)}.",
         Shown.Used => $"este pedido já foi revelado em {ReversalMark.DayOf(Request.RevealedAt)}.",
         Shown.Emptied => string.Create(CultureInfo.InvariantCulture, $"o item {Request.ItemId} foi esvaziado, e o mapa dele não existe mais."),
+        Shown.NotRead => "a revelação foi registrada, mas a identidade não pôde ser lida.",
         _ => "a cadeia de custódia não aceitou o registro, e a identidade não foi mostrada.",
     };
 

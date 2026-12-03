@@ -72,6 +72,23 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
     }
 
     [Fact]
+    public async Task FiveRequestsOfTheListFitTheFirstFoldOfANotebook()
+    {
+        await using var own = await ReversalCase.StartAsync(TestContext.Current.CancellationToken);
+        for (var made = 0; made < 5; made++)
+        {
+            _ = await own.AskedAsync();
+        }
+
+        await using var tab = await EmptyingPages.OpenAsync(browser, own.Host, own.Host.Curator, "/reversao/meus-pedidos");
+        await tab.Page.SetViewportSizeAsync(1366, 768);
+
+        await Expect(tab.Page.Locator(".rows a")).ToHaveCountAsync(5);
+        await Expect(tab.Page.Locator(".rows a").First).ToBeInViewportAsync(new() { Ratio = 1 });
+        Assert.Equal(768, await tab.Page.EvaluateAsync<int>("() => document.documentElement.scrollHeight"));
+    }
+
+    [Fact]
     public async Task AuthorizationIsConfirmedByKeyboardAndPassesTheAccessibilityCheck()
     {
         var (asked, _, _) = await reversal.Case.AskedAsync();

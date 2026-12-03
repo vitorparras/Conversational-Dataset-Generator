@@ -117,6 +117,21 @@ public sealed class SampleReviewWithheldRefusalTests
     }
 
     [DatabaseFact]
+    public async Task TheConfirmationOfAnotherRefusalOrAtAnotherPlaceGoesBackToTheReviewWithItsMark()
+    {
+        await using var world = await SampleReviewWorld.StartAsync();
+        await WithholdAsync(world, reviewed: 1, place: 2);
+
+        var withoutText = await world.GetAsync(world.RefusalRoute(2), world.Curator);
+        var notWithheld = await world.GetAsync(world.WithheldRoute(1), world.Curator);
+
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.SeeOther), (withoutText.Status, notWithheld.Status));
+        Assert.Equal($"{world.ReviewRoute}?{SampleReviewScreen.ResultKey}={SampleReviewScreen.WithheldMark}", withoutText.Location);
+        Assert.Equal($"{world.ReviewRoute}?{SampleReviewScreen.ResultKey}={SampleReviewScreen.RefusedMark}", notWithheld.Location);
+        Assert.Equal((BatchState.Open, null), ((await world.StateAsync())!.State, (await world.StateAsync())!.ReviewerId));
+    }
+
+    [DatabaseFact]
     public async Task TheRefusalAtTheWithheldItemWithoutCurationOrOfABatchOutsideTheGrantsIsNotFound()
     {
         await using var world = await SampleReviewWorld.StartAsync();

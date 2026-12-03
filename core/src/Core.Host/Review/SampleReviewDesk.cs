@@ -51,6 +51,11 @@ internal sealed class SampleReviewDesk
         await TurnedBackAsync(batch, progress => progress.Find(refused.Place), cancellationToken).ConfigureAwait(false)
             ?? (await steps.Refusals.RefuseWithheldAsync(new BatchRefusing(batch.DomainId, batch.Id, refused.Reviewer, refused.Place), cancellationToken).ConfigureAwait(false)).Outcome;
 
+    /// <summary>Why the refusal at the place would go back to the review, or null when its confirmation can be shown: the same answer the refusal gives, with nothing written.</summary>
+    internal async Task<BatchReviewOutcome?> BarredAsync(BatchEntry batch, (int Place, long Reviewer) refused, bool withheld, CancellationToken cancellationToken) =>
+        await TurnedBackAsync(batch, progress => progress.Find(refused.Place), cancellationToken).ConfigureAwait(false)
+            ?? await steps.Refusals.BarredAsync(new BatchRefusing(batch.DomainId, batch.Id, refused.Reviewer, refused.Place), withheld, cancellationToken).ConfigureAwait(false);
+
     /// <summary>
     /// Approves the batch, only when every item of the sample was reviewed. A copy of a file the domain already accepted is not approved: the database turns the approval back,
     /// and the copy is rejected as already received, so that the batch that holds the file can be shown in its place.

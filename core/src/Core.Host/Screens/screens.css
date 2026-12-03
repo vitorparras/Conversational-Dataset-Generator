@@ -26,6 +26,8 @@ p { margin: 0 0 var(--space-4); max-width: var(--measure); }
 a { color: var(--accent); text-underline-offset: var(--underline-offset); }
 a:hover { color: var(--accent-hover); }
 kbd { font-family: var(--font-mono); font-size: var(--text-sm); }
+/* The generic font of the browser may draw a code in one font and later in another, moving what is under it; the token names the font. */
+code { font-family: var(--font-mono); }
 
 :focus-visible {
     outline: var(--focus-width) solid var(--focus-color);

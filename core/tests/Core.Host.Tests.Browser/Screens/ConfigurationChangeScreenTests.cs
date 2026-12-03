@@ -24,6 +24,19 @@ public sealed class ConfigurationChangeScreenTests(BrowserFixture browser, Chang
     private const int Ok = 200;
     private const string PostJson = "async ([route]) => (await fetch(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).status";
 
+    // Each code of the page whose calculated family is not the one of the token, with the family it has; the token is read through a probe, so both come out written the same way.
+    private const string CodesOutOfTheMonoFont = """
+        () => {
+          const probe = document.createElement('span');
+          probe.style.fontFamily = 'var(--font-mono)';
+          document.body.append(probe);
+          const mono = getComputedStyle(probe).fontFamily;
+          probe.remove();
+          return [...document.querySelectorAll('main code')].map((e) => [e.textContent, getComputedStyle(e).fontFamily])
+            .filter(([, family]) => family !== mono).map(([text, family]) => `${text}: ${family}`);
+        }
+        """;
+
     [Fact]
     public async Task Ca1AProposalTheStartTakesIsSentAndWaitsForAnotherPerson()
     {
@@ -145,6 +158,19 @@ public sealed class ConfigurationChangeScreenTests(BrowserFixture browser, Chang
         var answer = await tab.Page.GotoAsync(Route);
 
         Assert.Equal(NotFound, answer!.Status);
+    }
+
+    [Fact]
+    public async Task EveryCodeOfThePendingChangeDrawsInTheMonoFontOfTheTokenAndNotInTheGenericOne()
+    {
+        _ = await changes.Case.ProposeAsync("00:20:00");
+        await using var tab = await OpenAsync(changes.Case.SecondAdministrator);
+        var pending = tab.Page.Locator("ul[aria-label='Alterações aguardando decisão'] li", new() { HasText = "00:20:00" });
+        await Expect(pending.Locator("code")).ToHaveCountAsync(2);
+
+        var outOfTheMonoFont = await tab.Page.EvaluateAsync<string[]>(CodesOutOfTheMonoFont);
+
+        Assert.Empty(outOfTheMonoFont);
     }
 
     [Theory]

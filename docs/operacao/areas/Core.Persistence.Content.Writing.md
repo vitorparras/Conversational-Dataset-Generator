@@ -5,7 +5,7 @@
 - Projeto/pacote: `Core.Persistence.Content.Writing`
 - Piso: 90 %
 - Crítica: sim
-- Partes da mutação: 24
+- Partes da mutação: 72
 - Motivo: Acrescenta item e mapa de reversão ao banco, selando o que vai a coluna protegida para o
   domínio da linha, de modo que o banco nunca guarda o texto protegido em claro; separada de
   `Core.Persistence.Content` para que a mutação de cada uma fique em até 12 min (#557), dentro do
@@ -16,5 +16,7 @@
   timeout por mutante; a adulteração ganhou classes próprias, que correm ao lado das outras, e os
   quatro textos opcionais do item passaram por uma só condição; ainda assim, com 12, uma parte
   levou 19,8 min e outra passou dos 20, porque os membros por onde passa todo item gravado custam
-  perto de um minuto por mutante; com 24, cada parte fica com metade deles).
+  perto de um minuto por mutante; com 24, cada parte fica com metade deles; #991: com 24, a parte
+  21 de 21 do diff levou 11,6 min de preparo, 7 deles na cobertura dos 729 testes, e tinha 16
+  mutantes de uns 75 s, e passou dos 20 min; com 72, fica com uns 5).
   Sem projeto de teste próprio: roda os testes de `Core.Persistence.Content.Tests`

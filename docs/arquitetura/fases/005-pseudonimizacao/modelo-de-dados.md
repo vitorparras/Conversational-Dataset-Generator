@@ -34,8 +34,6 @@ Passos novos: batch_pseudonymized, um por lote aceito com item pseudonimizado, n
 aceite, após o primeiro item; o motivo pseudonym_of_removed rejeita o lote se entra outro destino.
 Um reversal_entries_read por mapa lido; a amostra lê sob pseudonymized_text_read, mesmo com a cadeia
 quebrada (#939). Esvaziar zera o mapa (0010:21) e apaga os marcadores; reexecutar a B só os guarda.
-O item pseudonimizado com versão é liberado depois dos marcadores, na mesma transação, com o evento
-item_cleared (004, Liberação por versão).
 
 **F3, `pseudonymization-wiring`.** marker_in_use ganha o lote; item_marker é único (item, marcador).
 Marcador novo: sorteio da transação ou lote do item (0057). item_resanitized exige pseudonimizado e

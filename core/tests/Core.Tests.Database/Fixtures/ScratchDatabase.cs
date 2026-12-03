@@ -11,7 +11,8 @@ namespace Core.Persistence.Tests.Fixtures;
 /// </summary>
 internal sealed class ScratchDatabase : IAsyncDisposable
 {
-    private static readonly Lazy<Task<string>> Model = new(MigrateModelAsync);
+    private static readonly Lock ModelGate = new();
+    private static Task<string>? sharedModel;
 
     private readonly string superuserConnectionString;
     private readonly string name;
@@ -42,7 +43,30 @@ internal sealed class ScratchDatabase : IAsyncDisposable
     /// A database of its own with every embedded migration applied: a copy of the model this test process migrated once, with the same steps, the same schema and the same rows.
     /// The copy is the test's alone and is dropped on dispose like any other.
     /// </summary>
-    public static async Task<ScratchDatabase> MigratedAsync() => await CreateAsync(await Model.Value);
+    public static async Task<ScratchDatabase> MigratedAsync() => await CreateAsync(await SharedModelAsync());
+
+    /// <summary>
+    /// A model of the caller's own, migrated now with the steps this process loads and closed to connections, since a copy refuses a model someone is connected to;
+    /// dropped on dispose, and at once if the migration fails. For a test that must not lean on the model another test, or another mutant in the same process, made.
+    /// </summary>
+    public static async Task<ScratchDatabase> ModelAsync()
+    {
+        var model = await CreateAsync(null);
+        try
+        {
+            _ = await model.MigrateAsync(EmbeddedMigrations.Load());
+            await ExecuteAsync(model.superuserConnectionString, $"ALTER DATABASE {model.name} WITH ALLOW_CONNECTIONS false");
+            return model;
+        }
+        catch
+        {
+            await model.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>A database of its own, copied from this model.</summary>
+    public Task<ScratchDatabase> CopyAsync() => CreateAsync(name);
 
     /// <summary>A role that can connect and use the public schema and holds no grant on any table, dropped on dispose.</summary>
     public Task<ScratchRole> CreateBareRoleAsync() => ScratchRole.CreateAsync(superuserConnectionString, name);
@@ -229,17 +253,24 @@ internal sealed class ScratchDatabase : IAsyncDisposable
     }
 
     /// <summary>
-    /// The model of <see cref="MigratedAsync"/>: made and migrated with the steps this process loads, under a name of its own, so that a server reused from an earlier run
-    /// never lends a model of older steps. It takes no connection once migrated, since a copy refuses a model someone is connected to. Its name is that of a scratch database,
-    /// so it goes with the container or, on a reused server, with the scratch databases the next run drops on start.
+    /// The model of <see cref="MigratedAsync"/>, made once per process under a name of its own, so that a server reused from an earlier run never lends a model of older
+    /// steps. Its name is that of a scratch database, so it goes with the container or, on a reused server, with the scratch databases the next run drops on start.
     /// </summary>
-    private static async Task<string> MigrateModelAsync()
+    private static Task<string> SharedModelAsync()
     {
-        var model = await CreateAsync(null);
-        _ = await model.MigrateAsync(EmbeddedMigrations.Load());
-        await ExecuteAsync(model.superuserConnectionString, $"ALTER DATABASE {model.name} WITH ALLOW_CONNECTIONS false");
-        return model.name;
+        lock (ModelGate)
+        {
+            // A model that failed is made again, not lent: a test process can outlive the mutant it failed under.
+            if (sharedModel is null || sharedModel.IsFaulted || sharedModel.IsCanceled)
+            {
+                sharedModel = MigrateModelAsync();
+            }
+
+            return sharedModel;
+        }
     }
+
+    private static async Task<string> MigrateModelAsync() => (await ModelAsync()).name;
 
     private static string Unpooled(string connectionString, string database) =>
         new NpgsqlConnectionStringBuilder(connectionString) { Database = database, Pooling = false }.ConnectionString;

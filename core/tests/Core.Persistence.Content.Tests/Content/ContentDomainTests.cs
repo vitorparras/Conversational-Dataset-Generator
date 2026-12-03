@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Core.Persistence.Content;
+using Core.Persistence.Migrations;
 using Core.Persistence.ServerGuarantees;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Startup;
@@ -83,7 +84,10 @@ public sealed partial class ContentDomainTests
     [DatabaseFact]
     public async Task NoSettingOfTheRoleOrOfTheDatabaseGivesTheContentSchemaAPlaceOnTheSearchPath()
     {
-        await using var database = await WithTwoDomainsAsync();
+        // Migrated from nothing: a copy of the migrated model does not take the settings kept for the model's database, so it would hide one a migration wrote.
+        var fromNothing = await ScratchDatabase.CreateAsync();
+        _ = await fromNothing.MigrateAsync(EmbeddedMigrations.Load());
+        await using var database = await WithTwoDomainsAsync(fromNothing);
         await using var connection = await Sql.OpenAsync(database.AppConnectionString);
         await using var command = new NpgsqlCommand(
             """
@@ -457,9 +461,10 @@ public sealed partial class ContentDomainTests
     private static NpgsqlDataSource SingleConnectionSource(string connectionString) =>
         NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(connectionString) { Pooling = true, MaxPoolSize = 1, Timeout = 3 }.ConnectionString);
 
-    private static async Task<ScratchDatabase> WithTwoDomainsAsync()
+    private static async Task<ScratchDatabase> WithTwoDomainsAsync() => await WithTwoDomainsAsync(await ScratchDatabase.MigratedAsync());
+
+    private static async Task<ScratchDatabase> WithTwoDomainsAsync(ScratchDatabase database)
     {
-        var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
             "SELECT public.create_content_table('zqx_item', 'body text NOT NULL')",

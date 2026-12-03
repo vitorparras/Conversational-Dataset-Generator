@@ -52,6 +52,31 @@ public sealed class RerunConversationMarkerProofTests
         Assert.Equal(MarkerOf(before[0]), MarkerOf(after[1]));
     }
 
+    // The person leaves one message in a rerun and stays in the other; the next rerun brings the person back with the marker the batch still holds.
+    [DatabaseFact]
+    public async Task PersonThatLeftAMessageInOneRerunComesBackWithTheSameMarker()
+    {
+        var removing = new SanitizationSteps([.. CompositionRoot.StepsOf().Steps, new ConversationRerun.ForgetStep("zqx_esquece", [("ZqxJoão", "PERSON")])]);
+        await using var rerun = await ConversationRerun.CreateAsync(
+            ConversationRerun.Table(ConversationRerun.PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")]);
+        var before = await rerun.TextsAsync();
+        var leaving = new List<RerunOutcome>();
+        foreach (var hold in await rerun.HoldAllAsync(removing))
+        {
+            leaving.Add((await rerun.ResanitizeAsync(hold, removing)).Outcome);
+        }
+
+        var left = await rerun.TextsAsync();
+        var holds = await rerun.HoldAllAsync();
+
+        var result = await rerun.ResanitizeAsync(holds[1]);
+
+        Assert.Equal([RerunOutcome.Identical, RerunOutcome.Replaced], leaving);
+        Assert.DoesNotMatch(Person, left[1]);
+        Assert.Equal(RerunOutcome.Replaced, result.Outcome);
+        Assert.Equal(MarkerOf(before[1]), MarkerOf((await rerun.TextsAsync())[1]));
+    }
+
     private static async Task<RerunProgress> RerunAsync(RerunWorld world)
     {
         var rerun = await world.RequestAsync(CompositionRoot.StepsOf());

@@ -5,7 +5,7 @@
 - Projeto/pacote: `Core.Persistence.Content.Sealing`
 - Piso: 90 %
 - Crítica: sim
-- Partes da mutação: 3
+- Partes da mutação: 5
 - Motivo: É o caminho único de cifra do conteúdo protegido: sela o texto sob o rótulo da finalidade
   e do domínio da linha e só o abre se o envelope carrega esse mesmo rótulo; o banco nunca guarda
   nem devolve texto protegido por outro caminho; separada de `Core.Persistence.Content` para que a

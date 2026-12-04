@@ -5,7 +5,7 @@
 - Projeto/pacote: `Core.Ingestion`
 - Piso: 90 %
 - Crítica: sim
-- Partes da mutação: 10
+- Partes da mutação: 16
 - Motivo: Absorve: `Reading`, `Entrance`, `Deciding`, `Review`, `Sanitizing`, `Pseudonymizing`;
   sorteia o marcador de cada referente da conversa (decisão 0057); confere a forma
   declarada do material contra o conteúdo lido e recusa o lote inteiro quando não se sustenta ou

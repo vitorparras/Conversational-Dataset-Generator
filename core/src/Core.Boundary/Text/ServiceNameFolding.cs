@@ -133,7 +133,7 @@ internal static class ServiceNameFolding
     private const int NoEnding = 0x11A7;
     private const int EndingCount = 28;
 
-    private static readonly Dictionary<string, string> Folds = Read();
+    private static readonly Dictionary<string, string> Folds = Read(Table);
 
     /// <summary>The name that two names share when the service takes them as one.</summary>
     /// <param name="name">The name to fold.</param>
@@ -146,11 +146,12 @@ internal static class ServiceNameFolding
     private static string Fold(string point) =>
         point[0] is >= FirstSyllable and <= LastSyllable ? HangulLetters(point[0] - FirstSyllable) : Folds.GetValueOrDefault(point, point);
 
-    private static Dictionary<string, string> Read()
+    /// <summary>The fold of each character a table written as <see cref="Table"/> gives.</summary>
+    internal static Dictionary<string, string> Read(string table)
     {
         var folds = new Dictionary<string, string>(StringComparer.Ordinal);
         var point = 0;
-        foreach (var entry in Table.ReplaceLineEndings(" ").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var entry in table.ReplaceLineEndings(" ").Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             if (entry.EndsWith(':'))
             {

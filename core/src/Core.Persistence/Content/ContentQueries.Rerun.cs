@@ -53,11 +53,12 @@ public static partial class ContentQueries
         + "AND q.tries + 1 >= @tries::integer RETURNING q.item_id";
 
     /// <summary>Holds one item of the version until the moment given, queued or whose hold expired, which spends a try; one no other session holds the lock of.</summary>
+    /// <remarks>The choice is a scalar subquery, read once: joined, the planner may read it once for each row, and each reading holds one more item.</remarks>
     internal const string CloseRerunHold =
         "UPDATE content.sanitization_rerun_item q SET state = 'held', hold_until = @until::timestamptz, tries = q.tries + (q.state = 'held')::integer "
-        + "FROM (SELECT c.id FROM content.sanitization_rerun_item c JOIN content.sanitization_rerun r ON r.id = c.rerun_id WHERE r.target_version = @version "
-        + "AND (c.state = 'queued' OR (c.state = 'held' AND c.hold_until <= @now::timestamptz)) ORDER BY c.id LIMIT 1 FOR UPDATE OF c SKIP LOCKED) t "
-        + "WHERE q.id = t.id RETURNING q.id, q.rerun_id, q.item_id, q.hold_until, q.tries";
+        + "WHERE q.id = (SELECT c.id FROM content.sanitization_rerun_item c JOIN content.sanitization_rerun r ON r.id = c.rerun_id WHERE r.target_version = @version "
+        + "AND (c.state = 'queued' OR (c.state = 'held' AND c.hold_until <= @now::timestamptz)) ORDER BY c.id LIMIT 1 FOR UPDATE OF c SKIP LOCKED) "
+        + "RETURNING q.id, q.rerun_id, q.item_id, q.hold_until, q.tries";
 
     /// <summary>Gives back to the queue an item still under the hold given, spending no try.</summary>
     internal const string CloseRerunReturned =

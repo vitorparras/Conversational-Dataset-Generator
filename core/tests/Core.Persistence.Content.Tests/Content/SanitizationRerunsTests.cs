@@ -110,6 +110,24 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         Assert.Equal((RerunOutcome.AlreadyOpen, first.RerunId, 2L, 1L), (second.Outcome, second.RerunId, progress.Queued, progress.Refused));
     }
 
+    // With the statistics of a queue of one row, the planner may read the choice of the item once for each row of the queue, and each reading chooses another item.
+    [DatabaseFact]
+    public async Task ATakeHoldsOneItemEvenWhenThePlannerExpectsAQueueOfOneRow()
+    {
+        await using var own = new RerunDatabase();
+        var rerun = await own.CaseAsync();
+        _ = await rerun.ItemAsync(Sanitized);
+        _ = await rerun.RequestAsync();
+        await rerun.QueueCountedByThePlannerAsync();
+        _ = await rerun.ItemAsync(Sanitized);
+        var request = await rerun.RequestAsync();
+
+        _ = await rerun.TakenAsync();
+
+        var progress = await rerun.ProgressAsync(request.RerunId!.Value);
+        Assert.Equal((1L, 1L), (progress.Queued, progress.Held));
+    }
+
     [DatabaseFact]
     public async Task RequestWithNothingToRerunWritesNoRequest()
     {

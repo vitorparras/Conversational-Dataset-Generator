@@ -362,6 +362,29 @@ public sealed class RerunRoutesTests
         Assert.Equal((Current, 2L, 0L), (progress.TargetVersion, progress.Superseded, progress.Queued + progress.Held));
         Assert.Matches(Fact("Situação", "Superada"), page.Page);
         Assert.Matches(Fact("Tratados", "0 de 2"), page.Page);
+        Assert.DoesNotContain(">Resultado</h2>", page.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task RequestTreatedInPartAndThenSupersededShowsItsResultAndTheRefusals()
+    {
+        await using var world = await RerunScreensWorld.StartAsync();
+        await world.AcceptLaterAsync();
+        var rerun = await world.Rerun.RequestAsync(CompositionRoot.StepsOf());
+        await world.ConcludeOneAsync();
+        await world.RefuseOneAsync();
+        _ = await world.Rerun.RequestAsync(new([new IdentifierStep(new TextBoundaries()), new DestinationsStep()]));
+
+        var page = await world.GetAsync(ScreenPaths.RerunProgressOf(rerun));
+
+        var refused = Assert.Single((await world.Rerun.ProgressAsync(rerun)).Refusals);
+        Assert.Matches(Fact("Situação", "Superada"), page.Page);
+        Assert.Matches(Fact("Tratados", "2 de 3"), page.Page);
+        Assert.Matches(Fact("Idênticos, não regravados", "1"), page.Page);
+        Assert.Matches(Fact("Substituídos", "0"), page.Page);
+        Assert.Matches(Fact("Recusados", "1"), page.Page);
+        var row = $">{refused.ItemId}</th>\\s*<td role=\"cell\">{refused.BatchId}</td>\\s*<td role=\"cell\">Falhou em todas as tentativas.</td>\\s*</tr>";
+        Assert.Matches(new Regex(row, RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
     }
 
     [DatabaseFact]

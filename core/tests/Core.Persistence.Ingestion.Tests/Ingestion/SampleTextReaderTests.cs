@@ -1,5 +1,6 @@
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Writing;
+using Core.Persistence.Custody;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Content;
@@ -24,6 +25,13 @@ public sealed class SampleTextReaderTests
     private const string HeldWithoutClearance =
         "SELECT count(*) FROM content.item_text t WHERE t.id = @id AND t.pseudonymized_text IS NOT NULL AND t.sanitization_version IS NOT NULL "
         + "AND NOT EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.item_id = t.id)";
+
+    /// <summary>Refuses, as a serialization conflict and only when the transaction commits, every reading of a pseudonymized text.</summary>
+    private const string CommitsConflict =
+        "CREATE FUNCTION public.zqx_commit_conflicts() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + "BEGIN RAISE EXCEPTION 'conflict' USING ERRCODE = '40001'; END $f$; "
+        + "CREATE CONSTRAINT TRIGGER zqx_commit_conflicts AFTER INSERT ON public.custody_event DEFERRABLE INITIALLY DEFERRED FOR EACH ROW "
+        + "WHEN (NEW.step = 'pseudonymized_text_read') EXECUTE FUNCTION public.zqx_commit_conflicts()";
 
     private static readonly string[] Labels = ["texto-bruto/1/v1", "mapa-reversao/1/v1", "texto-bruto/2/v1", "mapa-reversao/2/v1"];
 
@@ -123,6 +131,22 @@ public sealed class SampleTextReaderTests
         var read = await ReadAsync(world, custody, batch, item);
 
         Assert.Equal((ContentReadOutcome.Read, Pseudonymized, "pseudonymized_text_read"), (read.Outcome, read.Text, await world.AsSuperuserAsync(Reads) as string));
+    }
+
+    // The conflict comes at the commit, after the text was opened: the text must not leave without its event.
+    [DatabaseFact]
+    public async Task AReadingThatConflictsAtEveryCommitIsNotRecordedAndShowsNoText()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        using var custody = SyntheticCustody.Holding(Labels);
+        var (batch, item) = await SampledAsync(world, custody);
+        _ = await world.AsSuperuserAsync(CommitsConflict);
+
+        var read = await ReadAsync(world, custody, batch, item);
+
+        Assert.Equal(
+            (ContentReadOutcome.NotRecorded, null, item, CustodyOutcome.Conflict, null),
+            (read.Outcome, read.Text, read.RowId, read.Refusal?.Outcome, await world.AsSuperuserAsync(Reads) as string));
     }
 
     [Fact]

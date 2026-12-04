@@ -5,6 +5,7 @@
 - Projeto/pacote: `Core.Persistence.Migrations`
 - Piso: 90 %
 - Crítica: sim
+- Fase: 2
 - Partes da mutação: 3
 - Motivo: Altera o esquema do banco; erro corrompe custódia (requisito 019).
   Muta em 3 partes: inteira, com 172 mutantes de uns 8 s e 2,8 min de preparo, passou dos 20 min

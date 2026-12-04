@@ -5,6 +5,7 @@
 - Projeto/pacote: `Core.Persistence.Content.Reading`
 - Piso: 90 %
 - Crítica: sim
+- Fase: 2
 - Partes da mutação: 6
 - Motivo: Lê o conteúdo protegido só depois de a cadeia gravar quem leu qual item e em qual passo;
   leitura que a cadeia não grava não devolve texto (requisito 019); separada de

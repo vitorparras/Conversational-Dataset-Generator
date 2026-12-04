@@ -5,6 +5,7 @@
 - Projeto/pacote: `Core.Persistence.Ingestion`
 - Piso: 90 %
 - Crítica: sim
+- Fase: 3
 - Partes da mutação: 30
 - Motivo: Abre o lote sem conteúdo e o encerra, aceito ou rejeitado, cada passo com o evento da
   cadeia na mesma transação serializável; a rejeição remove o conteúdo do lote nessa transação, e o

@@ -26,9 +26,11 @@ no título e quatro campos, um por linha, nesta ordem (o Motivo segue em linhas 
 ```
 
 O piso é a porcentagem de linhas cobertas pela suíte da linguagem da área, ou `isento`. **Crítica**
-diz `sim` ou `não` e é a única marca de módulo crítico: a mutação lê o campo, não o piso. Um campo
-opcional, `- Partes da mutação: N` (de 1 a 99), reparte a mutação da área em N
-jobs, como a [017](017-teste-de-mutacao.md) diz.
+diz `sim` ou `não` e é a única marca de módulo crítico: a mutação lê o campo, não o piso. Há dois
+campos opcionais. `- Partes da mutação: N` (de 1 a 99) reparte a mutação da área em N jobs, como a
+[017](017-teste-de-mutacao.md) diz; a lista de todas as áreas cabe em 256 jobs, o limite da matriz
+do GitHub. `- Fase: N` (de 1 a 10) diz a fase dona do módulo, em que ele nasceu: a issue da mutação
+noturna sai com o rótulo e o marco dela.
 
 Projeto/pacote vale como **namespace e pasta**: o passo `floors` reprova o arquivo C# de `core/src`
 que cai numa área pelo namespace e noutra pela pasta, nomeando as duas. No serviço, módulo e arquivo

@@ -5,6 +5,7 @@
 - Projeto/pacote: `Core.Persistence.Content.Rotation`
 - Piso: 90 %
 - Crítica: sim
+- Fase: 2
 - Partes da mutação: 3
 - Motivo: Reembrulha, numa só transação e por domínio, as chaves de item que uma época antiga
   embrulha (decisão 0049), e só entra se a chave sai de uma época carregada; separada de

@@ -2,8 +2,9 @@
 
 Each area is one file named by its project or package, with the title as the area name and four
 fixed fields, one per line: `- Projeto/pacote: `A.B``, `- Piso: 90 %` (or `isento`),
-`- Crítica: sim` (or `não`) and `- Motivo: ...`, which goes on in lines indented by two spaces. One
-optional field, `- Partes da mutação: N`, splits the mutation of a critical area in N jobs.
+`- Crítica: sim` (or `não`) and `- Motivo: ...`, which goes on in lines indented by two spaces. Two
+optional fields: `- Partes da mutação: N` splits the mutation of a critical area in N jobs, and
+`- Fase: N` names the phase of the roadmap that owns the module.
 """
 
 from __future__ import annotations
@@ -16,13 +17,15 @@ FOLDER = "docs/operacao/areas"
 OWNER = "Projeto/pacote"
 FIELDS = (OWNER, "Piso", "Crítica", "Motivo")
 PARTS = "Partes da mutação"
+PHASE = "Fase"
 EXEMPT = "isento"
 YES = "sim"
 NO = "não"
 TITLE = re.compile(r"# (.+)")
 CONTINUATION = re.compile(r"  \S.*")
-FIELD = re.compile(r"- (Projeto/pacote|Piso|Crítica|Motivo|Partes da mutação): (.*)")
+FIELD = re.compile(r"- (Projeto/pacote|Piso|Crítica|Motivo|Partes da mutação|Fase): (.*)")
 PARTS_VALUE = re.compile(r"[1-9][0-9]?")
+PHASE_VALUE = re.compile(r"[1-9]|10")
 FLOOR = re.compile(r"(\d{1,3}) ?%")
 PREFIX = re.compile(r"`([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)`")
 ABSORBS = re.compile(r"Absorve: ([^;]*)")
@@ -35,7 +38,8 @@ class Area:
     """One file of the folder: a name, the prefix it owns, its floor (absent when exempt), whether
     it is a critical module, the list the mutation test runs over, and the first-level folders or
     modules it absorbs, which its reason enumerates after `Absorve:` up to the next `;`, and in how
-    many parts the mutation of the area runs (one unless the file says otherwise)."""
+    many parts the mutation of the area runs (one unless the file says otherwise), and the phase
+    that owns the module, when the file says it."""
 
     name: str
     prefix: str
@@ -43,6 +47,7 @@ class Area:
     critical: bool = False
     absorbs: tuple[str, ...] = ()
     parts: int = 1
+    phase: int | None = None
 
 
 @dataclass(frozen=True)
@@ -94,6 +99,8 @@ def fields_of(path: str, lines: list[str]) -> tuple[dict[str, str], list[str]]:
     problems.extend(f"{path}: falta o campo `{name}`" for name in FIELDS if name not in found)
     if PARTS in found and PARTS_VALUE.fullmatch(found[PARTS]) is None:
         problems.append(f"{path}: {PARTS} '{found[PARTS]}' não é um inteiro de 1 a 99")
+    if PHASE in found and PHASE_VALUE.fullmatch(found[PHASE]) is None:
+        problems.append(f"{path}: {PHASE} '{found[PHASE]}' não é um inteiro de 1 a 10")
     return found, problems
 
 
@@ -118,7 +125,8 @@ def parse_file(path: str, lines: list[str]) -> tuple[Area | None, list[str]]:
         ]
     value = None if number is None else int(number.group(1))
     parts = int(found.get(PARTS, "1"))
-    return Area(name, owner.group(1), value, critical == YES, absorbs, parts), []
+    phase = int(found[PHASE]) if PHASE in found else None
+    return Area(name, owner.group(1), value, critical == YES, absorbs, parts, phase), []
 
 
 def misnamed(path: str, area: Area) -> list[str]:

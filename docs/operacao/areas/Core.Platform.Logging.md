@@ -5,4 +5,5 @@
 - Projeto/pacote: `Core.Platform.Logging`
 - Piso: 90 %
 - Crítica: sim
+- Fase: 1
 - Motivo: Classifica e redige o que vai ao registro (requisito 021)

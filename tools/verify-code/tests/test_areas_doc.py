@@ -165,6 +165,32 @@ class AreasDocTests(unittest.TestCase):
         self.assertEqual(table.problems, ())
         self.assertNotEqual(table.areas, ())
 
+    def read_phase(self, value: str) -> areas_doc.AreaTable:
+        declared = area_file(reason=f"crítica\n- Fase: {value}")
+        return self.read_files(Core__Platform__Logging=declared)
+
+    def test_the_phase_is_read_from_1_to_10(self) -> None:
+        phases = [self.read_phase(value).areas[0].phase for value in ("1", "10")]
+
+        self.assertEqual(phases, [1, 10])
+
+    def test_a_file_without_the_phase_has_none(self) -> None:
+        table = self.read_files(Core__Platform__Logging=area_file())
+
+        self.assertEqual([area.phase for area in table.areas], [None])
+
+    def test_a_phase_out_of_1_to_10_fails_naming_the_file(self) -> None:
+        for value in ("0", "11", "02", "três", ""):
+            table = self.read_phase(value)
+
+            self.assertEqual((table.areas, len(table.problems)), ((), 1), value)
+            self.assertIn(f"{file_of('Core.Platform.Logging')}: Fase '{value}'", table.problems[0])
+
+    def test_every_critical_area_of_the_repository_declares_its_phase(self) -> None:
+        areas = areas_doc.read_areas(REPOSITORY).areas
+
+        self.assertEqual([a.prefix for a in areas if a.critical and a.phase is None], [])
+
     def test_a_missing_folder_fails(self) -> None:
         table = areas_doc.read_areas(self.root)
 

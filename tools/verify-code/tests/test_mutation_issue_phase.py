@@ -53,7 +53,7 @@ class PhaseTests(unittest.TestCase):
     def edited(self, **held: object) -> list[dict[str, str]]:
         """The options of each edit of the open issue of the module, which holds ``held``."""
         self.declare(2)
-        issue = {"number": 7, "title": TITLE, "labels": [], "milestone": None, **held}
+        issue: dict[str, object] = {"number": 7, "title": TITLE, "milestone": None, **held}
         github = FakeGitHub(open_issues=[issue], milestones=MILESTONES)
         self.assertEqual(self.file(github), 0)
         self.assertEqual([call[3] for call in github.asked("comment")], ["7"])

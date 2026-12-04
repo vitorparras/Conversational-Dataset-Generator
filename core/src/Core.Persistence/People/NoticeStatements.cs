@@ -5,7 +5,6 @@ internal static class NoticeStatements
 {
     internal const string PasswordReset = "password_reset";
     internal const string DomainReadOnly = "domain_read_only";
-    internal const string Insert = "INSERT INTO public.person_notice (person_id, code, sessions_ended) VALUES (@person, @code, @sessions)";
     internal const string Unread = "SELECT id, code, sessions_ended, created_at FROM public.person_notice WHERE person_id = @person AND read_at IS NULL ORDER BY id DESC";
     internal const string UnreadCount = "SELECT count(*) FROM public.person_notice WHERE person_id = @person AND read_at IS NULL";
     internal const string MarkRead =

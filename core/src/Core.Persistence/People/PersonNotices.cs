@@ -5,8 +5,9 @@ using NpgsqlTypes;
 namespace Core.Persistence.People;
 
 /// <summary>
-/// The notices of the people: what the system tells a person without any message leaving it. A notice is added with a code from a closed list and, for a password set again, the number of
-/// sessions that ended; marking it as read takes it from the list of that person and keeps the row. A person lists and marks only their own: another person's identifier finds nothing.
+/// The notices of the people: what the system tells a person without any message leaving it. A notice has a code from a closed list and, for a password set again, the number of
+/// sessions that ended, and is written with the act it tells of; marking it as read takes it from the list of that person and keeps the row.
+/// A person lists and marks only their own: another person's identifier finds nothing.
 /// </summary>
 public sealed class PersonNotices
 {
@@ -22,20 +23,6 @@ public sealed class PersonNotices
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         this.dataSource = dataSource;
-    }
-
-    /// <summary>Tells the person that their password was set again and how many sessions that ended; the database refuses a person who is not registered.</summary>
-    public async Task RecordPasswordResetAsync(long personId, int sessionsEnded, CancellationToken cancellationToken)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(sessionsEnded);
-        var command = dataSource.CreateCommand(NoticeStatements.Insert);
-        await using (command.ConfigureAwait(false))
-        {
-            PersonQueries.Add(command, PersonParameter, NpgsqlDbType.Bigint, personId);
-            PersonQueries.Add(command, "code", NpgsqlDbType.Text, NoticeStatements.PasswordReset);
-            PersonQueries.Add(command, "sessions", NpgsqlDbType.Integer, sessionsEnded);
-            _ = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-        }
     }
 
     /// <summary>The notices of the person that were not read, the newest first; empty when there is none.</summary>

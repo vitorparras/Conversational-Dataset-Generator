@@ -129,6 +129,48 @@ public sealed class RerunRoutesTests
     }
 
     [DatabaseFact]
+    public async Task NewItemOutsideTheOpenRerunIsCountedAndOfferedToBeQueued()
+    {
+        await using var world = await RerunScreensWorld.StartAsync();
+        _ = await world.Rerun.RequestAsync(CompositionRoot.StepsOf());
+        await world.AcceptLaterAsync();
+
+        var page = await world.GetAsync(ScreenPaths.Rerun);
+        var confirm = await world.GetAsync(ScreenPaths.RerunConfirm);
+
+        Assert.Matches(Fact("Itens novos, fora da reexecução aberta", "1"), page.Page);
+        Assert.Matches(new Regex($"{ConfirmLink}[^>]*>Reexecutar 1 item</a>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
+        Assert.Contains(">Pôr 1 item na fila</button>", confirm.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task NewItemConfirmedJoinsTheOpenRerunAndTheActionGoesAway()
+    {
+        await using var world = await RerunScreensWorld.StartAsync();
+        var open = await world.Rerun.RequestAsync(CompositionRoot.StepsOf());
+        await world.AcceptLaterAsync();
+
+        var confirmed = await world.ConfirmAsync();
+
+        var page = await world.GetAsync(ScreenPaths.Rerun);
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.RerunProgressOf(open)), (confirmed.Status, confirmed.Location));
+        Assert.Equal(3L, (await world.Rerun.ProgressAsync(open)).Queued);
+        Assert.DoesNotContain(ConfirmLink, page.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Itens novos", page.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task ConfirmationPageWithEveryItemInTheOpenRerunLeadsBackToTheSituation()
+    {
+        await using var world = await RerunScreensWorld.StartAsync();
+        _ = await world.Rerun.RequestAsync(CompositionRoot.StepsOf());
+
+        var confirm = await world.GetAsync(ScreenPaths.RerunConfirm);
+
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Rerun), (confirm.Status, confirm.Location));
+    }
+
+    [DatabaseFact]
     public async Task SecondConfirmationLeadsToTheOpenRerun()
     {
         await using var world = await RerunScreensWorld.StartAsync();
@@ -162,8 +204,7 @@ public sealed class RerunRoutesTests
     {
         await using var world = await RerunScreensWorld.StartAsync();
         var open = await world.Rerun.RequestAsync(CompositionRoot.StepsOf());
-        var later = await world.Rerun.Submissions.SubmitAsync(SubmissionWorld.Request(SubmissionWorld.Messages(("Ana", "Chegou depois do pedido."))));
-        await world.Rerun.Submissions.AcceptReviewedAsync(later.Batch!.Value);
+        await world.AcceptLaterAsync();
         await world.Rerun.Submissions.Database.ExecuteAsSuperuserAsync(
             "CREATE FUNCTION public.zqx_request_conflicts() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
             + "BEGIN RAISE EXCEPTION 'conflict' USING ERRCODE = '40001'; END $f$; "

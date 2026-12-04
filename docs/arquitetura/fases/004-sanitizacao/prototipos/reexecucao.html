@@ -121,7 +121,7 @@
         <hr />
 
         <section id="ja-aberta" aria-labelledby="ja-aberta-estado">
-            <p id="ja-aberta-estado"><strong>Estado: reexecução já aberta.</strong> Os itens de versão anterior já estão num pedido aberto para a versão em uso; não há botão, e uma segunda confirmação leva ao mesmo acompanhamento.</p>
+            <p id="ja-aberta-estado"><strong>Estado: reexecução já aberta.</strong> Os itens de versão anterior já estão num pedido aberto para a versão em uso; não há botão, e uma segunda confirmação leva ao mesmo acompanhamento. Com item novo de um lote aceito depois, a situação mostra quantos estão fora da reexecução aberta, e o botão os põe nela.</p>
             <div class="notice notice--info" role="status">
                 <span class="notice__mark" aria-hidden="true">ℹ</span>
                 <p><span class="notice__kind">Aviso:</span> Há uma reexecução aberta para a versão em uso. <a href="#em-andamento">Acompanhar a reexecução</a></p>
@@ -266,7 +266,7 @@
         <hr />
 
         <section id="superada" aria-labelledby="superada-estado">
-            <p id="superada-estado"><strong>Estado: superada por uma versão nova.</strong> Um deploy mudou a lista de passos com o pedido aberto. O serviço não toma mais itens dele; os que faltam são concluídos como superados, sem tocar o texto, quando a Curadoria pede de novo.</p>
+            <p id="superada-estado"><strong>Estado: superada por uma versão nova.</strong> Um deploy mudou a lista de passos com o pedido aberto. O serviço não toma mais itens dele; os que faltam são concluídos como superados, sem tocar o texto, quando a Curadoria pede de novo. Se algum item já foi tratado, o Resultado aparece como na reexecução concluída.</p>
             <div class="notice notice--info" role="status">
                 <span class="notice__mark" aria-hidden="true">ℹ</span>
                 <p><span class="notice__kind">Aviso:</span> A versão em uso mudou; esta reexecução não anda mais. <a href="#versao-nova">Pedir a reexecução pela versão em uso</a></p>

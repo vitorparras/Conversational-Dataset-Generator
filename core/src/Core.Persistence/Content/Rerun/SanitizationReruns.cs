@@ -87,7 +87,9 @@ public sealed class SanitizationReruns
             scope, (ContentQueries.ReadRerunSituation, []), row => new VersionItems(row.IsDBNull(0) ? null : row.GetString(0), row.GetInt64(1), row.GetInt64(2)), cancellationToken)
             .ConfigureAwait(false);
         var open = await RowsAsync(scope, (ContentQueries.ReadRerunOpen, []), row => (Id: row.GetInt64(0), Version: row.GetString(1)), cancellationToken).ConfigureAwait(false);
-        return open.Count == 0 ? new RerunSituation(versions, null, null) : new RerunSituation(versions, open[0].Id, open[0].Version);
+        return open.Count == 0
+            ? new RerunSituation(versions, null, null)
+            : new RerunSituation(versions, open[0].Id, open[0].Version, await PendingAsync(scope, open[0].Version, cancellationToken).ConfigureAwait(false));
     }, cancellationToken);
 
     /// <summary>Where the request of the domain stands; none when the domain has no such request.</summary>
@@ -106,6 +108,9 @@ public sealed class SanitizationReruns
             .ConfigureAwait(false);
         return progress.Count == 0 ? null : progress[0] with { Refusals = refusals };
     }, cancellationToken);
+
+    private static async Task<long> PendingAsync(CustodyScope scope, string version, CancellationToken cancellationToken) =>
+        (long)(await ScalarAsync(scope, (ContentQueries.ReadRerunPending, [new("version", NpgsqlDbType.Text, version)]), cancellationToken).ConfigureAwait(false))!;
 
     private async Task<T> InDomainAsync<T>(int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
     {
@@ -146,9 +151,9 @@ public sealed class SanitizationReruns
             return (new RerunResult(RerunOutcome.NotRecorded), recorded);
         }
 
-        var pending = await RowsAsync(scope, (ContentQueries.ReadRerunPending, Over(request.Version, now)), row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
+        var pending = await PendingAsync(scope, request.Version, cancellationToken).ConfigureAwait(false);
         var open = await RowsAsync(scope, (ContentQueries.ReadRerunOpen, []), row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
-        if (pending.Count == 0)
+        if (pending == 0)
         {
             var answer = open.Count == 0 ? new RerunResult(RerunOutcome.NothingToRerun) : new RerunResult(RerunOutcome.AlreadyOpen, open[0]);
             return (answer, recorded is null ? null : await CustodyAppend.CommitIfAppendedAsync(scope, recorded, cancellationToken).ConfigureAwait(false));

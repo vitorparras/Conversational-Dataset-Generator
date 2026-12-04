@@ -136,6 +136,23 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
     }
 
     [DatabaseFact]
+    public async Task SituationCountsTheItemsOutsideTheOpenRerunUntilTheyJoinIt()
+    {
+        var rerun = await database.CaseAsync();
+        _ = await rerun.ItemAsync(Sanitized);
+        _ = await rerun.RequestAsync();
+        var none = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+        _ = await rerun.ItemAsync(Sanitized);
+        _ = await rerun.ItemAsync(Sanitized);
+
+        var two = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+        _ = await rerun.RequestAsync();
+        var joined = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+
+        Assert.Equal((0L, 2L, 0L), (none.Outside, two.Outside, joined.Outside));
+    }
+
+    [DatabaseFact]
     public async Task SituationCountsTheItemsWrittenBeforeTheSanitizationWithNoVersion()
     {
         var rerun = await database.CaseAsync();

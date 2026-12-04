@@ -48,8 +48,8 @@
     {
         get
         {
-            var behind = RerunScreen.Behind(Situation, Current);
-            return $"{behind.ToString(CultureInfo.InvariantCulture)} {(behind == 1 ? "item" : "itens")}";
+            var queued = RerunScreen.Queues(Situation, Current);
+            return $"{queued.ToString(CultureInfo.InvariantCulture)} {(queued == 1 ? "item" : "itens")}";
         }
     }
 }

@@ -53,7 +53,7 @@ internal static class RerunScreensEndpoint
         }
 
         var situation = await desk.SituationAsync(domain.Id, context.RequestAborted);
-        return RerunScreen.Behind(situation, desk.Version) == 0 ? PageRedirect.Of(context, ScreenPaths.Rerun) : Confirmation(context, (domain, desk.Version), situation);
+        return RerunScreen.Queues(situation, desk.Version) == 0 ? PageRedirect.Of(context, ScreenPaths.Rerun) : Confirmation(context, (domain, desk.Version), situation);
     }
 
     /// <summary>Queues the items in the name of the person of the session and leads to the request, new or open; a request the chain did not take comes back on the confirmation.</summary>

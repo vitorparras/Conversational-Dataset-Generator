@@ -30,7 +30,8 @@ diz `sim` ou `não` e é a única marca de módulo crítico: a mutação lê o c
 campos opcionais. `- Partes da mutação: N` (de 1 a 99) reparte a mutação da área em N jobs, como a
 [017](017-teste-de-mutacao.md) diz; a lista de todas as áreas cabe em 256 jobs, o limite da matriz
 do GitHub. `- Fase: N` (de 1 a 10) diz a fase dona do módulo: a issue da mutação noturna sai
-com o rótulo e o marco dela; sem o campo, com o marco "Manutenção (fora das fases)", que a noite seguinte troca se a fase surgir.
+com o rótulo e o marco dela; sem o campo, com o marco "Manutenção (fora das fases)", que a noite
+seguinte troca se a fase surgir.
 Quando os sobreviventes são de código de outra fase, a issue é corrigida à mão, e o rótulo dela
 prevalece sobre o campo.
 

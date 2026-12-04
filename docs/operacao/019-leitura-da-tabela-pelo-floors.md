@@ -43,6 +43,6 @@ Ficam de fora, e contam na área do projeto ou pacote que os contém:
 
 ## O que o pull request não prova
 
-O job "Promover a cobertura por área" só roda no push ao `main`: ele guarda como cobertura do `main`
-a que o pull request mediu. Um pull request que muda esse job não vê o efeito. Ele se confere no
-primeiro push ao `main` depois do merge.
+O job "Promover a cobertura por área" só roda no push ao `main` que reaproveita a medição do pull
+request: ele a guarda como cobertura do `main`. Um pull request que muda esse job não vê o efeito.
+Ele se confere no primeiro push desse tipo depois do merge.

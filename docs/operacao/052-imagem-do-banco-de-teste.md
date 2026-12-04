@@ -21,7 +21,8 @@ igual a um hash de 16 caracteres do `Dockerfile` e do `init/` dessa pasta (camin
 ## O que o pull request não prova
 
 O job que publica só roda no `main`, e por isso um pull request não testa a publicação. O que ele
-prova é a construção, no job que usa o banco. A publicação se confere no primeiro run do `main`.
+prova é a construção, no job que usa o banco. A publicação se confere no primeiro run do `main` em
+que o job roda: o push que reaproveita a medição do pull request o pula.
 
 ## Se a imagem não vem
 

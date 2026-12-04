@@ -9,10 +9,13 @@ from steps.csharp_tokens import Token, bare_code
 
 BOOLEANS = frozenset({"true", "false"})
 #: The operators Stryker 5.0.0 mutates, in text whose strings are each a ``"``; it leaves alone the
-#: ``+`` beside a string. shortcut: no ``<`` nor ``>``, which also hold generic arguments; count
-#: them when a static initializer compares.
+#: ``+`` beside a string. shortcut: no ``<`` nor ``>``, which also hold generic arguments, nor
+#: ``!``, ``&``, ``|``, ``?:``, ``++``, ``--`` and LINQ calls; count one when a static initializer
+#: of a critical area holds it.
 OPERATOR = re.compile(r'&&|\|\||[!=]=|\?\?|(?<![-+"])(?<!" )[-+*/%](?![-+=>])(?! ?")')
 #: The initializers Stryker 5.0.0 empties: of an array, or of a ``new`` that names its type.
+#: shortcut: the one of a property (``X = { A = 1 }``) counts too; tell it from the one of an array
+#: when it takes a part of its own.
 INITIALIZER = re.compile(r"(?:=|\bnew \w[^;={}]*) ?\{(?! ?\})")
 
 

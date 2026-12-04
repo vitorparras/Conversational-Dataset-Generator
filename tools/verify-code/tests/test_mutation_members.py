@@ -235,6 +235,19 @@ class WeightTests(unittest.TestCase):
 
         self.assertEqual(weight_of(f"static {method}"), weight_of(method) + 1)
 
+    def test_a_static_operator_is_not_an_initializer(self) -> None:
+        operator = "bool operator <=(A a, A b) => a.N == b.N;"
+
+        self.assertEqual(weight_of(f"static {operator}"), weight_of(operator) + 1)
+
+    def test_a_static_field_of_tuples_is_an_initializer(self) -> None:
+        for kind in ("Dictionary<K, (string A, string B)>", "List<(string A, string B)>"):
+            field = f'readonly {kind} F = Of("a", "b");'
+
+            self.assertEqual(
+                weight_of(f"static {field}"), weight_of(field) + 1 + 2 * SUITE_MUTANT, kind
+            )
+
     def test_a_literal_outside_a_static_initializer_weighs_no_mutant_of_the_suite(self) -> None:
         self.assertEqual(weight_of('readonly string F = "x";'), 5)
         self.assertEqual(weight_of('static string M() { return "x"; }'), 9)

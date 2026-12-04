@@ -17,6 +17,9 @@ public sealed class Conversation : Material
     /// <summary>The messages, in the order of their moments.</summary>
     public IReadOnlyList<Message> Messages { get; }
 
+    /// <summary>Where each unit of the file stands among the messages, in the order of the file, as the conference placed it.</summary>
+    internal IReadOnlyList<int> Placed { get; init; } = [];
+
     /// <summary>Only how many messages there are.</summary>
     public override string ToString() => $"Conversation {{ Messages = {Messages.Count} }}";
 }

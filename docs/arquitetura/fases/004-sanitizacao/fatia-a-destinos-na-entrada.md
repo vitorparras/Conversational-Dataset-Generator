@@ -49,6 +49,8 @@ Sem esta fatia, a #87 CA-5 não tem como ser cumprida: hoje nenhum item nasce co
   em [riscos](riscos.md). O idioma é fixo, como diz a fatia A dos [contratos](contratos.md).
 - **Raia:** a submissão (`core/src/Core.Host/Submissions`) e a decisão de destino
   (`core/src/Core.Ingestion/Deciding`). Não cria pasta nova.
+- **Desvio aceito (#859):** a gravação não confere de novo a contagem das acomodações. Há uma por
+  unidade, provado em `AccommodationPropertiesTests`, e `MaterialTexts` recusa contagem divergente.
 - **Depende de:** a fatia A da fase 3. **Bloqueia:** a fatia B.
 
 Ver [contratos](contratos.md) e [modelo de dados](modelo-de-dados.md).

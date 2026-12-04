@@ -39,4 +39,10 @@ fatia confere que o módulo dos passos entra no alcance.
 - **Raia:** o passo, os geradores e a mutação. Divide com a C só a lista de passos.
 - **Depende de:** a fatia B. **Bloqueia:** nada; a C roda em paralelo.
 
+## Desvio aceito (#859)
+
+No teste de custo do passo, a linha `1;` não pega custo quadrático de constante pequena. As linhas
+`1-` e `1 `, com mais dígitos, pegam a varredura repetida a cada dígito; alongar a primeira encarece
+cada mutante do passo.
+
 Ver [contratos](contratos.md) e [riscos](riscos.md).

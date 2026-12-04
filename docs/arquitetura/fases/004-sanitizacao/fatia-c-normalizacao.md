@@ -39,4 +39,13 @@ trecho ambíguo não sai do material cifrado.
 - **Raia:** os dois passos e os testes de propriedade. Divide com a D só a lista de passos.
 - **Depende de:** a fatia B. **Bloqueia:** nada; a D roda em paralelo.
 
+## Desvios aceitos (#859)
+
+- **Artefato sem entrada real.** O único leitor, `ExportedConversationReader`, não marca página. O
+  passo só age na mensagem que traz quebras de página no próprio texto, até existir leitor de
+  documento paginado.
+- **`#` escrito e número com o mesmo padrão.** Para o passo do artefato, "Item #" e "Item #3" são a
+  mesma linha. A correção muda a versão da lista e põe todo item já sanitizado na fila da
+  reexecução, por um caso raro. Ela entra com o leitor de documento paginado.
+
 Ver [contratos](contratos.md) e [riscos](riscos.md).

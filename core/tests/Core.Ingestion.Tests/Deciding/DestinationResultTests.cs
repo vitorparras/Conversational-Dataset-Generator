@@ -1,3 +1,4 @@
+using System.Reflection;
 using Core.Boundary.Contracts;
 using Core.Ingestion.Deciding;
 
@@ -21,4 +22,8 @@ public sealed class DestinationResultTests
 
         Assert.Equal((null, UnavailabilityReason.MalformedResponse), (result.Decided, result.Reason));
     }
+
+    [Fact]
+    public void NoOtherModuleMakesAResult() =>
+        Assert.DoesNotContain(typeof(DestinationResult).GetMethods(BindingFlags.Public | BindingFlags.Static), method => method.ReturnType == typeof(DestinationResult));
 }

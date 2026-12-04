@@ -24,7 +24,7 @@ internal sealed class ConversationRule : IFormRule
             ?? RuleChecks.Refusal(Form, RefusalCode.FieldNotAllowed, notAllowed)
             ?? RuleChecks.Refusal(Form, RefusalCode.OrderIncoherent, ConversationOrder.Incoherent(read))
             ?? RuleChecks.Refusal(Form, RefusalCode.OrderNotDetermined, ConversationOrder.Undecided(read))
-            ?? ConferenceResult.Accept(new Conversation(InOrder(read)));
+            ?? ConferenceResult.Accept(InOrder(read));
     }
 
     /// <summary>The answers that name no unit of the material, or the unit itself.</summary>
@@ -43,7 +43,7 @@ internal sealed class ConversationRule : IFormRule
     }
 
     /// <summary>The messages in the order of the moments, each answer pointing at the message answered where it now stands.</summary>
-    private static List<Message> InOrder(ReadMaterial read)
+    private static Conversation InOrder(ReadMaterial read)
     {
         var ordered = ConversationOrder.Sequence(read);
         var placed = ConversationOrder.Placed(ordered);
@@ -54,6 +54,6 @@ internal sealed class ConversationRule : IFormRule
             messages.Add(new Message(unit.Author!, unit.Instant!.Value, unit.RepliesTo is { } to ? placed[to] : null, unit.Text, messages.Count));
         }
 
-        return messages;
+        return new Conversation(messages) { Placed = placed };
     }
 }

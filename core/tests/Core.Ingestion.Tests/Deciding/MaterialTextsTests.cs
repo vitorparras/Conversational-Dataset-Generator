@@ -21,6 +21,18 @@ public sealed class MaterialTextsTests
     }
 
     [Fact]
+    public void TheMessagesStandWhereTheConferencePlacedThemAndAreNotPutInOrderAgain()
+    {
+        ReadUnit[] units = [Units.Message("ZQXTERCEIRA", "ZQXAUTORA", 20), Units.Message("ZQXPRIMEIRA", "ZQXAUTORA", 0), Units.Message("ZQXSEGUNDA", "ZQXAUTORA", 10)];
+        var material = Found.Accepted(MaterialForm.Conversation, units);
+
+        // The same units without their moments, which would keep the order of the file if they were put in order again.
+        var positions = MaterialTexts.PositionsOf(material, new ReadMaterial([.. units.Select(unit => Units.Plain(unit.Text))]));
+
+        Assert.Equal([2, 0, 1], positions);
+    }
+
+    [Fact]
     public void TheSectionsOfADocumentKeepThePlaceTheyHaveInTheFile()
     {
         ReadUnit[] units = [Units.Plain("ZQXUM"), Units.Plain("ZQXDOIS"), Units.Plain("ZQXTRES")];

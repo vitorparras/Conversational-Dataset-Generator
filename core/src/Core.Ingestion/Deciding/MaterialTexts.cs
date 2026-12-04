@@ -39,7 +39,7 @@ public static class MaterialTexts
             throw new ArgumentException("The units read are not one for each text of the item.", nameof(read));
         }
 
-        return material is Conversation ? ConversationOrder.Placed(ConversationOrder.Sequence(read)) : [.. Enumerable.Range(0, read.Units.Count)];
+        return material is Conversation conversation ? conversation.Placed : [.. Enumerable.Range(0, read.Units.Count)];
     }
 
     private static List<string> OfConversation(Conversation conversation)

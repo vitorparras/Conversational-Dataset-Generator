@@ -18,6 +18,11 @@ igual a um hash de 16 caracteres do `Dockerfile` e do `init/` dessa pasta (camin
 - O login no GHCR é desfeito (`docker logout`) antes de o job rodar o código do pull request.
 - O job que publica faz o checkout com `persist-credentials: false`.
 
+## O que o pull request não prova
+
+O job que publica só roda no `main`, e por isso um pull request não testa a publicação. O que ele
+prova é a construção, no job que usa o banco. A publicação se confere no primeiro run do `main`.
+
 ## Se a imagem não vem
 
 O pacote é privado por padrão. Fork e dependabot não leem: constroem local, sem aviso de erro. Um

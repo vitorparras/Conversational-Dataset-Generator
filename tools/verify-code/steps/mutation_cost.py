@@ -10,8 +10,7 @@ from itertools import pairwise
 from steps.csharp_tokens import ARROW, Token, tokens
 from steps.static_mutants import mutants
 
-#: What one mutant that runs the whole suite weighs, in tokens of other code. Stryker cannot say
-#: which tests reach a static initializer, so each of its mutants runs the whole suite (#683).
+#: What one mutant that runs the whole suite weighs, in tokens of other code (#683).
 #: Measured on ``Core.Persistence.Content`` (#849): in run 44646098427 the parts with two of these
 #: mutants and some 18 tokens took 8,8 to 9 min and those with one and 674 tokens, 11,1 to 18; the
 #: preparation takes 4,5 to 5 min, so one of these mutants costs about 2,1 min and a token about

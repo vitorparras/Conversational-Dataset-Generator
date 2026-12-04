@@ -80,5 +80,17 @@ public sealed class TextBoundariesTests
     }
 
     [Fact]
+    public void TheRefusalOfASpanThatEndsBeforeItStartsNamesItsEnd()
+    {
+        var refusal = Assert.Throws<ArgumentOutOfRangeException>(() => boundaries.Span(Emoji, 2, 1));
+
+        Assert.Equal("end", refusal.ParamName);
+        Assert.StartsWith("The span ends before it starts.", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NoTextHasNoCountOfCodePoints() => Assert.Throws<ArgumentNullException>(() => boundaries.CodePointCount(null!));
+
+    [Fact]
     public void NoTextHasNoCodePoints() => Assert.Throws<ArgumentNullException>(() => boundaries.CodePoints(null!));
 }

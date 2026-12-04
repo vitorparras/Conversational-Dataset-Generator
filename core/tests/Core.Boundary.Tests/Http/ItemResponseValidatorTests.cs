@@ -176,6 +176,8 @@ public sealed class ItemResponseValidatorTests
     [InlineData("ZqxWei\u00DF", "ZQXWEISS")]
     [InlineData("Zqx\uD55C", "Zqx\u1112\u1161\u11AB")]
     [InlineData("Zqx\uD558", "Zqx\u1112\u1161")]
+    [InlineData("Zqx\uAC00", "Zqx\u1100\u1161")]
+    [InlineData("Zqx\uD7A3", "Zqx\u1112\u1175\u11C2")]
     public void AuthorsOfOneNameAsTheServiceComparesItMayShareAGroup(string first, string second)
     {
         var validation = ValidateAuthorsInOneGroup(first, second);

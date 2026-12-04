@@ -18,7 +18,15 @@ public sealed class RerunShownTests
         var shown = new Resanitized(Text, RerunCase.Target, RerunCase.TargetSteps, Trail, [1, 0], [0, 2], Identical: false).ToString();
 
         Assert.DoesNotContain("ZQX", shown, StringComparison.Ordinal);
-        Assert.Contains(RerunCase.Target, shown, StringComparison.Ordinal);
+        Assert.Equal($"Resanitized {{ Version = {RerunCase.Target}, Counts = 1, 0, Identical = False }}", shown);
+    }
+
+    [Fact]
+    public void TheBatchOfARerunShowsItsFormAndHowManyItemsAndNoId()
+    {
+        var shown = new RerunBatch(Conversation: true, [new RerunBatchItem(4711, Emptied: false, MapId: 4712)]).ToString();
+
+        Assert.Equal("RerunBatch { Conversation = True, Items = 1 }", shown);
     }
 
     [Fact]

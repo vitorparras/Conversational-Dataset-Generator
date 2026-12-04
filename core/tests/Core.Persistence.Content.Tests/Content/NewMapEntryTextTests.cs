@@ -14,4 +14,7 @@ public sealed class NewMapEntryTextTests
         Assert.Equal("NewMapEntry { Marker = ZQXA-1, Author = True, Destination = Pseudonymize }", text);
         Assert.DoesNotContain("zqx original", text, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void AMapWrittenAsNoneHasNoEntry() => Assert.Empty(MapEntryJson.Read("null"));
 }

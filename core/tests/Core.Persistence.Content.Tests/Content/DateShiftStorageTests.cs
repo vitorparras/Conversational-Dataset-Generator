@@ -24,6 +24,15 @@ public sealed class DateShiftStorageTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
+    public async Task ShiftsWithNoDataSourceOrNoProtectedContentAreRefusedNamingWhichIsMissing()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        Assert.Equal("dataSource", Assert.Throws<ArgumentNullException>(() => new DateShifts(null!, null!)).ParamName);
+        Assert.Equal("protectedContent", Assert.Throws<ArgumentNullException>(() => new DateShifts(world.DataSource, null!)).ParamName);
+    }
+
+    [DatabaseFact]
     public async Task DateShiftIsDrawnOnceAndNeverChanges()
     {
         await using var world = await ContentWorld.CreateAsync();

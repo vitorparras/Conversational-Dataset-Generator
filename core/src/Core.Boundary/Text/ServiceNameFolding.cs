@@ -125,29 +125,33 @@ internal static class ServiceNameFolding
         9F05 9F0F 9F16 9F3B 2A600
         """;
 
-    private const int FirstSyllable = 0xAC00;
-    private const int SyllableCount = 11172;
+    private const char FirstSyllable = '\uAC00';
+    private const char LastSyllable = '\uD7A3';
     private const int FirstLetter = 0x1100;
     private const int FirstVowel = 0x1161;
     private const int VowelCount = 21;
     private const int NoEnding = 0x11A7;
     private const int EndingCount = 28;
 
-    private static readonly Dictionary<string, string> Folds = Read();
+    private static readonly Dictionary<string, string> Folds = Read(Table);
 
     /// <summary>The name that two names share when the service takes them as one.</summary>
     /// <param name="name">The name to fold.</param>
     internal static string Folded(string name)
     {
-        var folded = string.Concat(new TextBoundaries().CodePoints(name).Select(point => Folds.GetValueOrDefault(point, point)));
+        var folded = string.Concat(new TextBoundaries().CodePoints(name).Select(Fold));
         return string.Join(' ', folded.Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
-    private static Dictionary<string, string> Read()
+    private static string Fold(string point) =>
+        point[0] is >= FirstSyllable and <= LastSyllable ? HangulLetters(point[0] - FirstSyllable) : Folds.GetValueOrDefault(point, point);
+
+    /// <summary>The fold of each character a table written as <see cref="Table"/> gives.</summary>
+    internal static Dictionary<string, string> Read(string table)
     {
-        var folds = Enumerable.Range(0, SyllableCount).ToDictionary(index => char.ToString((char)(FirstSyllable + index)), HangulLetters, StringComparer.Ordinal);
+        var folds = new Dictionary<string, string>(StringComparer.Ordinal);
         var point = 0;
-        foreach (var entry in Table.ReplaceLineEndings(" ").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var entry in table.ReplaceLineEndings(" ").Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
             if (entry.EndsWith(':'))
             {

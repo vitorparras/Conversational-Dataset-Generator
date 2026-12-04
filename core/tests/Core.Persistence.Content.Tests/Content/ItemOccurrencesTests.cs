@@ -119,6 +119,17 @@ public sealed class ItemOccurrencesTests
         Assert.Equal([false, false], [shown.Contains("PERSON", StringComparison.Ordinal), shown.Contains("Pseudonymize", StringComparison.Ordinal)]);
     }
 
+    [Fact]
+    public async Task AReadingWithNoAuthorIsRefusedBeforeAnythingIsRead()
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        var reader = new ItemOccurrenceReader(new ProtectedContentReader(dataSource, null!, null!));
+
+        var defect = await Assert.ThrowsAsync<ArgumentNullException>(() => reader.ReadAsync(null!, 1, 1, TestContext.Current.CancellationToken));
+
+        Assert.Equal("author", defect.ParamName);
+    }
+
     [DatabaseFact]
     public async Task OccurrencesAreSealedWithTheRawPurpose()
     {

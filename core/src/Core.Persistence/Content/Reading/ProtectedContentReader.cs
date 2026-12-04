@@ -21,7 +21,8 @@ public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, Protecte
     private const int LossesColumn = 5;
     private const int WithheldColumn = 6;
 
-    private static readonly FrozenDictionary<ProtectedColumn, ColumnReading> Readings = new Dictionary<ProtectedColumn, ColumnReading>
+    // Not static: the mutation reuses the test process, and a static initializer that already ran is never mutated.
+    private readonly FrozenDictionary<ProtectedColumn, ColumnReading> readings = new Dictionary<ProtectedColumn, ColumnReading>
     {
         [ContentColumns.RawText] = new(CustodyItemKind.ItemText, CustodyStep.RawTextRead, ContentQueries.ReadRawText, ContentQueries.ReadFirstRawText),
         [ContentColumns.SanitizedText] = new(CustodyItemKind.ItemText, CustodyStep.SanitizedTextRead, ContentQueries.ReadSanitizedText),
@@ -61,7 +62,7 @@ public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, Protecte
 
     private async Task<ContentReadResult> ReadingAsync(ContentRead request, bool first, Lookup? held, CancellationToken cancellationToken)
     {
-        var reading = Readings.GetValueOrDefault(request.Column) ?? throw new ArgumentException("The column is not a protected column of the content.", nameof(request));
+        var reading = readings.GetValueOrDefault(request.Column) ?? throw new ArgumentException("The column is not a protected column of the content.", nameof(request));
         var statement = first ? reading.First ?? throw new ArgumentException("The column has no first reading.", nameof(request)) : reading.Query;
         var stored = await FetchAsync(request, held ?? new Lookup(statement, request.RowId, first), cancellationToken).ConfigureAwait(false);
         if (!stored.Found || stored.Envelope is null || stored.Withheld)

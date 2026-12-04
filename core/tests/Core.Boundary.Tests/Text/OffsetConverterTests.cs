@@ -112,4 +112,12 @@ public sealed class OffsetConverterTests
 
         Assert.Equal("text", defect.ParamName);
     }
+
+    [Fact]
+    public void MissingTextHasNoIndexNotEvenAtItsStart()
+    {
+        var defect = Assert.Throws<ArgumentNullException>(() => OffsetConverter.ToUtf16Index(null!, 0));
+
+        Assert.Equal("text", defect.ParamName);
+    }
 }

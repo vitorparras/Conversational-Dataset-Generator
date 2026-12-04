@@ -266,6 +266,13 @@ internal sealed class RerunCase
         + "CREATE TRIGGER zqx_reading_conflicts BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = 'sanitized_text_read') "
         + "EXECUTE FUNCTION public.zqx_reading_conflicts()");
 
+    /// <summary>Makes the chain answer the end of every rerun of an item as a serialization conflict, and no other event; the database is then of no use to another test.</summary>
+    public Task ResanitizationsAlwaysConflictAsync() => database.ExecuteAsSuperuserAsync(
+        "CREATE FUNCTION public.zqx_resanitization_conflicts() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + "BEGIN RAISE EXCEPTION 'conflict' USING ERRCODE = '40001'; END $f$; "
+        + "CREATE TRIGGER zqx_resanitization_conflicts BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = 'item_resanitized') "
+        + "EXECUTE FUNCTION public.zqx_resanitization_conflicts()");
+
     /// <summary>Makes every reading of a raw text wait two seconds before the chain records it, and no other event; the database is then of no use to another test.</summary>
     public Task RawReadingsWaitTwoSecondsAsync() => database.ExecuteAsSuperuserAsync(
         "CREATE FUNCTION public.zqx_reading_waits() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "

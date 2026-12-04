@@ -34,6 +34,16 @@ public sealed class ProtectedContentReadingTests
     }
 
     [DatabaseFact]
+    public async Task AFirstReadingOfNothingIsRefusedNamingWhatIsMissing()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => world.Reader.ReadFirstAsync(null!, TestContext.Current.CancellationToken));
+
+        Assert.Equal("after", refused.ParamName);
+    }
+
+    [DatabaseFact]
     public async Task SanitizedTextGoesThroughTheSamePointOfReadingAsTheRawText()
     {
         await using var world = await ContentWorld.CreateAsync();

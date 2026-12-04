@@ -229,7 +229,7 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         Assert.Equal((RerunOutcome.NotHeld, 0), (late, (await rerun.TakenAsync()).Tries));
     }
 
-    // The chain refuses every event once broken, so the class database would be of no use to the next test.
+    // The chain answers the event of the refusal with a conflict; the trigger stays, so the class database would be of no use to the next test.
     [DatabaseFact]
     public async Task TheLastTryWhoseRefusalTheChainDoesNotRecordLeavesTheItemNotRefused()
     {
@@ -243,7 +243,7 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         }
 
         var last = await rerun.TakenAsync();
-        await rerun.BreakChainAsync();
+        await rerun.ResanitizationsAlwaysConflictAsync();
 
         var outcome = await rerun.Queue.FailAsync(last, TestContext.Current.CancellationToken);
 

@@ -42,6 +42,7 @@ fatia confere que o módulo dos passos entra no alcance.
 ## Desvio aceito (#859)
 
 No teste de custo do passo, a linha `1;` não pega custo quadrático de constante pequena. As linhas
-`1-` e `1 `, com mais dígitos, pegam; alongar a primeira encarece cada mutante do passo.
+`1-` e `1 `, com mais dígitos, pegam a varredura repetida a cada dígito; alongar a primeira encarece
+cada mutante do passo.
 
 Ver [contratos](contratos.md) e [riscos](riscos.md).

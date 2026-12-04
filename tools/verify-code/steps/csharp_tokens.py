@@ -32,16 +32,17 @@ def tokens(text: str) -> list[Token]:
     return found
 
 
-def strings(text: str, start: int, end: int) -> int:
-    """How many string literals start in ``text[start:end]``: comments, directives and character
-    literals aside, each with its ``$`` or ``@`` read as one."""
-    count = 0
+def bare_code(text: str, start: int, end: int) -> str:
+    """``text[start:end]`` with each string as a ``"``, no other literal, comment nor directive, and
+    a single space for any run of them."""
+    held: list[str] = []
     i = start
     while i < end:
         skipped = skipped_end(text, i)
-        count += skipped is not None and text[i] in STRING_STARTS
+        blank = '"' if text[i] in STRING_STARTS else " "
+        held.append(text[i] if skipped is None else blank)
         i = i + 1 if skipped is None else skipped
-    return count
+    return " ".join("".join(held).split())
 
 
 def take(text: str, i: int, found: list[Token]) -> int:

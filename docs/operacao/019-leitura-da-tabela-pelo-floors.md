@@ -40,3 +40,9 @@ Ficam de fora, e contam na área do projeto ou pacote que os contém:
 - `bin`, `obj` e a pasta sem arquivo de código: não são código escrito;
 - o arquivo na raiz de um projeto C#: o módulo é a pasta, e o projeto já tem área;
 - os arquivos `__init__` e `__main__` do serviço: são a entrada do pacote, não um módulo de domínio.
+
+## O que o pull request não prova
+
+O job "Promover a cobertura por área" só roda no push ao `main` que reaproveita a medição do pull
+request: ele a guarda como cobertura do `main`. Um pull request que muda esse job não vê o efeito.
+Ele se confere no primeiro push desse tipo depois do merge.

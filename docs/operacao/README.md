@@ -67,5 +67,6 @@ e por quem ela roda.
 | [053](053-medicao-da-correferencia.md) | Medição da correferência |
 | [054](054-mutacao-sem-cobertura.md) | Mutação sem a cobertura por teste: a parte só de suíte e a parte do diff sem código |
 | [055](055-parte-sem-mutante-que-conte.md) | Parte da mutação noturna sem mutante que conte: quando passa e quando reprova |
+| [056](056-medicoes-do-peso-da-mutacao.md) | As medições que fixaram o peso da mutação |
 
 Ver [regras de escrita](../regras-de-escrita.md).

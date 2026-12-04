@@ -47,7 +47,8 @@ def suite_only(project: Path, patterns: tuple[str, ...]) -> bool:
         if "*" in name or name.startswith("!") or not path.is_file():
             return False
         spans = [(int(a), int(b)) for a, b in SPAN.findall(pattern)] or [(0, UNBOUNDED)]
-        cut = slices(path.read_bytes().decode("utf-8-sig"), SUITE_WIDE.get(name, frozenset()))
+        named = SUITE_WIDE.get(f"{project.name}/{name}", frozenset())
+        cut = slices(path.read_bytes().decode("utf-8-sig"), named)
         held += [
             Slice(name, a, b, w) for a, b, w in cut if any(s <= a and b <= e for s, e in spans)
         ]

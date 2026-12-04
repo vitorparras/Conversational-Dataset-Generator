@@ -7,22 +7,21 @@ from __future__ import annotations
 from collections.abc import Iterator
 from itertools import pairwise
 
-from steps.csharp_tokens import ARROW, Token, strings, tokens
+from steps.csharp_tokens import ARROW, Token, tokens
+from steps.static_mutants import mutants
 
-#: What one mutant that runs the whole suite weighs, in tokens of other code. Stryker cannot say
-#: which tests reach a static initializer, so each of its mutants runs the whole suite (#683).
+#: What one mutant that runs the whole suite weighs, in tokens of other code (#683).
 #: Measured on ``Core.Persistence.Content`` (#849): in run 44646098427 the parts with two of these
 #: mutants and some 18 tokens took 8,8 to 9 min and those with one and 674 tokens, 11,1 to 18; the
 #: preparation takes 4,5 to 5 min, so one of these mutants costs about 2,1 min and a token about
-#: 0,011, some 190 tokens. Each literal of a static initializer, a string or a boolean, is one.
+#: 0,011, some 190 tokens. Each literal, operator and initializer of a static initializer is one.
 SUITE_MUTANT = 200
 #: What capturing the coverage of each test weighs, which Stryker does in a part with a mutant
 #: outside the suite and skips in one with only mutants of the suite (#935): in part 16 of
 #: ``Core.Persistence.Content`` it ran the 640 tests one by one in 335 s, and a mutant of the suite
 #: took 157 s, so it weighs some two of those.
 COVERAGE = 425
-BOOLEANS = frozenset({"true", "false"})
-#: The methods of a file, by its path in the project and their signature (name and parameters),
+#: The methods of a file, by its project and path and their signature (name and parameters),
 #: that every test of the area runs through, so that Stryker tests each of their mutants against
 #: the whole suite; nothing in the text says so, hence the signatures. Each of their tokens weighs
 #: a mutant of the suite, so each is alone in its part (#849: alone, the ``OpenAsync`` that opened
@@ -30,7 +29,7 @@ BOOLEANS = frozenset({"true", "false"})
 #: of ``ContentQueries`` runs ``Exposed`` and ``IsQuery`` before any test, six such mutants that
 #: took a part past the 20 min while counted as tokens).
 SUITE_WIDE: dict[str, frozenset[str]] = {
-    "Content/ContentTransaction.cs": frozenset(
+    "Core.Persistence/Content/ContentTransaction.cs": frozenset(
         {
             "OpenAsync(NpgsqlDataSource dataSource, Declaration declare, IsolationLevel isolation,"
             " CancellationToken cancellationToken)",
@@ -38,7 +37,7 @@ SUITE_WIDE: dict[str, frozenset[str]] = {
             " Declaration declare, CancellationToken cancellationToken)",
         }
     ),
-    "Content/ContentQueries.cs": frozenset(
+    "Core.Persistence/Content/ContentQueries.cs": frozenset(
         {"Exposed(FieldInfo field, Type type)", "IsQuery(FieldInfo field)"}
     ),
 }
@@ -106,7 +105,8 @@ def body(found: list[Token], first: int, last: int) -> int:
 def static_initializer(member: list[Token]) -> bool:
     """Whether the member is a static field or property with an initializer, or a static
     constructor: what runs once, before any test, so Stryker tests each of its mutants against
-    every test. What is inside brackets, braces or parentheses says nothing about the member."""
+    every test. What is inside brackets, braces or parentheses says nothing about the member, and
+    only a parenthesis right after a name opens parameters: another one opens a tuple."""
     after_static = -1
     for position in top_level(member, 0, len(member)):
         kind = member[position].kind
@@ -114,11 +114,19 @@ def static_initializer(member: list[Token]) -> bool:
             after_static = position + 1
         elif kind == ";":
             after_static = -1
-        elif after_static >= 0 and kind == "(":
-            return position - after_static == 1
+        elif after_static >= 0 and kind in {ARROW, "operator"}:
+            return False
         elif after_static >= 0 and kind == "=":
             return True
+        elif after_static >= 0 and kind == "(" and follows(member, position):
+            return position - after_static == 1
     return False
+
+
+def follows(found: list[Token], position: int) -> bool:
+    """Whether the mark at ``position`` comes right after the token before it, with nothing between,
+    not even a ``<``."""
+    return found[position].end == found[position - 1].end + 1
 
 
 def signature(member: list[Token]) -> tuple[str, ...]:
@@ -197,7 +205,7 @@ def element_cuts(text: str, found: list[Token], first: int, last: int) -> list[i
 def pieces(text: str, found: list[Token], first: int, last: int) -> list[tuple[int, Cost]]:
     """The cuts of one member as ``(end, cost)``: the member itself, or its elements when it is
     a static initializer holding a list; the weight is the tokens, plus ``SUITE_MUTANT`` for each
-    literal of a static initializer, wherever it is cut, and each cut of a static initializer is of
+    mutant of a static initializer, wherever it is cut, and each cut of a static initializer is of
     the suite."""
     start = body(found, first, last)
     static = static_initializer(found[start:last])
@@ -205,7 +213,7 @@ def pieces(text: str, found: list[Token], first: int, last: int) -> list[tuple[i
     inner = element_cuts(text, found, start, last) if static else []
     marks = [first, *inner, last]
     weights = (
-        max(1, b - a) + (literals(text, found, max(a, start), b) * SUITE_MUTANT if static else 0)
+        max(1, b - a) + (mutants(text, found, max(a, start), b) * SUITE_MUTANT if static else 0)
         for a, b in pairwise(marks)
     )
     return [(b, Cost(w, static, still)) for b, w in zip(marks[1:], weights, strict=True)]
@@ -228,13 +236,6 @@ def inert(text: str, found: list[Token], first: int, last: int) -> bool:
     if (code | STATEMENTS) & set(kinds) or any(step in text[start:end] for step in STEPS):
         return False
     return not any(a in ACCESSORS and b == "{" for a, b in pairwise(kinds))
-
-
-def literals(text: str, found: list[Token], first: int, last: int) -> int:
-    """The literals Stryker mutates in ``found[first:last]``: its strings and its booleans."""
-    start = found[first - 1].end if first > 0 else 0
-    words = sum(token.kind in BOOLEANS for token in found[first:last])
-    return words + strings(text, start, found[last - 1].end if last > first else start)
 
 
 def suite_factor(member: list[Token], suite: frozenset[str]) -> int:

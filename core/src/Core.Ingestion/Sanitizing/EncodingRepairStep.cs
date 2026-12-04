@@ -79,9 +79,9 @@ public sealed class EncodingRepairStep : ISanitizationStep
     {
         ArgumentNullException.ThrowIfNull(input);
         var points = new LinkedList<Point>();
-        var read = boundaries.CodePoints(input.Text).Select((text, at) => points.AddLast(new Point(text, text[0], at, at + 1, false))).ToList();
+        var read = boundaries.CodePoints(input.Text).Select((text, at) => points.AddLast(new Point(text, text[0], at, at + 1, false))).ToArray();
         var due = read;
-        while (due.Count > 0)
+        while (due.Length > 0)
         {
             due = Pass(due);
         }
@@ -93,7 +93,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
     /// One reading of the points due, in the order of the text, and, after each one repaired, of the point that follows it, since a reading depends on the character before; gives
     /// the points due in the next reading.
     /// </summary>
-    private static List<LinkedListNode<Point>> Pass(List<LinkedListNode<Point>> due)
+    private static LinkedListNode<Point>[] Pass(LinkedListNode<Point>[] due)
     {
         var next = new List<LinkedListNode<Point>>();
         var last = -1;
@@ -103,13 +103,13 @@ public sealed class EncodingRepairStep : ISanitizationStep
             while (point is not null && point.Value.From > last)
             {
                 last = point.Value.From;
-                var repaired = Repaired(point);
+                var repaired = Repair(point);
                 next.AddRange(repaired ? [OpeningOf(point)] : []);
                 point = repaired ? point.Next : null;
             }
         }
 
-        return next;
+        return [.. next];
     }
 
     /// <summary>The lead of the sequence a repaired character may now be part of: the nearest one up to it, no further back than a sequence is long.</summary>
@@ -125,7 +125,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
     }
 
     /// <summary>Puts back the character of the sequence that starts here, when it has a single reading.</summary>
-    private static bool Repaired(LinkedListNode<Point> point)
+    private static bool Repair(LinkedListNode<Point> point)
     {
         var (sequence, readings) = ReadingsAt(point);
         if (readings.Count != 1 || ReadsAsWritten(point, sequence))

@@ -102,7 +102,10 @@ class PhaseTests(unittest.TestCase):
     def test_a_phase_whose_milestone_is_not_found_opens_the_issue_in_the_maintenance(self) -> None:
         self.declare(2)
         expected = {"--title": TITLE, "--label": LABEL, "--milestone": MAINTENANCE}
-        for github in (FakeGitHub(), FakeGitHub(milestones=MILESTONES, refuses="api")):
+        for github in (
+            FakeGitHub(milestones=MILESTONES[:1]),
+            FakeGitHub(milestones=MILESTONES, refuses="api"),
+        ):
             self.assertEqual(self.file(github), 0)
 
             self.assertEqual([options(call) for call in github.asked("create")], [expected])

@@ -107,6 +107,23 @@ internal sealed partial class RerunScreensWorld : IAsyncDisposable
         _ = await resanitizer.ResanitizeAsync(hold, held => DecidedItemTexts.Rerun(InForce, CompositionRoot.SwapOf(), held), Token);
     }
 
+    /// <summary>Submits and accepts one more batch, of one item, as one that comes after a request.</summary>
+    internal async Task AcceptLaterAsync()
+    {
+        var later = await Rerun.Submissions.SubmitAsync(SubmissionWorld.Request(SubmissionWorld.Messages(("Ana", "Chegou depois do pedido."))));
+        await Rerun.Submissions.AcceptReviewedAsync(later.Batch!.Value);
+    }
+
+    /// <summary>Spends every try of the next item of the queue, so that only it is refused.</summary>
+    internal async Task RefuseOneAsync()
+    {
+        for (var tries = 0; tries < SanitizationReruns.Tries; tries++)
+        {
+            var hold = await Rerun.Queue.TakeAsync(SubmissionWorld.Domain, CompositionRoot.StepsOf().Version, Token) ?? throw new InvalidOperationException("No item was queued.");
+            _ = await Rerun.Queue.FailAsync(hold, Token);
+        }
+    }
+
     /// <summary>Spends every try of each item left in the queue, as a worker that keeps failing would, so that each is refused and the request ends.</summary>
     internal async Task RefuseTheRestAsync()
     {

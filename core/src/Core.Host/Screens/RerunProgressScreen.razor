@@ -28,7 +28,7 @@
     </FactList>
 </Panel>
 
-@if (Shown == Phase.Done)
+@if (Shown == Phase.Done || (Shown == Phase.Superseded && Treated > 0))
 {
     <Panel Id="resultado" Title="Resultado">
         <FactList>

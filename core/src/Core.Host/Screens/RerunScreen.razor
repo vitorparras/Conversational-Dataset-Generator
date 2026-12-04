@@ -12,6 +12,10 @@
         {
             <Fact Term="Itens nela">@($"{Number(Total - Waiting)} de {Number(Total)}")</Fact>
         }
+        @if (Situation.OpenVersion == Current && Entering > 0)
+        {
+            <Fact Term="Itens novos, fora da reexecução aberta">@Number(Entering)</Fact>
+        }
     </FactList>
     @if (Waiting == 0)
     {
@@ -37,10 +41,10 @@
 {
     <Notice>Há uma reexecução aberta@(Situation.OpenVersion == Current ? " para a versão em uso" : " para outra versão"). <a href="@ScreenPaths.RerunProgressOf(open)">Acompanhar a reexecução</a></Notice>
 }
-@if (Waiting > 0 && Situation.OpenVersion != Current)
+@if (Entering > 0)
 {
     <div class="actions">
-        <Button Id="reexecutar" Href="@ScreenPaths.RerunConfirm">@($"Reexecutar {Number(Waiting)} {(Waiting == 1 ? "item" : "itens")}")</Button>
+        <Button Id="reexecutar" Href="@ScreenPaths.RerunConfirm">@($"Reexecutar {Number(Entering)} {(Entering == 1 ? "item" : "itens")}")</Button>
     </div>
 }
 
@@ -59,16 +63,21 @@
     [Parameter, EditorRequired]
     public RerunSituation Situation { get; set; } = null!;
 
-    /// <summary>How many items a rerun queues: the ones in a version other than the one in force, and the ones in it that hold no map.</summary>
+    /// <summary>How many items a confirmation queues: with a rerun to the version in force open, only the ones outside it.</summary>
+    internal static long Queues(RerunSituation situation, string current) => situation.OpenVersion == current ? situation.Outside : Behind(situation, current);
+
+    /// <summary>How many items are to be rerun, queued or not: the ones in a version other than the one in force, and the ones in it that hold no map.</summary>
     internal static long Behind(RerunSituation situation, string current) => situation.Versions.Sum(version => version.Version == current ? version.WithoutMap : version.Items);
 
     private long Waiting => Behind(Situation, Current);
 
+    private long Entering => Queues(Situation, Current);
+
     private long Total => Situation.Versions.Sum(version => version.Items);
 
     /// <summary>
-    /// A row for each version, and two for the one in force: its items that hold no map, which a rerun queues, and the ones that hold it, which it does not; the rows that enter add up to
-    /// the button.
+    /// A row for each version, and two for the one in force: its items that hold no map, which a rerun queues, and the ones that hold it, which it does not; with no rerun to it open,
+    /// the rows that enter add up to the button.
     /// </summary>
     private IEnumerable<(string Name, long Items)> Rows => Situation.Versions.SelectMany(version => version.Version == Current
         ? new[] { ($"{version.Version}, em uso, sem a troca de nomes", version.WithoutMap), ($"{version.Version}, em uso, com a troca feita, não entra", version.Items - version.WithoutMap) }

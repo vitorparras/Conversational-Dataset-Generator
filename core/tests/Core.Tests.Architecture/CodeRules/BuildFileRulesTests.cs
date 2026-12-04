@@ -22,6 +22,7 @@ public sealed class BuildFileRulesTests
     [InlineData(12, "o valor de Quiet lê canary")]
     [InlineData(15, "PackageReference de Microsoft.CodeAnalysis.BannedApiAnalyzers declara ExcludeAssets")]
     [InlineData(16, "PackageReference de SonarAnalyzer.CSharp declara IncludeAssets")]
+    [InlineData(20, "o atributo Condition de PropertyGroup lê RestorePackagesWithLockFile")]
     public void BuildFileThatCanTellTheGuardFromTheGateIsRefusedNamingLineAndSignal(int line, string message)
     {
         var path = Path.Combine(SourceTree.FixturesDirectory, Fixture);

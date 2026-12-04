@@ -69,7 +69,7 @@ internal static partial class BuildFileRules
 
     [GeneratedRegex(
         @"\b(ArtifactsPath|UseArtifactsOutput|ArtifactsPivots|Custom(After|Before)Microsoft(Common|CSharp)(Targets|Props)|NuGetLockFilePath|RestoreLockedMode"
-            + @"|UseSharedCompilation|ProvideCommandLineArgs|MSBuildStartupDirectory)\b",
+            + @"|RestorePackagesWithLockFile|UseSharedCompilation|ProvideCommandLineArgs|MSBuildStartupDirectory)\b",
         RegexOptions.IgnoreCase)]
     private static partial Regex GuardProperties();
 

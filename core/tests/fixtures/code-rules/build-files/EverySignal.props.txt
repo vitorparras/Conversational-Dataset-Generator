@@ -17,4 +17,7 @@
       <IncludeAssets>build</IncludeAssets>
     </PackageReference>
   </ItemGroup>
+  <PropertyGroup Condition="'$(RestorePackagesWithLockFile)' == 'false'">
+    <Quiet>true</Quiet>
+  </PropertyGroup>
 </Project>

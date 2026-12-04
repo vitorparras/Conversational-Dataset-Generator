@@ -125,8 +125,8 @@ internal static class ServiceNameFolding
         9F05 9F0F 9F16 9F3B 2A600
         """;
 
-    private const int FirstSyllable = 0xAC00;
-    private const int SyllableCount = 11172;
+    private const char FirstSyllable = '\uAC00';
+    private const char LastSyllable = '\uD7A3';
     private const int FirstLetter = 0x1100;
     private const int FirstVowel = 0x1161;
     private const int VowelCount = 21;
@@ -139,13 +139,16 @@ internal static class ServiceNameFolding
     /// <param name="name">The name to fold.</param>
     internal static string Folded(string name)
     {
-        var folded = string.Concat(new TextBoundaries().CodePoints(name).Select(point => Folds.GetValueOrDefault(point, point)));
+        var folded = string.Concat(new TextBoundaries().CodePoints(name).Select(Fold));
         return string.Join(' ', folded.Split(' ', StringSplitOptions.RemoveEmptyEntries));
     }
 
+    private static string Fold(string point) =>
+        point[0] is >= FirstSyllable and <= LastSyllable ? HangulLetters(point[0] - FirstSyllable) : Folds.GetValueOrDefault(point, point);
+
     private static Dictionary<string, string> Read()
     {
-        var folds = Enumerable.Range(0, SyllableCount).ToDictionary(index => char.ToString((char)(FirstSyllable + index)), HangulLetters, StringComparer.Ordinal);
+        var folds = new Dictionary<string, string>(StringComparer.Ordinal);
         var point = 0;
         foreach (var entry in Table.ReplaceLineEndings(" ").Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {

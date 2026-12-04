@@ -23,6 +23,9 @@ internal sealed class MsBuildRun
                 "msbuild", projectPath, "-nologo", "-nodeReuse:false",
                 "-p:UseSharedCompilation=false",
                 "-p:RestoreLockedMode=false",
+
+                // The projects restore in parallel and would all write the one lock path below, which only keeps them off the locks of the repository.
+                "-p:RestorePackagesWithLockFile=false",
                 $"-p:NuGetLockFilePath={Path.Combine(scratch, "packages.lock.json")}",
                 $"-p:ArtifactsPath={Artifacts}",
                 .. extra,

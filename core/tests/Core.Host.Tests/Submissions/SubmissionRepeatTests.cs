@@ -36,11 +36,21 @@ public sealed class SubmissionRepeatTests
         await using var world = await SubmissionWorld.CreateAsync();
 
         var both = await Task.WhenAll(world.SubmitAsync(SubmissionWorld.Request()), world.SubmitAsync(SubmissionWorld.Request()));
+
+        // A submission that keeps losing the same link of the chain to the other is told to try again: it is sent again, now alone, and its rejected batch stays.
+        var turnedBack = both.Count(outcome => outcome is { Kind: SubmissionKind.Collided, Batch: not null });
+        foreach (var at in Enumerable.Range(0, both.Length).Where(at => both[at].Kind == SubmissionKind.Collided))
+        {
+            both[at] = await world.SubmitAsync(SubmissionWorld.Request());
+        }
+
         await world.AcceptReviewedAsync(both[0].Batch!.Value);
         await ReviewedBatches.ReviewCleanAsync(world.DataSource, SubmissionWorld.Domain, both[1].Batch!.Value, SubmissionWorld.Person);
         var repeated = await world.Batches.AcceptAsync(new BatchClosing(SubmissionWorld.Domain, both[1].Batch!.Value, CustodyAuthor.System), TestContext.Current.CancellationToken);
 
-        Assert.Equal((SubmissionState.Accepted, SubmissionState.Accepted, BatchOutcome.AlreadyReceived, 2L), (both[0].State, both[1].State, repeated.Outcome, await world.BatchCountAsync()));
+        Assert.Equal(
+            (SubmissionState.Accepted, SubmissionState.Accepted, BatchOutcome.AlreadyReceived, 2L + turnedBack),
+            (both[0].State, both[1].State, repeated.Outcome, await world.BatchCountAsync()));
     }
 
     [DatabaseFact]

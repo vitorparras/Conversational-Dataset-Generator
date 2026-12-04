@@ -32,9 +32,9 @@ public sealed class KeyNeedlesTests
     }
 
     [Fact]
-    public void AKeyWithALineBreakEveryTenBytesPlantedRawInAFileIsFoundByItsRunsOfNine()
+    public void AKeyWithALineBreakEveryNineBytesPlantedRawInAFileIsFoundByItsRunsOfEight()
     {
-        var key = BrokenKey(10);
+        var key = BrokenKey(9);
         var file = Encoding.ASCII.GetBytes("header\n").Concat(key).Concat(Encoding.ASCII.GetBytes("\ntrailer")).ToArray();
 
         Assert.True(FoundLineByLine(file, OpaqueStorage.KeyNeedles(key)));

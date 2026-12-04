@@ -50,8 +50,8 @@ A fatia 3 proposta para a reversão (#103 a #107 e as três telas) foi partida e
 passaria do teto duro de 1.500 linhas da [0054](../../../decisoes/0054-teto-por-fatia-e-migracao-por-data.md).
 De A a E, cada fatia depende da anterior, porque lê o que a anterior grava. A F corre ao lado: F1 e
 F2 dependem da A, e a F3, da F2 e da B. A E depende também da F3. As issues das seis fatias estão
-fechadas; seguem abertas a #958, com o caso de um passo de codificação ou de formato que muda
-letras de um nome ainda sem prova, e as #969, #977 e #980, de testes instáveis.
+fechadas, e também as da #958, com o caso de um passo de codificação que muda letras de um nome
+(provado na #1001), e as dos testes instáveis #969, #977 e #980, estas com a ressalva escrita nelas.
 
 ## Base
 

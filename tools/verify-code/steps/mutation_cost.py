@@ -4,11 +4,11 @@ each of its mutants, and the slices of a file are weighed by that cost, not only
 
 from __future__ import annotations
 
-import re
 from collections.abc import Iterator
 from itertools import pairwise
 
-from steps.csharp_tokens import ARROW, Token, bare_code, tokens
+from steps.csharp_tokens import ARROW, Token, tokens
+from steps.static_mutants import mutants
 
 #: What one mutant that runs the whole suite weighs, in tokens of other code. Stryker cannot say
 #: which tests reach a static initializer, so each of its mutants runs the whole suite (#683).
@@ -22,13 +22,6 @@ SUITE_MUTANT = 200
 #: ``Core.Persistence.Content`` it ran the 640 tests one by one in 335 s, and a mutant of the suite
 #: took 157 s, so it weighs some two of those.
 COVERAGE = 425
-BOOLEANS = frozenset({"true", "false"})
-#: The operators Stryker 5.0.0 mutates, in text whose strings are each a ``"``; it leaves alone the
-#: ``+`` beside a string. shortcut: no ``<`` nor ``>``, which also hold generic arguments; count
-#: them when a static initializer compares.
-OPERATOR = re.compile(r'&&|\|\||[!=]=|\?\?|(?<![-+"])(?<!" )[-+*/%](?![-+=>])(?! ?")')
-#: The initializers Stryker 5.0.0 empties: of an array, or of a ``new`` that names its type.
-INITIALIZER = re.compile(r"(?:=|\bnew \w[^;={}]*) ?\{(?! ?\})")
 #: The methods of a file, by its project and path and their signature (name and parameters),
 #: that every test of the area runs through, so that Stryker tests each of their mutants against
 #: the whole suite; nothing in the text says so, hence the signatures. Each of their tokens weighs
@@ -244,17 +237,6 @@ def inert(text: str, found: list[Token], first: int, last: int) -> bool:
     if (code | STATEMENTS) & set(kinds) or any(step in text[start:end] for step in STEPS):
         return False
     return not any(a in ACCESSORS and b == "{" for a, b in pairwise(kinds))
-
-
-def mutants(text: str, found: list[Token], first: int, last: int) -> int:
-    """The mutants Stryker makes in ``found[first:last]``, part of a static initializer: one for
-    each string, boolean, operator and initializer."""
-    start = found[first - 1].end if first > 0 else 0
-    end = found[last - 1].end if last > first else start
-    words = sum(token.kind in BOOLEANS for token in found[first:last])
-    held = bare_code(text, start, end)
-    marks = len(OPERATOR.findall(held)) + len(INITIALIZER.findall(held))
-    return words + held.count('"') + marks
 
 
 def suite_factor(member: list[Token], suite: frozenset[str]) -> int:

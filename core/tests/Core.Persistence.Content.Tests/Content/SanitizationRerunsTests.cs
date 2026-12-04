@@ -153,6 +153,20 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
     }
 
     [DatabaseFact]
+    public async Task ItemThatCameLaterAlreadyInTheVersionOfTheOpenRerunIsNotOutsideIt()
+    {
+        var rerun = await database.CaseAsync();
+        _ = await rerun.ItemAsync(Sanitized);
+        var requested = await rerun.RequestAsync(ItemTexts.Steps);
+        _ = Assert.NotNull((await rerun.PseudonymizedAsync(PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)[0]))).ItemId);
+
+        var situation = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+
+        Assert.Equal([new VersionItems(ItemTexts.Version, 2, 1)], situation.Versions);
+        Assert.Equal((requested.RerunId, 0L), (situation.OpenRerunId, situation.Outside));
+    }
+
+    [DatabaseFact]
     public async Task SituationCountsTheItemsWrittenBeforeTheSanitizationWithNoVersion()
     {
         var rerun = await database.CaseAsync();

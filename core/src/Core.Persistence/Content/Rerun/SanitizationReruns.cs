@@ -110,7 +110,7 @@ public sealed class SanitizationReruns
     }, cancellationToken);
 
     private static async Task<long> PendingAsync(CustodyScope scope, string version, CancellationToken cancellationToken) =>
-        (long)(await ScalarAsync(scope, (ContentQueries.ReadRerunPending, [new("version", NpgsqlDbType.Text, version)]), cancellationToken).ConfigureAwait(false))!;
+        await ScalarAsync(scope, (ContentQueries.ReadRerunPending, [new("version", NpgsqlDbType.Text, version)]), cancellationToken).ConfigureAwait(false) as long? ?? 0;
 
     private async Task<T> InDomainAsync<T>(int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
     {

@@ -6,4 +6,6 @@
 - Piso: 90 %
 - Crítica: sim
 - Partes da mutação: 3
-- Motivo: Altera o esquema do banco; erro corrompe custódia (requisito 019)
+- Motivo: Altera o esquema do banco; erro corrompe custódia (requisito 019).
+  Muta em 3 partes: inteira, com 172 mutantes de uns 8 s e 2,8 min de preparo, passou dos 20 min
+  (#973, run 47271850234); com 3, levaram de 6,6 a 10,9 min (run 47360605408)

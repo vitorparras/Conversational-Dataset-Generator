@@ -1,18 +1,24 @@
 """Usage: mutation_issue.py <reports folder> <run url> <jobs of the matrix, as JSON>. Opens, or
 comments on, the issue of each module the nightly mutation of main failed (decisão 0059): from each
 job's `modulo.txt` and `relatorio.txt`, skipping the job that left `passou`; a job of the matrix
-with no report files its module too, as long as some job left one."""
+with no report files its module too, as long as some job left one. The issue takes the label and
+the milestone of the phase the area file of the module declares."""
 
 from __future__ import annotations
 
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
+from steps.areas_doc import read_areas
 from steps.common import RunCommand, run_process
 from steps.mutation_parts import split_module
 
+ROOT = Path(__file__).resolve().parents[2]
+PHASE = re.compile(r"fase[- ]0?(\d+)\b", re.IGNORECASE)
 TITLE = "Mutação noturna reprovou em `{}`"
 SURVIVOR = "sobrevivente:"
 UNREPORTED = "sem relatório"
@@ -51,28 +57,57 @@ def body(run: str, prefix: str, jobs: list[tuple[str, list[str]]]) -> str:
     return "\n".join((*head, "", "Mutantes sobreviventes:", *listed, "", "```", *output, "```", ""))
 
 
-def open_issue(title: str, folder: Path, run: RunCommand) -> int | str | None:
-    """The open issue titled exactly ``title``: its number, None, or why GitHub cannot say."""
-    asked = ["gh", "issue", "list", "--state", "open", "--json", "number,title"]
+def open_issue(title: str, folder: Path, run: RunCommand) -> dict[str, Any] | str | None:
+    """The open issue titled exactly ``title``, None, or why GitHub cannot say."""
+    asked = ["gh", "issue", "list", "--state", "open", "--json", "number,title,labels,milestone"]
     outcome = run([*asked, "--limit", "1000"], folder)
     if not outcome.ok:
         return f"o gh não listou as issues abertas: {outcome.text.strip()}"
     issues = json.loads(outcome.text or "[]")
-    return next((int(issue["number"]) for issue in issues if issue["title"] == title), None)
+    return next((issue for issue in issues if issue["title"] == title), None)
+
+
+def milestone_of(phase: int, folder: Path, run: RunCommand) -> str | None:
+    """The title of the open milestone of the phase; None when GitHub gives none."""
+    outcome = run(["gh", "api", "repos/{owner}/{repo}/milestones?per_page=100"], folder)
+    titles = [item["title"] for item in json.loads(outcome.text or "[]")] if outcome.ok else []
+    return next((title for title in titles if title.startswith(f"Fase {phase} ")), None)
+
+
+def lacking(prefix: str, issue: dict[str, Any], folder: Path, run: RunCommand) -> list[str]:
+    """The options that give ``issue``, empty when new, the label and the milestone it lacks of the
+    phase of its module; the phase the issue already has, by either, wins over the area file."""
+    phase = next((area.phase for area in read_areas(ROOT).areas if area.prefix == prefix), None)
+    if phase is None:
+        return []
+    held = [label["name"] for label in issue.get("labels", []) if PHASE.match(label["name"])]
+    milestone = issue["milestone"]["title"] if issue.get("milestone") else None
+    known = PHASE.match(held[0] if held else milestone or "")
+    number = int(known[1]) if known else phase
+    title = None if milestone else milestone_of(number, folder, run)
+    label = [] if held else ["--add-label" if issue else "--label", f"fase-{number:02}"]
+    return [*label, *(["--milestone", title] if title else [])]
 
 
 def file(prefix: str, text: str, folder: Path, run: RunCommand) -> str | None:
-    """Comments on the open issue of the module or opens one; the reason when neither happened."""
+    """Comments on the open issue of the module or opens one, with the phase of the module; the
+    reason when GitHub refused any of it."""
     title = TITLE.format(prefix)
     found = open_issue(title, folder, run)
     if isinstance(found, str):
         return found
     written = folder / f"corpo-{prefix}.md"
     written.write_text(text, encoding="utf-8")
-    create = ["gh", "issue", "create", "--title", title]
-    command = create if found is None else ["gh", "issue", "comment", str(found)]
-    outcome = run([*command, "--body-file", str(written)], folder)
-    return None if outcome.ok else f"`{prefix}`: o gh recusou: {outcome.text.strip()}"
+    links = lacking(prefix, found or {}, folder, run)
+    if found is None:
+        commands = [["create", "--title", title, *links, "--body-file", str(written)]]
+    else:
+        number = str(found["number"])
+        edit = [["edit", number, *links]] if links else []
+        commands = [["comment", number, "--body-file", str(written)], *edit]
+    outcomes = [run(["gh", "issue", *command], folder) for command in commands]
+    refused = [outcome.text.strip() for outcome in outcomes if not outcome.ok]
+    return f"`{prefix}`: o gh recusou: {'; '.join(refused)}" if refused else None
 
 
 def main(argv: list[str], run: RunCommand = run_process) -> int:

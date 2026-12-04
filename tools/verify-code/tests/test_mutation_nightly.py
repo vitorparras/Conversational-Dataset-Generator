@@ -34,7 +34,9 @@ class FakeGitHub:
     """Answers `gh` with the open issues it holds and records what was asked of it."""
 
     open_issues: list[dict[str, object]] = field(default_factory=list[dict[str, object]])
+    milestones: list[str] = field(default_factory=list[str])
     listing_fails: bool = False
+    refuses: str = ""
     calls: list[list[str]] = field(default_factory=list[list[str]])
     bodies: list[str] = field(default_factory=list[str])
 
@@ -44,7 +46,9 @@ class FakeGitHub:
             self.bodies.append(Path(command[command.index("--body-file") + 1]).read_text("utf-8"))
         if command[1:3] == ["issue", "list"]:
             return CommandOutcome(not self.listing_fails, json.dumps(self.open_issues))
-        return CommandOutcome(True, "")
+        if command[1] == "api":
+            return CommandOutcome(True, json.dumps([{"title": name} for name in self.milestones]))
+        return CommandOutcome(command[2] != self.refuses, "")
 
     def asked(self, verb: str) -> list[list[str]]:
         return [call for call in self.calls if call[1:3] == ["issue", verb]]

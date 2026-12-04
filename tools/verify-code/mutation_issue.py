@@ -2,7 +2,7 @@
 comments on, the issue of each module the nightly mutation of main failed (decisão 0059): from each
 job's `modulo.txt` and `relatorio.txt`, skipping the job that left `passou`; a job of the matrix
 with no report files its module too, as long as some job left one. The issue takes the label and
-the milestone of the phase the area file of the module declares."""
+the milestone of the phase the area file of the module declares, or the one of the maintenance."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from steps.mutation_parts import split_module
 
 ROOT = Path(__file__).resolve().parents[2]
 PHASE = re.compile(r"fase[- ]0?(\d+)\b", re.IGNORECASE)
+MAINTENANCE = "Manutenção (fora das fases)"
 TITLE = "Mutação noturna reprovou em `{}`"
 SURVIVOR = "sobrevivente:"
 UNREPORTED = "sem relatório"
@@ -67,26 +68,27 @@ def open_issue(title: str, folder: Path, run: RunCommand) -> dict[str, Any] | st
     return next((issue for issue in issues if issue["title"] == title), None)
 
 
-def milestone_of(phase: int, folder: Path, run: RunCommand) -> str | None:
-    """The title of the open milestone of the phase; None when GitHub gives none."""
+def milestone_of(phase: int | None, folder: Path, run: RunCommand) -> str:
+    """The title of the open milestone of the phase; the maintenance when there is none."""
+    if phase is None:
+        return MAINTENANCE
     outcome = run(["gh", "api", "repos/{owner}/{repo}/milestones?per_page=100"], folder)
     titles = [item["title"] for item in json.loads(outcome.text or "[]")] if outcome.ok else []
-    return next((title for title in titles if title.startswith(f"Fase {phase} ")), None)
+    return next((title for title in titles if title.startswith(f"Fase {phase} ")), MAINTENANCE)
 
 
 def lacking(prefix: str, issue: dict[str, Any], folder: Path, run: RunCommand) -> list[str]:
-    """The options that give ``issue``, empty when new, the label and the milestone it lacks of the
-    phase of its module; the phase the issue already has, by either, wins over the area file."""
-    phase = next((area.phase for area in read_areas(ROOT).areas if area.prefix == prefix), None)
-    if phase is None:
-        return []
+    """The options that give ``issue``, empty when new, the label and the milestone it lacks; what
+    it already has, the label first, says the phase, and the area file only when it has neither."""
     held = [label["name"] for label in issue.get("labels", []) if PHASE.match(label["name"])]
     milestone = issue["milestone"]["title"] if issue.get("milestone") else None
     known = PHASE.match(held[0] if held else milestone or "")
-    number = int(known[1]) if known else phase
-    title = None if milestone else milestone_of(number, folder, run)
-    label = [] if held else ["--add-label" if issue else "--label", f"fase-{number:02}"]
-    return [*label, *(["--milestone", title] if title else [])]
+    areas = () if milestone else read_areas(ROOT).areas
+    declared = next((area.phase for area in areas if area.prefix == prefix), None)
+    phase = int(known[1]) if known else declared
+    flag = "--add-label" if issue else "--label"
+    label = [] if held or phase is None else [flag, f"fase-{phase:02}"]
+    return [*label, *([] if milestone else ["--milestone", milestone_of(phase, folder, run)])]
 
 
 def file(prefix: str, text: str, folder: Path, run: RunCommand) -> str | None:

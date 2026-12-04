@@ -1,5 +1,6 @@
 """Tests for the phase of the issue of the nightly mutation: the label and the milestone of the
-phase that the area file of the module declares, in a new issue and in the one still open."""
+phase that the area file of the module declares, in a new issue and in the one still open, and the
+milestone of the maintenance when there is no phase."""
 
 from __future__ import annotations
 
@@ -14,12 +15,13 @@ import mutation_issue
 from steps import areas_doc
 
 from . import support
-from .test_mutation_nightly import RUN, TITLE, FakeGitHub
+from .test_mutation_nightly import RUN, TITLE, TITLE_UNREPORTED, FakeGitHub
 
 MODULE = "Core.Alpha"
 OTHER = "Core.Aaa"
 LABEL = "fase-02"
 MILESTONE = "Fase 2 — Custódia e cifra"
+MAINTENANCE = "Manutenção (fora das fases)"
 MILESTONES = ["Fase 1 — Fundação verificável", MILESTONE, "Fase 10 — O segundo domínio"]
 
 
@@ -53,9 +55,9 @@ class PhaseTests(unittest.TestCase):
     def file(self, github: FakeGitHub) -> int:
         return mutation_issue.main([str(self.reports), RUN, json.dumps([f"{MODULE}@1/2"])], github)
 
-    def edited(self, **held: object) -> list[dict[str, str]]:
+    def edited(self, phase: int | None = 2, **held: object) -> list[dict[str, str]]:
         """The options of each edit of the open issue of the module, which holds ``held``."""
-        self.declare(2)
+        self.declare(phase)
         issue: dict[str, object] = {"number": 7, "title": TITLE, "milestone": None, **held}
         github = FakeGitHub(open_issues=[issue], milestones=MILESTONES)
         self.assertEqual(self.file(github), 0)
@@ -80,31 +82,36 @@ class PhaseTests(unittest.TestCase):
 
         self.assertEqual(options(github.asked("create")[0])["--milestone"], MILESTONES[0])
 
-    def test_a_module_without_phase_opens_its_issue_unlinked(self) -> None:
+    def test_a_module_without_phase_opens_its_issue_in_the_maintenance(self) -> None:
         self.declare(None)
         github = FakeGitHub(milestones=MILESTONES)
 
         self.assertEqual(self.file(github), 0)
 
-        self.assertEqual([options(call) for call in github.asked("create")], [{"--title": TITLE}])
-
-    def test_a_phase_with_no_open_milestone_still_opens_the_issue_with_the_label(self) -> None:
-        self.declare(2)
-        github = FakeGitHub()
-
-        self.assertEqual(self.file(github), 0)
-
-        expected = {"--title": TITLE, "--label": LABEL}
+        expected = {"--title": TITLE, "--milestone": MAINTENANCE}
         self.assertEqual([options(call) for call in github.asked("create")], [expected])
 
-    def test_a_refused_list_of_milestones_still_opens_the_issue_with_the_label(self) -> None:
-        self.declare(2)
-        github = FakeGitHub(milestones=MILESTONES, refuses="api")
+    def test_a_run_with_no_report_opens_its_issue_in_the_maintenance(self) -> None:
+        github = FakeGitHub(milestones=MILESTONES)
 
-        self.assertEqual(self.file(github), 0)
+        mutation_issue.main([str(self.root / "ausente"), RUN, "[]"], github)
 
-        expected = {"--title": TITLE, "--label": LABEL}
+        expected = {"--title": TITLE_UNREPORTED, "--milestone": MAINTENANCE}
         self.assertEqual([options(call) for call in github.asked("create")], [expected])
+
+    def test_a_phase_whose_milestone_is_not_found_opens_the_issue_in_the_maintenance(self) -> None:
+        self.declare(2)
+        expected = {"--title": TITLE, "--label": LABEL, "--milestone": MAINTENANCE}
+        for github in (FakeGitHub(), FakeGitHub(milestones=MILESTONES, refuses="api")):
+            self.assertEqual(self.file(github), 0)
+
+            self.assertEqual([options(call) for call in github.asked("create")], [expected])
+
+    def test_the_open_issue_of_a_module_without_phase_takes_the_maintenance(self) -> None:
+        self.assertEqual(self.edited(phase=None), [{"--milestone": MAINTENANCE}])
+
+    def test_the_open_issue_already_in_the_maintenance_takes_no_phase(self) -> None:
+        self.assertEqual(self.edited(milestone={"title": MAINTENANCE}), [])
 
     def test_the_open_issue_takes_both_links_beside_the_comment(self) -> None:
         self.assertEqual(self.edited(), [{"--add-label": LABEL, "--milestone": MILESTONE}])

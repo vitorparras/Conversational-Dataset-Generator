@@ -18,7 +18,7 @@ namespace Core.Persistence.Tests.Content;
 /// </summary>
 internal static class OpaqueStorage
 {
-    private const int MinimumRun = 12;
+    private const int MinimumRun = 8;
     private const byte LineBreak = 0x0a;
     private const string MarkedColumns =
         "SELECT n.nspname || '.' || c.relname || '.' || a.attname FROM pg_description d "

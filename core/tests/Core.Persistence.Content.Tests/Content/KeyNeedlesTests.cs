@@ -9,7 +9,7 @@ public sealed class KeyNeedlesTests
 {
     private const int KeyLength = 32;
     private const byte LineBreak = 0x0a;
-    private const int MinimumRun = 12;
+    private const int MinimumRun = 8;
 
     [Fact]
     public void AKeyWithALineBreakEveryEightBytesStillGivesNeedlesThatAreLongEnoughAndWithoutLineBreak()
@@ -26,6 +26,15 @@ public sealed class KeyNeedlesTests
     public void AKeyWithALineBreakEverySixteenBytesPlantedRawInAFileIsFoundByTheSearchThatReadsLineByLine()
     {
         var key = BrokenKey(16);
+        var file = Encoding.ASCII.GetBytes("header\n").Concat(key).Concat(Encoding.ASCII.GetBytes("\ntrailer")).ToArray();
+
+        Assert.True(FoundLineByLine(file, OpaqueStorage.KeyNeedles(key)));
+    }
+
+    [Fact]
+    public void AKeyWithALineBreakEveryTenBytesPlantedRawInAFileIsFoundByItsRunsOfNine()
+    {
+        var key = BrokenKey(10);
         var file = Encoding.ASCII.GetBytes("header\n").Concat(key).Concat(Encoding.ASCII.GetBytes("\ntrailer")).ToArray();
 
         Assert.True(FoundLineByLine(file, OpaqueStorage.KeyNeedles(key)));

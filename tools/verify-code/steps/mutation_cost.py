@@ -91,6 +91,18 @@ def top_level(found: list[Token], first: int, last: int) -> Iterator[int]:
             depth += 1
 
 
+def body(found: list[Token], first: int, last: int) -> int:
+    """Where the member of ``found[first:last]`` begins: after the last brace the slice leaves open,
+    the one of its type, which would hide the first member of a type (#857)."""
+    opened: list[int] = []
+    for position in range(first, last):
+        if found[position].kind == "{":
+            opened.append(position)
+        elif found[position].kind == "}" and opened:
+            opened.pop()
+    return opened[-1] + 1 if opened else first
+
+
 def static_initializer(member: list[Token]) -> bool:
     """Whether the member is a static field or property with an initializer, or a static
     constructor: what runs once, before any test, so Stryker tests each of its mutants against
@@ -187,13 +199,13 @@ def pieces(text: str, found: list[Token], first: int, last: int) -> list[tuple[i
     a static initializer holding a list; the weight is the tokens, plus ``SUITE_MUTANT`` for each
     literal of a static initializer, wherever it is cut, and each cut of a static initializer is of
     the suite."""
-    member = found[first:last]
-    static = static_initializer(member)
+    start = body(found, first, last)
+    static = static_initializer(found[start:last])
     still = inert(text, found, first, last)
-    inner = element_cuts(text, found, first, last) if static else []
+    inner = element_cuts(text, found, start, last) if static else []
     marks = [first, *inner, last]
     weights = (
-        max(1, b - a) + (literals(text, found, a, b) * SUITE_MUTANT if static else 0)
+        max(1, b - a) + (literals(text, found, max(a, start), b) * SUITE_MUTANT if static else 0)
         for a, b in pairwise(marks)
     )
     return [(b, Cost(w, static, still)) for b, w in zip(marks[1:], weights, strict=True)]

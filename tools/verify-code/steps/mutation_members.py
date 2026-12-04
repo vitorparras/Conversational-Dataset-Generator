@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 
 from steps.csharp_tokens import ARROW, Token, tokens
-from steps.mutation_cost import pieces, suite_factor
+from steps.mutation_cost import body, pieces, suite_factor
 
 #: The largest index of a file: the last slice runs to it, as a pattern with no span does.
 UNBOUNDED = 2**31 - 1
@@ -156,7 +156,7 @@ def slices(text: str, suite: frozenset[str] = frozenset()) -> tuple[tuple[int, i
     ends = [token.end for token in found]
     members = [0, *(bisect_right(ends, cut) for cut in ends_of(found)), len(ends)]
     cut = [
-        (end, cost.times(suite_factor(found[a:b], suite)))
+        (end, cost.times(suite_factor(found[body(found, a, b) : b], suite)))
         for a, b in pairwise(members)
         for end, cost in pieces(text, found, a, b)
     ]

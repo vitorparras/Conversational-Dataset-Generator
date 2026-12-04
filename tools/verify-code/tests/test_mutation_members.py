@@ -230,6 +230,22 @@ class WeightTests(unittest.TestCase):
         self.assertEqual(weight_of("const int C = 1;"), weight_of("int C = 1;") + 1)
         self.assertEqual(weight_of("static int P => 1;"), weight_of("int P => 1;") + 1)
 
+    def test_the_first_member_of_a_type_weighs_as_any_other_static_initializer(self) -> None:
+        field = 'static readonly string F = "x";'
+        bare = 'namespace N; [Tag("t")] class A { ' + field + " int last; }"
+        second = "class A { int only; } class B { " + field + " int last; }"
+
+        for text, index in ((bare, 0), (second, 1)):
+            weight = slices(text)[index][2]
+            assert isinstance(weight, Cost)
+            self.assertTrue(weight.suite, text)
+            self.assertEqual(weight // SUITE_MUTANT, 1, text)
+
+    def test_a_list_in_the_first_member_of_a_type_is_cut_between_its_elements(self) -> None:
+        found = cut("class A { static C[] P = [new(), new()]; int last; }")
+
+        self.assertEqual(found[:2], ["class A { static C[] P = [new(),", " new()];"])
+
     def test_a_using_static_does_not_make_the_next_member_static(self) -> None:
         text = "using static System.Math;\nclass A { int first; int b = 1; }\n"
 

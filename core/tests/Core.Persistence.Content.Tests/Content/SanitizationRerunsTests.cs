@@ -216,6 +216,42 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
     }
 
     [DatabaseFact]
+    public async Task AHoldAlreadyGivenBackIsNoLongerHeldAndSpendsNoTry()
+    {
+        var rerun = await database.CaseAsync();
+        _ = await rerun.ItemAsync(Sanitized);
+        _ = await rerun.RequestAsync();
+        var hold = await rerun.TakenAsync();
+        _ = await rerun.Queue.ReturnAsync(hold, TestContext.Current.CancellationToken);
+
+        var late = await rerun.Queue.FailAsync(hold, TestContext.Current.CancellationToken);
+
+        Assert.Equal((RerunOutcome.NotHeld, 0), (late, (await rerun.TakenAsync()).Tries));
+    }
+
+    // The chain refuses every event once broken, so the class database would be of no use to the next test.
+    [DatabaseFact]
+    public async Task TheLastTryWhoseRefusalTheChainDoesNotRecordLeavesTheItemNotRefused()
+    {
+        await using var own = new RerunDatabase();
+        var rerun = await own.CaseAsync();
+        _ = await rerun.ItemAsync(Sanitized);
+        var requested = await rerun.RequestAsync();
+        for (var attempt = 1; attempt < SanitizationReruns.Tries; attempt++)
+        {
+            _ = await rerun.Queue.FailAsync(await rerun.TakenAsync(), TestContext.Current.CancellationToken);
+        }
+
+        var last = await rerun.TakenAsync();
+        await rerun.BreakChainAsync();
+
+        var outcome = await rerun.Queue.FailAsync(last, TestContext.Current.CancellationToken);
+
+        Assert.Equal(RerunOutcome.NotRecorded, outcome);
+        Assert.Empty((await rerun.ProgressAsync(requested.RerunId!.Value)).Refusals);
+    }
+
+    [DatabaseFact]
     public async Task ReturnedItemIsTakenAgainWithoutSpendingATry()
     {
         var rerun = await database.CaseAsync();

@@ -1,6 +1,6 @@
 # Fase 5 — pseudonimização
 
-> Norma pendente. 2026-11-22. Aguarda a aprovação do dono antes do primeiro código.
+> Norma vigente. 2026-12-04.
 
 Pacote da fase: o desenho da pseudonimização e da reversão, feito antes do código, para que nenhuma
 fatia replaneje no meio. Fecha as issues #99 a #108 e as telas #614, #615 e #616 em seis fatias

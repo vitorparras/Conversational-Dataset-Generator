@@ -20,13 +20,21 @@ public sealed class IdentifierLimitTests
     [InlineData("RG 10.200.\n300-0 ok", "RG [documento] ok")]
     [InlineData("PIS 100.20030\n.00-0 ok", "PIS [documento] ok")]
     [InlineData("IMEI 00-000000-\n000000-1 ok", "IMEI [documento] ok")]
+    [InlineData("CPF 100.200.\n300-00;7 ok", "CPF [documento];7 ok")]
     public void DocumentSplitByALineBreakLeaves(string raw, string expected) => Assert.Equal(expected, Removed(raw));
+
+    /// <summary>The identifier a line writes whole leaves whole, whatever the line before it ends in (requirement 004, first criterion).</summary>
+    [Theory]
+    [InlineData("notas 100, 200, 300\n00;90000;0000 ok", "notas 100, 200, 300\n[contato] ok")]
+    [InlineData("notas 100, 200, 300\n10;200;300;0001;00 ok", "notas 100, 200, 300\n[documento] ok")]
+    public void IdentifierOnItsOwnLineLeavesWholeAfterALineOfNumbers(string raw, string expected) => Assert.Equal(expected, Removed(raw));
 
     /// <summary>Lines whose groups are no document's hold nothing to remove (requirement 004, fourth criterion).</summary>
     [Theory]
     [InlineData("CPF 100.2\n00.300 ok")]
     [InlineData("anos\n2019\n2020\n2021\n2022\nfim")]
     [InlineData("liga 00\n90000\n0000 ok")]
+    [InlineData("liga 00\u202890000\u20280000 ok")]
     [InlineData("R$ 100\n200\n300\n10 ok")]
     [InlineData("medidas 100\n200\n300\n10 kg")]
     public void NumbersOnLinesThatFormNoDocumentStay(string raw) => Assert.Equal(raw, Removed(raw));

@@ -76,7 +76,7 @@ internal static class IdentifierNumbers
         var at = 0;
         while (at < run.Parts.Count)
         {
-            if (LaidOut(text, run, at) is { } laid)
+            if (LaidOut(text, run, at, acrossLines: true) is { } laid)
             {
                 yield return laid.Span;
                 at = laid.Next;
@@ -93,7 +93,7 @@ internal static class IdentifierNumbers
     }
 
     /// <summary>The span of the longest two or more parts, from the one given, that write the groups of a layout, and the part past them; none when no such parts do.</summary>
-    private static (IdentifierSpan Span, int Next)? LaidOut(string[] text, Run run, int first)
+    private static (IdentifierSpan Span, int Next)? LaidOut(string[] text, Run run, int first, bool acrossLines)
     {
         (IdentifierSpan Span, int Next)? laid = null;
         var (digits, crossesAnItem) = (run.Parts[first].Digits, false);
@@ -101,7 +101,7 @@ internal static class IdentifierNumbers
         {
             (digits, crossesAnItem) = (digits + run.Parts[last].Digits, crossesAnItem || run.Parts[last].AfterAnItem);
             var window = new Part(run.Parts[first].Start, run.Parts[last].End, digits, run.Parts[first].First, run.Parts[first].CutFrom, AfterAnItem: false);
-            if (LayoutOf(text, window, CutsOf(run, first, last), crossesAnItem) is { } marker)
+            if (LayoutOf(text, window, CutsOf(run, first, last), crossesAnItem) is { } marker && (!HoldsALineBreak(text, window) || (acrossLines && !CutsAnother(text, run, first, last))))
             {
                 laid = (new IdentifierSpan(Opened(text, window.Start), window.End, marker), last + 1);
             }
@@ -109,6 +109,12 @@ internal static class IdentifierNumbers
 
         return laid;
     }
+
+    private static bool HoldsALineBreak(string[] text, Part window) => Array.Exists(text[window.Start..window.End], IdentifierPoints.IsBreak);
+
+    /// <summary>Whether the parts take the start of a layout that a single line writes whole and that ends past them.</summary>
+    private static bool CutsAnother(string[] text, Run run, int first, int last) =>
+        Enumerable.Range(first + 1, last - first).Any(start => LaidOut(text, run, start, acrossLines: false)?.Next > last + 1);
 
     /// <summary>The marker of the layout the parts fill, when no letter encloses them, no currency comes before them and no unit after them.</summary>
     private static SanitizationMarker? LayoutOf(string[] text, Part window, List<int> cuts, bool crossesAnItem) =>

@@ -4,7 +4,7 @@ namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
 /// What each code point, as the text that writes it, is to the removal of identifiers: a digit of any script, a character nobody sees, a mark in the place of the dot, what may
-/// stand between two digits of one number, or a break no number spans. Partir não é esconder (requirement 004): a space or a punctuation mark may split a number, save the signs
+/// stand between two digits of one number, or what no number spans. Partir não é esconder (requirement 004): a space or a punctuation mark may split a number, save the signs
 /// of a value; an emoji or a sign of arithmetic is signal and splits none (requirement 005). The code points come from the text boundaries, which alone count them.
 /// </summary>
 internal static class IdentifierPoints

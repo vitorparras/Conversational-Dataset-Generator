@@ -21,6 +21,8 @@ public sealed class IdentifierLimitTests
     [InlineData("PIS 100.20030\n.00-0 ok", "PIS [documento] ok")]
     [InlineData("IMEI 00-000000-\n000000-1 ok", "IMEI [documento] ok")]
     [InlineData("CPF 100.200.\n300-00;7 ok", "CPF [documento];7 ok")]
+    [InlineData("CPF 100.200.\u2028300-00 ok", "CPF [documento] ok")]
+    [InlineData("CPF 100\n200\n300\n00\n200\n300\n1 ok", "CPF [documento]\n200\n300\n1 ok")]
     public void DocumentSplitByALineBreakLeaves(string raw, string expected) => Assert.Equal(expected, Removed(raw));
 
     /// <summary>The identifier a line writes whole leaves whole, whatever the line before it ends in (requirement 004, first criterion).</summary>

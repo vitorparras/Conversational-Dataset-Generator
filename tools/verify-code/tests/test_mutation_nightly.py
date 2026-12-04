@@ -22,6 +22,7 @@ RUN = "https://example.invalid/runs/1"
 SURVIVOR = "  sobrevivente: core/src/Core.Alpha/Code.cs:12 — troca de + por -"
 REPORT = f"FALHOU  mutation       3.0 s\n       Alpha (`Core.Alpha`): 4 gerados\n{SURVIVOR}\n"
 TITLE = "Mutação noturna reprovou em `Core.Alpha`"
+MILESTONES = "repos/{owner}/{repo}/milestones?per_page=100"
 TITLE_UNREPORTED = "Mutação noturna reprovou em `sem relatório`"
 
 
@@ -45,8 +46,12 @@ class FakeGitHub:
         if "--body-file" in command:
             self.bodies.append(Path(command[command.index("--body-file") + 1]).read_text("utf-8"))
         if command[1:3] == ["issue", "list"]:
-            return CommandOutcome(not self.listing_fails, json.dumps(self.open_issues))
-        if command[1] == "api":
+            fields = command[command.index("--json") + 1].split(",")
+            shown = [{k: v for k, v in issue.items() if k in fields} for issue in self.open_issues]
+            return CommandOutcome(not self.listing_fails, json.dumps(shown))
+        if command[1] == "api" and self.refuses == "api":
+            return CommandOutcome(False, "HTTP 502")
+        if command[1:] == ["api", MILESTONES]:
             return CommandOutcome(True, json.dumps([{"title": name} for name in self.milestones]))
         return CommandOutcome(command[2] != self.refuses, "")
 

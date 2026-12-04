@@ -17,6 +17,7 @@ from . import support
 from .test_mutation_nightly import RUN, TITLE, FakeGitHub
 
 MODULE = "Core.Alpha"
+OTHER = "Core.Aaa"
 LABEL = "fase-02"
 MILESTONE = "Fase 2 — Custódia e cifra"
 MILESTONES = ["Fase 1 — Fundação verificável", MILESTONE, "Fase 10 — O segundo domínio"]
@@ -41,11 +42,13 @@ class PhaseTests(unittest.TestCase):
         self.addCleanup(patched.stop)
 
     def declare(self, phase: int | None) -> None:
-        support.write_areas(self.root, f"| Alfa | `{MODULE}` | 90 % | sim | crítica |")
-        if phase is not None:
-            path = self.root / areas_doc.FOLDER / f"{MODULE}.md"
-            with path.open("a", encoding="utf-8") as area:
-                area.write(f"- Fase: {phase}\n")
+        """The area of the module with ``phase``, if any, after another area of phase 9."""
+        rows = (f"| {name} | `{name}` | 90 % | sim | crítica |" for name in (OTHER, MODULE))
+        support.write_areas(self.root, "\n".join(rows))
+        for name, value in ((OTHER, 9), (MODULE, phase)):
+            path = self.root / areas_doc.FOLDER / f"{name}.md"
+            line = "" if value is None else f"- Fase: {value}\n"
+            path.write_text(path.read_text("utf-8") + line, encoding="utf-8")
 
     def file(self, github: FakeGitHub) -> int:
         return mutation_issue.main([str(self.reports), RUN, json.dumps([f"{MODULE}@1/2"])], github)
@@ -94,6 +97,15 @@ class PhaseTests(unittest.TestCase):
         expected = {"--title": TITLE, "--label": LABEL}
         self.assertEqual([options(call) for call in github.asked("create")], [expected])
 
+    def test_a_refused_list_of_milestones_still_opens_the_issue_with_the_label(self) -> None:
+        self.declare(2)
+        github = FakeGitHub(milestones=MILESTONES, refuses="api")
+
+        self.assertEqual(self.file(github), 0)
+
+        expected = {"--title": TITLE, "--label": LABEL}
+        self.assertEqual([options(call) for call in github.asked("create")], [expected])
+
     def test_the_open_issue_takes_both_links_beside_the_comment(self) -> None:
         self.assertEqual(self.edited(), [{"--add-label": LABEL, "--milestone": MILESTONE}])
 
@@ -123,3 +135,8 @@ class PhaseTests(unittest.TestCase):
         self.assertEqual(
             self.edited(milestone={"title": MILESTONES[0]}), [{"--add-label": "fase-01"}]
         )
+
+
+class RepositoryTests(unittest.TestCase):
+    def test_the_phase_comes_from_the_area_files_of_the_repository(self) -> None:
+        self.assertEqual(mutation_issue.ROOT, support.VERIFY_CODE.parents[1])

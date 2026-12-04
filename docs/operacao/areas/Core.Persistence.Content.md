@@ -5,6 +5,7 @@
 - Projeto/pacote: `Core.Persistence.Content`
 - Piso: 90 %
 - Crítica: sim
+- Fase: 2
 - Partes da mutação: 96
 - Motivo: Declara o domínio que o banco usa para decidir o que uma consulta de conteúdo vê (decisão
   0006); inteira, a área estoura o teto da 017 (#580) e por isso muta em 96 partes (#557, #716:

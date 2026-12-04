@@ -5,4 +5,5 @@
 - Projeto/pacote: `language_service.logging_`
 - Piso: 90 %
 - Crítica: sim
+- Fase: 1
 - Motivo: Decide o que o serviço escreve em registro (requisito 021)

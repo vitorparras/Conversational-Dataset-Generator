@@ -23,6 +23,8 @@ from steps.mutation_policy import critical, read_policy
 from steps.mutation_scope import DiffScope, Round, read
 
 NAME = "mutation"
+#: The most jobs a matrix of GitHub takes; with one more, none of them runs.
+MATRIX_LIMIT = 256
 IDLE = "nenhuma fatia com código a mutar; a suíte não roda"
 
 
@@ -75,7 +77,11 @@ def names(root: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """The names CI hands to ``--module``, one job each, and the problems with the list."""
     table = read_areas(root)
     modules, problems = listed(table)
-    return tuple(name for area in modules for name in jobs(root, area, table.areas)), problems
+    found = tuple(name for area in modules for name in jobs(root, area, table.areas))
+    if len(found) > MATRIX_LIMIT:
+        over = f"{len(found)} jobs de mutação, e a matriz do GitHub aceita {MATRIX_LIMIT}"
+        problems = (*problems, f"{FOLDER}: {over}; reduza as partes de uma área")
+    return found, problems
 
 
 def wrong_part(ctx: Context, area: Area, part: Part | None, once: Round) -> str | None:

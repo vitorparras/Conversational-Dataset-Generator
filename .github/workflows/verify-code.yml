@@ -424,7 +424,7 @@ jobs:
         env:
           BASE: ${{ github.event_name == 'pull_request' && needs.changes.result == 'success' && format('origin/{0}', github.base_ref) || '' }}
         run: |
-          modules=$(python tools/verify-code/verify.py --mutation-modules ${BASE:+--base "$BASE"} 2> "$RUNNER_TEMP/alcance.md")
+          modules=$(python tools/verify-code/verify.py --mutation-modules ${BASE:+--base "$BASE"} 2> "$RUNNER_TEMP/alcance.md") || { echo "$modules"; exit 1; }
           echo "modules=$modules" >> "$GITHUB_OUTPUT"
           echo "base=$BASE" >> "$GITHUB_OUTPUT"
           { echo "### Mutação: módulos alcançados e o motivo de cada um"; cat "$RUNNER_TEMP/alcance.md"; } >> "$GITHUB_STEP_SUMMARY"

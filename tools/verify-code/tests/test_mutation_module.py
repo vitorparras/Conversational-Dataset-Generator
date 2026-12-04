@@ -100,6 +100,14 @@ class MutationModuleTests(fixture.MutationFixture):
 
         self.assertEqual((names, len(problems)), ((), 1))
 
+    def test_a_matrix_of_more_jobs_than_github_takes_is_a_problem(self) -> None:
+        for last, expected in ((64, 0), (65, 1)):
+            sizes = [("job",) * count for count in (64, 64, 64, last)]
+            with mock.patch.object(mutation, "jobs", side_effect=sizes):
+                names, problems = mutation.names(self.root)
+
+            self.assertEqual((len(names), len(problems)), (192 + last, expected))
+
 
 class MutationModulesCommandTests(unittest.TestCase):
     def test_the_command_prints_the_critical_modules_of_the_document_as_json(self) -> None:

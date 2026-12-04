@@ -98,6 +98,7 @@ class MutationModulesJobTests(unittest.TestCase):
         job = job_of(text(), "mutation_modules")
 
         self.assertNotIn('echo "modules=$(', job)
+        self.assertIn('|| { echo "$modules"; exit 1; }', job)
 
 
 class MutationAggregateJobTests(unittest.TestCase):

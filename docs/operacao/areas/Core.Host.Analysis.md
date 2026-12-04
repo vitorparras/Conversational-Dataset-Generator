@@ -5,6 +5,7 @@
 - Projeto/pacote: `Core.Host.Analysis`
 - Piso: 90 %
 - Crítica: sim
+- Fase: 1
 - Motivo: Leva o texto ao reconhecedor e decide o que a recusa registra e devolve (requisito 021);
   muta contra o projeto próprio, `Core.Host.Analysis.Tests` (#857): contra `Core.Host.Tests`, o
   Stryker gastava uns 7 min de preparo e 13 min ou mais para medir a cobertura dos 1686 testes,

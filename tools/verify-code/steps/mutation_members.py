@@ -149,7 +149,7 @@ def units(text: str, index: int) -> int:
 def slices(text: str, suite: frozenset[str] = frozenset()) -> tuple[tuple[int, int, int], ...]:
     """The slices of a file as ``(start, end, weight)``: offsets from the first character to
     ``UNBOUNDED``, cut after each member and, in a static list, after each element; the weight is
-    the tokens, so comments weigh nothing, plus ``SUITE_MUTANT`` for each literal of a static
+    the tokens, so comments weigh nothing, plus ``SUITE_MUTANT`` for each mutant of a static
     initializer, and times it for a method whose signature is in ``suite``; each weight is a
     ``Cost``, which says whether the slice is of the suite or inert."""
     found = tokens(text)

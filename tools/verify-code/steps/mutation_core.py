@@ -110,7 +110,7 @@ def pieces(root: Path, core: CoreTarget) -> list[Slice]:
     texts = {
         name: (project / name).read_bytes().decode("utf-8-sig") for name in sources(root, core)
     }
-    named = {name: SUITE_WIDE.get(name, frozenset()) for name in texts}
+    named = {name: SUITE_WIDE.get(f"{core.project}/{name}", frozenset()) for name in texts}
     found = ((name, slices(text, named[name])) for name, text in texts.items())
     return [Slice(name, a, b, w) for name, cut in found for a, b, w in cut]
 

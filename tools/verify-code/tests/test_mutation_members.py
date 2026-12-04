@@ -203,9 +203,41 @@ class WeightTests(unittest.TestCase):
             weight_of("readonly char C = 'x';") + 1,
         )
 
+    def test_arithmetic_and_the_initializer_of_a_static_array_weigh_a_mutant_each(self) -> None:
+        self.assertEqual(
+            weight_of("static readonly int[] X = { 1 + 2 };"),
+            weight_of("readonly int[] X = { 1 + 2 };") + 1 + 2 * SUITE_MUTANT,
+        )
+
+    def test_each_operator_or_initializer_stryker_mutates_in_a_static_weighs_a_mutant(self) -> None:
+        for value, mutants in (
+            ("A - B * C / D % E", 4),
+            ("-1", 1),
+            ("A && B || C", 2),
+            ("A == B", 1),
+            ("A != B", 1),
+            ("A ?? B", 1),
+            ("new int[] { 1 }", 1),
+            ("new Dictionary<K, V>(C) { [K.A] = V.A }", 1),
+            ('"a" + Name + "b"', 2),
+            ("new[] { 1 }", 0),
+            ("new int[] { }", 0),
+            ("new() { A = B }", 0),
+            ("x => x", 0),
+        ):
+            static = weight_of(f"static readonly T F = {value};")
+            plain = weight_of(f"readonly T F = {value};")
+
+            self.assertEqual(static, plain + 1 + mutants * SUITE_MUTANT, value)
+
+    def test_a_static_method_that_returns_a_list_of_tuples_is_not_an_initializer(self) -> None:
+        method = "List<(int A, int B)> M() { return [-1]; }"
+
+        self.assertEqual(weight_of(f"static {method}"), weight_of(method) + 1)
+
     def test_a_literal_outside_a_static_initializer_weighs_no_mutant_of_the_suite(self) -> None:
-        self.assertLess(weight_of('readonly string F = "x";'), SUITE_MUTANT)
-        self.assertLess(weight_of('static string M() { return "x"; }'), SUITE_MUTANT)
+        self.assertEqual(weight_of('readonly string F = "x";'), 5)
+        self.assertEqual(weight_of('static string M() { return "x"; }'), 9)
 
     def test_a_static_constructor_weighs_its_literals_and_a_static_method_does_not(self) -> None:
         self.assertEqual(

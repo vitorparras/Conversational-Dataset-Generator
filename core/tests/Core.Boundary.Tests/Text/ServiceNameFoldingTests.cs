@@ -8,9 +8,8 @@ public sealed class ServiceNameFoldingTests
     [Fact]
     public void EachFoldIsOfTheCodePointAfterTheOneBeforeAcrossLines()
     {
-        var folds = ServiceNameFolding.Read("41: 61
-62 1F642: 73+74 +");
+        var folds = ServiceNameFolding.Read("41: 61\n62 1F642: 73+74 +");
 
-        Assert.Equal(new Dictionary<string, string> { ["A"] = "a", ["B"] = "b", ["🙂"] = "st", ["🙃"] = "" }, folds);
+        Assert.Equal(new Dictionary<string, string> { ["A"] = "a", ["B"] = "b", ["\U0001F642"] = "st", ["\U0001F643"] = "" }, folds);
     }
 }

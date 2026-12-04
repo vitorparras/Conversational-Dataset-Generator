@@ -45,4 +45,10 @@ No teste de custo do passo, a linha `1;` não pega custo quadrático de constant
 `1-` e `1 `, com mais dígitos, pegam a varredura repetida a cada dígito; alongar a primeira encarece
 cada mutante do passo.
 
+## Limites do reconhecimento (#861)
+
+O documento partido por quebra de linha sai, só quando os grupos dos dois lados formam exatamente um
+documento. Ficam as formas que uma lista, uma quantidade ou um código também tomam. Cada caso e o
+seu critério estão em `IdentifierLimitTests`.
+
 Ver [contratos](contratos.md) e [riscos](riscos.md).

@@ -22,8 +22,11 @@ internal static class SyntheticIdentifiers
         "\u2212", ",", ";", "\u2800", "\u2219", "\u22C5", "\u2215", "\u2044",
     ];
 
-    /// <summary>The separators of the spread that a list writes: the semicolon and the long spacing.</summary>
-    private static readonly string[] OfAList = [";", "    ", "\u2003\u2003\u2003\u2003"];
+    /// <summary>The separators of a document: those of the spread and the line break, which splits no telephone.</summary>
+    private static readonly string[] OfADocument = [.. Spread, "\n", ".\r\n"];
+
+    /// <summary>The separators that a list writes: the semicolon, the long spacing and the line break.</summary>
+    private static readonly string[] OfAList = [";", "    ", "\u2003\u2003\u2003\u2003", "\n", ".\r\n"];
 
     /// <summary>The separators of the spread that stand in the place of a dot or a space, without the mark of a list and the long spacing.</summary>
     private static readonly string[] Usual = [.. Spread.Except(OfAList)];
@@ -66,7 +69,7 @@ internal static class SyntheticIdentifiers
 
     private static Gen<string> Digits(int count) => Gen.Char['0', '9'].Array[count].Select(digits => new string(digits));
 
-    private static Form Digit(string opening, string[] groups, string[] separators) => new(opening, groups, separators, Spread);
+    private static Form Digit(string opening, string[] groups, string[] separators) => new(opening, groups, separators, opening.Length == 0 ? OfADocument : Spread);
 
     /// <summary>The one check digit of the body by the weights given, moved by one, so that no real number comes out.</summary>
     private static string Wrong(string body, int[] weights) => $"{(Check(body, weights) + 1) % 10}";
@@ -88,7 +91,7 @@ internal static class SyntheticIdentifiers
     internal sealed record Form(string Opening, string[] Groups, string[] Separators, string[] Alternatives)
     {
         /// <summary>Whether the form is a number whose separators a variation spreads.</summary>
-        private bool IsNumeric => Alternatives == Spread || Alternatives == Usual;
+        private bool IsNumeric => Alternatives == Spread || Alternatives == OfADocument || Alternatives == Usual;
 
         public Planted Written(int[] picks, int invisibles, int writing, int neighbor)
         {
@@ -126,9 +129,10 @@ internal static class SyntheticIdentifiers
         /// </summary>
         private string[] SeparatorsOf(int[] picks)
         {
-            if (Alternatives == Spread && picks[4] % 4 == 0)
+            var listed = Array.FindAll(Alternatives, OfAList.Contains);
+            if (listed.Length > 0 && picks[4] % 4 == 0)
             {
-                return [.. Separators.Select(_ => OfAList[picks[4] / 4 % OfAList.Length])];
+                return [.. Separators.Select(_ => listed[picks[4] / 4 % listed.Length])];
             }
 
             var chosen = Separators.Select((usual, at) => Alternatives.Length == 0 || picks[at] % 2 == 0 ? usual : Alternatives[picks[at] / 2 % Alternatives.Length]).ToArray();

@@ -55,7 +55,6 @@ public sealed class IdentifierStepTests
     [InlineData("CPF 100, 200, 300-00 ok", "CPF [documento] ok")]
     [InlineData("CPF 100. 200. 300-00 ok", "CPF [documento] ok")]
     [InlineData("CPF 100&200&300&00 ok", "CPF [documento] ok")]
-    [InlineData("CPF 100;200300;00 ok", "CPF 100;200300;00 ok")]
     [InlineData("CNPJ 10; 200; 300; 0001; 00 ok", "CNPJ [documento] ok")]
     [InlineData("IMEI 00    000000    000000    1 ok", "IMEI [documento] ok")]
     [InlineData("liga 00;0000;0000 ok", "liga [contato] ok")]
@@ -156,25 +155,6 @@ public sealed class IdentifierStepTests
         Assert.Equal(raw, removed.Text);
         Assert.Empty(removed.Report[0].Edits);
     }
-
-    /// <summary>Split into other groups than its own, no document is recognizable any more, and what is left reads as a list (requirement 004, first and fourth criteria).</summary>
-    [Theory]
-    [InlineData("CPF 100;200;300;0;0 ok")]
-    [InlineData("CPF 1;0;0;2;0;0;3;0;0;0;0 ok")]
-    public void DocumentAListSplitsIntoMoreGroupsThanItsLayoutStays(string raw) => Assert.Equal(raw, Removed(raw).Text);
-
-    /// <summary>A list of numbers before a unit is a list of quantities, which identify no one (requirement 004, fourth criterion).</summary>
-    [Theory]
-    [InlineData("CPF 100;200;300;00 m ok")]
-    [InlineData("CPF 100;200;300;00 t ok")]
-    [InlineData("CPF 100;200;300;00 mil ok")]
-    public void DocumentAListSplitsBeforeAUnitStays(string raw) => Assert.Equal(raw, Removed(raw).Text);
-
-    /// <summary>A number between two letters is part of a code, which is not a closed form of identifier (requirement 004, fourth criterion).</summary>
-    [Theory]
-    [InlineData("código x10020030000y ok")]
-    [InlineData("código x100.200.300-00y ok")]
-    public void NumberGluedToALetterOnEachSideStays(string raw) => Assert.Equal(raw, Removed(raw).Text);
 
     [Theory]
     [InlineData(4, 18, "CPF [documento] fim")]

@@ -6,10 +6,10 @@ using Run = Core.Ingestion.Sanitizing.NumberRuns.Run;
 namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
-/// Finds the identifiers made of digits by the sequence of their digits, whatever stands between them on the line. An invisible character is nothing; a gap of at most one mark
+/// Finds the identifiers made of digits by the sequence of their digits, whatever stands between them. An invisible character is nothing; a gap of at most one mark
 /// a number is punctuated with and at most three spaces is the usual writing, which joins any groups, so that a number split by a space of zero width, an odd dot or irregular
-/// spacing is the same number. Any other gap of spaces and punctuation, a list's, as a semicolon, a comma or a full stop followed by a space, a quote, a bracket or a long
-/// spacing, splits the run into parts; consecutive parts join only into the groups of a layout a
+/// spacing is the same number. Any other gap of spaces and punctuation, a list's, as a semicolon, a comma or a full stop followed by a space, a quote, a bracket, a long
+/// spacing or a line break, splits the run into parts; consecutive parts join only into the groups of a layout a
 /// list does not take, a document with its check digits or a telephone with its area code, and not after a currency or before a unit. A part of eight digits or more is an
 /// identifier, and so is a part closed by a check digit after a dash; a date, a time, a range of them, and a plain number after a currency or before a unit stay, since the
 /// policy keeps them on purpose.

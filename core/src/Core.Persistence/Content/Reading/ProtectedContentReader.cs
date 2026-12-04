@@ -21,6 +21,7 @@ public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, Protecte
     private const int LossesColumn = 5;
     private const int WithheldColumn = 6;
 
+    // Not static: the mutation reuses the test process, and a static initializer that already ran is never mutated.
     private readonly FrozenDictionary<ProtectedColumn, ColumnReading> readings = new Dictionary<ProtectedColumn, ColumnReading>
     {
         [ContentColumns.RawText] = new(CustodyItemKind.ItemText, CustodyStep.RawTextRead, ContentQueries.ReadRawText, ContentQueries.ReadFirstRawText),

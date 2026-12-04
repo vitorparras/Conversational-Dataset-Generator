@@ -154,6 +154,9 @@ internal sealed class RerunCase
         "DO $f$ DECLARE setting text; BEGIN FOREACH setting IN ARRAY ARRAY['enable_indexscan', 'enable_indexonlyscan', 'enable_bitmapscan', 'enable_hashjoin', 'enable_mergejoin'] "
         + "LOOP EXECUTE format('ALTER DATABASE %I SET %s = off', current_database(), setting); END LOOP; END $f$");
 
+    /// <summary>Gives the planner the statistics of the queue as it is now.</summary>
+    public Task QueueCountedByThePlannerAsync() => database.ExecuteAsSuperuserAsync("ANALYZE content.sanitization_rerun_item");
+
     /// <summary>The two items given in the order the table keeps them, which a read with no order of its own follows, read as the owner.</summary>
     public Task<string> TableOrderAsync(long item, long other) => OwnerTextAsync(
         string.Create(CultureInfo.InvariantCulture, $"SELECT string_agg(id::text, ',' ORDER BY ctid) FROM content.item_text WHERE id IN (@item, {other})"), item);

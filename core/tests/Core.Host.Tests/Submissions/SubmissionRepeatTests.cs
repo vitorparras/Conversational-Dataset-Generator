@@ -35,12 +35,14 @@ public sealed class SubmissionRepeatTests
     {
         await using var world = await SubmissionWorld.CreateAsync();
 
-        var both = await Task.WhenAll(world.SubmitAsync(SubmissionWorld.Request()), world.SubmitAsync(SubmissionWorld.Request()));
+        var (both, turnedBack) = await SentTogetherAsync(world);
         await world.AcceptReviewedAsync(both[0].Batch!.Value);
         await ReviewedBatches.ReviewCleanAsync(world.DataSource, SubmissionWorld.Domain, both[1].Batch!.Value, SubmissionWorld.Person);
         var repeated = await world.Batches.AcceptAsync(new BatchClosing(SubmissionWorld.Domain, both[1].Batch!.Value, CustodyAuthor.System), TestContext.Current.CancellationToken);
 
-        Assert.Equal((SubmissionState.Accepted, SubmissionState.Accepted, BatchOutcome.AlreadyReceived, 2L), (both[0].State, both[1].State, repeated.Outcome, await world.BatchCountAsync()));
+        Assert.Equal(
+            (SubmissionState.Accepted, SubmissionState.Accepted, BatchOutcome.AlreadyReceived, 2L + turnedBack),
+            (both[0].State, both[1].State, repeated.Outcome, await world.BatchCountAsync()));
     }
 
     [DatabaseFact]
@@ -104,5 +106,21 @@ public sealed class SubmissionRepeatTests
 
         var entry = Assert.Single(listed);
         Assert.Equal((outcome.Batch, outcome.Reason!.Code, SubmissionWorld.Person), (entry.Id, entry.Reason, entry.SubmittedBy));
+    }
+
+    /// <summary>
+    /// Two identical files sent at the same time, both kept, and how many batches the collision rejected on the way: a submission that keeps losing the same link of the chain to the
+    /// other is told to try again, and is sent again, now alone.
+    /// </summary>
+    private static async Task<(SubmissionOutcome[] Both, int TurnedBack)> SentTogetherAsync(SubmissionWorld world)
+    {
+        var both = await Task.WhenAll(world.SubmitAsync(SubmissionWorld.Request()), world.SubmitAsync(SubmissionWorld.Request()));
+        var turnedBack = both.Count(outcome => outcome is { Kind: SubmissionKind.Collided, Batch: not null });
+        foreach (var at in Enumerable.Range(0, both.Length).Where(at => both[at].Kind == SubmissionKind.Collided))
+        {
+            both[at] = await world.SubmitAsync(SubmissionWorld.Request());
+        }
+
+        return (both, turnedBack);
     }
 }

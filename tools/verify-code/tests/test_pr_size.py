@@ -230,7 +230,7 @@ class PrSizeTests(unittest.TestCase):
     def test_a_checked_plan_mark_inside_a_comment_does_not_release_the_ceiling(self) -> None:
         support.commit_files(self.repo, ["src/a.cs"], 401)
 
-        result = self.run_with(f"Teto da fatia: 900 linhas\n<!-- {PLAN} -->")
+        result = self.run_with(f"Teto da fatia: 900 linhas\n<!--\n{PLAN}\n-->")
 
         self.assertFalse(result.ok)
         self.assertIn("a issue #12 sem teto e plano conferido", " ".join(result.details))

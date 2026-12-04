@@ -5,7 +5,7 @@ using static Core.Ingestion.Tests.Sanitizing.Sanitizing;
 namespace Core.Ingestion.Tests.Sanitizing;
 
 /// <summary>
-/// The removal of identifiers reads a long run of invisible characters or digits in linear time: a reading eight times as long grows within the ceiling. The growth is read in
+/// The removal of identifiers and the repair of the encoding read a long run in linear time: a reading eight times as long grows within the ceiling. The growth is read in
 /// rounds that put a short and a long reading side by side, so that a load on the runner reaches both ends of the same round; the rule of the rounds is held without a clock.
 /// </summary>
 [CollectionDefinition(Clock, DisableParallelization = true)]
@@ -29,6 +29,18 @@ public sealed class IdentifierStepCostTests
     public void LongRunOfInvisibleCharactersOrDigitsIsReadInLinearTime(string unit, int length, bool removed)
     {
         var growth = Growth(unit, length, removed);
+
+        Assert.InRange(growth, 0, LinearGrowth);
+    }
+
+    [Theory]
+    [InlineData("", "\u00C3\u00A9", 15_000)]
+    [InlineData("\u00C3", "\u0192", 30_000)]
+    public void LongRunOfMisreadCharactersIsRepairedInLinearTime(string lead, string unit, int length)
+    {
+        var (shortRun, longRun) = (lead + string.Concat(Enumerable.Repeat(unit, length)), lead + string.Concat(Enumerable.Repeat(unit, 8 * length)));
+
+        var growth = Growth(() => Repairing(shortRun), () => Repairing(longRun));
 
         Assert.InRange(growth, 0, LinearGrowth);
     }
@@ -153,5 +165,13 @@ public sealed class IdentifierStepCostTests
         var elapsed = clock.Elapsed.TotalMilliseconds;
         Assert.Equal(expected, sanitized.Text);
         return elapsed;
+    }
+
+    /// <summary>One repair of the text given, in milliseconds.</summary>
+    private static double Repairing(string raw)
+    {
+        var clock = Stopwatch.StartNew();
+        _ = new EncodingRepairStep(Boundaries).Edits(new StepInput(raw, []));
+        return clock.Elapsed.TotalMilliseconds;
     }
 }

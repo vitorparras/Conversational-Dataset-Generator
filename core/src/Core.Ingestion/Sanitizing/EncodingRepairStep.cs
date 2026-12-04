@@ -18,6 +18,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
     private const int LastContinuation = 0xBF;
     private const int ContinuationBits = 0x3F;
     private const int BitsPerContinuation = 6;
+    private const int LongestSequence = 4;
 
     /// <summary>The sequences a misreading of Portuguese text leaves, by the character that opens them: Latin-1 symbols and letters, general punctuation and symbols, emoji.</summary>
     private static readonly Sequence[] Sequences =
@@ -74,73 +75,105 @@ public sealed class EncodingRepairStep : ISanitizationStep
     /// <inheritdoc />
     public int Untreated(StepInput input) => Repair(input).Ambiguous;
 
-    private (List<Point> Points, int Ambiguous) Repair(StepInput input)
+    private (LinkedList<Point> Points, int Ambiguous) Repair(StepInput input)
     {
         ArgumentNullException.ThrowIfNull(input);
-        var points = boundaries.CodePoints(input.Text).Select((text, at) => new Point(text, text[0], at, at + 1, false)).ToList();
-        while (true)
+        var points = new LinkedList<Point>();
+        var read = boundaries.CodePoints(input.Text).Select((text, at) => points.AddLast(new Point(text, text[0], at, at + 1, false))).ToList();
+        var due = read;
+        while (due.Count > 0)
         {
-            var (changed, ambiguous) = Pass(points);
-            if (!changed)
-            {
-                return (points, ambiguous);
-            }
+            due = Pass(due);
         }
+
+        return (points, read.Count(point => ReadingsAt(point).Readings.Count > 0));
     }
 
-    /// <summary>One reading of the text, which repairs every sequence with a single reading and counts those with more.</summary>
-    private static (bool Changed, int Ambiguous) Pass(List<Point> points)
+    /// <summary>
+    /// One reading of the points due, in the order of the text, and, after each one repaired, of the point that follows it, since a reading depends on the character before; gives
+    /// the points due in the next reading.
+    /// </summary>
+    private static List<LinkedListNode<Point>> Pass(List<LinkedListNode<Point>> due)
     {
-        var changed = false;
-        var ambiguous = 0;
-        for (var at = 0; at < points.Count; at++)
+        var next = new List<LinkedListNode<Point>>();
+        var last = -1;
+        foreach (var start in due)
         {
-            var (sequence, readings) = ReadingsAt(points, at);
-            if (readings.Count == 0)
+            var point = start;
+            while (point is not null && point.Value.From > last)
             {
-                continue;
-            }
-
-            if (readings.Count == 1 && !ReadsAsWritten(points, at, sequence))
-            {
-                points[at] = new Point(readings[0].Text, readings[0].Value, points[at].From, points[at + sequence.Width - 1].To, true);
-                points.RemoveRange(at + 1, sequence.Width - 1);
-                changed = true;
-            }
-            else
-            {
-                ambiguous++;
+                last = point.Value.From;
+                var repaired = Repaired(point);
+                next.AddRange(repaired ? [OpeningOf(point)] : []);
+                point = repaired ? point.Next : null;
             }
         }
 
-        return (changed, ambiguous);
+        return next;
+    }
+
+    /// <summary>The lead of the sequence a repaired character may now be part of: the nearest one up to it, no further back than a sequence is long.</summary>
+    private static LinkedListNode<Point> OpeningOf(LinkedListNode<Point> repaired)
+    {
+        var opening = repaired;
+        for (var back = 1; back < LongestSequence && !Array.Exists(Sequences, sequence => sequence.Lead == opening.Value.Value); back++)
+        {
+            opening = opening.Previous ?? opening;
+        }
+
+        return opening;
+    }
+
+    /// <summary>Puts back the character of the sequence that starts here, when it has a single reading.</summary>
+    private static bool Repaired(LinkedListNode<Point> point)
+    {
+        var (sequence, readings) = ReadingsAt(point);
+        if (readings.Count != 1 || ReadsAsWritten(point, sequence))
+        {
+            return false;
+        }
+
+        var to = point.Value.To;
+        for (var taken = 1; taken < sequence.Width; taken++)
+        {
+            to = point.Next!.Value.To;
+            point.List!.Remove(point.Next);
+        }
+
+        point.Value = new Point(readings[0].Text, readings[0].Value, point.Value.From, to, true);
+        return true;
     }
 
     /// <summary>
     /// Whether the sequence reads as well as written: a capital A with tilde before a mark a writer puts after it, or ending a word in capitals before a no-break space, which
     /// after anything else is the a with grave accent misread.
     /// </summary>
-    private static bool ReadsAsWritten(IList<Point> points, int at, Sequence sequence)
+    private static bool ReadsAsWritten(LinkedListNode<Point> point, Sequence sequence)
     {
-        var next = points[at + 1].Value;
-        var endsCapitals = at > 0 && char.IsUpper(points[at - 1].Text, 0);
+        var next = point.Next!.Value.Value;
+        var endsCapitals = point.Previous is { } previous && char.IsUpper(previous.Value.Text, 0);
         return sequence.TakesWrittenMarks && (WrittenMarks.Contains(next) || (endsCapitals && next == NoBreakSpace));
     }
 
     /// <summary>The sequence that starts here and every character its bytes may have been; none when it is no misread sequence.</summary>
-    private static (Sequence Sequence, List<Reading> Readings) ReadingsAt(IList<Point> points, int at)
+    private static (Sequence Sequence, List<Reading> Readings) ReadingsAt(LinkedListNode<Point> point)
     {
-        var sequence = Array.Find(Sequences, candidate => candidate.Lead == points[at].Value);
+        var sequence = Array.Find(Sequences, candidate => candidate.Lead == point.Value.Value);
         var found = new List<Reading>();
-        if (sequence is null || at + sequence.Width > points.Count)
+        if (sequence is null)
         {
             return (Sequences[0], found);
         }
 
-        var bytes = Enumerable.Range(at, sequence.Width).Select(index => index == at ? sequence.Lead : ByteOf(points[index].Value)).ToArray();
-        if (!bytes.Contains(NotAByte))
+        var bytes = new List<int> { sequence.Lead };
+        for (var next = point.Next; next is not null && bytes.Count < sequence.Width; next = next.Next)
         {
-            Collect(sequence, bytes, found);
+            bytes.Add(ByteOf(next.Value.Value));
+        }
+
+        if (bytes.Count == sequence.Width && !bytes.Contains(NotAByte))
+        {
+            Collect(sequence, [.. bytes], found);
         }
 
         return (sequence, found);

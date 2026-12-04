@@ -24,7 +24,7 @@ public sealed class EncodingRepairStepTests
     [Fact]
     public void TextWithoutCorruptionLeavesIdentical()
     {
-        const string raw = "Bom dia, tudo bem? At\u00E9 amanh\u00E3 \u00E0s 10h, na sala \u00C1GUA 3. N\u00C3O \u00C9 \u00D3BVIO. \u00C3\u0001 \u00C3\uD800x";
+        const string raw = "Bom dia, tudo bem? At\u00E9 amanh\u00E3 \u00E0s 10h, na sala \u00C1GUA 3. N\u00C3O \u00C9 \u00D3BVIO. \u00C3\u0001 \u00C3\uD800x \u00E2\u20AC";
 
         var repaired = Repaired(raw);
 
@@ -52,6 +52,19 @@ public sealed class EncodingRepairStepTests
 
         Assert.Equal("caf\u00E9 e p\u00E3o, AMANH\u00C3\u2026 \u00C3\uFFFDGUA", once);
         Assert.Equal(once, twice);
+    }
+
+    [Theory]
+    [InlineData("\u00C3\u0192\u00A9", "\u00E9")]
+    [InlineData("\u20AC\u00C3\u00C2\u00A2", "\u20AC\u00E2")]
+    [InlineData("\u00E2\u00A3\u00C2\u00A0", "\u28E0")]
+    [InlineData("\u00F0\u0178\u02DC\u00C2\u00A0", "\U0001F620")]
+    [InlineData("\u00C3\u00A2\u20AC\u0160\u00C3\u00A0", "\u200A\u00E0")]
+    public void SequenceThatAnotherRepairCompletesOrPrecedesIsRepairedToo(string raw, string expected)
+    {
+        var repaired = Repaired(raw);
+
+        Assert.Equal((expected, 0), (repaired.Text, repaired.Report[0].Untreated));
     }
 
     [Fact]

@@ -233,13 +233,20 @@ class WeightTests(unittest.TestCase):
     def test_the_first_member_of_a_type_weighs_as_any_other_static_initializer(self) -> None:
         field = 'static readonly string F = "x";'
         bare = 'namespace N; [Tag("t")] class A { ' + field + " int last; }"
+        block = "namespace N { class A { " + field + " int last; } }"
         second = "class A { int only; } class B { " + field + " int last; }"
 
-        for text, index in ((bare, 0), (second, 1)):
+        for text, index in ((bare, 0), (block, 0), (second, 1)):
             weight = slices(text)[index][2]
             assert isinstance(weight, Cost)
             self.assertTrue(weight.suite, text)
             self.assertEqual(weight // SUITE_MUTANT, 1, text)
+
+    def test_a_named_method_that_is_the_first_member_of_a_type_is_of_the_suite(self) -> None:
+        weight = slices("class A { Task M(int a) { Run(a); } int last; }", frozenset({"M(int a)"}))
+
+        assert isinstance(weight[0][2], Cost)
+        self.assertTrue(weight[0][2].suite)
 
     def test_a_list_in_the_first_member_of_a_type_is_cut_between_its_elements(self) -> None:
         found = cut("class A { static C[] P = [new(), new()]; int last; }")

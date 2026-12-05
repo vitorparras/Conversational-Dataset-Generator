@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from language_service.recognizers.occurrence import Occurrence
+from language_service.recognizers.occurrence_kind import OccurrenceKind
 from support.synthetic import MARKER
 
 OCCURRENCE = Occurrence(start=0, end=3, kind="PERSON", part_of_speech="PROPN", syntactic_role="obj")
@@ -68,7 +69,7 @@ class Word:
     """A word the double finds wherever it is, with the kind and part of speech it reports."""
 
     text: str
-    kind: str = "PERSON"
+    kind: OccurrenceKind = "PERSON"
     part_of_speech: str = "PROPN"
     syntactic_role: str = "nsubj"
 

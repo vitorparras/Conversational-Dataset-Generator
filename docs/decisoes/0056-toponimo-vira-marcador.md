@@ -1,6 +1,6 @@
 # 0056 — O nome de lugar vira marcador
 
-> Decisão vigente. 2026-11-23. Substitui a decisão 0018 quanto ao destino do topônimo.
+> Decisão substituída por 0063 (pessoa e lugar). 2026-11-23. Substitui a 0018 quanto ao topônimo.
 
 ## Contexto
 

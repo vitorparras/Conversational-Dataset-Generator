@@ -15,7 +15,8 @@ Desde a 0056, o lugar também vira marcador: as duas ocorrências têm o mesmo d
 (`core/src/Core.Ingestion/Deciding/DestinationPolicy.cs`, linhas 28 a 33). O que muda entre elas
 é só o prefixo, PESSOA ou LUGAR, tirado do tipo
 (`core/src/Core.Ingestion/Pseudonymizing/MarkerKinds.cs`), e o grupo da
-[0060](0060-correferencia-na-resposta-da-fronteira.md) não mistura tipos.
+[0060](0060-correferencia-na-resposta-da-fronteira.md) não mistura tipos
+(`language-service/src/language_service/recognizers/name_rule.py`).
 
 ## Decisão
 
@@ -29,8 +30,8 @@ compara as duas.
 ## Alternativas recusadas
 
 **Levar a preposição no contrato e desempatar por ela no núcleo.** Exige versão nova do contrato,
-o campo no serviço, uma regra de preposições no núcleo e mudança na regra do grupo da 0060, que é
-por tipo. E a preposição não decide sozinha: em "mandei para NOME_A", NOME_A pode ser pessoa. O
+o campo no serviço, uma regra de preposições no núcleo e mudança na regra do grupo da 0060, que não
+mistura tipos. E a preposição não decide sozinha: em "mandei para NOME_A", NOME_A pode ser pessoa. O
 reconhecedor já pesa a frase inteira para dar o tipo.
 
 **Deixar a 0018 e a 0056 como estão.** Ficam duas decisões vigentes dizendo que a gramática separa
@@ -42,7 +43,8 @@ O erro de tipo do reconhecedor vira erro de marcador: uma pessoa lida como lugar
 fora do grupo do nome dela, mas é pseudonimizada do mesmo jeito. Piora: nada no núcleo corrige o
 tipo errado, e a separação vale o que vale o modelo do serviço.
 
-Tipo fora da lista: o núcleo recusa a resposta inteira, e o serviço recusa montá-la.
+Tipo fora da lista: o núcleo recusa a resposta inteira, e o modelo da resposta do serviço a
+recusa.
 
 ## O que reabre
 

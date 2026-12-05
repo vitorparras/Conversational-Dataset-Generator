@@ -6,6 +6,7 @@ using Core.Host.Tests.Analysis;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Startup;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace Core.Host.Tests.Loss;
@@ -71,6 +72,20 @@ public sealed class RecoverySampleModeTests
 
         Assert.Equal(ExitCode.StartupCheckFailed, await launch.RunAsync());
         Assert.Equal(["--Database:Host=h"], received);
+    }
+
+    [Fact]
+    public async Task RefusalOverAnAssembledHostIsTheExitOfTheProcessAndTheHostIsLetGo()
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        await using var app = CompositionRoot.ClosedBuilder("http://127.0.0.1:0").Build();
+
+        var launch = await RecoverySampleMode.RunAsync(
+            ["submit-recovery-sample", "--domain", "1", "--person", "2"], _ => Task.FromResult(HostLaunch.Ready(app)), new KeyLossMode.Words(output, error));
+
+        Assert.Equal(ExitCode.RecoveryRefused, await launch.RunAsync());
+        _ = Assert.Throws<ObjectDisposedException>(() => app.Services.GetService<SubmissionServiceHolder>());
     }
 
     [Fact]

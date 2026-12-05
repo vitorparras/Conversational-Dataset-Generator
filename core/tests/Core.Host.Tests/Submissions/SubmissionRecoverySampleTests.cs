@@ -1,5 +1,8 @@
 using Core.Boundary.Fake;
 using Core.Host.Submissions;
+using Core.Persistence.Content;
+using Core.Persistence.Content.Reading;
+using Core.Persistence.Custody;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -24,6 +27,31 @@ public sealed class SubmissionRecoverySampleTests
         var kept = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
         Assert.Equal((SubmissionKind.Done, SubmissionState.Accepted, BatchState.Open), (outcome.Kind, outcome.State, kept!.State));
         Assert.Equal("2,true", Assert.Single(await world.StoredAsync(Sealed)));
+    }
+
+    [DatabaseFact]
+    public async Task SampleDeclaresItsOriginAsTheSyntheticSampleOfTheRehearsal()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(gateOpen: false, recognizer: new FakeRecognizer());
+        var outcome = await world.Service.SubmitRecoverySampleAsync(SubmissionWorld.Domain, SubmissionWorld.Person, TestContext.Current.CancellationToken);
+
+        var read = await world.Reader.ReadAsync(
+            new ContentRead(CustodyAuthor.Person(SubmissionWorld.Person), ContentColumns.Origin, SubmissionWorld.Domain, outcome.Batch!.Value), TestContext.Current.CancellationToken);
+
+        Assert.Equal((ContentReadOutcome.Read, "amostra sintética do ensaio de recuperação"), (read.Outcome, read.Text));
+    }
+
+    /// <summary>The repeat operacao/057 promises: once a batch of the sample is accepted, the same sample is the same file and is turned back as already received.</summary>
+    [DatabaseFact]
+    public async Task SampleSentAgainAfterItsBatchWasAcceptedIsRefusedAsAlreadyReceived()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(gateOpen: false, recognizer: new FakeRecognizer());
+        var first = await world.Service.SubmitRecoverySampleAsync(SubmissionWorld.Domain, SubmissionWorld.Person, TestContext.Current.CancellationToken);
+        await world.AcceptReviewedAsync(first.Batch!.Value);
+
+        var again = await world.Service.SubmitRecoverySampleAsync(SubmissionWorld.Domain, SubmissionWorld.Person, TestContext.Current.CancellationToken);
+
+        Assert.Equal((SubmissionState.Rejected, ReasonCodes.AlreadyReceived, first.Batch), (again.State, again.Reason!.Code, again.Reason.PreviousBatch));
     }
 
     [DatabaseFact]

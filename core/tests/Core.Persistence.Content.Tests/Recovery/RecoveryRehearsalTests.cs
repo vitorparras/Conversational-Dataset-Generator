@@ -75,6 +75,19 @@ public sealed class RecoveryRehearsalTests
     }
 
     [DatabaseFact]
+    public async Task WithoutARestoreTheTopIsTheLastEventEvenWhenItIsOneTheRestoreWouldWrite()
+    {
+        await using var world = await WorldWithAChainAsync();
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+        var appended = await new CustodyChain(world.DataSource).AppendAsync(CustodyEvent.GuaranteesVerified(0), TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, appended.Outcome);
+
+        var receipt = await Rehearsal(world, custody).RehearseAsync(Proof, TestContext.Current.CancellationToken);
+
+        Assert.Equal(await world.ScalarAsync(Tip), $"{receipt.TopSequence},{receipt.TopDigest}");
+    }
+
+    [DatabaseFact]
     public async Task WhatWasWrittenOnTheCopyAfterTheRestoreIsTheTopSoThatTheProductionRefusesTheReceipt()
     {
         await using var world = await WorldWithAChainAsync();

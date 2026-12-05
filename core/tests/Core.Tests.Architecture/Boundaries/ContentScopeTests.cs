@@ -47,6 +47,7 @@ public sealed class ContentScopeTests
     [InlineData("Content/Rotation/DomainRewrap.cs")]
     [InlineData("ServerGuarantees/ContentEpochCheck.cs")]
     [InlineData("ServerGuarantees/DataCopy.cs")]
+    [InlineData("Recovery/RecoveryRehearsal.cs")]
     [InlineData("Content/ContentTransaction.cs")]
     public void TheFilesOfTheSystemOperationsMayOpenTheScope(string path)
     {

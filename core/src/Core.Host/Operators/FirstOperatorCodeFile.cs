@@ -12,7 +12,10 @@ internal sealed class FirstOperatorCodeFile
 
     private readonly string path;
 
-    internal FirstOperatorCodeFile(string folder) => path = Path.Combine(folder, Name);
+    internal FirstOperatorCodeFile(string folder)
+    {
+        path = Path.Combine(folder, Name);
+    }
 
     /// <summary>Writes the code in a new file, already protected when it is created, in the place of the one of an earlier start.</summary>
     internal void Write(string code)

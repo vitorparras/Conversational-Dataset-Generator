@@ -26,9 +26,10 @@ REQUIRED_RULES = tuple(f"{family}-{lang}" for family in FAMILIES for lang in ("p
 QUIET = ("--metrics=off", "--disable-version-check", "--quiet")
 RULE_TESTS = f"{TOOL} --test --config {RULES} {EXAMPLES}"
 # Lines of core/src the C# parser of the pinned semgrep cannot read: the declaration line of
-# C# 12 primary constructors (the body is analysed).
+# C# 12 primary constructors (the body is analysed); S1312 forces one wherever a logger is injected,
+# as in FirstOperatorOffer (issue 759).
 # Raise it only with the reason in the pull request; lower it when the code or semgrep allows.
-UNPARSED_CORE_SRC_LINES = 11
+UNPARSED_CORE_SRC_LINES = 12
 DISPENSING = "não sendo defeito: `nosemgrep: <regra> <motivo>` na linha ou acima, fora de core/src"
 
 

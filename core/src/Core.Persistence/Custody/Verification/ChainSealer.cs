@@ -12,6 +12,7 @@ public sealed class ChainSealer
 {
     private const string ReadTip = "SELECT sequence, digest FROM public.custody_event ORDER BY sequence DESC LIMIT 1";
     private const string ReadDigestAt = "SELECT digest FROM public.custody_event WHERE sequence = @sequence";
+    private const string ReadRecordOf = "SELECT min(sequence) FROM public.custody_event WHERE step = 'seal_recorded' AND item_id = @sequence";
 
     private readonly NpgsqlDataSource dataSource;
     private readonly TimeProvider time;
@@ -41,7 +42,8 @@ public sealed class ChainSealer
 
     /// <summary>
     /// Records a seal that was made before, and sent out: the event points at that seal, whatever the chain grew by since, and only if the digest of the event sealed is the one the seal carries.
-    /// A seal the chain does not have is refused in the answer, as <see cref="CustodyOutcome.SealNotOfTheChain" />, and nothing is written.
+    /// A seal the chain does not have, or of another origin, is refused in the answer, as <see cref="CustodyOutcome.SealNotOfTheChain" />, and nothing is written; a seal already recorded
+    /// answers with that record, and nothing is written again (#1049).
     /// </summary>
     /// <param name="seal">The seal that was made and sent.</param>
     /// <param name="author">The system, or the active person who confirmed the record.</param>
@@ -73,12 +75,32 @@ public sealed class ChainSealer
 
     private async Task<SealRecording> RecordGivenAsync(ChainSeal seal, CustodyAuthor author, CancellationToken cancellationToken)
     {
+        if (Identity is not null && await Identity.RefusalOfAsync(seal, cancellationToken).ConfigureAwait(false) is { } origin)
+        {
+            return new SealRecording { Recorded = CustodyResult.Refused(CustodyOutcome.SealNotOfTheChain, SealWords.Of(origin)), Origin = origin };
+        }
+
+        object? earlier = null;
         var recorded = await CustodyTransaction.AppendAfterAsync(
             dataSource,
-            async scope => await HoldsAsync(scope, seal, cancellationToken).ConfigureAwait(false) ? CustodyEvent.SealRecorded(author, seal.Events) : null,
+            async scope =>
+            {
+                if (!await HoldsAsync(scope, seal, cancellationToken).ConfigureAwait(false))
+                {
+                    return null;
+                }
+
+                var command = scope.CreateCommand(ReadRecordOf);
+                await using (command.ConfigureAwait(false))
+                {
+                    _ = command.Parameters.AddWithValue("sequence", NpgsqlDbType.Bigint, seal.Events);
+                    earlier = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                    return earlier is long ? null : CustodyEvent.SealRecorded(author, seal.Events);
+                }
+            },
             cancellationToken).ConfigureAwait(false);
-        var appended = recorded?.Outcome == CustodyOutcome.Appended;
-        return new SealRecording { Recorded = recorded ?? CustodyRefusals.SealNotOfTheChain(), Seal = appended ? seal : null };
+        recorded ??= earlier is long sequence ? CustodyResult.Appended(sequence) : CustodyRefusals.SealNotOfTheChain();
+        return new SealRecording { Recorded = recorded, Seal = recorded.Outcome == CustodyOutcome.Appended ? seal : null };
     }
 
     private static async Task<bool> HoldsAsync(CustodyScope scope, ChainSeal seal, CancellationToken cancellationToken)

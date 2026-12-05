@@ -52,7 +52,8 @@ internal static class SealState
 
     /// <summary>
     /// Records the seal the text carries in the name of the person of the session, only if the chain has that event with that digest. A text that is not a seal, a seal the chain does not
-    /// have and a session that ended meanwhile are told apart from a chain that cannot be read, and in none of them is anything written.
+    /// have or of another origin, which the log warns of as the verification does, and a session that ended meanwhile are told apart from a chain that cannot be read, and in none of
+    /// them is anything written. The same seal confirmed again answers with its record (#1049).
     /// </summary>
     /// <param name="sources">The services of the host.</param>
     /// <param name="session">The identifier of the session, as the cookie carries it.</param>
@@ -74,6 +75,11 @@ internal static class SealState
         try
         {
             var recording = await sources.Verification.Sealer!.RecordAsync(seal, CustodyAuthor.Person(person), cancellationToken);
+            if (recording is { Seal: null, Origin: { } origin })
+            {
+                sources.Loggers.CreateLogger(nameof(SealState)).SealNotCompared(origin);
+            }
+
             if (recording.Seal is null)
             {
                 return SealConfirmation.Refused(SealConfirmationOutcome.NotRecorded, recording.Recorded.Outcome.ToString(), recording.Recorded.Refusal!);

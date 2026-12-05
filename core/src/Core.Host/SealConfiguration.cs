@@ -22,6 +22,7 @@ internal static class SealConfiguration
     private const string DestinationKey = "SealDestination";
     private const string DatabaseHostPath = "Database:Host";
     private const string Manual = nameof(SealSituation.Manual);
+    private const string InstallationShape = "um UUID com hífens, diferente de zero";
 
     internal static ConfigurationSection Section { get; } = new(SectionName, KeysOf(ConfigurationKey.Required(SituationKey), ConfigurationKey.Required(InstallationKey)));
 
@@ -37,7 +38,7 @@ internal static class SealConfiguration
         var problems = new List<ConfigurationProblem>();
         if (values.TryGetValue(InstallationPath, out var installation) && (!Guid.TryParseExact(installation, "D", out var id) || id == Guid.Empty))
         {
-            problems.Add(new ConfigurationProblem(ConfigurationProblemKind.ValueNotAccepted, InstallationPath, installation, Only("um UUID com hífens, diferente de zero")));
+            problems.Add(new ConfigurationProblem(ConfigurationProblemKind.ValueNotAccepted, InstallationPath, installation, Only(InstallationShape)));
         }
 
         if (!values.TryGetValue(SituationPath, out var situation))
@@ -66,7 +67,7 @@ internal static class SealConfiguration
     internal static Guid InstallationId(IReadOnlyDictionary<string, string> values) => Guid.ParseExact(values[InstallationPath], "D");
 
     private static ConfigurationKey[] KeysOf(ConfigurationKey situation, ConfigurationKey installation) =>
-        [situation.Accepting(Enum.GetNames<SealSituation>()), ConfigurationKey.Optional(DestinationKey), installation];
+        [situation.Accepting(Enum.GetNames<SealSituation>()), ConfigurationKey.Optional(DestinationKey), installation.Shaped(InstallationShape)];
 
     private static T[] Only<T>(T item)
     {

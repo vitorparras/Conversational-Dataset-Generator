@@ -1,6 +1,7 @@
 """The contract models: strict, closed to unknown fields, immutable, without a confidence field."""
 
 import dataclasses
+import json
 
 import pytest
 from pydantic import ValidationError
@@ -8,6 +9,7 @@ from pydantic import ValidationError
 from language_service.contract import (
     AnalyzeRequest,
     AnalyzeResponse,
+    GroupedOccurrence,
     HealthResponse,
     VersionResponse,
 )
@@ -61,6 +63,28 @@ def test_response_accepts_the_same_json_with_a_numeric_offset() -> None:
     response = AnalyzeResponse.model_validate_json(RESPONSE_WITH_A_TEXT_OFFSET.replace('"0"', "0"))
 
     assert response.occurrences == (OCCURRENCE,)
+
+
+@pytest.mark.parametrize("kind", ["person", "PLACE", ""])
+def test_response_refuses_a_kind_outside_the_list(kind: str) -> None:
+    with pytest.raises(ValidationError, match="kind"):
+        AnalyzeResponse.model_validate_json(
+            RESPONSE_WITH_A_TEXT_OFFSET.replace('"0"', "0").replace("PERSON", kind)
+        )
+
+
+def test_item_occurrence_refuses_a_kind_outside_the_list() -> None:
+    occurrence = {**OCCURRENCE_JSON, "kind": "person", "text_index": 0, "group": 0}
+
+    with pytest.raises(ValidationError, match="kind"):
+        GroupedOccurrence.model_validate_json(json.dumps(occurrence))
+
+
+@pytest.mark.parametrize("kind", ["LOCATION", "ORGANIZATION", "API_KEY"])
+def test_item_occurrence_accepts_a_kind_of_the_list(kind: str) -> None:
+    occurrence = {**OCCURRENCE_JSON, "kind": kind, "text_index": 0, "group": 0}
+
+    assert GroupedOccurrence.model_validate_json(json.dumps(occurrence)).kind == kind
 
 
 def test_response_carries_an_occurrence_with_its_five_fields() -> None:

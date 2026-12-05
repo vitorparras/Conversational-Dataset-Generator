@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from language_service.recognizers.occurrence_kind import OccurrenceKind
+
 
 @dataclass(frozen=True)
 class Occurrence:
@@ -9,6 +11,6 @@ class Occurrence:
 
     start: int
     end: int
-    kind: str
+    kind: OccurrenceKind
     part_of_speech: str
     syntactic_role: str

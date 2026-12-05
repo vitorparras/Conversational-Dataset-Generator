@@ -9,6 +9,7 @@ internal static class HostRoutes
     {
         TransportSecurity.Map(app);
         ScreenFailure.Use(app);
+        EntryRoutes.Use(app);
         SessionGate.Use(app);
         ScreenGate.Use(app);
         SealBodyLimit.Use(app);
@@ -17,7 +18,7 @@ internal static class HostRoutes
         VersionsEndpoint.Map(app);
         AnalysisEndpoint.Map(app);
         SessionEndpoint.Map(app);
-        EntryPageEndpoint.Map(app);
+        EntryRoutes.Map(app);
         SystemScreensEndpoint.Map(app, recognizer);
         ConfigurationChangeScreensEndpoint.Map(app);
         DomainScreensEndpoint.Map(app);

@@ -68,7 +68,8 @@ public sealed class EntryScreenTests(BrowserFixture browser, EntryHostFixture en
         await mode.ApplyAsync(tab.Page);
 
         await Expect(tab.Page.GetByText("Cadastro vazio")).ToBeVisibleAsync();
-        await Expect(tab.Page.GetByText("create-person")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByRole(AriaRole.Link, new() { Name = "Criar a primeira pessoa da administração técnica" })).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText("create-person")).ToHaveCountAsync(0);
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         await ModeCapture.SaveAsync(tab.Page, mode, "entrada-cadastro-vazio");
     }

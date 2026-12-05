@@ -60,7 +60,10 @@ public sealed class EntryPageTests
         var after = await PageAsync(filled, cancellationToken);
 
         Assert.Contains("cadastro vazio", before, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"href=\"{ScreenPaths.FirstPerson}\"", before, StringComparison.Ordinal);
+        Assert.DoesNotContain("create-person", before, StringComparison.Ordinal);
         Assert.DoesNotContain("cadastro vazio", after, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(ScreenPaths.FirstPerson, after, StringComparison.Ordinal);
     }
 
     [Fact]

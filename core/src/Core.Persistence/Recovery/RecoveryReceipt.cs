@@ -11,7 +11,7 @@ namespace Core.Persistence.Recovery;
 /// and nothing of the content. Its text is <c>CDG-ENSAIO-1|moment|sequence|digest|key|raw|maps|failed|check</c>, with a check code like the seal's, so that a digit altered is refused.
 /// </summary>
 /// <param name="At">The moment of the rehearsal, in UTC and in whole seconds.</param>
-/// <param name="TopSequence">The sequence of the last event of the copy.</param>
+/// <param name="TopSequence">The sequence of the last event of the copy that came from the production.</param>
 /// <param name="TopDigest">The digest of that event, in 64 lowercase hexadecimal digits.</param>
 /// <param name="KeyProof">The proof of the key, as <see cref="KeyProof.Of" /> gives it.</param>
 /// <param name="Counts">What opened and what did not.</param>

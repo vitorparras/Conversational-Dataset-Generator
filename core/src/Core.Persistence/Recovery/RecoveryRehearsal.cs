@@ -14,7 +14,10 @@ namespace Core.Persistence.Recovery;
 /// </summary>
 public sealed class RecoveryRehearsal
 {
-    private const string Tip = "SELECT sequence, encode(digest, 'hex') FROM public.custody_event ORDER BY sequence DESC LIMIT 1";
+    /// <summary>The last event that came from the production: the load and the rehearsal of the restore write theirs on the copy only, and the production would not know them.</summary>
+    private const string Tip =
+        "SELECT sequence, encode(digest, 'hex') FROM public.custody_event WHERE step NOT IN ('restored', 'restore_rehearsed') ORDER BY sequence DESC LIMIT 1";
+
     private const string DomainIds = "SELECT id FROM public.domain ORDER BY id";
     private const int StoredColumn = 0;
     private const int EpochColumn = 1;

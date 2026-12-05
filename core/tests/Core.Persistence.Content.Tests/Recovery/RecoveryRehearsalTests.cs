@@ -48,6 +48,23 @@ public sealed class RecoveryRehearsalTests
     }
 
     [DatabaseFact]
+    public async Task TheReceiptOfARestoredCopyTellsTheLastEventThatCameFromTheProductionAndNotWhatTheRestoreWrote()
+    {
+        await using var world = await WorldWithAChainAsync();
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+        var produced = await world.ScalarAsync(Tip);
+        var chain = new CustodyChain(world.DataSource);
+        foreach (var written in (CustodyEvent[])[CustodyEvent.Restored(1, true, "copy=zqx;before=1;after=1"), CustodyEvent.RestoreRehearsed(0, "held")])
+        {
+            Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(written, TestContext.Current.CancellationToken)).Outcome);
+        }
+
+        var receipt = await Rehearsal(world, custody).RehearseAsync(Proof, TestContext.Current.CancellationToken);
+
+        Assert.Equal(produced, $"{receipt.TopSequence},{receipt.TopDigest}");
+    }
+
+    [DatabaseFact]
     public async Task OnlyASampleOfThreeOfEachPurposeAndDomainIsOpened()
     {
         await using var world = await WorldWithAChainAsync();

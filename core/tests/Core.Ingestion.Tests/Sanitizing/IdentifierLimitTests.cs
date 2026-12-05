@@ -29,7 +29,12 @@ public sealed class IdentifierLimitTests
     [InlineData("CPF n. 100.200.\n300-00 ok", "CPF n. [documento] ok")]
     [InlineData("CPF no 100.200.\n300-00 ok", "CPF no [documento] ok")]
     [InlineData("CPF número 100.200.\n300-00 ok", "CPF número [documento] ok")]
+    [InlineData("CPF numero 100.200.\n300-00 ok", "CPF numero [documento] ok")]
     [InlineData("CPF\n100.200.\n300-00 ok", "CPF\n[documento] ok")]
+    [InlineData("CPF\r\n100.200.\n300-00 ok", "CPF\r\n[documento] ok")]
+    [InlineData("CPF/MF nº 100.200.\n300-00 ok", "CPF/MF nº [documento] ok")]
+    [InlineData("C.P.F. 100.200.\n300-00 ok", "C.P.F. [documento] ok")]
+    [InlineData("CPF sob o nº 100.200.\n300-00 ok", "CPF sob o nº [documento] ok")]
     [InlineData("CPF ①⓪⓪\n②⓪⓪\n③⓪⓪\n⓪⓪\n②⓪⓪\n③⓪⓪\n① ok", "CPF [documento]\n②⓪⓪\n③⓪⓪\n① ok")]
     [InlineData("C​PF ㅤ100.200.\n300-00 ok", "C​PF ㅤ[documento] ok")]
     public void DocumentSplitByALineBreakLeaves(string raw, string expected) => Assert.Equal(expected, Removed(raw));
@@ -50,7 +55,10 @@ public sealed class IdentifierLimitTests
     [InlineData("CPF 100\n200\n300\n10 kg")]
     public void NumbersOnLinesThatFormNoDocumentStay(string raw) => Assert.Equal(raw, Removed(raw));
 
-    /// <summary>Without the name of a document right before them, the groups of one on two lines are common text (requirement 004, fourth criterion).</summary>
+    /// <summary>
+    /// Without the name of a document right before them, past no end of sentence nor blank line, the groups of one on two lines are common text (requirement 004, fourth
+    /// criterion).
+    /// </summary>
     [Theory]
     [InlineData("frete 123.456\n789,10 ok")]
     [InlineData("notas 100\n200\n300\n10 ok")]
@@ -58,6 +66,10 @@ public sealed class IdentifierLimitTests
     [InlineData("CPF em dia, frete nº 123.456\n789,10 ok")]
     [InlineData("CPF 7, frete 123.456\n789,10 ok")]
     [InlineData("123.456\n789,10 ok")]
+    [InlineData("Informe o CPF.\n\n123.456\n789,10 ok")]
+    [InlineData("Informe o CPF. 123.456\n789,10 ok")]
+    [InlineData("Informe o CPF\n\n123.456\n789,10 ok")]
+    [InlineData("Informe o CPF\r\n\r\n123.456\n789,10 ok")]
     public void NumbersOnTwoLinesWithoutTheNameOfADocumentStay(string raw) => Assert.Equal(raw, Removed(raw));
 
     /// <summary>A postal code leaves by its eight digits, and the number that opens the next line is not joined to it (requirement 004, fourth criterion).</summary>

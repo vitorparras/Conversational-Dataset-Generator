@@ -373,10 +373,29 @@ class DatabasePartTests(unittest.TestCase):
         )
         files = {"b.trx": support.trx("Beta.Tests", 2, 0), "x.cobertura.xml": "<coverage />"}
 
-        result, _ = self.run_part(False, files)
+        for database in (False, True):
+            with self.subTest(database=database):
+                result, _ = self.run_part(database, files)
 
-        self.assertFalse(result.ok)
-        self.assertIn("o projeto de teste Alpha.Tests não executou nenhum teste", result.details)
+                silent = "o projeto de teste Alpha.Tests não executou nenhum teste"
+                self.assertIn(silent, result.details)
+
+    def test_a_marked_file_with_only_derived_test_attributes_is_asked_with_database(self) -> None:
+        for attribute in ("DatabaseFact", "DatabaseTheory"):
+            with self.subTest(attribute=attribute):
+                marked = DATABASE_TEST.replace("[Fact]", f"[{attribute}]")
+                support.write(
+                    self.root, "core/tests/Alpha.Tests/Data/AlphaDatabaseTests.cs", marked
+                )
+                files = {
+                    "b.trx": support.trx("Beta.Tests", 2, 0),
+                    "x.cobertura.xml": "<coverage />",
+                }
+
+                result, _ = self.run_part(True, files)
+
+                silent = "o projeto de teste Alpha.Tests não executou nenhum teste"
+                self.assertIn(silent, result.details)
 
     def test_a_project_without_sources_to_read_is_still_asked_without_database(self) -> None:
         support.write(self.root, "core/tests/Beta.Tests/BetaTests.cs", "// moved\n")

@@ -24,7 +24,7 @@ DATABASE_NAME = "test_core_database"
 DATABASE_RESULTS = "core-database"
 DATABASE_TRAIT = "Category=Database"
 DATABASE_MARK = 'Trait("Category", "Database")'
-TEST_ATTRIBUTE = re.compile(r"\[(Fact|Theory)\b")
+TEST_ATTRIBUTE = re.compile(r"\[\w*(Fact|Theory)\b")
 # a test project the filter left with no test exits 8: that part has nothing of it to run
 EMPTY_PROJECT_PASSES = ("--ignore-exit-code", "8")
 REAL_SERVICE_TRAIT = "Category=RealService"

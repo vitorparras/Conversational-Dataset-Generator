@@ -13,7 +13,10 @@ Peça que lê e grava uma tabela. Vive em `core/src/Core.Persistence`, uma class
   armazenamento só monta o comando, passa parâmetros nomeados e lê colunas por constante
   (declaradas nas linhas 18 a 21, lidas nas linhas 100 a 106).
 - A escrita que precisa de registro na cadeia roda em `CustodyTransaction.AppendAfterAsync`, na
-  mesma transação da linha: ou entra nas duas, ou em nenhuma (linhas 122 a 137).
+  mesma transação da linha: ou entra nas duas, ou em nenhuma (linhas 122 a 133).
+- A escrita que encontra outro escritor na cadeia é feita de novo por `ConflictRetry`
+  (`core/src/Core.Persistence/Custody/ConflictRetry.cs`), com as tentativas e a espera num
+  `RetryPlan` (linhas 17 e 125 a 132).
 - O resultado é tipo de resultado (`CustodyResult`), nunca exceção nem `null` para falha esperada.
 - Leitura só lê: `SeriesAsync` não acrescenta evento e devolve lista só de leitura.
 
@@ -23,14 +26,10 @@ Responsabilidade única: a peça traduz entre linha e objeto. A regra do negóci
 serviço de domínio ([002](002-servico-de-dominio.md)) ou num tipo pequeno que a peça devolve, como
 `LabelState` em `core/src/Core.Persistence/Domains/LabelState.cs`, que se testa sem banco.
 
-## Exceção transitória
-
-O laço de nova tentativa do exemplar (linhas 125 a 134) é um dos cinco jeitos de hoje, o que fere
-o DRY da regra 1 de [regras de código](../../regras-de-codigo.md). Até a #816 trazer o laço único,
-peça nova copia o do exemplar e não cria um sexto jeito.
-
 ## Proibido
 
+- Laço próprio de nova tentativa (`do`/`while` ou `for` que repete por conflito): a nova tentativa
+  é sempre a de `ConflictRetry`.
 - SQL fora de uma classe de `Statements`. Hoje 42 arquivos de `core/src` ainda o têm, contra 6
   classes que seguem o exemplar; peça nova segue o exemplar, a antiga muda quando for tocada.
 - Decidir domínio dentro do armazenamento: janela, limite, transição de estado ou recusa. O próprio

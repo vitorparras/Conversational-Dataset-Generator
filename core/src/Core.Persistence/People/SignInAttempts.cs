@@ -14,7 +14,7 @@ namespace Core.Persistence.People;
 /// </summary>
 public sealed class SignInAttempts
 {
-    private const int Tries = 3;
+    private static readonly RetryPlan Retries = new(3, _ => Task.CompletedTask);
     private const int NetworkColumn = 0;
     private const int CountColumn = 1;
     private const int FirstColumn = 2;
@@ -119,20 +119,16 @@ public sealed class SignInAttempts
         }
     }
 
-    private async Task<CustodyResult> RecordAsync(Func<long, CustodyEvent> eventOf, IPAddress? origin, CancellationToken cancellationToken)
+    private Task<CustodyResult> RecordAsync(Func<long, CustodyEvent> eventOf, IPAddress? origin, CancellationToken cancellationToken)
     {
         var network = NetworkOf(origin);
-        var tries = 0;
-        CustodyResult result;
-        do
-        {
-            result = (await CustodyTransaction.AppendAfterAsync(
+        return ConflictRetry.RunAsync(
+            async () => (await CustodyTransaction.AppendAfterAsync(
                 dataSource,
                 async scope => eventOf(await InsertAsync(scope, network, cancellationToken).ConfigureAwait(false)),
-                cancellationToken).ConfigureAwait(false))!;
-        }
-        while (result.Outcome == CustodyOutcome.Conflict && ++tries < Tries);
-
-        return result;
+                cancellationToken).ConfigureAwait(false))!,
+            result => result.Outcome == CustodyOutcome.Conflict,
+            Retries,
+            cancellationToken);
     }
 }

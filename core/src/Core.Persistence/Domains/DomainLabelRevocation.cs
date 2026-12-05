@@ -13,6 +13,8 @@ namespace Core.Persistence.Domains;
 /// </summary>
 public sealed class DomainLabelRevocation
 {
+    private static readonly RetryPlan Retries = new(3, cancellationToken => Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken));
+
     private readonly NpgsqlDataSource dataSource;
     private readonly Func<CustodyScope, CustodyEvent, CancellationToken, Task<CustodyResult>> append;
 
@@ -40,13 +42,14 @@ public sealed class DomainLabelRevocation
         return RevokeCheckedAsync(label, cancellationToken);
     }
 
-    private async Task<DomainLabelResult> RevokeCheckedAsync(string label, CancellationToken cancellationToken)
-    {
-        if (!DerivationLabel.TryParse(label, out var parsed))
-        {
-            return new DomainLabelResult { Outcome = DomainLabelOutcome.LabelInvalid };
-        }
+    private Task<DomainLabelResult> RevokeCheckedAsync(string label, CancellationToken cancellationToken) =>
+        DerivationLabel.TryParse(label, out var parsed)
+            ? ConflictRetry.RunAsync(() => RevokeOnceAsync(parsed, cancellationToken), result => result.Outcome == DomainLabelOutcome.Conflict, Retries, cancellationToken)
+            : Task.FromResult(new DomainLabelResult { Outcome = DomainLabelOutcome.LabelInvalid });
 
+    /// <summary>One attempt of the revocation; one that met another writer is a conflict, and the next attempt reads the label as the other left it.</summary>
+    private async Task<DomainLabelResult> RevokeOnceAsync(DerivationLabel parsed, CancellationToken cancellationToken)
+    {
         var answer = new StrongBox<DomainLabelResult?>();
         _ = await CustodyTransaction.RunAsync(dataSource, scope => RevokeInScopeAsync(scope, parsed, answer, cancellationToken), cancellationToken).ConfigureAwait(false);
         return answer.Value ?? new DomainLabelResult { Outcome = DomainLabelOutcome.Conflict };

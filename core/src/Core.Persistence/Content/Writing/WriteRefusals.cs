@@ -9,11 +9,11 @@ namespace Core.Persistence.Content.Writing;
 internal static class WriteRefusals
 {
     /// <summary>
-    /// Whether the attempt is written again, before the last one: the database serialized it behind another writing, or the event of the clearance met another writing at the same link of
-    /// the chain; the attempt that follows sees what the other committed, and writes everything again after it.
+    /// Whether the attempt conflicted with another writing and is written again while attempts are left: the database serialized it behind another writing, or the event of the clearance
+    /// met another writing at the same link of the chain; the attempt that follows sees what the other committed, and writes everything again after it.
     /// </summary>
-    internal static bool Retries(PostgresException refused, (int Attempt, int Attempts) at) =>
-        at.Attempt < at.Attempts && (refused.SqlState == PostgresErrorCodes.SerializationFailure || IsCollision(refused));
+    internal static bool Conflicts(PostgresException refused) =>
+        refused.SqlState == PostgresErrorCodes.SerializationFailure || IsCollision(refused);
 
     /// <summary>The exception of its own that says the refusal, or none when the refusal has none and goes on as the database gave it.</summary>
     internal static Exception? Of(PostgresException refused) => refused.SqlState switch

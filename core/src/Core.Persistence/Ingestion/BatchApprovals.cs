@@ -31,7 +31,7 @@ public sealed class BatchApprovals
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.DomainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.BatchId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ReviewerId);
-        return BatchRetry.RunAsync(() => ApprovingAsync(request, cancellationToken), result => result.Collided, BatchRetry.Attempts, cancellationToken);
+        return BatchPace.RetriedAsync(() => ApprovingAsync(request, cancellationToken), cancellationToken);
     }
 
     private static async Task<CustodyResult> AppendAsync(CustodyScope scope, BatchApproval request, CancellationToken cancellationToken)

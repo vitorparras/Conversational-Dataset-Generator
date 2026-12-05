@@ -14,24 +14,15 @@ internal static class ReversalAttempts
     /// <summary>
     /// The wait before an act that conflicted runs again: the other writer may be finishing its commit, and while it is not yet seen a try at once meets the same conflict.
     /// </summary>
-    internal static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
+
+    /// <summary>The <see cref="Attempts" /> attempts, pausing on the clock given between two.</summary>
+    internal static RetryPlan Plan(TimeProvider time) => new(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
 
     /// <summary>Runs the act until it is not a conflict with another, up to three times, pausing on the clock given between tries.</summary>
-    internal static async Task<ReversalResult> RetriedAsync(
-        NpgsqlDataSource dataSource, Func<CustodyScope, Task<(ReversalResult, CustodyEvent?)>> act, TimeProvider time, CancellationToken cancellationToken)
-    {
-        var tries = 0;
-        while (true)
-        {
-            var result = await OnceAsync(dataSource, act, cancellationToken).ConfigureAwait(false);
-            if (result.Refusal?.Outcome != CustodyOutcome.Conflict || ++tries >= Attempts)
-            {
-                return result;
-            }
-
-            await Task.Delay(Pause, time, cancellationToken).ConfigureAwait(false);
-        }
-    }
+    internal static Task<ReversalResult> RetriedAsync(
+        NpgsqlDataSource dataSource, Func<CustodyScope, Task<(ReversalResult, CustodyEvent?)>> act, TimeProvider time, CancellationToken cancellationToken) =>
+        ConflictRetry.RunAsync(() => OnceAsync(dataSource, act, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, Plan(time), cancellationToken);
 
     /// <summary>Runs the act and records the event it asks for, which commits it; an act that asks for none writes nothing.</summary>
     private static async Task<ReversalResult> OnceAsync(

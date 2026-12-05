@@ -43,6 +43,17 @@ public sealed class SealDeclarationRefusalTests
     }
 
     [Fact]
+    public async Task ServingWithoutTheIdentifierOfTheInstallationIsRefusedNamingTheKey()
+    {
+        var installation = HostInstallation.Built(HostProcess.FreeAddress()) with { DeclaresInstallationId = false };
+
+        var exit = await HostProcess.RunToExitAsync(installation, HostProcess.StartupTimeout, TestContext.Current.CancellationToken);
+
+        Assert.Equal((int)ExitCode.ConfigurationRefused, exit.Code);
+        Assert.Contains("'Custody:InstallationId'", exit.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task DestinationOnTheSameMachineIsRefusedSayingWhichRuleCaughtIt()
     {
         var exit = await RunWithAsync("--Custody:SealSituation=External", "--Custody:SealDestination=https://127.0.0.1/selos");

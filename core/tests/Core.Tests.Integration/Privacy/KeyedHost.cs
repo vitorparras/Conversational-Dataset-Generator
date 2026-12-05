@@ -119,6 +119,7 @@ internal static partial class KeyedHost
         "--Ingestion:Conditions=restrita,intermediaria,permissiva",
         "--Custody:VerificationInterval=00:05:00",
         "--Custody:SealSituation=Manual",
+        "--Custody:InstallationId=11111111-1111-4111-8111-111111111111",
         "--Recognizer:Kind=fake",
         "--LanguageService:Executable=zqx-never-started-7731",
         $"--Tls:CertificateFile={SharedTlsMaterial.CertificatePath}",

@@ -27,6 +27,9 @@ public sealed class ChainSealer
         this.time = time;
     }
 
+    /// <summary>The installation that signs the seals made here; with none they carry no identifier.</summary>
+    public SealIdentity? Identity { get; init; }
+
     /// <summary>Seals the chain as it stands and records it; the chain refuses it while the last verification failed, and the answer says so.</summary>
     /// <param name="author">The system, or the active person who confirmed the record.</param>
     /// <param name="cancellationToken">Cancels the record.</param>
@@ -90,6 +93,12 @@ public sealed class ChainSealer
     }
 
     private async Task<ChainSeal> ReadSealAsync(NpgsqlCommand command, CancellationToken cancellationToken)
+    {
+        var made = await ReadTipAsync(command, cancellationToken).ConfigureAwait(false);
+        return Identity is null ? made : await Identity.SignAsync(made, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ChainSeal> ReadTipAsync(NpgsqlCommand command, CancellationToken cancellationToken)
     {
         await using (command.ConfigureAwait(false))
         {

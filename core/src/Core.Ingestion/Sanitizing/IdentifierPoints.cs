@@ -4,7 +4,7 @@ namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
 /// What each code point, as the text that writes it, is to the removal of identifiers: a digit of any script, a character nobody sees, a mark in the place of the dot, what may
-/// stand between two digits of one number, or a break no number spans. Partir não é esconder (requirement 004): a space or a punctuation mark may split a number, save the signs
+/// stand between two digits of one number, or what no number spans. Partir não é esconder (requirement 004): a space or a punctuation mark may split a number, save the signs
 /// of a value; an emoji or a sign of arithmetic is signal and splits none (requirement 005). The code points come from the text boundaries, which alone count them.
 /// </summary>
 internal static class IdentifierPoints
@@ -50,8 +50,8 @@ internal static class IdentifierPoints
     /// <summary>A dash of any script, or the minus sign that stands in its place.</summary>
     internal static bool IsDash(string point) => CharUnicodeInfo.GetUnicodeCategory(point, 0) == UnicodeCategory.DashPunctuation || point == Minus;
 
-    /// <summary>A visible character on the line that may stand between two digits of one number: a space, a punctuation mark or a mark in the place of the dot, not a sign of value.</summary>
-    internal static bool IsGap(string point) => (IsSpace(point) || char.IsPunctuation(point, 0) || IsNumberMark(point)) && !IsSignOfValue(point);
+    /// <summary>A visible character that may stand between two digits of one number: a space, a line break, a punctuation mark or a mark in the place of the dot, not a sign of value.</summary>
+    internal static bool IsGap(string point) => (char.IsWhiteSpace(point, 0) || char.IsPunctuation(point, 0) || IsNumberMark(point)) && !IsSignOfValue(point);
 
     /// <summary>A mark a number is punctuated with, or that stands in its place: a dash of any script among them.</summary>
     internal static bool IsNumberMark(string point) => NumberMarks.Contains(point, StringComparison.Ordinal) || IsDash(point);

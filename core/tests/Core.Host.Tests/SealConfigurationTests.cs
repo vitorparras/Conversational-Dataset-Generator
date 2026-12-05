@@ -116,6 +116,26 @@ public sealed class SealConfigurationTests
         Assert.Equal((SealSituation.Manual, null), (declared.Situation, declared.Destination?.AbsoluteUri));
     }
 
+    [Theory]
+    [InlineData("zqx")]
+    [InlineData("11111111111141118111111111111111")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public void IdentifierThatIsNotAUuidOrIsZeroIsRefusedEvenWithNoSituationDeclared(string identifier)
+    {
+        var problem = Assert.Single(SealConfiguration.Refusals(new Dictionary<string, string> { [SealConfiguration.InstallationPath] = identifier }));
+
+        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, SealConfiguration.InstallationPath, identifier), (problem.Kind, problem.Key, problem.Found));
+    }
+
+    [Fact]
+    public void IdentifierThatIsAUuidIsAcceptedAndRead()
+    {
+        var values = new Dictionary<string, string> { [SealConfiguration.InstallationPath] = "11111111-1111-4111-8111-111111111111" };
+
+        Assert.Empty(SealConfiguration.Refusals(values));
+        Assert.Equal(new Guid("11111111-1111-4111-8111-111111111111"), SealConfiguration.InstallationId(values));
+    }
+
     private static Dictionary<string, string> Values(string situation, string destination) =>
         new() { [SealConfiguration.SituationPath] = situation, [SealConfiguration.DestinationPath] = destination };
 }

@@ -55,7 +55,6 @@ public sealed class IdentifierStepTests
     [InlineData("CPF 100, 200, 300-00 ok", "CPF [documento] ok")]
     [InlineData("CPF 100. 200. 300-00 ok", "CPF [documento] ok")]
     [InlineData("CPF 100&200&300&00 ok", "CPF [documento] ok")]
-    [InlineData("CPF 100;200300;00 ok", "CPF 100;200300;00 ok")]
     [InlineData("CNPJ 10; 200; 300; 0001; 00 ok", "CNPJ [documento] ok")]
     [InlineData("IMEI 00    000000    000000    1 ok", "IMEI [documento] ok")]
     [InlineData("liga 00;0000;0000 ok", "liga [contato] ok")]

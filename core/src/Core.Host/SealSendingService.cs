@@ -68,15 +68,16 @@ internal sealed class SealSendingService : BackgroundService
     private static SealDelivery? DeliveryOf(IServiceProvider host) =>
         host.GetRequiredService<SealDeclaration>() is { Situation: not SealSituation.Manual, Destination: { } destination } ? SealDelivery.To(destination) : null;
 
-    private static SealSteps? StepsOf(IServiceProvider host, SealDelivery? delivery)
+    internal static SealSteps? StepsOf(IServiceProvider host, SealDelivery? delivery)
     {
-        var source = host.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>();
+        var startup = host.GetRequiredService<ServiceProvider>();
+        var source = startup.GetService<NpgsqlDataSource>();
         if (delivery is null || source is null)
         {
             return null;
         }
 
-        var sealer = new ChainSealer(source, host.GetRequiredService<TimeProvider>());
+        var sealer = new ChainSealer(source, host.GetRequiredService<TimeProvider>()) { Identity = startup.GetService<SealIdentity>() };
         return new SealSteps(sealer.MakeAsync, delivery.SendAsync, (sent, token) => sealer.RecordAsync(sent, CustodyAuthor.System, token), new RecordedSealReader(source).LastAsync);
     }
 

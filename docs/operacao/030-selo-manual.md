@@ -37,6 +37,14 @@ O fluxo das rotas é este, com a sessão de quem opera:
 Nas instalações `External` e `Internal` essas duas rotas respondem 409: o núcleo envia o selo
 sozinho, uma vez por dia, e um selo gravado à mão diria que o destino guarda o que não guarda.
 
+## O identificador da instalação
+
+Todo selo que o núcleo emite leva o `Custody:InstallationId`, em qualquer situação do selo. É um
+UUID, não é segredo e fica fora do banco. Gere um só, na instalação ou ao atualizar para esta
+versão, e mantenha o mesmo ao restaurar uma cópia ou trocar de máquina: com outro, os selos já
+guardados aparecem como de outra instalação. Um selo guardado antes do identificador continua
+aceito, com o aviso de que não diz de onde veio.
+
 ## Como o envio dos outros selos é provado
 
 O certificado recusado é provado com um servidor TLS local e o handler real do envio. O tempo

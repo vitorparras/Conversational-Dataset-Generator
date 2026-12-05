@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import codecs
 import contextlib
+import ctypes
 import os
 import shutil
 import signal
 import subprocess
+import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -17,6 +20,7 @@ TELEMETRY_OPT_OUT = ("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
 COMMAND_TIMEOUT_SECONDS = 1800
 OUTPUT_TAIL_LINES = 30
 REAP_SECONDS = 5
+CONSOLE_FALLBACK = "console-code-page"
 
 
 @dataclass(frozen=True)
@@ -88,7 +92,7 @@ def run_process(
             stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
-            errors="replace",
+            errors=CONSOLE_FALLBACK,
             **_own_group(),
         )
     except FileNotFoundError:
@@ -112,6 +116,24 @@ def run_process(
         _close_pipes(process)
         raise
     return CommandOutcome(process.returncode == 0, stdout + stderr, process.returncode)
+
+
+def _console_encoding() -> str:
+    """What a child writes in when it does not write UTF-8: on Windows, the console's code page."""
+    if sys.platform == "win32":
+        page = ctypes.windll.kernel32.GetConsoleOutputCP()
+        return f"cp{page}" if page else "oem"
+    return "utf-8"
+
+
+def _from_console(error: UnicodeError) -> tuple[str, int]:
+    """Decodes the bytes that are not UTF-8 in the console's encoding."""
+    if not isinstance(error, UnicodeDecodeError):
+        raise error
+    return error.object[error.start : error.end].decode(_console_encoding(), "replace"), error.end
+
+
+codecs.register_error(CONSOLE_FALLBACK, _from_console)
 
 
 def _own_group() -> dict[str, Any]:

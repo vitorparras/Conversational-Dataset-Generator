@@ -167,7 +167,7 @@ dotnet restore --locked-mode core/Core.slnx
 dotnet build core/Core.slnx
 dotnet test core/Core.slnx
 PY="$(uv run --frozen --project language-service python -c 'import sys; print(sys.executable)')"
-KEYS="$(mktemp -d)"; ( umask 077; head -c 32 /dev/urandom | base64 > "$KEYS/chave"; : > "$KEYS/rotulos" )
+KEYS="$(mktemp -d)"; ( umask 077; head -c 32 /dev/urandom | base64 > "$KEYS/chave"; : > "$KEYS/rotulos"; uuidgen > "$KEYS/instalacao" )
 SERVERLOG="$(mktemp -d)"; : > "$SERVERLOG/postgresql.csv"
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=localhost -days 30 \
   -keyout "$KEYS/tls.key" -out "$KEYS/tls.crt" 2> /dev/null
@@ -175,7 +175,7 @@ export DOTNET_ENVIRONMENT=Development
 dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
   --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Session:IdleTimeout=00:30:00 \
   --Session:AbsoluteTimeout=08:00:00 --Ingestion:Conditions=restrita,intermediaria,permissiva --Custody:VerificationInterval=00:05:00 \
-  --Custody:SealSituation=Manual --Custody:InstallationId="$(uuidgen)" \
+  --Custody:SealSituation=Manual --Custody:InstallationId="$(cat "$KEYS/instalacao")" \
   --MasterKey:File="$KEYS/chave" --MasterKey:LabelsFile="$KEYS/rotulos" \
   --Tls:CertificateFile="$KEYS/tls.crt" --Tls:KeyFile="$KEYS/tls.key" \
   --Audit:ServerLogDirectory="$SERVERLOG" --Audit:CompareInterval=01:00:00 --LanguageService:Executable="$PY"

@@ -182,6 +182,13 @@ class IssueTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(len(github.asked("create")), 1)
 
+    def test_a_listing_of_modules_that_failed_gives_no_matrix_and_files_the_run(self) -> None:
+        github = FakeGitHub()
+
+        code = mutation_issue.main([str(self.folder / "ausente"), RUN, ""], run=github)
+
+        self.assertEqual((code, github.titles()), (1, [TITLE_UNREPORTED]))
+
     def test_a_job_that_passed_files_nothing(self) -> None:
         self.failed("Core.Alpha")
         self.passed("Core.Beta")
@@ -249,6 +256,7 @@ class NightlyWorkflowTests(unittest.TestCase):
         self.assertIn("github.event_name == 'schedule'", nightly)
         self.assertIn("needs.mutation_module.result == 'failure'", nightly)
         self.assertIn("needs.mutation_module.result == 'cancelled'", nightly)
+        self.assertIn("|| needs.mutation_modules.result == 'failure')", nightly)
         self.assertIn("MODULES: ${{ needs.mutation_modules.outputs.modules }}", nightly)
         self.assertIn('"$RUN_URL" "$MODULES"', nightly)
         self.assertIn("issues: write", nightly)

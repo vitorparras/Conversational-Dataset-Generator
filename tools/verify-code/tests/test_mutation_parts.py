@@ -6,11 +6,12 @@ from __future__ import annotations
 import itertools
 import json
 import re
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from steps import areas_doc, mutation, mutation_core, mutation_cost, mutation_parts
+from steps import areas_doc, mutation, mutation_core, mutation_cost, mutation_parts, stryker_config
 from steps.mutation_cost import SUITE_MUTANT
 from steps.mutation_members import UNBOUNDED
 from steps.mutation_parts import Part, Slice
@@ -548,7 +549,27 @@ class RepositoryAreaTests(unittest.TestCase):
 
         self.assertEqual(len(wide), sum(len(signatures) for signatures in declarations.values()))
         self.assertTrue(all([piece] in held for piece in wide))
-        self.assertLessEqual(max(suite), 2 * SUITE_MUTANT)
+        self.assertEqual(max(suite), 2 * SUITE_MUTANT)
+
+    def test_the_methods_of_the_suite_are_of_one_project_and_not_of_a_namesake_file(self) -> None:
+        name = "Content/ContentQueries.cs"
+        text = "class A { bool IsQuery(FieldInfo field) { return Run(field); } }"
+        with tempfile.TemporaryDirectory() as holder:
+            found: list[bool] = []
+            for project in ("Core.Persistence", "Core.Other"):
+                folder = Path(holder) / mutation_core.SOURCES / project
+                support.write(folder, name, text)
+                area = areas_doc.Area("A", project, 90)
+                target = mutation_core.CoreTarget(area, project, (name,))
+                weight = mutation_core.pieces(Path(holder), target)[0].weight
+                found += [weight >= SUITE_MUTANT, stryker_config.suite_only(folder, (name,))]
+
+        self.assertEqual(found, [True, True, False, False])
+
+    def test_every_file_with_methods_of_the_suite_is_in_its_project(self) -> None:
+        sources = support.VERIFY_CODE.parents[1] / mutation_core.SOURCES
+
+        self.assertEqual([n for n in mutation_cost.SUITE_WIDE if not (sources / n).is_file()], [])
 
     def test_the_content_areas_of_the_repository_have_files_for_their_parts(self) -> None:
         root = support.VERIFY_CODE.parents[1]

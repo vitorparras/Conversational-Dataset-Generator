@@ -22,7 +22,8 @@ OTHER = "Core.Aaa"
 LABEL = "fase-02"
 MILESTONE = "Fase 2 — Custódia e cifra"
 MAINTENANCE = "Manutenção (fora das fases)"
-MILESTONES = ["Fase 1 — Fundação verificável", MILESTONE, "Fase 10 — O segundo domínio"]
+PHASES = ["Fase 1 — Fundação verificável", MILESTONE, "Fase 10 — O segundo domínio"]
+MILESTONES = [*PHASES, MAINTENANCE]
 
 
 def options(call: list[str]) -> dict[str, str]:
@@ -103,7 +104,7 @@ class PhaseTests(unittest.TestCase):
         self.declare(2)
         expected = {"--title": TITLE, "--label": LABEL, "--milestone": MAINTENANCE}
         for github in (
-            FakeGitHub(milestones=MILESTONES[:1]),
+            FakeGitHub(milestones=[PHASES[0], MAINTENANCE]),
             FakeGitHub(milestones=MILESTONES, refuses="api"),
         ):
             self.assertEqual(self.file(github), 0)
@@ -113,8 +114,30 @@ class PhaseTests(unittest.TestCase):
     def test_the_open_issue_of_a_module_without_phase_takes_the_maintenance(self) -> None:
         self.assertEqual(self.edited(phase=None), [{"--milestone": MAINTENANCE}])
 
-    def test_the_open_issue_already_in_the_maintenance_takes_no_phase(self) -> None:
-        self.assertEqual(self.edited(milestone={"title": MAINTENANCE}), [])
+    def test_the_open_issue_in_the_maintenance_takes_the_phase_the_area_declares(self) -> None:
+        held = {"title": MAINTENANCE}
+
+        self.assertEqual(
+            self.edited(milestone=held), [{"--add-label": LABEL, "--milestone": MILESTONE}]
+        )
+        self.assertEqual(self.edited(phase=None, milestone=held), [])
+
+    def test_the_issue_born_in_the_maintenance_with_its_label_is_put_right_the_next_night(
+        self,
+    ) -> None:
+        held = self.edited(labels=[{"name": LABEL}], milestone={"title": MAINTENANCE})
+
+        self.assertEqual(held, [{"--milestone": MILESTONE}])
+
+    def test_without_an_open_maintenance_the_issue_opens_with_no_milestone(self) -> None:
+        for phase, links in ((None, {}), (2, {"--label": LABEL})):
+            self.declare(phase)
+            github = FakeGitHub(milestones=PHASES[:1])
+
+            self.assertEqual(self.file(github), 0)
+
+            created = [options(call) for call in github.asked("create")]
+            self.assertEqual(created, [{"--title": TITLE, **links}])
 
     def test_the_open_issue_takes_both_links_beside_the_comment(self) -> None:
         self.assertEqual(self.edited(), [{"--add-label": LABEL, "--milestone": MILESTONE}])

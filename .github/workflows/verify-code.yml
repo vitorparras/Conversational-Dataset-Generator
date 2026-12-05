@@ -519,7 +519,7 @@ jobs:
   mutation_nightly:
     name: Issue da mutação noturna
     needs: [mutation_modules, mutation_module]
-    if: ${{ !cancelled() && github.event_name == 'schedule' && (needs.mutation_module.result == 'failure' || needs.mutation_module.result == 'cancelled') }}
+    if: ${{ !cancelled() && github.event_name == 'schedule' && (needs.mutation_module.result == 'failure' || needs.mutation_module.result == 'cancelled' || needs.mutation_modules.result == 'failure') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -68,8 +68,8 @@ public sealed class NoticeScreenLayoutTests(BrowserFixture browser, SoundNoticeH
     {
         var host = sound.Host;
         var person = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
-        await sound.Case.TellPasswordResetAsync(person.Id, 2, TestContext.Current.CancellationToken);
-        await sound.Case.TellPasswordResetAsync(person.Id, 4, TestContext.Current.CancellationToken);
+        await sound.Case.TellPasswordResetAsync(person.Id, 2);
+        await sound.Case.TellPasswordResetAsync(person.Id, 4);
         var unread = await sound.Case.UnreadIdsOfAsync(person.Id);
         await using var tab = await OpenListAsync(browser, host, person.Name);
         var reached = new List<string>();
@@ -105,9 +105,9 @@ public sealed class NoticeScreenLayoutTests(BrowserFixture browser, SoundNoticeH
         var person = await notices.AddPersonAsync(PersonFunctions.Audit, token);
         if (page == "avisos")
         {
-            await notices.TellPasswordResetAsync(person.Id, 0, token);
-            await notices.TellPasswordResetAsync(person.Id, 1, token);
-            await notices.TellPasswordResetAsync(person.Id, 3, token);
+            await notices.TellPasswordResetAsync(person.Id, 0);
+            await notices.TellPasswordResetAsync(person.Id, 1);
+            await notices.TellPasswordResetAsync(person.Id, 3);
         }
 
         return await OpenListAsync(browser, host, person.Name);

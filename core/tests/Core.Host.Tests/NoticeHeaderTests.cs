@@ -31,8 +31,8 @@ public sealed class NoticeHeaderTests
         var staff = new OperatorAdministration(new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), sessions, new PersonNotices(source));
         var made = await staff.Registry.CreateAsync(new NewPerson($"zqx-pessoa-{Guid.NewGuid():N}", PersonFunctions.Accepted[0]), CustodyAuthor.System, Token);
         var person = made.PersonId!.Value;
-        await staff.Notices.RecordPasswordResetAsync(person, 1, Token);
-        await staff.Notices.RecordPasswordResetAsync(person, 2, Token);
+        await source.TellPasswordResetAsync(person, 1, "ZQX-SENHA-0713");
+        await source.TellPasswordResetAsync(person, 2, "ZQX-SENHA-0713");
         var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddSingleton(sessions).AddSingleton(staff).BuildServiceProvider() };
         context.Request.Headers.Cookie = $"__Host-sessao={sessions.Open(person)}";
 

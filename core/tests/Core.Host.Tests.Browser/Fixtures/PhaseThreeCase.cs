@@ -6,6 +6,7 @@ using Core.Host.Operators;
 using Core.Host.Supervision;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
+using Core.Persistence.Tests.Fixtures;
 using Core.Platform;
 using Core.Platform.Sessions;
 using Core.Platform.Startup;
@@ -101,9 +102,8 @@ internal sealed class PhaseThreeCase : IAsyncDisposable
         var source = NpgsqlDataSource.Create(host.Database.AppConnectionString);
         await using (source.ConfigureAwait(false))
         {
-            var notices = new PersonNotices(source);
-            await notices.RecordPasswordResetAsync(id, 2, cancellationToken);
-            await notices.RecordPasswordResetAsync(id, 0, cancellationToken);
+            await source.TellPasswordResetAsync(id, 2, host.Password);
+            await source.TellPasswordResetAsync(id, 0, host.Password);
         }
     }
 }

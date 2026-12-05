@@ -57,7 +57,7 @@ public sealed class IngestionBatchesTests
             .Select(closing => Record.Exception(() => { _ = batches.SanitizedAsync(closing, version, TestContext.Current.CancellationToken); }));
 
         Assert.Equal("closing", Assert.IsType<ArgumentNullException>(none).ParamName);
-        Assert.All(refused, failure => Assert.IsType<ArgumentOutOfRangeException>(failure));
+        Assert.Equal(["closing.DomainId", "closing.BatchId"], refused.Select(failure => Assert.IsType<ArgumentOutOfRangeException>(failure).ParamName));
     }
 
     [Fact]

@@ -3,17 +3,37 @@
 @using Core.Persistence.People
 
 <h1>@Title</h1>
-<p class="lead">Quem opera o sistema, com a função declarada e o estado. Nenhum conteúdo de material aparece aqui.</p>
 @if (Registered is not null)
 {
-    <Notice Kind="Notice.Tone.Success">@Registered foi cadastrada, sem nenhuma concessão de domínio. Ela entra com a senha inicial que você definiu e a troca depois.</Notice>
+    <Notice Kind="Notice.Tone.Success">@Registered foi cadastrada, sem nenhuma concessão de domínio.</Notice>
 }
-<div class="actions">
+<div class="status">
+    <span id="lista-titulo">@(Page.Total == 1 ? "1 pessoa" : $"{Page.Total} pessoas")</span>
     <Button Href="@ScreenPaths.OperatorNew" Kind="Button.Look.Primary">Cadastrar pessoa</Button>
 </div>
-
-<details id="filtro" class="panel filter-box" open="@Filtered">
-    <summary class="filter-box__summary">Filtrar por nome, função e estado@(Filtered ? " (filtro em uso)" : null)</summary>
+<PagedList Items="Page.Items" Caption="Pessoas" Page="Page.Page" PageCount="Page.Pages" PageSize="PersonPage.Size" Address="Address"
+           EmptyTitle="Nenhuma pessoa com esse filtro." EmptyHint="Mude ou limpe o filtro para ver as outras.">
+    <ItemContent>
+        <span class="row row--stacked">
+            <strong>@context.Name</strong>
+            <span>@context.Function</span>
+            @if (context.Active)
+            {
+                <StateMark Kind="StateMark.Tone.Good">Ativa</StateMark>
+            }
+            else
+            {
+                <StateMark>Inativa</StateMark>
+            }
+        </span>
+        @if (context.Active)
+        {
+            <Button Href="@OperatorEmailEndpoint.Of(context.Id)" Kind="Button.Look.Quiet">E-mail de @context.Name</Button>
+        }
+    </ItemContent>
+</PagedList>
+<details id="filtro" class="more" open="@Filtered">
+    <summary>Filtrar por nome, função e estado@(Filtered ? " (filtro em uso)" : null)</summary>
     <form class="filter" method="get" action="@ScreenPaths.Operators">
         <Field Id="filtro-nome" Name="@NameKey" Caption="Nome contém" Value="@Name" Autocomplete="off" />
         <Field Id="filtro-funcao" Name="@FunctionKey" Caption="Função" Value="@Function" Options="FunctionChoices" />
@@ -24,30 +44,6 @@
         </div>
     </form>
 </details>
-
-<Panel Id="lista" Title="@(Page.Total == 1 ? "1 pessoa" : $"{Page.Total} pessoas")">
-    <PagedList Items="Page.Items" Caption="Pessoas" Page="Page.Page" PageCount="Page.Pages" PageSize="PersonPage.Size" Address="Address"
-               EmptyTitle="Nenhuma pessoa com esse filtro." EmptyHint="Mude ou limpe o filtro para ver as outras.">
-        <ItemContent>
-            <span class="row row--stacked">
-                <strong>@context.Name</strong>
-                <span>@context.Function</span>
-                @if (context.Active)
-                {
-                    <StateMark Kind="StateMark.Tone.Good">Ativa</StateMark>
-                }
-                else
-                {
-                    <StateMark>Inativa</StateMark>
-                }
-            </span>
-            @if (context.Active)
-            {
-                <Button Href="@OperatorEmailEndpoint.Of(context.Id)" Kind="Button.Look.Quiet">E-mail de @context.Name</Button>
-            }
-        </ItemContent>
-    </PagedList>
-</Panel>
 
 @code {
     /// <summary>The title of the page and of its entry in the menu.</summary>

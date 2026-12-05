@@ -60,6 +60,16 @@ internal sealed class SubmissionService
             : SubmittingAsync(request, cancellationToken);
     }
 
+    /// <summary>
+    /// Takes in the fixed synthetic sample that the rehearsal of the recovery opens, by the same path and without asking the gate, which only that rehearsal opens;
+    /// the material is never of whoever calls.
+    /// </summary>
+    /// <param name="domainId">The domain the batch belongs to.</param>
+    /// <param name="authorId">The person who opens the batch.</param>
+    /// <param name="cancellationToken">Cancels the submission.</param>
+    internal Task<SubmissionOutcome> SubmitRecoverySampleAsync(int domainId, long authorId, CancellationToken cancellationToken) =>
+        ReceivingAsync(RecoverySample.RequestOf(domainId, authorId), cancellationToken);
+
     /// <summary>The fields of the request that are missing or invalid, by name and by code; none when the request can be taken in.</summary>
     /// <param name="request">The request, whose file is not read.</param>
     internal IReadOnlyList<FieldProblem> Check(SubmissionRequest request)
@@ -113,6 +123,12 @@ internal sealed class SubmissionService
             return new SubmissionOutcome { Kind = SubmissionKind.Blocked, BlockedBy = gate.Code };
         }
 
+        return await ReceivingAsync(request, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Passes the file through the barrier and opens the batch that keeps it.</summary>
+    private async Task<SubmissionOutcome> ReceivingAsync(SubmissionRequest request, CancellationToken cancellationToken)
+    {
         var received = await intake.Gate.ReceiveAsync(new Submission(request.Content, request.SourceFormat, request.ReceivedName), cancellationToken).ConfigureAwait(false);
         return await OpeningAsync(request, received, cancellationToken).ConfigureAwait(false);
     }

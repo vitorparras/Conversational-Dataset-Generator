@@ -6,13 +6,13 @@ using Core.Host.Operators;
 namespace Core.Host.Tests.Operators;
 
 /// <summary>The file of the code of the first person (issue 759): nobody but the account of the core, and on Windows the administrators, reads it, whatever stood in its place.</summary>
-public sealed class FirstPersonCodeFileTests : IDisposable
+public sealed class FirstOperatorCodeFileTests : IDisposable
 {
     private const string Code = "ZQXCODIGO7590";
 
     private readonly TemporaryDirectory folder = new();
 
-    private string Written => Path.Combine(folder.Path, FirstPersonCodeFile.Name);
+    private string Written => Path.Combine(folder.Path, FirstOperatorCodeFile.Name);
 
     public void Dispose() => folder.Dispose();
 
@@ -20,7 +20,7 @@ public sealed class FirstPersonCodeFileTests : IDisposable
     public void TheFileOfAnEarlierStartGivesWayToAProtectedOneThatIsDeletedAfterwards()
     {
         File.WriteAllText(Written, "zqx-antigo");
-        var file = new FirstPersonCodeFile(folder.Path);
+        var file = new FirstOperatorCodeFile(folder.Path);
 
         file.Write(Code);
 

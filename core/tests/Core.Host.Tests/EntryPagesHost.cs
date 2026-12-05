@@ -31,7 +31,7 @@ internal sealed class EntryPagesHost : IAsyncDisposable
     public string Password { get; } = $"zqx-{Guid.NewGuid():N}";
 
     /// <summary>The file the host leaves the code of the first person in.</summary>
-    public string CodeFile => Path.Combine(folder.Path, FirstPersonCodeFile.Name);
+    public string CodeFile => Path.Combine(folder.Path, FirstOperatorCodeFile.Name);
 
     public ScratchDatabase Database { get; }
 
@@ -52,9 +52,9 @@ internal sealed class EntryPagesHost : IAsyncDisposable
         var log = new RecordedLog();
         var host = await SessionedHost.StartAsync(
             services => services.AddSingleton<ILoggerProvider>(log).AddSingleton(_ => NpgsqlDataSource.Create(database.AppConnectionString)).AddSingleton(SignInOf)
-                .AddSingleton(AdministrationOf).AddHostedService(provider => provider.GetRequiredService<FirstPersonOffer>())
-                .AddSingleton(provider => new FirstPersonOffer(
-                    provider.GetRequiredService<OperatorAdministration>(), new FirstPersonCodeFile(folder.Path), provider.GetRequiredService<ILogger<FirstPersonOffer>>())),
+                .AddSingleton(AdministrationOf).AddHostedService(provider => provider.GetRequiredService<FirstOperatorOffer>())
+                .AddSingleton(provider => new FirstOperatorOffer(
+                    provider.GetRequiredService<OperatorAdministration>(), new FirstOperatorCodeFile(folder.Path), provider.GetRequiredService<ILogger<FirstOperatorOffer>>())),
             routes =>
             {
                 EntryRoutes.Map(routes);

@@ -7,7 +7,7 @@ namespace Core.Host.Tests.Browser.Screens;
 
 /// <summary>The first person made by the screen (issue 759) in a real Chromium: from the entry, with the code, to the first session, in the first fold and with no violation of WCAG.</summary>
 [Trait("Category", "Browser")]
-public sealed class FirstPersonScreenTests(BrowserFixture browser)
+public sealed class FirstOperatorScreenTests(BrowserFixture browser)
 {
     [Theory]
     [InlineData("Light")]

@@ -6,7 +6,7 @@ using System.Text;
 namespace Core.Host.Operators;
 
 /// <summary>The file that hands the code of the first person to whoever administers the server (issue 759): only the account of the core reads it, and on Windows the administrators too.</summary>
-internal sealed class FirstPersonCodeFile(string folder)
+internal sealed class FirstOperatorCodeFile(string folder)
 {
     internal const string Name = "primeira-pessoa.codigo";
 

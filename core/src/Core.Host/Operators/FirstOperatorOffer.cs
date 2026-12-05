@@ -8,7 +8,7 @@ namespace Core.Host.Operators;
 /// The way to make the first person of the installation without a command (issue 759): open only while the registry has nobody, and only to whoever has the code of this start.
 /// The code is in memory and in the protected file alone, never in the log nor in the database, and is worth one registration.
 /// </summary>
-internal sealed class FirstPersonOffer(OperatorAdministration? people, FirstPersonCodeFile file, ILogger<FirstPersonOffer> logger) : IHostedService
+internal sealed class FirstOperatorOffer(OperatorAdministration? administration, FirstOperatorCodeFile file, ILogger<FirstOperatorOffer> logger) : IHostedService
 {
     /// <summary>What the code is made of: no letter or digit that is read as another.</summary>
     private const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -18,20 +18,20 @@ internal sealed class FirstPersonOffer(OperatorAdministration? people, FirstPers
     private string? valid;
 
     /// <summary>The offer as the host builds it, with the file beside the binary; a host with no database has no registry and never opens it.</summary>
-    internal static FirstPersonOffer Of(IServiceProvider host) =>
-        new(host.GetService<OperatorAdministration>(), new FirstPersonCodeFile(AppContext.BaseDirectory), host.GetRequiredService<ILogger<FirstPersonOffer>>());
+    internal static FirstOperatorOffer Of(IServiceProvider host) =>
+        new(host.GetService<OperatorAdministration>(), new FirstOperatorCodeFile(AppContext.BaseDirectory), host.GetRequiredService<ILogger<FirstOperatorOffer>>());
 
     /// <summary>With nobody registered, makes the code of this start and writes it in the file; otherwise takes away the file an earlier start left. A failure keeps the way closed.</summary>
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         try
         {
-            if (people is null)
+            if (administration is null)
             {
                 return;
             }
 
-            if (!await people.Registry.IsEmptyAsync(cancellationToken).ConfigureAwait(false))
+            if (!await administration.Registry.IsEmptyAsync(cancellationToken).ConfigureAwait(false))
             {
                 DeleteFile();
                 return;
@@ -40,11 +40,11 @@ internal sealed class FirstPersonOffer(OperatorAdministration? people, FirstPers
             var code = RandomNumberGenerator.GetString(Alphabet, CodeLength);
             file.Write(code);
             valid = code;
-            logger.FirstPersonCodeWritten();
+            logger.FirstOperatorCodeWritten();
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
-            logger.FirstPersonCodeNotWritten(failure.GetType().Name);
+            logger.FirstOperatorCodeNotWritten(failure.GetType().Name);
         }
     }
 
@@ -52,17 +52,17 @@ internal sealed class FirstPersonOffer(OperatorAdministration? people, FirstPers
 
     /// <summary>Whether the first person can still be made here.</summary>
     internal async Task<bool> OpenAsync(CancellationToken cancellationToken) =>
-        people is not null && valid is not null && await people.Registry.IsEmptyAsync(cancellationToken).ConfigureAwait(false);
+        administration is not null && valid is not null && await administration.Registry.IsEmptyAsync(cancellationToken).ConfigureAwait(false);
 
     /// <summary>Makes the first person for whoever typed the code; null when the code is another, and a refusal spends no code and writes nothing.</summary>
     internal async Task<PersonResult?> CreateAsync(string typed, string name, string password, CancellationToken cancellationToken)
     {
-        if (people is null || valid is not { } expected || !Matches(typed, expected))
+        if (administration is null || valid is not { } expected || !Matches(typed, expected))
         {
             return null;
         }
 
-        var made = await people.Credentials.CreateFirstAsync(name, password, cancellationToken).ConfigureAwait(false);
+        var made = await administration.Credentials.CreateFirstAsync(name, password, cancellationToken).ConfigureAwait(false);
         if (made.Outcome == PersonOutcome.Done)
         {
             valid = null;
@@ -83,7 +83,7 @@ internal sealed class FirstPersonOffer(OperatorAdministration? people, FirstPers
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
-            logger.FirstPersonCodeNotDeleted(failure.GetType().Name);
+            logger.FirstOperatorCodeNotDeleted(failure.GetType().Name);
         }
     }
 }

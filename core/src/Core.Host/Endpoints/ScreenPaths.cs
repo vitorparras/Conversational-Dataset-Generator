@@ -6,7 +6,7 @@ namespace Core.Host.Endpoints;
 internal static class ScreenPaths
 {
     internal const string SignIn = "/entrada";
-    internal const string FirstPerson = "/primeira-pessoa";
+    internal const string FirstOperator = "/primeira-pessoa";
     internal const string SignOut = "/saida";
     internal const string Home = "/";
     internal const string State = "/estado-do-sistema";

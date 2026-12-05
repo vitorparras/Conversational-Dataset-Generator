@@ -38,7 +38,7 @@ internal sealed class EntryCase : IAsyncDisposable
     public string Name { get; }
 
     /// <summary>The code that opens the registration of the first person, read where whoever administers the server reads it.</summary>
-    public string Code => File.ReadAllText(Path.Combine(folder.FullName, FirstPersonCodeFile.Name)).Trim();
+    public string Code => File.ReadAllText(Path.Combine(folder.FullName, FirstOperatorCodeFile.Name)).Trim();
 
     /// <summary>The password of the person of the run.</summary>
     public string Password => Host.Password;
@@ -56,8 +56,8 @@ internal sealed class EntryCase : IAsyncDisposable
             new ScreenParts
             {
                 WithPeople = false,
-                Services = (services, _) => services.AddHostedService(provider => provider.GetRequiredService<FirstPersonOffer>()).AddSingleton(provider => new FirstPersonOffer(
-                    provider.GetRequiredService<OperatorAdministration>(), new FirstPersonCodeFile(folder.FullName), provider.GetRequiredService<ILogger<FirstPersonOffer>>())),
+                Services = (services, _) => services.AddHostedService(provider => provider.GetRequiredService<FirstOperatorOffer>()).AddSingleton(provider => new FirstOperatorOffer(
+                    provider.GetRequiredService<OperatorAdministration>(), new FirstOperatorCodeFile(folder.FullName), provider.GetRequiredService<ILogger<FirstOperatorOffer>>())),
                 Pipeline = (started, _) => Serve(started, gate),
                 Finish = async started =>
                 {

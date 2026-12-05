@@ -9,7 +9,7 @@ namespace Core.Host.Tests;
 /// <summary>
 /// The first person made by the screen (issue 759), in process and over a real database: only with the code of the start, once, and afterwards the address answers as one that does not exist.
 /// </summary>
-public sealed class FirstPersonPageTests
+public sealed class FirstOperatorPageTests
 {
     private const string Missing = "/zqx-nao-existe-7590";
     private const string Html = "text/html";
@@ -24,7 +24,7 @@ public sealed class FirstPersonPageTests
         var refused = await CreateAsync(entry, wrong, cancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
-        Assert.Contains(FirstPersonScreen.WrongCode, refused.Text, StringComparison.Ordinal);
+        Assert.Contains(FirstOperatorScreen.WrongCode, refused.Text, StringComparison.Ordinal);
         Assert.Contains($"value=\"{entry.Name}\"", refused.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(wrong, refused.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(entry.Password, refused.Text, StringComparison.Ordinal);
@@ -43,7 +43,7 @@ public sealed class FirstPersonPageTests
 
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.SignIn), (made.Status, made.Location));
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Home), (entered.Status, entered.Location));
-        Assert.Equal([PersonFunctions.Administration], await entry.Database.FirstColumnAsOwnerAsync("SELECT function FROM public.person"));
+        Assert.Equal([PersonFunctions.Administration], await entry.Database.FirstColumnAsOwnerAsync("SELECT function_name FROM public.person"));
         Assert.False(File.Exists(entry.CodeFile));
     }
 
@@ -59,7 +59,7 @@ public sealed class FirstPersonPageTests
 
         var kept = await entry.Database.FirstColumnAsOwnerAsync("SELECT to_jsonb(e)::text FROM public.custody_event e UNION ALL SELECT to_jsonb(c)::text FROM public.person_change c");
         Assert.NotEmpty(kept);
-        Assert.Contains(entry.Log.Lines, line => line.Contains(FirstPersonCodeFile.Name, StringComparison.Ordinal));
+        Assert.Contains(entry.Log.Lines, line => line.Contains(FirstOperatorCodeFile.Name, StringComparison.Ordinal));
         Assert.DoesNotContain(code, string.Concat([refused.Text, made.Text, made.Location, .. kept, .. entry.Log.Lines]), StringComparison.OrdinalIgnoreCase);
     }
 
@@ -71,7 +71,7 @@ public sealed class FirstPersonPageTests
 
         var code = await CodeAsync(entry);
         var mismatch = await CreateAsync(entry, code, cancellationToken, repeated: "zqx-outra");
-        var blank = await PostAsync(entry, ScreenPaths.FirstPerson, [(FirstPersonScreen.CodeField, code), (FirstPersonScreen.NameField, entry.Name)], cancellationToken);
+        var blank = await PostAsync(entry, ScreenPaths.FirstOperator, [(FirstOperatorScreen.CodeField, code), (FirstOperatorScreen.NameField, entry.Name)], cancellationToken);
         var made = await CreateAsync(entry, code, cancellationToken);
 
         Assert.Equal([HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.SeeOther], [mismatch.Status, blank.Status, made.Status]);
@@ -91,7 +91,7 @@ public sealed class FirstPersonPageTests
 
         foreach (var identifier in new[] { null, entry.Host.SeedSession() })
         {
-            var closed = await AskAsync(entry, new Asked(method, ScreenPaths.FirstPerson, asPage, identifier), cancellationToken);
+            var closed = await AskAsync(entry, new Asked(method, ScreenPaths.FirstOperator, asPage, identifier), cancellationToken);
             var missing = await AskAsync(entry, new Asked(method, Missing, asPage, identifier), cancellationToken);
 
             Assert.Equal(missing, closed);
@@ -108,7 +108,7 @@ public sealed class FirstPersonPageTests
         _ = await CreateAsync(entry, code, cancellationToken);
 
         await entry.Database.ExecuteAsSuperuserAsync("SET session_replication_role = replica; DELETE FROM public.person");
-        var again = await AskAsync(entry, new Asked("GET", ScreenPaths.FirstPerson, AsPage: false, Identifier: null), cancellationToken);
+        var again = await AskAsync(entry, new Asked("GET", ScreenPaths.FirstOperator, AsPage: false, Identifier: null), cancellationToken);
         _ = await CreateAsync(entry, code, cancellationToken);
 
         Assert.Equal((HttpStatusCode.NotFound, "0"), (again.Status, Assert.Single(await PeopleAsync(entry))));
@@ -122,10 +122,10 @@ public sealed class FirstPersonPageTests
     private static Task<Answer> CreateAsync(EntryPagesHost entry, string code, CancellationToken cancellationToken, string? repeated = null) =>
         PostAsync(
             entry,
-            ScreenPaths.FirstPerson,
+            ScreenPaths.FirstOperator,
             [
-                (FirstPersonScreen.CodeField, code), (FirstPersonScreen.NameField, entry.Name),
-                (FirstPersonScreen.SecretField, entry.Password), (FirstPersonScreen.RepeatField, repeated ?? entry.Password),
+                (FirstOperatorScreen.CodeField, code), (FirstOperatorScreen.NameField, entry.Name),
+                (FirstOperatorScreen.SecretField, entry.Password), (FirstOperatorScreen.RepeatField, repeated ?? entry.Password),
             ],
             cancellationToken);
 
@@ -147,7 +147,7 @@ public sealed class FirstPersonPageTests
     }
 
     private static async Task<Answer> AnswerOfAsync(HttpResponseMessage response, CancellationToken cancellationToken) =>
-        new(response.StatusCode, response.Headers.Location?.OriginalString, await response.Content.ReadAsStringAsync(cancellationToken));
+        new(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(cancellationToken)));
 
     private sealed record Asked(string Method, string Route, bool AsPage, string? Identifier);
 

@@ -3,7 +3,7 @@
 <h1>@Title</h1>
 <p class="lead">Ela entra com a função Administração técnica.</p>
 
-<form class="form" method="post" action="@ScreenPaths.FirstPerson" data-wait="primeira-espera" novalidate>
+<form class="form" method="post" action="@ScreenPaths.FirstOperator" data-wait="primeira-espera" novalidate>
     @if (ErrorReason is not null && ErrorField is null)
     {
         <Notice Kind="Notice.Tone.Error">@ErrorReason</Notice>
@@ -20,7 +20,7 @@
 @code {
     internal const string Title = "Criar a primeira pessoa";
 
-    internal const string CodeHint = $"Está no arquivo {Operators.FirstPersonCodeFile.Name} do servidor.";
+    internal const string CodeHint = $"Está no arquivo {Operators.FirstOperatorCodeFile.Name} do servidor.";
 
     internal const string WrongCode = "O código não confere. Confira e digite de novo.";
 

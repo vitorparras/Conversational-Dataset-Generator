@@ -45,7 +45,7 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
         if (setup.SettingsJson is not null)
         {
             copy = Directory.CreateTempSubdirectory("zqx-host-copy-");
-            foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory))
+            foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory).Where(file => Path.GetFileName(file) != "primeira-pessoa.codigo"))
             {
                 File.Copy(file, Path.Combine(copy.FullName, Path.GetFileName(file)));
             }

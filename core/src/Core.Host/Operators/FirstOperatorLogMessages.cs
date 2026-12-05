@@ -12,7 +12,7 @@ internal static partial class FirstOperatorLogMessages
     [LoggerMessage(
         EventId = 358,
         Level = LogLevel.Error,
-        Message = "O código da primeira pessoa não foi gravado em arquivo: {FailureType}; confira a permissão da pasta do núcleo e reinicie")]
+        Message = "O código da primeira pessoa não foi gravado em arquivo: {FailureType}; confira o banco e a permissão da pasta do núcleo e reinicie")]
     internal static partial void FirstOperatorCodeNotWritten(this ILogger logger, string failureType);
 
     [LoggerMessage(

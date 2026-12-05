@@ -1,8 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using Core.Host.Endpoints;
+using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Core.Host.Tests.Browser.Fixtures;
 
@@ -15,11 +18,13 @@ namespace Core.Host.Tests.Browser.Fixtures;
 internal sealed class EntryCase : IAsyncDisposable
 {
     private readonly PostGate gate;
+    private readonly DirectoryInfo folder;
 
-    private EntryCase(ScreenHost host, string name, PostGate gate)
+    private EntryCase(ScreenHost host, string name, DirectoryInfo folder, PostGate gate)
     {
         Host = host;
         Name = name;
+        this.folder = folder;
         this.gate = gate;
     }
 
@@ -32,6 +37,9 @@ internal sealed class EntryCase : IAsyncDisposable
     /// <summary>The person of the run, who exists only when the case was started with one.</summary>
     public string Name { get; }
 
+    /// <summary>The code that opens the registration of the first person, read where whoever administers the server reads it.</summary>
+    public string Code => File.ReadAllText(Path.Combine(folder.FullName, FirstOperatorCodeFile.Name)).Trim();
+
     /// <summary>The password of the person of the run.</summary>
     public string Password => Host.Password;
 
@@ -42,11 +50,14 @@ internal sealed class EntryCase : IAsyncDisposable
     public static async Task<EntryCase> StartAsync(bool withPerson, CancellationToken cancellationToken)
     {
         var name = $"zqx-pessoa-{Guid.NewGuid():N}";
+        var folder = Directory.CreateTempSubdirectory("zqx-entrada-");
         var gate = new PostGate(request => request.Path.Equals(ScreenPaths.SignIn));
         var host = await ScreenHost.StartAsync(
             new ScreenParts
             {
                 WithPeople = false,
+                Services = (services, _) => services.AddHostedService(provider => provider.GetRequiredService<FirstOperatorOffer>()).AddSingleton(provider => new FirstOperatorOffer(
+                    provider.GetRequiredService<OperatorAdministration>(), new FirstOperatorCodeFile(folder.FullName), provider.GetRequiredService<ILogger<FirstOperatorOffer>>())),
                 Pipeline = (started, _) => Serve(started, gate),
                 Finish = async started =>
                 {
@@ -58,14 +69,15 @@ internal sealed class EntryCase : IAsyncDisposable
                 Disposing = gate.Release,
             },
             cancellationToken);
-        return new EntryCase(host, name, gate);
+        return new EntryCase(host, name, folder, gate);
     }
 
     private static void Serve(WebApplication started, PostGate gate)
     {
         _ = started.Use(gate.ServeAsync);
+        EntryRoutes.Use(started);
         SessionGate.Use(started);
-        EntryPageEndpoint.Map(started);
+        EntryRoutes.Map(started);
         ScreenAssets.Map(started);
     }
 
@@ -74,5 +86,9 @@ internal sealed class EntryCase : IAsyncDisposable
 
     public void Release() => gate.Release();
 
-    public ValueTask DisposeAsync() => Host.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await Host.DisposeAsync();
+        folder.Delete(recursive: true);
+    }
 }

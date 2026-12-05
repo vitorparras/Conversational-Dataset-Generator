@@ -31,7 +31,7 @@ deliberada e justificada.
 | [0015](0015-versionamento-e-compatibilidade.md) | Versionamento e compatibilidade | Decisão vigente |
 | [0016](0016-mudanca-de-taxonomia-com-anotacao-existente.md) | Mudança de taxonomia com anotação existente | Decisão vigente |
 | [0017](0017-dupla-anotacao-e-arbitragem.md) | Dupla anotação e arbitragem | Decisão vigente |
-| [0018](0018-contrato-da-fronteira.md) | O contrato da fronteira carrega a análise gramatical | Substituída por 0056 no destino do topônimo e por 0060 na forma da resposta |
+| [0018](0018-contrato-da-fronteira.md) | O contrato da fronteira carrega a análise gramatical | Substituída por 0056 no destino do topônimo, por 0060 na forma da resposta e por 0063 no que separa pessoa de lugar |
 | [0019](0019-selo-externo-da-cadeia.md) | Onde mora o selo externo da cadeia | Decisão vigente |
 | [0020](0020-exportacao-desloca-datas.md) | A exportação desloca as datas | Decisão vigente |
 | [0021](0021-comunicacao-de-incidente.md) | A quem se comunica um incidente | Decisão vigente |
@@ -69,13 +69,14 @@ deliberada e justificada.
 | [0053](0053-configuracao-alterada-pela-tela.md) | Configuração alterada pela tela, com aprovação de outra pessoa | Decisão vigente |
 | [0054](0054-teto-por-fatia-e-migracao-por-data.md) | Teto do PR por fatia e migração nomeada por data e hora | Decisão vigente |
 | [0055](0055-recusas-da-revisao-em-contrato-da-ingestao.md) | Recusas da revisão por amostra em `Core.Ingestion.Contracts` | Decisão vigente |
-| [0056](0056-toponimo-vira-marcador.md) | O nome de lugar vira marcador | Decisão vigente |
+| [0056](0056-toponimo-vira-marcador.md) | O nome de lugar vira marcador | Substituída por 0063 no que separa pessoa de lugar |
 | [0057](0057-escopo-do-marcador-e-a-conversa.md) | O escopo do marcador é a conversa | Decisão vigente, completada por 0061 na reexecução numa conversa |
 | [0058](0058-padrao-de-usabilidade-e-visual.md) | Padrão de usabilidade e visual das telas | Decisão vigente |
 | [0059](0059-mutacao-do-diff-e-noturna.md) | Mutação do diff no pull request e do módulo inteiro à noite | Substituída por 0062 no número de partes do módulo |
 | [0060](0060-correferencia-na-resposta-da-fronteira.md) | A resposta da fronteira carrega o grupo de correferência | Decisão vigente |
 | [0061](0061-reexecucao-numa-conversa.md) | A reexecução numa conversa segue a regra da entrada | Decisão vigente |
 | [0062](0062-partes-da-mutacao-de-content.md) | As partes da mutação de Content e da escrita | Decisão vigente |
+| [0063](0063-tipo-separa-pessoa-de-lugar.md) | O tipo dado pelo reconhecedor separa pessoa de lugar | Decisão vigente |
 | [0064](0064-ensaio-le-no-escopo-do-sistema.md) | O ensaio de recuperação lê as amostras no escopo do sistema | Decisão vigente |
 
 ## Formato

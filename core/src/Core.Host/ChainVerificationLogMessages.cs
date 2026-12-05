@@ -51,6 +51,12 @@ internal static partial class ChainVerificationLogMessages
         Message = "Verificação da cadeia de custódia contra o selo: NÃO CONFERE ({Outcome}); o selo contava {SealedEvents} eventos e a cadeia tem {EventsRead}")]
     internal static partial void SealDoesNotHold(this ILogger logger, SealOutcome outcome, long sealedEvents, long eventsRead);
 
+    [LoggerMessage(
+        EventId = 338,
+        Level = LogLevel.Warning,
+        Message = "Verificação da cadeia de custódia contra o selo: selo não comparado ({Outcome}); a cadeia não foi comparada com ele e nenhuma falha foi gravada")]
+    internal static partial void SealNotCompared(this ILogger logger, SealOutcome outcome);
+
     [LoggerMessage(EventId = 325, Level = LogLevel.Error, Message = "Verificação da cadeia de custódia contra o selo não chegou ao fim: {FailureType}; a resposta foi 503")]
     internal static partial void SealVerificationFailed(this ILogger logger, string failureType);
 

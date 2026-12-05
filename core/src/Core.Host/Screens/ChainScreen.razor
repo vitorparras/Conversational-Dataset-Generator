@@ -31,11 +31,11 @@ else
         else
         {
             <FactList>
-                <Fact Term="Resultado">@(Last.Passed ? Mark(StateMark.Tone.Good, "Passou: todos os elos conferem") : Mark(StateMark.Tone.Bad, "Quebrada: um elo não confere"))</Fact>
-                @if (Last.FirstInconsistent is { } first)
+                <Fact Term="Resultado">@(Last.Passed ? Mark(StateMark.Tone.Good, "Passou: todos os elos conferem") : Mark(StateMark.Tone.Bad, Failure(Last)))</Fact>
+                @if (!Last.Passed)
                 {
                     <Fact Term="Incidente">
-                        @Mark(StateMark.Tone.Bad, $"Aberto desde o evento nº {first}, o primeiro que não confere")
+                        @Mark(StateMark.Tone.Bad, Last.FirstInconsistent is { } first ? $"Aberto desde o evento nº {first}, o primeiro que não confere" : "Aberto pelo selo desta instalação, que a cadeia não confere")
                         <span class="facts__note">Enquanto o incidente estiver aberto, o domínio afetado só aceita leitura: nenhum evento entra na cadeia além de uma verificação.</span>
                     </Fact>
                 }
@@ -73,7 +73,7 @@ else
                     {
                         <tr role="row">
                             <th scope="row" role="rowheader"><Moment At="past.RecordedAt" /></th>
-                            <td role="cell">@(past.Passed ? Mark(StateMark.Tone.Good, "Passou") : Mark(StateMark.Tone.Bad, $"Quebrada no evento nº {past.FirstInconsistent}"))</td>
+                            <td role="cell">@(past.Passed ? Mark(StateMark.Tone.Good, "Passou") : Mark(StateMark.Tone.Bad, PastFailure(past)))</td>
                             <td role="cell">@past.EventsRead.ToString("N0", Format)</td>
                             <td role="cell">@Asker(past)</td>
                         </tr>
@@ -130,6 +130,15 @@ else
     public bool Asked { get; set; }
 
     private static RenderFragment Mark(StateMark.Tone tone, string text) => @<StateMark Kind="tone">@text</StateMark>;
+
+    private static string Failure(RecordedVerification verification) => verification.SealFailure switch
+    {
+        SealOutcome.CountBelowSealed => "Falhou: a cadeia tem menos eventos que o selo desta instalação",
+        SealOutcome.DigestDiffers => "Falhou: o evento selado não tem o resumo do selo desta instalação",
+        _ => "Quebrada: um elo não confere",
+    };
+
+    private static string PastFailure(RecordedVerification past) => past.SealFailure is null ? $"Quebrada no evento nº {past.FirstInconsistent}" : Failure(past);
 
     private static string Asker(RecordedVerification verification) => (verification.RequestedBy, verification.RequestedByName) switch
     {

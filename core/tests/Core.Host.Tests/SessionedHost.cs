@@ -40,8 +40,9 @@ internal sealed class SessionedHost : IAsyncDisposable
     public static Task<SessionedHost> StartWithAnalysisAsync(CancellationToken cancellationToken) =>
         StartAsync(services => services.AddSingleton<IRecognizer, FakeRecognizer>().AddTransient<Host.Analysis.MaterialAnalysis>(), AnalysisEndpoint.Map, cancellationToken);
 
+    /// <summary>The host with the services and the routes given; what stands before the gate, when the test has any, is put in by <paramref name="beforeGate"/>.</summary>
     public static async Task<SessionedHost> StartAsync(
-        Func<IServiceCollection, IServiceCollection> services, Action<IEndpointRouteBuilder> routes, CancellationToken cancellationToken)
+        Func<IServiceCollection, IServiceCollection> services, Action<IEndpointRouteBuilder> routes, CancellationToken cancellationToken, Action<IApplicationBuilder>? beforeGate = null)
     {
         var address = HostProcess.FreePlainAddress();
         var builder = CompositionRoot.ClosedBuilder(address.GetLeftPart(UriPartial.Authority));
@@ -55,6 +56,7 @@ internal sealed class SessionedHost : IAsyncDisposable
             context.Request.Scheme = context.Request.Headers.ContainsKey(EncryptedMarker) ? "https" : context.Request.Scheme;
             await next(context);
         });
+        beforeGate?.Invoke(app);
         SessionGate.Use(app);
         routes(app);
         await app.StartAsync(cancellationToken);

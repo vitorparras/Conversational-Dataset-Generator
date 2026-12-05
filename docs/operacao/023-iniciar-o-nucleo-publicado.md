@@ -3,7 +3,7 @@
 > Operacional. 2026-10-30.
 
 Depois de [021](021-subir-o-nucleo-publicado.md), [024](024-arquivos-de-custodia-da-chave.md), [025](025-certificado-do-canal-cifrado.md)
-e [028](028-criar-primeira-pessoa.md) (a primeira pessoa), e antes de [022](022-conferir-o-nucleo-publicado.md).
+e [028](028-criar-primeira-pessoa.md) (a primeira pessoa, se for pelo comando), e antes de [022](022-conferir-o-nucleo-publicado.md).
 
 ## Iniciar
 

@@ -2,13 +2,18 @@
 
 > Operacional. 2026-11-03.
 
-A primeira pessoa da instalação nasce de `./Core.Host create-person --name <nome> --function
-<função>`, rodado depois da migração ([016](016-migracao-do-esquema.md)) e antes de qualquer
-entrada. Usa a **credencial da aplicação** do banco, a do servidor, e **nunca a de dono**
-([010](010-credencial-de-dono-do-banco.md)): com a de dono o comando recusa e não grava nada. A
-senha vem pela **entrada padrão**, nunca por argumento. Não há endpoint HTTP para isso.
+A primeira pessoa da instalação nasce **pela tela**, com o núcleo no ar
+([023](023-iniciar-o-nucleo-publicado.md)). Com o cadastro vazio, cada partida grava um código novo
+em `primeira-pessoa.codigo`, na pasta do núcleo, que só a conta dele lê ([032](032-conta-do-nucleo.md)).
+A tela da entrada leva ao cadastro, que pede o código, apaga o arquivo e deixa de existir. Se o
+arquivo não aparece, o registro diz por quê.
 
-## Como rodar
+## Pelo comando, sem navegador
+
+`./Core.Host create-person --name <nome> --function <função>` roda depois da migração
+([016](016-migracao-do-esquema.md)) e antes de qualquer entrada. Usa a **credencial da aplicação**
+do banco, e **nunca a de dono** ([010](010-credencial-de-dono-do-banco.md)): com ela o comando
+recusa e não grava nada. A senha vem pela **entrada padrão**, nunca por argumento.
 
 1. **Tenha a configuração do `migrate`** ([016](016-migracao-do-esquema.md)), com usuário e senha
    do banco da **aplicação** e o fator de trabalho da derivação de senha (`Passwords:WorkFactor`, [decisão 0047](../decisoes/0047-fator-de-trabalho-das-senhas.md)), e
@@ -50,8 +55,6 @@ como motivo. O nome e a senha nunca entram na cadeia nem na saída.
   instalação a partir da cópia ([006](006-restauracao.md)) e repita.
 - **78**: faltou o nome ou a função, a senha veio por argumento, o fator de trabalho falta ou não
   é aceito, ou a configuração do banco está incompleta.
-
-## Depois
 
 O que a pessoa grava na cadeia leva o nome dela como autor e **continua dela depois de
 desativada**: desativar não altera nem apaga evento, e a verificação da cadeia segue passando ([007](007-verificacao-da-custodia.md)).

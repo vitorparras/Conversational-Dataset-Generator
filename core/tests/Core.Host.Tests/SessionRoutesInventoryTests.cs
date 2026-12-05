@@ -10,8 +10,14 @@ namespace Core.Host.Tests;
 /// </summary>
 public sealed class SessionRoutesInventoryTests
 {
-    /// <summary>The only routes that answer with no session: the entry (page, form and JSON), the status, and the script and style of the screens the entry page needs.</summary>
-    private static readonly string[] Exceptions = ["GET /entrada", "POST /entrada", "POST /session", "GET /status", "GET /screens/client.css", "GET /screens/client.js"];
+    /// <summary>
+    /// The only routes that answer with no session: the entry (page, form and JSON), the first person (page and form, only while nobody is registered), the status, and the script and
+    /// style of the screens the entry page needs.
+    /// </summary>
+    private static readonly string[] Exceptions =
+    [
+        "GET /entrada", "POST /entrada", "GET /primeira-pessoa", "POST /primeira-pessoa", "POST /session", "GET /status", "GET /screens/client.css", "GET /screens/client.js",
+    ];
 
     [Fact]
     public void OnlyTheEntryTheStatusAndTheStyleOfTheScreensAnswerWithNoSession()

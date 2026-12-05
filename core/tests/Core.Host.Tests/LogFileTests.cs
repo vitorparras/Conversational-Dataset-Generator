@@ -1,3 +1,4 @@
+using Core.Host.Operators;
 using Core.Platform.Startup;
 
 namespace Core.Host.Tests;
@@ -89,7 +90,7 @@ public sealed class LogFileTests
     }
 
     [Fact]
-    public async Task WithoutTheKeyTheHostCreatesNoFile()
+    public async Task WithoutTheKeyTheHostCreatesNoFileButTheCodeOfTheFirstPerson()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         using var copy = new HostCopy(/*lang=json*/ "{}");
@@ -102,7 +103,7 @@ public sealed class LogFileTests
             _ = await host.StopAsync();
         }
 
-        Assert.Equal(before, Directory.GetFileSystemEntries(copy.Path).Order(StringComparer.Ordinal));
+        Assert.Equal(before.Append(Path.Combine(copy.Path, FirstOperatorCodeFile.Name)).Order(StringComparer.Ordinal), Directory.GetFileSystemEntries(copy.Path).Order(StringComparer.Ordinal));
     }
 
     private static async Task<string> RunUntilListeningAsync(string path, CancellationToken cancellationToken)

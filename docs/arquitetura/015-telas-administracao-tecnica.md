@@ -5,8 +5,8 @@
 
 Função de administração técnica (política de acesso, [006](../privacidade/006-acesso.md)): quem
 cadastra e vê o estado do sistema, sem alcance a conteúdo. Instalação, migração, cópia,
-restauração, chave e ensaio de recuperação ficam na linha de comando do servidor, assim como a
-primeira pessoa e o primeiro domínio.
+restauração, chave e ensaio de recuperação ficam na linha de comando do servidor, assim como o
+primeiro domínio. A primeira pessoa nasce pela tela E6 ([014](014-telas-entrada-sessao-e-conta.md)).
 
 | ID | Tela | Função | Mostra | Faz | Fase | Issue |
 |---|---|---|---|---|---|---|

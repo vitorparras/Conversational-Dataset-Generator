@@ -7,7 +7,7 @@ namespace Core.Host.Tests.Browser.Fixtures;
 /// <summary>
 /// The case of the screens of the chain (issue 605) with the real routes, the real verification and a real chain, over the events the four people of the run left in it: with the chain
 /// intact, or with the second event changed outside the system, which the verification of the host then finds and records as the first that does not conform. In both, one verification
-/// is on record before the first request, made by the system and not by a person.
+/// is on record before the first request, made by the system and not by a person. With the chain intact, the failure of the seal of this installation (#558) may follow that verification.
 /// </summary>
 internal static class ChainCase
 {
@@ -17,7 +17,12 @@ internal static class ChainCase
     private const string Untrusted = "ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_changed; ";
     private const string Trusted = "; ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed";
 
-    public static ScreenParts Parts(bool broken, CancellationToken cancellationToken) => new()
+    /// <summary>The verification on record after the first, as the verifier writes a seal of this installation the chain has fewer events than.</summary>
+    public const string SealFailure =
+        "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason, reference) "
+        + "SELECT true, 'custody_chain', max(sequence), 'verify_chain', 'verification_failed', 'seal/count-below' FROM public.custody_event";
+
+    public static ScreenParts Parts(bool broken, bool sealFailed, CancellationToken cancellationToken) => new()
     {
         Services = (services, setup) =>
         {
@@ -29,7 +34,14 @@ internal static class ChainCase
                 .AddSingleton(provider => new ChainVerificationService(provider));
         },
         Screens = ChainScreensEndpoint.Map,
-        Finish = host => RecordAsync(host, broken, cancellationToken),
+        Finish = async host =>
+        {
+            await RecordAsync(host, broken, cancellationToken);
+            if (sealFailed)
+            {
+                await host.Database.ExecuteAsSuperuserAsync(SealFailure);
+            }
+        },
     };
 
     /// <summary>The first verification on record: of the chain as the run left it, or of the chain after the change outside the system.</summary>

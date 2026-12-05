@@ -8,14 +8,24 @@ namespace Core.Host.Operators;
 /// The way to make the first person of the installation without a command (issue 759): open only while the registry has nobody, and only to whoever has the code of this start.
 /// The code is in memory and in the protected file alone, never in the log nor in the database, and is worth one registration.
 /// </summary>
-internal sealed class FirstOperatorOffer(OperatorAdministration? administration, FirstOperatorCodeFile file, ILogger<FirstOperatorOffer> logger) : IHostedService
+internal sealed class FirstOperatorOffer : IHostedService
 {
     /// <summary>What the code is made of: no letter or digit that is read as another.</summary>
     private const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     private const int CodeLength = 20;
 
+    private readonly OperatorAdministration? administration;
+    private readonly FirstOperatorCodeFile file;
+    private readonly ILogger<FirstOperatorOffer> logger;
     private string? valid;
+
+    internal FirstOperatorOffer(OperatorAdministration? administration, FirstOperatorCodeFile file, ILogger<FirstOperatorOffer> logger)
+    {
+        this.administration = administration;
+        this.file = file;
+        this.logger = logger;
+    }
 
     /// <summary>The offer as the host builds it, with the file beside the binary; a host with no database has no registry and never opens it.</summary>
     internal static FirstOperatorOffer Of(IServiceProvider host) =>

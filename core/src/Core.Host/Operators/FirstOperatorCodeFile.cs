@@ -6,11 +6,13 @@ using System.Text;
 namespace Core.Host.Operators;
 
 /// <summary>The file that hands the code of the first person to whoever administers the server (issue 759): only the account of the core reads it, and on Windows the administrators too.</summary>
-internal sealed class FirstOperatorCodeFile(string folder)
+internal sealed class FirstOperatorCodeFile
 {
     internal const string Name = "primeira-pessoa.codigo";
 
-    private readonly string path = Path.Combine(folder, Name);
+    private readonly string path;
+
+    internal FirstOperatorCodeFile(string folder) => path = Path.Combine(folder, Name);
 
     /// <summary>Writes the code in a new file, already protected when it is created, in the place of the one of an earlier start.</summary>
     internal void Write(string code)

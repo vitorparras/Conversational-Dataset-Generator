@@ -44,6 +44,19 @@ public sealed class SealOriginTests
     }
 
     [DatabaseFact]
+    public async Task SealThatClaimsThisInstallationWithoutItsKeyIsToldAsNotAuthenticAndWritesNoFailure()
+    {
+        await using var database = new CustodyDatabase();
+        var forged = await (await SealerAsync(database, Identity(Here, key: 2))).MakeAsync(TestContext.Current.CancellationToken);
+
+        var verification = await VerifyAsync(database, forged);
+
+        Assert.Equal((true, SealOutcome.NotAuthentic, false), (verification.Passed, verification.Seal!.Outcome, verification.Seal.Holds));
+        Assert.StartsWith("O selo não é autêntico", verification.Seal.Statement, StringComparison.Ordinal);
+        Assert.Equal("verification_passed", (await database.EventsAsync())[^1].Reason);
+    }
+
+    [DatabaseFact]
     public async Task SealFromBeforeTheIdentifierIsComparedAndWarnsThatItsOriginIsNotKnown()
     {
         await using var database = new CustodyDatabase();
@@ -58,7 +71,7 @@ public sealed class SealOriginTests
         Assert.Equal("verification_passed", (await database.EventsAsync())[^1].Reason);
     }
 
-    private static SealIdentity Identity(Guid installation) => new(installation, new SealKeySource(1), reading => new KeyDerivation(reading.Key!, reading.Labels));
+    private static SealIdentity Identity(Guid installation, byte key = 1) => new(installation, new SealKeySource(key), reading => new KeyDerivation(reading.Key!, reading.Labels));
 
     private static async Task<ChainSealer> SealerAsync(CustodyDatabase database, SealIdentity? identity) => new(await database.DataSourceAsync(), TimeProvider.System) { Identity = identity };
 

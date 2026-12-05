@@ -27,6 +27,10 @@ public sealed class SealIdentityTests
     }
 
     [Fact]
+    public async Task CodeOfTheSameKeyAndSealNeverChangesSinceSealsKeptOutsideDependOnIt() =>
+        Assert.Equal("6da3a7fb50af007e126764d8ac1ffe74ae765daba496b05034ff7f8731bfabd2", (await SignedAsync(Here, 1)).ToText().Split('|')[5]);
+
+    [Fact]
     public async Task SealOfThisInstallationIsNotRefused() => Assert.Null(await RefusalAsync(await SignedAsync(Here, 1)));
 
     [Theory]

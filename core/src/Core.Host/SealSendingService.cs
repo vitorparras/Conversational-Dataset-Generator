@@ -68,7 +68,7 @@ internal sealed class SealSendingService : BackgroundService
     private static SealDelivery? DeliveryOf(IServiceProvider host) =>
         host.GetRequiredService<SealDeclaration>() is { Situation: not SealSituation.Manual, Destination: { } destination } ? SealDelivery.To(destination) : null;
 
-    private static SealSteps? StepsOf(IServiceProvider host, SealDelivery? delivery)
+    internal static SealSteps? StepsOf(IServiceProvider host, SealDelivery? delivery)
     {
         var startup = host.GetRequiredService<ServiceProvider>();
         var source = startup.GetService<NpgsqlDataSource>();

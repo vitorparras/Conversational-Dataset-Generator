@@ -3,10 +3,9 @@
 > Operacional. 2026-11-04.
 
 Na instalação que declarou o selo `Manual`, ninguém envia o selo por ela: quem opera o guarda fora
-do alcance da base. A verificação que o usa está em
-[007](007-verificacao-da-custodia.md). Quem opera faz tudo pela tela, em **Custódia, Selo**
-(`/custodia/selo`, só para a Administração técnica); as rotas abaixo continuam, com a mesma
-lógica, para quem integra por programa:
+do alcance da base. A verificação que o usa está em [007](007-verificacao-da-custodia.md). Quem
+opera faz tudo pela tela, em **Custódia, Selo** (`/custodia/selo`, só para a Administração
+técnica); as rotas abaixo continuam, com a mesma lógica, para quem integra por programa:
 
 - **Emitir selo** mostra o texto do selo, com a frase "Guarde este texto onde quem controla a base
   não alcance". O texto vai no corpo da resposta, nunca no endereço nem no registro, e só aparece
@@ -26,13 +25,12 @@ O fluxo das rotas é este, com a sessão de quem opera:
    nada é gravado; texto que não é selo recebe 400. Corpo acima de 1 KiB recebe 413.
 3. A verificação (`GET` e `POST /custody/verification`) traz o aviso `warning` quando nenhum selo
    foi registrado ou quando o último tem mais de 7 dias. O aviso diz a quem pedir (a administração
-   técnica) e leva à tela Custódia, em Selo; não cita rota, porque quem opera não chama
-   rotas. O `/status` traz o mesmo aviso, em
-   `sealWarning`, só com sessão de Administração técnica ou Auditoria (sem sessão, só `alive` e
-   `ready`), atualizado a cada verificação periódica e logo após cada confirmação; a data do
-   selo e o selo ficam atrás da sessão. Repita o fluxo a cada semana: o selo antigo
-   cobre a cadeia só até a data dele, e o que entrou depois vale pela coerência dos elos, não pela
-   integridade.
+   técnica) e leva à tela Custódia, em Selo; não cita rota, porque quem opera não chama rotas. O
+   `/status` traz o mesmo aviso, em `sealWarning`, só com sessão de Administração técnica ou
+   Auditoria (sem sessão, só `alive` e `ready`), atualizado a cada verificação periódica e logo
+   após cada confirmação; a data do selo e o selo ficam atrás da sessão. Repita o fluxo a cada
+   semana: o selo antigo cobre a cadeia só até a data dele, e o que entrou depois vale pela
+   coerência dos elos, não pela integridade.
 
 Nas instalações `External` e `Internal` essas duas rotas respondem 409: o núcleo envia o selo
 sozinho, uma vez por dia, e um selo gravado à mão diria que o destino guarda o que não guarda.
@@ -50,7 +48,10 @@ O código do selo vem de uma chave derivada da chave mestra. Depois da troca da 
 emita e guarde um selo novo logo em seguida. Selo desta instalação, com código que confere, que a
 cadeia não sustenta grava a verificação como falha e bloqueia a escrita
 ([009](009-incidente-cadeia-quebrada.md)); o selo de antes de uma restauração registrada que conta
-eventos que a cópia não tinha só avisa.
+eventos que a cópia não tinha só avisa. Quem tem acesso de dono ao banco pode forjar um evento
+`restored` e rebaixar assim a falha a aviso; isso é inerente a essa exceção. Na resposta do
+`POST /custody/verification`, `passed` fala só dos elos; `blocked: true` diz que a escrita está
+bloqueada, pelo selo (motivo em `seal.outcome`) ou pelos elos, mesmo com `passed: true`.
 
 ## Como o envio dos outros selos é provado
 

@@ -88,6 +88,26 @@ public sealed class SealWitnessTests
         Assert.Equal(SealOutcome.Holds, witness.Compare().Outcome);
     }
 
+    [Theory]
+    [InlineData(999_999, true)]
+    [InlineData(1_000_000, false)]
+    public void RestorationWithinTheSecondTheSealTellsMayHaveComeFirstSoTheOwnSealStillFails(long afterTheSealedSecond, bool fails)
+    {
+        var chain = Chain(2);
+        var sealedAt = (Moment - new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero)).Ticks / TimeSpan.TicksPerMicrosecond;
+        var restored = new StoredEvent(
+            3, sealedAt + afterTheSealedSecond, null, true, "custody_chain", 2, "restored", "verification_passed", null, chain[1].Digest, [], "app", "copy=c1;before=2;after=3");
+        var witness = new SealWitness { Sealed = ChainSeal.Of(Moment, 3, new byte[32]), Own = true };
+
+        foreach (var stored in chain.Append(restored))
+        {
+            witness.Accept(stored, stored.PreviousDigest);
+        }
+
+        var comparison = witness.Compare();
+        Assert.Equal((SealOutcome.DigestDiffers, fails, !fails), (comparison.Outcome, comparison.Fails, comparison.BeforeRestoration));
+    }
+
     private static SealComparison Compared(List<StoredEvent> chain, StoredEvent sealing)
     {
         var witness = new SealWitness { Sealed = SealOf(sealing) };

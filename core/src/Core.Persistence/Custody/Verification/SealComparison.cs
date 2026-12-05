@@ -17,7 +17,7 @@ public sealed record SealComparison
     /// <summary>Whether the origin was to be told and the seal, from before the identifier, does not say it.</summary>
     internal bool OriginUnknown { get; init; }
 
-    /// <summary>Whether the seal is one this installation made and the chain does not hold it, so that the verification fails and writing stops.</summary>
+    /// <summary>Whether the seal is one this installation made and the chain does not hold it, so that the verification fails; once recorded, whether the chain took the failure.</summary>
     internal bool Fails { get; init; }
 
     /// <summary>Whether the seal is one this installation made before a restoration and counts past the copy put back, so that it only warns.</summary>

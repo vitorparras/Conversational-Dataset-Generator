@@ -7,8 +7,7 @@ namespace Core.Host;
 /// <summary>
 /// Verifies the chain of custody as soon as the host is up and then once every interval, one after the other: the next waits the interval after the one before ended, so two never overlap.
 /// It is not a startup check: a broken chain does not stop the host nor change its readiness, because reading must go on to investigate it.
-/// The guarantees of the server are conferred in the same round, after the chain.
-/// The verdict goes to the log, as an error when the chain does not hold or a guarantee is missing.
+/// The guarantees of the server are conferred in the same round, after the chain. The verdict goes to the log, as an error when the chain does not hold or a guarantee is missing.
 /// A verification that does not reach its end is logged with the type of the failure and tried again at the next interval.
 /// With no database declared there is no chain: the service does nothing and has nothing to read.
 /// </summary>
@@ -176,6 +175,10 @@ internal sealed class ChainVerificationService : BackgroundService
         if (result.FirstInconsistent is { } broken)
         {
             logger.ChainBroken($"{broken.Sequence} ({broken.Kind})", result.EventsRead, result.Recorded.Outcome);
+        }
+        else if (result.Blocked)
+        {
+            logger.ChainHeldWhileBlocked(result.EventsRead, result.Recorded.Outcome);
         }
         else
         {

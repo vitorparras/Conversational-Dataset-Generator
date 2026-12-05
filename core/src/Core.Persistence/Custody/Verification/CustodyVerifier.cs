@@ -67,7 +67,7 @@ public sealed class CustodyVerifier
             EventsRead = judge.Read,
             VerifiedAt = verifiedAt,
             FirstInconsistent = judge.First,
-            Seal = comparison,
+            Seal = comparison is { Fails: true } && recorded.Outcome != CustodyOutcome.Appended ? comparison with { Fails = false } : comparison,
             Recorded = recorded,
         };
     }

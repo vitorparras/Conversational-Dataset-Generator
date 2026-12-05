@@ -61,9 +61,9 @@ internal sealed class SealWitness
         };
     }
 
-    // The seal made before the restoration counts what the copy never had: the chain that does not hold it is the copy, not a base replaced.
+    // The seal made before the restoration counts what the copy never had; its moment is cut to the second, so only a restoration past that second is surely after it.
     private bool Explains(StoredEvent restored) =>
-        (Sealed.SealedAt - ServerEpoch).Ticks / TimeSpan.TicksPerMicrosecond < restored.OccurredAtMicroseconds && Sealed.Events > TipOfTheCopy(restored.Reference);
+        (Sealed.SealedAt.AddSeconds(1) - ServerEpoch).Ticks / TimeSpan.TicksPerMicrosecond <= restored.OccurredAtMicroseconds && Sealed.Events > TipOfTheCopy(restored.Reference);
 
     private static long TipOfTheCopy(string? reference) =>
         Array.Find(reference?.Split(';') ?? [], piece => piece.StartsWith(CopyTip, StringComparison.Ordinal)) is { } tip

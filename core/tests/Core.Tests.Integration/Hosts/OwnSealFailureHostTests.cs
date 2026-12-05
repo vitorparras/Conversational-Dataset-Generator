@@ -18,6 +18,7 @@ public sealed class OwnSealFailureHostTests
 {
     private const string Untrusted = "ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_changed; ";
     private const string Trusted = "; ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed";
+    private const string OneSecond = "--Custody:VerificationInterval=00:00:01";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
 
     [DatabaseFact]
@@ -30,7 +31,9 @@ public sealed class OwnSealFailureHostTests
 
         var shown = await VerifyAsync(host, issued, cancellationToken);
 
-        Assert.Equal((true, "CountBelowSealed"), (shown.GetProperty("passed").GetBoolean(), shown.GetProperty("seal").GetProperty("outcome").GetString()));
+        Assert.Equal(
+            (true, true, "CountBelowSealed"),
+            (shown.GetProperty("passed").GetBoolean(), shown.GetProperty("blocked").GetBoolean(), shown.GetProperty("seal").GetProperty("outcome").GetString()));
         Assert.EndsWith("a escrita fica bloqueada até a restauração de uma cópia.", shown.GetProperty("seal").GetProperty("statement").GetString(), StringComparison.Ordinal);
         Assert.Equal(
             1L,
@@ -45,6 +48,23 @@ public sealed class OwnSealFailureHostTests
             (last.GetProperty("sealFailure").GetString(), last.GetProperty("requestedBy").GetInt64(), last.GetProperty("requestedByName").GetString()));
     }
 
+    [DatabaseFact]
+    public async Task PeriodicVerificationAfterTheFailureWarnsThatWritingStaysBlockedInsteadOfSayingTheChainHolds()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartedAsync(cancellationToken, OneSecond);
+        var issued = await IssueAsync(host, cancellationToken);
+        await host.RunAsSuperuserAsync($"{Untrusted}DELETE FROM public.custody_event WHERE sequence >= {ChainSeal.Read(issued).Seal!.Events}{Trusted}", cancellationToken);
+        _ = await VerifyAsync(host, issued, cancellationToken);
+
+        // The verification that records the failure already says writing is blocked; the periodic one is told by the refused verdict.
+        await LogHasAsync(host, "PassedAfterFailure", cancellationToken);
+
+        Assert.Matches(
+            new Regex(@"WARN  \S+\[339\] .*os elos conferem, \d+ eventos lidos, mas a escrita segue bloqueada .*PassedAfterFailure", RegexOptions.None, TimeSpan.FromSeconds(1)),
+            host.LogText);
+    }
+
     [DatabaseTheory]
     [InlineData(1, "22222222-2222-4222-8222-222222222222", "OtherInstallation")]
     [InlineData(5, "00000000", "NotAuthentic")]
@@ -57,8 +77,9 @@ public sealed class OwnSealFailureHostTests
         parts[3] = "999999";
         var body = string.Join('|', parts[..^1]);
 
-        _ = await VerifyAsync(host, $"{body}|{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(body)).AsSpan(0, 4))}", cancellationToken);
+        var shown = await VerifyAsync(host, $"{body}|{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(body)).AsSpan(0, 4))}", cancellationToken);
 
+        Assert.False(shown.GetProperty("blocked").GetBoolean());
         await LogHasAsync(host, $"selo não comparado ({outcome})", cancellationToken);
         Assert.Matches(new Regex($@"WARN  \S+\[338\] .*selo não comparado \({outcome}\)", RegexOptions.None, TimeSpan.FromSeconds(1)), host.LogText);
         Assert.DoesNotContain("NÃO CONFERE", host.LogText, StringComparison.Ordinal);
@@ -89,9 +110,9 @@ public sealed class OwnSealFailureHostTests
         return body.RootElement.Clone();
     }
 
-    private static async Task<AuthenticatedHost> StartedAsync(CancellationToken cancellationToken)
+    private static async Task<AuthenticatedHost> StartedAsync(CancellationToken cancellationToken, params string[] arguments)
     {
-        var host = await AuthenticatedHost.StartAsync(new HostSetup { Function = PersonFunctions.Administration, WithLogFile = true }, cancellationToken);
+        var host = await AuthenticatedHost.StartAsync(new HostSetup { Function = PersonFunctions.Administration, WithLogFile = true, Arguments = arguments }, cancellationToken);
         await LogHasAsync(host, "Verificação da cadeia de custódia: íntegra", cancellationToken);
         return host;
     }

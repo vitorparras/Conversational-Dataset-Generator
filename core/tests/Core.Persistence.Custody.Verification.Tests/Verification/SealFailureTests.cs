@@ -19,6 +19,10 @@ public sealed class SealFailureTests
     private const string Trusted = "; ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed";
     private const string Forgotten = "DELETE FROM public.custody_event WHERE step = 'verify_chain' AND reason = 'verification_failed'";
     private const string Blocked = "A verificação gravou a falha: a escrita fica bloqueada até a restauração de uma cópia.";
+    private const string VerdictsConflict =
+        "CREATE FUNCTION public.zqx_conflict() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '40001'; END $$; "
+        + "CREATE TRIGGER aaa_zqx_conflict BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = 'verify_chain') EXECUTE FUNCTION public.zqx_conflict()";
+
     private static readonly Guid Here = Guid.Parse("11111111-1111-4111-8111-111111111111");
     private static readonly DateTimeOffset LongAgo = new(2021, 3, 4, 5, 6, 7, TimeSpan.Zero);
 
@@ -34,6 +38,19 @@ public sealed class SealFailureTests
         Assert.Equal((true, SealOutcome.CountBelowSealed, CustodyOutcome.Appended), (verification.Passed, verification.Seal!.Outcome, verification.Recorded.Outcome));
         Assert.EndsWith(Blocked, verification.Seal.Statement, StringComparison.Ordinal);
         Assert.Equal((false, null, SealOutcome.CountBelowSealed, Asker), (last!.Passed, last.FirstInconsistent, last.SealFailure, last.RequestedBy));
+    }
+
+    [DatabaseFact]
+    public async Task FailureTheChainDidNotTakeIsNotToldAsRecorded()
+    {
+        await using var database = new CustodyDatabase();
+        await AppendOrdinaryAsync(database, 2);
+        await database.RunAsSuperuserAsync(VerdictsConflict);
+
+        var verification = await VerifyAsync(database, await SignedAsync(LongAgo, 99), Here, Asker);
+
+        Assert.Equal((SealOutcome.CountBelowSealed, CustodyOutcome.Conflict), (verification.Seal!.Outcome, verification.Recorded.Outcome));
+        Assert.DoesNotContain(Blocked, verification.Seal.Statement, StringComparison.Ordinal);
     }
 
     [DatabaseFact]

@@ -32,6 +32,18 @@
     <EmbeddedResource Include="Screens/screens.css" LogicalName="Screens/screens.css" />
   </ItemGroup>
 
+  <!--
+    The Telemetry generator replaces the stock logging generator, but Microsoft.Extensions.Logging.Abstractions 11 redefines
+    the target of the same name that removed it and only drops its own package's copy, so the copy from the ASP.NET
+    framework kept running beside it (CS0757). shortcut: removes it by assembly name, as the Telemetry target did; drop when
+    the two packages stop sharing the target name.
+  -->
+  <Target Name="RemoveFrameworkLoggingGenerator" AfterTargets="ResolveReferences" Condition="'$(DisableMicrosoftExtensionsLoggingSourceGenerator)' == 'true'">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="'%(Analyzer.AssemblyName)' == 'Microsoft.Extensions.Logging.Generators'" />
+    </ItemGroup>
+  </Target>
+
   <!-- Only the executable says where it came from; the libraries it carries do not run git on every build. -->
   <Import Project="..\..\build\BuildInfo.targets" />
 

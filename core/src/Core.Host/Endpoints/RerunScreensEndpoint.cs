@@ -56,7 +56,10 @@ internal static class RerunScreensEndpoint
         return RerunScreen.Queues(situation, desk.Version) == 0 ? PageRedirect.Of(context, ScreenPaths.Rerun) : Confirmation(context, (domain, desk.Version), situation);
     }
 
-    /// <summary>Queues the items in the name of the person of the session and leads to the request, new or open; a request the chain did not take comes back on the confirmation.</summary>
+    /// <summary>
+    /// Queues the items in the name of the person of the session and leads to the request, new or open; a request the chain did not take comes back on the confirmation, or on the situation
+    /// when no item is left to queue.
+    /// </summary>
     private static async Task<IResult> RequestAsync(HttpContext context, [FromServices] RerunDesk? desk)
     {
         if (desk is null)
@@ -81,9 +84,16 @@ internal static class RerunScreensEndpoint
             return PageRedirect.Of(context, ScreenPaths.Rerun);
         }
 
-        return result.Outcome == RerunOutcome.NotRecorded
-            ? Confirmation(context, (domain, desk.Version), await desk.SituationAsync(domain.Id, context.RequestAborted), StatusCodes.Status503ServiceUnavailable)
-            : throw new ArgumentOutOfRangeException(nameof(context), result.Outcome, "The request ended in a way the screen does not answer.");
+        if (result.Outcome != RerunOutcome.NotRecorded)
+        {
+            throw new ArgumentOutOfRangeException(nameof(context), result.Outcome, "The request ended in a way the screen does not answer.");
+        }
+
+        // Another confirmation may have queued every item meanwhile; a page that would queue none leads to the situation, as the confirmation does.
+        var situation = await desk.SituationAsync(domain.Id, context.RequestAborted);
+        return RerunScreen.Queues(situation, desk.Version) == 0
+            ? PageRedirect.Of(context, ScreenPaths.Rerun)
+            : Confirmation(context, (domain, desk.Version), situation, StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> FollowAsync(HttpContext context, long id, [FromServices] RerunDesk? desk)

@@ -10,23 +10,24 @@ Componente Razor que a rota entrega dentro da moldura comum das telas. Vive em
 `core/src/Core.Host/Screens/PasswordScreen.razor`.
 
 - A tela só desenha: recebe por `[Parameter]` o que mostrar e não chama serviço, banco nem sessão.
-- O que pode dar errado é uma enumeração fechada da própria tela (`Problem`, linhas 26 a 33), e cada
+- O que pode dar errado é uma enumeração fechada da própria tela (`Problem`, linhas 31 a 38), e cada
   valor tem um lugar fixo: o erro de campo vai no `Error` do `Field`, a falha geral num `Notice` de
-  tom `Error` no topo do formulário (linhas 7 a 16).
-- Os nomes dos campos e o título são constantes da tela (linhas 35 a 42), que a rota e o teste usam;
+  tom `Error` no topo do formulário (linhas 6 a 16).
+- Os nomes dos campos e o título são constantes da tela (linhas 40 a 47), que a rota e o teste usam;
   nenhum texto de campo se repete fora dela.
 - Peças comuns em vez de HTML solto: `Field`, `Button`, `Notice`. Formulário com `novalidate`,
   `autocomplete` correto em cada campo (linhas 11, 13 e 15) e aviso de espera pelo componente
-  WaitNotice, ligado por `data-wait` (linhas 6 e 17).
+  WaitNotice, ligado por `data-wait` (linhas 5 e 17).
 - O texto ao usuário é português, diz o que aconteceu e o que fazer, e não revela o que não deve
-  (uma só mensagem para senha errada e para espera, comentário da linha 25).
+  (uma só mensagem para senha errada e para espera, comentário da linha 30).
 
 ## Usabilidade e visual
 
 Tela nova, a partir da fase 5, segue a [0058](../../decisoes/0058-padrao-de-usabilidade-e-visual.md):
 
 - Título de até cinco palavras; abaixo dele, no máximo uma linha de situação (até 90 caracteres).
-  Sem parágrafo explicativo; regra de negócio vai num recolhido "Como funciona".
+  Sem parágrafo explicativo; regra de negócio vai num recolhido "Como funciona" (no exemplar,
+  linhas 23 a 27).
 - Um `Button` principal por tela; os outros, secundário ou link, depois dele; perigo só para o que
   não se desfaz. O tipo de cada botão é escolhido na tela.
 - O secundário (quem fez e quando, detalhe do registro, filtro de lista curta) vai recolhido.

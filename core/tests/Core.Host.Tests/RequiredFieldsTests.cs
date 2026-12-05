@@ -38,6 +38,7 @@ public sealed class RequiredFieldsTests
 
     public static TheoryData<Type, Dictionary<string, object?>> AllRequired => new()
     {
+        { typeof(PasswordScreen), new() },
         { typeof(ConfigurationChangeScreen), new() { ["Keys"] = Array.Empty<Field.Option>(), ["Pending"] = Array.Empty<PendingChange>(), ["Actor"] = 1L } },
         { typeof(EmptyingConfirmScreen), new() { ["ItemId"] = 1L, ["Domain"] = "zqx" } },
         { typeof(FirstOperatorScreen), new() },

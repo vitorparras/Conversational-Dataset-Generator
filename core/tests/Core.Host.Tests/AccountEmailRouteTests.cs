@@ -50,7 +50,9 @@ public sealed class AccountEmailRouteTests
         var page = await RenderAsync(typeof(AccountEmailScreen), new Dictionary<string, object?> { ["Address"] = null, ["Saved"] = false });
 
         Assert.Contains("type=\"email\"", page, StringComparison.Ordinal);
-        Assert.Contains("Só você e a administração técnica o veem.", page, StringComparison.Ordinal);
+        ScreenPattern.HasNoLead(page);
+        ScreenPattern.IsFolded(page, "Só você e a administração técnica o veem.");
+        ScreenPattern.IsFolded(page, "Deixe o campo em branco para não ter endereço.");
         Assert.DoesNotContain("aria-required", page, StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"notice", page, StringComparison.Ordinal);
         Assert.DoesNotContain("value=\"", page, StringComparison.Ordinal);

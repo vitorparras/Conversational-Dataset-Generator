@@ -120,6 +120,10 @@ public sealed class ItemOccurrencesTests
     }
 
     [Fact]
+    public void AReaderOverNoReaderOfProtectedContentIsRefused() =>
+        Assert.Equal("reader", Assert.Throws<ArgumentNullException>(() => new ItemOccurrenceReader(null!)).ParamName);
+
+    [Fact]
     public async Task AReadingWithNoAuthorIsRefusedBeforeAnythingIsRead()
     {
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");

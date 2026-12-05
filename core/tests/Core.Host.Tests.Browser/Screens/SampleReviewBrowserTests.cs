@@ -45,7 +45,7 @@ public sealed class SampleReviewBrowserTests(BrowserFixture browser, SampleRevie
         var batch = await NewBatchAsync();
         await using var tab = await OpenAsync(batch);
 
-        Assert.Equal(["sortear", "Voltar para os lotes"], await StopsInMainAsync(tab.Page));
+        Assert.Equal(["sortear", "Voltar para os lotes", "Como funciona"], await StopsInMainAsync(tab.Page));
         await PressTabAsync(tab.Page, 1);
         await Expect(tab.Page.Locator("#sortear")).ToBeFocusedAsync();
         await tab.Page.Keyboard.PressAsync("Enter");
@@ -250,7 +250,7 @@ public sealed class SampleReviewBrowserTests(BrowserFixture browser, SampleRevie
         try
         {
             _ = await tab.Page.GotoAsync($"/lotes/{batch.ToString(CultureInfo.InvariantCulture)}/revisao");
-            await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = $"Revisão da amostra do lote {batch.ToString(CultureInfo.InvariantCulture)}", Level = 1 })).ToBeVisibleAsync();
+            await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = $"Amostra do lote {batch.ToString(CultureInfo.InvariantCulture)}", Level = 1 })).ToBeVisibleAsync();
             return tab;
         }
         catch

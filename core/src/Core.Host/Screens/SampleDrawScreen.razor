@@ -1,33 +1,46 @@
 @using System.Globalization
 
-<h1>Revisão da amostra do lote @Number(Batch)</h1>
-
-<Panel Id="amostra-sorteio" Title="Amostra ainda não sorteada">
-    <FactList>
-        <Fact Term="Domínio">@Domain</Fact>
-        <Fact Term="Tamanho declarado">@(Declared is { } size ? ItemCount(size) : "Não declarado")</Fact>
-    </FactList>
+<h1>Amostra do lote @Number(Batch)</h1>
+@if (!Open)
+{
+    <p class="status"><StateMark>Lote já decidido</StateMark></p>
+}
+else if (Declared is null)
+{
+    <p class="status"><StateMark Kind="StateMark.Tone.Waiting">Tamanho da amostra não declarado</StateMark></p>
+}
+else
+{
+    <p class="status"><StateMark Kind="StateMark.Tone.Waiting">Não sorteada</StateMark></p>
+}
+<FactList>
+    <Fact Term="Domínio">@Domain</Fact>
+    <Fact Term="Tamanho declarado">@(Declared is { } size ? ItemCount(size) : "Não declarado")</Fact>
+</FactList>
+@if (Open && Declared is not null)
+{
+    <form class="form" method="post" action="@Action">
+        <div class="actions">
+            <Button Id="sortear" Kind="Button.Look.Primary">Sortear a amostra</Button>
+            <Button Href="@Back" Kind="Button.Look.Secondary">Voltar para os lotes</Button>
+        </div>
+    </form>
+}
+<details class="more">
+    <summary>Como funciona</summary>
     @if (!Open)
     {
         <p>O lote já foi decidido, e por isso nenhuma amostra se sorteia mais para ele.</p>
     }
-    else if (Declared is null)
+    else if (Declared is { } declared)
     {
-        <Notice Kind="Notice.Tone.Info">
-            A instalação não declara o tamanho da amostra de revisão. Sem esse tamanho a amostra não se sorteia, e o lote fica aberto até que ele seja declarado na configuração.
-        </Notice>
+        <p>O sorteio escolhe @ItemCount(declared) do lote, ou todos os itens dele se forem menos. A amostra não se escolhe, não se troca e não se sorteia de novo.</p>
     }
     else
     {
-        <p>O sorteio escolhe @ItemCount(Declared.Value) do lote, ou todos os itens dele se forem menos. A amostra não se escolhe, não se troca e não se sorteia de novo.</p>
-        <form class="form" method="post" action="@Action">
-            <div class="actions">
-                <Button Id="sortear" Kind="Button.Look.Primary">Sortear a amostra</Button>
-                <Button Href="@Back" Kind="Button.Look.Secondary">Voltar para os lotes</Button>
-            </div>
-        </form>
+        <p>A instalação não declara o tamanho da amostra de revisão, e o lote fica aberto até que ele seja declarado na configuração.</p>
     }
-</Panel>
+</details>
 
 @code {
     /// <summary>The title of the page.</summary>

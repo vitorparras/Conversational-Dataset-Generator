@@ -15,7 +15,7 @@ internal static class RecoverySampleMode
 {
     private const string Argument = "submit-recovery-sample";
     private const string DomainOption = "--domain";
-    private const string PersonOption = "--person";
+    private const string AuthorOption = "--person";
 
     internal static bool Requested(string[] args) => args is [Argument, ..];
 
@@ -26,10 +26,10 @@ internal static class RecoverySampleMode
     internal static async Task<HostLaunch> RunAsync(string[] args, Func<string[], Task<HostLaunch>> assemble, KeyLossMode.Words words)
     {
         var (domain, others) = DomainCreationMode.Split(args, DomainOption);
-        var (person, rest) = DomainCreationMode.Split([Argument, .. others], PersonOption);
+        var (person, rest) = DomainCreationMode.Split([Argument, .. others], AuthorOption);
         if (IdOf(domain) is not { } domainId || IdOf(person) is not { } personId)
         {
-            await words.Error.WriteLineAsync($"{Argument} recusado: informe o domínio e a pessoa, uma vez cada: {DomainOption} <id> {PersonOption} <id>").ConfigureAwait(false);
+            await words.Error.WriteLineAsync($"{Argument} recusado: informe o domínio e a pessoa, uma vez cada: {DomainOption} <id> {AuthorOption} <id>").ConfigureAwait(false);
             return HostLaunch.Ended(ExitCode.ConfigurationRefused);
         }
 
@@ -38,7 +38,7 @@ internal static class RecoverySampleMode
     }
 
     /// <summary>The submission itself, over the service of the host; what it says has the batch or the code of what refused it, never content.</summary>
-    internal static async Task<ExitCode> SubmitAsync(SubmissionServiceHolder? holder, (int Domain, int Person) asked, KeyLossMode.Words words)
+    internal static async Task<ExitCode> SubmitAsync(SubmissionServiceHolder? holder, (int Domain, int Author) asked, KeyLossMode.Words words)
     {
         try
         {
@@ -49,7 +49,7 @@ internal static class RecoverySampleMode
                 return ExitCode.RecoveryRefused;
             }
 
-            return await ReportAsync(await loaded.Service.SubmitRecoverySampleAsync(asked.Domain, asked.Person, CancellationToken.None).ConfigureAwait(false), words).ConfigureAwait(false);
+            return await ReportAsync(await loaded.Service.SubmitRecoverySampleAsync(asked.Domain, asked.Author, CancellationToken.None).ConfigureAwait(false), words).ConfigureAwait(false);
         }
         catch (NpgsqlException)
         {

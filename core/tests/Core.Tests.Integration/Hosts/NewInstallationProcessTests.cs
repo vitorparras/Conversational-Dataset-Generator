@@ -107,7 +107,7 @@ public sealed class NewInstallationProcessTests
         timeout.CancelAfter(Limit);
         await process.WaitForExitAsync(timeout.Token);
         var words = await output + await error;
-        Assert.True(process.ExitCode == 0, $"{arguments[0]} ended with {process.ExitCode}: {words}");
+        Assert.True(process.ExitCode == 0, $"error {process.ExitCode} of {arguments[0]}: {words.ReplaceLineEndings(" ")}");
         return words;
     }
 }

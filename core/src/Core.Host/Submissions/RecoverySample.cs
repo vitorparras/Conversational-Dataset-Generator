@@ -10,12 +10,12 @@ internal static class RecoverySample
 {
     internal const string Format = "cdg-conversa/1";
 
-    private const string Conversation = $$"""
+    private const string Material = $$"""
         {"formato":"{{Format}}","mensagens":[
         {"id":"m1","remetente":"REMETENTE_A","instante":"2026-01-01T12:00:00Z","texto":"Amostra do ensaio de recuperação com ZQX-FAKE-PERSON."},
         {"id":"m2","remetente":"REMETENTE_B","instante":"2026-01-01T12:01:00Z","texto":"Resposta da amostra com ZQX-FAKE-PERSON."}]}
         """;
 
     /// <summary>The conversation as the stream of a file.</summary>
-    internal static MemoryStream Open() => new(Encoding.UTF8.GetBytes(Conversation));
+    internal static MemoryStream Open() => new(Encoding.UTF8.GetBytes(Material));
 }

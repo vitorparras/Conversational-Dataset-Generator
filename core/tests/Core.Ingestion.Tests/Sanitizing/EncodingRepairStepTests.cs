@@ -80,6 +80,18 @@ public sealed class EncodingRepairStepTests
         Assert.Equal((1, 6), (repaired.Report[0].Count, repaired.Report[0].Untreated));
     }
 
+    /// <summary>A second byte outside the range of the lead makes no character the misreading could have left: the text stays and nothing is counted (issue 1032).</summary>
+    [Theory]
+    [InlineData("Â€ zqx")]
+    [InlineData("ð˜€€ zqx")]
+    [InlineData("Â� zqx")]
+    public void SecondByteOutsideTheRangeOfTheLeadIsNoMisreadSequence(string raw)
+    {
+        var repaired = Repaired(raw);
+
+        Assert.Equal((raw, 0, 0), (repaired.Text, repaired.Report[0].Count, repaired.Report[0].Untreated));
+    }
+
     [Fact]
     public void NoBoundariesOrNoInputIsADefect()
     {

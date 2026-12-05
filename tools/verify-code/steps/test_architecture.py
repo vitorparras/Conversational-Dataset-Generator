@@ -6,9 +6,10 @@ takes it out of the solution's run with the property `ArchitectureRunsApart`, an
 alone, in the same job, on the build `build_core` made. Each dotnet process the tests ran is listed
 with its wait for a turn and its run, then the totals, whether the step passes or fails.
 
-The build canaries (`Category=BuildCanary`) run MSBuild over fixtures and the build files; this step
-leaves them to `test_build_canaries`, which runs them in a CI leg of their own. With a base (a pull
-request), that step dispenses them when the diff reaches no file a build reads."""
+The canaries run MSBuild many times over; this step leaves them to `test_build_canaries`, which runs
+them in a CI leg of their own. The ones over production (`Category=ProductionCanary`) always run;
+with a base (a pull request), the build canaries (`Category=BuildCanary`), over fixtures and the
+build files, are dispensed when the diff reaches no file a build reads."""
 
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from dataclasses import replace
 from pathlib import Path, PurePosixPath
 
 from steps.changes import changed_paths
-from steps.common import Context, StepResult, failed, passed, reset_directory
+from steps.common import Context, StepResult, failed, reset_directory
 from steps.test_core import ARCHITECTURE, WITHOUT_REAL_SERVICE, conclude
 
 NAME = "test_architecture"
@@ -32,20 +33,26 @@ SECONDS = r"([0-9]+(?:\.[0-9]+)?)s"
 DOTNET_LINE = re.compile(rf"^\[dotnet\] (.+) wait={SECONDS} run={SECONDS}$")
 CANARIES_NAME = "test_build_canaries"
 CANARIES_RESULTS = "build-canaries"
-CANARY_TRAIT = "Category=BuildCanary"
-WITHOUT_CANARIES = ("--filter-not-trait", CANARY_TRAIT)
-ONLY_CANARIES = ("--filter-trait", CANARY_TRAIT)
-DISPENSED_NOTE = "dispensados.txt"
+BUILD_CANARIES = "Category=BuildCanary"
+PRODUCTION_CANARIES = "Category=ProductionCanary"
+WITHOUT_CANARIES = ("--filter-not-trait", BUILD_CANARIES, "--filter-not-trait", PRODUCTION_CANARIES)
+# two --filter-trait run the tests that carry either trait
+ONLY_CANARIES = ("--filter-trait", BUILD_CANARIES, "--filter-trait", PRODUCTION_CANARIES)
+ONLY_PRODUCTION_CANARIES = ("--filter-trait", PRODUCTION_CANARIES)
 CANARIES_DISPENSED = "canários de build dispensados: o diff não alcança arquivo que o build lê"
 BUILD_FOLDERS = (f"core/tests/{ARCHITECTURE}/", "core/tests/fixtures/code-rules/")
 BUILD_SUFFIXES = (".csproj", ".props", ".targets", ".rsp", ".editorconfig", ".globalconfig")
 BUILD_NAMES = ("bannedsymbols.txt", "global.json", "nuget.config")
+# the rule that dispenses the canaries and the leg that runs them
+DISPENSING = ("tools/verify-code/steps/test_architecture.py", ".github/workflows/verify-code.yml")
 
 
 def reaches_the_build(path: str) -> bool:
-    """Whether a build reads the file: a build file, or the canaries and their fixtures."""
+    """Whether a build reads the file: a build file, the canaries and their fixtures, or the rule
+    that dispenses them."""
     name = PurePosixPath(path).name.lower()
-    return path.startswith(BUILD_FOLDERS) or name.endswith(BUILD_SUFFIXES) or name in BUILD_NAMES
+    folders = path.startswith(BUILD_FOLDERS) or path in DISPENSING
+    return folders or name.endswith(BUILD_SUFFIXES) or name in BUILD_NAMES
 
 
 def canaries_dispensed(ctx: Context) -> bool:
@@ -98,16 +105,14 @@ def run(ctx: Context) -> StepResult:
 
 
 def run_canaries(ctx: Context) -> StepResult:
-    """Only the build canaries; dispensed, it runs nothing and leaves a note where they would be."""
+    """Only the canaries; with the build ones dispensed, those over production and a note."""
     if not canaries_dispensed(ctx):
         return run_suite(ctx, CANARIES_NAME, CANARIES_RESULTS, ONLY_CANARIES)
-    results = ctx.out_dir / CANARIES_RESULTS
-    reset_directory(results)
-    (results / DISPENSED_NOTE).write_text(CANARIES_DISPENSED + "\n", encoding="utf-8")
-    return passed(CANARIES_NAME, CANARIES_DISPENSED)
+    result = run_suite(ctx, CANARIES_NAME, CANARIES_RESULTS, ONLY_PRODUCTION_CANARIES)
+    return replace(result, details=(CANARIES_DISPENSED, *result.details))
 
 
-def run_suite(ctx: Context, name: str, folder: str, canaries: tuple[str, str]) -> StepResult:
+def run_suite(ctx: Context, name: str, folder: str, canaries: tuple[str, ...]) -> StepResult:
     if not (ctx.root / PROJECT).is_file():
         return failed(name, f"{PROJECT} não existe: não há suíte de arquitetura para rodar")
     results = ctx.out_dir / folder

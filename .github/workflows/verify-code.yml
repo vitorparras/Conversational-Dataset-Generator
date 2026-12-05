@@ -345,10 +345,10 @@ jobs:
       - name: Testar o núcleo com banco, sem o serviço real
         if: matrix.part == 'com banco'
         run: python tools/verify-code/verify.py --step test_core_database
-      - name: Testar a arquitetura sem os canários de build e verificar o formato do núcleo
+      - name: Testar a arquitetura sem os canários e verificar o formato do núcleo
         if: matrix.part == 'arquitetura'
         run: python tools/verify-code/verify.py --step test_architecture format_core
-      - name: Rodar os canários de build (no pull request, só se o diff alcança arquivo que o build lê)
+      - name: Rodar os canários (no pull request, os de build só se o diff alcança arquivo que o build lê)
         if: matrix.part == 'canários'
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}

@@ -84,14 +84,15 @@ with", nomeando o hash e a linha; co-autoria humana e `dependabot[bot]` passam.
 
 O `test_core` também deixa de fora os testes de banco (trait `Category=Database`), que
 `--step test_core_database` roda; cada um exige teste só dos projetos que têm testes da sua parte.
-O `test_architecture` deixa os canários de build (trait `Category=BuildCanary`) para
-`--step test_build_canaries`. Na CI, o job "Testes do núcleo" roda os quatro em pernas paralelas
-sobre o pacote do job `build`, e a perna da arquitetura roda também o `format_core`; o `dotnet` mede
-a cobertura com os relatórios delas e reprova se uma falhou. Com `--base`,
-`--step test_build_canaries` dispensa os canários se o diff não alcança arquivo que o build lê:
-projeto, .props, .targets, .rsp, .editorconfig, .globalconfig, `core/BannedSymbols.txt`,
-`global.json`, nuget.config, o próprio `Core.Tests.Architecture` e as fixtures de
-`core/tests/fixtures/code-rules`. Um push no main que reprova abre uma issue com o rótulo `bug`,
+O `test_architecture` deixa os canários (traits `Category=BuildCanary` e
+`Category=ProductionCanary`) para `--step test_build_canaries`. Na CI, o job "Testes do núcleo" roda
+os quatro em pernas paralelas sobre o pacote do job `build`, e a perna da arquitetura roda também o
+`format_core`; o `dotnet` mede a cobertura com os relatórios delas e reprova se uma falhou. Com
+`--base`, `--step test_build_canaries` dispensa os canários de build (os de produção sempre rodam)
+se o diff não alcança arquivo que o build lê: projeto, .props, .targets, .rsp, .editorconfig,
+.globalconfig, `core/BannedSymbols.txt`, `global.json`, nuget.config, o próprio
+`Core.Tests.Architecture` e as fixtures de `core/tests/fixtures/code-rules`, o próprio passo e o
+`.github/workflows/verify-code.yml`. Um push no main que reprova abre uma issue com o rótulo `bug`,
 citando o commit e a execução; o token do job "Issue do main vermelho" só escreve issues deste
 repositório (`issues: write`).
 

@@ -12,7 +12,7 @@ namespace Core.Host;
 /// </summary>
 internal sealed class SignInRecord
 {
-    private static readonly RetryPlan Rounds = new(4, cancellationToken => Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken));
+    private static readonly RetryPlan Rounds = RetryPlan.Fixed(4, TimeSpan.FromMilliseconds(250));
 
     private readonly SignInAttempts attempts;
     private readonly ILoggerFactory logs;

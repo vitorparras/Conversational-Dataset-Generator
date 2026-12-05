@@ -13,6 +13,8 @@ namespace Core.Persistence.Domains;
 /// </summary>
 public sealed class DomainLabelRotation
 {
+    private static readonly RetryPlan Retries = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(200));
+
     private readonly NpgsqlDataSource dataSource;
     private readonly Func<CustodyScope, CustodyEvent, CancellationToken, Task<CustodyResult>> append;
 
@@ -35,14 +37,15 @@ public sealed class DomainLabelRotation
     public static IReadOnlyList<string> LabelsOf(int domainId, int version) =>
         Array.ConvertAll(Enum.GetValues<LabelPurpose>(), purpose => new DerivationLabel(purpose, domainId, version).Text);
 
-    /// <summary>Passes the domain to the next generation of its labels if the custody holds them; a refusal writes nothing, and a missing label is named.</summary>
+    /// <summary>Passes the domain to the next generation of its labels if the custody holds them; a refusal writes nothing, a missing label is named, and a conflict is tried again.</summary>
     public Task<DomainLabelResult> RotateAsync(int domainId, DerivationLabels custody, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(custody);
-        return RunAsync(domainId, custody, cancellationToken);
+        return ConflictRetry.RunAsync(() => RotateOnceAsync(domainId, custody, cancellationToken), result => result.Outcome == DomainLabelOutcome.Conflict, Retries, cancellationToken);
     }
 
-    private async Task<DomainLabelResult> RunAsync(int domainId, DerivationLabels custody, CancellationToken cancellationToken)
+    /// <summary>One attempt of the rotation; one that met another writer is a conflict, and the next attempt reads the generations as the other left them.</summary>
+    private async Task<DomainLabelResult> RotateOnceAsync(int domainId, DerivationLabels custody, CancellationToken cancellationToken)
     {
         var answer = new StrongBox<DomainLabelResult?>();
         _ = await CustodyTransaction.RunAsync(dataSource, scope => RotateInScopeAsync(scope, (domainId, custody), answer, cancellationToken), cancellationToken).ConfigureAwait(false);

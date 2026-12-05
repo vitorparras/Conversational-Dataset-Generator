@@ -83,21 +83,46 @@ public sealed class ConflictRetryTests
         Assert.Equal(0, run.Made);
     }
 
-    [Theory]
-    [InlineData("attempt")]
-    [InlineData("conflicted")]
-    [InlineData("plan")]
-    public async Task AMissingArgumentIsRefusedByItsName(string missing)
+    [Fact]
+    public async Task AMissingAttemptIsRefusedByItsName()
     {
-        var plan = new RetryPlan(3, _ => Task.CompletedTask);
-
         var refusal = await Assert.ThrowsAsync<ArgumentNullException>(() => ConflictRetry.RunAsync<string>(
-            missing == "attempt" ? null! : () => Task.FromResult(Landed),
-            missing == "conflicted" ? null! : answer => answer == Conflicted,
-            missing == "plan" ? null! : plan,
-            TestContext.Current.CancellationToken));
+            null!, answer => answer == Conflicted, new RetryPlan(3, _ => Task.CompletedTask), TestContext.Current.CancellationToken));
 
-        Assert.Equal(missing, refusal.ParamName);
+        Assert.Equal("attempt", refusal.ParamName);
+    }
+
+    [Fact]
+    public async Task AMissingConflictTestIsRefusedByItsName()
+    {
+        var refusal = await Assert.ThrowsAsync<ArgumentNullException>(() => ConflictRetry.RunAsync(
+            () => Task.FromResult(Landed), null!, new RetryPlan(3, _ => Task.CompletedTask), TestContext.Current.CancellationToken));
+
+        Assert.Equal("conflicted", refusal.ParamName);
+    }
+
+    [Fact]
+    public async Task AMissingPlanIsRefusedByItsName()
+    {
+        var refusal = await Assert.ThrowsAsync<ArgumentNullException>(() => ConflictRetry.RunAsync(
+            () => Task.FromResult(Landed), answer => answer == Conflicted, null!, TestContext.Current.CancellationToken));
+
+        Assert.Equal("plan", refusal.ParamName);
+    }
+
+    [Fact]
+    public async Task AFixedPlanKeepsItsAttemptsAndWaitsTheTimeGivenFollowingTheCancellation()
+    {
+        using var cancelling = new CancellationTokenSource();
+        var plan = RetryPlan.Fixed(4, TimeSpan.FromHours(1));
+
+        var waiting = plan.Wait(cancelling.Token);
+        var stillWaiting = !waiting.IsCompleted;
+        var noWaitIsDoneAtOnce = RetryPlan.Fixed(4, TimeSpan.Zero).Wait(TestContext.Current.CancellationToken).IsCompletedSuccessfully;
+        await cancelling.CancelAsync();
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+
+        Assert.Equal((4, true, true), (plan.Attempts, stillWaiting, noWaitIsDoneAtOnce));
     }
 
     /// <summary>Answers in order the answers given, counting the attempts and the waits.</summary>

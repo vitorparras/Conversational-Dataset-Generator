@@ -148,7 +148,7 @@ public sealed class DomainLabelRevocationTests
     }
 
     [DatabaseFact]
-    public async Task Ca4AWriterThatMetAnotherAtTheSameLinkOfTheChainIsAConflictAndLeavesNoRevocation()
+    public async Task Ca4AWriterThatMeetsAnotherAtTheSameLinkOnEveryAttemptIsAConflictAndLeavesNoRevocation()
     {
         await using var world = await World.CreateAsync();
         await world.RotateAsync();
@@ -174,7 +174,7 @@ public sealed class DomainLabelRevocationTests
     }
 
     [DatabaseFact]
-    public async Task Ca4ARevocationThatAnotherWroteFirstIsAConflictAndNothingOfThisOneIsKept()
+    public async Task Ca4ARevocationThatAnotherWritesFirstOnEveryAttemptIsAConflictAndNothingOfThisOneIsKept()
     {
         await using var world = await World.CreateAsync();
         await world.RotateAsync();

@@ -2,7 +2,10 @@ using Core.Tests.Architecture.CodeRules;
 
 namespace Core.Tests.Architecture.Boundaries;
 
-/// <summary>Only the rotation, the rewrap, the check of the epochs and the copy open the scope of the system, and only the content transaction names the setting that carries it.</summary>
+/// <summary>
+/// Only the rotation, the rewrap, the check of the epochs, the copy and the rehearsal of the recovery (decision 0064) open the scope of the system,
+/// and only the content transaction names the setting that carries it.
+/// </summary>
 public sealed class ContentScopeTests
 {
     private const string Fixtures = "content-scope";
@@ -26,7 +29,7 @@ public sealed class ContentScopeTests
     {
         var names = SourceTree.ProductionFiles().Select(file => file.FileName).ToList();
 
-        Assert.All(["ContentTransaction.cs", "EpochRotation.cs", "DomainRewrap.cs", "ContentEpochCheck.cs", "DataCopy.cs"], name => Assert.Contains(name, names));
+        Assert.All(["ContentTransaction.cs", "EpochRotation.cs", "DomainRewrap.cs", "ContentEpochCheck.cs", "DataCopy.cs", "RecoveryRehearsal.cs"], name => Assert.Contains(name, names));
     }
 
     [Fact]

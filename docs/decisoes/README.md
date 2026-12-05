@@ -76,6 +76,7 @@ deliberada e justificada.
 | [0060](0060-correferencia-na-resposta-da-fronteira.md) | A resposta da fronteira carrega o grupo de correferência | Decisão vigente |
 | [0061](0061-reexecucao-numa-conversa.md) | A reexecução numa conversa segue a regra da entrada | Decisão vigente |
 | [0062](0062-partes-da-mutacao-de-content.md) | As partes da mutação de Content e da escrita | Decisão vigente |
+| [0064](0064-ensaio-le-no-escopo-do-sistema.md) | O ensaio de recuperação lê as amostras no escopo do sistema | Decisão vigente |
 
 ## Formato
 

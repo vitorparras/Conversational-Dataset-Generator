@@ -68,5 +68,6 @@ e por quem ela roda.
 | [054](054-mutacao-sem-cobertura.md) | Mutação sem a cobertura por teste: a parte só de suíte e a parte do diff sem código |
 | [055](055-parte-sem-mutante-que-conte.md) | Parte da mutação noturna sem mutante que conte: quando passa e quando reprova |
 | [056](056-medicoes-do-peso-da-mutacao.md) | As medições que fixaram o peso da mutação |
+| [057](057-abrir-o-envio-numa-instalacao-nova.md) | Abrir o envio numa instalação nova: a amostra sintética, o ensaio e o registro |
 
 Ver [regras de escrita](../regras-de-escrita.md).

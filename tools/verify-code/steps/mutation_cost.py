@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from itertools import pairwise
 
-from steps.csharp_tokens import ARROW, Token, tokens
+from steps.csharp_tokens import ARROW, Token
 from steps.static_mutants import mutants
 
 #: What one mutant that runs the whole suite weighs, in tokens of other code (#683).
@@ -41,9 +41,6 @@ SUITE_WIDE: dict[str, frozenset[str]] = {
         {"Exposed(FieldInfo field, Type type)", "IsQuery(FieldInfo field)"}
     ),
 }
-#: The methods of ``SUITE_WIDE`` a static initializer calls: they run once per test process, as it
-#: does, so their mutants need the coverage like those of the initializer (#1051).
-ONCE = frozenset({"Exposed(FieldInfo field, Type type)", "IsQuery(FieldInfo field)"})
 OPENERS = frozenset("{([")
 CLOSERS = frozenset("})]")
 ANGLES = frozenset("<>")
@@ -246,20 +243,3 @@ def inert(text: str, found: list[Token], first: int, last: int) -> bool:
     if (code | STATEMENTS) & set(kinds) or any(step in text[start:end] for step in STEPS):
         return False
     return not any(a in ACCESSORS and b == "{" for a, b in pairwise(kinds))
-
-
-def suite_factor(member: list[Token], suite: frozenset[str]) -> int:
-    """``SUITE_MUTANT`` for a method whose signature is in ``suite``, which every test runs
-    through; 1 for any other member."""
-    declared = signature(member)
-    return SUITE_MUTANT if any(declared == signed(entry) for entry in suite) else 1
-
-
-def runs_once(member: list[Token], suite: frozenset[str]) -> bool:
-    """Whether the member is a method of ``suite`` that a static initializer calls."""
-    return suite_factor(member, suite & ONCE) > 1
-
-
-def signed(entry: str) -> tuple[str, ...]:
-    """The tokens of a signature written in ``SUITE_WIDE``."""
-    return tuple(token.kind for token in tokens(entry))

@@ -170,6 +170,23 @@ class CommonTests(unittest.TestCase):
 
         self.assertEqual(outcome.text, "não é a execução")
 
+    def test_a_byte_no_encoding_defines_is_replaced_instead_of_failing_the_run(self) -> None:
+        script = "import sys; sys.stdout.buffer.write(bytes([0x61, 0x81, 0x62]))"
+
+        with mock.patch("steps.common._console_encoding", return_value="cp1252"):
+            outcome = common.run_process([sys.executable, "-c", script], self.root)
+
+        self.assertEqual(outcome.text, "a�b")
+
+    @unittest.skipUnless(os.name == "nt", "only Windows has a console code page")
+    def test_without_a_console_the_system_code_page_is_used(self) -> None:
+        script = "import sys; sys.stdout.buffer.write('é'.encode('oem'))"
+
+        with mock.patch("ctypes.windll.kernel32.GetConsoleOutputCP", return_value=0):
+            outcome = common.run_process([sys.executable, "-c", script], self.root)
+
+        self.assertEqual(outcome.text, "é")
+
     @unittest.skipUnless(os.name == "nt", "only Windows has a console code page")
     def test_the_code_page_is_the_one_the_child_finds_in_its_console(self) -> None:
         script = (

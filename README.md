@@ -175,6 +175,7 @@ export DOTNET_ENVIRONMENT=Development
 dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
   --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Session:IdleTimeout=00:30:00 \
   --Session:AbsoluteTimeout=08:00:00 --Ingestion:Conditions=restrita,intermediaria,permissiva --Custody:VerificationInterval=00:05:00 \
+  --Custody:SealSituation=Manual --Custody:InstallationId="$(uuidgen)" \
   --MasterKey:File="$KEYS/chave" --MasterKey:LabelsFile="$KEYS/rotulos" \
   --Tls:CertificateFile="$KEYS/tls.crt" --Tls:KeyFile="$KEYS/tls.key" \
   --Audit:ServerLogDirectory="$SERVERLOG" --Audit:CompareInterval=01:00:00 --LanguageService:Executable="$PY"
@@ -280,10 +281,13 @@ recusa. O núcleo não vê o destino, e a recusa pega só o que a configuração
 sob o mesmo controle da base: esquema que não é `https`, caminho de arquivo, `localhost` ou
 loopback, o nome ou o endereço da própria máquina, o mesmo servidor do banco e endereço com
 usuário (que não aparece na mensagem); a recusa diz qual regra pegou. Qualquer outro destino é
-declaração da instalação. `POST /custody/verification`, de uma sessão viva, recebe
-`{"seal": "<texto do selo>"}` (a forma `CDG-SELO-1|...`), verifica a cadeia e a compara com o selo:
+declaração da instalação. `Custody:InstallationId`, também obrigatória ao servir, é o UUID que os
+selos da instalação levam; gere um, uma vez, e mantenha o mesmo ao restaurar ou trocar de máquina
+([030](docs/operacao/030-selo-manual.md)). `POST /custody/verification`, de uma sessão viva, recebe
+`{"seal": "<texto do selo>"}` (a forma `CDG-SELO-2|...`, ou a antiga, `CDG-SELO-1|...`), verifica a cadeia e a compara com o selo:
 devolve se os elos fecharam, como a cadeia está contra o selo (`Holds`, `CountBelowSealed`,
-contagem menor que a selada, ou `DigestDiffers`, resumo diferente) e o que essa verificação protege
+contagem menor que a selada, `DigestDiffers`, resumo diferente, `OtherInstallation`, selo de outra
+instalação, ou `NotAuthentic`, código que a chave mestra daqui não dá) e o que essa verificação protege
 na situação declarada, nunca integridade sem qualificar. Texto que não é um selo recebe 400 com o
 motivo, sem verificar nada. Selo que não confere vai ao resultado e ao registro do núcleo como erro,
 e não bloqueia a escrita. O `GET /custody/verification` traz a situação, o mesmo texto e a data

@@ -20,12 +20,12 @@ mais aberta recusa a partida, e a recusa diz o que viu.
 
 A demonstração não tem cópia de guarda, então a chave pode ser descartável. Os valores são os do
 exemplo de [021](021-subir-o-nucleo-publicado.md), a trocar pelos do seu ambiente. Sem rótulos
-usados, o arquivo de rótulos nasce vazio, e o das épocas nasce com a época 1:
+usados, o de rótulos nasce vazio, e o das épocas, com a época 1. O `instalacao` é da [030](030-selo-manual.md):
 
 ```
 ( umask 077; mkdir -p /etc/cdg/custodia; cd /etc/cdg/custodia \
   && head -c 32 /dev/urandom | base64 > chave && : > rotulos \
-  && printf '1:%s\n' "$(head -c 32 /dev/urandom | base64)" > epocas )
+  && printf '1:%s\n' "$(head -c 32 /dev/urandom | base64)" > epocas && cat /proc/sys/kernel/random/uuid > instalacao )
 ```
 
 No Windows, tire a herança do arquivo e deixe só o usuário (`icacls ARQUIVO /inheritance:r

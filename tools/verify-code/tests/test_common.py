@@ -178,6 +178,10 @@ class CommonTests(unittest.TestCase):
 
         self.assertEqual(outcome.text, "a�b")
 
+    def test_the_console_fallback_does_not_hide_an_error_that_is_not_of_decoding(self) -> None:
+        with self.assertRaises(UnicodeEncodeError):
+            "é".encode("ascii", errors=common.CONSOLE_FALLBACK)
+
     @unittest.skipUnless(os.name == "nt", "only Windows has a console code page")
     def test_without_a_console_the_system_code_page_is_used(self) -> None:
         script = "import sys; sys.stdout.buffer.write('é'.encode('oem'))"

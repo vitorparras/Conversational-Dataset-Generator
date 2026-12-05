@@ -92,6 +92,7 @@ def run_process(
             stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
+            # shortcut: cp850 bytes that are valid UTF-8 ("ãç" is C6 87) read as UTF-8, fix if seen
             errors=CONSOLE_FALLBACK,
             **_own_group(),
         )

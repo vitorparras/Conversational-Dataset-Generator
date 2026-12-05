@@ -36,6 +36,7 @@ public sealed class AnalyzerPackageTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void AnalyzerPackageOffTheListIsRefusedByName()
     {
         var violations = AnalyzerPackageRules.CheckPackages(Impostors.Value, FixtureLock);
@@ -44,6 +45,7 @@ public sealed class AnalyzerPackageTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void PackageThatTakesThePinnedNameIsRefusedByItsHash()
     {
         var violations = AnalyzerPackageRules.CheckPackages(Impostors.Value, FixtureLock);
@@ -54,6 +56,7 @@ public sealed class AnalyzerPackageTests
     [Theory]
     [InlineData("Quiet.Analyzers.dll")]
     [InlineData("Microsoft.CodeAnalysis.BannedApiAnalyzers.dll")]
+    [Trait("Category", "BuildCanary")]
     public void BannedSymbolFromAnAnalyzerOtherThanThePinnedPackageIsRefused(string analyzer)
     {
         var violations = AnalyzerPackageRules.CheckBannedSymbolEmitter(Impostors.Value, FixtureLock);
@@ -62,6 +65,7 @@ public sealed class AnalyzerPackageTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void AnalyzerFromAPathOfItsOwnIsRefused()
     {
         var invocation = CompilerInvocation.OfFixture("logging-invocation/OwnAnalyzer", "App");

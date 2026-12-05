@@ -26,8 +26,14 @@ DISPENSED = (
     "ruler_proof",
     "browser",
     "build",
+    "core_tests",
 )
-WAITS_FOR_THE_BUILD = ("properties", "browser")
+WAITS_FOR_THE_BUILD = {
+    "properties": "[changes, build]",
+    "browser": "[changes, build]",
+    "core_tests": "[changes, build]",
+    "dotnet": "[changes, build, core_tests]",
+}
 ALWAYS = (
     "dependencies",
     "secrets",
@@ -153,9 +159,7 @@ class ChangesWorkflowTests(unittest.TestCase):
         for name in DISPENSED:
             with self.subTest(job=name):
                 text = job(name)
-                waits = name in WAITS_FOR_THE_BUILD
-                needs = "needs: [changes, build]" if waits else "needs: changes"
-                self.assertIn(needs, text)
+                self.assertIn(f"needs: {WAITS_FOR_THE_BUILD.get(name, 'changes')}\n", text)
                 condition = next(line for line in text.splitlines() if line.startswith("    if:"))
                 self.assertIn(HEAVY_ONLY, condition)
                 self.assertIn(NOT_CANCELLED, condition)

@@ -41,6 +41,8 @@ CORE_REPORT = f"{test_core.RESULTS}/a.cobertura.xml"
 SECOND_CORE_REPORT = f"{test_core.RESULTS}/b.cobertura.xml"
 REAL_SERVICE_REPORT = f"{test_real_service.RESULTS}/c.cobertura.xml"
 ARCHITECTURE_REPORT = f"{test_architecture.RESULTS}/d.cobertura.xml"
+DATABASE_REPORT = f"{test_core.DATABASE_RESULTS}/e.cobertura.xml"
+CANARIES_REPORT = f"{test_architecture.CANARIES_RESULTS}/f.cobertura.xml"
 SERVICE_REPORT = f"{test_service.RESULTS}/{test_service.REPORT}"
 TOOLS_REPORT = f"{test_tools.RESULTS}/{test_tools.REPORT}"
 
@@ -153,6 +155,28 @@ class CoverageByAreaTests(unittest.TestCase):
         self.report(
             ARCHITECTURE_REPORT, support.cobertura("Core.Platform", (LOGGING, "L.cs", "1 0"))
         )
+
+        result = self.run_step()
+
+        self.assertIn(
+            "| Registro do núcleo | `Core.Platform.Logging` | 90 % | sim | 100,0 % | 2 de 2 |",
+            result.details,
+        )
+
+    def test_a_line_only_the_database_tests_run_counts_as_covered(self) -> None:
+        self.core((LOGGING, "L.cs", "0 1"))
+        self.report(DATABASE_REPORT, support.cobertura("Core.Platform", (LOGGING, "L.cs", "1 0")))
+
+        result = self.run_step()
+
+        self.assertIn(
+            "| Registro do núcleo | `Core.Platform.Logging` | 90 % | sim | 100,0 % | 2 de 2 |",
+            result.details,
+        )
+
+    def test_a_line_only_the_build_canaries_run_counts_as_covered(self) -> None:
+        self.core((LOGGING, "L.cs", "0 1"))
+        self.report(CANARIES_REPORT, support.cobertura("Core.Platform", (LOGGING, "L.cs", "1 0")))
 
         result = self.run_step()
 

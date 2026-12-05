@@ -14,11 +14,14 @@ namespace Core.Persistence.Recovery;
 /// </summary>
 public sealed class RecoveryRehearsal
 {
-    /// <summary>The last event that came from the production: the tip the last restore names as before it, or the last of all when there was none.</summary>
+    /// <summary>
+    /// The last event of the copy, but for those the restore and its conferences write after the tip it names. Anything else written on the copy is the top, which the production refuses:
+    /// a sample sealed there is not a sample of the production.
+    /// </summary>
     private const string Tip =
         "SELECT sequence, encode(digest, 'hex') FROM public.custody_event WHERE sequence <= COALESCE("
         + "(SELECT substring(reference FROM 'before=([0-9]+)')::bigint FROM public.custody_event WHERE step = 'restored' ORDER BY sequence DESC LIMIT 1), 9223372036854775807) "
-        + "ORDER BY sequence DESC LIMIT 1";
+        + "OR step NOT IN ('verify_chain', 'verify_guarantees', 'restored', 'restore_rehearsed') ORDER BY sequence DESC LIMIT 1";
 
     private const string DomainIds = "SELECT id FROM public.domain ORDER BY id";
     private const int StoredColumn = 0;

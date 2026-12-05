@@ -31,7 +31,9 @@ public sealed class OperatorEmailScreenTests
         Assert.Contains($"value=\"{Address}\"", page, StringComparison.Ordinal);
         Assert.Contains("type=\"email\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("aria-required", page, StringComparison.Ordinal);
-        Assert.Contains("A correção fica registrada na cadeia de custódia sem o endereço, e a pessoa vê o endereço novo na própria conta.", page, StringComparison.Ordinal);
+        ScreenPattern.HasNoLead(page);
+        ScreenPattern.IsFolded(page, "A correção fica registrada na cadeia de custódia sem o endereço.");
+        ScreenPattern.IsFolded(page, "A pessoa vê o endereço novo na própria conta.");
         Assert.DoesNotContain("class=\"notice", page, StringComparison.Ordinal);
     }
 

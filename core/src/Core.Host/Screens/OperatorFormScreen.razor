@@ -2,25 +2,30 @@
 @using Core.Persistence.People
 
 <h1>@Title</h1>
-<p class="lead">A pessoa nasce com a função que você declarar e sem nenhuma concessão de domínio.</p>
-
 <form class="form" method="post" action="@ScreenPaths.OperatorNew" novalidate>
     @if (ErrorReason is not null && ErrorField is null)
     {
         <Notice Kind="Notice.Tone.Error">@ErrorReason</Notice>
     }
     <Field Id="pessoa-nome" Name="@NameField" Caption="Nome" Value="@Name" Required="true" Autocomplete="off" Autofocus="true"
-           Hint="O nome com que a pessoa entra no sistema. Não pode repetir o de outra pessoa." Error="@ErrorAt(NameField)" />
+           Error="@ErrorAt(NameField)" />
     <Field Id="pessoa-funcao" Name="@FunctionField" Caption="Função" Value="@Function" Required="true" Options="Choices" Error="@ErrorAt(FunctionField)" />
     <Field Id="pessoa-senha" Name="@SecretField" Caption="Senha inicial" Type="password" Required="true" Autocomplete="new-password"
-           Hint="Passe-a à pessoa por um canal seu. Ela a troca depois na tela da própria senha." Error="@ErrorAt(SecretField)" />
-    <Field Id="pessoa-email" Name="@AccountEmailScreen.EmailField" Caption="E-mail (opcional)" Type="email" Value="@Email" Autocomplete="off" Error="@ErrorAt(AccountEmailScreen.EmailField)"
-           Hint="Só para o link de reposição de senha, quando a instalação tem servidor de e-mail. Só a pessoa e a administração técnica o veem." />
+           Error="@ErrorAt(SecretField)" />
+    <Field Id="pessoa-email" Name="@AccountEmailScreen.EmailField" Caption="E-mail (opcional)" Type="email" Value="@Email" Autocomplete="off" Error="@ErrorAt(AccountEmailScreen.EmailField)" />
     <div class="actions">
-        <Button Id="cadastrar">Cadastrar pessoa</Button>
+        <Button Id="cadastrar" Kind="Button.Look.Primary">Cadastrar pessoa</Button>
         <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Secondary">Voltar à lista</Button>
     </div>
 </form>
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>A pessoa nasce com a função que você declarar e sem nenhuma concessão de domínio.</p>
+    <p>O nome é o que a pessoa usa para entrar. O nome não pode repetir o de outra pessoa.</p>
+    <p>Passe a senha inicial à pessoa por um canal seu. Ela a troca depois na tela da própria senha.</p>
+    <p>O e-mail serve só para o link de reposição de senha, quando há servidor de e-mail.</p>
+    <p>Só a pessoa e a administração técnica veem o e-mail.</p>
+</details>
 
 @code {
     /// <summary>The title of the page; the form has no entry in the menu, the list leads to it.</summary>

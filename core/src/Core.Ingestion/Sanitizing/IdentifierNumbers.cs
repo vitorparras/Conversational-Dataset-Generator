@@ -6,13 +6,13 @@ using Run = Core.Ingestion.Sanitizing.NumberRuns.Run;
 namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
-/// Finds the identifiers made of digits by the sequence of their digits, whatever stands between them on the line. An invisible character is nothing; a gap of at most one mark
+/// Finds the identifiers made of digits by the sequence of their digits, whatever stands between them. An invisible character is nothing; a gap of at most one mark
 /// a number is punctuated with and at most three spaces is the usual writing, which joins any groups, so that a number split by a space of zero width, an odd dot or irregular
-/// spacing is the same number. Any other gap of spaces and punctuation, a list's, as a semicolon, a comma or a full stop followed by a space, a quote, a bracket or a long
-/// spacing, splits the run into parts; consecutive parts join only into the groups of a layout a
-/// list does not take, a document with its check digits or a telephone with its area code, and not after a currency or before a unit. A part of eight digits or more is an
-/// identifier, and so is a part closed by a check digit after a dash; a date, a time, a range of them, and a plain number after a currency or before a unit stay, since the
-/// policy keeps them on purpose.
+/// spacing is the same number. Any other gap of spaces and punctuation, a list's, as a semicolon, a comma or a full stop followed by a space, a quote, a bracket, a long
+/// spacing or a line break, splits the run into parts; consecutive parts join only into the groups of a layout a
+/// list does not take, a document with its check digits or a telephone with its area code, and not after a currency or before a unit; across a line break, only after the name
+/// of a document. A part of eight digits or more is an identifier, and so is a part closed by a check digit after a dash; a date, a time, a range of them, and a plain number
+/// after a currency or before a unit stay, since the policy keeps them on purpose.
 /// </summary>
 internal static class IdentifierNumbers
 {
@@ -101,7 +101,7 @@ internal static class IdentifierNumbers
         {
             (digits, crossesAnItem) = (digits + run.Parts[last].Digits, crossesAnItem || run.Parts[last].AfterAnItem);
             var window = new Part(run.Parts[first].Start, run.Parts[last].End, digits, run.Parts[first].First, run.Parts[first].CutFrom, AfterAnItem: false);
-            if (LayoutOf(text, window, CutsOf(run, first, last), crossesAnItem) is { } marker)
+            if (LayoutOf(text, window, CutsOf(run, first, last), crossesAnItem) is { } marker && Joins(text, run, first, last))
             {
                 laid = (new IdentifierSpan(Opened(text, window.Start), window.End, marker), last + 1);
             }
@@ -109,6 +109,15 @@ internal static class IdentifierNumbers
 
         return laid;
     }
+
+    /// <summary>Whether no line break splits the parts; or, when one does, the name of a document comes before them and they cut no other identifier.</summary>
+    private static bool Joins(string[] text, Run run, int first, int last) =>
+        !Array.Exists(text[run.Parts[first].Start..run.Parts[last].End], IdentifierPoints.IsBreak)
+        || (DocumentNames.ComeBefore(text, run.Parts[first].Start) && !CutsAnother(text, run, first, last));
+
+    /// <summary>Whether the parts take the start of a layout that a single line writes whole and that ends past them.</summary>
+    private static bool CutsAnother(string[] text, Run run, int first, int last) =>
+        Enumerable.Range(first + 1, last - first).Any(start => LaidOut(text, run, start)?.Next > last + 1);
 
     /// <summary>The marker of the layout the parts fill, when no letter encloses them, no currency comes before them and no unit after them.</summary>
     private static SanitizationMarker? LayoutOf(string[] text, Part window, List<int> cuts, bool crossesAnItem) =>

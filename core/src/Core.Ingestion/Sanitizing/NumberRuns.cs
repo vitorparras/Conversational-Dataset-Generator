@@ -1,8 +1,8 @@
 namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
-/// Reads a run of digits on the line, from its first digit to what breaks it: an invisible character is nothing; a gap of at most one mark a number is punctuated with and at
-/// most three spaces is the usual writing, which joins the digits into one part; any other gap of spaces and punctuation, a list's, starts a new part; anything else breaks the
+/// Reads a run of digits, from its first digit to what breaks it: an invisible character is nothing; a gap of at most one mark a number is punctuated with and at most three
+/// spaces is the usual writing, which joins the digits into one part; any other gap of spaces, line breaks and punctuation, a list's, starts a new part; anything else breaks the
 /// run. It keeps the count of digits before every gap, so that the parts can be matched against the groups of a layout.
 /// </summary>
 internal static class NumberRuns
@@ -51,7 +51,8 @@ internal static class NumberRuns
     }
 
     /// <summary>
-    /// What stands from the position given up to the next digit: the usual writing, or a list's, of spaces and punctuation; or a break, when anything else, or the end, comes first.
+    /// What stands from the position given up to the next digit: the usual writing, or a list's, of spaces, line breaks and punctuation; or a break, when anything else, or the end,
+    /// comes first.
     /// </summary>
     private static Gap GapFrom(string[] text, int at)
     {
@@ -67,9 +68,13 @@ internal static class NumberRuns
         }
 
         var gap = text[start..at].Where(point => !IdentifierPoints.IsInvisible(point)).ToList();
-        var closes = gap.Skip(1).Where((point, before) => IdentifierPoints.IsSpace(point) && IdentifierPoints.IsItemEnd(gap[before])).Any();
+        var closes = EndsAnItem(gap);
         return IsUsual(gap) && !closes ? new Gap.Usual(at) : new Gap.Listed(at, closes);
     }
+
+    /// <summary>A line break, or a mark that ends an item followed by a space.</summary>
+    private static bool EndsAnItem(List<string> gap) =>
+        gap.Exists(IdentifierPoints.IsBreak) || gap.Skip(1).Where((point, before) => IdentifierPoints.IsSpace(point) && IdentifierPoints.IsItemEnd(gap[before])).Any();
 
     /// <summary>The usual writing of a number: at most one mark a number is punctuated with and at most three spaces.</summary>
     private static bool IsUsual(List<string> gap)
@@ -80,7 +85,7 @@ internal static class NumberRuns
 
     /// <summary>
     /// A part of a run, joined by the usual writing: where its first digit is, just past its last digit, how many digits it holds, how many digits of the run come before it,
-    /// where its cuts start among the run's, and whether the list's gap before it closes an item.
+    /// where its cuts start among the run's, and whether the list's gap before it closes an item, as a line break does.
     /// </summary>
     internal readonly record struct Part(int Start, int End, int Digits, int First, int CutFrom, bool AfterAnItem);
 

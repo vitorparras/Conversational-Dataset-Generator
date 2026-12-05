@@ -82,7 +82,8 @@ internal sealed class ChainVerificationService : BackgroundService
 
     /// <summary>
     /// Verifies the chain on demand, against the seal when one is given, for whoever asked (null when nobody did), and tells the log what it found: a chain that does not hold, and a seal that
-    /// does not, are errors, and neither writes a failure of its own nor blocks a write. Null when no database is declared or the verification did not reach its end, which the log tells.
+    /// does not, are errors, and a seal of another origin, which the chain was not compared with, a warning. The verifier records the failure of a seal of this installation, which blocks
+    /// writing. Null when no database is declared or the verification did not reach its end, which the log tells.
     /// </summary>
     internal async Task<ChainVerification?> VerifyAsync(ChainSeal? seal, long? requestedBy, CancellationToken cancellationToken)
     {
@@ -96,9 +97,17 @@ internal sealed class ChainVerificationService : BackgroundService
         {
             var result = await Verifier.VerifyAsync(seal, requestedBy, cancellationToken).ConfigureAwait(false);
             Report(logger, result);
-            if (seal is not null && result.Seal is { Holds: false } failing)
+            if (result.Seal is { Outcome: SealOutcome.OtherInstallation or SealOutcome.NotAuthentic } other)
+            {
+                logger.SealNotCompared(other.Outcome);
+            }
+            else if (seal is not null && result.Seal is { Holds: false } failing)
             {
                 logger.SealDoesNotHold(failing.Outcome, seal.Events, result.EventsRead);
+            }
+            else
+            {
+                // A seal that holds, or none, adds nothing to the verdict Report already told.
             }
 
             return result;

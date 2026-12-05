@@ -32,6 +32,9 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
     /// <summary>Whether the arguments the host receives also declare where the seal of the chain is kept, which the serving mode cannot start without.</summary>
     public bool DeclaresSeal { get; init; } = true;
 
+    /// <summary>Whether the arguments the host receives also declare the identifier the seals of the installation carry, which the serving mode cannot start without.</summary>
+    public bool DeclaresInstallationId { get; init; } = true;
+
     /// <summary>Whether the arguments the host receives also name the certificate and the private key of the encrypted channel, which the serving mode cannot start without.</summary>
     public bool ProvidesTlsMaterial { get; init; } = true;
 
@@ -81,6 +84,11 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
                 arguments.Add(SealArgument);
             }
 
+            if (DeclaresInstallationId)
+            {
+                arguments.Add(InstallationIdArgument);
+            }
+
             if (ProvidesTlsMaterial)
             {
                 arguments.AddRange(TlsArguments);
@@ -121,6 +129,9 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
 
     /// <summary>The declaration of the seal a test that does not send one wants: kept by hand, which has no destination to declare.</summary>
     public static string SealArgument => "--Custody:SealSituation=Manual";
+
+    /// <summary>The identifier of an installation made up for the tests.</summary>
+    public static string InstallationIdArgument => "--Custody:InstallationId=11111111-1111-4111-8111-111111111111";
 
     /// <summary>The argument that points the host at the folder of a server log it can read.</summary>
     public static string ServerLogArgument => $"--Audit:ServerLogDirectory={ServerLogFiles.Shared}";

@@ -4,7 +4,8 @@ Skipped tests do not fail the step, but each project that skipped some is named 
 whether the step passes or fails. The tests that start the real language service are left out
 (`Category=RealService`) so the step passes without `uv`; `test_real_service` runs them. So is
 Core.Tests.Architecture (MSBuild property `ArchitectureRunsApart`), which `test_architecture`
-runs by itself."""
+runs by itself. The tests marked `Category=Database` run in `test_core_database`, so the CI runs
+the two parts side by side; each asks to run only the projects that have tests of its own."""
 
 from __future__ import annotations
 
@@ -20,6 +21,12 @@ from steps.common import CommandOutcome, Context, StepResult, failed, passed, re
 
 NAME = "test_core"
 RESULTS = "core"
+DATABASE_NAME = "test_core_database"
+DATABASE_RESULTS = "core-database"
+DATABASE_TRAIT = "Category=Database"
+DATABASE_MARK = 'Trait("Category", "Database")'
+# exit code of a test project the filter left with no test: that part has nothing of it to run
+EMPTY_PROJECT_EXIT = "8"
 REAL_SERVICE_TRAIT = "Category=RealService"
 WITHOUT_REAL_SERVICE = ("--filter-not-trait", REAL_SERVICE_TRAIT)
 # the project file reads it: with it true, `dotnet test` of the solution does not run the project
@@ -179,11 +186,26 @@ def verdict(
     return passed(name, f"{sum(executed.values())} testes executados em {len(executed)} projetos")
 
 
+def uses_database(solution: Path, project: str) -> bool:
+    """Whether a source file of the test project marks a test `Category=Database`."""
+    folder = solution.parent / "tests" / project
+    return any(DATABASE_MARK in f.read_text(encoding="utf-8") for f in folder.rglob("*.cs"))
+
+
 def run(ctx: Context) -> StepResult:
+    return run_part(ctx, database=False)
+
+
+def run_database(ctx: Context) -> StepResult:
+    return run_part(ctx, database=True)
+
+
+def run_part(ctx: Context, database: bool) -> StepResult:
+    name = DATABASE_NAME if database else NAME
     solution = ctx.root / SOLUTION
     if not solution.is_file():
-        return failed(NAME, f"{SOLUTION} não existe: não há suíte para rodar")
-    results = ctx.out_dir / RESULTS
+        return failed(name, f"{SOLUTION} não existe: não há suíte para rodar")
+    results = ctx.out_dir / (DATABASE_RESULTS if database else RESULTS)
     reset_directory(results)
     command = [
         "dotnet",
@@ -195,15 +217,23 @@ def run(ctx: Context) -> StepResult:
         "cobertura",
         "--report-xunit-trx",
         *WITHOUT_REAL_SERVICE,
+        "--filter-trait" if database else "--filter-not-trait",
+        DATABASE_TRAIT,
+        "--ignore-exit-code",
+        EMPTY_PROJECT_EXIT,
         f"-p:{ARCHITECTURE_APART}=true",
         "--results-directory",
         str(results),
     ]
     outcome = ctx.run(command, ctx.root)
     if any(read_trx(trx).project == ARCHITECTURE for trx in results.glob("*.trx")):
-        return failed(NAME, f"o {ARCHITECTURE} rodou no {NAME}: ele roda sozinho no {APART}")
-    projects = tuple(p for p in test_projects(solution) if p != ARCHITECTURE)
-    return conclude(results, projects, outcome)
+        return failed(name, f"o {ARCHITECTURE} rodou no {name}: ele roda sozinho no {APART}")
+    projects = tuple(
+        p
+        for p in test_projects(solution)
+        if p != ARCHITECTURE and uses_database(solution, p) == database
+    )
+    return conclude(results, projects, outcome, name)
 
 
 def conclude(

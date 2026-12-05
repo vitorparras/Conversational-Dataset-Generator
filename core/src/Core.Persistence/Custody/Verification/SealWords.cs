@@ -3,6 +3,8 @@ namespace Core.Persistence.Custody.Verification;
 /// <summary>The words of the seal for whoever operates.</summary>
 internal static class SealWords
 {
+    internal const string NoInstallation = "O selo não traz o identificador da instalação: a origem dele não foi conferida.";
+
     internal static string Of(SealProblem problem) => problem switch
     {
         SealProblem.Empty => "O texto do selo está vazio.",
@@ -20,6 +22,8 @@ internal static class SealWords
         SealOutcome.Holds => "A cadeia tem o evento selado, com o mesmo resumo.",
         SealOutcome.CountBelowSealed => "Contagem menor que a selada: a cadeia não tem o evento da sequência selada; o fim da cadeia foi removido ou a base é outra, mais curta.",
         SealOutcome.DigestDiffers => "Resumo diferente do selado: o evento da sequência selada não é o que o selo registra; a base foi substituída por outra.",
+        SealOutcome.OtherInstallation => "O selo é de outra instalação: a cadeia não foi comparada com ele. Use um selo emitido por esta instalação.",
+        SealOutcome.NotAuthentic => "O selo não é autêntico: traz o identificador desta instalação, mas não foi emitido com a chave mestra dela. A cadeia não foi comparada com ele.",
         _ => throw new ArgumentOutOfRangeException(nameof(outcome)),
     };
 }

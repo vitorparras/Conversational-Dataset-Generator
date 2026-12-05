@@ -10,7 +10,10 @@ public sealed record SealComparison
     public required SealOutcome Outcome { get; init; }
 
     /// <summary>The standing in words, for whoever operates.</summary>
-    public string Statement => SealWords.Of(Outcome);
+    public string Statement => OriginUnknown ? $"{SealWords.Of(Outcome)} {SealWords.NoInstallation}" : SealWords.Of(Outcome);
+
+    /// <summary>Whether the origin was to be told and the seal, from before the identifier, does not say it.</summary>
+    internal bool OriginUnknown { get; init; }
 
     /// <summary>Whether the chain has the event sealed with the digest sealed.</summary>
     public bool Holds => Outcome == SealOutcome.Holds;

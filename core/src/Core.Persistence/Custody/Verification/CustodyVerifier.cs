@@ -32,6 +32,9 @@ public sealed class CustodyVerifier
         chain = new CustodyChain(dataSource);
     }
 
+    /// <summary>The installation the seals given are told to be of or not; with none, a seal is compared with the chain whatever it says of its origin.</summary>
+    public SealIdentity? Identity { get; init; }
+
     /// <summary>Verifies the chain and records the verdict; a verdict the chain did not accept (another writer was first, say) is told in the answer, and the verification may be repeated.</summary>
     /// <param name="cancellationToken">Cancels the verification.</param>
     public Task<ChainVerification> VerifyAsync(CancellationToken cancellationToken) => VerifyAsync(null, cancellationToken);
@@ -53,7 +56,7 @@ public sealed class CustodyVerifier
     /// <param name="cancellationToken">Cancels the verification.</param>
     public async Task<ChainVerification> VerifyAsync(ChainSeal? seal, long? requestedBy, CancellationToken cancellationToken)
     {
-        var witness = seal is null ? null : new SealWitness { Sealed = seal };
+        var witness = seal is null ? null : await WitnessOfAsync(seal, cancellationToken).ConfigureAwait(false);
         var judge = new ChainJudge { Witness = witness };
         var verifiedAt = await ReadAsync(judge, cancellationToken).ConfigureAwait(false);
         var verdict = requestedBy is { } asker ? CustodyEvent.Verification(judge.Read, judge.First?.Sequence, asker) : CustodyEvent.Verification(judge.Read, judge.First?.Sequence);
@@ -68,6 +71,11 @@ public sealed class CustodyVerifier
             Recorded = recorded,
         };
     }
+
+    private async Task<SealWitness> WitnessOfAsync(ChainSeal seal, CancellationToken cancellationToken) =>
+        Identity is null
+            ? new SealWitness { Sealed = seal }
+            : new SealWitness { Sealed = seal, Refused = await Identity.RefusalOfAsync(seal, cancellationToken).ConfigureAwait(false), OriginUnknown = seal.Installation is null };
 
     /// <summary>
     /// The verdict is added to the chain; a writer that met another at the same link is told so and nothing was written, so the verdict is added again after a short pause, up to the tries

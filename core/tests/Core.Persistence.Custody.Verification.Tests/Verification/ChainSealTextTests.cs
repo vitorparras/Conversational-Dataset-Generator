@@ -84,7 +84,7 @@ public sealed class ChainSealTextTests
     public void NoTextIsEmpty(string? text) => Assert.Equal(SealProblem.Empty, ChainSeal.Read(text).Problem);
 
     [Theory]
-    [InlineData("CDG-SELO-2|2031-03-04T05:06:07Z|3|{0}|00000000")]
+    [InlineData("CDG-SELO-3|2031-03-04T05:06:07Z|3|{0}|00000000")]
     [InlineData("cdg-selo-1|2031-03-04T05:06:07Z|3|{0}|00000000")]
     [InlineData("um texto qualquer")]
     public void TextOfAnotherFormIsNotThisSeal(string text) =>

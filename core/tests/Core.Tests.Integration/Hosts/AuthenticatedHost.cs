@@ -241,6 +241,7 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
             ["Ingestion:Conditions"] = "restrita,intermediaria,permissiva",
             ["Custody:VerificationInterval"] = "00:05:00",
             ["Custody:SealSituation"] = "Manual",
+            ["Custody:InstallationId"] = "11111111-1111-4111-8111-111111111111",
             ["Tls:CertificateFile"] = SharedTlsMaterial.CertificatePath,
             ["Tls:KeyFile"] = SharedTlsMaterial.KeyPath,
             ["Audit:ServerLogDirectory"] = ServerLogFiles.Shared,

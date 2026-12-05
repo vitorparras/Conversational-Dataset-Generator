@@ -22,6 +22,6 @@ internal sealed record SealVerificationShown(bool Passed, long EventsRead, long?
             verification.FirstInconsistent?.Sequence,
             new SealStanding(seal.Holds, seal.Outcome.ToString(), seal.Statement, seal.Sealed.SealedAt, seal.Sealed.Events),
             situation.ToString(),
-            SealProtection.Of(situation, seal.Sealed.SealedAt),
+            seal.Outcome is SealOutcome.OtherInstallation or SealOutcome.NotAuthentic ? SealProtection.NotCompared : SealProtection.Of(situation, seal.Sealed.SealedAt),
             warning);
 }

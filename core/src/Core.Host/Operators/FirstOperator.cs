@@ -16,8 +16,5 @@ internal sealed class FirstOperator
 
     internal string Password { get; }
 
-    /// <summary>The identifier the person took once it was made; null until then.</summary>
-    internal long? Id { get; set; }
-
     public override string ToString() => nameof(FirstOperator);
 }

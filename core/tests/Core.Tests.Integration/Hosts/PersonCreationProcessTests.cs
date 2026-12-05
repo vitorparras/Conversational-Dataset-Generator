@@ -116,7 +116,7 @@ public sealed class PersonCreationProcessTests
     }
 
     [DatabaseFact]
-    public async Task Ca7APasswordTheServerRefusesAfterThePersonWasMadeLeavesThePersonWithoutPasswordNamesTheIdAndNeverPrintsThePassword()
+    public async Task Ca7APasswordTheServerRefusesLeavesNobodyRegisteredAndNeverPrintsThePassword()
     {
         await using var database = await MigratedAsync();
         _ = await ScalarAsync(
@@ -128,14 +128,13 @@ public sealed class PersonCreationProcessTests
 
         var (exit, words) = await RunAsync(database.AppConnectionString, Arguments(Name, Function), Password);
 
-        var id = (long)(await ScalarAsync(database, "SELECT id FROM public.person"))!;
-        Assert.Equal((23, true), (exit, words.Contains($"a pessoa foi criada com o id {id} e a senha não foi definida", StringComparison.Ordinal)));
-        Assert.Equal((1L, 0L), (await CountAsync(database, "public.person"), await CountAsync(database, "public.person_credential")));
+        Assert.Equal((22, true), (exit, words.Contains("nada foi gravado: o servidor recusou a gravação", StringComparison.Ordinal)));
+        Assert.Equal((0L, 0L), (await CountAsync(database, "public.person"), await CountAsync(database, "public.person_credential")));
         Assert.All([Password, Name], secret => Assert.DoesNotContain(secret, words, StringComparison.Ordinal));
     }
 
     [DatabaseFact]
-    public async Task Ca8APasswordThatTheRegistryDoesNotStoreAfterThePersonWasMadeFailsWithItsCodeNamingTheId()
+    public async Task Ca8APasswordThatTheRegistryDoesNotStoreLeavesNobodyRegistered()
     {
         await using var database = await MigratedAsync();
         _ = await ScalarAsync(
@@ -147,9 +146,8 @@ public sealed class PersonCreationProcessTests
 
         var (exit, words) = await RunAsync(database.AppConnectionString, Arguments(Name, Function), Password);
 
-        var id = (long)(await ScalarAsync(database, "SELECT id FROM public.person"))!;
-        Assert.Equal((23, true), (exit, words.Contains($"a pessoa foi criada com o id {id} e a senha não foi definida", StringComparison.Ordinal)));
-        Assert.Equal(0L, await CountAsync(database, "public.person_credential"));
+        Assert.Equal((22, true), (exit, words.Contains("nada foi gravado: o servidor recusou a gravação", StringComparison.Ordinal)));
+        Assert.Equal((0L, 0L), (await CountAsync(database, "public.person"), await CountAsync(database, "public.person_credential")));
         Assert.All([Password, Name], secret => Assert.DoesNotContain(secret, words, StringComparison.Ordinal));
     }
 

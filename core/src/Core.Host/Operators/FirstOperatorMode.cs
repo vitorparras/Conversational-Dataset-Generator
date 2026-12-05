@@ -1,5 +1,4 @@
 using Core.Persistence.Connection;
-using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Platform.Startup;
 using Npgsql;
@@ -8,8 +7,8 @@ namespace Core.Host.Operators;
 
 /// <summary>
 /// The mode the operator asks for with <c>create-person --name &lt;name&gt; --function &lt;function&gt;</c> as the first arguments (issue 65): the same executable, run once with the application's
-/// credential, never the owner's, makes the first person of the installation when the registry has nobody, and sets the password read from the standard input. It serves nothing, takes no
-/// password as an argument, and says what it did without the name, the password or the credential in the words.
+/// credential, never the owner's, makes the first person of the installation when the registry has nobody, with the password read from the standard input in the same transaction.
+/// It serves nothing, takes no password as an argument, and says what it did without the name, the password or the credential in the words.
 /// </summary>
 internal static class FirstOperatorMode
 {
@@ -76,12 +75,12 @@ internal static class FirstOperatorMode
         }
         catch (InvalidOperationException)
         {
-            await words.Error.WriteLineAsync($"{Prefix}, {WhatWasWritten(first.Id)}: o servidor recusou a gravação").ConfigureAwait(false);
-            return first.Id is null ? ExitCode.PersonCreationRefused : ExitCode.PersonCreationFailed;
+            await words.Error.WriteLineAsync($"{Prefix}, nada foi gravado: o servidor recusou a gravação").ConfigureAwait(false);
+            return ExitCode.PersonCreationRefused;
         }
         catch (NpgsqlException)
         {
-            await words.Error.WriteLineAsync($"create-person falhou ao falar com o banco, {WhatWasWritten(first.Id)}").ConfigureAwait(false);
+            await words.Error.WriteLineAsync("create-person falhou ao falar com o banco, nada foi gravado").ConfigureAwait(false);
             return ExitCode.PersonCreationFailed;
         }
     }
@@ -97,26 +96,12 @@ internal static class FirstOperatorMode
             return ExitCode.PersonCreationRefused;
         }
 
-        var made = await new PersonRegistry(dataSource).CreateFirstAsync(new NewPerson(first.Name, first.Function), CancellationToken.None).ConfigureAwait(false);
+        var credentials = CompositionRoot.CredentialsOf(dataSource, derivation);
+        var made = await credentials.CreateFirstAsync(new NewPerson(first.Name, first.Function), first.Password, CancellationToken.None).ConfigureAwait(false);
         if (made.PersonId is not { } id)
         {
             await words.Error.WriteLineAsync($"{Prefix}, nada foi gravado: {made.Refusal}").ConfigureAwait(false);
             return made.Outcome == PersonOutcome.RegistryNotEmpty ? ExitCode.PersonRegistryNotEmpty : ExitCode.PersonCreationRefused;
-        }
-
-        first.Id = id;
-        return await SetPasswordAsync(dataSource, derivation, first, words).ConfigureAwait(false);
-    }
-
-    private static async Task<ExitCode> SetPasswordAsync(NpgsqlDataSource dataSource, PasswordDerivation derivation, FirstOperator first, Words words)
-    {
-        var id = first.Id!.Value;
-        var credentials = CompositionRoot.CredentialsOf(dataSource, derivation);
-        var set = await credentials.SetPasswordAsync(id, first.Password, CustodyAuthor.System, CancellationToken.None).ConfigureAwait(false);
-        if (set.Outcome != PersonOutcome.Done)
-        {
-            await words.Error.WriteLineAsync($"{Prefix}: a pessoa foi criada com o id {id} e a senha não foi definida: {set.Refusal}").ConfigureAwait(false);
-            return ExitCode.PersonCreationFailed;
         }
 
         await words.Output.WriteLineAsync($"create-person: pessoa criada com o id {id}, com a senha definida").ConfigureAwait(false);
@@ -140,9 +125,6 @@ internal static class FirstOperatorMode
             yield return "o campo 'senha' não pode ser vazio; envie-a pela entrada padrão";
         }
     }
-
-    private static string WhatWasWritten(long? created) =>
-        created is { } id ? $"a pessoa foi criada com o id {id} e a senha não foi definida" : "nada foi gravado";
 
     /// <summary>Where the mode says what it did: the output for the success and the error for every refusal.</summary>
     internal readonly record struct Words(TextWriter Output, TextWriter Error);

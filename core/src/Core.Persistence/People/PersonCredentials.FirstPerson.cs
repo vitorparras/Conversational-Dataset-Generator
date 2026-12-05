@@ -9,17 +9,17 @@ namespace Core.Persistence.People;
 public sealed partial class PersonCredentials
 {
     /// <summary>
-    /// Adds the first person of the installation, of the technical administration and already with a password, by the system and only if the registry has nobody. The person, the password and
-    /// the two events of the chain are one transaction: a person with no password would close this way in and leave nobody able to enter.
+    /// Adds the first person of the installation, already with a password, by the system and only if the registry has nobody. The person, the password and the two events of the chain are
+    /// one transaction: a person with no password would close this way in and leave nobody able to enter.
     /// </summary>
-    /// <param name="name">The name of use.</param>
+    /// <param name="person">The name of use and the function.</param>
     /// <param name="password">The password; it must not be empty.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
-    public Task<PersonResult> CreateFirstAsync(string name, string password, CancellationToken cancellationToken)
+    public Task<PersonResult> CreateFirstAsync(NewPerson person, string password, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(person);
         ArgumentNullException.ThrowIfNull(password);
-        return AddFirstAsync(new NewPerson(name, PersonFunctions.Administration), password, cancellationToken);
+        return AddFirstAsync(person, password, cancellationToken);
     }
 
     private async Task<PersonResult> AddFirstAsync(NewPerson person, string password, CancellationToken cancellationToken)

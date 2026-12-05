@@ -1,0 +1,72 @@
+using System.Text.RegularExpressions;
+using Core.Host.Screens;
+
+namespace Core.Host.Tests;
+
+/// <summary>
+/// The review of a sample in the pattern of decision 0058 (issue 889): a title of up to five words, no explaining paragraph, the state of a decided batch as a mark and who decided and when
+/// folded, no section in a box, one action in front, and no danger on the page: the links of each item only open the confirmation, and the rejection there is what is not undone, since it
+/// removes the items of the batch (phase 3, contratos.md, "Reprovação → remoção").
+/// </summary>
+public sealed class SampleReviewScreenPatternTests
+{
+    private const string Action = "/lotes/7/revisao";
+
+    private static readonly DateTimeOffset At = new(2026, 11, 9, 10, 0, 0, TimeSpan.Zero);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public async Task TheReviewHasAShortTitleNoLeadNoBoxAndOneActionInFront(int reviewed)
+    {
+        var page = await ReviewAsync(Drawn(reviewed));
+
+        ScreenPattern.TitleHasAtMostFiveWords(page);
+        ScreenPattern.HasNoLead(page);
+        ScreenPattern.IsFolded(page, "Um dado pessoal em qualquer item reprova o lote inteiro.");
+        Assert.Equal(0, ScreenPattern.Panels(page));
+        Assert.Equal(1, Regex.Count(page, "button--primary", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        Assert.DoesNotContain("button--danger", page, StringComparison.Ordinal);
+        Assert.Contains("<section aria-labelledby=\"item-1-titulo\">", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheApprovalComesBeforeTheItems()
+    {
+        var page = await ReviewAsync(Drawn(3));
+
+        Assert.InRange(page.IndexOf("id=\"aprovar\"", StringComparison.Ordinal), 0, page.IndexOf("item-1-titulo", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task WhileItemsRemainTheNextMarkComesBeforeTheConclusion()
+    {
+        var page = await ReviewAsync(Drawn(0));
+
+        Assert.InRange(page.IndexOf("id=\"revisado-1\"", StringComparison.Ordinal), 0, page.IndexOf("amostra-conclusao-titulo", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ADecidedBatchIsAMarkAndWhoDecidedAndWhenIsFolded()
+    {
+        var approved = await ReviewAsync(Drawn(3) with { Approved = new("zqx-curadora", At, "amostra-7-1") });
+        var rejected = await ReviewAsync(Drawn(1) with { Rejected = new("zqx-curadora", At, 1, "documento") });
+
+        Assert.Equal("Aprovado", ScreenPattern.StatusOf(approved));
+        Assert.Equal("Reprovado", ScreenPattern.StatusOf(rejected));
+        ScreenPattern.IsFoldedUnder(approved, "Quem decidiu e quando", "Lote aprovado por zqx-curadora em");
+        ScreenPattern.IsFoldedUnder(rejected, "Quem decidiu e quando", "Lote reprovado por zqx-curadora em");
+        Assert.DoesNotContain("class=\"notice", approved, StringComparison.Ordinal);
+        Assert.DoesNotContain("class=\"notice", rejected, StringComparison.Ordinal);
+    }
+
+    private static SampleReviewScreen.Drawn Drawn(int reviewed) => new(
+        7,
+        "zqx-dominio",
+        3,
+        [new(1, "zqx-texto-1", reviewed >= 1), new(2, "zqx-texto-2", reviewed >= 2), new(3, "zqx-texto-3", reviewed >= 3)],
+        null);
+
+    private static Task<string> ReviewAsync(SampleReviewScreen.Drawn sample) =>
+        ScreenPattern.RenderAsync(typeof(SampleReviewScreen), new Dictionary<string, object?> { ["Sample"] = sample, ["Action"] = Action });
+}

@@ -24,7 +24,7 @@ public sealed class SampleReviewSanitizedBrowserTests(BrowserFixture browser, Sa
         await using var tab = await ScreenSession.SignedInAsync(browser, sanitized.Host, sanitized.Host.Curator);
         var number = batch.ToString(CultureInfo.InvariantCulture);
         _ = await tab.Page.GotoAsync($"/lotes/{number}/revisao");
-        await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = $"Revisão da amostra do lote {number}", Level = 1 })).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = $"Amostra do lote {number}", Level = 1 })).ToBeVisibleAsync();
 
         await tab.Page.Locator("#sortear").ClickAsync();
 

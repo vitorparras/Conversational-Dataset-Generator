@@ -30,6 +30,22 @@ public sealed class OperatorAdministrationNoticeTests
     }
 
     [DatabaseFact]
+    public async Task TwoPasswordsSetAgainAtOnceNeverTellOfTheSameSessionTwice()
+    {
+        await using var world = await World.OpenAsync();
+        var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync());
+        _ = world.Sessions.Open(subject);
+
+        var results = await Task.WhenAll(
+            world.Staff.SetPasswordAsync(author, subject, "a new secret", TestContext.Current.CancellationToken),
+            world.Staff.SetPasswordAsync(author, subject, "another secret", TestContext.Current.CancellationToken));
+
+        var notices = await world.Staff.Notices.UnreadAsync(subject, TestContext.Current.CancellationToken);
+        Assert.All(results, result => Assert.Equal(PersonOutcome.Done, result.Outcome));
+        Assert.Equal((2, 1), (notices.Count, notices.Sum(notice => notice.SessionsEnded)));
+    }
+
+    [DatabaseFact]
     public async Task APasswordSetAgainOfAPersonWithNoSessionIsToldWithZero()
     {
         await using var world = await World.OpenAsync();

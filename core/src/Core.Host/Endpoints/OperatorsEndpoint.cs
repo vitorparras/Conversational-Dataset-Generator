@@ -14,6 +14,8 @@ internal static class OperatorsEndpoint
 
     private const string NotAdministrator = "Só quem tem a função Administração técnica cria, desativa ou repõe a senha de uma pessoa; nada foi gravado.";
 
+    private const string NotWritten = "O servidor recusou a gravação; a senha e as sessões continuam como estavam.";
+
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
         _ = endpoints.MapPost(Route, MakeAsync).WithMetadata(OperatorScreensEndpoint.Access);
@@ -37,7 +39,17 @@ internal static class OperatorsEndpoint
 
     private static Task<IResult> SetPasswordAsync(long id, [FromBody] PasswordAsked asked, [FromServices] OperatorAdministration? staff, HttpContext context) =>
         ActAsync(staff, context, async (administration, author) =>
-            Of(await administration.SetPasswordAsync(author, id, asked.Password, context.RequestAborted), id));
+        {
+            try
+            {
+                return Of(await administration.SetPasswordAsync(author, id, asked.Password, context.RequestAborted), id);
+            }
+            catch (InvalidOperationException)
+            {
+                // The server refused the write, the notice included; both share one transaction and the sessions end only after it, so nothing changed.
+                return Results.Json(new OperatorRefused(null, NotWritten), statusCode: StatusCodes.Status500InternalServerError);
+            }
+        });
 
     /// <summary>Runs the act as the person of the session. The gate answered 404 to whoever lacks the function; the 403 only defends against one withdrawn after it.</summary>
     private static async Task<IResult> ActAsync(OperatorAdministration? staff, HttpContext context, Func<OperatorAdministration, long, Task<IResult>> act)

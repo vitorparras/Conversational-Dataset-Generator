@@ -209,6 +209,22 @@ public sealed class PeopleRoutesProcessTests
         Assert.NotNull(await host.EnterAsync("zqx-unfinished", Secret, Token));
     }
 
+    [DatabaseFact]
+    public async Task ANoticeTheServerRefusesAnswers500WithTheReasonInJsonAndThePasswordStays()
+    {
+        await using var host = await AdministratorAsync();
+        using var made = await host.PostAsync("/people", Person("zqx-unnoticed", Auditing, Secret), Token);
+        var id = await IdFromAsync(made);
+        _ = await ScalarAsync(host, "ALTER TABLE public.person_notice ADD CONSTRAINT zqx_no_notice CHECK (false) NOT VALID");
+
+        using var refused = await host.SendAsAsync(HttpMethod.Put, $"/people/{id}/password", PasswordBody(Another), host.Identifier, Token);
+
+        var reason = JsonDocument.Parse(await refused.Content.ReadAsStringAsync(Token)).RootElement.GetProperty("reason").GetString();
+        Assert.Equal(HttpStatusCode.InternalServerError, refused.StatusCode);
+        Assert.Contains("a senha e as sessões continuam como estavam", reason, StringComparison.Ordinal);
+        Assert.NotNull(await host.EnterAsync("zqx-unnoticed", Secret, Token));
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static Task<AuthenticatedHost> AdministratorAsync() =>

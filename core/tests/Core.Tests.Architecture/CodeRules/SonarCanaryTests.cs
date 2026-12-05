@@ -1,6 +1,7 @@
 namespace Core.Tests.Architecture.CodeRules;
 
 /// <summary>A Sonar finding put in every type of every production file fails the build, so no file or type escapes the analyzer.</summary>
+[Trait("Category", "ProductionCanary")]
 public sealed class SonarCanaryTests
 {
     public static TheoryData<string> ProductionProjectNames() =>

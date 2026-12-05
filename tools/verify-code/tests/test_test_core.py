@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from steps import test_core
-from steps.common import CommandOutcome, run_process
+from steps.common import CommandOutcome, StepResult, run_process
 
 from . import support
 
@@ -343,3 +343,132 @@ class TestCoreTests(unittest.TestCase):
         index = command.index("--filter-not-trait")
         self.assertEqual("Category=RealService", command[index + 1])
         self.assertNotIn("--filter-trait", command)
+
+
+DATABASE_TEST = (
+    '[Trait("Category", "Database")]\npublic sealed class AlphaDatabaseTests\n'
+    "{\n    [Fact]\n    public void Saves() { }\n}\n"
+)
+PLAIN_TEST = "public sealed class {0}\n{{\n    [Fact]\n    public void Adds() {{ }}\n}}\n"
+
+
+class DatabasePartTests(unittest.TestCase):
+    """`test_core` runs what needs no database, `test_core_database` the tests marked Database;
+    each part asks to run only the projects that have tests of its own."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        support.write(self.root, test_core.SOLUTION, support.SOLUTION_WITH_TESTS)
+        support.write(self.root, "core/tests/Alpha.Tests/Data/AlphaDatabaseTests.cs", DATABASE_TEST)
+        support.write(self.root, "core/tests/Alpha.Tests/AlphaHelper.cs", "class AlphaHelper { }\n")
+        support.write(
+            self.root, "core/tests/Beta.Tests/BetaTests.cs", PLAIN_TEST.format("BetaTests")
+        )
+
+    def test_a_project_with_tests_with_and_without_database_is_asked_in_both_parts(self) -> None:
+        support.write(
+            self.root, "core/tests/Alpha.Tests/AlphaTests.cs", PLAIN_TEST.format("AlphaTests")
+        )
+        files = {"b.trx": support.trx("Beta.Tests", 2, 0), "x.cobertura.xml": "<coverage />"}
+
+        for database in (False, True):
+            with self.subTest(database=database):
+                result, _ = self.run_part(database, files)
+
+                silent = "o projeto de teste Alpha.Tests não executou nenhum teste"
+                self.assertIn(silent, result.details)
+
+    def test_a_marked_file_with_only_derived_test_attributes_is_asked_with_database(self) -> None:
+        for attribute in ("DatabaseFact", "DatabaseTheory"):
+            with self.subTest(attribute=attribute):
+                marked = DATABASE_TEST.replace("[Fact]", f"[{attribute}]")
+                support.write(
+                    self.root, "core/tests/Alpha.Tests/Data/AlphaDatabaseTests.cs", marked
+                )
+                files = {
+                    "b.trx": support.trx("Beta.Tests", 2, 0),
+                    "x.cobertura.xml": "<coverage />",
+                }
+
+                result, _ = self.run_part(True, files)
+
+                silent = "o projeto de teste Alpha.Tests não executou nenhum teste"
+                self.assertIn(silent, result.details)
+
+    def test_a_project_without_sources_to_read_is_still_asked_without_database(self) -> None:
+        support.write(self.root, "core/tests/Beta.Tests/BetaTests.cs", "// moved\n")
+        files = {"a.trx": support.trx("Alpha.Tests", 3, 0), "x.cobertura.xml": "<coverage />"}
+
+        result, _ = self.run_part(False, files)
+
+        self.assertIn("o projeto de teste Beta.Tests não executou nenhum teste", result.details)
+
+    def run_part(self, database: bool, files: dict[str, str]) -> tuple[StepResult, list[str]]:
+        folder = test_core.DATABASE_RESULTS if database else test_core.RESULTS
+        runner = support.FakeRunner(
+            CommandOutcome(True, "dotnet output"), files, self.root / ".verify-code" / folder
+        )
+        step = test_core.run_database if database else test_core.run
+        return step(support.context(self.root, runner)), runner.commands[0]
+
+    def test_the_part_without_database_leaves_out_the_tests_marked_database(self) -> None:
+        _, command = self.run_part(False, {})
+
+        excluded = [command[i + 1] for i, arg in enumerate(command) if arg == "--filter-not-trait"]
+        self.assertEqual(["Category=RealService", "Category=Database"], excluded)
+        self.assertNotIn("--filter-trait", command)
+
+    def test_the_database_part_runs_only_the_tests_marked_database_without_the_real_service(
+        self,
+    ) -> None:
+        _, command = self.run_part(True, {})
+
+        self.assertEqual("Category=Database", command[command.index("--filter-trait") + 1])
+        self.assertEqual("Category=RealService", command[command.index("--filter-not-trait") + 1])
+        self.assertIn("-p:ArchitectureRunsApart=true", command)
+        self.assertEqual(
+            str(self.root / ".verify-code" / "core-database"),
+            command[command.index("--results-directory") + 1],
+        )
+
+    def test_both_parts_accept_a_project_that_the_filter_leaves_with_no_test(self) -> None:
+        for database in (False, True):
+            with self.subTest(database=database):
+                _, command = self.run_part(database, {})
+
+                self.assertEqual("8", command[command.index("--ignore-exit-code") + 1])
+
+    def test_the_database_part_asks_only_the_projects_with_database_tests(self) -> None:
+        files = {"a.trx": support.trx("Alpha.Tests", 4, 0), "x.cobertura.xml": "<coverage />"}
+
+        result, _ = self.run_part(True, files)
+
+        self.assertTrue(result.ok, result.details)
+        self.assertEqual("4 testes executados em 1 projetos", result.details[0])
+
+    def test_a_project_with_database_tests_that_ran_none_in_the_database_part_fails(self) -> None:
+        files = {"a.trx": support.trx("Alpha.Tests", 0, 0), "x.cobertura.xml": "<coverage />"}
+
+        result, _ = self.run_part(True, files)
+
+        self.assertFalse(result.ok)
+        self.assertEqual("test_core_database", result.name)
+        self.assertIn("o projeto de teste Alpha.Tests não executou nenhum teste", result.details)
+
+    def test_the_part_without_database_asks_only_the_projects_with_no_database_test(self) -> None:
+        files = {"b.trx": support.trx("Beta.Tests", 2, 0), "x.cobertura.xml": "<coverage />"}
+
+        result, _ = self.run_part(False, files)
+
+        self.assertTrue(result.ok, result.details)
+        self.assertEqual("2 testes executados em 1 projetos", result.details[0])
+
+    def test_a_project_with_no_database_test_that_ran_none_without_database_fails(self) -> None:
+        files = {"a.trx": support.trx("Alpha.Tests", 3, 0), "x.cobertura.xml": "<coverage />"}
+
+        result, _ = self.run_part(False, files)
+
+        self.assertFalse(result.ok)
+        self.assertIn("o projeto de teste Beta.Tests não executou nenhum teste", result.details)

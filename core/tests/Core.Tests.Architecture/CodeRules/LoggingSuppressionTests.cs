@@ -135,6 +135,7 @@ public sealed class LoggingSuppressionTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void SuppressionInAFileCompiledFromOutsideTheProjectDirectoryIsRefused()
     {
         var files = CompilerInvocation.OfFixture(Path.Combine(SourcesFixtures, "IncludedOutside"), "App").SourceFiles;
@@ -146,6 +147,7 @@ public sealed class LoggingSuppressionTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void SuppressionInAFileTheProjectRemovesFromCompilationIsNotJudged()
     {
         var files = CompilerInvocation.OfFixture(Path.Combine(SourcesFixtures, "RemovedTemplates"), "App").SourceFiles;

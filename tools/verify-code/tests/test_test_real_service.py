@@ -140,18 +140,23 @@ class TestRealServiceTests(unittest.TestCase):
 
 class RealServiceWorkflowTests(unittest.TestCase):
     INSTALLS_UV = "pip install -r tools/verify-code/service-requirements.txt"
-    TEST_CORE = "--step build_core test_core test_architecture\n"
 
-    def core_job(self) -> str:
-        return support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), "dotnet")
+    def core_job(self, name: str = "dotnet") -> str:
+        return support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), name)
 
     def position(self, marker: str) -> int:
         job = self.core_job()
         self.assertIn(marker, job)
         return job.index(marker)
 
-    def test_test_core_runs_before_uv_is_installed_so_the_ci_proves_it_needs_no_uv(self) -> None:
-        self.assertLess(self.position(self.TEST_CORE), self.position(self.INSTALLS_UV))
+    def test_test_core_runs_where_uv_is_never_installed_so_the_ci_proves_it_needs_no_uv(
+        self,
+    ) -> None:
+        job = self.core_job("core_tests")
+
+        self.assertIn("--step test_core\n", job)
+        self.assertNotIn("service-requirements.txt", job)
+        self.assertNotIn("uv ", job)
 
     def test_the_real_service_runs_after_uv_is_installed(self) -> None:
         self.assertLess(self.position(self.INSTALLS_UV), self.position("--step test_real_service "))
@@ -160,8 +165,3 @@ class RealServiceWorkflowTests(unittest.TestCase):
         self.assertLess(
             self.position("--step test_real_service "), self.position(" coverage floors")
         )
-
-    def test_nothing_before_test_core_installs_uv(self) -> None:
-        before = self.core_job()[: self.position(self.TEST_CORE)]
-
-        self.assertNotIn("service-requirements.txt", before)

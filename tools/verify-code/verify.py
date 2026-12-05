@@ -65,7 +65,9 @@ class StepSpec:
 STEPS: tuple[StepSpec, ...] = (
     StepSpec(build_core.NAME, build_core.run),
     StepSpec(test_core.NAME, test_core.run),
+    StepSpec(test_core.DATABASE_NAME, test_core.run_database),
     StepSpec(test_architecture.NAME, test_architecture.run),
+    StepSpec(test_architecture.CANARIES_NAME, test_architecture.run_canaries),
     StepSpec(test_real_service.NAME, test_real_service.run),
     StepSpec(format_core.NAME, format_core.run),
     StepSpec(lint_tools.NAME, lint_tools.run),

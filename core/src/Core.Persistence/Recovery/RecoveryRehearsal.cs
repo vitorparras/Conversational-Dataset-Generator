@@ -14,9 +14,11 @@ namespace Core.Persistence.Recovery;
 /// </summary>
 public sealed class RecoveryRehearsal
 {
-    /// <summary>The last event that came from the production: the load and the rehearsal of the restore write theirs on the copy only, and the production would not know them.</summary>
+    /// <summary>The last event that came from the production: the tip the last restore names as before it, or the last of all when there was none.</summary>
     private const string Tip =
-        "SELECT sequence, encode(digest, 'hex') FROM public.custody_event WHERE step NOT IN ('restored', 'restore_rehearsed') ORDER BY sequence DESC LIMIT 1";
+        "SELECT sequence, encode(digest, 'hex') FROM public.custody_event WHERE sequence <= COALESCE("
+        + "(SELECT substring(reference FROM 'before=([0-9]+)')::bigint FROM public.custody_event WHERE step = 'restored' ORDER BY sequence DESC LIMIT 1), 9223372036854775807) "
+        + "ORDER BY sequence DESC LIMIT 1";
 
     private const string DomainIds = "SELECT id FROM public.domain ORDER BY id";
     private const int StoredColumn = 0;

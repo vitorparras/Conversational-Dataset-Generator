@@ -54,7 +54,8 @@ public sealed class RecoveryRehearsalTests
         using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
         var produced = await world.ScalarAsync(Tip);
         var chain = new CustodyChain(world.DataSource);
-        foreach (var written in (CustodyEvent[])[CustodyEvent.Restored(1, true, "copy=zqx;before=1;after=1"), CustodyEvent.RestoreRehearsed(0, "held")])
+        var restored = CustodyEvent.Restored(1, true, $"copy=zqx;before={produced!.ToString()!.Split(',')[0]};after=2");
+        foreach (var written in (CustodyEvent[])[CustodyEvent.GuaranteesVerified(0), restored, CustodyEvent.RestoreRehearsed(0, "held")])
         {
             Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(written, TestContext.Current.CancellationToken)).Outcome);
         }

@@ -3,6 +3,7 @@ using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Persistence.People;
+using Npgsql;
 
 namespace Core.Host.Tests;
 
@@ -112,6 +113,45 @@ public sealed class FirstOperatorPageTests
         _ = await CreateAsync(entry, code, cancellationToken);
 
         Assert.Equal((HttpStatusCode.NotFound, "0"), (again.Status, Assert.Single(await PeopleAsync(entry))));
+    }
+
+    [Fact]
+    public async Task Ca3TheOneThatFindsTheChainBusyOnceSomeoneIsRegisteredIsSentToTheEntryAsAnyLateComer()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var entry = await EntryPagesHost.StartAsync(withPerson: false, cancellationToken);
+        await entry.Database.RunAsOwnerAsync(
+            "CREATE FUNCTION public.zqx_busy() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_advisory_xact_lock(7590); RAISE EXCEPTION USING ERRCODE = 'serialization_failure'; END $$",
+            "CREATE TRIGGER zqx_busy BEFORE INSERT ON public.person_credential FOR EACH ROW EXECUTE FUNCTION public.zqx_busy()");
+        await using var other = new NpgsqlConnection(entry.Database.OwnerConnectionString);
+        await other.OpenAsync(cancellationToken);
+        await using var winner = await other.BeginTransactionAsync(cancellationToken);
+        await using (var held = new NpgsqlCommand("SELECT pg_advisory_xact_lock(7590); INSERT INTO public.person (name, function_name) VALUES ('zqx-vencedora', 'Auditoria')", other, winner))
+        {
+            _ = await held.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        var losing = CreateAsync(entry, await CodeAsync(entry), cancellationToken);
+        await WaitOnALockAsync(entry, cancellationToken);
+        await winner.CommitAsync(cancellationToken);
+        var lost = await losing;
+
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.SignIn), (lost.Status, lost.Location));
+        Assert.Equal(["1"], await PeopleAsync(entry));
+    }
+
+    // The loser has made its person and waits, at its password, on the lock the winner holds until its person is registered.
+    private static async Task WaitOnALockAsync(EntryPagesHost entry, CancellationToken cancellationToken)
+    {
+        await using var watcher = new NpgsqlConnection(entry.Database.SuperuserConnectionString);
+        await watcher.OpenAsync(cancellationToken);
+        await using var count = new NpgsqlCommand("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", watcher);
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while ((long)(await count.ExecuteScalarAsync(cancellationToken))! == 0)
+        {
+            Assert.True(DateTimeOffset.UtcNow < deadline, "The loser did not wait for the winner.");
+            await Task.Delay(50, cancellationToken);
+        }
     }
 
     /// <summary>The code as whoever administers the server gets it: from the file.</summary>

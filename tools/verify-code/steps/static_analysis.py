@@ -25,11 +25,11 @@ FAMILIES = ("secret-literal", "sql-concatenation", "path-from-input", "weak-cryp
 REQUIRED_RULES = tuple(f"{family}-{lang}" for family in FAMILIES for lang in ("python", "csharp"))
 QUIET = ("--metrics=off", "--disable-version-check", "--quiet")
 RULE_TESTS = f"{TOOL} --test --config {RULES} {EXAMPLES}"
-# Lines of core/src the C# parser of the pinned semgrep cannot read: the declaration line of
-# C# 12 primary constructors (the body is analysed); S1312 forces one wherever a logger is injected,
-# as in FirstOperatorOffer (issue 759).
+# Lines of core/src the C# parser of the pinned semgrep cannot read: the declaration lines of
+# C# 12 primary constructors (the body is analysed). Only a class that takes a logger has one, since
+# S1312 refuses a logger field, or one that takes more parameters than a method may (SignIn).
 # Raise it only with the reason in the pull request; lower it when the code or semgrep allows.
-UNPARSED_CORE_SRC_LINES = 12
+UNPARSED_CORE_SRC_LINES = 7
 DISPENSING = "não sendo defeito: `nosemgrep: <regra> <motivo>` na linha ou acima, fora de core/src"
 
 

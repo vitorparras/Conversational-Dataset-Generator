@@ -34,6 +34,7 @@ public sealed class FirstOperatorScreenTests(BrowserFixture browser)
         await Expect(tab.Page.GetByText("O código não confere")).ToBeVisibleAsync();
         await Expect(tab.Page.Locator("#primeira-nome")).ToHaveValueAsync(entry.Name);
         await Expect(tab.Page.Locator("#primeira-codigo")).ToHaveValueAsync(string.Empty);
+        await Expect(tab.Page.Locator("#primeira-codigo")).ToBeFocusedAsync();
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         await ModeCapture.SaveAsync(tab.Page, mode, "primeira-pessoa-recusa");
     }
@@ -54,6 +55,19 @@ public sealed class FirstOperatorScreenTests(BrowserFixture browser)
         await tab.Page.Locator("#entrar").ClickAsync();
 
         await Expect(tab.Page.Locator("#sair")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task Ca1ARefusalOfAnotherFieldPutsTheFocusOnThatField()
+    {
+        await using var entry = await EntryCase.StartAsync(withPerson: false, TestContext.Current.CancellationToken);
+        await using var tab = await browser.OpenAtAsync(entry.Address, "/primeira-pessoa");
+
+        await FillAsync(tab.Page, entry, entry.Code);
+        await tab.Page.Locator("#primeira-repetida").FillAsync("zqx-outra");
+        await tab.Page.Locator("#criar-primeira").ClickAsync();
+
+        await Expect(tab.Page.Locator("#primeira-repetida")).ToBeFocusedAsync();
     }
 
     private static async Task FillAsync(IPage page, EntryCase entry, string code)

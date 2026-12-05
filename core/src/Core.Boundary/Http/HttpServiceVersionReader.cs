@@ -8,10 +8,20 @@ namespace Core.Boundary.Http;
 /// It keeps nothing between reads: a service that is down, refuses the secret, takes too long or answers something
 /// that is not a version has none of the three, whatever it answered before, and a field it leaves blank is absent by itself.
 /// </summary>
-/// <param name="client">A client that never goes through a proxy, since the service is on this machine.</param>
-/// <param name="settings">The port, the secret and the time limit of the read.</param>
-public sealed class HttpServiceVersionReader(HttpClient client, HttpRecognizerSettings settings) : IServiceVersionReader
+public sealed class HttpServiceVersionReader : IServiceVersionReader
 {
+    private readonly HttpClient client;
+    private readonly HttpRecognizerSettings settings;
+
+    /// <summary>The reader of the versions of the service on this machine.</summary>
+    /// <param name="client">A client that never goes through a proxy, since the service is on this machine.</param>
+    /// <param name="settings">The port, the secret and the time limit of the read.</param>
+    public HttpServiceVersionReader(HttpClient client, HttpRecognizerSettings settings)
+    {
+        this.client = client;
+        this.settings = settings;
+    }
+
     /// <inheritdoc />
     public async Task<ServiceVersions> ReadAsync(CancellationToken cancellationToken)
     {

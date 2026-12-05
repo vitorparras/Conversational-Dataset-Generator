@@ -8,9 +8,15 @@ namespace Core.Host;
 /// Refuses to start without the material of the encrypted channel, saying what is missing or what was found, never the key; what it
 /// read stays with it, for the server to present, until the host ends.
 /// </summary>
-internal sealed class TlsMaterialCheck(TlsMaterialSource source) : IStartupCheck, IDisposable
+internal sealed class TlsMaterialCheck : IStartupCheck, IDisposable
 {
+    private readonly TlsMaterialSource source;
     private TlsMaterialReading? reading;
+
+    internal TlsMaterialCheck(TlsMaterialSource source)
+    {
+        this.source = source;
+    }
 
     public string Name => "Tls";
 

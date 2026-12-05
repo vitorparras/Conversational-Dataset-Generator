@@ -49,7 +49,8 @@ internal static class FirstOperatorEndpoint
             return Refused(context, name, new OperatorRefused(FirstOperatorScreen.CodeField, FirstOperatorScreen.WrongCode), StatusCodes.Status400BadRequest);
         }
 
-        if (made.Outcome is PersonOutcome.Done or PersonOutcome.RegistryNotEmpty)
+        // The loser of a race may meet the chain busy instead of the person the winner made; once someone is registered it is told what any late comer is told.
+        if (made.Outcome is PersonOutcome.Done or PersonOutcome.RegistryNotEmpty || (made.Outcome == PersonOutcome.ChainBusy && !await offer.OpenAsync(context.RequestAborted)))
         {
             return PageRedirect.Of(context, ScreenPaths.SignIn);
         }

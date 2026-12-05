@@ -13,7 +13,7 @@ namespace Core.Persistence.Content.Writing;
 /// Adds content to the database, and is the only way to: what a protected column receives is sealed here for the domain of the row, so the
 /// database never holds the text of a protected column in clear.
 /// </summary>
-public sealed partial class ContentWriter(NpgsqlDataSource dataSource, ProtectedContent protectedContent)
+public sealed partial class ContentWriter
 {
     /// <summary>
     /// How many times a map is written when the database serializes it behind an emptying that committed first, the next attempt finding the item emptied and refused; and how many
@@ -22,6 +22,18 @@ public sealed partial class ContentWriter(NpgsqlDataSource dataSource, Protected
     private static readonly RetryPlan MapAttempts = BatchPace.Over(3);
 
     private const NpgsqlDbType IntegerArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
+
+    private readonly NpgsqlDataSource dataSource;
+    private readonly ProtectedContent protectedContent;
+
+    /// <summary>The writer over the database and the sealing of the installation.</summary>
+    /// <param name="dataSource">The database the content is written to.</param>
+    /// <param name="protectedContent">Seals what a protected column receives.</param>
+    public ContentWriter(NpgsqlDataSource dataSource, ProtectedContent protectedContent)
+    {
+        this.dataSource = dataSource;
+        this.protectedContent = protectedContent;
+    }
 
     /// <summary>Adds an item to a batch of the domain, which must be open, and answers its identifier.</summary>
     /// <param name="domainId">The domain the item belongs to.</param>

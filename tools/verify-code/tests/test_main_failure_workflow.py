@@ -17,11 +17,16 @@ def text() -> str:
 
 class MainFailureWorkflowTests(unittest.TestCase):
     def test_it_runs_only_when_a_job_of_a_push_failed(self) -> None:
-        self.assertIn("    if: ${{ failure() && github.event_name == 'push' }}\n", support.workflow_job(text(), NAME))
+        self.assertIn(
+            "    if: ${{ failure() && github.event_name == 'push' }}\n",
+            support.workflow_job(text(), NAME),
+        )
 
     def test_it_waits_for_every_other_job_so_any_failure_reaches_it(self) -> None:
         jobs = set(re.findall(r"^  (\w+):\n", text().split("\njobs:\n", 1)[1], re.MULTILINE))
-        needs = re.search(r"^    needs: \[([^\]]+)\]", support.workflow_job(text(), NAME), re.MULTILINE)
+        needs = re.search(
+            r"^    needs: \[([^\]]+)\]", support.workflow_job(text(), NAME), re.MULTILINE
+        )
 
         assert needs is not None
         self.assertEqual(jobs - {NAME}, {n.strip() for n in needs[1].split(",")})
@@ -39,5 +44,9 @@ class MainFailureWorkflowTests(unittest.TestCase):
         self.assertEqual(1, job.count("gh "))
         self.assertIn("gh issue create --label bug", job)
         self.assertIn("$GITHUB_SHA", job)
-        self.assertIn("RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}", job)
+        self.assertIn(
+            "RUN_URL: ${{ github.server_url }}/${{ github.repository }}"
+            "/actions/runs/${{ github.run_id }}",
+            job,
+        )
         self.assertNotIn("github.event.head_commit", job)

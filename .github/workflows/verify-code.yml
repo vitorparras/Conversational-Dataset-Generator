@@ -291,8 +291,8 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-  # The core tests in three legs side by side, over the build of `build`: without the database, with
-  # it, and the architecture suite (on a pull request, its build canaries only when the diff reaches a
+  # The core tests in four legs side by side, over the build of `build`: without the database, with
+  # it, the architecture suite and its build canaries (on a pull request, only when the diff reaches a
   # file a build reads). Each keeps its reports for `dotnet`, which measures the coverage.
   core_tests:
     name: Testes do núcleo (${{ matrix.part }})
@@ -314,6 +314,9 @@ jobs:
             history: 1
           - part: arquitetura
             results: architecture
+            history: 1
+          - part: canários
+            results: build-canaries
             history: 0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -342,11 +345,14 @@ jobs:
       - name: Testar o núcleo com banco, sem o serviço real
         if: matrix.part == 'com banco'
         run: python tools/verify-code/verify.py --step test_core_database
-      - name: Testar a arquitetura (no pull request, os canários de build só se o diff alcança arquivo que o build lê)
+      - name: Testar a arquitetura sem os canários de build
         if: matrix.part == 'arquitetura'
+        run: python tools/verify-code/verify.py --step test_architecture
+      - name: Rodar os canários de build (no pull request, só se o diff alcança arquivo que o build lê)
+        if: matrix.part == 'canários'
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: python tools/verify-code/verify.py ${BASE:+--base "$BASE"} --step test_architecture
+        run: python tools/verify-code/verify.py ${BASE:+--base "$BASE"} --step test_build_canaries
       - name: Guardar os relatórios da perna para o job `dotnet`
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

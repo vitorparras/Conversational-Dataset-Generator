@@ -345,7 +345,10 @@ class TestCoreTests(unittest.TestCase):
         self.assertNotIn("--filter-trait", command)
 
 
-DATABASE_TEST = '[Trait("Category", "Database")]\npublic sealed class AlphaDatabaseTests\n{\n    [Fact]\n    public void Saves() { }\n}\n'
+DATABASE_TEST = (
+    '[Trait("Category", "Database")]\npublic sealed class AlphaDatabaseTests\n'
+    "{\n    [Fact]\n    public void Saves() { }\n}\n"
+)
 PLAIN_TEST = "public sealed class {0}\n{{\n    [Fact]\n    public void Adds() {{ }}\n}}\n"
 
 
@@ -360,10 +363,14 @@ class DatabasePartTests(unittest.TestCase):
         support.write(self.root, test_core.SOLUTION, support.SOLUTION_WITH_TESTS)
         support.write(self.root, "core/tests/Alpha.Tests/Data/AlphaDatabaseTests.cs", DATABASE_TEST)
         support.write(self.root, "core/tests/Alpha.Tests/AlphaHelper.cs", "class AlphaHelper { }\n")
-        support.write(self.root, "core/tests/Beta.Tests/BetaTests.cs", PLAIN_TEST.format("BetaTests"))
+        support.write(
+            self.root, "core/tests/Beta.Tests/BetaTests.cs", PLAIN_TEST.format("BetaTests")
+        )
 
     def test_a_project_with_tests_with_and_without_database_is_asked_in_both_parts(self) -> None:
-        support.write(self.root, "core/tests/Alpha.Tests/AlphaTests.cs", PLAIN_TEST.format("AlphaTests"))
+        support.write(
+            self.root, "core/tests/Alpha.Tests/AlphaTests.cs", PLAIN_TEST.format("AlphaTests")
+        )
         files = {"b.trx": support.trx("Beta.Tests", 2, 0), "x.cobertura.xml": "<coverage />"}
 
         result, _ = self.run_part(False, files)

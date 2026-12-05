@@ -6,8 +6,9 @@ takes it out of the solution's run with the property `ArchitectureRunsApart`, an
 alone, in the same job, on the build `build_core` made. Each dotnet process the tests ran is listed
 with its wait for a turn and its run, then the totals, whether the step passes or fails.
 
-The build canaries (`Category=BuildCanary`) run MSBuild over fixtures and the build files; with a
-base (a pull request), they are left out when the diff reaches no file a build reads."""
+The build canaries (`Category=BuildCanary`) run MSBuild over fixtures and the build files; this step
+leaves them to `test_build_canaries`, which runs them in a CI leg of their own. With a base (a pull
+request), that step dispenses them when the diff reaches no file a build reads."""
 
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ from dataclasses import replace
 from pathlib import Path, PurePosixPath
 
 from steps.changes import changed_paths
-from steps.common import Context, StepResult, failed, reset_directory
+from steps.common import Context, StepResult, failed, passed, reset_directory
 from steps.test_core import ARCHITECTURE, WITHOUT_REAL_SERVICE, conclude
 
 NAME = "test_architecture"
@@ -29,7 +30,12 @@ DOTNET_LOG_VARIABLE = "ARCHITECTURE_DOTNET_LOG"
 DOTNET_LOG = "architecture-dotnet.log"
 SECONDS = r"([0-9]+(?:\.[0-9]+)?)s"
 DOTNET_LINE = re.compile(rf"^\[dotnet\] (.+) wait={SECONDS} run={SECONDS}$")
-WITHOUT_CANARIES = ("--filter-not-trait", "Category=BuildCanary")
+CANARIES_NAME = "test_build_canaries"
+CANARIES_RESULTS = "build-canaries"
+CANARY_TRAIT = "Category=BuildCanary"
+WITHOUT_CANARIES = ("--filter-not-trait", CANARY_TRAIT)
+ONLY_CANARIES = ("--filter-trait", CANARY_TRAIT)
+DISPENSED_NOTE = "dispensados.txt"
 CANARIES_DISPENSED = "canários de build dispensados: o diff não alcança arquivo que o build lê"
 BUILD_FOLDERS = (f"core/tests/{ARCHITECTURE}/", "core/tests/fixtures/code-rules/")
 BUILD_SUFFIXES = (".csproj", ".props", ".targets", ".rsp", ".editorconfig", ".globalconfig")
@@ -88,11 +94,24 @@ def describe_processes(log: Path) -> tuple[str, ...]:
 
 
 def run(ctx: Context) -> StepResult:
-    if not (ctx.root / PROJECT).is_file():
-        return failed(NAME, f"{PROJECT} não existe: não há suíte de arquitetura para rodar")
-    results = ctx.out_dir / RESULTS
+    return run_suite(ctx, NAME, RESULTS, WITHOUT_CANARIES)
+
+
+def run_canaries(ctx: Context) -> StepResult:
+    """Only the build canaries; dispensed, it runs nothing and leaves a note where they would be."""
+    if not canaries_dispensed(ctx):
+        return run_suite(ctx, CANARIES_NAME, CANARIES_RESULTS, ONLY_CANARIES)
+    results = ctx.out_dir / CANARIES_RESULTS
     reset_directory(results)
-    dispensed = canaries_dispensed(ctx)
+    (results / DISPENSED_NOTE).write_text(CANARIES_DISPENSED + "\n", encoding="utf-8")
+    return passed(CANARIES_NAME, CANARIES_DISPENSED)
+
+
+def run_suite(ctx: Context, name: str, folder: str, canaries: tuple[str, str]) -> StepResult:
+    if not (ctx.root / PROJECT).is_file():
+        return failed(name, f"{PROJECT} não existe: não há suíte de arquitetura para rodar")
+    results = ctx.out_dir / folder
+    reset_directory(results)
     command = [
         "dotnet",
         "test",
@@ -104,13 +123,12 @@ def run(ctx: Context) -> StepResult:
         "cobertura",
         "--report-xunit-trx",
         *WITHOUT_REAL_SERVICE,
-        *(WITHOUT_CANARIES if dispensed else ()),
+        *canaries,
         "--results-directory",
         str(results),
     ]
     log = results / DOTNET_LOG
     with environment_with(DOTNET_LOG_VARIABLE, str(log)):
         outcome = ctx.run(command, ctx.root)
-    result = conclude(results, (ARCHITECTURE,), outcome, NAME)
-    canaries = (CANARIES_DISPENSED,) if dispensed else ()
-    return replace(result, details=(*result.details, *canaries, *describe_processes(log)))
+    result = conclude(results, (ARCHITECTURE,), outcome, name)
+    return replace(result, details=(*result.details, *describe_processes(log)))

@@ -20,8 +20,18 @@ DOTNET_JOBS = (
     "dependencies",
 )
 CONSUMERS = ("properties", "browser", "core_tests", "dotnet")
-LEGS = {"sem banco": "test_core", "com banco": "test_core_database", "arquitetura": "test_architecture"}
-RESULTS = {"sem banco": "core", "com banco": "core-database", "arquitetura": "architecture"}
+LEGS = {
+    "sem banco": "test_core",
+    "com banco": "test_core_database",
+    "arquitetura": "test_architecture",
+    "canários": "test_build_canaries",
+}
+RESULTS = {
+    "sem banco": "core",
+    "com banco": "core-database",
+    "arquitetura": "architecture",
+    "canários": "build-canaries",
+}
 OTHER_WORKFLOWS = ("codeql.yml", "build-remoto.yml")
 
 
@@ -97,8 +107,10 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         self.assertIn("fetch-depth: ${{ matrix.history }}", text)
         for part, results in RESULTS.items():
             with self.subTest(part=part):
-                history = 0 if part == "arquitetura" else 1
-                self.assertIn(f"- part: {part}\n            results: {results}\n            history: {history}\n", text)
+                # only the canaries read the diff of the pull request
+                history = 0 if part == "canários" else 1
+                leg = f"- part: {part}\n            results: {results}\n"
+                self.assertIn(f"{leg}            history: {history}\n", text)
 
     def test_dotnet_puts_the_reports_of_each_leg_where_the_coverage_reads_them(self) -> None:
         text = job("dotnet")

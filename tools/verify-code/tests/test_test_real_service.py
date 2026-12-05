@@ -165,4 +165,3 @@ class RealServiceWorkflowTests(unittest.TestCase):
         self.assertLess(
             self.position("--step test_real_service "), self.position(" coverage floors")
         )
-

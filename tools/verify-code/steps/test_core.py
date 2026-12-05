@@ -4,8 +4,7 @@ Skipped tests do not fail the step, but each project that skipped some is named 
 whether the step passes or fails. The tests that start the real language service are left out
 (`Category=RealService`) so the step passes without `uv`; `test_real_service` runs them. So is
 Core.Tests.Architecture (MSBuild property `ArchitectureRunsApart`), which `test_architecture`
-runs by itself. The tests marked `Category=Database` run in `test_core_database`, so the CI runs
-the two parts side by side; each asks to run only the projects that have tests of its own."""
+runs by itself, and so are the tests marked `Category=Database`, which `test_core_database` runs."""
 
 from __future__ import annotations
 
@@ -26,8 +25,8 @@ DATABASE_RESULTS = "core-database"
 DATABASE_TRAIT = "Category=Database"
 DATABASE_MARK = 'Trait("Category", "Database")'
 TEST_ATTRIBUTE = re.compile(r"\[(Fact|Theory)\b")
-# exit code of a test project the filter left with no test: that part has nothing of it to run
-EMPTY_PROJECT_EXIT = "8"
+# a test project the filter left with no test exits 8: that part has nothing of it to run
+EMPTY_PROJECT_PASSES = ("--ignore-exit-code", "8")
 REAL_SERVICE_TRAIT = "Category=RealService"
 WITHOUT_REAL_SERVICE = ("--filter-not-trait", REAL_SERVICE_TRAIT)
 # the project file reads it: with it true, `dotnet test` of the solution does not run the project
@@ -188,26 +187,21 @@ def verdict(
 
 
 def asked_in(solution: Path, project: str, database: bool) -> bool:
-    """Whether the part must run a test of the project, from its sources declaring tests.
-
-    The database part asks a project with a test file marked `Category=Database`; the other part
-    asks one with a test file without the mark, or with no test file to read. A file mixing marked
-    and unmarked tests counts as marked: the line-based reading cannot tell them apart."""
-    texts = (f.read_text(encoding="utf-8") for f in (solution.parent / "tests" / project).rglob("*.cs"))
+    """Whether the part must run a test of the project: the database part, with a test file marked
+    `Category=Database`; the other, with an unmarked one or none to read. The reading is by file, so
+    a file mixing marked and unmarked tests counts as marked."""
+    sources = (solution.parent / "tests" / project).rglob("*.cs")
+    texts = (f.read_text(encoding="utf-8") for f in sources)
     tests = [text for text in texts if TEST_ATTRIBUTE.search(text)]
     marked = [DATABASE_MARK in text for text in tests]
     return any(marked) if database else not tests or not all(marked)
 
 
-def run(ctx: Context) -> StepResult:
-    return run_part(ctx, database=False)
-
-
 def run_database(ctx: Context) -> StepResult:
-    return run_part(ctx, database=True)
+    return run(ctx, database=True)
 
 
-def run_part(ctx: Context, database: bool) -> StepResult:
+def run(ctx: Context, database: bool = False) -> StepResult:
     name = DATABASE_NAME if database else NAME
     solution = ctx.root / SOLUTION
     if not solution.is_file():
@@ -226,8 +220,7 @@ def run_part(ctx: Context, database: bool) -> StepResult:
         *WITHOUT_REAL_SERVICE,
         "--filter-trait" if database else "--filter-not-trait",
         DATABASE_TRAIT,
-        "--ignore-exit-code",
-        EMPTY_PROJECT_EXIT,
+        *EMPTY_PROJECT_PASSES,
         f"-p:{ARCHITECTURE_APART}=true",
         "--results-directory",
         str(results),
@@ -235,11 +228,8 @@ def run_part(ctx: Context, database: bool) -> StepResult:
     outcome = ctx.run(command, ctx.root)
     if any(read_trx(trx).project == ARCHITECTURE for trx in results.glob("*.trx")):
         return failed(name, f"o {ARCHITECTURE} rodou no {name}: ele roda sozinho no {APART}")
-    projects = tuple(
-        p
-        for p in test_projects(solution)
-        if p != ARCHITECTURE and asked_in(solution, p, database)
-    )
+    others = (p for p in test_projects(solution) if p != ARCHITECTURE)
+    projects = tuple(p for p in others if asked_in(solution, p, database))
     return conclude(results, projects, outcome, name)
 
 

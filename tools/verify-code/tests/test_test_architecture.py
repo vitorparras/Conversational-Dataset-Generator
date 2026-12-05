@@ -6,6 +6,7 @@ import os
 import tempfile
 import unittest
 from collections.abc import Sequence
+from itertools import pairwise
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -50,6 +51,8 @@ class TestArchitectureTests(unittest.TestCase):
                 "--report-xunit-trx",
                 "--filter-not-trait",
                 "Category=RealService",
+                "--filter-not-trait",
+                "Category=BuildCanary",
                 "--results-directory",
                 str(self.results),
             ],
@@ -251,11 +254,12 @@ class ArchitectureApartTests(unittest.TestCase):
 
         self.assertEqual([], marks)
 
-    def test_the_step_runs_in_a_leg_of_its_own_with_the_base_of_the_pull_request(self) -> None:
+    def test_the_suite_and_its_canaries_run_in_legs_of_their_own(self) -> None:
         text = WORKFLOW.read_text(encoding="utf-8")
         job = support.workflow_job(text, "core_tests")
 
-        self.assertIn('verify.py ${BASE:+--base "$BASE"} --step test_architecture\n', job)
+        self.assertIn("verify.py --step test_architecture\n", job)
+        self.assertIn('verify.py ${BASE:+--base "$BASE"} --step test_build_canaries\n', job)
         self.assertIn("github.event_name == 'pull_request' && format('origin/{0}'", job)
         self.assertNotIn("test_architecture", support.workflow_job(text, "dotnet"))
 
@@ -275,8 +279,9 @@ class DiffRunner:
 
 
 class BuildCanaryTests(unittest.TestCase):
-    """The build canaries (trait `Category=BuildCanary`) run unless a pull request's diff reaches
-    no file a build reads: the build files, the architecture tests and their fixtures."""
+    """The build canaries (trait `Category=BuildCanary`) run in `test_build_canaries`, never in
+    `test_architecture`, and are dispensed when a pull request's diff reaches no file a build reads:
+    the build files, the architecture tests and their fixtures."""
 
     REACHING = (
         ".editorconfig",
@@ -294,6 +299,7 @@ class BuildCanaryTests(unittest.TestCase):
         "core/tests/fixtures/code-rules/logging-invocation/Untouched/App/Program.cs",
     )
     CODE = "core/src/Core.Platform/Logging/Log.cs"
+    DISPENSED = "canários de build dispensados: o diff não alcança arquivo que o build lê"
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -301,43 +307,55 @@ class BuildCanaryTests(unittest.TestCase):
         self.root = Path(self._tmp.name)
         support.write(self.root, test_architecture.PROJECT, "<Project />")
 
-    def run_step(
+    def run_canaries(
         self, paths: Sequence[str] | None, base: str | None = "origin/main"
-    ) -> tuple[StepResult, list[str]]:
+    ) -> tuple[StepResult, list[list[str]]]:
         runner = DiffRunner(paths)
-        result = test_architecture.run(support.context(self.root, runner, base))
-        return result, next(c for c in runner.commands if c[0] == "dotnet")
+        result = test_architecture.run_canaries(support.context(self.root, runner, base))
+        return result, [c for c in runner.commands if c[0] == "dotnet"]
 
     @staticmethod
-    def leaves_canaries_out(command: list[str]) -> bool:
-        return ("--filter-not-trait", "Category=BuildCanary") in zip(command, command[1:])
+    def pair(command: list[str], flag: str, value: str) -> bool:
+        return (flag, value) in pairwise(command)
 
-    def test_a_pull_request_that_changes_only_code_leaves_the_canaries_out(self) -> None:
-        result, command = self.run_step([self.CODE, "docs/x.md"])
+    def runs_only_canaries(self, commands: list[list[str]]) -> None:
+        self.assertEqual(1, len(commands))
+        self.assertTrue(self.pair(commands[0], "--filter-trait", "Category=BuildCanary"))
+        results = str(self.root / ".verify-code" / "build-canaries")
+        self.assertTrue(self.pair(commands[0], "--results-directory", results))
 
-        self.assertTrue(self.leaves_canaries_out(command))
-        self.assertIn(
-            "canários de build dispensados: o diff não alcança arquivo que o build lê",
-            result.details,
-        )
+    def test_the_architecture_step_leaves_the_canaries_out_with_or_without_a_base(self) -> None:
+        for base in ("origin/main", None):
+            with self.subTest(base=base):
+                runner = DiffRunner(["core/Directory.Build.props"])
+                test_architecture.run(support.context(self.root, runner, base))
+                command = next(c for c in runner.commands if c[0] == "dotnet")
 
-    def test_each_file_a_build_reads_brings_the_canaries_back(self) -> None:
+                self.assertTrue(self.pair(command, "--filter-not-trait", "Category=BuildCanary"))
+
+    def test_a_pull_request_that_changes_only_code_dispenses_the_canaries_and_says_so(self) -> None:
+        result, commands = self.run_canaries([self.CODE, "docs/x.md"])
+
+        self.assertEqual([], commands)
+        self.assertTrue(result.ok)
+        self.assertIn(self.DISPENSED, result.details)
+        note = self.root / ".verify-code" / "build-canaries" / test_architecture.DISPENSED_NOTE
+        self.assertEqual(self.DISPENSED + "\n", note.read_text(encoding="utf-8"))
+
+    def test_each_file_a_build_reads_runs_the_canaries(self) -> None:
         for path in self.REACHING:
             with self.subTest(path=path):
-                _, command = self.run_step([self.CODE, path])
+                _, commands = self.run_canaries([self.CODE, path])
 
-                self.assertFalse(self.leaves_canaries_out(command))
+                self.runs_only_canaries(commands)
 
     def test_without_a_base_the_canaries_run(self) -> None:
-        result, command = self.run_step([], base=None)
+        result, commands = self.run_canaries([], base=None)
 
-        self.assertFalse(self.leaves_canaries_out(command))
-        self.assertNotIn(
-            "canários de build dispensados: o diff não alcança arquivo que o build lê",
-            result.details,
-        )
+        self.runs_only_canaries(commands)
+        self.assertNotIn(self.DISPENSED, result.details)
 
     def test_a_diff_that_cannot_be_read_runs_the_canaries(self) -> None:
-        _, command = self.run_step(None)
+        _, commands = self.run_canaries(None)
 
-        self.assertFalse(self.leaves_canaries_out(command))
+        self.runs_only_canaries(commands)

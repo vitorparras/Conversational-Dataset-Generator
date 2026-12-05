@@ -8,7 +8,7 @@ namespace Core.Persistence.People;
 /// The passwords of the people. A password is kept as what its derivation left, with a salt of each person, and is checked in constant time. When a person enters with the right password
 /// and the work factor stored is lower than the current one, the derivation is made again with the current factor. No password, salt or result reaches a log or an exception.
 /// </summary>
-public sealed class PersonCredentials
+public sealed partial class PersonCredentials
 {
     private const int AlgorithmColumn = 0;
     private const int FactorColumn = 1;

@@ -56,7 +56,7 @@ internal static class PersonQueries
         return result is null ? null : PersonRefusals.Chained(result, created);
     }
 
-    private static async Task<long?> ScalarAsync(CustodyScope scope, PersonStatement statement, CancellationToken cancellationToken)
+    internal static async Task<long?> ScalarAsync(CustodyScope scope, PersonStatement statement, CancellationToken cancellationToken)
     {
         var command = scope.CreateCommand(statement.Sql);
         await using (command.ConfigureAwait(false))

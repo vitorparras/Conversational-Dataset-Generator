@@ -41,6 +41,9 @@ SUITE_WIDE: dict[str, frozenset[str]] = {
         {"Exposed(FieldInfo field, Type type)", "IsQuery(FieldInfo field)"}
     ),
 }
+#: The methods of ``SUITE_WIDE`` a static initializer calls: they run once per test process, as it
+#: does, so their mutants need the coverage like those of the initializer (#1051).
+ONCE = frozenset({"Exposed(FieldInfo field, Type type)", "IsQuery(FieldInfo field)"})
 OPENERS = frozenset("{([")
 CLOSERS = frozenset("})]")
 ANGLES = frozenset("<>")
@@ -58,20 +61,27 @@ STEPS = ("++", "--")
 
 class Cost(int):
     """What a slice weighs, and what Stryker does with its mutants: ``suite`` when it tests each of
-    them against the whole suite, ``inert`` when the slice holds no code it could mutate."""
+    them against the whole suite, ``inert`` when the slice holds no code it could mutate, ``once``
+    when it runs once per test process, before any test: only the coverage tells Stryker so, and
+    without it every mutant meets the static the first one set (#1051)."""
 
     suite: bool
     inert: bool
+    once: bool
 
-    def __new__(cls, weight: int, suite: bool = False, inert: bool = False) -> Cost:
+    def __new__(
+        cls, weight: int, suite: bool = False, inert: bool = False, once: bool = False
+    ) -> Cost:
         cost = super().__new__(cls, weight)
         cost.suite = suite
         cost.inert = inert
+        cost.once = once
         return cost
 
-    def times(self, factor: int) -> Cost:
-        """This cost ``factor`` times; a factor above one is a member every test runs through."""
-        return Cost(int(self) * factor, self.suite or factor > 1, self.inert)
+    def times(self, factor: int, once: bool = False) -> Cost:
+        """This cost ``factor`` times; a factor above one is a member every test runs through,
+        and ``once`` one a static initializer calls."""
+        return Cost(int(self) * factor, self.suite or factor > 1, self.inert, self.once or once)
 
 
 def top_level(found: list[Token], first: int, last: int) -> Iterator[int]:
@@ -216,7 +226,7 @@ def pieces(text: str, found: list[Token], first: int, last: int) -> list[tuple[i
         max(1, b - a) + (mutants(text, found, max(a, start), b) * SUITE_MUTANT if static else 0)
         for a, b in pairwise(marks)
     )
-    return [(b, Cost(w, static, still)) for b, w in zip(marks[1:], weights, strict=True)]
+    return [(b, Cost(w, static, still, static)) for b, w in zip(marks[1:], weights, strict=True)]
 
 
 def positional(kinds: list[str]) -> bool:
@@ -243,6 +253,11 @@ def suite_factor(member: list[Token], suite: frozenset[str]) -> int:
     through; 1 for any other member."""
     declared = signature(member)
     return SUITE_MUTANT if any(declared == signed(entry) for entry in suite) else 1
+
+
+def runs_once(member: list[Token], suite: frozenset[str]) -> bool:
+    """Whether the member is a method of ``suite`` that a static initializer calls."""
+    return suite_factor(member, suite & ONCE) > 1
 
 
 def signed(entry: str) -> tuple[str, ...]:

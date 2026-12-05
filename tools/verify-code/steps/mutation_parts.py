@@ -120,10 +120,11 @@ def cost(weights: list[int], places: list[int], needs: list[bool], parts: int) -
 
 
 def covered(piece: Slice) -> bool:
-    """Whether Stryker tests the mutants of the slice against the tests that cover them, so its
-    part captures the coverage of each test: not for a slice of the suite nor an inert one."""
+    """Whether the part of the slice captures the coverage of each test: not for an inert slice,
+    nor for one of the suite that runs in every test; one that runs once, before any test, needs
+    it so that Stryker tests each of its mutants in a test server of its own (#1051)."""
     cost = piece.weight
-    return not (isinstance(cost, Cost) and (cost.suite or cost.inert))
+    return not (isinstance(cost, Cost) and (cost.inert or (cost.suite and not cost.once)))
 
 
 def inert(slices: list[Slice]) -> bool:

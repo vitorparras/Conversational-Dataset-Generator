@@ -552,8 +552,11 @@ class RepositoryAreaTests(unittest.TestCase):
         self.assertEqual(max(suite), 2 * SUITE_MUTANT)
 
     def test_the_methods_of_the_suite_are_of_one_project_and_not_of_a_namesake_file(self) -> None:
-        name = "Content/ContentQueries.cs"
-        text = "class A { bool IsQuery(FieldInfo field) { return Run(field); } }"
+        name = "Content/ContentTransaction.cs"
+        text = (
+            "class A { Task OpenAsync(NpgsqlDataSource dataSource, Declaration declare,"
+            " IsolationLevel isolation, CancellationToken cancellationToken) { return Run(); } }"
+        )
         with tempfile.TemporaryDirectory() as holder:
             found: list[bool] = []
             for project in ("Core.Persistence", "Core.Other"):

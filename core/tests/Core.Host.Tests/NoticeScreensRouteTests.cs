@@ -26,8 +26,8 @@ public sealed class NoticeScreensRouteTests
     {
         await using var world = await World.StartAsync();
         var (mine, other) = (await world.NewPersonAsync(), await world.NewPersonAsync());
-        await world.Notices.RecordPasswordResetAsync(mine, 2, Token);
-        await world.Notices.RecordPasswordResetAsync(other, 5, Token);
+        await world.TellPasswordResetAsync(mine, 2);
+        await world.TellPasswordResetAsync(other, 5);
 
         var page = await world.PageAsync("/avisos", world.Host.Sessions.Open(mine));
 
@@ -41,7 +41,7 @@ public sealed class NoticeScreensRouteTests
     {
         await using var world = await World.StartAsync();
         var person = await world.NewPersonAsync();
-        await world.Notices.RecordPasswordResetAsync(person, 1, Token);
+        await world.TellPasswordResetAsync(person, 1);
         var (session, id) = (world.Host.Sessions.Open(person), (await world.Notices.UnreadAsync(person, Token))[0].Id);
 
         using var read = await world.PostAsync($"/avisos/{id}/lido", session);
@@ -56,7 +56,7 @@ public sealed class NoticeScreensRouteTests
     {
         await using var world = await World.StartAsync();
         var person = await world.NewPersonAsync();
-        await world.Notices.RecordPasswordResetAsync(person, 1, Token);
+        await world.TellPasswordResetAsync(person, 1);
         var (session, id) = (world.Host.Sessions.Open(person), (await world.Notices.UnreadAsync(person, Token))[0].Id);
         using var first = await world.PostAsync($"/avisos/{id}/lido", session);
 
@@ -70,7 +70,7 @@ public sealed class NoticeScreensRouteTests
     {
         await using var world = await World.StartAsync();
         var (owner, asker) = (await world.NewPersonAsync(), await world.NewPersonAsync());
-        await world.Notices.RecordPasswordResetAsync(owner, 1, Token);
+        await world.TellPasswordResetAsync(owner, 1);
         var (session, id) = (world.Host.Sessions.Open(asker), (await world.Notices.UnreadAsync(owner, Token))[0].Id);
 
         using var theirs = await world.PostAsync($"/avisos/{id}/lido", session);
@@ -137,6 +137,8 @@ public sealed class NoticeScreensRouteTests
             var host = await SessionedHost.StartAsync(services => services.AddSingleton(staff), NoticeScreensEndpoint.Map, Token);
             return new World(database, source, host);
         }
+
+        internal Task TellPasswordResetAsync(long personId, int sessionsEnded) => source.TellPasswordResetAsync(personId, sessionsEnded, "ZQX-SENHA-0713");
 
         internal async Task<long> NewPersonAsync()
         {

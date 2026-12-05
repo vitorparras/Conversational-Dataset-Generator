@@ -14,7 +14,7 @@ internal sealed class OperatorAdministration
 
     private readonly SessionStore sessions;
 
-    /// <summary>The administration works over the registry and the store of passwords the entry also reads, ends sessions in the store given and tells the person in the notices given.</summary>
+    /// <summary>The administration works over the registry and the store of passwords the entry also reads, ends sessions in the store given and lists the notices given.</summary>
     internal OperatorAdministration(PersonRegistry registry, PersonCredentials credentials, SessionStore sessions, PersonNotices notices)
     {
         ArgumentNullException.ThrowIfNull(registry);
@@ -79,19 +79,18 @@ internal sealed class OperatorAdministration
     }
 
     /// <summary>
-    /// Sets the password of the person again, by the author, ends the sessions they had open, which were made with the password that no longer opens, and tells them how many it ended;
-    /// a person who sets their own is not told what they did.
+    /// Sets the password of the person again, by the author, and tells them how many sessions were open, both or neither; only then ends those sessions, which were made with the password
+    /// that no longer opens. A person who sets their own is not told what they did.
     /// </summary>
     internal async Task<PersonResult> SetPasswordAsync(long author, long subject, string password, CancellationToken cancellationToken)
     {
-        var result = await Credentials.SetPasswordAsync(subject, password, CustodyAuthor.Person(author), cancellationToken).ConfigureAwait(false);
+        var by = CustodyAuthor.Person(author);
+        var result = author == subject
+            ? await Credentials.SetPasswordAsync(subject, password, by, cancellationToken).ConfigureAwait(false)
+            : await Credentials.ResetPasswordAsync(subject, password, new PasswordReset(by, sessions.ListOf(subject, currentIdentifier: null).Count), cancellationToken).ConfigureAwait(false);
         if (result.Outcome == PersonOutcome.Done)
         {
-            var ended = sessions.CloseOf(subject);
-            if (author != subject)
-            {
-                await Notices.RecordPasswordResetAsync(subject, ended, cancellationToken).ConfigureAwait(false);
-            }
+            _ = sessions.CloseOf(subject);
         }
 
         return result;

@@ -70,7 +70,7 @@ public sealed class PersonNoticeTableTests : IClassFixture<PeopleDatabase>
     {
         var person = await database.NewPersonAsync();
         var notices = await database.NoticesAsync();
-        await notices.RecordPasswordResetAsync(person, 1, TestContext.Current.CancellationToken);
+        await database.TellPasswordResetAsync(person, 1);
         return (await notices.UnreadAsync(person, TestContext.Current.CancellationToken))[0].Id;
     }
 }

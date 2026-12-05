@@ -3,6 +3,7 @@ using System.Globalization;
 using Core.Host.Endpoints;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
+using Core.Persistence.Tests.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -86,12 +87,12 @@ internal sealed class NoticeCase : IAsyncDisposable
     }
 
     /// <summary>Tells the person that their password was set again and how many sessions that ended, as the act does, for the tests that read the list and not the act.</summary>
-    public async Task TellPasswordResetAsync(long personId, int sessionsEnded, CancellationToken cancellationToken)
+    public async Task TellPasswordResetAsync(long personId, int sessionsEnded)
     {
         var source = NpgsqlDataSource.Create(Host.Database.AppConnectionString);
         await using (source.ConfigureAwait(false))
         {
-            await new PersonNotices(source).RecordPasswordResetAsync(personId, sessionsEnded, cancellationToken);
+            await source.TellPasswordResetAsync(personId, sessionsEnded, Host.Password);
         }
     }
 

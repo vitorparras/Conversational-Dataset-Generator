@@ -78,8 +78,8 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
     {
         var host = sound.Host;
         var person = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
-        await sound.Case.TellPasswordResetAsync(person.Id, 2, TestContext.Current.CancellationToken);
-        await sound.Case.TellPasswordResetAsync(person.Id, 5, TestContext.Current.CancellationToken);
+        await sound.Case.TellPasswordResetAsync(person.Id, 2);
+        await sound.Case.TellPasswordResetAsync(person.Id, 5);
         await using var tab = await OpenListAsync(browser, host, person.Name);
         Assert.Equal([ResetWords + "5 sessões abertas foram encerradas.", ResetWords + "2 sessões abertas foram encerradas."], await WordsOfRows(tab.Page).AllInnerTextsAsync());
 
@@ -99,7 +99,7 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
     {
         var host = sound.Host;
         var person = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
-        await sound.Case.TellPasswordResetAsync(person.Id, 1, TestContext.Current.CancellationToken);
+        await sound.Case.TellPasswordResetAsync(person.Id, 1);
         await using var tab = await OpenListAsync(browser, host, person.Name);
 
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Marcar como lido" }).ClickAsync();
@@ -115,8 +115,8 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
     {
         var host = sound.Host;
         var person = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
-        await sound.Case.TellPasswordResetAsync(person.Id, 2, TestContext.Current.CancellationToken);
-        await sound.Case.TellPasswordResetAsync(person.Id, 5, TestContext.Current.CancellationToken);
+        await sound.Case.TellPasswordResetAsync(person.Id, 2);
+        await sound.Case.TellPasswordResetAsync(person.Id, 5);
         await using var tab = await OpenListAsync(browser, host, person.Name);
         var count = tab.Page.Locator(".header__notices");
 
@@ -158,8 +158,8 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
         var host = sound.Host;
         var owner = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
         var reader = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
-        await sound.Case.TellPasswordResetAsync(owner.Id, 4, TestContext.Current.CancellationToken);
-        await sound.Case.TellPasswordResetAsync(reader.Id, 1, TestContext.Current.CancellationToken);
+        await sound.Case.TellPasswordResetAsync(owner.Id, 4);
+        await sound.Case.TellPasswordResetAsync(reader.Id, 1);
         var ofOwner = Assert.Single(await sound.Case.UnreadIdsOfAsync(owner.Id));
         await using var tab = await ScreenSession.SignedInAsync(browser, host, reader.Name);
         var identifier = which switch

@@ -65,6 +65,21 @@ public sealed class OperatorAdministrationNoticeTests
         Assert.Empty(await world.Staff.Notices.UnreadAsync(subject, TestContext.Current.CancellationToken));
     }
 
+    [DatabaseFact]
+    public async Task ANoticeThatCannotBeWrittenLeavesThePasswordAndTheSessionsAsTheyWere()
+    {
+        await using var world = await World.OpenAsync();
+        var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync());
+        _ = await world.Staff.SetPasswordAsync(subject, subject, "the old secret", TestContext.Current.CancellationToken);
+        var session = world.Sessions.Open(subject);
+        await world.RefuseNoticesAsync();
+
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => world.Staff.SetPasswordAsync(author, subject, "a new secret", TestContext.Current.CancellationToken));
+
+        Assert.Equal(PasswordOutcome.Accepted, await world.Staff.Credentials.VerifyAsync(subject, "the old secret", TestContext.Current.CancellationToken));
+        Assert.Equal(subject, world.Sessions.Resolve(session));
+    }
+
     private sealed class World : IAsyncDisposable
     {
         private readonly ScratchDatabase database;
@@ -95,6 +110,10 @@ public sealed class OperatorAdministrationNoticeTests
             Assert.Equal(PersonOutcome.Done, made.Outcome);
             return made.PersonId!.Value;
         }
+
+        /// <summary>From here on the database refuses every notice, whatever it says.</summary>
+        internal Task RefuseNoticesAsync() =>
+            database.RunAsOwnerAsync("ALTER TABLE public.person_notice ADD CONSTRAINT no_notice_accepted CHECK (false) NOT VALID");
 
         public async ValueTask DisposeAsync()
         {

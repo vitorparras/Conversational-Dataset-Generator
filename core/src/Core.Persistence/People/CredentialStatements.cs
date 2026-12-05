@@ -1,6 +1,8 @@
 namespace Core.Persistence.People;
 
-/// <summary>Setting a password writes the derivation and the record of the act in one command; the record holds the act and never a value of the password.</summary>
+/// <summary>
+/// Setting a password writes the derivation, the record of the act and, when there are sessions to tell of, the notice to the person in one command; none holds a value of the password.
+/// </summary>
 internal static class CredentialStatements
 {
     internal const string Set = $"""
@@ -10,7 +12,10 @@ internal static class CredentialStatements
             SELECT id, @algorithm, @factor, @salt, @derived FROM target
             ON CONFLICT (person_id) DO UPDATE SET algorithm = EXCLUDED.algorithm, work_factor = EXCLUDED.work_factor,
                 salt = EXCLUDED.salt, derived = EXCLUDED.derived, derived_at = now()
-            RETURNING person_id)
+            RETURNING person_id),
+        told AS (
+            INSERT INTO public.person_notice (person_id, code, sessions_ended)
+            SELECT person_id, '{NoticeStatements.PasswordReset}', @sessions FROM stored WHERE @sessions IS NOT NULL)
         INSERT INTO public.person_change (person_id, kind, actor_id)
         SELECT person_id, 'password_set', @actor FROM stored
         RETURNING person_id

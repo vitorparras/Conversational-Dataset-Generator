@@ -4,7 +4,7 @@ using static Core.Ingestion.Tests.Sanitizing.Sanitizing;
 namespace Core.Ingestion.Tests.Sanitizing;
 
 /// <summary>
-/// Where the removal of identifiers stops: a document a line break splits leaves, and the forms a list, a quantity or a code also takes stay, each by the criterion of requirement
+/// Where the removal of identifiers stops: a document a line break splits leaves after its name, and the forms a list, a quantity or a code also takes stay, each by the criterion of requirement
 /// 004 or 005 it names (issue 861). Every number here is synthetic.
 /// </summary>
 public sealed class IdentifierLimitTests
@@ -23,12 +23,16 @@ public sealed class IdentifierLimitTests
     [InlineData("CPF 100.200.\n300-00;7 ok", "CPF [documento];7 ok")]
     [InlineData("CPF 100.200.\u2028300-00 ok", "CPF [documento] ok")]
     [InlineData("CPF 100\n200\n300\n00\n200\n300\n1 ok", "CPF [documento]\n200\n300\n1 ok")]
+    [InlineData("cpf: 100.200.\n300-00 ok", "cpf: [documento] ok")]
+    [InlineData("CPF nº 100.200.\n300-00 ok", "CPF nº [documento] ok")]
+    [InlineData("CPF\n100.200.\n300-00 ok", "CPF\n[documento] ok")]
+    [InlineData("C​PF ㅤ100.200.\n300-00 ok", "C​PF ㅤ[documento] ok")]
     public void DocumentSplitByALineBreakLeaves(string raw, string expected) => Assert.Equal(expected, Removed(raw));
 
     /// <summary>The identifier a line writes whole leaves whole, whatever the line before it ends in (requirement 004, first criterion).</summary>
     [Theory]
-    [InlineData("notas 100, 200, 300\n00;90000;0000 ok", "notas 100, 200, 300\n[contato] ok")]
-    [InlineData("notas 100, 200, 300\n10;200;300;0001;00 ok", "notas 100, 200, 300\n[documento] ok")]
+    [InlineData("CPF 100, 200, 300\n00;90000;0000 ok", "CPF 100, 200, 300\n[contato] ok")]
+    [InlineData("CPF 100, 200, 300\n10;200;300;0001;00 ok", "CPF 100, 200, 300\n[documento] ok")]
     public void IdentifierOnItsOwnLineLeavesWholeAfterALineOfNumbers(string raw, string expected) => Assert.Equal(expected, Removed(raw));
 
     /// <summary>Lines whose groups are no document's hold nothing to remove (requirement 004, fourth criterion).</summary>
@@ -38,8 +42,22 @@ public sealed class IdentifierLimitTests
     [InlineData("liga 00\n90000\n0000 ok")]
     [InlineData("liga 00\u202890000\u20280000 ok")]
     [InlineData("R$ 100\n200\n300\n10 ok")]
-    [InlineData("medidas 100\n200\n300\n10 kg")]
+    [InlineData("CPF 100\n200\n300\n10 kg")]
     public void NumbersOnLinesThatFormNoDocumentStay(string raw) => Assert.Equal(raw, Removed(raw));
+
+    /// <summary>Without the name of a document right before them, the groups of one on two lines are common text (requirement 004, fourth criterion).</summary>
+    [Theory]
+    [InlineData("frete 123.456\n789,10 ok")]
+    [InlineData("notas 100\n200\n300\n10 ok")]
+    [InlineData("CPF em dia, frete 123.456\n789,10 ok")]
+    [InlineData("CPF em dia, frete nº 123.456\n789,10 ok")]
+    [InlineData("CPF 7, frete 123.456\n789,10 ok")]
+    [InlineData("123.456\n789,10 ok")]
+    public void NumbersOnTwoLinesWithoutTheNameOfADocumentStay(string raw) => Assert.Equal(raw, Removed(raw));
+
+    /// <summary>A postal code leaves by its eight digits, and the number that opens the next line is not joined to it (requirement 004, fourth criterion).</summary>
+    [Fact]
+    public void NumberThatOpensTheLineAfterAPostalCodeStays() => Assert.Equal("CEP [documento]\n1. ok", Removed("CEP 10.200-300\n1. ok"));
 
     /// <summary>With two groups fused, a document is not recognizable apart from a list of values (requirement 004, first and fourth criteria).</summary>
     [Theory]

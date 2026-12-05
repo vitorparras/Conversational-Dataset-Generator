@@ -96,7 +96,7 @@ internal static class SyntheticIdentifiers
         public Planted Written(int[] picks, int invisibles, int writing, int neighbor)
         {
             var separators = SeparatorsOf(picks);
-            var text = Opening + string.Concat(Groups.Zip(separators.Append(string.Empty), (group, separator) => group + separator));
+            var text = NameFor(separators) + Opening + string.Concat(Groups.Zip(separators.Append(string.Empty), (group, separator) => group + separator));
             text = writing switch
             {
                 1 => text.ToUpperInvariant(),
@@ -114,6 +114,9 @@ internal static class SyntheticIdentifiers
 
             return new Planted(text, string.Concat(Groups).ToUpperInvariant());
         }
+
+        /// <summary>The name of a document, which comes before the number a line break splits; nothing before any other.</summary>
+        private static string NameFor(string[] separators) => Array.Exists(separators, separator => separator.Contains('\n', StringComparison.Ordinal)) ? "CPF " : string.Empty;
 
         /// <summary>The number, with a number of one digit after it or before it across a semicolon, which is a list's and leaves the number whole and the neighbor apart.</summary>
         private string Beside(string text, int neighbor) => (IsNumeric, neighbor) switch

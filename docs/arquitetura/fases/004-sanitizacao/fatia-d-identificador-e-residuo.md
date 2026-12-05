@@ -47,8 +47,9 @@ cada mutante do passo.
 
 ## Limites do reconhecimento (#861)
 
-O documento partido por quebra de linha sai, só quando os grupos dos dois lados formam exatamente um
-documento. Ficam as formas que uma lista, uma quantidade ou um código também tomam. Cada caso e o
-seu critério estão em `IdentifierLimitTests`.
+O documento partido por quebra de linha sai, só quando o nome do documento (CPF, CNPJ, RG, PIS ou
+IMEI) vem antes do número e os grupos dos dois lados formam exatamente um documento. Ficam as formas
+que uma lista, uma quantidade ou um código também tomam. Cada caso e o seu critério estão em
+`IdentifierLimitTests`.
 
 Ver [contratos](contratos.md) e [riscos](riscos.md).

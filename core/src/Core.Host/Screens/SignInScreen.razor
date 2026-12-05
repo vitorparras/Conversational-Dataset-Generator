@@ -5,7 +5,7 @@
 <form class="sign-in" method="post" action="@ScreenPaths.SignIn" data-wait="entrada-espera" novalidate>
     @if (Unregistered)
     {
-        <Notice>Cadastro vazio: ainda não há ninguém para entrar. Quem administra o servidor cria a primeira pessoa com o comando <code>create-person</code>.</Notice>
+        <Notice>Cadastro vazio. <a href="@ScreenPaths.FirstOperator">Criar a primeira pessoa da administração técnica</a></Notice>
     }
     @if (Unavailable)
     {
@@ -42,7 +42,7 @@
     [Parameter]
     public bool Unavailable { get; set; }
 
-    /// <summary>Whether no one is registered yet, so that the page points to the step on the server.</summary>
+    /// <summary>Whether no one is registered yet, so that the page leads to the first registration.</summary>
     [Parameter]
     public bool Unregistered { get; set; }
 }

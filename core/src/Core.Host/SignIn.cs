@@ -19,7 +19,7 @@ internal sealed class SignIn(PersonRegistry registry, PersonCredentials credenti
 {
     private const long Nobody = 0;
 
-    /// <summary>Whether nobody is registered yet, which the entry says so that the person knows the step is on the server.</summary>
+    /// <summary>Whether nobody is registered yet, which the entry says with the way to make the first person.</summary>
     internal Task<bool> NobodyRegisteredAsync(CancellationToken cancellationToken) => registry.IsEmptyAsync(cancellationToken);
 
     /// <summary>The identifier of the session opened, which keeps a short description of the browser until it closes; none when refused or when the chain stayed busy.</summary>

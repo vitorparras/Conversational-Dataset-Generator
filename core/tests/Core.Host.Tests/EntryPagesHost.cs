@@ -1,4 +1,5 @@
 using Core.Host.Endpoints;
+using Core.Host.Operators;
 using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
@@ -15,11 +16,12 @@ namespace Core.Host.Tests;
 /// </summary>
 internal sealed class EntryPagesHost : IAsyncDisposable
 {
-    private readonly ScratchDatabase database;
+    private readonly TemporaryDirectory folder;
 
-    private EntryPagesHost(ScratchDatabase database, SessionedHost host, RecordedLog log)
+    private EntryPagesHost(ScratchDatabase database, TemporaryDirectory folder, SessionedHost host, RecordedLog log)
     {
-        this.database = database;
+        Database = database;
+        this.folder = folder;
         Host = host;
         Log = log;
     }
@@ -27,6 +29,11 @@ internal sealed class EntryPagesHost : IAsyncDisposable
     public string Name { get; } = $"zqx-pessoa-{Guid.NewGuid():N}";
 
     public string Password { get; } = $"zqx-{Guid.NewGuid():N}";
+
+    /// <summary>The file the host leaves the code of the first person in.</summary>
+    public string CodeFile => Path.Combine(folder.Path, FirstOperatorCodeFile.Name);
+
+    public ScratchDatabase Database { get; }
 
     public SessionedHost Host { get; }
 
@@ -41,16 +48,21 @@ internal sealed class EntryPagesHost : IAsyncDisposable
         }
 
         var database = await ScratchDatabase.MigratedAsync();
+        var folder = new TemporaryDirectory();
         var log = new RecordedLog();
         var host = await SessionedHost.StartAsync(
-            services => services.AddSingleton<ILoggerProvider>(log).AddSingleton(_ => NpgsqlDataSource.Create(database.AppConnectionString)).AddSingleton(SignInOf),
+            services => services.AddSingleton<ILoggerProvider>(log).AddSingleton(_ => NpgsqlDataSource.Create(database.AppConnectionString)).AddSingleton(SignInOf)
+                .AddSingleton(AdministrationOf).AddHostedService(provider => provider.GetRequiredService<FirstOperatorOffer>())
+                .AddSingleton(provider => new FirstOperatorOffer(
+                    provider.GetRequiredService<OperatorAdministration>(), new FirstOperatorCodeFile(folder.Path), provider.GetRequiredService<ILogger<FirstOperatorOffer>>())),
             routes =>
             {
-                EntryPageEndpoint.Map(routes);
+                EntryRoutes.Map(routes);
                 SessionEndpoint.Map(routes);
             },
-            cancellationToken);
-        var entry = new EntryPagesHost(database, host, log);
+            cancellationToken,
+            EntryRoutes.Use);
+        var entry = new EntryPagesHost(database, folder, host, log);
         if (withPerson)
         {
             await entry.AddPersonAsync(cancellationToken);
@@ -62,7 +74,14 @@ internal sealed class EntryPagesHost : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await Host.DisposeAsync();
-        await database.DisposeAsync();
+        await Database.DisposeAsync();
+        folder.Dispose();
+    }
+
+    private static OperatorAdministration AdministrationOf(IServiceProvider provider)
+    {
+        var source = provider.GetRequiredService<NpgsqlDataSource>();
+        return new OperatorAdministration(new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source));
     }
 
     private static SignIn SignInOf(IServiceProvider provider)
@@ -78,7 +97,7 @@ internal sealed class EntryPagesHost : IAsyncDisposable
 
     private async Task AddPersonAsync(CancellationToken cancellationToken)
     {
-        await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
+        await using var source = NpgsqlDataSource.Create(Database.AppConnectionString);
         var created = await new PersonRegistry(source).CreateAsync(new NewPerson(Name, PersonFunctions.Accepted[0]), CustodyAuthor.System, cancellationToken);
         _ = await new PersonCredentials(source, new PasswordDerivation(1)).SetPasswordAsync(created.PersonId!.Value, Password, CustodyAuthor.System, cancellationToken);
     }

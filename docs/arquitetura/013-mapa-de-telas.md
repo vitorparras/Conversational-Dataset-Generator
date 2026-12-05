@@ -6,8 +6,8 @@
 > ([0052](../decisoes/0052-montagem-das-telas.md)); as rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Toda operação de quem usa o sistema passa por uma tela; a linha de comando fica com a gestão do
-servidor: instalação, migração, cópia, restauração, chave, ensaio de recuperação, primeira pessoa
-e primeiro domínio. A origem do mapa é a #589. Os padrões comuns de navegação, lista, formulário,
+servidor: instalação, migração, cópia, restauração, chave, ensaio de recuperação e
+primeiro domínio. A origem do mapa é a #589. Os padrões comuns de navegação, lista, formulário,
 confirmação, ato de duas pessoas, negativa uniforme, sessão vencida e acessibilidade (WCAG 2.1 AA)
 são da [0051](../decisoes/0051-navegacao-gestao-e-relatorio.md); a tecnologia e a anotação, da
 [0010](../decisoes/0010-tecnologia-da-interface.md).
@@ -29,7 +29,7 @@ são da [0051](../decisoes/0051-navegacao-gestao-e-relatorio.md); a tecnologia e
 
 | Área | Telas | Documento | Fase |
 |---|---|---|---|
-| Entrada, sessão e conta | E1–E5, C1–C4 | [014](014-telas-entrada-sessao-e-conta.md) | 3, 6, 7 |
+| Entrada, sessão e conta | E1–E6, C1–C4 | [014](014-telas-entrada-sessao-e-conta.md) | 3, 6, 7 |
 | Administração técnica | A1–A9 | [015](015-telas-administracao-tecnica.md) | 3, 6 |
 | Ingestão e acervo | I1–I4, K1–K3 | [016](016-telas-ingestao-e-acervo.md) | 3, 6, 7 |
 | Reversão, esvaziamento, relatos | R1–R3, V1, U2 | [017](017-telas-reversao-esvaziamento-e-relatos.md) | 3, 5, 7 |
@@ -42,4 +42,4 @@ são da [0051](../decisoes/0051-navegacao-gestao-e-relatorio.md); a tecnologia e
 
 - Teste de navegador na CI, com o Playwright para .NET: #590.
 - Acessibilidade das telas, nível WCAG 2.1 AA: #591.
-- Fora das telas: a criação da primeira pessoa e do primeiro domínio, que a tela só sinaliza.
+- Fora das telas: a criação do primeiro domínio, que a tela só sinaliza.

@@ -1,6 +1,8 @@
+using Core.Host.Operators;
+
 namespace Core.Host.Tests;
 
-/// <summary>A copy of the built host in a fresh directory, with the settings file given beside the binary.</summary>
+/// <summary>A copy of the built host in a fresh directory, with the settings file given beside the binary and without the code another host left there.</summary>
 internal sealed class HostCopy : IDisposable
 {
     private const string SettingsFile = "appsettings.json";
@@ -8,7 +10,7 @@ internal sealed class HostCopy : IDisposable
 
     public HostCopy(string settingsJson)
     {
-        foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory))
+        foreach (var file in Directory.EnumerateFiles(AppContext.BaseDirectory).Where(file => System.IO.Path.GetFileName(file) != FirstOperatorCodeFile.Name))
         {
             File.Copy(file, System.IO.Path.Combine(directory.Path, System.IO.Path.GetFileName(file)));
         }

@@ -7,7 +7,7 @@ Para quem tem o executável, a pasta do serviço de [018](018-pasta-do-servico.m
 
 1. 021 (este): pasta do serviço, senhas e `migrate`.
 2. [024](024-arquivos-de-custodia-da-chave.md) e [025](025-certificado-do-canal-cifrado.md), em qualquer ordem: a custódia da chave e o certificado.
-3. [028](028-criar-primeira-pessoa.md): a primeira pessoa (num contêiner operado de fora, a forma é a de [033](033-primeira-pessoa-numa-maquina-operada-de-fora.md)).
+3. [028](028-criar-primeira-pessoa.md): a primeira pessoa, se for pelo comando (num contêiner operado de fora, a forma é a de [033](033-primeira-pessoa-numa-maquina-operada-de-fora.md)).
 4. [023](023-iniciar-o-nucleo-publicado.md): iniciar o núcleo e esperar que fique pronto.
 5. [022](022-conferir-o-nucleo-publicado.md): entrar, consultar e derrubar o serviço; o encerramento é o de 023.
 

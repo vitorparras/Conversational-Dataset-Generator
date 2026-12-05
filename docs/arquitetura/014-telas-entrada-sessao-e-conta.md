@@ -9,11 +9,12 @@ Telas que toda pessoa usa, qualquer que seja a função. Seguem os padrões da
 
 | ID | Tela | Função | Mostra | Faz | Fase | Issue |
 |---|---|---|---|---|---|---|
-| E1 | Entrada | Toda pessoa | Nome e senha; a mesma recusa para nome inexistente e senha errada; retardo; "cadastro vazio" com o passo no servidor | Envia a entrada | 3 | #592 |
+| E1 | Entrada | Toda pessoa | Nome e senha; a mesma recusa para nome inexistente e senha errada; retardo; "cadastro vazio" com o caminho para a E6 | Envia a entrada | 3 | #592 |
 | E2 | Saída | Toda pessoa | Botão no cabeçalho | Encerra a sessão no servidor | 3 | #593 |
 | E3 | Sessão vencida | Toda pessoa | Aviso e retorno à entrada, depois ao ponto de origem, sem perder o submetido | Reentra e retoma | 7 | #493 |
 | E4 | Cabeçalho e navegação | Toda pessoa | Só o que a função e o domínio concedem; lista vazia, não erro; seletor de domínio | Navega | 3 | #594 |
 | E5 | Avisos | Toda pessoa | Concessão a vencer, senha reposta que encerrou sessões, domínio somente leitura | Marca como lido | 3 | #595 |
+| E6 | Primeira pessoa | Quem tem o código do servidor | Código, nome e senha; com alguém cadastrado, o endereço não existe | Cria a primeira pessoa da administração técnica | 5 | #759 |
 | C1 | Minha conta | Toda pessoa | Função, concessões por domínio, finalidade e prazo, vencidas; e-mail opcional, visível só a ela e à administração | Só leitura | 3 | #596, #635 |
 | C2 | Trocar a própria senha | Toda pessoa | A senha atual e a nova | Troca e encerra as outras sessões | 3 | #597 |
 | C3 | Minhas sessões | Toda pessoa | Sessões abertas: início e última atividade | Encerra uma ou todas | 3 | #598 |

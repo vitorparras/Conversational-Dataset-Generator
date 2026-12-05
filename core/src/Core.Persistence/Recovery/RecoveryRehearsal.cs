@@ -11,6 +11,7 @@ namespace Core.Persistence.Recovery;
 /// <summary>
 /// The rehearsal of the recovery over the copy of the database (decision 0014): it opens in memory a sample of the raw text and of the reversal map of every domain, with the key and the labels of the
 /// copy of safekeeping, and counts what opened and what did not. What was opened is dropped at once: nothing is shown, and no reading is recorded in the chain of the copy.
+/// The samples are read in the scope of the system, whatever the state of their batch, so that the sample of a new installation, whose batch is still open, counts (decision 0064).
 /// </summary>
 public sealed class RecoveryRehearsal
 {
@@ -71,7 +72,7 @@ public sealed class RecoveryRehearsal
 
     private async Task<List<Sample?>> SamplesAsync(int domain, string statement, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domain, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginSystemAsync(dataSource, domain, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var command = transaction.CreateCommand(statement);

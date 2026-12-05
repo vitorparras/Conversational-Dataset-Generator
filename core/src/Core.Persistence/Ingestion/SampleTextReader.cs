@@ -36,7 +36,7 @@ public sealed class SampleTextReader
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.BatchId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ItemId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ReaderId);
-        return BatchRetry.RunAsync(() => ReadingAsync(request, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, BatchRetry.Attempts, cancellationToken);
+        return ConflictRetry.RunAsync(() => ReadingAsync(request, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, BatchPace.Plan, cancellationToken);
     }
 
     private async Task<CustodyResult?> ReadInAsync(CustodyScope scope, SampleReading request, StrongBox<ContentReadResult> answer, CancellationToken cancellationToken)

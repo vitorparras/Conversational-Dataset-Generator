@@ -35,7 +35,8 @@ public static class Columns
     }
 }
 """
-#: A file of ``SUITE_WIDE``: ``OpenAsync`` runs in every test, ``IsQuery`` from the static ``All``.
+#: The files of ``SUITE_WIDE``: ``ContentTransaction`` runs in every test, ``ContentQueries`` from
+#: the static ``All``.
 WIDE_PROJECT = "Core.Persistence"
 WIDE = {
     "Content/ContentTransaction.cs": """namespace Core.X;
@@ -47,16 +48,21 @@ public sealed class ContentTransaction
     {
         return Run(dataSource, declare, isolation, cancellationToken);
     }
+
+    private static Task DeclareAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Declaration declare, CancellationToken cancellationToken)
+    {
+        return Run(connection, transaction, declare, cancellationToken);
+    }
 }
 """,
     "Content/ContentQueries.cs": """namespace Core.X;
 
 public static class ContentQueries
 {
-    private static bool IsQuery(FieldInfo field)
-    {
-        return field.IsLiteral && field.Name != "x";
-    }
+    private static bool Exposed(FieldInfo field, Type type) => field.DeclaringType == type;
+
+    private static bool IsQuery(FieldInfo field) => field.IsLiteral && field.Name != "x";
 }
 """,
 }
@@ -77,12 +83,12 @@ class BareConfigurationTests(unittest.TestCase):
         text = configuration(PROJECT, patterns, self.tests)
         return json.loads(text)["stryker-config"]
 
-    def wide_options(self, name: str) -> dict[str, object]:
-        """The options of a part that holds the one method of ``name``, a file of ``WIDE``."""
+    def wide_options(self, name: str, method: str) -> dict[str, object]:
+        """The options of a part that holds only ``method`` of ``name``, a file of ``WIDE``."""
         for file, text in WIDE.items():
             support.write(self.root, f"core/src/{WIDE_PROJECT}/{file}", text)
-        method = next((a, b) for a, b, _ in slices(WIDE[name]) if "(" in WIDE[name][a:b])
-        text = configuration(WIDE_PROJECT, (f"{name}{{{method[0]}..{method[1]}}}",), self.tests)
+        a, b = next((a, b) for a, b, _ in slices(WIDE[name]) if f" {method}(" in WIDE[name][a:b])
+        text = configuration(WIDE_PROJECT, (f"{name}{{{a}..{b}}}",), self.tests)
         return json.loads(text)["stryker-config"]
 
     def test_a_part_of_only_slices_of_a_static_initializer_keeps_the_coverage(self) -> None:
@@ -95,14 +101,16 @@ class BareConfigurationTests(unittest.TestCase):
     def test_a_part_of_only_a_method_every_test_runs_turns_the_coverage_of_each_test_off(
         self,
     ) -> None:
-        found = self.wide_options("Content/ContentTransaction.cs")
+        for method in ("OpenAsync", "DeclareAsync"):
+            found = self.wide_options("Content/ContentTransaction.cs", method)
 
-        self.assertEqual(found["coverage-analysis"], "off")
+            self.assertEqual(found.get("coverage-analysis"), "off", method)
 
     def test_a_part_of_only_a_method_a_static_initializer_calls_keeps_the_coverage(self) -> None:
-        found = self.wide_options("Content/ContentQueries.cs")
+        for method in ("Exposed", "IsQuery"):
+            found = self.wide_options("Content/ContentQueries.cs", method)
 
-        self.assertNotIn("coverage-analysis", found)
+            self.assertNotIn("coverage-analysis", found, method)
 
     def test_a_part_with_a_slice_outside_the_suite_keeps_the_coverage(self) -> None:
         (a, b), (c, d) = self.elements[0], self.method

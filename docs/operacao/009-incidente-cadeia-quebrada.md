@@ -28,6 +28,10 @@ hora da descoberta e quem descobriu.
 3. **Evento ausente.** A sequência aponta onde: o antecessor existe, e o sucessor aponta para outro
 4. **Alteração.** O que resta quando as três primeiras foram descartadas — e só então
 
+Quando a falha vem do selo desta instalação (a cadeia tem menos eventos que o selo, ou o evento
+selado não tem o resumo dele), os elos fecham e o que falta é o fim da cadeia: a tela Custódia diz
+o motivo, e a escrita volta só com a restauração de uma cópia que tenha os eventos selados.
+
 Concluir alteração sem descartar as três primeiras é acusar com base em defeito próprio. As
 assinaturas que separam acidente de adulteração estão na política; o que a operação entrega a elas é
 o registro das janelas, sem o qual não há como aplicá-las.

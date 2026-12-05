@@ -287,6 +287,9 @@ class BuildCanaryTests(unittest.TestCase):
         "core/src/Core.Platform/Core.Platform.csproj",
         "core/src/Core.Host/Build.targets",
         "global.json",
+        "core/nuget.config",
+        "core/src/Core.Host/Core.Host.rsp",
+        "core/.globalconfig",
         "core/tests/Core.Tests.Architecture/CodeRules/CanaryRun.cs",
         "core/tests/fixtures/code-rules/logging-invocation/Untouched/App/Program.cs",
     )

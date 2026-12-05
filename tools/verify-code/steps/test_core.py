@@ -25,6 +25,7 @@ DATABASE_NAME = "test_core_database"
 DATABASE_RESULTS = "core-database"
 DATABASE_TRAIT = "Category=Database"
 DATABASE_MARK = 'Trait("Category", "Database")'
+TEST_ATTRIBUTE = re.compile(r"\[(Fact|Theory)\b")
 # exit code of a test project the filter left with no test: that part has nothing of it to run
 EMPTY_PROJECT_EXIT = "8"
 REAL_SERVICE_TRAIT = "Category=RealService"
@@ -186,10 +187,16 @@ def verdict(
     return passed(name, f"{sum(executed.values())} testes executados em {len(executed)} projetos")
 
 
-def uses_database(solution: Path, project: str) -> bool:
-    """Whether a source file of the test project marks a test `Category=Database`."""
-    folder = solution.parent / "tests" / project
-    return any(DATABASE_MARK in f.read_text(encoding="utf-8") for f in folder.rglob("*.cs"))
+def asked_in(solution: Path, project: str, database: bool) -> bool:
+    """Whether the part must run a test of the project, from its sources declaring tests.
+
+    The database part asks a project with a test file marked `Category=Database`; the other part
+    asks one with a test file without the mark, or with no test file to read. A file mixing marked
+    and unmarked tests counts as marked: the line-based reading cannot tell them apart."""
+    texts = (f.read_text(encoding="utf-8") for f in (solution.parent / "tests" / project).rglob("*.cs"))
+    tests = [text for text in texts if TEST_ATTRIBUTE.search(text)]
+    marked = [DATABASE_MARK in text for text in tests]
+    return any(marked) if database else not tests or not all(marked)
 
 
 def run(ctx: Context) -> StepResult:
@@ -231,7 +238,7 @@ def run_part(ctx: Context, database: bool) -> StepResult:
     projects = tuple(
         p
         for p in test_projects(solution)
-        if p != ARCHITECTURE and uses_database(solution, p) == database
+        if p != ARCHITECTURE and asked_in(solution, p, database)
     )
     return conclude(results, projects, outcome, name)
 

@@ -345,7 +345,8 @@ class TestCoreTests(unittest.TestCase):
         self.assertNotIn("--filter-trait", command)
 
 
-DATABASE_TEST = '[Trait("Category", "Database")]\npublic sealed class AlphaDatabaseTests { }\n'
+DATABASE_TEST = '[Trait("Category", "Database")]\npublic sealed class AlphaDatabaseTests\n{\n    [Fact]\n    public void Saves() { }\n}\n'
+PLAIN_TEST = "public sealed class {0}\n{{\n    [Fact]\n    public void Adds() {{ }}\n}}\n"
 
 
 class DatabasePartTests(unittest.TestCase):
@@ -358,7 +359,25 @@ class DatabasePartTests(unittest.TestCase):
         self.root = Path(self._tmp.name)
         support.write(self.root, test_core.SOLUTION, support.SOLUTION_WITH_TESTS)
         support.write(self.root, "core/tests/Alpha.Tests/Data/AlphaDatabaseTests.cs", DATABASE_TEST)
-        support.write(self.root, "core/tests/Beta.Tests/BetaTests.cs", "public class BetaTests { }\n")
+        support.write(self.root, "core/tests/Alpha.Tests/AlphaHelper.cs", "class AlphaHelper { }\n")
+        support.write(self.root, "core/tests/Beta.Tests/BetaTests.cs", PLAIN_TEST.format("BetaTests"))
+
+    def test_a_project_with_tests_with_and_without_database_is_asked_in_both_parts(self) -> None:
+        support.write(self.root, "core/tests/Alpha.Tests/AlphaTests.cs", PLAIN_TEST.format("AlphaTests"))
+        files = {"b.trx": support.trx("Beta.Tests", 2, 0), "x.cobertura.xml": "<coverage />"}
+
+        result, _ = self.run_part(False, files)
+
+        self.assertFalse(result.ok)
+        self.assertIn("o projeto de teste Alpha.Tests não executou nenhum teste", result.details)
+
+    def test_a_project_without_sources_to_read_is_still_asked_without_database(self) -> None:
+        support.write(self.root, "core/tests/Beta.Tests/BetaTests.cs", "// moved\n")
+        files = {"a.trx": support.trx("Alpha.Tests", 3, 0), "x.cobertura.xml": "<coverage />"}
+
+        result, _ = self.run_part(False, files)
+
+        self.assertIn("o projeto de teste Beta.Tests não executou nenhum teste", result.details)
 
     def run_part(self, database: bool, files: dict[str, str]) -> tuple[StepResult, list[str]]:
         folder = test_core.DATABASE_RESULTS if database else test_core.RESULTS

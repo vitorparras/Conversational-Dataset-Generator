@@ -13,4 +13,11 @@ public sealed partial record CustodyEvent
     /// <param name="requestedBy">The id of whoever asked.</param>
     public static CustodyEvent Verification(long eventsRead, long? firstInconsistent, long requestedBy) =>
         Verification(eventsRead, firstInconsistent) with { Reference = RequesterReference.Of(requestedBy) };
+
+    /// <summary>The event of a verification whose links held and whose seal, of this installation, did not: a failure that points at no event, with the motive after who asked.</summary>
+    internal static CustodyEvent SealFailed(long eventsRead, SealOutcome motive, long? requestedBy) =>
+        new(CustodyAuthor.System, new CustodyItem(CustodyItemKind.CustodyChain, eventsRead), CustodyStep.VerifyChain, CustodyReason.VerificationFailed)
+        {
+            Reference = SealFailureReference.Of(RequesterReference.Of(requestedBy), motive),
+        };
 }

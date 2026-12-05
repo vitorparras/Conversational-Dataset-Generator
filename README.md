@@ -82,6 +82,17 @@ pulados com o motivo e escreve a cobertura que o `coverage` soma à do `test_cor
 (`--base origin/main`) e reprova o trailer `Co-authored-by` de assistente de IA e a linha "Generated
 with", nomeando o hash e a linha; co-autoria humana e `dependabot[bot]` passam.
 
+O `test_core` também deixa de fora os testes de banco (trait `Category=Database`), que
+`--step test_core_database` roda; cada um exige teste só dos projetos que têm testes da sua parte.
+Na CI, o job "Testes do núcleo" roda os dois e o `test_architecture` em três pernas paralelas sobre
+o pacote do job `build`; o `dotnet` mede a cobertura com os relatórios delas e reprova se uma
+falhou. Com `--base`, o `test_architecture` deixa de fora os canários de build (trait
+`Category=BuildCanary`) se o diff não alcança arquivo que o build lê: projeto, .props, .targets,
+.rsp, .editorconfig, .globalconfig, `core/BannedSymbols.txt`, `global.json`, nuget.config, o
+próprio `Core.Tests.Architecture` e as fixtures de `core/tests/fixtures/code-rules`. Um push no
+main que reprova abre uma issue com o rótulo `bug`, citando o commit e a execução; o token do job
+"Issue do main vermelho" só escreve issues deste repositório (`issues: write`).
+
 O passo `coverage` publica a cobertura por área de `docs/operacao/areas/`
 a partir dos relatórios presentes em `.verify-code/`; `test_tools` só mede com o `coverage` do
 mesmo arquivo de requisitos instalado. O passo `floors` reprova a área abaixo do piso, o código
@@ -458,8 +469,8 @@ O esquema é aplicado pelo modo `migrate` do mesmo executável, com a credencial
 Os testes de banco dos projetos `Core.Persistence*.Tests` de `core/tests`, um por área mais o da
 área-mãe, e de `core/tests/Core.Tests.Integration` constroem a mesma imagem com Testcontainers e
 senhas aleatórias. Sem Docker, os testes de banco saltam com o aviso "Docker indisponível: teste de
-banco saltado", e o passo `test_core` lista o projeto e o motivo, passe ele ou não; com `CI=true`,
-como na verificação contínua, eles rodam sempre, e a falta de Docker reprova.
+banco saltado", e `--step test_core_database` lista o projeto e o motivo, passe ou não; com
+`CI=true`, como na verificação contínua, eles rodam sempre, e a falta de Docker reprova.
 
 ## Serviço de linguagem
 

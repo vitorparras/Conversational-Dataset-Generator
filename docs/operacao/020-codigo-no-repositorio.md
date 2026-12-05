@@ -41,7 +41,7 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 | `python tools/verify-code/verify.py --changes --base origin/main` | Se o diff pede os jobs pesados da CI |
 | `python tools/verify-code/verify.py --mutation-modules --base origin/main` | Os módulos de mutação que o diff alcança |
 | `python tools/verify-docs/verify.py` | A verificação de texto |
-| `dotnet test core/Core.slnx` | Os testes do núcleo, inclusive o `Core.Tests.Architecture`, que na CI roda sozinho no passo `test_architecture` |
+| `dotnet test core/Core.slnx` | Os testes do núcleo, inclusive o `Core.Tests.Architecture`; na CI, `test_core` (sem banco), `--step test_core_database` e `test_architecture` rodam em pernas paralelas |
 | `uv run --directory language-service pytest` | Os testes do serviço |
 | `docker compose -f tools/database/compose.yml up` | O banco de desenvolvimento |
 

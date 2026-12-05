@@ -73,15 +73,21 @@ jobs:
           python tools/verify-code/verify.py --changes ${BASE:+--base "$BASE"} \
             ${TESTED_SHA:+--tested-sha "$TESTED_SHA" --repository "$GITHUB_REPOSITORY"} >> "$GITHUB_OUTPUT"
 
+  # Runs over the build of `build` what the legs of `core_tests` do not, and measures the coverage with
+  # the reports they kept. A skipped job counts as green for the ruleset, so it fails unless every leg passed.
   dotnet:
     name: Núcleo (.NET) e ferramentas
-    needs: changes
+    needs: [changes, build, core_tests]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: read
     steps:
+      - name: Exigir as três pernas dos testes do núcleo verdes
+        env:
+          RESULT: ${{ needs.core_tests.result }}
+        run: '[ "$RESULT" = success ] || { echo "testes do núcleo: $RESULT"; exit 1; }'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -95,8 +101,20 @@ jobs:
       - name: Instalar ruff, pyright e coverage nas versões fixadas (ainda sem uv no PATH)
         run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/lint-requirements.txt
       - uses: ./.github/actions/build-database-image
-      - name: Construir e testar o núcleo sem o serviço real, e sem uv no PATH
-        run: python tools/verify-code/verify.py --step build_core test_core test_architecture
+      - name: Baixar o núcleo construído pelo job `build`
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-nucleo
+          path: ${{ runner.temp }}/build-nucleo
+      - name: Desempacotar bin e obj no lugar
+        run: zstd -d -q -c "$RUNNER_TEMP/build-nucleo/build-nucleo.tar.zst" | tar -xf -
+      - name: Baixar os relatórios das pernas dos testes do núcleo
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: testes-nucleo-*
+          path: .verify-code
+      - name: Pôr os relatórios de cada perna na pasta que o passo coverage lê
+        run: for d in .verify-code/testes-nucleo-*; do mv "$d" ".verify-code/${d#.verify-code/testes-nucleo-}"; done
       - name: Instalar uv na versão fixada (test_real_service chama `uv run --frozen`)
         run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt
       - name: Sincronizar o ambiente do serviço (o modelo do spaCy vem do GitHub; só baixar repete, nunca o pytest)
@@ -269,6 +287,73 @@ jobs:
           name: build-nucleo
           path: ${{ runner.temp }}/build-nucleo.tar.zst
           compression-level: 0
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+  # The core tests in three legs side by side, over the build of `build`: without the database, with
+  # it, and the architecture suite (on a pull request, its build canaries only when the diff reaches a
+  # file a build reads). Each keeps its reports for `dotnet`, which measures the coverage.
+  core_tests:
+    name: Testes do núcleo (${{ matrix.part }})
+    needs: [changes, build]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: sem banco
+            results: core
+            history: 1
+          - part: com banco
+            results: core-database
+            history: 1
+          - part: arquitetura
+            results: architecture
+            history: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ matrix.history }}
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: core/**/packages.lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Baixar o núcleo construído pelo job `build`
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-nucleo
+          path: ${{ runner.temp }}/build-nucleo
+      - name: Desempacotar bin e obj no lugar
+        run: zstd -d -q -c "$RUNNER_TEMP/build-nucleo/build-nucleo.tar.zst" | tar -xf -
+      - if: matrix.part == 'com banco'
+        uses: ./.github/actions/build-database-image
+      - name: Testar o núcleo sem banco e sem o serviço real
+        if: matrix.part == 'sem banco'
+        run: python tools/verify-code/verify.py --step test_core
+      - name: Testar o núcleo com banco, sem o serviço real
+        if: matrix.part == 'com banco'
+        run: python tools/verify-code/verify.py --step test_core_database
+      - name: Testar a arquitetura (no pull request, os canários de build só se o diff alcança arquivo que o build lê)
+        if: matrix.part == 'arquitetura'
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: python tools/verify-code/verify.py ${BASE:+--base "$BASE"} --step test_architecture
+      - name: Guardar os relatórios da perna para o job `dotnet`
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testes-nucleo-${{ matrix.results }}
+          path: .verify-code/${{ matrix.results }}
+          include-hidden-files: true
           retention-days: 7
           overwrite: true
           if-no-files-found: error
@@ -692,3 +777,22 @@ jobs:
           python-version: '3.12'
       - name: Reprovar commit do pull request que credita um assistente de IA
         run: python tools/verify-code/verify.py --step ai_attribution --base origin/${{ github.base_ref }}
+
+  # A push to main that fails opens one issue labelled bug, citing the commit and the run. Its token
+  # only writes the issues of this repository (issues: write, nothing else); one call, no checkout.
+  main_failure:
+    name: Issue do main vermelho
+    needs: [changes, dotnet, python, promote_coverage, build, core_tests, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, ruler_proof, dependencies, secrets, trivy, static_analysis, pr_size, ai_attribution]
+    if: ${{ failure() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Abrir a issue com o rótulo bug, citando o commit e a execução
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue create --label bug --title "main vermelho no commit ${GITHUB_SHA::7}" \
+            --body "O push do commit $GITHUB_SHA no main reprovou a régua: $RUN_URL"

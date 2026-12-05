@@ -277,22 +277,22 @@ aparece em `/configuration`.
 `Custody:SealSituation` é obrigatória ao servir, sem valor padrão, e declara onde a instalação
 guarda o selo da cadeia: `External`, `Internal` ou `Manual`; o `migrate` não a exige. As duas
 primeiras exigem `Custody:SealDestination`, um endereço `https`; a manual não tem destino e o
-recusa. O núcleo não vê o destino, e a recusa pega só o que a configuração deixa reconhecer como
-sob o mesmo controle da base: esquema que não é `https`, caminho de arquivo, `localhost` ou
-loopback, o nome ou o endereço da própria máquina, o mesmo servidor do banco e endereço com
-usuário (que não aparece na mensagem); a recusa diz qual regra pegou. Qualquer outro destino é
-declaração da instalação. `Custody:InstallationId`, também obrigatória ao servir, é o UUID que os
-selos da instalação levam; gere um, uma vez, e mantenha o mesmo ao restaurar ou trocar de máquina
+recusa. O núcleo não vê o destino, e a recusa pega só o que a configuração deixa reconhecer como sob
+o mesmo controle da base: esquema que não é `https`, caminho de arquivo, `localhost` ou loopback, o
+nome ou o endereço da própria máquina, o mesmo servidor do banco e endereço com usuário (que não
+aparece na mensagem); a recusa diz qual regra pegou. Qualquer outro destino é declaração da
+instalação. `Custody:InstallationId`, também obrigatória ao servir, é o UUID que os selos da
+instalação levam; gere um, uma vez, e mantenha o mesmo ao restaurar ou trocar de máquina
 ([030](docs/operacao/030-selo-manual.md)). `POST /custody/verification`, de uma sessão viva, recebe
-`{"seal": "<texto do selo>"}` (a forma `CDG-SELO-2|...`, ou a antiga, `CDG-SELO-1|...`), verifica a cadeia e a compara com o selo:
-devolve se os elos fecharam, como a cadeia está contra o selo (`Holds`, `CountBelowSealed`,
-contagem menor que a selada, `DigestDiffers`, resumo diferente, `OtherInstallation`, selo de outra
-instalação, ou `NotAuthentic`, código que a chave mestra daqui não dá) e o que essa verificação protege
-na situação declarada, nunca integridade sem qualificar. Texto que não é um selo recebe 400 com o
-motivo, sem verificar nada. Selo que não confere vai ao resultado e ao registro do núcleo como erro,
-e não bloqueia a escrita. O `GET /custody/verification` traz a situação, o mesmo texto e a data
-do último selo registrado (`lastSeal`, nula quando não há nenhum). Na
-situação `Manual`, `GET /custody/seal` emite o selo do topo, sem gravar nada, e
+`{"seal": "<texto do selo>"}` (a forma `CDG-SELO-2|...`, ou a antiga, `CDG-SELO-1|...`), verifica a
+cadeia e a compara com o selo: devolve se os elos fecharam, como a cadeia está contra o selo
+(`Holds`, `CountBelowSealed`, contagem menor que a selada, `DigestDiffers`, resumo diferente,
+`OtherInstallation`, selo de outra instalação, ou `NotAuthentic`, código que a chave mestra daqui
+não dá) e o que essa verificação protege na situação declarada, nunca integridade sem qualificar.
+Texto que não é um selo recebe 400 com o motivo, sem verificar nada. Selo que não confere vai ao
+resultado e ao registro do núcleo como erro, e não bloqueia a escrita. O `GET /custody/verification`
+traz a situação, o mesmo texto e a data do último selo registrado (`lastSeal`, nula quando não há
+nenhum). Na situação `Manual`, `GET /custody/seal` emite o selo do topo, sem gravar nada, e
 `POST /custody/seal/confirmation` grava o selo que quem opera guardou, em nome da pessoa da sessão,
 se a cadeia tiver aquele evento com aquele resumo; senão, 409 com o motivo e nada gravado. Nos dois
 `POST` com selo, corpo acima de 1 KiB recebe 413 sem ser lido. A verificação traz `warning` quando

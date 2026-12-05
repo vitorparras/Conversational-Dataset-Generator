@@ -9,16 +9,16 @@
     }
     <p class="field__hint">Todos os campos são obrigatórios.</p>
     <div class="pair">
-        <Field Id="item" Caption="Item" Value="@Draft.Item" InputMode="numeric" Autocomplete="off" Required="true" RequiredAbove="true"
+        <Field Id="item" Caption="Item" Value="@Draft.Item" InputMode="numeric" Autocomplete="off" Required="true"
                Error="@ErrorOf(ReversalRequestField.Item)" Autofocus="@FocusOn(ReversalRequestField.Item)" />
-        <Field Id="marcador" Caption="Marcador" Value="@Draft.Marker" Autocomplete="off" Required="true" RequiredAbove="true"
+        <Field Id="marcador" Caption="Marcador" Value="@Draft.Marker" Autocomplete="off" Required="true"
                Error="@ErrorOf(ReversalRequestField.Marker)" Autofocus="@FocusOn(ReversalRequestField.Marker)" />
-        <Field Id="prazo" Caption="Prazo, em dias" Type="number" Value="@Draft.Term" Min="1" Max="@LongestTerm" InputMode="numeric" Autocomplete="off" Required="true" RequiredAbove="true"
+        <Field Id="prazo" Caption="Prazo, em dias" Type="number" Value="@Draft.Term" Min="1" Max="@LongestTerm" InputMode="numeric" Autocomplete="off" Required="true"
                Error="@ErrorOf(ReversalRequestField.Term)" Autofocus="@FocusOn(ReversalRequestField.Term)" />
     </div>
-    <Field Id="motivo" Caption="Por que precisa da identidade" Rows="2" Value="@Draft.Reason" Required="true" RequiredAbove="true"
+    <Field Id="motivo" Caption="Por que precisa da identidade" Rows="2" Value="@Draft.Reason" Required="true"
            Error="@ErrorOf(ReversalRequestField.Reason)" Autofocus="@FocusOn(ReversalRequestField.Reason)" />
-    <Field Id="uso" Caption="O que fará com ela" Rows="2" Value="@Draft.Use" Required="true" RequiredAbove="true"
+    <Field Id="uso" Caption="O que fará com ela" Rows="2" Value="@Draft.Use" Required="true"
            Error="@ErrorOf(ReversalRequestField.Use)" Autofocus="@FocusOn(ReversalRequestField.Use)" />
     <div class="actions">
         <Button Id="enviar" Kind="Button.Look.Primary">Enviar pedido</Button>

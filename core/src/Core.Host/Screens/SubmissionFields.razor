@@ -3,7 +3,6 @@
     {
         <Notice Kind="Notice.Tone.Error">O envio não foi feito e nada foi gravado. Corrija os campos marcados e escolha o arquivo de novo: o navegador não o guarda depois de um erro.</Notice>
     }
-    <p class="field__hint">Todos os campos são obrigatórios.</p>
     <ChoiceGroup Name="domain" Legend="Domínio" Options="Offer.Domains" Value="@Given.Domain" Required="true" Error="@ErrorOf("domain")" />
     <ChoiceGroup Name="declaredForm" Legend="Forma do material" Options="SubmissionTexts.Forms" Value="@Given.Form" Required="true" Error="@ErrorOf("declared_form")" />
     <ChoiceGroup Name="sourceFormat" Legend="Formato do arquivo" Options="Formats()" Value="@(Given.Format ?? Offer.Formats.FirstOrDefault())" Required="true" Error="@ErrorOf("source_format")" />

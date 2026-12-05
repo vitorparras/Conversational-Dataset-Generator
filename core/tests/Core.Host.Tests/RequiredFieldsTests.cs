@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Core.Host.Screens;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Settings;
@@ -43,7 +44,6 @@ public sealed class RequiredFieldsTests
         { typeof(EmptyingConfirmScreen), new() { ["ItemId"] = 1L, ["Domain"] = "zqx" } },
         { typeof(FirstOperatorScreen), new() },
         { typeof(ReversalRequestScreen), new() { ["Draft"] = new ReversalRequestDraft(), ["Problems"] = new Dictionary<ReversalRequestField, ReversalRequestScreen.Problem>() } },
-        { typeof(SubmissionFields), new() { ["Action"] = "/zqx", ["Offer"] = new SubmissionFields.Choices([new ChoiceGroup.Option("zqx", "Zqx")], ["txt"], ["zqx"], 1) } },
     };
 
     [Theory]
@@ -53,6 +53,9 @@ public sealed class RequiredFieldsTests
         var page = await ScreenPattern.RenderAsync(screen, given);
 
         Assert.Equal(1, Count(page, Phrase));
+        var firstControl = new Regex("<(?:input(?![^>]*type=\"hidden\")|select|textarea|fieldset)[ >]", RegexOptions.None, TimeSpan.FromSeconds(1)).Match(page);
+        Assert.True(firstControl.Success);
+        Assert.InRange(page.IndexOf(Phrase, StringComparison.Ordinal), 0, firstControl.Index);
         Assert.DoesNotContain("(obrigatório)", page, StringComparison.Ordinal);
     }
 
@@ -66,10 +69,20 @@ public sealed class RequiredFieldsTests
         Assert.DoesNotContain("(obrigatório)", page, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task AFormOfOneFieldSaysNothingAboutIt()
+    /// <summary>
+    /// A form of one field, and the submission, whose only optional choice is the box that says the origin is unknown, the alternative its hint already tells: neither says the phrase.
+    /// </summary>
+    public static TheoryData<Type, Dictionary<string, object?>> NotAllRequired => new()
     {
-        var page = await ScreenPattern.RenderAsync(typeof(SampleRejectScreen), new Dictionary<string, object?> { ["Batch"] = 1L, ["Position"] = 1, ["Action"] = "/zqx", ["Back"] = "/zqx" });
+        { typeof(SampleRejectScreen), new() { ["Batch"] = 1L, ["Position"] = 1, ["Action"] = "/zqx", ["Back"] = "/zqx" } },
+        { typeof(SubmissionFields), new() { ["Action"] = "/zqx", ["Offer"] = new SubmissionFields.Choices([new ChoiceGroup.Option("zqx", "Zqx")], ["txt"], ["zqx"], 1) } },
+    };
+
+    [Theory]
+    [MemberData(nameof(NotAllRequired))]
+    public async Task AFormOfOneFieldOrWithAnOptionalBoxSaysNothingAboutIt(Type screen, IDictionary<string, object?> given)
+    {
+        var page = await ScreenPattern.RenderAsync(screen, given);
 
         Assert.DoesNotContain(Phrase, page, StringComparison.Ordinal);
         Assert.DoesNotContain("(obrigatório)", page, StringComparison.Ordinal);

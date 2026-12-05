@@ -1,9 +1,19 @@
+using System.Globalization;
+
 namespace Core.Persistence.Custody.Verification;
 
-/// <summary>Watches the events go by for the one at the sequence a seal counts, and keeps nothing but its digest, recomputed here and not read from the column that holds it.</summary>
+/// <summary>
+/// Watches the events go by for the one at the sequence a seal counts, and keeps nothing but its digest, recomputed here and not read from the column that holds it, and whether a restoration
+/// recorded after the seal was made put back a copy that ended before what the seal counts.
+/// </summary>
 internal sealed class SealWitness
 {
+    private const string CopyTip = "before=";
+    private static readonly DateTimeOffset ServerEpoch = new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
+    private static readonly string Restored = CustodyNames.Of(CustodyStep.Restored);
+
     private string? found;
+    private bool restoredAfter;
 
     /// <summary>The seal the chain is compared with.</summary>
     internal required ChainSeal Sealed { get; init; }
@@ -13,6 +23,9 @@ internal sealed class SealWitness
 
     /// <summary>Whether the origin of the seal was to be told and the seal does not say it.</summary>
     internal bool OriginUnknown { get; init; }
+
+    /// <summary>Whether the seal is one this installation made, with its identifier and its code, so that a chain that does not hold it fails.</summary>
+    internal bool Own { get; init; }
 
     /// <summary>
     /// The digest kept is the one the event deserves given the digest before it, so that an event altered without touching its column of digest is not the sealed one: the column
@@ -24,6 +37,8 @@ internal sealed class SealWitness
         {
             found = Convert.ToHexStringLower(ChainDigest.Of(stored, previous));
         }
+
+        restoredAfter |= stored.Step == Restored && Explains(stored);
     }
 
     internal SealComparison Compare()
@@ -35,6 +50,24 @@ internal sealed class SealWitness
             _ when string.Equals(seen, Sealed.Digest, StringComparison.Ordinal) => SealOutcome.Holds,
             _ => SealOutcome.DigestDiffers,
         };
-        return new SealComparison { Sealed = Sealed, Outcome = Refused ?? outcome, OriginUnknown = OriginUnknown };
+        var missed = Own && outcome != SealOutcome.Holds;
+        return new SealComparison
+        {
+            Sealed = Sealed,
+            Outcome = Refused ?? outcome,
+            OriginUnknown = OriginUnknown,
+            Fails = missed && !restoredAfter,
+            BeforeRestoration = missed && restoredAfter,
+        };
     }
+
+    // The seal made before the restoration counts what the copy never had: the chain that does not hold it is the copy, not a base replaced.
+    private bool Explains(StoredEvent restored) =>
+        (Sealed.SealedAt - ServerEpoch).Ticks / TimeSpan.TicksPerMicrosecond < restored.OccurredAtMicroseconds && Sealed.Events > TipOfTheCopy(restored.Reference);
+
+    private static long TipOfTheCopy(string? reference) =>
+        Array.Find(reference?.Split(';') ?? [], piece => piece.StartsWith(CopyTip, StringComparison.Ordinal)) is { } tip
+        && long.TryParse(tip.AsSpan(CopyTip.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var sequence)
+            ? sequence
+            : long.MaxValue;
 }

@@ -45,6 +45,13 @@ versão, e mantenha o mesmo ao restaurar uma cópia ou trocar de máquina: com o
 guardados aparecem como de outra instalação. Um selo guardado antes do identificador continua
 aceito, com o aviso de que não diz de onde veio.
 
+O código do selo vem de uma chave derivada da chave mestra. Depois da troca da chave mestra
+([003](003-rotacao-da-chave.md)), os selos guardados passam a sair como não autênticos:
+emita e guarde um selo novo logo em seguida. Selo desta instalação, com código que confere, que a
+cadeia não sustenta grava a verificação como falha e bloqueia a escrita
+([009](009-incidente-cadeia-quebrada.md)); o selo de antes de uma restauração registrada que conta
+eventos que a cópia não tinha só avisa.
+
 ## Como o envio dos outros selos é provado
 
 O certificado recusado é provado com um servidor TLS local e o handler real do envio. O tempo

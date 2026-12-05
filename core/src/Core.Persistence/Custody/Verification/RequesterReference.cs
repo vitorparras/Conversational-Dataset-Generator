@@ -3,8 +3,8 @@ using System.Globalization;
 namespace Core.Persistence.Custody.Verification;
 
 /// <summary>
-/// How the event of a verification on demand says who asked for it: the reference <c>requested-by/&lt;id&gt;</c>. The event stays written by the system, as the chain requires of the step,
-/// and the reference is the one place the asker is kept; a verification the host runs by itself has no reference.
+/// How the event of a verification on demand says who asked for it: the reference <c>requested-by/&lt;id&gt;</c>, which the motive of a seal that failed may follow. The event stays
+/// written by the system, as the chain requires of the step, and the reference is the one place the asker is kept; a verification the host runs by itself has no reference.
 /// </summary>
 internal static class RequesterReference
 {
@@ -32,6 +32,9 @@ internal static class RequesterReference
             return null;
         }
 
-        return long.TryParse(reference.AsSpan(Prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
+        var rest = reference.AsSpan(Prefix.Length);
+        var end = rest.IndexOf('/');
+        var number = end < 0 ? rest : rest[..end];
+        return long.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
     }
 }

@@ -9,12 +9,12 @@ namespace Core.Host.Tests.Browser.Screens;
 /// <summary>
 /// The screen of the chain of custody (issue 605) in a real Chromium, over the host with the real gates, the real routes and a real verification, once with the chain intact and once with
 /// an event changed outside the system: the instant, the scope and the count of what was verified (CA-1); the first event that does not conform and the warning that the domain it affects
-/// only accepts reading (CA-2); and no way, on the screen or beside it, to rebuild the chain (CA-3). The screen has no violation of WCAG 2.1 A and AA in the light, in the dark, with less
-/// transparency and more contrast, and on the width of a phone, reads over the glass, and is reached by the keyboard alone.
+/// only accepts reading (CA-2), or the motive of the failure of the seal of this installation (#558); and no way, on the screen or beside it, to rebuild the chain (CA-3). The screen has
+/// no violation of WCAG 2.1 A and AA in the light, in the dark, with less transparency and more contrast, and on the width of a phone, reads over the glass, and is reached by the keyboard alone.
 /// </summary>
 [Trait("Category", "Browser")]
-public sealed partial class ChainScreenTests(BrowserFixture browser, IntactChainHostFixture intact, BrokenChainHostFixture broken)
-    : IClassFixture<IntactChainHostFixture>, IClassFixture<BrokenChainHostFixture>
+public sealed partial class ChainScreenTests(BrowserFixture browser, IntactChainHostFixture intact, BrokenChainHostFixture broken, SealFailedChainHostFixture sealFailed)
+    : IClassFixture<IntactChainHostFixture>, IClassFixture<BrokenChainHostFixture>, IClassFixture<SealFailedChainHostFixture>
 {
     private const string Route = "/custodia";
     private const string Overflow = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
@@ -48,6 +48,18 @@ public sealed partial class ChainScreenTests(BrowserFixture browser, IntactChain
         await Expect(FactOf(tab.Page, "Incidente")).ToContainTextAsync($"Aberto desde o evento nº {ChainCase.BrokenSequence}, o primeiro que não confere");
         await Expect(FactOf(tab.Page, "Incidente")).ToContainTextAsync("o domínio afetado só aceita leitura");
         await Expect(tab.Page.Locator("[aria-labelledby=historico-titulo] tbody tr").First).ToContainTextAsync($"Quebrada no evento nº {ChainCase.BrokenSequence}");
+    }
+
+    [Fact]
+    public async Task TheFailureOfTheSealOfThisInstallationSaysItsMotiveOpensTheIncidentAndStaysInTheHistory()
+    {
+        await using var tab = await OpenAsync(sealFailed.Host, sealFailed.Host.Administrator);
+
+        await Expect(FactOf(tab.Page, "Resultado")).ToContainTextAsync("Falhou: a cadeia tem menos eventos que o selo desta instalação");
+        await Expect(FactOf(tab.Page, "Incidente")).ToContainTextAsync("Aberto pelo selo desta instalação, que a cadeia não confere");
+        await Expect(FactOf(tab.Page, "Incidente")).ToContainTextAsync("o domínio afetado só aceita leitura");
+        await Expect(tab.Page.Locator("[aria-labelledby=historico-titulo] tbody tr").First).ToContainTextAsync("Falhou: a cadeia tem menos eventos que o selo desta instalação");
+        await Expect(tab.Page.GetByText("Quebrada")).ToHaveCountAsync(0);
     }
 
     [Theory]

@@ -10,5 +10,6 @@ namespace Core.Persistence.Custody.Verification;
 /// <param name="FirstInconsistent">The sequence of the first inconsistent event; null when the chain held.</param>
 /// <param name="RequestedBy">The id of whoever asked for it, when someone did; null for the verification the host runs by itself.</param>
 /// <param name="RequestedByName">The name that id has now; null when nobody asked or the name is not found.</param>
+/// <param name="SealFailure">How the seal of this installation did not hold, when that is why the verification failed with every link whole; null otherwise.</param>
 public sealed record RecordedVerification(
-    DateTimeOffset RecordedAt, bool Passed, long EventsRead, long? FirstInconsistent, long? RequestedBy = null, string? RequestedByName = null);
+    DateTimeOffset RecordedAt, bool Passed, long EventsRead, long? FirstInconsistent, long? RequestedBy = null, string? RequestedByName = null, SealOutcome? SealFailure = null);

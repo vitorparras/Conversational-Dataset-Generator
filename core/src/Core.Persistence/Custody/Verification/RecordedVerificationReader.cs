@@ -100,8 +100,11 @@ public sealed class RecordedVerificationReader
         {
             var recordedAt = await reader.GetFieldValueAsync<DateTimeOffset>(0, cancellationToken).ConfigureAwait(false);
             var passed = (string)reader["reason"] == CustodyNames.Of(CustodyReason.VerificationPassed);
-            var asker = RequesterReference.From(reader["reference"] as string);
-            all.Add(new RecordedVerification(recordedAt, passed, (long)reader["item_id"], reader["corrects"] is long first ? first : null, asker, asker is null ? null : reader["asker"] as string));
+            var reference = reader["reference"] as string;
+            var asker = RequesterReference.From(reference);
+            all.Add(new RecordedVerification(
+                recordedAt, passed, (long)reader["item_id"], reader["corrects"] is long first ? first : null, asker, asker is null ? null : reader["asker"] as string,
+                SealFailureReference.From(reference)));
         }
 
         return all;

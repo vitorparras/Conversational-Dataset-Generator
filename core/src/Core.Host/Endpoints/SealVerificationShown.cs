@@ -4,7 +4,7 @@ namespace Core.Host.Endpoints;
 
 /// <summary>
 /// The answer of verifying the chain against a seal: the links, told apart from the seal, and what that verification protects in the situation the installation declared.
-/// It carries no content of any event, and a seal that does not hold is told here and in the log, and writes no failure of its own.
+/// It carries no content of any event; a seal that does not hold is told here and in the log, and when it is one of this installation the statement says the failure was recorded.
 /// </summary>
 /// <param name="Passed">Whether every link of the chain held.</param>
 /// <param name="EventsRead">How many events the verification read.</param>

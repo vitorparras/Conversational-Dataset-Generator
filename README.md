@@ -289,8 +289,11 @@ cadeia e a compara com o selo: devolve se os elos fecharam, como a cadeia está 
 (`Holds`, `CountBelowSealed`, contagem menor que a selada, `DigestDiffers`, resumo diferente,
 `OtherInstallation`, selo de outra instalação, ou `NotAuthentic`, código que a chave mestra daqui
 não dá) e o que essa verificação protege na situação declarada, nunca integridade sem qualificar.
-Texto que não é um selo recebe 400 com o motivo, sem verificar nada. Selo que não confere vai ao
-resultado e ao registro do núcleo como erro, e não bloqueia a escrita. O `GET /custody/verification`
+Texto que não é um selo recebe 400 com o motivo, sem verificar nada. Selo desta instalação, com
+código que confere, que a cadeia não sustenta grava a verificação como falha, com o motivo, e a
+escrita fica bloqueada até a restauração de uma cópia ([009](docs/operacao/009-incidente-cadeia-quebrada.md));
+selo de outra instalação, não autêntico, sem identificador ou de antes da restauração registrada
+só avisa. O `GET /custody/verification`
 traz a situação, o mesmo texto e a data do último selo registrado (`lastSeal`, nula quando não há
 nenhum). Na situação `Manual`, `GET /custody/seal` emite o selo do topo, sem gravar nada, e
 `POST /custody/seal/confirmation` grava o selo que quem opera guardou, em nome da pessoa da sessão,

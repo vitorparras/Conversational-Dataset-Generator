@@ -33,8 +33,7 @@ O passo 2 imprime a linha do passo 4 pronta, e o 5 imprime o recibo do 6. O 5 us
 da chave, dos rótulos e das épocas; numa demonstração, que não tem cópia de guarda, os arquivos de
 custódia servem.
 
-Depois do passo 6 o envio está aberto. Inicie o núcleo e confira em `GET /ingestion/gate`, com
-sessão, que responde `open`.
+Quando o passo 6 sai com 0, o envio está aberto. Inicie o núcleo.
 
 ## O que fica no acervo
 
@@ -49,5 +48,6 @@ Ver o lote nas telas ainda pede a concessão de domínio (#112); esse trecho est
 - **0**: amostra gravada; a saída diz o lote.
 - **29**: o envio recusou, e a saída diz por quê (domínio sem rótulo, pessoa desativada, análise
   indisponível). Corrija e repita.
-- **30**: o banco não respondeu.
-- **69** e **78**: conferência da partida ou configuração recusada, como em 023.
+- **30**: o banco caiu durante o envio.
+- **69** e **78**: conferência da partida (inclui banco fora do ar) ou configuração recusada,
+  como em 023.

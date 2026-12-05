@@ -1,3 +1,4 @@
+using Core.Host.Loss;
 using Core.Host.Migration;
 using Core.Host.Restore;
 using Core.Host.Supervision;
@@ -16,6 +17,11 @@ internal static class HostEntry
         if (!target.Ready)
         {
             return HostLaunch.CheckFailed(target);
+        }
+
+        if (RecoverySampleMode.Requested(args))
+        {
+            return await RecoverySampleMode.RunAsync(args, rest => ConfiguredAsync(rest, target), new KeyLossMode.Words(Console.Out, Console.Error));
         }
 
         return OneShotModes.RunAsync(args) is { } oneShot ? await oneShot : await ConfiguredAsync(args, target);

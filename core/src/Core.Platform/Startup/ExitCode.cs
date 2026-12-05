@@ -61,12 +61,12 @@ public enum ExitCode
     KeyLossFailed = 28,
 
     /// <summary>
-    /// The rehearsal of the recovery, or its record, was refused and nothing was written: a sample did not open,
+    /// The sample of the recovery, its rehearsal or its record was refused: the submission turned the sample back, a sample did not open,
     /// the receipt did not hold or the chain or the key did not confirm it.
     /// </summary>
     RecoveryRefused = 29,
 
-    /// <summary>The database did not answer the rehearsal of the recovery or its record.</summary>
+    /// <summary>The database did not answer the sample of the recovery, its rehearsal or its record.</summary>
     RecoveryFailed = 30,
 
     /// <summary>The revocation of a domain label was refused, nothing written: not a label, unknown, revoked or the last, a conflict with another writer, or the chain refused the event.</summary>

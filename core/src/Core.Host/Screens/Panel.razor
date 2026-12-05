@@ -1,4 +1,4 @@
-<section class="panel" aria-labelledby="@HeadingId">
+<section class="@(Boxed ? "panel" : null)" aria-labelledby="@HeadingId">
     <h2 id="@HeadingId">@Title</h2>
     @ChildContent
 </section>
@@ -10,6 +10,10 @@
 
     [Parameter, EditorRequired]
     public string Title { get; set; } = "";
+
+    /// <summary>Whether the section has the border of a panel; one without it is set apart by space alone, so that no two boxes follow each other (decision 0058, rule 5).</summary>
+    [Parameter]
+    public bool Boxed { get; set; } = true;
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }

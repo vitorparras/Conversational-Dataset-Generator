@@ -10,8 +10,6 @@ namespace Core.Host.Tests;
 /// <summary>What a rendered screen shows of the pattern of decision 0058: no explaining paragraph under the title, and the rule of the business folded away under "Como funciona".</summary>
 internal static class ScreenPattern
 {
-    private const string Folded = "<details class=\"more\"><summary>Como funciona</summary>";
-
     /// <summary>The screen as the server renders it, with no database reached.</summary>
     public static async Task<string> RenderAsync(Type screen, IDictionary<string, object?> given)
     {
@@ -21,18 +19,55 @@ internal static class ScreenPattern
         return WebUtility.HtmlDecode(html);
     }
 
-    /// <summary>The page has no explaining paragraph under the title.</summary>
+    /// <summary>The page has no explaining paragraph under the title; the one line of situation, of up to 90 characters, is the only paragraph allowed there.</summary>
     public static void HasNoLead(string page)
     {
-        Assert.DoesNotMatch(new Regex(@"</h1>\s*<p[ >]", RegexOptions.None, TimeSpan.FromSeconds(1)), page);
+        Assert.DoesNotMatch(new Regex(@"</h1>\s*<p(?! class=""status"")[ >]", RegexOptions.None, TimeSpan.FromSeconds(1)), page);
         Assert.DoesNotContain("class=\"lead\"", page, StringComparison.Ordinal);
+        if (StatusOf(page) is { } status)
+        {
+            Assert.InRange(Words(status).Length, 1, 90);
+        }
     }
 
-    /// <summary>The text is shown only inside the folded "Como funciona", never in front.</summary>
-    public static void IsFolded(string page, string text)
+    /// <summary>The words of the line of situation right under the title, without its markup and the sign a mark only repeats; null when the page has none.</summary>
+    public static string? StatusOf(string page)
     {
-        var start = page.IndexOf(Folded, StringComparison.Ordinal);
-        Assert.True(start >= 0, "The page has no folded \"Como funciona\".");
+        var line = new Regex(@"</h1>\s*<p class=""status"">(.*?)</p>", RegexOptions.Singleline, TimeSpan.FromSeconds(1)).Match(page);
+        return line.Success ? Words(new Regex(@"<span[^>]*aria-hidden=""true""[^>]*>[^<]*</span>", RegexOptions.None, TimeSpan.FromSeconds(1)).Replace(line.Groups[1].Value, "")) : null;
+    }
+
+    /// <summary>The title says its purpose in five words at most.</summary>
+    public static void TitleHasAtMostFiveWords(string page)
+    {
+        var title = new Regex("<h1>(.*?)</h1>", RegexOptions.Singleline, TimeSpan.FromSeconds(1)).Match(page);
+        Assert.True(title.Success);
+        Assert.InRange(Words(title.Groups[1].Value).Split(' ', StringSplitOptions.RemoveEmptyEntries).Length, 1, 5);
+    }
+
+    /// <summary>Every notice on the page says one sentence: what happened and, if anything, what to do.</summary>
+    public static void NoticesSayOneSentence(string page)
+    {
+        foreach (Match notice in new Regex(@"<div class=""notice [^""]*""[^>]*>.*?<p>(.*?)</p>\s*</div>", RegexOptions.Singleline, TimeSpan.FromSeconds(1)).Matches(page))
+        {
+            Assert.DoesNotMatch(new Regex(@"[.!?]\s+\S", RegexOptions.None, TimeSpan.FromSeconds(1)), Words(notice.Groups[1].Value));
+        }
+    }
+
+    /// <summary>How many sections of the page have the border of a panel.</summary>
+    public static int Panels(string page) => new Regex(@"class=""panel[ ""]", RegexOptions.None, TimeSpan.FromSeconds(1)).Count(page);
+
+    private static string Words(string markup) =>
+        new Regex(@"\s+", RegexOptions.None, TimeSpan.FromSeconds(1)).Replace(new Regex("<[^>]+>", RegexOptions.None, TimeSpan.FromSeconds(1)).Replace(markup, " "), " ").Trim();
+
+    /// <summary>The text is shown only inside the folded "Como funciona", never in front.</summary>
+    public static void IsFolded(string page, string text) => IsFoldedUnder(page, "Como funciona", text);
+
+    /// <summary>The text is shown only inside the folded part that the summary names, never in front.</summary>
+    public static void IsFoldedUnder(string page, string summary, string text)
+    {
+        var start = page.IndexOf($"<details class=\"more\"><summary>{summary}</summary>", StringComparison.Ordinal);
+        Assert.True(start >= 0, $"The page has no folded \"{summary}\".");
         var end = page.IndexOf("</details>", start, StringComparison.Ordinal);
         var at = page.IndexOf(text, StringComparison.Ordinal);
 

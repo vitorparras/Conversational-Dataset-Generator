@@ -3,14 +3,9 @@
 @using Core.Persistence.Ingestion
 
 <h1>@Title</h1>
-<p class="lead">
-    Os lotes dos domínios que você alcança, do mais novo ao mais antigo, cada um com o domínio, o estado, o motivo de uma recusa e o recibo do envio.
-    A lista traz todos os domínios que você alcança, qualquer que seja o domínio de trabalho escolhido no cabeçalho. Nenhum texto do material aparece aqui.
-</p>
-
 @if (!Granted)
 {
-    <Panel Id="lotes" Title="Lista de lotes">
+    <Panel Id="lotes" Title="Lista de lotes" Boxed="false">
         <EmptyState Title="Nenhum lote para mostrar."><p>Você não tem concessão em nenhum domínio. Quem administra o sistema é quem concede.</p></EmptyState>
     </Panel>
 }
@@ -29,7 +24,7 @@ else
         </form>
     </details>
 
-    <Panel Id="lotes" Title="Lista de lotes">
+    <Panel Id="lotes" Title="Lista de lotes" Boxed="false">
         @if (Rows.Count == 0)
         {
             <EmptyState Title="Nenhum lote com esse filtro."><p>Mude ou limpe o filtro para ver os outros.</p></EmptyState>
@@ -78,6 +73,11 @@ else
         <PageSteps Caption="Páginas de lotes" Page="Page" HasNext="HasNext" PageSize="Size" Address="Address" />
     </Panel>
 }
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>Os lotes dos domínios que você alcança, do mais novo ao mais antigo, cada um com o domínio, o estado, o motivo de uma recusa e o recibo do envio.</p>
+    <p>A lista traz todos os domínios que você alcança, qualquer que seja o domínio de trabalho escolhido no cabeçalho. Nenhum texto do material aparece aqui.</p>
+</details>
 
 @code {
     /// <summary>The title of the page and of its entry in the menu.</summary>

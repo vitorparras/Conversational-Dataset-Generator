@@ -10,8 +10,9 @@ internal static class RecoverySample
 {
     internal const string Format = "cdg-conversa/1";
 
-    private const string Material = $$"""
-        {"formato":"{{Format}}","mensagens":[
+    // Not interpolated: the pinned semgrep cannot parse an interpolated raw string.
+    private const string Material = /*lang=json,strict*/ """
+        {"formato":"cdg-conversa/1","mensagens":[
         {"id":"m1","remetente":"REMETENTE_A","instante":"2026-01-01T12:00:00Z","texto":"Amostra do ensaio de recuperação com ZQX-FAKE-PERSON."},
         {"id":"m2","remetente":"REMETENTE_B","instante":"2026-01-01T12:01:00Z","texto":"Resposta da amostra com ZQX-FAKE-PERSON."}]}
         """;

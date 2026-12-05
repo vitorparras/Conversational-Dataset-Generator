@@ -44,7 +44,7 @@ public sealed record ChainSeal
     /// <param name="text">The text <see cref="ToText" /> gave; blanks around it are ignored.</param>
     public static SealReading Read(string? text) => SealText.Read(text);
 
-    /// <summary>The form in text: one line, the version, the installation when it signed, the moment, the count, the digest, the code of the installation and a check code, apart by a vertical bar.</summary>
+    /// <summary>The form in text: one line, the version, the moment, the count, the digest and a check code, apart by a vertical bar, with the installation and its code when it signed.</summary>
     public string ToText() => SealText.Format(this);
 
     internal ChainSeal Signed(string installation, string code) => this with { Installation = installation, Code = code };

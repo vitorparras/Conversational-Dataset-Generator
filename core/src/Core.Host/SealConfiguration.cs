@@ -65,14 +65,8 @@ internal static class SealConfiguration
     /// <summary>The identifier the seals of the installation carry; the configuration has been judged before.</summary>
     internal static Guid InstallationId(IReadOnlyDictionary<string, string> values) => Guid.ParseExact(values[InstallationPath], "D");
 
-    private static ConfigurationKey[] KeysOf(ConfigurationKey situation, ConfigurationKey installation)
-    {
-        var keys = new ConfigurationKey[3];
-        keys[0] = situation.Accepting(Enum.GetNames<SealSituation>());
-        keys[1] = ConfigurationKey.Optional(DestinationKey);
-        keys[2] = installation;
-        return keys;
-    }
+    private static ConfigurationKey[] KeysOf(ConfigurationKey situation, ConfigurationKey installation) =>
+        [situation.Accepting(Enum.GetNames<SealSituation>()), ConfigurationKey.Optional(DestinationKey), installation];
 
     private static T[] Only<T>(T item)
     {

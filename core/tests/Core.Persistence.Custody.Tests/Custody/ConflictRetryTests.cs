@@ -83,6 +83,23 @@ public sealed class ConflictRetryTests
         Assert.Equal(0, run.Made);
     }
 
+    [Theory]
+    [InlineData("attempt")]
+    [InlineData("conflicted")]
+    [InlineData("plan")]
+    public async Task AMissingArgumentIsRefusedByItsName(string missing)
+    {
+        var plan = new RetryPlan(3, _ => Task.CompletedTask);
+
+        var refusal = await Assert.ThrowsAsync<ArgumentNullException>(() => ConflictRetry.RunAsync<string>(
+            missing == "attempt" ? null! : () => Task.FromResult(Landed),
+            missing == "conflicted" ? null! : answer => answer == Conflicted,
+            missing == "plan" ? null! : plan,
+            TestContext.Current.CancellationToken));
+
+        Assert.Equal(missing, refusal.ParamName);
+    }
+
     /// <summary>Answers in order the answers given, counting the attempts and the waits.</summary>
     private sealed class Run(params string[] answers)
     {

@@ -22,6 +22,12 @@ public sealed record ChainSeal
     /// <summary>The digest of the last event sealed, in 64 lowercase hexadecimal digits; for a chain with none, the origin of the chain.</summary>
     public string Digest { get; }
 
+    /// <summary>The identifier of the installation that made the seal; null for a seal from before the identifier, and for one no installation signed.</summary>
+    public string? Installation { get; private init; }
+
+    /// <summary>The code only the master key of that installation gives; null when there is no identifier.</summary>
+    internal string? Code { get; private init; }
+
     /// <summary>A seal of a chain with the events and the last digest given.</summary>
     /// <param name="sealedAt">The moment of the seal; the fraction of a second is dropped.</param>
     /// <param name="events">How many events the chain had.</param>
@@ -38,6 +44,8 @@ public sealed record ChainSeal
     /// <param name="text">The text <see cref="ToText" /> gave; blanks around it are ignored.</param>
     public static SealReading Read(string? text) => SealText.Read(text);
 
-    /// <summary>The form in text: one line, the version, the moment, the count, the digest and a check code, apart by a vertical bar.</summary>
+    /// <summary>The form in text: one line, the version, the installation when it signed, the moment, the count, the digest, the code of the installation and a check code, apart by a vertical bar.</summary>
     public string ToText() => SealText.Format(this);
+
+    internal ChainSeal Signed(string installation, string code) => this with { Installation = installation, Code = code };
 }

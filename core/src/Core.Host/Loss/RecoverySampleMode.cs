@@ -29,14 +29,14 @@ internal static class RecoverySampleMode
         var (person, rest) = DomainCreationMode.Split([Argument, .. others], AuthorOption);
 
         // A word left over, such as migrate, would make the host run that mode instead of the sample.
-        if (IdOf(domain) is not { } domainId || IdOf(person) is not { } personId || rest is [[not '-', ..], ..])
+        if (IdOf(domain) is not { } domainId || IdOf(person) is not { } authorId || rest is [[not '-', ..], ..])
         {
             await words.Error.WriteLineAsync($"{Argument} recusado: informe só o domínio e a pessoa, uma vez cada, e a configuração: {DomainOption} <id> {AuthorOption} <id>").ConfigureAwait(false);
             return HostLaunch.Ended(ExitCode.ConfigurationRefused);
         }
 
         var launch = await assemble(rest).ConfigureAwait(false);
-        return await launch.OnceAsync(services => SubmitAsync(services.GetService<SubmissionServiceHolder>(), (domainId, personId), words)).ConfigureAwait(false);
+        return await launch.OnceAsync(services => SubmitAsync(services.GetService<SubmissionServiceHolder>(), (domainId, authorId), words)).ConfigureAwait(false);
     }
 
     /// <summary>The submission itself, over the service of the host; what it says has the batch or the code of what refused it, never content.</summary>

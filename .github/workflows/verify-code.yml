@@ -84,7 +84,7 @@ jobs:
       contents: read
       packages: read
     steps:
-      - name: Exigir as três pernas dos testes do núcleo verdes
+      - name: Exigir todas as pernas dos testes do núcleo verdes
         env:
           RESULT: ${{ needs.core_tests.result }}
         run: '[ "$RESULT" = success ] || { echo "testes do núcleo: $RESULT"; exit 1; }'
@@ -126,13 +126,13 @@ jobs:
           path: ${{ runner.temp }}/cobertura-main
           key: cobertura-dotnet-${{ github.sha }}
           restore-keys: cobertura-dotnet-
-      - name: Testar com o serviço real, formatar, verificar as ferramentas e medir a cobertura das duas suítes juntas
+      - name: Testar com o serviço real, verificar as ferramentas e medir a cobertura das duas suítes juntas
         run: |
           previous=()
           if [ -f "$RUNNER_TEMP/cobertura-main/by-area.md" ]; then
             previous=(--previous "$RUNNER_TEMP/cobertura-main/by-area.md")
           fi
-          python tools/verify-code/verify.py "${previous[@]}" --step test_real_service format_core lint_tools test_tools coverage floors
+          python tools/verify-code/verify.py "${previous[@]}" --step test_real_service lint_tools test_tools coverage floors
       - name: Guardar o by-area.md do pull request, que o main promove sem medir de novo
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -345,9 +345,9 @@ jobs:
       - name: Testar o núcleo com banco, sem o serviço real
         if: matrix.part == 'com banco'
         run: python tools/verify-code/verify.py --step test_core_database
-      - name: Testar a arquitetura sem os canários de build
+      - name: Testar a arquitetura sem os canários de build e verificar o formato do núcleo
         if: matrix.part == 'arquitetura'
-        run: python tools/verify-code/verify.py --step test_architecture
+        run: python tools/verify-code/verify.py --step test_architecture format_core
       - name: Rodar os canários de build (no pull request, só se o diff alcança arquivo que o build lê)
         if: matrix.part == 'canários'
         env:

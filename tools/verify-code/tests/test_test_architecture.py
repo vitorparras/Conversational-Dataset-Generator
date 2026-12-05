@@ -258,7 +258,7 @@ class ArchitectureApartTests(unittest.TestCase):
         text = WORKFLOW.read_text(encoding="utf-8")
         job = support.workflow_job(text, "core_tests")
 
-        self.assertIn("verify.py --step test_architecture\n", job)
+        self.assertIn("verify.py --step test_architecture format_core\n", job)
         self.assertIn('verify.py ${BASE:+--base "$BASE"} --step test_build_canaries\n', job)
         self.assertIn("github.event_name == 'pull_request' && format('origin/{0}'", job)
         self.assertNotIn("test_architecture", support.workflow_job(text, "dotnet"))

@@ -23,7 +23,8 @@ CONSUMERS = ("properties", "browser", "core_tests", "dotnet")
 LEGS = {
     "sem banco": "test_core",
     "com banco": "test_core_database",
-    "arquitetura": "test_architecture",
+    # format_core, out of `dotnet`, keeps that job within the 10 minutes
+    "arquitetura": "test_architecture format_core",
     "canários": "test_build_canaries",
 }
 RESULTS = {
@@ -131,4 +132,5 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         self.assertIn('[ "$RESULT" = success ]', text)
         self.assertIn("pattern: testes-nucleo-*", text)
         self.assertNotIn("--step build_core", text)
+        self.assertNotIn("format_core", text)
         self.assertLess(text.index("testes-nucleo-*"), text.index(" coverage floors"))

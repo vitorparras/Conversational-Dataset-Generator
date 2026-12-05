@@ -35,6 +35,7 @@ internal sealed class SubmissionWorld : IAsyncDisposable
     internal const string Loosest = "zqx_livre";
     internal const string Format = "cdg-conversa/1";
     internal const string Origin = "zqx-origem-secreta";
+    private const int MostAttempts = 5;
 
     internal const string Conversation =
         /*lang=json*/ """{"formato":"cdg-conversa/1","mensagens":[{"id":"a","remetente":"ZQXUM","instante":"2031-03-04T08:00:00Z","texto":"ZQXPRIMEIRO"},""" +
@@ -154,6 +155,24 @@ internal sealed class SubmissionWorld : IAsyncDisposable
     };
 
     internal Task<SubmissionOutcome> SubmitAsync(SubmissionRequest request) => Service.SubmitAsync(request, TestContext.Current.CancellationToken);
+
+    /// <summary>
+    /// Sends the file again while the answer is to try again, as the client does, up to a ceiling; gives the last answer and how many batches the collisions rejected on the way.
+    /// </summary>
+    /// <param name="content">The file sent.</param>
+    internal async Task<(SubmissionOutcome Outcome, int TurnedBack)> SubmitUntilKeptAsync(string content = Conversation)
+    {
+        SubmissionOutcome outcome;
+        var (attempts, turnedBack) = (0, 0);
+        do
+        {
+            outcome = await SubmitAsync(Request(content));
+            turnedBack += outcome is { Kind: SubmissionKind.Collided, Batch: not null } ? 1 : 0;
+        }
+        while (outcome.Kind == SubmissionKind.Collided && ++attempts < MostAttempts);
+
+        return (outcome, turnedBack);
+    }
 
     /// <summary>Reviews the sample of the batch with nothing found and accepts it, as the person who reviews it would.</summary>
     /// <param name="batch">The batch the submission left open.</param>

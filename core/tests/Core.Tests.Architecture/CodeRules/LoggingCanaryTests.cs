@@ -1,6 +1,7 @@
 namespace Core.Tests.Architecture.CodeRules;
 
 /// <summary>The banned logging routes fail the build of every production project and of a project that does not reference logging.</summary>
+[Trait("Category", "BuildCanary")]
 public sealed class LoggingCanaryTests
 {
     public static TheoryData<string> ProductionProjectNames() =>

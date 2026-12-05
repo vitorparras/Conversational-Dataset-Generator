@@ -1,6 +1,7 @@
 namespace Core.Tests.Architecture.CodeRules;
 
 /// <summary>The projects of one restore run in parallel, so no file of the restore may belong to more than one of them.</summary>
+[Trait("Category", "BuildCanary")]
 public sealed class MsBuildRunTests
 {
     [Fact]

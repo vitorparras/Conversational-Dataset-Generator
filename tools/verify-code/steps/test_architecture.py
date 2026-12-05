@@ -4,7 +4,10 @@ The project restores and builds fixtures and a copy of the repository many times
 the other test projects, it kept `test_core` past the limit of one command (#961). `test_core`
 takes it out of the solution's run with the property `ArchitectureRunsApart`, and this step runs it
 alone, in the same job, on the build `build_core` made. Each dotnet process the tests ran is listed
-with its wait for a turn and its run, then the totals, whether the step passes or fails."""
+with its wait for a turn and its run, then the totals, whether the step passes or fails.
+
+The build canaries (`Category=BuildCanary`) run MSBuild over fixtures and the build files; with a
+base (a pull request), they are left out when the diff reaches no file a build reads."""
 
 from __future__ import annotations
 
@@ -13,8 +16,9 @@ import re
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import replace
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
+from steps.changes import changed_paths
 from steps.common import Context, StepResult, failed, reset_directory
 from steps.test_core import ARCHITECTURE, WITHOUT_REAL_SERVICE, conclude
 
@@ -25,6 +29,25 @@ DOTNET_LOG_VARIABLE = "ARCHITECTURE_DOTNET_LOG"
 DOTNET_LOG = "architecture-dotnet.log"
 SECONDS = r"([0-9]+(?:\.[0-9]+)?)s"
 DOTNET_LINE = re.compile(rf"^\[dotnet\] (.+) wait={SECONDS} run={SECONDS}$")
+WITHOUT_CANARIES = ("--filter-not-trait", "Category=BuildCanary")
+CANARIES_DISPENSED = "canários de build dispensados: o diff não alcança arquivo que o build lê"
+BUILD_FOLDERS = (f"core/tests/{ARCHITECTURE}/", "core/tests/fixtures/code-rules/")
+BUILD_SUFFIXES = (".csproj", ".props", ".targets", ".rsp", ".editorconfig", ".globalconfig")
+BUILD_NAMES = ("bannedsymbols.txt", "global.json", "nuget.config")
+
+
+def reaches_the_build(path: str) -> bool:
+    """Whether a build reads the file: a build file, or the canaries and their fixtures."""
+    name = PurePosixPath(path).name.lower()
+    return path.startswith(BUILD_FOLDERS) or name.endswith(BUILD_SUFFIXES) or name in BUILD_NAMES
+
+
+def canaries_dispensed(ctx: Context) -> bool:
+    """Only with a base whose diff reads and reaches no build file; anything else runs them."""
+    if ctx.base is None:
+        return False
+    paths = changed_paths(ctx)
+    return not isinstance(paths, str) and not any(reaches_the_build(p) for p in paths)
 
 
 @contextmanager
@@ -69,6 +92,7 @@ def run(ctx: Context) -> StepResult:
         return failed(NAME, f"{PROJECT} não existe: não há suíte de arquitetura para rodar")
     results = ctx.out_dir / RESULTS
     reset_directory(results)
+    dispensed = canaries_dispensed(ctx)
     command = [
         "dotnet",
         "test",
@@ -80,6 +104,7 @@ def run(ctx: Context) -> StepResult:
         "cobertura",
         "--report-xunit-trx",
         *WITHOUT_REAL_SERVICE,
+        *(WITHOUT_CANARIES if dispensed else ()),
         "--results-directory",
         str(results),
     ]
@@ -87,4 +112,5 @@ def run(ctx: Context) -> StepResult:
     with environment_with(DOTNET_LOG_VARIABLE, str(log)):
         outcome = ctx.run(command, ctx.root)
     result = conclude(results, (ARCHITECTURE,), outcome, NAME)
-    return replace(result, details=(*result.details, *describe_processes(log)))
+    canaries = (CANARIES_DISPENSED,) if dispensed else ()
+    return replace(result, details=(*result.details, *canaries, *describe_processes(log)))

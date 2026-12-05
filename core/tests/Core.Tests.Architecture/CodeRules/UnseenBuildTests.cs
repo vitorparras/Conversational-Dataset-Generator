@@ -4,6 +4,7 @@ namespace Core.Tests.Architecture.CodeRules;
 /// The build the guards see and a build the build files cannot tell from the gate's give the compiler the same inputs and refuse the
 /// same routes, with a route of the operator's that hides from the artifacts path and one written in a spelling no list knows.
 /// </summary>
+[Trait("Category", "BuildCanary")]
 public sealed class UnseenBuildTests
 {
     private const string Fixtures = "build-mirror";

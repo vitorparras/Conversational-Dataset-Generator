@@ -251,7 +251,90 @@ class ArchitectureApartTests(unittest.TestCase):
 
         self.assertEqual([], marks)
 
-    def test_the_core_job_runs_the_step_right_after_test_core(self) -> None:
-        job = support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), "dotnet")
+    def test_the_step_runs_in_a_leg_of_its_own_with_the_base_of_the_pull_request(self) -> None:
+        text = WORKFLOW.read_text(encoding="utf-8")
+        job = support.workflow_job(text, "core_tests")
 
-        self.assertIn("--step build_core test_core test_architecture\n", job)
+        self.assertIn('verify.py ${BASE:+--base "$BASE"} --step test_architecture\n', job)
+        self.assertIn("github.event_name == 'pull_request' && format('origin/{0}'", job)
+        self.assertNotIn("test_architecture", support.workflow_job(text, "dotnet"))
+
+
+class DiffRunner:
+    """Answers `git diff` with the given paths (or a failure) and `dotnet` with success."""
+
+    def __init__(self, paths: Sequence[str] | None) -> None:
+        self.paths = paths
+        self.commands: list[list[str]] = []
+
+    def __call__(self, command: Sequence[str], cwd: Path) -> CommandOutcome:
+        self.commands.append(list(command))
+        if command[0] == "git":
+            return CommandOutcome(self.paths is not None, "\n".join(self.paths or ()))
+        return CommandOutcome(True, "")
+
+
+class BuildCanaryTests(unittest.TestCase):
+    """The build canaries (trait `Category=BuildCanary`) run unless a pull request's diff reaches
+    no file a build reads: the build files, the architecture tests and their fixtures."""
+
+    REACHING = (
+        ".editorconfig",
+        "core/Directory.Build.props",
+        "core/tests/Directory.Build.props",
+        "core/Directory.Packages.props",
+        "core/BannedSymbols.txt",
+        "core/src/Core.Platform/Core.Platform.csproj",
+        "core/src/Core.Host/Build.targets",
+        "global.json",
+        "core/tests/Core.Tests.Architecture/CodeRules/CanaryRun.cs",
+        "core/tests/fixtures/code-rules/logging-invocation/Untouched/App/Program.cs",
+    )
+    CODE = "core/src/Core.Platform/Logging/Log.cs"
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        support.write(self.root, test_architecture.PROJECT, "<Project />")
+
+    def run_step(
+        self, paths: Sequence[str] | None, base: str | None = "origin/main"
+    ) -> tuple[StepResult, list[str]]:
+        runner = DiffRunner(paths)
+        result = test_architecture.run(support.context(self.root, runner, base))
+        return result, next(c for c in runner.commands if c[0] == "dotnet")
+
+    @staticmethod
+    def leaves_canaries_out(command: list[str]) -> bool:
+        return ("--filter-not-trait", "Category=BuildCanary") in zip(command, command[1:])
+
+    def test_a_pull_request_that_changes_only_code_leaves_the_canaries_out(self) -> None:
+        result, command = self.run_step([self.CODE, "docs/x.md"])
+
+        self.assertTrue(self.leaves_canaries_out(command))
+        self.assertIn(
+            "canários de build dispensados: o diff não alcança arquivo que o build lê",
+            result.details,
+        )
+
+    def test_each_file_a_build_reads_brings_the_canaries_back(self) -> None:
+        for path in self.REACHING:
+            with self.subTest(path=path):
+                _, command = self.run_step([self.CODE, path])
+
+                self.assertFalse(self.leaves_canaries_out(command))
+
+    def test_without_a_base_the_canaries_run(self) -> None:
+        result, command = self.run_step([], base=None)
+
+        self.assertFalse(self.leaves_canaries_out(command))
+        self.assertNotIn(
+            "canários de build dispensados: o diff não alcança arquivo que o build lê",
+            result.details,
+        )
+
+    def test_a_diff_that_cannot_be_read_runs_the_canaries(self) -> None:
+        _, command = self.run_step(None)
+
+        self.assertFalse(self.leaves_canaries_out(command))

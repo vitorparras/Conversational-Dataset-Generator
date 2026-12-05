@@ -27,9 +27,11 @@ internal static class RecoverySampleMode
     {
         var (domain, others) = DomainCreationMode.Split(args, DomainOption);
         var (person, rest) = DomainCreationMode.Split([Argument, .. others], AuthorOption);
-        if (IdOf(domain) is not { } domainId || IdOf(person) is not { } personId)
+
+        // A word left over, such as migrate, would make the host run that mode instead of the sample.
+        if (IdOf(domain) is not { } domainId || IdOf(person) is not { } personId || rest is [[not '-', ..], ..])
         {
-            await words.Error.WriteLineAsync($"{Argument} recusado: informe o domínio e a pessoa, uma vez cada: {DomainOption} <id> {AuthorOption} <id>").ConfigureAwait(false);
+            await words.Error.WriteLineAsync($"{Argument} recusado: informe só o domínio e a pessoa, uma vez cada, e a configuração: {DomainOption} <id> {AuthorOption} <id>").ConfigureAwait(false);
             return HostLaunch.Ended(ExitCode.ConfigurationRefused);
         }
 

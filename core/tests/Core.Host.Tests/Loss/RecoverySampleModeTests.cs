@@ -1,9 +1,12 @@
+using Core.Boundary.Contracts;
 using Core.Boundary.Fake;
 using Core.Host.Loss;
 using Core.Host.Submissions;
+using Core.Host.Tests.Analysis;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Startup;
+using Npgsql;
 
 namespace Core.Host.Tests.Loss;
 
@@ -31,7 +34,8 @@ public sealed class RecoverySampleModeTests
     [InlineData("--person 1")]
     [InlineData("--domain 0 --person 1")]
     [InlineData("--domain 1 --person zqx")]
-    public async Task IdentifierMissingOrNotANumberRefusesWithoutAssemblingTheHost(string identifiers)
+    [InlineData("--domain 1 --person 1 migrate")]
+    public async Task IdentifierMissingOrNotANumberOrAnotherModeRefusesWithoutAssemblingTheHost(string identifiers)
     {
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -79,6 +83,33 @@ public sealed class RecoverySampleModeTests
 
         Assert.Equal((ExitCode.RecoveryRefused, string.Empty), (exit, output.ToString()));
         Assert.Contains("falta o banco ou a chave", error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DatabaseThatDoesNotAnswerEndsWithItsOwnCode()
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var holder = new SubmissionServiceHolder(1, _ => Task.FromException<SubmissionServiceHolder.Loaded?>(new NpgsqlException("zqx-detalhe")));
+
+        var exit = await RecoverySampleMode.SubmitAsync(holder, (1, 1), new KeyLossMode.Words(output, error));
+
+        Assert.Equal((ExitCode.RecoveryFailed, string.Empty), (exit, output.ToString()));
+        Assert.Equal("submit-recovery-sample falhou ao falar com o banco; confira a conexão e repita", error.ToString().Trim());
+    }
+
+    [DatabaseFact]
+    public async Task AnalysisThatIsUnavailableRefusesSayingItsCode()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(gateOpen: false, recognizer: AnsweringRecognizer.Unavailable(UnavailabilityReason.TimedOut));
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+
+        var exit = await RecoverySampleMode.SubmitAsync(
+            SubmissionServiceHolder.Of(world.Service, 1_000_000), (SubmissionWorld.Domain, 1), new KeyLossMode.Words(output, error));
+
+        Assert.Equal((ExitCode.RecoveryRefused, string.Empty), (exit, output.ToString()));
+        Assert.Contains("o envio respondeu analysis_unavailable", error.ToString(), StringComparison.Ordinal);
     }
 
     [DatabaseTheory]

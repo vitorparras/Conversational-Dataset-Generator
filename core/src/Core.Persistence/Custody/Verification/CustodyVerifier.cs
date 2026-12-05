@@ -9,6 +9,7 @@ namespace Core.Persistence.Custody.Verification;
 /// <summary>
 /// Verifies the whole chain of custody on demand: reads every event in one consistent, read-only view, recomputes each digest here with its own encoding and not through
 /// the function the database writes them with, tells the first event that does not hold, and records the verdict as an event of the chain written by the system.
+/// A seal this installation made that the chain does not hold fails the verification as a broken link does, unless a restoration recorded after the seal explains it.
 /// While the last verdict recorded is a failure the chain accepts no event but a verification and the reading of content, and nothing here rebuilds a link.
 /// </summary>
 public sealed class CustodyVerifier
@@ -42,7 +43,7 @@ public sealed class CustodyVerifier
     /// <summary>
     /// Verifies the chain as above and, when a seal is given, tells whether the chain has the event the seal counts with the digest the seal holds.
     /// The seal is what whoever checks brought from outside the control of the database; nothing here reads it back from where it lives.
-    /// A seal that does not hold leaves the links as they were found and is told in <see cref="ChainVerification.Seal" />.
+    /// A seal that does not hold leaves the links as they were found and is told in <see cref="ChainVerification.Seal" />; when it is one of this installation, the verdict is a failure.
     /// </summary>
     /// <param name="seal">The seal to compare the chain with; null to verify the links alone.</param>
     /// <param name="cancellationToken">Cancels the verification.</param>
@@ -59,23 +60,37 @@ public sealed class CustodyVerifier
         var witness = seal is null ? null : await WitnessOfAsync(seal, cancellationToken).ConfigureAwait(false);
         var judge = new ChainJudge { Witness = witness };
         var verifiedAt = await ReadAsync(judge, cancellationToken).ConfigureAwait(false);
-        var verdict = requestedBy is { } asker ? CustodyEvent.Verification(judge.Read, judge.First?.Sequence, asker) : CustodyEvent.Verification(judge.Read, judge.First?.Sequence);
-        var recorded = await RecordAsync(verdict, cancellationToken).ConfigureAwait(false);
+        var comparison = witness?.Compare();
+        var recorded = await RecordAsync(Verdict(judge, comparison, requestedBy), cancellationToken).ConfigureAwait(false);
         return new ChainVerification
         {
             Scope = VerificationScope.Installation,
             EventsRead = judge.Read,
             VerifiedAt = verifiedAt,
             FirstInconsistent = judge.First,
-            Seal = witness?.Compare(),
+            Seal = comparison,
             Recorded = recorded,
         };
     }
 
-    private async Task<SealWitness> WitnessOfAsync(ChainSeal seal, CancellationToken cancellationToken) =>
-        Identity is null
-            ? new SealWitness { Sealed = seal }
-            : new SealWitness { Sealed = seal, Refused = await Identity.RefusalOfAsync(seal, cancellationToken).ConfigureAwait(false), OriginUnknown = seal.Installation is null };
+    private static CustodyEvent Verdict(ChainJudge judge, SealComparison? seal, long? requestedBy) =>
+        (judge.First, seal, requestedBy) switch
+        {
+            (null, { Fails: true } failing, _) => CustodyEvent.SealFailed(judge.Read, failing.Outcome, requestedBy),
+            (_, _, { } asker) => CustodyEvent.Verification(judge.Read, judge.First?.Sequence, asker),
+            _ => CustodyEvent.Verification(judge.Read, judge.First?.Sequence),
+        };
+
+    private async Task<SealWitness> WitnessOfAsync(ChainSeal seal, CancellationToken cancellationToken)
+    {
+        if (Identity is null)
+        {
+            return new SealWitness { Sealed = seal };
+        }
+
+        var refused = await Identity.RefusalOfAsync(seal, cancellationToken).ConfigureAwait(false);
+        return new SealWitness { Sealed = seal, Refused = refused, OriginUnknown = seal.Installation is null, Own = refused is null && seal.Installation is not null };
+    }
 
     /// <summary>
     /// The verdict is added to the chain; a writer that met another at the same link is told so and nothing was written, so the verdict is added again after a short pause, up to the tries

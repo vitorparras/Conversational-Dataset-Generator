@@ -46,7 +46,7 @@ internal static class CustodyStatements
     internal const string ReadLastVerification = """
         SELECT e.occurred_at, e.reason, e.item_id, e.corrects, e.reference, p.name AS asker
         FROM public.custody_event e
-        LEFT JOIN public.person p ON p.id = CASE WHEN e.reference ~ '^requested-by/[0-9]{1,18}$' THEN substring(e.reference FROM 14)::bigint END
+        LEFT JOIN public.person p ON p.id = substring(e.reference FROM '^requested-by/([0-9]{1,18})(/|$)')::bigint
         WHERE e.step = @step
         ORDER BY e.sequence DESC
         LIMIT @limit

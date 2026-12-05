@@ -5,6 +5,11 @@ internal static class SealWords
 {
     internal const string NoInstallation = "O selo não traz o identificador da instalação: a origem dele não foi conferida.";
 
+    internal const string Blocked = "A verificação gravou a falha: a escrita fica bloqueada até a restauração de uma cópia.";
+
+    internal const string BeforeRestoration =
+        "O selo é de antes da restauração registrada na cadeia e conta eventos que a cópia restaurada não tinha: fica só o aviso, sem falha gravada.";
+
     internal static string Of(SealProblem problem) => problem switch
     {
         SealProblem.Empty => "O texto do selo está vazio.",

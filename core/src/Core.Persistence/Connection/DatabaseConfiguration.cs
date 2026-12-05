@@ -77,5 +77,7 @@ public static class DatabaseConfiguration
             Database = values[NamePath],
             Username = values[UsernamePath],
             Password = values[PasswordPath],
+            // Written out so that a driver whose default moves does not change the channel unseen; Prefer is what it was.
+            SslMode = SslMode.Prefer,
         }.ConnectionString;
 }

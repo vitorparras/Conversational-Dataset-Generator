@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Core.Persistence.Connection;
 using Core.Platform.Configuration;
 using Core.Platform.Configuration.Sources;
@@ -24,6 +25,17 @@ public sealed class DatabaseConfigurationTests
         Assert.Equal("zqx_database", connection.Database);
         Assert.Equal("zqx_app", connection.Username);
         Assert.Equal(Password, connection.Password);
+    }
+
+    [Fact]
+    public void ConnectionStringWritesTheSslModeTheDriverUsedByDefault()
+    {
+        var settings = DatabaseConfiguration.Read(Declared(Complete()));
+
+        // A generic parser keeps only what the string says, so an omitted mode would not read back as the driver default.
+        var written = new DbConnectionStringBuilder { ConnectionString = settings.ConnectionString };
+
+        Assert.Equal("Prefer", written["SSL Mode"]);
     }
 
     [Fact]

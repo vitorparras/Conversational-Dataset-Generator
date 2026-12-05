@@ -10,6 +10,8 @@ namespace Core.Ingestion.Sanitizing;
 /// </summary>
 public sealed class IdentifierStep : ISanitizationStep
 {
+    private const int CurrentVersion = 2;
+
     private readonly ITextBoundaries boundaries;
 
     /// <summary>The removal, which reads the text by the code points the boundary gives.</summary>
@@ -24,7 +26,7 @@ public sealed class IdentifierStep : ISanitizationStep
     public string Name => "identificadores";
 
     /// <inheritdoc />
-    public int Version => 1;
+    public int Version => CurrentVersion;
 
     /// <inheritdoc />
     public StepScope? Scope { get; } = new(

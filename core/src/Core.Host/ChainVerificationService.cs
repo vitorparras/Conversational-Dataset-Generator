@@ -37,7 +37,7 @@ internal sealed class ChainVerificationService : BackgroundService
         var source = DataSourceOf(host);
         Reader = source is null ? null : new RecordedVerificationReader(source);
         SealReader = source is null ? null : new RecordedSealReader(source);
-        Sealer = source is null ? null : new ChainSealer(source, host.GetRequiredService<TimeProvider>());
+        Sealer = source is null ? null : new ChainSealer(source, host.GetRequiredService<TimeProvider>()) { Identity = IdentityOf(host) };
         Guarantees = host.GetService<GuaranteeVerifier>() is { } guarantees ? guarantees.VerifyAsync : null;
     }
 
@@ -144,6 +144,8 @@ internal sealed class ChainVerificationService : BackgroundService
 
     private static NpgsqlDataSource? DataSourceOf(IServiceProvider host) => host.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>();
 
+    private static SealIdentity? IdentityOf(IServiceProvider host) => host.GetRequiredService<ServiceProvider>().GetService<SealIdentity>();
+
     private static Func<CancellationToken, Task<string?>>? WarningOf(IServiceProvider host)
     {
         var situation = host.GetRequiredService<SealDeclaration>().Situation;
@@ -158,7 +160,7 @@ internal sealed class ChainVerificationService : BackgroundService
     }
 
     private static CustodyVerifier? VerifierOf(IServiceProvider host) =>
-        DataSourceOf(host) is { } source ? new CustodyVerifier(source, host.GetRequiredService<TimeProvider>()) : null;
+        DataSourceOf(host) is { } source ? new CustodyVerifier(source, host.GetRequiredService<TimeProvider>()) { Identity = IdentityOf(host) } : null;
 
     private static void Report(ILogger logger, ChainVerification result)
     {

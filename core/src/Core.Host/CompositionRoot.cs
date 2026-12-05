@@ -101,14 +101,13 @@ internal static class CompositionRoot
     private static ServiceProvider StartupServices(ConfigurationLoadResult loaded, FileLoggerProvider? fileLog, DatabaseSettings database)
     {
         var services = new ServiceCollection();
-        _ = services.AddSingleton<IMasterKeySource>(MasterKeyConfiguration.SourceOf(loaded.Values));
-        _ = services.AddSingleton<IStartupCheck>(provider => new MasterKeyCheck(provider.GetRequiredService<IMasterKeySource>()));
+        _ = services.AddSingleton<IMasterKeySource>(MasterKeyConfiguration.SourceOf(loaded.Values)).AddSingleton<IStartupCheck, MasterKeyCheck>();
+        _ = services.AddSingleton(p => new Persistence.Custody.Verification.SealIdentity(SealConfiguration.InstallationId(loaded.Values), p.GetRequiredService<IMasterKeySource>(), DerivationOf));
         _ = services.AddSingleton(_ => new TlsMaterialCheck(TlsConfiguration.SourceOf(loaded.Values))).AddSingleton<IStartupCheck>(provider => provider.GetRequiredService<TlsMaterialCheck>());
         AddServerGuarantees(services, database);
         _ = services.AddSingleton<IStartupCheck>(_ => new ServerLogCheck(AuditConfiguration.ServerLogDirectory(loaded.Values))).AddSingleton(TimeProvider.System);
         _ = services.AddLogging(logging => HostLogFile.WithFile(logging, fileLog)).AddRedaction(PlatformLogging.EraseSensitiveData);
-        _ = fileLog is null ? services : services.AddSingleton(fileLog);
-        _ = services.AddSingleton(_ => LoopbackHttpClient.Create()).AddSingleton(provider => new HealthWait(provider.GetRequiredService<HttpClient>()));
+        _ = (fileLog is null ? services : services.AddSingleton(fileLog)).AddSingleton(_ => LoopbackHttpClient.Create()).AddSingleton(p => new HealthWait(p.GetRequiredService<HttpClient>()));
         _ = services.AddSingleton(new ServiceProcessLauncher(ServiceFolder.Beside().Executable(LanguageServiceConfiguration.GivenExecutable(loaded.Values)))).AddSingleton(new ServiceProcessWatch());
         _ = services.AddSingleton(provider => new LanguageServiceSupervisor(provider.GetRequiredService<ServiceProcessLauncher>(), provider.GetRequiredService<HealthWait>(),
             provider.GetRequiredService<ServiceProcessWatch>(), provider.GetRequiredService<ILogger<LanguageServiceSupervisor>>()));
@@ -117,7 +116,8 @@ internal static class CompositionRoot
     }
 
     /// <summary>The keys of the epochs file over a source that was read and what is built over them: the rotation, the protected content and the sample reader; services come from here.</summary>
-    internal static ItemKeys KeysOf(MasterKeyReading reading) => new(new KeyDerivation(reading.Key!, reading.Labels), reading.Epochs);
+    internal static ItemKeys KeysOf(MasterKeyReading reading) => new(DerivationOf(reading), reading.Epochs);
+    internal static KeyDerivation DerivationOf(MasterKeyReading reading) => new(reading.Key!, reading.Labels);
     internal static EpochRotation RotationOf(NpgsqlDataSource dataSource, ItemKeys keys) => new(dataSource, keys);
     internal static ProtectedContent ContentOf(MasterKeyReading reading, IReadOnlySet<string> known) => new(reading.Labels, KeysOf(reading), known);
     internal static Persistence.Ingestion.SampleTextReader SampleTextOf(NpgsqlDataSource source, MasterKeyReading reading, IReadOnlySet<string> known) => new(source, ContentOf(reading, known));
@@ -136,7 +136,7 @@ internal static class CompositionRoot
         return new SubmissionIntake(
             new SubmissionGate(SourceReaders.Default(), settings.MaxBytes), new FormConference(new TextBoundaries()), settings.Conditions, sealing,
             sealing is null ? null : new ContentWriter(source, sealing),
-            sealing is null ? null : new ReplicationMarking(new ReplicationStore(source), new KeyDerivation(reading.Key!, reading.Labels), settings.Replication, new TextBoundaries()),
+            sealing is null ? null : new ReplicationMarking(new ReplicationStore(source), DerivationOf(reading), settings.Replication, new TextBoundaries()),
             settings.Recognizer, new Sanitizer(StepsOf(), new TextBoundaries()), SwapOf());
     }
 

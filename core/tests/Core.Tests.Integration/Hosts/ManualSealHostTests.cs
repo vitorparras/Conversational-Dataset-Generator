@@ -1,4 +1,6 @@
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.People;
@@ -15,6 +17,7 @@ namespace Core.Tests.Integration.Hosts;
 [Trait("Category", "Database")]
 public sealed class ManualSealHostTests
 {
+    private const string Installation = "11111111-1111-4111-8111-111111111111";
     private const string Issue = "/custody/seal";
     private const string Confirm = "/custody/seal/confirmation";
     private const string Verify = "/custody/verification";
@@ -42,6 +45,22 @@ public sealed class ManualSealHostTests
                 "SELECT count(*) FROM public.custody_event e JOIN public.person p ON p.id = e.actor_person_id WHERE e.step = 'seal_recorded' AND NOT e.actor_system", cancellationToken));
         var shown = await VerifyAsync(host, issued, cancellationToken);
         Assert.Equal((true, true), (shown.GetProperty("passed").GetBoolean(), shown.GetProperty("seal").GetProperty("holds").GetBoolean()));
+    }
+
+    [DatabaseFact]
+    public async Task TheSealIssuedCarriesTheIdentifierDeclaredAndOneOfAnotherInstallationIsToldSoWithNoFailureRecorded()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
+        var issued = await IssueAsync(host, cancellationToken);
+        var body = issued[..issued.LastIndexOf('|')].Replace(Installation, "22222222-2222-4222-8222-222222222222", StringComparison.Ordinal);
+        var other = $"{body}|{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(body)).AsSpan(0, 4))}";
+
+        var shown = await VerifyAsync(host, other, cancellationToken);
+
+        Assert.Equal(Installation, ChainSeal.Read(issued).Seal!.Installation);
+        Assert.Equal((true, "OtherInstallation"), (shown.GetProperty("passed").GetBoolean(), shown.GetProperty("seal").GetProperty("outcome").GetString()));
+        Assert.Equal(0L, await host.NumberAsSuperuserAsync("SELECT count(*) FROM public.custody_event WHERE reason = 'verification_failed'", cancellationToken));
     }
 
     [DatabaseFact]

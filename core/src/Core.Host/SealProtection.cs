@@ -8,6 +8,9 @@ namespace Core.Host;
 /// </summary>
 internal static class SealProtection
 {
+    /// <summary>The words, in any situation, for a seal that is not of this installation.</summary>
+    internal const string NotCompared = "A cadeia não foi comparada com o selo: esta verificação só conferiu os elos da cadeia, e não atesta integridade.";
+
     private const string DeclaredOnly =
         "O núcleo não confere se o destino está fora do controle da base: isso é declaração da instalação, sem prova.";
 

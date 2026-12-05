@@ -6,7 +6,7 @@ namespace Core.Host;
 /// <summary>
 /// Where the installation keeps the seal of its chain of custody and where it is sent, declared by every installation that serves and with no default, since a default would let an
 /// installation pass for one that keeps its seal outside the control of the database. The keys are <c>Custody:SealSituation</c> (<c>External</c>, <c>Internal</c> or <c>Manual</c>)
-/// and <c>Custody:SealDestination</c>, an https address, which the first two require and the manual one does not have.
+/// and <c>Custody:SealDestination</c>, an https address, which the first two require and the manual one does not have. <c>Custody:InstallationId</c> is the UUID its seals carry.
 /// </summary>
 internal static class SealConfiguration
 {
@@ -14,24 +14,32 @@ internal static class SealConfiguration
 
     internal const string DestinationPath = SectionName + ":" + DestinationKey;
 
+    internal const string InstallationPath = SectionName + ":" + InstallationKey;
+
     private const string SectionName = "Custody";
+    private const string InstallationKey = "InstallationId";
     private const string SituationKey = "SealSituation";
     private const string DestinationKey = "SealDestination";
     private const string DatabaseHostPath = "Database:Host";
     private const string Manual = nameof(SealSituation.Manual);
 
-    internal static ConfigurationSection Section { get; } = new(SectionName, KeysOf(ConfigurationKey.Required(SituationKey)));
+    internal static ConfigurationSection Section { get; } = new(SectionName, KeysOf(ConfigurationKey.Required(SituationKey), ConfigurationKey.Required(InstallationKey)));
 
-    /// <summary>The same section for the modes that serve nothing: the situation may be given, and is then checked, but is not required.</summary>
-    internal static ConfigurationSection SectionWhenMigrating { get; } = new(SectionName, KeysOf(ConfigurationKey.Optional(SituationKey)));
+    /// <summary>The same section for the modes that serve nothing: the situation and the identifier may be given, and are then checked, but are not required.</summary>
+    internal static ConfigurationSection SectionWhenMigrating { get; } = new(SectionName, KeysOf(ConfigurationKey.Optional(SituationKey), ConfigurationKey.Optional(InstallationKey)));
 
     /// <summary>
-    /// What the destination declared breaks: none for a situation not declared, which the mode requires or not. The manual situation has no destination,
+    /// What the identifier and the destination declared break: none for what is not declared, which the mode requires or not. The manual situation has no destination,
     /// and the others need one the host can accept.
     /// </summary>
     internal static IReadOnlyList<ConfigurationProblem> Refusals(IReadOnlyDictionary<string, string> values)
     {
         var problems = new List<ConfigurationProblem>();
+        if (values.TryGetValue(InstallationPath, out var installation) && (!Guid.TryParseExact(installation, "D", out var id) || id == Guid.Empty))
+        {
+            problems.Add(new ConfigurationProblem(ConfigurationProblemKind.ValueNotAccepted, InstallationPath, installation, Only("um UUID com hífens, diferente de zero")));
+        }
+
         if (!values.TryGetValue(SituationPath, out var situation))
         {
             return problems;
@@ -54,13 +62,11 @@ internal static class SealConfiguration
         return new SealDeclaration(situation, situation == SealSituation.Manual ? null : new Uri(values[DestinationPath]));
     }
 
-    private static ConfigurationKey[] KeysOf(ConfigurationKey situation)
-    {
-        var keys = new ConfigurationKey[2];
-        keys[0] = situation.Accepting(Enum.GetNames<SealSituation>());
-        keys[1] = ConfigurationKey.Optional(DestinationKey);
-        return keys;
-    }
+    /// <summary>The identifier the seals of the installation carry; the configuration has been judged before.</summary>
+    internal static Guid InstallationId(IReadOnlyDictionary<string, string> values) => Guid.ParseExact(values[InstallationPath], "D");
+
+    private static ConfigurationKey[] KeysOf(ConfigurationKey situation, ConfigurationKey installation) =>
+        [situation.Accepting(Enum.GetNames<SealSituation>()), ConfigurationKey.Optional(DestinationKey), installation];
 
     private static T[] Only<T>(T item)
     {

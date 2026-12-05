@@ -36,12 +36,12 @@
     <div class="actions">
         @if (Accepted)
         {
-            <Button Id="abrir-lote" Href="@Answer.BatchAddress">Abrir o lote @Number(Answer.Batch)</Button>
+            <Button Id="abrir-lote" Href="@Answer.BatchAddress" Kind="Button.Look.Primary">Abrir o lote @Number(Answer.Batch)</Button>
             <Button Href="@Again" Kind="Button.Look.Secondary">Enviar outro arquivo</Button>
         }
         else
         {
-            <Button Id="enviar-de-novo" Href="@Again">Enviar outro arquivo</Button>
+            <Button Id="enviar-de-novo" Href="@Again" Kind="Button.Look.Primary">Enviar outro arquivo</Button>
             <Button Href="@Answer.BatchAddress" Kind="Button.Look.Secondary">Ver o lote recusado</Button>
         }
     </div>

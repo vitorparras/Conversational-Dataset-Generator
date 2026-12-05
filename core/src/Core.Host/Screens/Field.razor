@@ -1,10 +1,6 @@
 <div class="field">
     <label class="field__label" for="@Id">
         @Caption
-        @if (Required && !RequiredAbove)
-        {
-            <span class="field__required">(obrigatório)</span>
-        }
     </label>
     @if (Hint is not null)
     {
@@ -87,7 +83,7 @@
     [Parameter]
     public bool Required { get; set; }
 
-    /// <summary>Whether the form says once, above its fields, that every one is required; the label then does not repeat it, and the field is still announced as required.</summary>
+    /// <summary>No effect: no label says a field is required, and the form says it once when all are (decision 0058, rule 8). Kept while the first-person screen still passes it.</summary>
     [Parameter]
     public bool RequiredAbove { get; set; }
 

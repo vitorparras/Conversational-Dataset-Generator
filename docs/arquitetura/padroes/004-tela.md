@@ -31,7 +31,9 @@ Tela nova, a partir da fase 5, segue a [0058](../../decisoes/0058-padrao-de-usab
   não se desfaz. O tipo de cada botão é escolhido na tela.
 - O secundário (quem fez e quando, detalhe do registro, filtro de lista curta) vai recolhido.
 - Nada de painéis seguidos; situação de registro é marca, e aviso é só retorno de ação, numa frase.
-- "Todos os campos são obrigatórios" uma vez; dica de campo só quando o formato não é óbvio.
+- Nenhum rótulo diz "(obrigatório)"; o campo obrigatório é anunciado só ao leitor de tela. Mais de
+  um campo, todos obrigatórios: "Todos os campos são obrigatórios." uma vez, acima deles; misto:
+  "(opcional)" no rótulo do opcional; um campo só: nada. Dica só quando o formato não é óbvio.
 
 `screens.css` fica como está. As classes que os protótipos da fase 5 propõem (recolhido, linha de
 situação, lista em linhas) entram como componente quando a fatia de tela precisar delas. O PR de

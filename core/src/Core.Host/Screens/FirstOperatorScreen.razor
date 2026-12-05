@@ -14,7 +14,7 @@
     <Field Id="primeira-senha" Name="@SecretField" Caption="Senha" Type="password" Autocomplete="new-password" Required="true" RequiredAbove="true" Error="@ErrorAt(SecretField)" />
     <Field Id="primeira-repetida" Name="@RepeatField" Caption="Repita a senha" Type="password" Autocomplete="new-password" Required="true" RequiredAbove="true" Error="@ErrorAt(RepeatField)" />
     <WaitNotice Id="primeira-espera" Text="Criando a pessoa. A resposta pode levar alguns segundos." />
-    <Button Id="criar-primeira">Criar pessoa</Button>
+    <Button Id="criar-primeira" Kind="Button.Look.Primary">Criar pessoa</Button>
 </form>
 
 @code {

@@ -82,7 +82,7 @@ else
                             @if (item.Position == Next && item.Text is not null && !(WithoutText < item.Position))
                             {
                                 <form method="post" action="@($"{Action}/itens/{Number(item.Position)}/revisado")">
-                                    <Button Id="@($"revisado-{item.Position}")">Revisado, sem dado pessoal</Button>
+                                    <Button Id="@($"revisado-{item.Position}")" Kind="Button.Look.Primary">Revisado, sem dado pessoal</Button>
                                 </form>
                             }
                             @if (!item.Withheld && (item.Reviewed || item.Position == Next))
@@ -123,7 +123,7 @@ else
         {
             <p>Os @Number(Sample.Items.Count) itens foram revisados sem dado pessoal. A aprovação fica registrada com a amostra, quem aprovou e quando.</p>
             <form method="post" action="@($"{Action}/aprovar")">
-                <Button Id="aprovar">Aprovar o lote @Number(Sample.Batch)</Button>
+                <Button Id="aprovar" Kind="Button.Look.Primary">Aprovar o lote @Number(Sample.Batch)</Button>
             </form>
         }
         else

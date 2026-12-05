@@ -23,11 +23,11 @@ else
 <div class="actions">
     @if (Request.State == ReversalState.Authorized)
     {
-        <Button Href="@ScreenPaths.ReversalRevealOf(Request.Id)">Revelar a identidade</Button>
+        <Button Href="@ScreenPaths.ReversalRevealOf(Request.Id)" Kind="Button.Look.Primary">Revelar a identidade</Button>
     }
     @if (Request.State is ReversalState.Declined or ReversalState.Expired)
     {
-        <Button Href="@ScreenPaths.ReversalAsk">Fazer outro pedido</Button>
+        <Button Href="@ScreenPaths.ReversalAsk" Kind="Button.Look.Primary">Fazer outro pedido</Button>
     }
     <a href="@ScreenPaths.ReversalMine">Meus pedidos</a>
 </div>

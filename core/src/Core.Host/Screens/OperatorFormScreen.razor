@@ -17,7 +17,7 @@
     <Field Id="pessoa-email" Name="@AccountEmailScreen.EmailField" Caption="E-mail (opcional)" Type="email" Value="@Email" Autocomplete="off" Error="@ErrorAt(AccountEmailScreen.EmailField)"
            Hint="Só para o link de reposição de senha, quando a instalação tem servidor de e-mail. Só a pessoa e a administração técnica o veem." />
     <div class="actions">
-        <Button Id="cadastrar">Cadastrar pessoa</Button>
+        <Button Id="cadastrar" Kind="Button.Look.Primary">Cadastrar pessoa</Button>
         <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Secondary">Voltar à lista</Button>
     </div>
 </form>

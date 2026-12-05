@@ -154,6 +154,33 @@ class CommonTests(unittest.TestCase):
         self.assertIn("out", outcome.text)
         self.assertIn("err", outcome.text)
 
+    def test_output_in_the_console_code_page_is_read_with_its_accents(self) -> None:
+        script = "import sys; sys.stderr.buffer.write('não é a execução'.encode('cp850'))"
+
+        with mock.patch("steps.common._console_encoding", return_value="cp850"):
+            outcome = common.run_process([sys.executable, "-c", script], self.root)
+
+        self.assertEqual(outcome.text, "não é a execução")
+
+    def test_output_in_utf8_is_read_as_utf8_whatever_the_console_code_page(self) -> None:
+        script = "import sys; sys.stdout.buffer.write('não é a execução'.encode('utf-8'))"
+
+        with mock.patch("steps.common._console_encoding", return_value="cp850"):
+            outcome = common.run_process([sys.executable, "-c", script], self.root)
+
+        self.assertEqual(outcome.text, "não é a execução")
+
+    @unittest.skipUnless(os.name == "nt", "only Windows has a console code page")
+    def test_the_code_page_is_the_one_the_child_finds_in_its_console(self) -> None:
+        script = (
+            "import ctypes, sys; page = ctypes.windll.kernel32.GetConsoleOutputCP(); "
+            "sys.stdout.buffer.write('é'.encode(f'cp{page}'))"
+        )
+
+        outcome = common.run_process([sys.executable, "-c", script], self.root)
+
+        self.assertEqual(outcome.text, "é")
+
     def test_a_context_runs_commands_with_a_limit_through_the_process_runner(self) -> None:
         context = common.Context(self.root, self.root, common.run_process)
 

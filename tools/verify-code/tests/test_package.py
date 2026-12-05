@@ -8,6 +8,7 @@ import unittest
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from unittest import mock
 
 from steps import package
 from steps.common import OUTPUT_DIRECTORY, CommandOutcome, Context, StepResult, run_process
@@ -207,6 +208,16 @@ class PackageTests(unittest.TestCase):
         self.assertIn("-p:SelfContained=false", build)
         started = runner.containing(package.UNKNOWN_KEY)[0]
         self.assertEqual(Path(started[1]).name, "Core.Host.dll")
+
+    def test_a_refusal_printed_in_the_console_code_page_is_recognized(self) -> None:
+        refusal = REFUSED.text.encode("cp850")
+        script = f"import sys; sys.stderr.buffer.write({refusal!r}); sys.exit({REFUSED.code})"
+        with mock.patch("steps.common._console_encoding", return_value="cp850"):
+            started = run_process([sys.executable, "-c", script], self.root)
+
+        result = self.run_step(PublishingRunner(builds(), started=started))
+
+        self.assertTrue(result.ok, result.details)
 
     def test_a_foreign_host_that_reaches_the_configuration_fails(self) -> None:
         configuration = CommandOutcome(False, "a configuração foi recusada", 78)

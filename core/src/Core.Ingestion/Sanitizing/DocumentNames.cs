@@ -10,13 +10,18 @@ internal static class DocumentNames
     private const string Names = "|CPF|CNPJ|RG|PIS|IMEI|";
 
     /// <summary>The ways to write the word for number, each between bars, read in any case.</summary>
-    private const string NumberWords = "|n|nº|no|número|";
+    private const string NumberWords = "|n|º|nº|no|número|";
 
     /// <summary>Whether the name of a document comes right before the position given.</summary>
     internal static bool ComeBefore(string[] text, int start)
     {
         var word = WordBefore(text, start);
-        return IsAmong(Names, text, word) || (IsAmong(NumberWords, text, word) && IsAmong(Names, text, WordBefore(text, word.Start.Value)));
+        while (IsAmong(NumberWords, text, word))
+        {
+            word = WordBefore(text, word.Start.Value);
+        }
+
+        return IsAmong(Names, text, word);
     }
 
     private static bool IsAmong(string words, string[] text, Range word) =>
@@ -26,7 +31,7 @@ internal static class DocumentNames
     private static Range WordBefore(string[] text, int start)
     {
         var end = start;
-        while (end > 0 && (IdentifierPoints.IsInvisible(text[end - 1]) || !IdentifierPoints.IsWord(text[end - 1])))
+        while (end > 0 && (IdentifierPoints.IsInvisible(text[end - 1]) || !(IdentifierPoints.IsWord(text[end - 1]) || IdentifierPoints.IsDigit(text[end - 1]))))
         {
             end--;
         }

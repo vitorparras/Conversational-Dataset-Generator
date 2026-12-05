@@ -25,7 +25,12 @@ public sealed class IdentifierLimitTests
     [InlineData("CPF 100\n200\n300\n00\n200\n300\n1 ok", "CPF [documento]\n200\n300\n1 ok")]
     [InlineData("cpf: 100.200.\n300-00 ok", "cpf: [documento] ok")]
     [InlineData("CPF nº 100.200.\n300-00 ok", "CPF nº [documento] ok")]
+    [InlineData("CPF n.º 100.200.\n300-00 ok", "CPF n.º [documento] ok")]
+    [InlineData("CPF n. 100.200.\n300-00 ok", "CPF n. [documento] ok")]
+    [InlineData("CPF no 100.200.\n300-00 ok", "CPF no [documento] ok")]
+    [InlineData("CPF número 100.200.\n300-00 ok", "CPF número [documento] ok")]
     [InlineData("CPF\n100.200.\n300-00 ok", "CPF\n[documento] ok")]
+    [InlineData("CPF ①⓪⓪\n②⓪⓪\n③⓪⓪\n⓪⓪\n②⓪⓪\n③⓪⓪\n① ok", "CPF [documento]\n②⓪⓪\n③⓪⓪\n① ok")]
     [InlineData("C​PF ㅤ100.200.\n300-00 ok", "C​PF ㅤ[documento] ok")]
     public void DocumentSplitByALineBreakLeaves(string raw, string expected) => Assert.Equal(expected, Removed(raw));
 

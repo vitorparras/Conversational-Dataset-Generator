@@ -26,6 +26,7 @@ public sealed class IdentifierStepCostTests
     [InlineData("1-", 15_000, true)]
     [InlineData("1;", 1_000, false)]
     [InlineData("1 ", 12_000, true)]
+    [InlineData("①⓪⓪\n②⓪⓪\n③⓪⓪\n⓪⓪\n", 500, false)]
     public void LongRunOfInvisibleCharactersOrDigitsIsReadInLinearTime(string unit, int length, bool removed)
     {
         var growth = Growth(unit, length, removed);

@@ -1,7 +1,8 @@
 name: Rotula pull request
 
+# pull_request e não pull_request_target: o GitHub bloqueia este em repositório público (#1039).
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:

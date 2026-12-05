@@ -16,10 +16,12 @@ namespace Core.Host.Tests;
 /// </summary>
 internal sealed class EntryPagesHost : IAsyncDisposable
 {
-    private EntryPagesHost(ScratchDatabase database, string code, SessionedHost host, RecordedLog log)
+    private readonly TemporaryDirectory folder;
+
+    private EntryPagesHost(ScratchDatabase database, TemporaryDirectory folder, SessionedHost host, RecordedLog log)
     {
         Database = database;
-        Code = code;
+        this.folder = folder;
         Host = host;
         Log = log;
     }
@@ -28,8 +30,8 @@ internal sealed class EntryPagesHost : IAsyncDisposable
 
     public string Password { get; } = $"zqx-{Guid.NewGuid():N}";
 
-    /// <summary>The code that opens the registration of the first person, made up for the run.</summary>
-    public string Code { get; }
+    /// <summary>The file the host leaves the code of the first person in.</summary>
+    public string CodeFile => Path.Combine(folder.Path, FirstPersonCodeFile.Name);
 
     public ScratchDatabase Database { get; }
 
@@ -46,11 +48,13 @@ internal sealed class EntryPagesHost : IAsyncDisposable
         }
 
         var database = await ScratchDatabase.MigratedAsync();
-        var code = FirstPersonOffer.NewCode();
+        var folder = new TemporaryDirectory();
         var log = new RecordedLog();
         var host = await SessionedHost.StartAsync(
             services => services.AddSingleton<ILoggerProvider>(log).AddSingleton(_ => NpgsqlDataSource.Create(database.AppConnectionString)).AddSingleton(SignInOf)
-                .AddSingleton(AdministrationOf).AddSingleton(provider => new FirstPersonOffer(provider.GetRequiredService<OperatorAdministration>(), code)),
+                .AddSingleton(AdministrationOf).AddHostedService(provider => provider.GetRequiredService<FirstPersonOffer>())
+                .AddSingleton(provider => new FirstPersonOffer(
+                    provider.GetRequiredService<OperatorAdministration>(), new FirstPersonCodeFile(folder.Path), provider.GetRequiredService<ILogger<FirstPersonOffer>>())),
             routes =>
             {
                 EntryRoutes.Map(routes);
@@ -58,7 +62,7 @@ internal sealed class EntryPagesHost : IAsyncDisposable
             },
             cancellationToken,
             EntryRoutes.Use);
-        var entry = new EntryPagesHost(database, code, host, log);
+        var entry = new EntryPagesHost(database, folder, host, log);
         if (withPerson)
         {
             await entry.AddPersonAsync(cancellationToken);
@@ -71,6 +75,7 @@ internal sealed class EntryPagesHost : IAsyncDisposable
     {
         await Host.DisposeAsync();
         await Database.DisposeAsync();
+        folder.Dispose();
     }
 
     private static OperatorAdministration AdministrationOf(IServiceProvider provider)

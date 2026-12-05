@@ -6,19 +6,49 @@ namespace Core.Host.Operators;
 
 /// <summary>
 /// The way to make the first person of the installation without a command (issue 759): open only while the registry has nobody, and only to whoever has the code of this start.
-/// The code lives in memory alone, is worth one registration and is never written to the database nor given back.
+/// The code is in memory and in the protected file alone, never in the log nor in the database, and is worth one registration.
 /// </summary>
-internal sealed class FirstPersonOffer(OperatorAdministration? people, string code)
+internal sealed class FirstPersonOffer(OperatorAdministration? people, FirstPersonCodeFile file, ILogger<FirstPersonOffer> logger) : IHostedService
 {
     /// <summary>What the code is made of: no letter or digit that is read as another.</summary>
     private const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     private const int CodeLength = 20;
 
-    private string? valid = code;
+    private string? valid;
 
-    /// <summary>A code nobody can guess, for one start of the host.</summary>
-    internal static string NewCode() => RandomNumberGenerator.GetString(Alphabet, CodeLength);
+    /// <summary>The offer as the host builds it, with the file beside the binary; a host with no database has no registry and never opens it.</summary>
+    internal static FirstPersonOffer Of(IServiceProvider host) =>
+        new(host.GetService<OperatorAdministration>(), new FirstPersonCodeFile(AppContext.BaseDirectory), host.GetRequiredService<ILogger<FirstPersonOffer>>());
+
+    /// <summary>With nobody registered, makes the code of this start and writes it in the file; otherwise takes away the file an earlier start left. A failure keeps the way closed.</summary>
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (people is null)
+            {
+                return;
+            }
+
+            if (!await people.Registry.IsEmptyAsync(cancellationToken).ConfigureAwait(false))
+            {
+                DeleteFile();
+                return;
+            }
+
+            var code = RandomNumberGenerator.GetString(Alphabet, CodeLength);
+            file.Write(code);
+            valid = code;
+            logger.FirstPersonCodeWritten();
+        }
+        catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
+        {
+            logger.FirstPersonCodeNotWritten(failure.GetType().Name);
+        }
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     /// <summary>Whether the first person can still be made here.</summary>
     internal async Task<bool> OpenAsync(CancellationToken cancellationToken) =>
@@ -33,10 +63,27 @@ internal sealed class FirstPersonOffer(OperatorAdministration? people, string co
         }
 
         var made = await people.Credentials.CreateFirstAsync(name, password, cancellationToken).ConfigureAwait(false);
-        valid = made.Outcome == PersonOutcome.Done ? null : valid;
+        if (made.Outcome == PersonOutcome.Done)
+        {
+            valid = null;
+            DeleteFile();
+        }
+
         return made;
     }
 
     private static bool Matches(string typed, string expected) =>
         CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(typed.Trim().ToUpperInvariant()), Encoding.UTF8.GetBytes(expected));
+
+    private void DeleteFile()
+    {
+        try
+        {
+            file.Delete();
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            logger.FirstPersonCodeNotDeleted(failure.GetType().Name);
+        }
+    }
 }

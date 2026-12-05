@@ -1,6 +1,8 @@
 using System.Net;
 using Core.Host.Endpoints;
+using Core.Host.Operators;
 using Core.Host.Screens;
+using Core.Persistence.People;
 
 namespace Core.Host.Tests;
 
@@ -30,19 +32,35 @@ public sealed class FirstPersonPageTests
     }
 
     [Fact]
-    public async Task Ca3TheCodeMakesTheAdministratorWhoThenEntersAndIsInNoAddressPageNorChain()
+    public async Task Ca3TheCodeMakesTheAdministratorWhoThenEntersAndItsFileIsGone()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var entry = await EntryPagesHost.StartAsync(withPerson: false, cancellationToken);
+        var code = await CodeAsync(entry);
 
-        var made = await CreateAsync(entry, $" {entry.Code.ToUpperInvariant()} ", cancellationToken);
+        var made = await CreateAsync(entry, $" {string.Concat(code.Select(char.ToLowerInvariant))} ", cancellationToken);
         var entered = await PostAsync(entry, ScreenPaths.SignIn, [(SignInScreen.NameField, entry.Name), (SignInScreen.SecretField, entry.Password)], cancellationToken);
 
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.SignIn), (made.Status, made.Location));
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Home), (entered.Status, entered.Location));
+        Assert.Equal([PersonFunctions.Administration], await entry.Database.FirstColumnAsOwnerAsync("SELECT function FROM public.person"));
+        Assert.False(File.Exists(entry.CodeFile));
+    }
+
+    [Fact]
+    public async Task Ca3TheCodeIsInNoAddressPageLogNorChain()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var entry = await EntryPagesHost.StartAsync(withPerson: false, cancellationToken);
+        var code = await CodeAsync(entry);
+
+        var refused = await CreateAsync(entry, code, cancellationToken, repeated: "zqx-outra");
+        var made = await CreateAsync(entry, code, cancellationToken);
+
         var kept = await entry.Database.FirstColumnAsOwnerAsync("SELECT to_jsonb(e)::text FROM public.custody_event e UNION ALL SELECT to_jsonb(c)::text FROM public.person_change c");
         Assert.NotEmpty(kept);
-        Assert.DoesNotContain(entry.Code, string.Concat(made.Location, made.Text, entered.Text, string.Concat(kept)), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(entry.Log.Lines, line => line.Contains(FirstPersonCodeFile.Name, StringComparison.Ordinal));
+        Assert.DoesNotContain(code, string.Concat([refused.Text, made.Text, made.Location, .. kept, .. entry.Log.Lines]), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -51,9 +69,10 @@ public sealed class FirstPersonPageTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var entry = await EntryPagesHost.StartAsync(withPerson: false, cancellationToken);
 
-        var mismatch = await CreateAsync(entry, entry.Code, cancellationToken, repeated: "zqx-outra");
-        var blank = await PostAsync(entry, ScreenPaths.FirstPerson, [(FirstPersonScreen.CodeField, entry.Code), (FirstPersonScreen.NameField, entry.Name)], cancellationToken);
-        var made = await CreateAsync(entry, entry.Code, cancellationToken);
+        var code = await CodeAsync(entry);
+        var mismatch = await CreateAsync(entry, code, cancellationToken, repeated: "zqx-outra");
+        var blank = await PostAsync(entry, ScreenPaths.FirstPerson, [(FirstPersonScreen.CodeField, code), (FirstPersonScreen.NameField, entry.Name)], cancellationToken);
+        var made = await CreateAsync(entry, code, cancellationToken);
 
         Assert.Equal([HttpStatusCode.BadRequest, HttpStatusCode.BadRequest, HttpStatusCode.SeeOther], [mismatch.Status, blank.Status, made.Status]);
         Assert.Equal(["1"], await PeopleAsync(entry));
@@ -85,14 +104,18 @@ public sealed class FirstPersonPageTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var entry = await EntryPagesHost.StartAsync(withPerson: false, cancellationToken);
-        _ = await CreateAsync(entry, entry.Code, cancellationToken);
+        var code = await CodeAsync(entry);
+        _ = await CreateAsync(entry, code, cancellationToken);
 
         await entry.Database.ExecuteAsSuperuserAsync("SET session_replication_role = replica; DELETE FROM public.person");
         var again = await AskAsync(entry, new Asked("GET", ScreenPaths.FirstPerson, AsPage: false, Identifier: null), cancellationToken);
-        _ = await CreateAsync(entry, entry.Code, cancellationToken);
+        _ = await CreateAsync(entry, code, cancellationToken);
 
         Assert.Equal((HttpStatusCode.NotFound, "0"), (again.Status, Assert.Single(await PeopleAsync(entry))));
     }
+
+    /// <summary>The code as whoever administers the server gets it: from the file.</summary>
+    private static async Task<string> CodeAsync(EntryPagesHost entry) => (await File.ReadAllTextAsync(entry.CodeFile, TestContext.Current.CancellationToken)).Trim();
 
     private static Task<IReadOnlyList<string>> PeopleAsync(EntryPagesHost entry) => entry.Database.FirstColumnAsOwnerAsync("SELECT count(*)::text FROM public.person");
 

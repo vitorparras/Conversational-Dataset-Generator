@@ -82,9 +82,10 @@ public sealed class EncodingRepairStepTests
 
     /// <summary>A second byte outside the range of the lead makes no character the misreading could have left: the text stays and nothing is counted (issue 1032).</summary>
     [Theory]
-    [InlineData("Â€ zqx")]
-    [InlineData("ð˜€€ zqx")]
-    [InlineData("Â� zqx")]
+    [InlineData("\u00C2\u20AC zqx")]
+    [InlineData("\u00F0\u02DC\u20AC\u20AC zqx")]
+    [InlineData("\u00F0\u00A0\u20AC\u20AC zqx")]
+    [InlineData("\u00C2\uFFFD zqx")]
     public void SecondByteOutsideTheRangeOfTheLeadIsNoMisreadSequence(string raw)
     {
         var repaired = Repaired(raw);

@@ -19,6 +19,8 @@ internal static class AnalyzerPackageRules
         // Generators of the options validation and of the telemetry logging the platform uses.
         "Microsoft.Extensions.Options",
         "Microsoft.Extensions.Telemetry.Abstractions",
+        // JSON serialization generator: Microsoft.Extensions 11 brings System.Text.Json 11, newer than the framework, which no longer prunes it.
+        "System.Text.Json",
         // Trim analyzers the SDK restores once the host publishes self-contained in one file; every project pins it in its lock.
         "Microsoft.NET.ILLink.Tasks",
     ];

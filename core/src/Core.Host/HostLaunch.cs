@@ -47,6 +47,20 @@ internal sealed class HostLaunch
 
     internal static HostLaunch Loaded(ExitCode exit) => new(HostLaunchState.Loaded, app: null, [], report: null) { MigrationExit = exit };
 
+    /// <summary>Does the work once over the assembled host, which never opens its port, and lets the host go; one that was not assembled stays as it is, with its refusal.</summary>
+    internal async Task<HostLaunch> OnceAsync(Func<IServiceProvider, Task<ExitCode>> work)
+    {
+        if (app is null)
+        {
+            return this;
+        }
+
+        await using (app.ConfigureAwait(false))
+        {
+            return Ended(await work(app.Services).ConfigureAwait(false));
+        }
+    }
+
     internal async Task<ExitCode> RunAsync() => state switch
     {
         HostLaunchState.Ready => await ServeAsync().ConfigureAwait(false),

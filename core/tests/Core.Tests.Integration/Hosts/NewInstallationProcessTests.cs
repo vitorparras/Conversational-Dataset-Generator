@@ -1,0 +1,112 @@
+using System.Diagnostics;
+using System.Text;
+using Core.Persistence.Domains;
+using Core.Persistence.Recovery;
+using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Audit;
+using Core.Tests.Support.Custody;
+using Core.Tests.Support.Net;
+using Npgsql;
+
+namespace Core.Tests.Integration.Hosts;
+
+/// <summary>
+/// The documented path of a new installation (issue 862, operacao/057), each step by the built host as its own process over a migrated database nobody prepared by hand: domain, person, synthetic
+/// sample, copy, load in a clean database, rehearsal and record, after which the door of the ingestion is open.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed class NewInstallationProcessTests
+{
+    private const string Password = "ZQX-first-password-8620";
+    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(120);
+
+    [DatabaseFact]
+    public async Task ANewInstallationReachesTheOpenDoorByTheCommandsAlone()
+    {
+        await using var production = await ScratchDatabase.MigratedAsync();
+        await using var clean = await ScratchDatabase.MigratedAsync();
+        using var files = new CustodyFiles();
+        var custody = Custody(files);
+        var copy = Path.Combine(files.Directory, "copia");
+        _ = await DoneAsync(production.OwnerConnectionString, ["create-domain", "--name=zqx-domain-a", .. custody]);
+        _ = await DoneAsync(
+            production.AppConnectionString, ["create-person", "--name=zqx-first-person", "--function=Administração técnica", "--Installation:Kind=demonstracao", "--Passwords:WorkFactor=1"]);
+
+        var sample = await DoneAsync(production.AppConnectionString, ["submit-recovery-sample", "--domain", "1", "--person", "1", .. Service(), .. custody]);
+        var copied = await DoneAsync(production.OwnerConnectionString, ["copy-data", "--to", copy]);
+        var tip = copied.Split('\n').Single(line => line.StartsWith("restore-load ", StringComparison.Ordinal)).Trim().Split(' ');
+        _ = await DoneAsync(clean.AppConnectionString, ["restore-load", copy, tip[^2], tip[^1]]);
+        var rehearsed = await DoneAsync(clean.AppConnectionString, ["rehearse-recovery", .. custody]);
+        var receipt = rehearsed.Split('\n').Single(line => line.StartsWith("CDG-ENSAIO-1|", StringComparison.Ordinal)).Trim();
+        var before = await TestedAsync(production);
+        _ = await DoneAsync(production.OwnerConnectionString, ["record-recovery-test", $"--receipt={receipt}", .. custody]);
+
+        Assert.Contains("gravada no lote 1", sample, StringComparison.Ordinal);
+        Assert.Equal(new SampleCounts(1, 1, 0), RecoveryReceipt.Read(receipt).Receipt!.Counts);
+        Assert.Equal((false, true), (before, await TestedAsync(production)));
+    }
+
+    private static async Task<bool> TestedAsync(ScratchDatabase database)
+    {
+        await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
+        return (await RecoveryGate.StatusAsync(source, TestContext.Current.CancellationToken)).Tested;
+    }
+
+    private static string[] Custody(CustodyFiles files) =>
+    [
+        $"--MasterKey:File={files.Write("key", Encoding.ASCII.GetBytes(Convert.ToBase64String(CustodyFiles.SyntheticKey()) + "\n"))}",
+        $"--MasterKey:LabelsFile={files.WriteText("labels", string.Concat(DomainCreation.LabelsOf(1).Select(label => label + "\n")))}",
+        $"--MasterKey:EpochsFile={files.WriteText("epochs", CustodyFiles.EpochLine)}",
+    ];
+
+    /// <summary>The configuration the service starts with, which the sample takes too; its port is never opened.</summary>
+    private static string[] Service() =>
+    [
+        "--Host:Urls=https://127.0.0.1:5080",
+        "--Installation:Kind=demonstracao",
+        "--Passwords:WorkFactor=1",
+        "--Session:IdleTimeout=00:30:00",
+        "--Session:AbsoluteTimeout=08:00:00",
+        "--Ingestion:Conditions=restrita,intermediaria,permissiva",
+        "--Custody:VerificationInterval=00:05:00",
+        "--Custody:SealSituation=Manual",
+        $"--Tls:CertificateFile={SharedTlsMaterial.CertificatePath}",
+        $"--Tls:KeyFile={SharedTlsMaterial.KeyPath}",
+        $"--Audit:ServerLogDirectory={ServerLogFiles.Shared}",
+        "--Audit:CompareInterval=01:00:00",
+        "--Recognizer:Kind=fake",
+        "--LanguageService:Executable=zqx-never-started-7731",
+    ];
+
+    /// <summary>Runs the host with the credential and the arguments, demands that it ended well and gives what it said.</summary>
+    private static async Task<string> DoneAsync(string connectionString, string[] arguments)
+    {
+        var database = new NpgsqlConnectionStringBuilder(connectionString);
+        var info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "Core.Host.exe" : "Core.Host"), arguments)
+        {
+            WorkingDirectory = AppContext.BaseDirectory,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+        };
+        _ = info.Environment.Remove("STRYKER_COVERAGE_FILE");
+        _ = info.Environment.Remove("STRYKER_COVERAGE_EPOCH_FILE");
+        info.Environment["DOTNET_ENVIRONMENT"] = "Development";
+        info.Environment["CDG_Database__Host"] = $"{database.Host}:{database.Port}";
+        info.Environment["CDG_Database__Name"] = database.Database;
+        info.Environment["CDG_Database__Username"] = database.Username;
+        info.Environment["CDG_Database__Password"] = database.Password;
+        using var process = Process.Start(info) ?? throw new InvalidOperationException("The host process did not start.");
+        await process.StandardInput.WriteLineAsync(Password);
+        process.StandardInput.Close();
+        var output = process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+        var error = process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        timeout.CancelAfter(Limit);
+        await process.WaitForExitAsync(timeout.Token);
+        var words = await output + await error;
+        Assert.True(process.ExitCode == 0, $"{arguments[0]} ended with {process.ExitCode}: {words}");
+        return words;
+    }
+}

@@ -84,6 +84,19 @@ public sealed class AccountEmailRouteTests
         Assert.Contains($"id=\"pessoa-email-erro\" class=\"field__error\" role=\"alert\">{AccountEmailScreen.Invalid}", page, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task TheRegistrationFoldsTheRulesOfItsFieldsUnderHowItWorks()
+    {
+        var page = await RenderAsync(typeof(OperatorFormScreen), new Dictionary<string, object?>());
+
+        ScreenPattern.HasNoLead(page);
+        Assert.DoesNotContain("field__hint", page, StringComparison.Ordinal);
+        ScreenPattern.IsFolded(page, "A pessoa nasce com a função que você declarar e sem nenhuma concessão de domínio.");
+        ScreenPattern.IsFolded(page, "O nome não pode repetir o de outra pessoa.");
+        ScreenPattern.IsFolded(page, "Passe a senha inicial à pessoa por um canal seu.");
+        ScreenPattern.IsFolded(page, "Só a pessoa e a administração técnica veem o e-mail.");
+    }
+
     private static HttpRequestMessage Post(string typed)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, new Uri(ScreenPaths.AccountEmail, UriKind.Relative))

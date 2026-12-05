@@ -323,7 +323,7 @@ public sealed class PeopleEmailTests(BrowserFixture browser, PeopleHostFixture p
 
         await using var form = await OpenAsync(browser, people.Host, people.Host.Administrator, Form);
 
-        Assert.Equal(["pessoa-nome", "pessoa-funcao", "pessoa-senha", "pessoa-email", "cadastrar", "Voltar à lista"], await StopsInMainAsync(form.Page));
+        Assert.Equal(["pessoa-nome", "pessoa-funcao", "pessoa-senha", "pessoa-email", "cadastrar", "Voltar à lista", "Como funciona"], await StopsInMainAsync(form.Page));
     }
 
     private static string Address(string kind) => $"{Made(kind)}@exemplo.org";

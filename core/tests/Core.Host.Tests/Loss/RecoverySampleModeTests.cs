@@ -26,19 +26,18 @@ public sealed class RecoverySampleModeTests
     }
 
     [Theory]
-    [InlineData("submit-recovery-sample")]
-    [InlineData("submit-recovery-sample --domain 1")]
-    [InlineData("submit-recovery-sample --person 1")]
-    [InlineData("submit-recovery-sample --domain 0 --person 1")]
-    [InlineData("submit-recovery-sample --domain 1 --person zqx")]
-    public async Task IdentifierMissingOrNotANumberRefusesWithoutAssemblingTheHost(string line)
+    [InlineData("")]
+    [InlineData("--domain 1")]
+    [InlineData("--person 1")]
+    [InlineData("--domain 0 --person 1")]
+    [InlineData("--domain 1 --person zqx")]
+    public async Task IdentifierMissingOrNotANumberRefusesWithoutAssemblingTheHost(string identifiers)
     {
-        ArgumentNullException.ThrowIfNull(line);
         using var output = new StringWriter();
         using var error = new StringWriter();
         var assembled = false;
 
-        var launch = await RecoverySampleMode.RunAsync(line.Split(' '), Assemble, new KeyLossMode.Words(output, error));
+        var launch = await RecoverySampleMode.RunAsync($"submit-recovery-sample {identifiers}".Split(' ', StringSplitOptions.RemoveEmptyEntries), Assemble, new KeyLossMode.Words(output, error));
 
         Assert.Equal((ExitCode.ConfigurationRefused, false, string.Empty), (await launch.RunAsync(), assembled, output.ToString()));
         Assert.Contains("--domain <id> --person <id>", error.ToString(), StringComparison.Ordinal);

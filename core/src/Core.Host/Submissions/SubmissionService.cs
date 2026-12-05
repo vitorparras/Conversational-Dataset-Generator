@@ -68,7 +68,7 @@ internal sealed class SubmissionService
     /// <param name="authorId">The person who opens the batch.</param>
     /// <param name="cancellationToken">Cancels the submission.</param>
     internal Task<SubmissionOutcome> SubmitRecoverySampleAsync(int domainId, long authorId, CancellationToken cancellationToken) =>
-        ReceivingAsync(RecoverySample.RequestOf(domainId, authorId), cancellationToken);
+        ReceivingAsync(SubmissionRequest.OfRecoverySample(domainId, authorId), cancellationToken);
 
     /// <summary>The fields of the request that are missing or invalid, by name and by code; none when the request can be taken in.</summary>
     /// <param name="request">The request, whose file is not read.</param>

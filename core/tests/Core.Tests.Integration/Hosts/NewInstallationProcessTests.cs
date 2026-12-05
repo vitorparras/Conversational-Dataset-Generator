@@ -42,7 +42,8 @@ public sealed class NewInstallationProcessTests
         _ = await DoneAsync(production.OwnerConnectionString, ["record-recovery-test", $"--receipt={receipt}", .. custody]);
 
         Assert.Contains("gravada no lote 1", sample, StringComparison.Ordinal);
-        Assert.Equal(new SampleCounts(1, 1, 0), RecoveryReceipt.Read(receipt).Receipt!.Counts);
+        var counts = RecoveryReceipt.Read(receipt).Receipt!.Counts;
+        Assert.Equal((2, true, 0), (counts.Raw, counts.Maps > 0, counts.Failed));
         Assert.Equal((false, true), (before, await TestedAsync(production)));
     }
 

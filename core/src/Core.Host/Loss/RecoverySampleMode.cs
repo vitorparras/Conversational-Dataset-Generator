@@ -70,12 +70,17 @@ internal static class RecoverySampleMode
         return ExitCode.RecoveryRefused;
     }
 
-    private static string RefusalOf(SubmissionOutcome outcome) => outcome.Failure switch
+    private static string RefusalOf(SubmissionOutcome outcome)
     {
-        BatchOutcome.DomainUnknown => "o domínio não existe ou os rótulos dele não estão no arquivo de custódia",
-        BatchOutcome.AuthorUnknown => "a pessoa não existe ou está desativada",
-        _ => $"o envio respondeu {outcome.Reason?.Code ?? outcome.Code ?? outcome.Failure?.ToString() ?? outcome.Kind.ToString()}",
-    };
+        if (outcome.Failure == BatchOutcome.DomainUnknown)
+        {
+            return "o domínio não existe ou os rótulos dele não estão no arquivo de custódia";
+        }
+
+        return outcome.Failure == BatchOutcome.AuthorUnknown
+            ? "a pessoa não existe ou está desativada"
+            : $"o envio respondeu {outcome.Reason?.Code ?? outcome.Code ?? outcome.Failure?.ToString() ?? outcome.Kind.ToString()}";
+    }
 
     private static int? IdOf(string? text) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0 ? id : null;
 }

@@ -31,4 +31,17 @@ internal sealed record SubmissionRequest
 
     /// <summary>The name the file came with, which decides nothing, is not kept and is not answered.</summary>
     internal string? ReceivedName { get; init; }
+
+    /// <summary>The request of the fixed synthetic sample of the recovery, under the most restrictive condition of the installation.</summary>
+    /// <param name="domainId">The domain the batch belongs to.</param>
+    /// <param name="authorId">The person who opens the batch.</param>
+    internal static SubmissionRequest OfRecoverySample(int domainId, long authorId) => new()
+    {
+        DomainId = domainId,
+        AuthorId = authorId,
+        DeclaredForm = MaterialForm.Conversation,
+        SourceFormat = RecoverySample.Format,
+        Origin = "amostra sintética do ensaio de recuperação",
+        Content = RecoverySample.Open(),
+    };
 }

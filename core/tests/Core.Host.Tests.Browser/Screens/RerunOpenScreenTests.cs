@@ -18,7 +18,7 @@ public sealed class RerunOpenScreenTests(BrowserFixture browser, RerunHostFixtur
     {
         await rerun.Case.OpenAsync();
         await using var tab = await EmptyingPages.OpenAsync(browser, rerun.Host, rerun.Host.Curator, "/sanitizacao");
-        await Expect(tab.Page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Há uma reexecução aberta para a versão em uso." })).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator(".status", new() { HasText = "Reexecução aberta para a versão em uso" })).ToBeVisibleAsync();
         await Expect(tab.Page.Locator("#reexecutar")).ToHaveCountAsync(0);
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "reexecucao-aberta");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "reexecucao-aberta");

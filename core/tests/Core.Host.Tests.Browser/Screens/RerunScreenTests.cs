@@ -37,7 +37,7 @@ public sealed class RerunScreenTests(BrowserFixture browser, RerunHostFixture re
         await tab.Page.Keyboard.PressAsync("Enter");
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex("/sanitizacao/reexecucoes/[0-9]+$", RegexOptions.None, TimeSpan.FromSeconds(1)));
-        await Expect(tab.Page.Locator(".facts__item", new() { HasText = "Situação" }).Locator("dd")).ToHaveTextAsync("Na fila");
+        await Expect(tab.Page.Locator(".status")).ToContainTextAsync("Na fila");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "reexecucao-na-fila");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "reexecucao-na-fila");
     }
@@ -57,7 +57,8 @@ public sealed class RerunScreenTests(BrowserFixture browser, RerunHostFixture re
 
         await FocusAsync(tab.Page, "document.activeElement.getAttribute('aria-labelledby') === 'recusados-legenda'");
         Assert.True(await tab.Page.EvaluateAsync<bool>(FocusIsSeen));
-        await FocusAsync(tab.Page, "document.activeElement.textContent.trim() === 'Voltar para a situação'");
+        await tab.Page.Keyboard.PressAsync("Shift+Tab");
+        Assert.Equal("Voltar para a situação", await tab.Page.EvaluateAsync<string>("document.activeElement.textContent.trim()"));
         await tab.Page.Keyboard.PressAsync("Enter");
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex("/sanitizacao$", RegexOptions.None, TimeSpan.FromSeconds(1)));

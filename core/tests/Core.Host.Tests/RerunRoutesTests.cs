@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Core.Boundary.Text;
 using Core.Host.Endpoints;
+using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content.Rerun;
@@ -89,8 +90,7 @@ public sealed class RerunRoutesTests
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.Contains("<h1>Confirmar a reexecução</h1>", page.Page, StringComparison.Ordinal);
-        var asked = "2 itens de zqx-domain-a entram na fila, os de versão anterior e os da versão em uso ainda sem a troca de nomes, "
-            + $"para voltar a ser sanitizados a partir do texto bruto, pela versão {Current}.";
+        var asked = $"<p class=\"status\">2 itens de zqx-domain-a entram na fila, pela versão {Current}.</p>";
         Assert.Contains(asked, page.Page, StringComparison.Ordinal);
         Assert.Contains($"method=\"post\" action=\"{ScreenPaths.RerunConfirm}\"", page.Page, StringComparison.Ordinal);
         Assert.Contains(">Pôr 2 itens na fila</button>", page.Page, StringComparison.Ordinal);
@@ -129,7 +129,7 @@ public sealed class RerunRoutesTests
 
         var page = await world.GetAsync(ScreenPaths.Rerun);
 
-        Assert.Contains($"Há uma reexecução aberta para a versão em uso. <a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução</a>", page.Page, StringComparison.Ordinal);
+        Assert.Contains($"Reexecução aberta para a versão em uso</span> <a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução</a>", page.Page, StringComparison.Ordinal);
         Assert.DoesNotContain(ConfirmLink, page.Page, StringComparison.Ordinal);
     }
 
@@ -145,7 +145,7 @@ public sealed class RerunRoutesTests
 
         Assert.Matches(Fact("Itens novos, fora da reexecução aberta", "1"), page.Page);
         Assert.Matches(new Regex($"{ConfirmLink}[^>]*>Reexecutar 1 item</a>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
-        Assert.Contains("1 item de zqx-domain-a entra na fila, os de versão anterior", confirm.Page, StringComparison.Ordinal);
+        Assert.Contains("1 item de zqx-domain-a entra na fila, pela versão", confirm.Page, StringComparison.Ordinal);
         Assert.Contains(">Pôr 1 item na fila</button>", confirm.Page, StringComparison.Ordinal);
     }
 
@@ -157,7 +157,7 @@ public sealed class RerunRoutesTests
 
         var page = await world.GetAsync(ScreenPaths.Rerun);
 
-        Assert.Contains($"Há uma reexecução aberta para outra versão. <a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução</a>", page.Page, StringComparison.Ordinal);
+        Assert.Contains($"Reexecução aberta para outra versão</span> <a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução</a>", page.Page, StringComparison.Ordinal);
         Assert.Matches(new Regex($"{ConfirmLink}[^>]*>Reexecutar 2 itens</a>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
         Assert.DoesNotContain("Itens novos", page.Page, StringComparison.Ordinal);
     }
@@ -214,7 +214,7 @@ public sealed class RerunRoutesTests
         var refused = await world.ConfirmAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.Status);
-        Assert.Contains("Os itens não foram postos na fila. Tente de novo em instantes", refused.Page, StringComparison.Ordinal);
+        Assert.Contains(RerunConfirmScreen.NotWritten, refused.Page, StringComparison.Ordinal);
         Assert.Null((await world.SituationAsync()).OpenRerunId);
     }
 
@@ -232,10 +232,9 @@ public sealed class RerunRoutesTests
         var refused = await world.ConfirmAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.Status);
-        var told = "Este pedido não foi gravado: os itens que já estão na reexecução aberta para a versão em uso seguem na fila, e os que não estão não foram postos nela. "
-            + $"Tente de novo em instantes. <a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução aberta</a>";
-        Assert.Contains(told, refused.Page, StringComparison.Ordinal);
-        Assert.DoesNotContain("Os itens não foram postos na fila", refused.Page, StringComparison.Ordinal);
+        Assert.Contains($"{RerunConfirmScreen.NotWrittenWithOpen}</p>", refused.Page, StringComparison.Ordinal);
+        Assert.Contains($"<a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução aberta</a>", refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(RerunConfirmScreen.NotWritten, refused.Page, StringComparison.Ordinal);
         Assert.Equal((open, 2L), ((await world.SituationAsync()).OpenRerunId, (await world.Rerun.ProgressAsync(open)).Queued));
     }
 
@@ -295,12 +294,11 @@ public sealed class RerunRoutesTests
         var done = await world.GetAsync(ScreenPaths.RerunProgressOf(rerun));
 
         Assert.Equal(("Na fila", "Em andamento", "Parado"), (queued, running, stopped));
-        Assert.Matches(Fact("Situação", "Concluída"), done.Page);
+        Assert.Matches(Phase("Concluída"), done.Page);
         Assert.Matches(Fact("Tratados", "2 de 2"), done.Page);
         Assert.Matches(Fact("Idênticos, não regravados", "2"), done.Page);
         Assert.Matches(Fact("Substituídos", "0"), done.Page);
         Assert.Matches(Fact("Recusados", "0"), done.Page);
-        Assert.Contains("2 itens tratados pela versão alvo.", done.Page, StringComparison.Ordinal);
         Assert.Matches(Fact("Versão alvo", $"<code>{Current}</code>"), done.Page);
         Assert.DoesNotContain(">Atualizar</a>", done.Page, StringComparison.Ordinal);
     }
@@ -319,7 +317,7 @@ public sealed class RerunRoutesTests
 
         Assert.Equal((older.Version, 0L, 0L), (progress.TargetVersion, progress.Queued + progress.Held, progress.Superseded));
         Assert.NotEqual(Current, progress.TargetVersion);
-        Assert.Matches(Fact("Situação", "Concluída"), page.Page);
+        Assert.Matches(Phase("Concluída"), page.Page);
         Assert.Matches(Fact("Tratados", "2 de 2"), page.Page);
         Assert.Matches(Fact("Idênticos, não regravados", progress.Identical.ToString(CultureInfo.InvariantCulture)), page.Page);
         Assert.Matches(Fact("Substituídos", progress.Replaced.ToString(CultureInfo.InvariantCulture)), page.Page);
@@ -344,8 +342,8 @@ public sealed class RerunRoutesTests
         var page = await world.GetAsync(ScreenPaths.RerunProgressOf(rerun));
 
         Assert.Equal(("Na fila", "Parado", "Em andamento"), (withinTheHoldOfTheRequest, pastTheHoldOfTheRequest, withinTheHoldOfTheLast));
-        Assert.Matches(Fact("Situação", "Parado"), page.Page);
-        Assert.Contains("Nenhum item foi concluído no prazo de uma posse, contado do último concluído ou, sem nenhum, do pedido.", page.Page, StringComparison.Ordinal);
+        Assert.Matches(Phase("Parado"), page.Page);
+        ScreenPattern.IsFolded(page.Page, "Parado: nenhum item foi concluído no prazo de uma posse.");
         Assert.Contains($"href=\"{ScreenPaths.RerunProgressOf(rerun)}\"", page.Page, StringComparison.Ordinal);
     }
 
@@ -360,8 +358,9 @@ public sealed class RerunRoutesTests
         var page = await world.GetAsync(ScreenPaths.RerunProgressOf(rerun));
 
         Assert.Equal((2L, 0L), ((await world.Rerun.ProgressAsync(rerun)).Queued, (await world.Rerun.ProgressAsync(rerun)).Held));
-        Assert.Matches(Fact("Situação", "Superada"), page.Page);
-        Assert.Contains($"A versão em uso mudou; esta reexecução não anda mais. <a href=\"{ScreenPaths.Rerun}\">Pedir a reexecução pela versão em uso</a>", page.Page, StringComparison.Ordinal);
+        Assert.Matches(Phase("Superada"), page.Page);
+        Assert.Contains($"Superada</span> <a href=\"{ScreenPaths.Rerun}\">Pedir a reexecução pela versão em uso</a></p>", page.Page, StringComparison.Ordinal);
+        ScreenPattern.IsFolded(page.Page, "A versão em uso mudou; esta reexecução não anda mais.");
         Assert.DoesNotContain(">Atualizar</a>", page.Page, StringComparison.Ordinal);
     }
 
@@ -387,7 +386,7 @@ public sealed class RerunRoutesTests
         var page = await world.GetAsync(ScreenPaths.RerunProgressOf(rerun));
         var progress = await world.Rerun.ProgressAsync(rerun);
         Assert.Equal((1L, 1L), (progress.Identical + progress.Replaced, progress.Queued + progress.Held));
-        Assert.Matches(Fact("Situação", "Parado"), page.Page);
+        Assert.Matches(Phase("Parado"), page.Page);
         Assert.Matches(Fact("Tratados", "1 de 2"), page.Page);
     }
 
@@ -419,7 +418,7 @@ public sealed class RerunRoutesTests
 
         var progress = await world.Rerun.ProgressAsync(rerun);
         Assert.Equal((Current, 2L, 0L), (progress.TargetVersion, progress.Superseded, progress.Queued + progress.Held));
-        Assert.Matches(Fact("Situação", "Superada"), page.Page);
+        Assert.Matches(Phase("Superada"), page.Page);
         Assert.Matches(Fact("Tratados", "0 de 2"), page.Page);
         Assert.DoesNotContain(">Resultado</h2>", page.Page, StringComparison.Ordinal);
     }
@@ -437,7 +436,7 @@ public sealed class RerunRoutesTests
         var page = await world.GetAsync(ScreenPaths.RerunProgressOf(rerun));
 
         var refused = Assert.Single((await world.Rerun.ProgressAsync(rerun)).Refusals);
-        Assert.Matches(Fact("Situação", "Superada"), page.Page);
+        Assert.Matches(Phase("Superada"), page.Page);
         Assert.Matches(Fact("Tratados", "2 de 3"), page.Page);
         Assert.Matches(Fact("Idênticos, não regravados", "1"), page.Page);
         Assert.Matches(Fact("Substituídos", "0"), page.Page);
@@ -495,6 +494,9 @@ public sealed class RerunRoutesTests
         Assert.Equal(open, (await world.SituationAsync()).OpenRerunId);
         Assert.Equal(2L, (await world.Rerun.ProgressAsync(open)).Queued);
     }
+
+    private static Regex Phase(string shown) =>
+        new($"<p class=\"status\"><span class=\"mark[^\"]*\"><span class=\"mark__shape\" aria-hidden=\"true\">[^<]*</span>{Regex.Escape(shown)}</span>", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     private static Regex Fact(string term, string value) =>
         new($"<dt>{Regex.Escape(term)}</dt>\\s*<dd>{Regex.Escape(value)}</dd>", RegexOptions.None, TimeSpan.FromSeconds(1));

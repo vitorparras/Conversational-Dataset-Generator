@@ -129,7 +129,13 @@ else
     private static RenderFragment Mark(StateMark.Tone tone, string text) => @<StateMark Kind="tone">@text</StateMark>;
 
     /// <summary>When the last seal was recorded; shown with a verification and without one.</summary>
-    private RenderFragment SealFact => @<Fact Term="Último selo">@if (LastSeal is { } seal) { <Moment At="seal" /> } else { <StateMark>Nenhum selo registrado</StateMark> }</Fact>;
+    private RenderFragment SealFact => @<Fact Term="Último selo">@if (LastSeal is { } seal) { <Moment At="seal" /> } else if (SealBlocked) { <StateMark Kind="StateMark.Tone.Bad">@BlockedBySeal</StateMark> } else { <StateMark>Nenhum selo registrado</StateMark> }</Fact>;
+
+    /// <summary>What the last seal reads while the incident the seal opened stands: the verification is blocked by it, not short of a seal (issue 1056, item 8).</summary>
+    internal const string BlockedBySeal = "A verificação está bloqueada pelo incidente";
+
+    /// <summary>Whether the last verification failed on the seal with every link whole, which keeps writing blocked until the incident is closed.</summary>
+    private bool SealBlocked => Last?.SealFailure is not null;
 
     private static string Failure(RecordedVerification verification) => verification.SealFailure switch
     {

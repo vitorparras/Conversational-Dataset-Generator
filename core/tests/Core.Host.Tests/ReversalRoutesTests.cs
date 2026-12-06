@@ -445,7 +445,7 @@ public sealed class ReversalRoutesTests
         Assert.All([unconfirmed, undeclined], open =>
         {
             Assert.Contains($"<h1>Pedido {request}</h1>", open.Page, StringComparison.Ordinal);
-            Assert.Contains("Autorizar este pedido até", open.Page, StringComparison.Ordinal);
+            Assert.Contains("Autorizar este pedido até (opcional)", open.Page, StringComparison.Ordinal);
         });
         Assert.Matches(Error("validade", "Nada foi autorizado: escolha uma data futura."), past.Page);
         Assert.Contains("value=\"2020-01-01\"", past.Page, StringComparison.Ordinal);

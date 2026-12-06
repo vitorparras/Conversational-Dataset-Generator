@@ -139,7 +139,7 @@ internal sealed partial class RerunScreensWorld : IAsyncDisposable
         await Rerun.DisposeAsync();
     }
 
-    [GeneratedRegex("<dt>Situação</dt>\\s*<dd>([^<]*)</dd>", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex("<p class=\"status\"><span class=\"mark[^\"]*\"><span class=\"mark__shape\" aria-hidden=\"true\">[^<]*</span>([^<]*)</span>", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex PhaseShown();
 
     private sealed class GrantedTo(params (int Domain, long[] People)[] grants) : DomainGrants

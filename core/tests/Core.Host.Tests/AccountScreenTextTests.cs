@@ -31,4 +31,14 @@ public sealed class AccountScreenTextTests
         ScreenPattern.IsFolded(page, "Trocar a senha encerra as suas outras sessões abertas.");
         ScreenPattern.IsFolded(page, "Só você e a administração técnica veem o e-mail.");
     }
+
+    [Fact]
+    public async Task TheCaptionOfTheSessionsHasAtMostNinetyCharacters()
+    {
+        var page = await ScreenPattern.RenderAsync(typeof(AccountScreen), new Dictionary<string, object?> { ["Sessions"] = Sessions });
+
+        var caption = new Regex("<caption[^>]*>([^<]*)</caption>", RegexOptions.None, TimeSpan.FromSeconds(1)).Match(page);
+        Assert.Equal("2 sessões abertas, da usada há menos tempo para a mais antiga. Horários em UTC.", caption.Groups[1].Value);
+        Assert.InRange(caption.Groups[1].Value.Length, 1, 90);
+    }
 }

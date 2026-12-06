@@ -22,9 +22,12 @@ O certificado autoassinado serve à instalação local. Os valores são os do ex
 
 ```
 ( umask 077; mkdir -p /etc/cdg/tls; cd /etc/cdg/tls \
-  && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+  && MSYS_NO_PATHCONV=1 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
     -subj /CN=localhost -days 30 -keyout chave.pem -out certificado.pem 2> /dev/null )
 ```
+
+No Git Bash, o `MSYS_NO_PATHCONV=1` impede que o `-subj /CN=localhost` vire caminho do Windows;
+nos outros shells ele não tem efeito.
 
 Numa instalação real, o certificado vem da autoridade que a instalação usa, e a chave, de quem o
 emitiu. O núcleo confere a validade na partida, não a cadeia de confiança, e não renova nada: um

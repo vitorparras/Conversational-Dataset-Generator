@@ -52,7 +52,7 @@ public sealed class SubmissionScreenTests
             ["Given"] = new SubmissionFields.Typed("7", "comment", "cdg-conversa/1", "zqx_media", "zqx-origem-digitada", true),
         });
 
-        Assert.Contains("nada foi gravado", page, StringComparison.Ordinal);
+        Assert.Contains("Nada foi gravado: corrija os campos marcados", page, StringComparison.Ordinal);
         Assert.Contains("id=\"condition-erro\"", page, StringComparison.Ordinal);
         Assert.Contains(SubmissionTexts.FieldErrorOf("condition", "missing"), page, StringComparison.Ordinal);
         Assert.Contains("aria-describedby=\"origem-dica origem-erro\"", page, StringComparison.Ordinal);

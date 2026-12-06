@@ -1,7 +1,7 @@
 <form class="form" method="post" action="@Action" enctype="multipart/form-data" data-wait="envio-espera" novalidate>
     @if (Errors is { Count: > 0 })
     {
-        <Notice Kind="Notice.Tone.Error">O envio não foi feito, e nada foi gravado: corrija os campos marcados e escolha o arquivo de novo.</Notice>
+        <Notice Kind="Notice.Tone.Error">Nada foi gravado: corrija os campos marcados e escolha o arquivo de novo.</Notice>
     }
     <ChoiceGroup Name="domain" Legend="Domínio" Options="Offer.Domains" Value="@Given.Domain" Required="true" Error="@ErrorOf("domain")" Inline="true" />
     <ChoiceGroup Name="declaredForm" Legend="Forma do material" Options="SubmissionTexts.Forms" Value="@Given.Form" Required="true" Error="@ErrorOf("declared_form")" Inline="true" />
@@ -13,7 +13,7 @@
     @* The file comes last: the reading streams it and takes no field sent after it. *@
     <Field Id="arquivo" Name="file" Type="file" Caption="Arquivo" Required="true" Error="@ErrorOf(SubmissionTexts.FileField)"
            Hint="@($"Até {SubmissionTexts.SizeOf(Offer.MaxBytes)}.")" />
-    <WaitNotice Id="envio-espera" Text="Enviando e conferindo o arquivo. A espera cresce com o tamanho dele; não feche a página." />
+    <WaitNotice Id="envio-espera" Text="Enviando e conferindo o arquivo; não feche a página." />
     <div class="actions">
         <Button Id="enviar" Kind="Button.Look.Primary">Enviar material</Button>
     </div>

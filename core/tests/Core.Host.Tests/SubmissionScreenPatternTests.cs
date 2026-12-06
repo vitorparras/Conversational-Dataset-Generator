@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Core.Host.Screens;
 
 namespace Core.Host.Tests;
@@ -22,6 +23,9 @@ public sealed class SubmissionScreenPatternTests
         ScreenPattern.IsFolded(page, "Conversa são mensagens, cada uma com autor e instante;");
         Assert.Contains("<p id=\"origem-dica\" class=\"field__hint\">Ou marque abaixo que a origem é desconhecida.</p>", page, StringComparison.Ordinal);
         Assert.Contains("<p id=\"arquivo-dica\" class=\"field__hint\">Até 10 MiB.</p>", page, StringComparison.Ordinal);
+        ScreenPattern.SaysOneSentence(new Regex("data-wait-text=\"([^\"]*)\"", RegexOptions.None, TimeSpan.FromSeconds(1)).Match(page).Groups[1].Value);
+        Assert.Contains("data-wait-text=\"Enviando e conferindo o arquivo; não feche a página.\"", page, StringComparison.Ordinal);
+        ScreenPattern.IsFolded(page, "A espera do envio cresce com o tamanho do arquivo.");
     }
 
     [Fact]
@@ -30,7 +34,8 @@ public sealed class SubmissionScreenPatternTests
         var page = await RenderAsync(new Dictionary<string, object?> { ["Errors"] = new Dictionary<string, string> { ["condition"] = "missing" } });
 
         ScreenPattern.NoticesSayOneSentence(page);
-        Assert.Contains("O envio não foi feito, e nada foi gravado: corrija os campos marcados e escolha o arquivo de novo.", page, StringComparison.Ordinal);
+        ScreenPattern.SentencesAreShort(page);
+        Assert.Contains("Nada foi gravado: corrija os campos marcados e escolha o arquivo de novo.", page, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -43,6 +48,7 @@ public sealed class SubmissionScreenPatternTests
 
         Assert.Contains("class=\"notice", page, StringComparison.Ordinal);
         ScreenPattern.NoticesSayOneSentence(page);
+        ScreenPattern.SentencesAreShort(page);
         ScreenPattern.IsFolded(page, "Se o envio falhar de novo, quem administra o servidor vê a causa no registro do sistema.");
     }
 
@@ -53,6 +59,8 @@ public sealed class SubmissionScreenPatternTests
 
         ScreenPattern.HasNoLead(page);
         ScreenPattern.NoticesSayOneSentence(page);
+        ScreenPattern.SentencesAreShort(page);
+        Assert.Equal(0, ScreenPattern.Panels(page));
         ScreenPattern.IsFolded(page, "Quem administra o servidor faz o ensaio de recuperação; depois dele, esta tela volta a oferecer o envio.");
     }
 

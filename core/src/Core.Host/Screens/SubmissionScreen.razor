@@ -1,7 +1,7 @@
 <h1>@Title</h1>
 @if (BlockedBy is { } blocked)
 {
-    <Panel Id="envio-fechado" Title="Entrada fechada">
+    <Panel Id="envio-fechado" Title="Entrada fechada" Boxed="false">
         <Notice Kind="Notice.Tone.Pending">@SubmissionTexts.BlockedOf(blocked)</Notice>
     </Panel>
     <details class="more">
@@ -34,6 +34,7 @@ else
         <p>Conversa são mensagens, cada uma com autor e instante; comentário, uma manifestação de um autor, sem conversa; documento, texto corrido, sem autor por parte; sequência anotada, texto com a anotação em trechos.</p>
         <p>A origem fica guardada selada e não aparece em registro do sistema nem em exportação.</p>
         <p>O formato é conferido pelo conteúdo, não pela extensão, e o nome do arquivo não é guardado.</p>
+        <p>A espera do envio cresce com o tamanho do arquivo.</p>
         <p>Se o envio falhar de novo, quem administra o servidor vê a causa no registro do sistema.</p>
     </details>
 }

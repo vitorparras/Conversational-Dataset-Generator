@@ -17,7 +17,7 @@ internal static class SubmissionTexts
 
     /// <summary>What the screen says when the sending met another one at the same time: nothing of the file was kept, and sending it again is safe.</summary>
     internal const string Collided =
-        "Outro envio chegou ao mesmo tempo e nada foi gravado; envie o arquivo de novo.";
+        "Outro envio chegou junto e nada foi gravado; envie o arquivo de novo.";
 
     /// <summary>What the screen says when the batch opened and the material could not be written: the batch was rejected and nothing of the file was kept.</summary>
     internal const string NotKept =
@@ -72,8 +72,8 @@ internal static class SubmissionTexts
     /// <summary>Why the ingestion takes nothing in now (#584), by the code of what is missing.</summary>
     internal static string BlockedOf(string code) => code switch
     {
-        "recovery_not_rehearsed" => "A entrada de material está fechada: a recuperação da cópia de segurança ainda não foi ensaiada nesta instalação.",
-        "recovery_rehearsal_stale" => "A entrada de material está fechada: o último ensaio de recuperação da cópia de segurança passou do prazo.",
+        "recovery_not_rehearsed" => "A entrada está fechada: a recuperação da cópia de segurança ainda não foi ensaiada.",
+        "recovery_rehearsal_stale" => "A entrada está fechada: o último ensaio de recuperação da cópia passou do prazo.",
         _ => "A entrada de material está fechada nesta instalação.",
     };
 

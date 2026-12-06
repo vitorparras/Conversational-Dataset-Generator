@@ -56,6 +56,7 @@ public sealed class SubmissionTextsTests
             .Concat([SubmissionTexts.WarningOf("name_with_path"), SubmissionTexts.WarningOf(UnknownCode), SubmissionTexts.NotRecorded, SubmissionTexts.Collided, SubmissionTexts.NotKept]);
 
         Assert.All(said, ScreenPattern.SaysOneSentence);
+        Assert.All(said.Concat(new[] { "recovery_not_rehearsed", "recovery_rehearsal_stale", UnknownCode }.Select(SubmissionTexts.BlockedOf)), ScreenPattern.HasShortSentences);
     }
 
     [Fact]

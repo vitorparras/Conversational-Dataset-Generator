@@ -64,6 +64,23 @@ public sealed class ChainScreenTextTests
         Assert.Matches(Pattern("<dt>Último selo</dt>\\s*<dd><time "), page);
     }
 
+    [Fact]
+    public async Task AnIncidentOpenedByTheSealSaysTheVerificationIsBlockedAndNotThatNoSealIsRecorded()
+    {
+        var blocked = await SealedAsync(new RecordedVerification(At, false, 18_432, null, SealFailure: SealOutcome.CountBelowSealed));
+        var whole = await SealedAsync(new RecordedVerification(At, true, 18_432, null));
+
+        var mark = $"<span class=\"mark mark--bad\"><span class=\"mark__shape\" aria-hidden=\"true\">[^<]*</span>{ChainScreen.BlockedBySeal}</span>";
+        Assert.Matches(Pattern($"<dt>Último selo</dt>\\s*<dd>{mark}</dd>"), blocked);
+        Assert.DoesNotContain("Nenhum selo registrado", blocked, StringComparison.Ordinal);
+        Assert.Contains("Nenhum selo registrado", whole, StringComparison.Ordinal);
+        Assert.DoesNotContain(ChainScreen.BlockedBySeal, whole, StringComparison.Ordinal);
+    }
+
+    private static Task<string> SealedAsync(RecordedVerification last) => ScreenPattern.RenderAsync(
+        typeof(ChainScreen),
+        new Dictionary<string, object?> { ["Last"] = last, ["History"] = new[] { last }, ["Protection"] = "zqx" });
+
     private static Regex Pattern(string text) => new(text, RegexOptions.None, TimeSpan.FromSeconds(1));
 
     private static Task<string> ShownAsync(bool asked) => ScreenPattern.RenderAsync(typeof(ChainScreen), new Dictionary<string, object?>

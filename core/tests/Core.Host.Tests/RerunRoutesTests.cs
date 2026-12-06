@@ -129,7 +129,7 @@ public sealed class RerunRoutesTests
 
         var page = await world.GetAsync(ScreenPaths.Rerun);
 
-        Assert.Contains($"Há uma reexecução aberta para a versão em uso. <a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução</a>", page.Page, StringComparison.Ordinal);
+        Assert.Contains($"Reexecução aberta para a versão em uso</span> <a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução</a>", page.Page, StringComparison.Ordinal);
         Assert.DoesNotContain(ConfirmLink, page.Page, StringComparison.Ordinal);
     }
 
@@ -157,7 +157,7 @@ public sealed class RerunRoutesTests
 
         var page = await world.GetAsync(ScreenPaths.Rerun);
 
-        Assert.Contains($"Há uma reexecução aberta para outra versão. <a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução</a>", page.Page, StringComparison.Ordinal);
+        Assert.Contains($"Reexecução aberta para outra versão</span> <a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução</a>", page.Page, StringComparison.Ordinal);
         Assert.Matches(new Regex($"{ConfirmLink}[^>]*>Reexecutar 2 itens</a>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
         Assert.DoesNotContain("Itens novos", page.Page, StringComparison.Ordinal);
     }

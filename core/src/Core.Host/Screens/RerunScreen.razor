@@ -3,7 +3,16 @@
 @using Core.Persistence.Content.Rerun
 
 <h1>@Title</h1>
-<p class="lead">Quantos itens de lotes aceitos estão em cada versão da lista de passos, e a reexecução sobre o texto bruto quando há versão nova. A reexecução roda em segundo plano: você confirma, os itens entram na fila e o acompanhamento mostra o andamento. O texto bruto nunca muda; só o sanitizado é trocado.</p>
+@if (Situation.OpenRerunId is { } open)
+{
+    <p class="status"><StateMark Kind="StateMark.Tone.Waiting">@OpenMark</StateMark> <a href="@ScreenPaths.RerunProgressOf(open)">Acompanhar a reexecução</a></p>
+}
+@if (Entering > 0)
+{
+    <div class="actions">
+        <Button Id="reexecutar" Href="@ScreenPaths.RerunConfirm" Kind="Button.Look.Primary">@($"Reexecutar {Number(Entering)} {(Entering == 1 ? "item" : "itens")}")</Button>
+    </div>
+}
 
 <Panel Id="situacao" Title="@($"Situação em {Domain}")">
     <FactList>
@@ -36,20 +45,18 @@
         </DataTable>
     }
 </Panel>
-
-@if (Situation.OpenRerunId is { } open)
-{
-    <Notice>Há uma reexecução aberta@(Situation.OpenVersion == Current ? " para a versão em uso" : " para outra versão"). <a href="@ScreenPaths.RerunProgressOf(open)">Acompanhar a reexecução</a></Notice>
-}
-@if (Entering > 0)
-{
-    <div class="actions">
-        <Button Id="reexecutar" Href="@ScreenPaths.RerunConfirm" Kind="Button.Look.Primary">@($"Reexecutar {Number(Entering)} {(Entering == 1 ? "item" : "itens")}")</Button>
-    </div>
-}
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>A tabela conta os itens de lotes aceitos em cada versão da lista de passos.</p>
+    <p>A reexecução roda em segundo plano, sobre o texto bruto.</p>
+    <p>Você confirma, os itens entram na fila, e o acompanhamento mostra o andamento.</p>
+    <p>O texto bruto nunca muda; só o sanitizado é trocado.</p>
+</details>
 
 @code {
     internal const string Title = "Sanitização";
+
+    private string OpenMark => Situation.OpenVersion == Current ? "Reexecução aberta para a versão em uso" : "Reexecução aberta para outra versão";
 
     private static readonly string[] VersionColumns = { "Versão", "Itens" };
 

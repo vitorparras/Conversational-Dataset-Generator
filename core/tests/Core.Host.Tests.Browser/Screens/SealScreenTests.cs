@@ -30,7 +30,7 @@ public sealed class SealScreenTests(BrowserFixture browser, ManualSealHostFixtur
 
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Emitir selo" }).ClickAsync();
 
-        await Expect(tab.Page.GetByText("Guarde este texto onde quem controla a base não alcance.")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText("Guarde este texto onde quem controla a base não alcance: ele só aparece agora.")).ToBeVisibleAsync();
         var text = await tab.Page.Locator(Text).InputValueAsync();
         Assert.Contains("|", text, StringComparison.Ordinal);
         Assert.DoesNotContain(text, tab.Page.Url, StringComparison.Ordinal);

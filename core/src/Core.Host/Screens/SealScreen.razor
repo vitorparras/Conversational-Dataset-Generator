@@ -4,58 +4,66 @@
 <h1>@Title</h1>
 @if (!Manual)
 {
-    <p class="lead">Nesta instalação o núcleo envia o selo sozinho, uma vez por dia. Não há nada a emitir nem a confirmar por aqui.</p>
-    <Notice Kind="Notice.Tone.Info">Um selo gravado à mão diria que o destino guarda o que ele não guarda; por isso a ação não é oferecida.</Notice>
+    <div class="status">Nesta instalação, o núcleo envia o selo sozinho, uma vez por dia.</div>
+    <details class="more">
+        <summary>Como funciona</summary>
+        <p>Um selo gravado à mão diria que o destino guarda o que ele não guarda.</p>
+        <p>Por isso não há nada a emitir nem a confirmar por aqui.</p>
+    </details>
 }
 else if (Unreadable)
 {
-    <Notice Kind="Notice.Tone.Error">
-        Não foi possível ler a cadeia agora. Nada foi gravado. Tente de novo em instantes; se repetir, quem administra o servidor vê a causa no registro do sistema.
-    </Notice>
+    <Notice Kind="Notice.Tone.Error">Não foi possível ler a cadeia agora e nada foi gravado: tente de novo em instantes.</Notice>
 }
 else
 {
-    <p class="lead">O selo é a marca da cadeia de custódia neste momento. Guardado fora do alcance da base, ele permite provar depois que a cadeia não foi refeita até aqui.</p>
     if (Recorded)
     {
-        <Notice Kind="Notice.Tone.Success">O selo foi gravado na cadeia, com o seu nome. O aviso de selo ausente some.</Notice>
+        <Notice Kind="Notice.Tone.Success">O selo foi gravado na cadeia, com o seu nome.</Notice>
     }
     else if (Warning is not null)
     {
         <Notice Kind="Notice.Tone.Pending">@Warning</Notice>
     }
-    <Panel Id="emitir" Title="1. Emitir o selo">
-        <FactList>
-            <Fact Term="Último selo registrado">@if (LastSeal is { } last) { <Moment At="last" /> } else { <StateMark>Nenhum selo registrado</StateMark> }</Fact>
-        </FactList>
-        @if (Issued is { } seal)
+    if (Issued is { } seal)
+    {
+        <Notice Kind="Notice.Tone.Success">Guarde este texto onde quem controla a base não alcance: ele só aparece agora.</Notice>
+        <Field Id="selo-texto" Caption="Texto do selo" Rows="4" ReadOnly="true" Value="@seal.ToText()" />
+    }
+    <FactList>
+        <Fact Term="Último selo registrado">@if (LastSeal is { } last) { <Moment At="last" /> } else { <StateMark>Nenhum selo registrado</StateMark> }</Fact>
+        @if (Issued is { } issued)
         {
-            <p><strong>Guarde este texto onde quem controla a base não alcance.</strong> Ele só aparece agora: copie ou imprima antes de sair desta página.</p>
-            <Field Id="selo-texto" Caption="Texto do selo" Rows="4" ReadOnly="true" Value="@seal.ToText()" Hint="Selecione tudo (Ctrl+A) e copie, ou imprima esta página." />
-            <FactList>
-                <Fact Term="Momento do selo"><Moment At="seal.SealedAt" /></Fact>
-                <Fact Term="Eventos selados">@seal.Events</Fact>
-            </FactList>
+            <Fact Term="Momento do selo"><Moment At="issued.SealedAt" /></Fact>
+            <Fact Term="Eventos selados">@issued.Events</Fact>
         }
-        <form method="post" action="@ScreenPaths.SealIssue" data-wait="emitir-espera">
-            <WaitNotice Id="emitir-espera" Text="Emitindo o selo. A espera é curta; nada é gravado." />
-            <div class="actions">
-                <Button Id="emitir-selo" Kind="@(Issued is null ? Button.Look.Primary : Button.Look.Secondary)">@(Issued is null ? "Emitir selo" : "Emitir outro selo")</Button>
-            </div>
-        </form>
-    </Panel>
-    <Panel Id="confirmar" Title="2. Confirmar o selo">
-        <p>Depois de guardar o texto, cole-o abaixo. A cadeia só grava o selo se ela tiver aquele evento, com aquele resumo.</p>
+    </FactList>
+    if (Issued is null)
+    {
+        @IssueForm
+    }
+    <section aria-labelledby="confirmar-titulo">
+        <h2 id="confirmar-titulo">Confirmar o selo</h2>
         <form class="form" method="post" action="@ScreenPaths.SealConfirm" data-wait="confirmar-espera" novalidate>
             <Field Id="@KeptField" Caption="Selo guardado" Required="true" Autocomplete="off" Value="@Typed" Error="@Refusal"
-                   Hint="O texto exatamente como foi emitido, em uma linha." />
-            <WaitNotice Id="confirmar-espera" Text="Confirmando o selo. A resposta pode levar alguns segundos." />
+                   Hint="O texto como foi emitido, em uma linha." />
+            <WaitNotice Id="confirmar-espera" Text="Confirmando o selo; a resposta pode levar alguns segundos." />
             <div class="actions">
-                <Button Id="confirmar-selo" Kind="@(Issued is null ? Button.Look.Primary : Button.Look.Secondary)">Confirmar selo</Button>
+                <Button Id="confirmar-selo" Kind="@(Issued is null ? Button.Look.Secondary : Button.Look.Primary)">Confirmar selo</Button>
                 <Button Href="@ScreenPaths.Chain" Kind="Button.Look.Quiet">Voltar à custódia</Button>
             </div>
         </form>
-    </Panel>
+    </section>
+    if (Issued is not null)
+    {
+        @IssueForm
+    }
+    <details class="more">
+        <summary>Como funciona</summary>
+        <p>O selo é a marca da cadeia de custódia neste momento.</p>
+        <p>Guardado fora do alcance da base, ele prova depois que a cadeia não foi refeita até aqui.</p>
+        <p>A cadeia só grava o selo se tiver aquele evento, com aquele resumo.</p>
+    </details>
 }
 
 @code {
@@ -92,4 +100,12 @@ else
     /// <summary>Whether the page follows a seal that was recorded.</summary>
     [Parameter]
     public bool Recorded { get; set; }
+
+    /// <summary>The form that issues a seal: the primary action before one is issued, and after it the way to issue another.</summary>
+    private RenderFragment IssueForm => @<form method="post" action="@ScreenPaths.SealIssue" data-wait="emitir-espera">
+        <WaitNotice Id="emitir-espera" Text="Emitindo o selo; a espera é curta e nada é gravado." />
+        <div class="actions">
+            <Button Id="emitir-selo" Kind="@(Issued is null ? Button.Look.Primary : Button.Look.Secondary)">@(Issued is null ? "Emitir selo" : "Emitir outro selo")</Button>
+        </div>
+    </form>;
 }

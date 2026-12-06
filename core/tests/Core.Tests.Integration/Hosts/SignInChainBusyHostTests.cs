@@ -73,7 +73,7 @@ public sealed class SignInChainBusyHostTests
         var page = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(cancellationToken));
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
-        Assert.Contains("Nada foi recusado: tente de novo", page, StringComparison.Ordinal);
+        Assert.Contains("Servidor ocupado: a entrada não foi recusada nem registrada; tente de novo.", page, StringComparison.Ordinal);
         Assert.DoesNotContain(WrongCredentialPhrase, page, StringComparison.Ordinal);
         Assert.False(response.Headers.Contains("Set-Cookie"));
     }
@@ -89,7 +89,7 @@ public sealed class SignInChainBusyHostTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains(WrongCredentialPhrase, page, StringComparison.Ordinal);
-        Assert.DoesNotContain("Nada foi recusado", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Servidor ocupado", page, StringComparison.Ordinal);
     }
 
     private static Task<HttpResponseMessage> FormAsync(AuthenticatedHost host, string password, CancellationToken cancellationToken) =>

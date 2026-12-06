@@ -3,70 +3,60 @@
 @using Core.Persistence.Custody.Verification
 
 <h1>@Title</h1>
-<p class="lead">Se a cadeia de custódia confere elo por elo, desde quando, e o que protege o selo externo. Nada nesta tela refaz a cadeia.</p>
 @if (Unreadable)
 {
-    <Notice Kind="Notice.Tone.Error">Não foi possível ler a cadeia agora. Tente de novo em instantes; se repetir, quem administra o servidor vê a causa no registro do sistema.</Notice>
+    <Notice Kind="Notice.Tone.Error">Não foi possível ler a cadeia agora: tente de novo em instantes.</Notice>
     <div class="actions">
-        <Button Id="cadeia-tentar-de-novo" Href="" Kind="Button.Look.Secondary">Tentar de novo</Button>
+        <Button Id="cadeia-tentar-de-novo" Href="" Kind="Button.Look.Primary">Tentar de novo</Button>
     </div>
 }
 else
 {
     if (Asked)
     {
-        <Notice Kind="Notice.Tone.Success">A verificação que você pediu terminou. O resultado está abaixo e no histórico, com o seu nome.</Notice>
+        <Notice Kind="Notice.Tone.Success">A verificação que você pediu terminou e está no histórico com o seu nome.</Notice>
     }
     if (Overdue)
     {
         <Notice Kind="Notice.Tone.Pending">A verificação está atrasada: o intervalo em vigor é de @Interval.TotalHours.ToString("0.#", Format) horas.</Notice>
     }
-    <Panel Id="ultima" Title="Última verificação">
-        @if (Last is null)
-        {
-            <EmptyState Title="Nenhuma verificação registrada">
-                <p>A primeira roda sozinha no intervalo em vigor, ou quando você pede uma agora.</p>
-            </EmptyState>
-        }
-        else
-        {
-            <FactList>
-                <Fact Term="Resultado">@(Last.Passed ? Mark(StateMark.Tone.Good, "Passou: todos os elos conferem") : Mark(StateMark.Tone.Bad, Failure(Last)))</Fact>
-                @if (!Last.Passed)
-                {
-                    <Fact Term="Incidente">
-                        @Mark(StateMark.Tone.Bad, Last.FirstInconsistent is { } first ? $"Aberto desde o evento nº {first}, o primeiro que não confere" : "Aberto pelo selo desta instalação, que a cadeia não confere")
-                        <span class="facts__note">Enquanto o incidente estiver aberto, o domínio afetado só aceita leitura: nenhum evento entra na cadeia além de uma verificação.</span>
-                    </Fact>
-                }
-                <Fact Term="Quando"><Moment At="Last.RecordedAt" /></Fact>
-                <Fact Term="Escopo">A cadeia inteira: @Last.EventsRead.ToString("N0", Format) eventos lidos</Fact>
-                <Fact Term="Pedida por">@Asker(Last)</Fact>
-            </FactList>
-        }
-        <div class="actions">
-            <Button Href="@ScreenPaths.ChainCheck" Kind="Button.Look.Secondary">Verificar a cadeia agora</Button>
-        </div>
-    </Panel>
-    <Panel Id="selo" Title="Selo externo">
-        @if (SealWarning is not null)
-        {
-            <Notice Kind="Notice.Tone.Pending">@SealWarning</Notice>
-        }
+    if (SealWarning is not null)
+    {
+        <Notice Kind="Notice.Tone.Pending">@SealWarning</Notice>
+    }
+    if (Last is null)
+    {
+        <EmptyState Title="Nenhuma verificação registrada">
+            <p>A primeira roda sozinha no intervalo em vigor, ou quando você pede uma agora.</p>
+        </EmptyState>
+    }
+    else
+    {
         <FactList>
-            <Fact Term="O que protege">@Protection</Fact>
+            <Fact Term="Resultado">@(Last.Passed ? Mark(StateMark.Tone.Good, "Passou: todos os elos conferem") : Mark(StateMark.Tone.Bad, Failure(Last)))</Fact>
+            @if (!Last.Passed)
+            {
+                <Fact Term="Incidente">
+                    @Mark(StateMark.Tone.Bad, Last.FirstInconsistent is { } first ? $"Aberto desde o evento nº {first}, o primeiro que não confere" : "Aberto pelo selo desta instalação, que a cadeia não confere")
+                    <span class="facts__note">Enquanto o incidente estiver aberto, o domínio afetado só aceita leitura.</span>
+                </Fact>
+            }
+            <Fact Term="Quando"><Moment At="Last.RecordedAt" /></Fact>
+            <Fact Term="Escopo">A cadeia inteira: @Last.EventsRead.ToString("N0", Format) eventos lidos</Fact>
             <Fact Term="Último selo">@if (LastSeal is { } seal) { <Moment At="seal" /> } else { <StateMark>Nenhum selo registrado</StateMark> }</Fact>
         </FactList>
+    }
+    <div class="actions">
+        <Button Href="@ScreenPaths.ChainCheck" Kind="Button.Look.Primary">Verificar a cadeia agora</Button>
         @if (SealAction)
         {
-            <div class="actions">
-                <Button Id="selo-emitir" Href="@ScreenPaths.Seal" Kind="Button.Look.Secondary">Selo: emitir e confirmar</Button>
-            </div>
+            <Button Id="selo-emitir" Href="@ScreenPaths.Seal" Kind="Button.Look.Secondary">Selo: emitir e confirmar</Button>
         }
-    </Panel>
+    </div>
     if (History.Count > 0)
     {
-        <Panel Id="historico" Title="Histórico das verificações">
+        <section aria-labelledby="historico-titulo">
+            <h2 id="historico-titulo">Histórico das verificações</h2>
             <DataTable Id="historico-tabela" Caption="@($"As {History.Count} mais recentes, da mais nova para a mais antiga.")" Headers="Columns">
                 <tbody role="rowgroup">
                     @foreach (var past in History)
@@ -80,8 +70,14 @@ else
                     }
                 </tbody>
             </DataTable>
-        </Panel>
+        </section>
     }
+    <details class="more">
+        <summary>Como funciona</summary>
+        <p>Nada nesta tela refaz a cadeia.</p>
+        <p>Enquanto há incidente aberto, nenhum evento entra na cadeia além de uma verificação.</p>
+        <p>O selo externo protege isto: @Protection</p>
+    </details>
 }
 
 @code {

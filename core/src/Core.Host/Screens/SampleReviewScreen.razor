@@ -9,6 +9,10 @@ else if (Sample.Rejected is { } decided)
 {
     <p class="status"><StateMark Kind="StateMark.Tone.Bad">@(decided.Refused ? "Recusado" : "Reprovado")</StateMark></p>
 }
+else
+{
+    <p class="status"><StateMark Kind="StateMark.Tone.Waiting">Em revisão</StateMark></p>
+}
 
 @if (ResultNotice is { } result)
 {
@@ -97,7 +101,7 @@ else
                             @if (item.Position == Next && item.Text is not null && !(WithoutText < item.Position))
                             {
                                 <form method="post" action="@($"{Action}/itens/{Number(item.Position)}/revisado")">
-                                    <Button Id="@($"revisado-{item.Position}")" Kind="Button.Look.Primary">Revisado, sem dado pessoal</Button>
+                                    <Button Id="@($"revisado-{item.Position}")" Kind="Button.Look.Secondary">Revisado, sem dado pessoal</Button>
                                 </form>
                             }
                             @if (!item.Withheld && (item.Reviewed || item.Position == Next))
@@ -220,11 +224,11 @@ else
 
     private string? ResultNotice => Result switch
     {
-        DrawnMark => "A amostra foi sorteada. Revise os itens, na ordem.",
+        DrawnMark => "A amostra foi sorteada; revise os itens, na ordem.",
         MarkedMark => "O item foi marcado como revisado.",
         RepeatedMark => "Esse passo já estava feito: a tela mostra o que ficou registrado.",
-        RefusedMark => "O passo não foi feito: o item não está na vez ou o lote não aceita mais esse passo. Confira o estado abaixo.",
-        NoTextMark => "O passo não foi feito: a amostra tem item sem texto pseudonimizado, e ele não pode ser marcado como revisado nem o lote aprovado. Confira o estado abaixo.",
+        RefusedMark => "Passo não feito: item fora da vez, ou o lote não o aceita mais.",
+        NoTextMark => "Passo não feito: um item sem texto pseudonimizado impede marcar revisado e aprovar.",
         WithheldMark => "O item está retido: recuse o lote pelo item retido.",
         _ => null,
     };

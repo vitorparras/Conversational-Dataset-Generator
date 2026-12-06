@@ -27,6 +27,7 @@ internal static class ScreenPattern
         if (StatusOf(page) is { } status)
         {
             Assert.InRange(Words(status).Length, 1, 90);
+            HasShortSentences(status);
         }
     }
 
@@ -48,9 +49,27 @@ internal static class ScreenPattern
     /// <summary>Every notice on the page says one sentence: what happened and, if anything, what to do.</summary>
     public static void NoticesSayOneSentence(string page)
     {
-        foreach (Match notice in new Regex(@"<div class=""notice [^""]*""[^>]*>.*?<p>(.*?)</p>\s*</div>", RegexOptions.Singleline, TimeSpan.FromSeconds(1)).Matches(page))
+        foreach (var notice in Notices(page))
         {
-            SaysOneSentence(notice.Groups[1].Value);
+            SaysOneSentence(notice);
+        }
+    }
+
+    /// <summary>Rule 2: every sentence of the notices of the page has fifteen words at most.</summary>
+    public static void SentencesAreShort(string page)
+    {
+        foreach (var notice in Notices(page))
+        {
+            HasShortSentences(notice);
+        }
+    }
+
+    /// <summary>Rule 2: every sentence of the text has fifteen words at most.</summary>
+    public static void HasShortSentences(string text)
+    {
+        foreach (var sentence in new Regex(@"(?<=[.!?])\s+", RegexOptions.None, TimeSpan.FromSeconds(1)).Split(Words(text)))
+        {
+            Assert.True(sentence.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 15, $"Over fifteen words: {sentence}");
         }
     }
 
@@ -60,6 +79,9 @@ internal static class ScreenPattern
 
     /// <summary>How many sections of the page have the border of a panel.</summary>
     public static int Panels(string page) => new Regex(@"class=""panel[ ""]", RegexOptions.None, TimeSpan.FromSeconds(1)).Count(page);
+
+    private static IEnumerable<string> Notices(string page) =>
+        new Regex(@"<div class=""notice [^""]*""[^>]*>.*?<p>(.*?)</p>\s*</div>", RegexOptions.Singleline, TimeSpan.FromSeconds(1)).Matches(page).Select(notice => notice.Groups[1].Value);
 
     private static string Words(string markup) =>
         new Regex(@"\s+", RegexOptions.None, TimeSpan.FromSeconds(1)).Replace(new Regex("<[^>]+>", RegexOptions.None, TimeSpan.FromSeconds(1)).Replace(markup, " "), " ").Trim();

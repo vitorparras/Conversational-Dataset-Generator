@@ -15,9 +15,9 @@ public sealed class SampleReviewScreenPatternTests
     private static readonly DateTimeOffset At = new(2026, 11, 9, 10, 0, 0, TimeSpan.Zero);
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(3)]
-    public async Task TheReviewHasAShortTitleNoLeadNoBoxAndOneActionInFront(int reviewed)
+    [InlineData(0, 0)]
+    [InlineData(3, 1)]
+    public async Task TheReviewHasAShortTitleNoLeadNoBoxAndTheApprovalAloneIsPrimary(int reviewed, int primaries)
     {
         var page = await ReviewAsync(Drawn(reviewed));
 
@@ -26,9 +26,27 @@ public sealed class SampleReviewScreenPatternTests
         ScreenPattern.IsFolded(page, "Um dado pessoal em qualquer item reprova o lote inteiro.");
         ScreenPattern.IsFolded(page, "A aprovação fica registrada com a amostra, quem aprovou e quando.");
         Assert.Equal(0, ScreenPattern.Panels(page));
-        Assert.Equal(1, Regex.Count(page, "button--primary", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        Assert.Equal(primaries, Regex.Count(page, "button--primary", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        Assert.Equal(primaries, Regex.Count(page, "id=\"aprovar\" class=\"button button--primary\"", RegexOptions.None, TimeSpan.FromSeconds(1)));
         Assert.DoesNotContain("button--danger", page, StringComparison.Ordinal);
         Assert.Contains("<section aria-labelledby=\"item-1-titulo\">", page, StringComparison.Ordinal);
+        Assert.Equal("Em revisão", ScreenPattern.StatusOf(page));
+    }
+
+    [Theory]
+    [InlineData(SampleReviewScreen.DrawnMark)]
+    [InlineData(SampleReviewScreen.MarkedMark)]
+    [InlineData(SampleReviewScreen.RepeatedMark)]
+    [InlineData(SampleReviewScreen.RefusedMark)]
+    [InlineData(SampleReviewScreen.NoTextMark)]
+    [InlineData(SampleReviewScreen.WithheldMark)]
+    public async Task EveryResultOfAStepSaysOneShortSentence(string result)
+    {
+        var page = await ScreenPattern.RenderAsync(typeof(SampleReviewScreen), new Dictionary<string, object?> { ["Sample"] = Drawn(1), ["Action"] = Action, ["Result"] = result });
+
+        Assert.Contains("class=\"notice", page, StringComparison.Ordinal);
+        ScreenPattern.NoticesSayOneSentence(page);
+        ScreenPattern.SentencesAreShort(page);
     }
 
     [Fact]

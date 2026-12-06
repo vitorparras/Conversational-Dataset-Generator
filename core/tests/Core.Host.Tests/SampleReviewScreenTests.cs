@@ -81,10 +81,9 @@ public sealed class SampleReviewScreenTests
 
         Assert.Equal("sem-pseudonimizado", SampleReviewScreen.NoTextMark);
         Assert.Contains("class=\"notice notice--error\" role=\"alert\"", page, StringComparison.Ordinal);
-        const string Refused = "O passo não foi feito: a amostra tem item sem texto pseudonimizado, e ele não pode ser marcado como revisado nem o lote aprovado. "
-            + "Confira o estado abaixo.";
+        const string Refused = "Passo não feito: um item sem texto pseudonimizado impede marcar revisado e aprovar.";
         Assert.Equal(1, page.Split(Refused).Length - 1);
-        Assert.DoesNotContain("o item não está na vez", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("item fora da vez", page, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -175,8 +174,8 @@ public sealed class SampleReviewScreenTests
         var reject = await RejectAsync(error: null);
 
         Assert.Contains($"href=\"{Action}/itens/2/achado\"", review, StringComparison.Ordinal);
-        Assert.Contains("nenhum item dele entrará no acervo, nem os que não estão na amostra", reject, StringComparison.Ordinal);
-        Assert.Contains("O registro guarda quem revisou, o que foi achado, em qual item da amostra e quando.", reject, StringComparison.Ordinal);
+        ScreenPattern.IsFolded(reject, "nenhum item dele entrará no acervo, nem os que não estão na amostra");
+        ScreenPattern.IsFolded(reject, "O registro guarda quem revisou, o que foi achado, em qual item da amostra e quando.");
         Assert.Contains("Reprovar o lote inteiro", reject, StringComparison.Ordinal);
         Assert.Contains($"href=\"{Action}\"", reject, StringComparison.Ordinal);
     }

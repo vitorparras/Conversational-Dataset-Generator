@@ -295,7 +295,7 @@ public sealed class PeopleEmailTests(BrowserFixture browser, PeopleHostFixture p
         var address = Address("teclado");
         await using var tab = await OpenAsync(browser, people.Host, people.Host.Annotator, Own);
 
-        Assert.Equal(["conta-email", "guardar-email", "Voltar à conta"], await StopsInMainAsync(tab.Page));
+        Assert.Equal(["conta-email", "guardar-email", "Voltar à conta", "Como funciona"], await StopsInMainAsync(tab.Page));
         await FocusTheTitleAsync(tab.Page);
         await tab.Page.Keyboard.PressAsync("Tab");
         await tab.Page.Keyboard.PressAsync("Control+A");
@@ -323,7 +323,7 @@ public sealed class PeopleEmailTests(BrowserFixture browser, PeopleHostFixture p
 
         await using var form = await OpenAsync(browser, people.Host, people.Host.Administrator, Form);
 
-        Assert.Equal(["pessoa-nome", "pessoa-funcao", "pessoa-senha", "pessoa-email", "cadastrar", "Voltar à lista"], await StopsInMainAsync(form.Page));
+        Assert.Equal(["pessoa-nome", "pessoa-funcao", "pessoa-senha", "pessoa-email", "cadastrar", "Voltar à lista", "Como funciona"], await StopsInMainAsync(form.Page));
     }
 
     private static string Address(string kind) => $"{Made(kind)}@exemplo.org";

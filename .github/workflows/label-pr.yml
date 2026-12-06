@@ -1,7 +1,8 @@
 name: Rotula pull request
 
+# pull_request e não pull_request_target: o GitHub bloqueia este em repositório público (#1039).
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -11,6 +12,8 @@ permissions:
 jobs:
   label:
     name: Aplicar rótulos por caminho alterado
+    # PR de fork recebe token só de leitura: pula em vez de falhar com 403.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0

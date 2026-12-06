@@ -16,11 +16,16 @@ qualquer jeito.
 
 ## A parte só de suíte
 
-A parte em que todo trecho é de suíte, ou inerte, roda com `"coverage-analysis": "off"`. Inerte é
-o trecho sem código que o Stryker possa mutar, como um campo sem valor ou uma propriedade
-automática: sem parêntese, `=`, `=>`, comando nem acessor com corpo. Na dúvida, o trecho conta
-como código. O julgamento não muda: cada mutante continua testado contra a suíte inteira, e a
-régua e o teto da [017](017-teste-de-mutacao.md) são os mesmos.
+A parte em que todo trecho é de um método por onde passa todo teste, ou inerte, roda com
+`"coverage-analysis": "off"`. Inerte é o trecho sem código que o Stryker possa mutar, como um campo
+sem valor ou uma propriedade automática: sem parêntese, `=`, `=>`, comando nem acessor com corpo.
+Na dúvida, o trecho conta como código. O julgamento não muda: cada mutante continua testado contra
+a suíte inteira, e a régua e o teto da [017](017-teste-de-mutacao.md) são os mesmos.
+
+O inicializador estático e o método que ele chama (`ONCE`, em
+`tools/verify-code/steps/mutation_cost.py`) rodam uma vez por processo de teste e mantêm a
+cobertura. Só ela diz ao Stryker que o mutante é estático. Sem ela, um só servidor de teste recebe
+todos os mutantes, e o estático guarda o valor do primeiro (#1051).
 
 ## A divisão
 

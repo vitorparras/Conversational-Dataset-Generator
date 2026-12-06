@@ -34,7 +34,7 @@ public sealed class ModelTests
             ],
             [
                 message.ToString(),
-                new Conversation([message]).ToString(),
+                new Conversation([message], [0]).ToString(),
                 new Comment(Marker, Units.First, Marker).ToString(),
                 new Comment(Marker, null, Marker).ToString(),
                 new Document([Marker, Marker]).ToString(),
@@ -48,11 +48,27 @@ public sealed class ModelTests
     {
         var comment = Assert.Throws<ArgumentNullException>(() => new Comment(null!, null, "t"));
         var text = Assert.Throws<ArgumentNullException>(() => new Comment("a", null, null!));
-        var conversation = Assert.Throws<ArgumentNullException>(() => new Conversation(null!));
+        var conversation = Assert.Throws<ArgumentNullException>(() => new Conversation(null!, []));
+        var placed = Assert.Throws<ArgumentNullException>(() => new Conversation([], null!));
         var document = Assert.Throws<ArgumentNullException>(() => new Document(null!));
         var sequence = Assert.Throws<ArgumentNullException>(() => new LabeledSequence(null!));
 
-        Assert.Equal(["author", "text", "messages", "sections", "texts"], [comment.ParamName, text.ParamName, conversation.ParamName, document.ParamName, sequence.ParamName]);
+        Assert.Equal(
+            ["author", "text", "messages", "placed", "sections", "texts"],
+            [comment.ParamName, text.ParamName, conversation.ParamName, placed.ParamName, document.ParamName, sequence.ParamName]);
+    }
+
+    /// <summary>Each unit of the file has its place among the messages, or the texts would pair with the wrong units, or some would drop without a word (issue 1032).</summary>
+    [Fact]
+    public void AConversationKnowsWhereEachUnitOfTheFileStandsOrIsNotMade()
+    {
+        var message = new Message(Marker, Units.First, null, Marker, 0);
+
+        var none = Assert.Throws<ArgumentException>(() => new Conversation([message], []));
+        var more = Assert.Throws<ArgumentException>(() => new Conversation([message], [0, 1]));
+
+        Assert.Equal(("placed", "placed"), (none.ParamName, more.ParamName));
+        Assert.Equal([0], new Conversation([message], [0]).Placed);
     }
 
     [Fact]

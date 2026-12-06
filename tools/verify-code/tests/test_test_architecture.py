@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 import unittest
 from collections.abc import Sequence
+from itertools import pairwise
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -50,6 +52,10 @@ class TestArchitectureTests(unittest.TestCase):
                 "--report-xunit-trx",
                 "--filter-not-trait",
                 "Category=RealService",
+                "--filter-not-trait",
+                "Category=BuildCanary",
+                "--filter-not-trait",
+                "Category=ProductionCanary",
                 "--results-directory",
                 str(self.results),
             ],
@@ -251,7 +257,178 @@ class ArchitectureApartTests(unittest.TestCase):
 
         self.assertEqual([], marks)
 
-    def test_the_core_job_runs_the_step_right_after_test_core(self) -> None:
-        job = support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), "dotnet")
+    def test_the_suite_and_its_canaries_run_in_legs_of_their_own(self) -> None:
+        text = WORKFLOW.read_text(encoding="utf-8")
+        job = support.workflow_job(text, "core_tests")
 
-        self.assertIn("--step build_core test_core test_architecture\n", job)
+        self.assertIn("verify.py --step test_architecture format_core\n", job)
+        self.assertIn('verify.py ${BASE:+--base "$BASE"} --step test_build_canaries\n', job)
+        self.assertIn("github.event_name == 'pull_request' && format('origin/{0}'", job)
+        self.assertNotIn("test_architecture", support.workflow_job(text, "dotnet"))
+
+
+class DiffRunner:
+    """Answers `git diff` with the given paths (or a failure) and `dotnet` with success."""
+
+    def __init__(self, paths: Sequence[str] | None) -> None:
+        self.paths = paths
+        self.commands: list[list[str]] = []
+
+    def __call__(self, command: Sequence[str], cwd: Path) -> CommandOutcome:
+        self.commands.append(list(command))
+        if command[0] == "git":
+            return CommandOutcome(self.paths is not None, "\n".join(self.paths or ()))
+        return CommandOutcome(True, "")
+
+
+class BuildCanaryTests(unittest.TestCase):
+    """The canaries run in `test_build_canaries`, never in `test_architecture`. The ones over
+    production (`Category=ProductionCanary`) always run; the build canaries
+    (`Category=BuildCanary`) are dispensed when a pull request's diff reaches no file a build reads:
+    the build files, the architecture tests, their fixtures and the rule that dispenses them."""
+
+    REACHING = (
+        ".editorconfig",
+        "core/Directory.Build.props",
+        "core/tests/Directory.Build.props",
+        "core/Directory.Packages.props",
+        "core/BannedSymbols.txt",
+        "core/src/Core.Platform/Core.Platform.csproj",
+        "core/src/Core.Host/Build.targets",
+        "global.json",
+        "core/nuget.config",
+        "core/src/Core.Host/Core.Host.rsp",
+        "core/.globalconfig",
+        "core/tests/Core.Tests.Architecture/CodeRules/CanaryRun.cs",
+        "core/tests/fixtures/code-rules/logging-invocation/Untouched/App/Program.cs",
+        "tools/verify-code/steps/test_architecture.py",
+        ".github/workflows/verify-code.yml",
+    )
+    CODE = "core/src/Core.Platform/Logging/Log.cs"
+    DISPENSED = "canários de build dispensados: o diff não alcança arquivo que o build lê"
+    BUILD = "Category=BuildCanary"
+    PRODUCTION = "Category=ProductionCanary"
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        support.write(self.root, test_architecture.PROJECT, "<Project />")
+
+    def run_canaries(
+        self, paths: Sequence[str] | None, base: str | None = "origin/main"
+    ) -> tuple[StepResult, list[str]]:
+        runner = DiffRunner(paths)
+        result = test_architecture.run_canaries(support.context(self.root, runner, base))
+        commands = [c for c in runner.commands if c[0] == "dotnet"]
+        self.assertEqual(1, len(commands))
+        results = str(self.root / ".verify-code" / "build-canaries")
+        self.assertTrue(self.pair(commands[0], "--results-directory", results))
+        return result, commands[0]
+
+    @staticmethod
+    def pair(command: list[str], flag: str, value: str) -> bool:
+        return (flag, value) in pairwise(command)
+
+    def runs_every_canary(self, command: list[str]) -> None:
+        self.assertTrue(self.pair(command, "--filter-trait", self.BUILD))
+        self.assertTrue(self.pair(command, "--filter-trait", self.PRODUCTION))
+
+    def test_the_architecture_step_leaves_every_canary_out_with_or_without_a_base(self) -> None:
+        for base in ("origin/main", None):
+            with self.subTest(base=base):
+                runner = DiffRunner(["core/Directory.Build.props"])
+                test_architecture.run(support.context(self.root, runner, base))
+                command = next(c for c in runner.commands if c[0] == "dotnet")
+
+                self.assertTrue(self.pair(command, "--filter-not-trait", self.BUILD))
+                self.assertTrue(self.pair(command, "--filter-not-trait", self.PRODUCTION))
+
+    def test_a_pull_request_that_changes_only_code_runs_only_the_production_canaries(
+        self,
+    ) -> None:
+        result, command = self.run_canaries([self.CODE, "docs/x.md"])
+
+        self.assertTrue(self.pair(command, "--filter-trait", self.PRODUCTION))
+        self.assertNotIn(self.BUILD, command)
+        self.assertIn(self.DISPENSED, result.details)
+
+    def test_each_file_a_build_reads_runs_every_canary(self) -> None:
+        for path in self.REACHING:
+            with self.subTest(path=path):
+                _, command = self.run_canaries([self.CODE, path])
+
+                self.runs_every_canary(command)
+
+    def test_without_a_base_every_canary_runs(self) -> None:
+        result, command = self.run_canaries([], base=None)
+
+        self.runs_every_canary(command)
+        self.assertNotIn(self.DISPENSED, result.details)
+
+    def test_a_diff_that_cannot_be_read_runs_every_canary(self) -> None:
+        _, command = self.run_canaries(None)
+
+        self.runs_every_canary(command)
+
+
+BUILD_MARK = '[Trait("Category", "BuildCanary")]'
+# what reads production: its projects, a compiler invocation of one, the module graph over them
+READS_PRODUCTION = re.compile(
+    r"SourceTree\.ProductionProject|CompilerInvocation\.Of\(|ModuleGraph\.Invocations\("
+)
+METHOD_END = "\n    }\n"
+
+
+def build_canaries_reading_production(source: str) -> list[str]:
+    """The first line of each span marked `BuildCanary` that reads production: the whole file when
+    the class is marked, else the marked method up to its closing brace.
+
+    shortcut: reads only the span's own text, so production reached through a field or helper
+    escapes; widen to the helpers it calls if a canary starts hiding production behind one."""
+    found: list[int] = []
+    for mark in re.finditer(re.escape(BUILD_MARK), source):
+        on_class = re.match(
+            r"\s*(public |internal )?(sealed |static )*class ", source[mark.end() :]
+        )
+        end = len(source) if on_class else source.find(METHOD_END, mark.end())
+        span = source[mark.start() : len(source) if end < 0 else end]
+        if READS_PRODUCTION.search(span):
+            found.append(source[: mark.start()].count("\n") + 1)
+    return [f"linha {line}" for line in found]
+
+
+class ProductionCanaryGuardTests(unittest.TestCase):
+    """A build canary is dispensed on a pull request that changes only code, so none reads
+    production: those are marked `ProductionCanary` and always run."""
+
+    ARCHITECTURE_TESTS = REPOSITORY / "core" / "tests" / ARCHITECTURE
+
+    def test_no_build_canary_of_the_architecture_tests_reads_production(self) -> None:
+        offenders = {
+            str(path.relative_to(self.ARCHITECTURE_TESTS)): lines
+            for path in self.ARCHITECTURE_TESTS.rglob("*.cs")
+            if "bin" not in path.parts and "obj" not in path.parts
+            for lines in [build_canaries_reading_production(path.read_text(encoding="utf-8"))]
+            if lines
+        }
+
+        self.assertEqual({}, offenders)
+
+    def test_a_marked_method_that_compiles_a_production_project_is_found(self) -> None:
+        source = (
+            "public sealed class T\n{\n    [Fact]\n    " + BUILD_MARK + "\n    public void A()\n"
+            "    {\n        var i = CompilerInvocation.Of(SourceTree.ProductionProject(n).Path);\n"
+            "    }\n\n    [Fact]\n    " + BUILD_MARK + "\n    public void B()\n    {\n"
+            '        var i = CompilerInvocation.OfFixture("f", "App");\n    }\n}\n'
+        )
+
+        self.assertEqual(["linha 4"], build_canaries_reading_production(source))
+
+    def test_a_marked_class_that_reads_production_anywhere_is_found(self) -> None:
+        source = (
+            BUILD_MARK + "\npublic sealed class T\n{\n    [Fact]\n    public void A() { }\n\n"
+            "    private static object P => SourceTree.ProductionProjects();\n}\n"
+        )
+
+        self.assertEqual(["linha 1"], build_canaries_reading_production(source))

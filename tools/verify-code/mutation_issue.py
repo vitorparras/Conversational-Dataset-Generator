@@ -70,11 +70,12 @@ def open_issue(title: str, folder: Path, run: RunCommand) -> dict[str, Any] | st
 
 
 def milestone_of(phase: int | None, folder: Path, run: RunCommand) -> str | None:
-    """The title of the open milestone of the phase; the maintenance when there is none, or when
-    GitHub cannot say; None when the maintenance is not open either, as `gh` refuses its title."""
+    """The title of the open milestone of the phase; the maintenance when there is none; None when
+    the maintenance is not open either, or GitHub cannot say, as `gh` refuses a closed one's title
+    and the next night gives the milestone the issue lacks."""
     outcome = run(["gh", "api", "repos/{owner}/{repo}/milestones?per_page=100"], folder)
     if not outcome.ok:
-        return MAINTENANCE
+        return None
     titles = [item["title"] for item in json.loads(outcome.text or "[]")]
     wanted = (f"Fase {phase} ", MAINTENANCE)
     return next((title for start in wanted for title in titles if title.startswith(start)), None)

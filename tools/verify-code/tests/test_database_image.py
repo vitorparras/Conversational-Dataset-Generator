@@ -18,7 +18,14 @@ from . import support
 GITHUB = support.VERIFY_CODE.parents[1] / ".github"
 ACTION = GITHUB / "actions" / "build-database-image" / "action.yml"
 USES_ACTION = "./.github/actions/build-database-image"
-DATABASE_JOBS = ("dotnet", "properties", "browser", "mutation_module", "database_image")
+DATABASE_JOBS = (
+    "dotnet",
+    "core_tests",
+    "properties",
+    "browser",
+    "mutation_module",
+    "database_image",
+)
 PUBLISHER = "database_image"
 REPOSITORY = "Owner/Repo"
 

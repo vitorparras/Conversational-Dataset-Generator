@@ -50,7 +50,7 @@ public sealed class ModelShapeTests
     {
         var forms = new Material[]
         {
-            new Conversation([]),
+            new Conversation([], []),
             new Comment("a", null, "t"),
             new Document([]),
             new LabeledSequence([]),

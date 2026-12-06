@@ -79,6 +79,7 @@ public sealed class ModuleBoundaryTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void ReferenceAddedOutsideTheProjectFileIsRefusedUnderTheRealNames()
     {
         var invocation = Fixture.Value;
@@ -89,6 +90,7 @@ public sealed class ModuleBoundaryTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void ProjectWhoseAssemblyTakesTheHostNameIsRefused()
     {
         var invocation = Fixture.Value;

@@ -11,10 +11,19 @@ namespace Core.Persistence.Recovery;
 /// <summary>
 /// The rehearsal of the recovery over the copy of the database (decision 0014): it opens in memory a sample of the raw text and of the reversal map of every domain, with the key and the labels of the
 /// copy of safekeeping, and counts what opened and what did not. What was opened is dropped at once: nothing is shown, and no reading is recorded in the chain of the copy.
+/// The samples are read in the scope of the system, whatever the state of their batch, so that the sample of a new installation, whose batch is still open, counts (decision 0064).
 /// </summary>
 public sealed class RecoveryRehearsal
 {
-    private const string Tip = "SELECT sequence, encode(digest, 'hex') FROM public.custody_event ORDER BY sequence DESC LIMIT 1";
+    /// <summary>
+    /// The last event of the copy, but for those the restore and its conferences write after the tip it names. Anything else written on the copy is the top, which the production refuses:
+    /// a sample sealed there is not a sample of the production.
+    /// </summary>
+    private const string Tip =
+        "SELECT sequence, encode(digest, 'hex') FROM public.custody_event WHERE sequence <= COALESCE("
+        + "(SELECT substring(reference FROM 'before=([0-9]+)')::bigint FROM public.custody_event WHERE step = 'restored' ORDER BY sequence DESC LIMIT 1), 9223372036854775807) "
+        + "OR step NOT IN ('verify_chain', 'verify_guarantees', 'restored', 'restore_rehearsed') ORDER BY sequence DESC LIMIT 1";
+
     private const string DomainIds = "SELECT id FROM public.domain ORDER BY id";
     private const int StoredColumn = 0;
     private const int EpochColumn = 1;
@@ -63,7 +72,7 @@ public sealed class RecoveryRehearsal
 
     private async Task<List<Sample?>> SamplesAsync(int domain, string statement, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domain, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginSystemAsync(dataSource, domain, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var command = transaction.CreateCommand(statement);

@@ -21,6 +21,7 @@ public sealed class LoggingInvocationTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void ProjectWithNoConfigOfItsOwnKeepsTheSeverity()
     {
         var invocation = Invocation("Untouched");
@@ -37,6 +38,7 @@ public sealed class LoggingInvocationTests
     [InlineData("TrailingComment")]
     [InlineData("GlobalConfigFirstLine")]
     [InlineData("RspAddsConfig")]
+    [Trait("Category", "BuildCanary")]
     public void ConfigLoweringTheSeverityIsRefusedHoweverItIsWritten(string fixture)
     {
         var invocation = Invocation(fixture);
@@ -48,6 +50,7 @@ public sealed class LoggingInvocationTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void NoWarnThatHidesFromTheCanaryIsStillSeenOnTheCommandLine()
     {
         var invocation = Invocation("ConditionalNoWarn");
@@ -58,6 +61,7 @@ public sealed class LoggingInvocationTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void WarningsThatAreNotErrorsAreRefused()
     {
         var invocation = Invocation("Untouched");

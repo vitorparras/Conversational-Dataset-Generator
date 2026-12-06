@@ -57,16 +57,29 @@ public sealed class SonarSeverityTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
+    public void ProjectThatKeepsTheSonarAnalyzerIsAccepted()
+    {
+        var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "AnalyzerKept"), "App");
+
+        var violations = SonarSeverityRules.CheckAnalyzerLoaded(invocation, InFixtureCache(invocation));
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    [Trait("Category", "BuildCanary")]
     public void ProjectThatRemovesTheSonarAnalyzerInATargetIsRefused()
     {
         var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "AnalyzerRemoved"), "App");
 
-        var violations = SonarSeverityRules.CheckAnalyzerLoaded(invocation, SonarRuleCatalog.AnalyzerPath);
+        var violations = SonarSeverityRules.CheckAnalyzerLoaded(invocation, InFixtureCache(invocation));
 
         Assert.NotEmpty(violations);
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void ProjectWithARuleSetIsRefusedAndItsRuleReachesTheSourceSwitchedOff()
     {
         var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "RuleSet"), "App");
@@ -162,14 +175,17 @@ public sealed class SonarSeverityTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void ProjectAtTheAllAnalysisLevelIsGivenOnlyConfigsOfTheSdk()
         => Assert.Empty(AnalyzerConfigRules.CheckConfigFiles(AllLevelInvocation.Value, NoRoot));
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void ProjectAtTheAllAnalysisLevelLoadsThePlatformAnalyzers()
         => Assert.Empty(SonarSeverityRules.CheckPlatformAnalyzersLoaded(AllLevelInvocation.Value));
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void ProjectAtAnAnalysisLevelBelowAllIsRefusedForTheConfigOfTheSdkItIsGiven()
     {
         var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "AnalysisLevelMinimum"), "App");
@@ -178,6 +194,7 @@ public sealed class SonarSeverityTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void ProjectWithTheNetAnalyzersSwitchedOffIsRefusedForTheAnalyzersItLacks()
     {
         var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "NetAnalyzersOff"), "App");
@@ -218,6 +235,10 @@ public sealed class SonarSeverityTests
 
         return (invocation, new RootConfig(File.ReadAllText(rootPath), directory, rootPath));
     }
+
+    /// <summary>The analyzer the rules were read from, where the fixture's own package cache holds it: the repository's path is never the fixture's (#1067).</summary>
+    private static string InFixtureCache(CompilerInvocation invocation) =>
+        Path.Combine(invocation.AnalyzerRoots[1], Path.GetRelativePath(ToolLocations.GlobalPackages, SonarRuleCatalog.AnalyzerPath));
 
     private static bool IsConfig(string path) =>
         path.EndsWith(".rules", StringComparison.Ordinal) || path.EndsWith(".globalconfig", StringComparison.Ordinal);

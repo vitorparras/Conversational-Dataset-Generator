@@ -213,6 +213,37 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         Assert.Null(await rerun.Queue.TakeAsync(rerun.DomainId, RerunCase.Target, TestContext.Current.CancellationToken));
     }
 
+    // The entry given back is written again at the end of the table; reading in the order of the table, the database would be of no use to the next test.
+    [DatabaseFact]
+    public async Task TheQueueIsTakenInTheOrderOfItsEntriesAndNotInTheOrderOfTheTable()
+    {
+        await using var own = new RerunDatabase();
+        var rerun = await own.CaseAsync();
+        await rerun.ReadsInTheOrderOfTheTableAsync();
+        long[] items = [await rerun.ItemAsync(Sanitized), await rerun.ItemAsync(Sanitized)];
+        _ = await rerun.RequestAsync();
+        _ = await rerun.Queue.ReturnAsync(await rerun.TakenAsync(), TestContext.Current.CancellationToken);
+        Assert.Equal($"{items[1]},{items[0]}", await rerun.QueueTableOrderAsync());
+
+        long[] taken = [(await rerun.TakenAsync()).ItemId, (await rerun.TakenAsync()).ItemId];
+
+        Assert.Equal(items, taken);
+    }
+
+    // Waiting for the lock instead of passing over it, the take would only end with the transaction that holds it.
+    [DatabaseFact]
+    public async Task ATakePassesOverTheEntryAnotherWorkerLocksAndHoldsTheNext()
+    {
+        var rerun = await database.CaseAsync();
+        long[] items = [await rerun.ItemAsync(Sanitized), await rerun.ItemAsync(Sanitized)];
+        _ = await rerun.RequestAsync();
+        await using var locked = await rerun.EntryLockedAsync(items[0]);
+
+        var hold = await rerun.TakenAsync().WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        Assert.Equal(items[1], hold.ItemId);
+    }
+
     [DatabaseFact]
     public async Task ExpiredHoldIsTakenAgain()
     {

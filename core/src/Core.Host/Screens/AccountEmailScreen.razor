@@ -2,22 +2,24 @@
 @using Core.Persistence.People
 
 <h1>@Title</h1>
-<p class="lead">
-    O endereço serve só para receber o link de reposição de senha, quando a instalação tem servidor de e-mail. Só você e a administração técnica o veem.
-    Deixe o campo em branco para não ter endereço.
-</p>
 @if (Saved)
 {
     <Notice Kind="Notice.Tone.Success">@(Address is null ? "Você está sem endereço de e-mail." : "Endereço de e-mail guardado.")</Notice>
 }
 <form class="form" method="post" action="@ScreenPaths.AccountEmail" novalidate>
     <Field Id="conta-email" Name="@EmailField" Caption="E-mail (opcional)" Type="email" Value="@Address" Autocomplete="email" Error="@Error"
-           Hint="Um endereço só, como nome@exemplo.org. Ele nunca aparece em log nem em histórico do sistema." />
+           Hint="Um endereço só, como nome@exemplo.org." />
     <div class="actions">
-        <Button Id="guardar-email">Guardar</Button>
+        <Button Id="guardar-email" Kind="Button.Look.Primary">Guardar</Button>
         <Button Href="@ScreenPaths.Account" Kind="Button.Look.Secondary">Voltar à conta</Button>
     </div>
 </form>
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>O endereço serve só para receber o link de reposição de senha. O link sai quando a instalação tem servidor de e-mail.</p>
+    <p>Só você e a administração técnica o veem. Ele nunca aparece em log nem em histórico do sistema.</p>
+    <p>Deixe o campo em branco para não ter endereço.</p>
+</details>
 
 @code {
     /// <summary>The title of the page, which the account leads to.</summary>

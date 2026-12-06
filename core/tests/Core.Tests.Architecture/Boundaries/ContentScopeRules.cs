@@ -6,7 +6,8 @@ namespace Core.Tests.Architecture.Boundaries;
 
 /// <summary>
 /// The scope of the system is the one in which a content table shows the items and the maps of a batch that is not accepted, and only the operations that move keys or copy rows may declare it:
-/// the rotation of the epoch, the rewrap of a domain, the check of the epochs in use and the copy of the data. The transaction that opens in that scope, and the statement that declares it,
+/// the rotation of the epoch, the rewrap of a domain, the check of the epochs in use and the copy of the data, and, by decision 0064, the rehearsal of the recovery.
+/// The transaction that opens in that scope, and the statement that declares it,
 /// are named only in the files of those operations and in <c>ContentTransaction</c>; the name of the setting that carries the scope is written only in <c>ContentTransaction</c>.
 /// </summary>
 internal static class ContentScopeRules
@@ -22,6 +23,7 @@ internal static class ContentScopeRules
         "/Core.Persistence/Content/Rotation/DomainRewrap.cs",
         "/Core.Persistence/ServerGuarantees/ContentEpochCheck.cs",
         "/Core.Persistence/ServerGuarantees/DataCopy.cs",
+        "/Core.Persistence/Recovery/RecoveryRehearsal.cs",
     ];
 
     private static readonly SyntaxKind[] TextKinds =

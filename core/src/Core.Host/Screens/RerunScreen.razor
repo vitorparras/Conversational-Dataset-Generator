@@ -44,7 +44,7 @@
 @if (Entering > 0)
 {
     <div class="actions">
-        <Button Id="reexecutar" Href="@ScreenPaths.RerunConfirm">@($"Reexecutar {Number(Entering)} {(Entering == 1 ? "item" : "itens")}")</Button>
+        <Button Id="reexecutar" Href="@ScreenPaths.RerunConfirm" Kind="Button.Look.Primary">@($"Reexecutar {Number(Entering)} {(Entering == 1 ? "item" : "itens")}")</Button>
     </div>
 }
 

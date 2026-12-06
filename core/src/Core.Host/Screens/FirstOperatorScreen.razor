@@ -9,12 +9,12 @@
         <Notice Kind="Notice.Tone.Error">@ErrorReason</Notice>
     }
     <p class="field__hint">Todos os campos são obrigatórios.</p>
-    <Field Id="primeira-codigo" Name="@CodeField" Caption="Código" Hint="@CodeHint" Autocomplete="off" Autofocus="true" Required="true" RequiredAbove="true" Error="@ErrorAt(CodeField)" />
-    <Field Id="primeira-nome" Name="@NameField" Caption="Nome" Value="@Name" Autocomplete="username" Required="true" RequiredAbove="true" Error="@ErrorAt(NameField)" />
-    <Field Id="primeira-senha" Name="@SecretField" Caption="Senha" Type="password" Autocomplete="new-password" Required="true" RequiredAbove="true" Error="@ErrorAt(SecretField)" />
-    <Field Id="primeira-repetida" Name="@RepeatField" Caption="Repita a senha" Type="password" Autocomplete="new-password" Required="true" RequiredAbove="true" Error="@ErrorAt(RepeatField)" />
+    <Field Id="primeira-codigo" Name="@CodeField" Caption="Código" Hint="@CodeHint" Autocomplete="off" Autofocus="true" Required="true" Error="@ErrorAt(CodeField)" />
+    <Field Id="primeira-nome" Name="@NameField" Caption="Nome" Value="@Name" Autocomplete="username" Required="true" Error="@ErrorAt(NameField)" />
+    <Field Id="primeira-senha" Name="@SecretField" Caption="Senha" Type="password" Autocomplete="new-password" Required="true" Error="@ErrorAt(SecretField)" />
+    <Field Id="primeira-repetida" Name="@RepeatField" Caption="Repita a senha" Type="password" Autocomplete="new-password" Required="true" Error="@ErrorAt(RepeatField)" />
     <WaitNotice Id="primeira-espera" Text="Criando a pessoa. A resposta pode levar alguns segundos." />
-    <Button Id="criar-primeira">Criar pessoa</Button>
+    <Button Id="criar-primeira" Kind="Button.Look.Primary">Criar pessoa</Button>
 </form>
 
 @code {

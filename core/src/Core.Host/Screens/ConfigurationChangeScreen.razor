@@ -15,6 +15,7 @@
         {
             <Notice Kind="Notice.Tone.Error">@refused</Notice>
         }
+        <p class="field__hint">Todos os campos são obrigatórios.</p>
         <Field Id="@KeyField" Caption="Chave" Options="ChoicesOfKeys()" Value="@Key" Required="true" Error="@KeyError"
                Hint="Só as chaves de tempo e de trabalho mudam aqui. Segredos, certificado, endereço e banco mudam só no servidor." />
         <Field Id="@ValueField" Caption="Valor novo" Value="@Value" Required="true" Autocomplete="off" Error="@ValueError"
@@ -22,7 +23,7 @@
         <Field Id="@MotiveField" Caption="Motivo" Options="MotiveChoices" Value="@Motive" Required="true" Error="@MotiveError" />
         <WaitNotice Id="alteracao-espera" Text="Conferindo a alteração com as regras da partida." />
         <div class="actions">
-            <Button Id="enviar-alteracao">Enviar para aprovação</Button>
+            <Button Id="enviar-alteracao" Kind="Button.Look.Primary">Enviar para aprovação</Button>
         </div>
     </form>
 </Panel>

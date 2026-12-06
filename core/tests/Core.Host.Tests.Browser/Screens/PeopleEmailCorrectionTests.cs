@@ -211,7 +211,7 @@ public sealed partial class PeopleEmailCorrectionTests(BrowserFixture browser, P
         var address = Address("teclado");
         await using var admin = await RegisteredAsync(Made("teclado"), Address("teclado-antes"));
 
-        Assert.Equal(["pessoa-email", "corrigir-email", "Voltar às pessoas"], await StopsInMainAsync(admin.Page));
+        Assert.Equal(["pessoa-email", "corrigir-email", "Voltar às pessoas", "Como funciona"], await StopsInMainAsync(admin.Page));
         await FocusTheTitleAsync(admin.Page);
         await admin.Page.Keyboard.PressAsync("Tab");
         await admin.Page.Keyboard.PressAsync("Control+A");

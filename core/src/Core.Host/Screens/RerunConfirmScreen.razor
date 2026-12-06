@@ -16,7 +16,7 @@
     }
     <WaitNotice Id="reexecucao-espera" Text="Pondo os itens na fila. A resposta pode levar alguns segundos." />
     <div class="actions">
-        <Button Id="reexecutar">@($"Pôr {Items} na fila")</Button>
+        <Button Id="reexecutar" Kind="Button.Look.Primary">@($"Pôr {Items} na fila")</Button>
         <Button Href="@ScreenPaths.Rerun" Kind="Button.Look.Quiet">Não reexecutar</Button>
     </div>
 </form>

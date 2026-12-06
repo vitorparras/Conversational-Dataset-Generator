@@ -1,10 +1,6 @@
 @using Core.Host.Endpoints
 
 <h1>E-mail de @Subject.Name</h1>
-<p class="lead">
-    Corrija aqui o endereço de quem não consegue entrar para corrigi-lo, como quem esqueceu a senha: ele serve só para receber o link de reposição.
-    A correção fica registrada na cadeia de custódia sem o endereço, e a pessoa vê o endereço novo na própria conta.
-</p>
 @if (Saved)
 {
     <Notice Kind="Notice.Tone.Success">@(Subject.Address is null ? $"{Subject.Name} está sem endereço de e-mail." : $"Endereço de e-mail de {Subject.Name} corrigido.")</Notice>
@@ -13,17 +9,25 @@
 {
     <form class="form" method="post" action="@OperatorEmailEndpoint.Of(Subject.Id)" novalidate>
         <Field Id="pessoa-email" Name="@AccountEmailScreen.EmailField" Caption="E-mail (opcional)" Type="email" Value="@Subject.Address" Autocomplete="off" Error="@Error"
-               Hint="Um endereço só, como nome@exemplo.org. Deixe o campo em branco para a pessoa ficar sem endereço." />
+               Hint="Um endereço só, como nome@exemplo.org." />
         <div class="actions">
-            <Button Id="corrigir-email">Corrigir o e-mail</Button>
+            <Button Id="corrigir-email" Kind="Button.Look.Primary">Corrigir o e-mail</Button>
             <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Secondary">Voltar às pessoas</Button>
         </div>
     </form>
+    <details class="more">
+        <summary>Como funciona</summary>
+        <p>Corrija aqui o endereço de quem não consegue entrar, como quem esqueceu a senha.</p>
+        <p>O endereço serve só para receber o link de reposição de senha.</p>
+        <p>A correção fica registrada na cadeia de custódia sem o endereço.</p>
+        <p>A pessoa vê o endereço novo na própria conta.</p>
+        <p>Deixe o campo em branco para a pessoa ficar sem endereço.</p>
+    </details>
 }
 else
 {
     <EmptyState Title="Pessoa desativada, sem endereço.">
-        <p>O endereço de e-mail é apagado quando a pessoa é desativada, porque ela não repõe mais a senha. Não há o que corrigir.</p>
+        <p>O endereço é apagado na desativação, porque a pessoa não repõe mais a senha.</p>
     </EmptyState>
     <div class="actions">
         <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Secondary">Voltar às pessoas</Button>

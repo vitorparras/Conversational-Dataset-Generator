@@ -50,7 +50,9 @@ public sealed class AccountEmailRouteTests
         var page = await RenderAsync(typeof(AccountEmailScreen), new Dictionary<string, object?> { ["Address"] = null, ["Saved"] = false });
 
         Assert.Contains("type=\"email\"", page, StringComparison.Ordinal);
-        Assert.Contains("Só você e a administração técnica o veem.", page, StringComparison.Ordinal);
+        ScreenPattern.HasNoLead(page);
+        ScreenPattern.IsFolded(page, "Só você e a administração técnica o veem.");
+        ScreenPattern.IsFolded(page, "Deixe o campo em branco para não ter endereço.");
         Assert.DoesNotContain("aria-required", page, StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"notice", page, StringComparison.Ordinal);
         Assert.DoesNotContain("value=\"", page, StringComparison.Ordinal);
@@ -80,6 +82,19 @@ public sealed class AccountEmailRouteTests
         Assert.Contains("id=\"pessoa-email\"", page, StringComparison.Ordinal);
         Assert.Contains("value=\"zqx sem arroba\"", page, StringComparison.Ordinal);
         Assert.Contains($"id=\"pessoa-email-erro\" class=\"field__error\" role=\"alert\">{AccountEmailScreen.Invalid}", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheRegistrationFoldsTheRulesOfItsFieldsUnderHowItWorks()
+    {
+        var page = await RenderAsync(typeof(OperatorFormScreen), new Dictionary<string, object?>());
+
+        ScreenPattern.HasNoLead(page);
+        Assert.DoesNotContain("field__hint", page, StringComparison.Ordinal);
+        ScreenPattern.IsFolded(page, "A pessoa nasce com a função que você declarar e sem nenhuma concessão de domínio.");
+        ScreenPattern.IsFolded(page, "O nome não pode repetir o de outra pessoa.");
+        ScreenPattern.IsFolded(page, "Passe a senha inicial à pessoa por um canal seu.");
+        ScreenPattern.IsFolded(page, "Só a pessoa e a administração técnica veem o e-mail.");
     }
 
     private static HttpRequestMessage Post(string typed)

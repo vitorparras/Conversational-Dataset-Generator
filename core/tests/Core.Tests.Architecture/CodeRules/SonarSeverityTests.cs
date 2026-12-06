@@ -58,11 +58,22 @@ public sealed class SonarSeverityTests
 
     [Fact]
     [Trait("Category", "BuildCanary")]
+    public void ProjectThatKeepsTheSonarAnalyzerIsAccepted()
+    {
+        var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "AnalyzerKept"), "App");
+
+        var violations = SonarSeverityRules.CheckAnalyzerLoaded(invocation, InFixtureCache(invocation));
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    [Trait("Category", "BuildCanary")]
     public void ProjectThatRemovesTheSonarAnalyzerInATargetIsRefused()
     {
         var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "AnalyzerRemoved"), "App");
 
-        var violations = SonarSeverityRules.CheckAnalyzerLoaded(invocation, SonarRuleCatalog.AnalyzerPath);
+        var violations = SonarSeverityRules.CheckAnalyzerLoaded(invocation, InFixtureCache(invocation));
 
         Assert.NotEmpty(violations);
     }
@@ -224,6 +235,10 @@ public sealed class SonarSeverityTests
 
         return (invocation, new RootConfig(File.ReadAllText(rootPath), directory, rootPath));
     }
+
+    /// <summary>The analyzer the rules were read from, where the fixture's own package cache holds it: the repository's path is never the fixture's (#1067).</summary>
+    private static string InFixtureCache(CompilerInvocation invocation) =>
+        Path.Combine(invocation.AnalyzerRoots[1], Path.GetRelativePath(ToolLocations.GlobalPackages, SonarRuleCatalog.AnalyzerPath));
 
     private static bool IsConfig(string path) =>
         path.EndsWith(".rules", StringComparison.Ordinal) || path.EndsWith(".globalconfig", StringComparison.Ordinal);

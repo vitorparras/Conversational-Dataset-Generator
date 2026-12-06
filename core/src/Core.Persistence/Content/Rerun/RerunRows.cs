@@ -112,7 +112,7 @@ internal static class RerunRows
     private static NpgsqlCommand Command(CustodyScope scope, (string Statement, Bound[] Values) query)
     {
         var command = scope.CreateCommand(query.Statement);
-        foreach (var bound in query.Values.Where(bound => query.Statement.Contains("@" + bound.Name, StringComparison.Ordinal)))
+        foreach (var bound in query.Values)
         {
             PersonQueries.Add(command, bound.Name, bound.Type, bound.Value);
         }
@@ -120,6 +120,6 @@ internal static class RerunRows
         return command;
     }
 
-    /// <summary>A value bound to a statement only when the statement names it.</summary>
+    /// <summary>A value bound to a statement by name; one the statement does not name goes unused.</summary>
     internal readonly record struct Bound(string Name, NpgsqlDbType Type, object? Value);
 }

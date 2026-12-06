@@ -1,6 +1,8 @@
 """Tests for the configuration of a part that skips the coverage of each test (#935): Stryker tests
-each mutant of a static initializer against the whole suite anyway, so a part holding only those
-needs no coverage per test, and turning it off judges every mutant as before."""
+each mutant of a method every test runs through against the whole suite anyway, so a part holding
+only those needs no coverage per test. What runs once per test process, a static initializer or a
+method it calls, keeps the coverage: without it one test server meets every mutant, and the static
+holds the value of the first (#1051)."""
 
 from __future__ import annotations
 
@@ -33,6 +35,37 @@ public static class Columns
     }
 }
 """
+#: The files of ``SUITE_WIDE``: ``ContentTransaction`` runs in every test, ``ContentQueries`` from
+#: the static ``All``.
+WIDE_PROJECT = "Core.Persistence"
+WIDE = {
+    "Content/ContentTransaction.cs": """namespace Core.X;
+
+public sealed class ContentTransaction
+{
+    public static Task OpenAsync(NpgsqlDataSource dataSource, Declaration declare,
+        IsolationLevel isolation, CancellationToken cancellationToken)
+    {
+        return Run(dataSource, declare, isolation, cancellationToken);
+    }
+
+    private static Task DeclareAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Declaration declare, CancellationToken cancellationToken)
+    {
+        return Run(connection, transaction, declare, cancellationToken);
+    }
+}
+""",
+    "Content/ContentQueries.cs": """namespace Core.X;
+
+public static class ContentQueries
+{
+    private static bool Exposed(FieldInfo field, Type type) => field.DeclaringType == type;
+
+    private static bool IsQuery(FieldInfo field) => field.IsLiteral && field.Name != "x";
+}
+""",
+}
 
 
 class BareConfigurationTests(unittest.TestCase):
@@ -50,12 +83,34 @@ class BareConfigurationTests(unittest.TestCase):
         text = configuration(PROJECT, patterns, self.tests)
         return json.loads(text)["stryker-config"]
 
-    def test_a_part_of_only_slices_of_the_suite_turns_the_coverage_of_each_test_off(self) -> None:
+    def wide_options(self, name: str, method: str) -> dict[str, object]:
+        """The options of a part that holds only ``method`` of ``name``, a file of ``WIDE``."""
+        for file, text in WIDE.items():
+            support.write(self.root, f"core/src/{WIDE_PROJECT}/{file}", text)
+        a, b = next((a, b) for a, b, _ in slices(WIDE[name]) if f" {method}(" in WIDE[name][a:b])
+        text = configuration(WIDE_PROJECT, (f"{name}{{{a}..{b}}}",), self.tests)
+        return json.loads(text)["stryker-config"]
+
+    def test_a_part_of_only_slices_of_a_static_initializer_keeps_the_coverage(self) -> None:
         spans = "".join(f"{{{a}..{b}}}" for a, b in self.elements)
 
         found = self.options(f"Columns.cs{spans}")
 
-        self.assertEqual(found["coverage-analysis"], "off")
+        self.assertNotIn("coverage-analysis", found)
+
+    def test_a_part_of_only_a_method_every_test_runs_turns_the_coverage_of_each_test_off(
+        self,
+    ) -> None:
+        for method in ("OpenAsync", "DeclareAsync"):
+            found = self.wide_options("Content/ContentTransaction.cs", method)
+
+            self.assertEqual(found.get("coverage-analysis"), "off", method)
+
+    def test_a_part_of_only_a_method_a_static_initializer_calls_keeps_the_coverage(self) -> None:
+        for method in ("Exposed", "IsQuery"):
+            found = self.wide_options("Content/ContentQueries.cs", method)
+
+            self.assertNotIn("coverage-analysis", found, method)
 
     def test_a_part_with_a_slice_outside_the_suite_keeps_the_coverage(self) -> None:
         (a, b), (c, d) = self.elements[0], self.method

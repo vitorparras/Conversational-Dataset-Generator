@@ -20,8 +20,8 @@ def configuration(project: str, patterns: tuple[str, ...], tests: tuple[Path, ..
     """The Stryker configuration of one module; Stryker never reproves, the step judges. It sets
     no method filter: that one hides the whole call chain, so what the 017 leaves out is filtered
     from the report (`read_stryker`). One worker in every module keeps the verdicts the same from
-    one run to the next. A part whose every slice is of the suite or inert skips the coverage of
-    each test: Stryker runs the whole suite for each of those mutants anyway (#935)."""
+    one run to the next. A part whose every slice is inert or of a method every test runs skips the
+    coverage of each test: Stryker runs the whole suite for each of those mutants anyway (#935)."""
     options = {
         "project": f"{project}.csproj",
         "test-projects": [str(path) for path in tests],
@@ -37,7 +37,7 @@ def configuration(project: str, patterns: tuple[str, ...], tests: tuple[Path, ..
 
 
 def suite_only(project: Path, patterns: tuple[str, ...]) -> bool:
-    """Whether the slices of files of ``project`` the patterns name are all of the suite or inert:
+    """Whether the slices of files of ``project`` the patterns name all skip the coverage (`bare`):
     a file whole or the spans of a part; never for a glob, which names a whole area, nor for a
     file that is not there."""
     held: list[Slice] = []

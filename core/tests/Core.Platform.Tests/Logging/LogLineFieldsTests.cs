@@ -47,6 +47,7 @@ public sealed class LogLineFieldsTests
     [Theory]
     [InlineData("Texto", Marker, false)]
     [InlineData("Step", Marker, true)]
+    [InlineData("step", Marker, true)]
     [InlineData("Count", 3, true)]
     [InlineData("Nivel", LogLevel.Warning, true)]
     [InlineData("Nada", null, true)]

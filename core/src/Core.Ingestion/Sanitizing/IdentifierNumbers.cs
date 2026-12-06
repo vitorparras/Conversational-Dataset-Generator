@@ -113,13 +113,11 @@ internal static class IdentifierNumbers
     /// <summary>Whether no line break splits the parts; or, when one does, the name of a document comes before them and they cut no other identifier.</summary>
     private static bool Joins(string[] text, Run run, int first, int last) =>
         !Array.Exists(text[run.Parts[first].Start..run.Parts[last].End], IdentifierPoints.IsBreak)
-        || (DocumentNames.ComeBefore(text, run.Parts[first].Start) && !CutsAnother(text, run, last));
+        || (DocumentNames.ComeBefore(text, run.Parts[first].Start) && !CutsAnother(text, run, first, last));
 
-    /// <summary>
-    /// Whether the parts, from the first of the run, the only one a name comes before, take the start of a layout that a single line writes whole. It ends past them: across the
-    /// line break they fill a document, and no layout's groups are among a document's.
-    /// </summary>
-    private static bool CutsAnother(string[] text, Run run, int last) => Enumerable.Range(1, last).Any(start => LaidOut(text, run, start) is not null);
+    /// <summary>Whether the parts take the start of a layout that a single line writes whole and that ends past them.</summary>
+    private static bool CutsAnother(string[] text, Run run, int first, int last) =>
+        Enumerable.Range(first + 1, last - first).Any(start => LaidOut(text, run, start)?.Next > last + 1);
 
     /// <summary>The marker of the layout the parts fill, when no letter encloses them, no currency comes before them and no unit after them.</summary>
     private static SanitizationMarker? LayoutOf(string[] text, Part window, List<int> cuts, bool crossesAnItem) =>

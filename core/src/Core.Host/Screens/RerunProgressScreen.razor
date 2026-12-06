@@ -3,23 +3,22 @@
 @using Core.Persistence.Content.Rerun
 
 <h1>@Title</h1>
-@switch (Shown)
-{
-    case Phase.Stopped:
-        <Notice Kind="Notice.Tone.Error">Nenhum item foi concluído no prazo de uma posse, contado do último concluído ou, sem nenhum, do pedido. Os itens já tratados ficam; o próximo é tentado de novo, e um item que falhar na última tentativa é recusado com o motivo.</Notice>
-        break;
-    case Phase.Superseded:
-        <Notice>A versão em uso mudou; esta reexecução não anda mais. <a href="@ScreenPaths.Rerun">Pedir a reexecução pela versão em uso</a></Notice>
-        break;
-    case Phase.Done:
-        <Notice Kind="Notice.Tone.Success">@($"{Number(Treated)} itens tratados pela versão alvo.")</Notice>
-        break;
-}
+<p class="status"><StateMark Kind="@ToneOf(Shown)">@PhaseOf(Shown)</StateMark>@if (Shown == Phase.Superseded)
+    {
+        @(" ")<a href="@ScreenPaths.Rerun">Pedir a reexecução pela versão em uso</a>
+    }</p>
 
-<Panel Id="andamento" Title="Andamento">
+<div class="actions">
+    @if (Shown is not (Phase.Done or Phase.Superseded))
+    {
+        <Button Id="atualizar" Href="@ScreenPaths.RerunProgressOf(Id)" Kind="Button.Look.Primary">Atualizar</Button>
+    }
+    <a href="@ScreenPaths.Rerun">Voltar para a situação</a>
+</div>
+
+<Panel Id="andamento" Title="Andamento" Boxed="false">
     <FactList>
         <Fact Term="Versão alvo"><code>@Progress.TargetVersion</code></Fact>
-        <Fact Term="Situação">@PhaseOf(Shown)</Fact>
         <Fact Term="Tratados">@($"{Number(Treated)} de {Number(Treated + Progress.Superseded + Waiting)}")</Fact>
         @if (Shown != Phase.Done)
         {
@@ -30,7 +29,7 @@
 
 @if (Shown == Phase.Done || (Shown == Phase.Superseded && Treated > 0))
 {
-    <Panel Id="resultado" Title="Resultado">
+    <Panel Id="resultado" Title="Resultado" Boxed="false">
         <FactList>
             <Fact Term="Idênticos, não regravados">@Number(Progress.Identical)</Fact>
             <Fact Term="Substituídos">@Number(Progress.Replaced)</Fact>
@@ -54,13 +53,22 @@
     </Panel>
 }
 
-<div class="actions">
-    @if (Shown is not (Phase.Done or Phase.Superseded))
+<details class="more">
+    <summary>Como funciona</summary>
+    @switch (Shown)
     {
-        <Button Id="atualizar" Href="@ScreenPaths.RerunProgressOf(Id)" Kind="Button.Look.Secondary">Atualizar</Button>
+        case Phase.Stopped:
+            <p>Parado: nenhum item foi concluído no prazo de uma posse.</p>
+            <p>O prazo conta do último concluído ou, sem nenhum, do pedido.</p>
+            <p>Os itens já tratados ficam, e o próximo é tentado de novo.</p>
+            break;
+        case Phase.Superseded:
+            <p>A versão em uso mudou; esta reexecução não anda mais.</p>
+            break;
     }
-    <Button Href="@ScreenPaths.Rerun" Kind="Button.Look.Quiet">Voltar para a situação</Button>
-</div>
+    <p>Um item que falha na última tentativa é recusado com o motivo.</p>
+    <p>Atualizar mostra o andamento de agora; a reexecução segue sem esta tela.</p>
+</details>
 
 @code {
     /// <summary>The phase of the request: nothing concluded nor held yet, items being treated, none concluded within a hold, to a version no longer in force, or every item concluded.</summary>
@@ -102,6 +110,14 @@
         Phase.Superseded => "Superada",
         Phase.Done => "Concluída",
         _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, "A phase the screen does not tell."),
+    };
+
+    private static StateMark.Tone ToneOf(Phase phase) => phase switch
+    {
+        Phase.Done => StateMark.Tone.Good,
+        Phase.Stopped => StateMark.Tone.Bad,
+        Phase.Superseded => StateMark.Tone.Plain,
+        _ => StateMark.Tone.Waiting,
     };
 
     private static string ReasonOf(RerunRefusal refusal) => refusal switch

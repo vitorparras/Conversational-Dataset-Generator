@@ -294,12 +294,11 @@ public sealed class RerunRoutesTests
         var done = await world.GetAsync(ScreenPaths.RerunProgressOf(rerun));
 
         Assert.Equal(("Na fila", "Em andamento", "Parado"), (queued, running, stopped));
-        Assert.Matches(Fact("Situação", "Concluída"), done.Page);
+        Assert.Matches(Phase("Concluída"), done.Page);
         Assert.Matches(Fact("Tratados", "2 de 2"), done.Page);
         Assert.Matches(Fact("Idênticos, não regravados", "2"), done.Page);
         Assert.Matches(Fact("Substituídos", "0"), done.Page);
         Assert.Matches(Fact("Recusados", "0"), done.Page);
-        Assert.Contains("2 itens tratados pela versão alvo.", done.Page, StringComparison.Ordinal);
         Assert.Matches(Fact("Versão alvo", $"<code>{Current}</code>"), done.Page);
         Assert.DoesNotContain(">Atualizar</a>", done.Page, StringComparison.Ordinal);
     }
@@ -318,7 +317,7 @@ public sealed class RerunRoutesTests
 
         Assert.Equal((older.Version, 0L, 0L), (progress.TargetVersion, progress.Queued + progress.Held, progress.Superseded));
         Assert.NotEqual(Current, progress.TargetVersion);
-        Assert.Matches(Fact("Situação", "Concluída"), page.Page);
+        Assert.Matches(Phase("Concluída"), page.Page);
         Assert.Matches(Fact("Tratados", "2 de 2"), page.Page);
         Assert.Matches(Fact("Idênticos, não regravados", progress.Identical.ToString(CultureInfo.InvariantCulture)), page.Page);
         Assert.Matches(Fact("Substituídos", progress.Replaced.ToString(CultureInfo.InvariantCulture)), page.Page);
@@ -343,8 +342,8 @@ public sealed class RerunRoutesTests
         var page = await world.GetAsync(ScreenPaths.RerunProgressOf(rerun));
 
         Assert.Equal(("Na fila", "Parado", "Em andamento"), (withinTheHoldOfTheRequest, pastTheHoldOfTheRequest, withinTheHoldOfTheLast));
-        Assert.Matches(Fact("Situação", "Parado"), page.Page);
-        Assert.Contains("Nenhum item foi concluído no prazo de uma posse, contado do último concluído ou, sem nenhum, do pedido.", page.Page, StringComparison.Ordinal);
+        Assert.Matches(Phase("Parado"), page.Page);
+        ScreenPattern.IsFolded(page.Page, "Parado: nenhum item foi concluído no prazo de uma posse.");
         Assert.Contains($"href=\"{ScreenPaths.RerunProgressOf(rerun)}\"", page.Page, StringComparison.Ordinal);
     }
 
@@ -359,8 +358,9 @@ public sealed class RerunRoutesTests
         var page = await world.GetAsync(ScreenPaths.RerunProgressOf(rerun));
 
         Assert.Equal((2L, 0L), ((await world.Rerun.ProgressAsync(rerun)).Queued, (await world.Rerun.ProgressAsync(rerun)).Held));
-        Assert.Matches(Fact("Situação", "Superada"), page.Page);
-        Assert.Contains($"A versão em uso mudou; esta reexecução não anda mais. <a href=\"{ScreenPaths.Rerun}\">Pedir a reexecução pela versão em uso</a>", page.Page, StringComparison.Ordinal);
+        Assert.Matches(Phase("Superada"), page.Page);
+        Assert.Contains($"Superada</span> <a href=\"{ScreenPaths.Rerun}\">Pedir a reexecução pela versão em uso</a></p>", page.Page, StringComparison.Ordinal);
+        ScreenPattern.IsFolded(page.Page, "A versão em uso mudou; esta reexecução não anda mais.");
         Assert.DoesNotContain(">Atualizar</a>", page.Page, StringComparison.Ordinal);
     }
 
@@ -386,7 +386,7 @@ public sealed class RerunRoutesTests
         var page = await world.GetAsync(ScreenPaths.RerunProgressOf(rerun));
         var progress = await world.Rerun.ProgressAsync(rerun);
         Assert.Equal((1L, 1L), (progress.Identical + progress.Replaced, progress.Queued + progress.Held));
-        Assert.Matches(Fact("Situação", "Parado"), page.Page);
+        Assert.Matches(Phase("Parado"), page.Page);
         Assert.Matches(Fact("Tratados", "1 de 2"), page.Page);
     }
 
@@ -418,7 +418,7 @@ public sealed class RerunRoutesTests
 
         var progress = await world.Rerun.ProgressAsync(rerun);
         Assert.Equal((Current, 2L, 0L), (progress.TargetVersion, progress.Superseded, progress.Queued + progress.Held));
-        Assert.Matches(Fact("Situação", "Superada"), page.Page);
+        Assert.Matches(Phase("Superada"), page.Page);
         Assert.Matches(Fact("Tratados", "0 de 2"), page.Page);
         Assert.DoesNotContain(">Resultado</h2>", page.Page, StringComparison.Ordinal);
     }
@@ -436,7 +436,7 @@ public sealed class RerunRoutesTests
         var page = await world.GetAsync(ScreenPaths.RerunProgressOf(rerun));
 
         var refused = Assert.Single((await world.Rerun.ProgressAsync(rerun)).Refusals);
-        Assert.Matches(Fact("Situação", "Superada"), page.Page);
+        Assert.Matches(Phase("Superada"), page.Page);
         Assert.Matches(Fact("Tratados", "2 de 3"), page.Page);
         Assert.Matches(Fact("Idênticos, não regravados", "1"), page.Page);
         Assert.Matches(Fact("Substituídos", "0"), page.Page);
@@ -494,6 +494,9 @@ public sealed class RerunRoutesTests
         Assert.Equal(open, (await world.SituationAsync()).OpenRerunId);
         Assert.Equal(2L, (await world.Rerun.ProgressAsync(open)).Queued);
     }
+
+    private static Regex Phase(string shown) =>
+        new($"<p class=\"status\"><span class=\"mark[^\"]*\"><span class=\"mark__shape\" aria-hidden=\"true\">[^<]*</span>{Regex.Escape(shown)}</span>", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     private static Regex Fact(string term, string value) =>
         new($"<dt>{Regex.Escape(term)}</dt>\\s*<dd>{Regex.Escape(value)}</dd>", RegexOptions.None, TimeSpan.FromSeconds(1));

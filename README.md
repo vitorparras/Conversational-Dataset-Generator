@@ -175,7 +175,15 @@ com o item NuGetAuditSuppress do mesmo aviso em `core/Directory.Packages.props`.
 O núcleo é uma solução .NET em `core/Core.slnx`. A versão exata do SDK está em `global.json`, e a
 única fonte de pacotes, em `core/nuget.config`. Os comandos abaixo rodam a partir da raiz do
 repositório, nesta ordem, com o banco de [Banco de dados de desenvolvimento](#banco-de-dados-de-desenvolvimento)
-de pé e o esquema já aplicado pelo `migrate` ([016](docs/operacao/016-migracao-do-esquema.md)):
+de pé e o esquema já aplicado pelo `migrate` ([016](docs/operacao/016-migracao-do-esquema.md)).
+Antes, sozinha, a senha do papel `app` (a `DATABASE_APP_PASSWORD` do banco), que o `read` pede sem
+mostrar:
+
+```
+read -rs CDG_DATABASE__PASSWORD && export CDG_DATABASE__PASSWORD
+```
+
+Depois:
 
 ```
 dotnet restore --locked-mode core/Core.slnx
@@ -189,7 +197,6 @@ SERVERLOG="$(mktemp -d)"; : > "$SERVERLOG/postgresql.csv"
 ( cd "$KEYS" && MSYS_NO_PATHCONV=1 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
   -subj /CN=localhost -days 30 -keyout tls.key -out tls.crt 2> /dev/null )
 export DOTNET_ENVIRONMENT=Development
-read -rs CDG_DATABASE__PASSWORD && export CDG_DATABASE__PASSWORD
 dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
   --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Session:IdleTimeout=00:30:00 \
   --Session:AbsoluteTimeout=08:00:00 --Ingestion:Conditions=restrita,intermediaria,permissiva --Custody:VerificationInterval=00:05:00 \
@@ -200,8 +207,7 @@ dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
   --Audit:ServerLogDirectory="$SERVERLOG" --Audit:CompareInterval=01:00:00 --LanguageService:Executable="$PY"
 ```
 
-O `read` pede a senha do papel `app` (a `DATABASE_APP_PASSWORD` do banco) sem mostrá-la. No Git
-Bash, o `MSYS_NO_PATHCONV=1` impede que o `-subj /CN=localhost` vire caminho do Windows; como ele
+No Git Bash, o `MSYS_NO_PATHCONV=1` impede que o `-subj /CN=localhost` vire caminho do Windows; como ele
 desliga a conversão de todos os argumentos, o `openssl` roda dentro de `$KEYS`, com nomes
 relativos. Nos outros shells a variável não tem efeito.
 

@@ -90,6 +90,8 @@ public sealed class SampleReviewScreenPatternTests
         Assert.Contains("id=\"retido-1\"", withheld, StringComparison.Ordinal);
         Assert.DoesNotContain("button--danger", withoutText, StringComparison.Ordinal);
         Assert.DoesNotContain("button--danger", withheld, StringComparison.Ordinal);
+        Assert.All([withoutText, withheld], page => Assert.Equal(
+            Regex.Count(page, "id=\"aprovar\" class=\"button button--primary\""), Regex.Count(page, "button--primary")));
     }
 
     private static SampleReviewScreen.Drawn Drawn(int reviewed) => new(

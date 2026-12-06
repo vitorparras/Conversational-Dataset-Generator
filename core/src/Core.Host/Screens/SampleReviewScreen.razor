@@ -222,13 +222,16 @@ else
     [Parameter]
     public string? Version { get; set; }
 
+    internal const string RefusedNotice = "Passo não feito: item fora da vez, ou o lote não o aceita mais.";
+    internal const string NoTextNotice = "Passo não feito: um item sem texto pseudonimizado impede marcar revisado e aprovar.";
+
     private string? ResultNotice => Result switch
     {
         DrawnMark => "A amostra foi sorteada; revise os itens, na ordem.",
         MarkedMark => "O item foi marcado como revisado.",
         RepeatedMark => "Esse passo já estava feito: a tela mostra o que ficou registrado.",
-        RefusedMark => "Passo não feito: item fora da vez, ou o lote não o aceita mais.",
-        NoTextMark => "Passo não feito: um item sem texto pseudonimizado impede marcar revisado e aprovar.",
+        RefusedMark => RefusedNotice,
+        NoTextMark => NoTextNotice,
         WithheldMark => "O item está retido: recuse o lote pelo item retido.",
         _ => null,
     };

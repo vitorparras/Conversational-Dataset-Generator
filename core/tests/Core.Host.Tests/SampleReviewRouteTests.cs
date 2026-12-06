@@ -323,7 +323,7 @@ public sealed class SampleReviewRouteTests
         var page = await world.GetAsync(early.Location!, world.Curator);
 
         Assert.EndsWith($"?{SampleReviewScreen.ResultKey}={SampleReviewScreen.RefusedMark}", early.Location, StringComparison.Ordinal);
-        Assert.Contains("O passo não foi feito", page.Page, StringComparison.Ordinal);
+        Assert.Contains(SampleReviewScreen.RefusedNotice, page.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]

@@ -81,8 +81,7 @@ public sealed class SampleReviewScreenTests
 
         Assert.Equal("sem-pseudonimizado", SampleReviewScreen.NoTextMark);
         Assert.Contains("class=\"notice notice--error\" role=\"alert\"", page, StringComparison.Ordinal);
-        const string Refused = "Passo não feito: um item sem texto pseudonimizado impede marcar revisado e aprovar.";
-        Assert.Equal(1, page.Split(Refused).Length - 1);
+        Assert.Equal(1, page.Split(SampleReviewScreen.NoTextNotice).Length - 1);
         Assert.DoesNotContain("item fora da vez", page, StringComparison.Ordinal);
     }
 

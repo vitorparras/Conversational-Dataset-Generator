@@ -1,17 +1,8 @@
 @using Core.Platform.Configuration
 
 <h1>@Title</h1>
-<p class="lead">Os valores com que o sistema está rodando agora e de onde veio cada um.</p>
 
 <Panel Id="chaves" Title="Chaves em vigor">
-    <Notice>Esta tela só mostra. Quem administra o servidor altera os valores; o novo vale quando o sistema reinicia.</Notice>
-    <details class="filter-box">
-        <summary class="filter-box__summary">Como se altera um valor</summary>
-        <p>
-            O valor se grava no arquivo de configuração, numa variável de ambiente ou num argumento da linha de comando, nessa ordem de precedência crescente.
-            De uma chave de segredo aparecem só o nome e a origem.
-        </p>
-    </details>
     <DataTable Id="chaves-tabela" Caption="@($"{Entries.Count} chaves, uma por linha, agrupadas por seção.")" Headers="Columns">
         @foreach (var section in Entries.GroupBy(entry => entry.Key.Split(':')[0]))
         {
@@ -36,6 +27,13 @@
         }
     </DataTable>
 </Panel>
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>Esta tela só mostra. Quem administra o servidor altera os valores.</p>
+    <p>O valor vem do arquivo, de uma variável de ambiente ou de um argumento.</p>
+    <p>Nessa ordem, cada origem vale mais que a anterior. O novo vale quando o sistema reinicia.</p>
+    <p>De uma chave de segredo aparecem só o nome e a origem.</p>
+</details>
 
 @code {
     /// <summary>The title of the page and of its entry in the menu.</summary>

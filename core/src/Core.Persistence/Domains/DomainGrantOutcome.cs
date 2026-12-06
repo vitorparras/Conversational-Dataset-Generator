@@ -1,0 +1,26 @@
+namespace Core.Persistence.Domains;
+
+/// <summary>How an attempt to grant or to revoke a domain ended; every value but <see cref="Granted" /> and <see cref="Revoked" /> is a refusal that wrote nothing.</summary>
+public enum DomainGrantOutcome
+{
+    /// <summary>The grant is written, valid until the end of the day given.</summary>
+    Granted,
+
+    /// <summary>The valid grant of the person in the domain is revoked.</summary>
+    Revoked,
+
+    /// <summary>No person has the name, or, to grant, the person is deactivated.</summary>
+    PersonUnknown,
+
+    /// <summary>No domain has the name.</summary>
+    DomainUnknown,
+
+    /// <summary>The day given is already past, so the grant would be born expired.</summary>
+    DayPast,
+
+    /// <summary>The person already holds a valid grant in the domain; renewing is granting after it ends or is revoked.</summary>
+    AlreadyGranted,
+
+    /// <summary>The person holds no valid grant in the domain to revoke.</summary>
+    NotGranted,
+}

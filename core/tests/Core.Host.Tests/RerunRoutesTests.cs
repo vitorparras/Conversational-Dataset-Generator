@@ -4,6 +4,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Core.Boundary.Text;
 using Core.Host.Endpoints;
+using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content.Rerun;
@@ -89,8 +90,7 @@ public sealed class RerunRoutesTests
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.Contains("<h1>Confirmar a reexecução</h1>", page.Page, StringComparison.Ordinal);
-        var asked = "2 itens de zqx-domain-a entram na fila, os de versão anterior e os da versão em uso ainda sem a troca de nomes, "
-            + $"para voltar a ser sanitizados a partir do texto bruto, pela versão {Current}.";
+        var asked = $"<p class=\"status\">2 itens de zqx-domain-a entram na fila, pela versão {Current}.</p>";
         Assert.Contains(asked, page.Page, StringComparison.Ordinal);
         Assert.Contains($"method=\"post\" action=\"{ScreenPaths.RerunConfirm}\"", page.Page, StringComparison.Ordinal);
         Assert.Contains(">Pôr 2 itens na fila</button>", page.Page, StringComparison.Ordinal);
@@ -145,7 +145,7 @@ public sealed class RerunRoutesTests
 
         Assert.Matches(Fact("Itens novos, fora da reexecução aberta", "1"), page.Page);
         Assert.Matches(new Regex($"{ConfirmLink}[^>]*>Reexecutar 1 item</a>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
-        Assert.Contains("1 item de zqx-domain-a entra na fila, os de versão anterior", confirm.Page, StringComparison.Ordinal);
+        Assert.Contains("1 item de zqx-domain-a entra na fila, pela versão", confirm.Page, StringComparison.Ordinal);
         Assert.Contains(">Pôr 1 item na fila</button>", confirm.Page, StringComparison.Ordinal);
     }
 
@@ -214,7 +214,7 @@ public sealed class RerunRoutesTests
         var refused = await world.ConfirmAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.Status);
-        Assert.Contains("Os itens não foram postos na fila. Tente de novo em instantes", refused.Page, StringComparison.Ordinal);
+        Assert.Contains(RerunConfirmScreen.NotWritten, refused.Page, StringComparison.Ordinal);
         Assert.Null((await world.SituationAsync()).OpenRerunId);
     }
 
@@ -232,10 +232,9 @@ public sealed class RerunRoutesTests
         var refused = await world.ConfirmAsync();
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.Status);
-        var told = "Este pedido não foi gravado: os itens que já estão na reexecução aberta para a versão em uso seguem na fila, e os que não estão não foram postos nela. "
-            + $"Tente de novo em instantes. <a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução aberta</a>";
-        Assert.Contains(told, refused.Page, StringComparison.Ordinal);
-        Assert.DoesNotContain("Os itens não foram postos na fila", refused.Page, StringComparison.Ordinal);
+        Assert.Contains($"{RerunConfirmScreen.NotWrittenWithOpen}</p>", refused.Page, StringComparison.Ordinal);
+        Assert.Contains($"<a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução aberta</a>", refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(RerunConfirmScreen.NotWritten, refused.Page, StringComparison.Ordinal);
         Assert.Equal((open, 2L), ((await world.SituationAsync()).OpenRerunId, (await world.Rerun.ProgressAsync(open)).Queued));
     }
 

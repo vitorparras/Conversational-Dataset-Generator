@@ -3,23 +3,37 @@
 @using Core.Persistence.Content.Rerun
 
 <h1>@Title</h1>
-<p>@Items de @Domain @(Queued == 1 ? "entra" : "entram") na fila, os de versão anterior e os da versão em uso ainda sem a troca de nomes, para voltar a ser sanitizados a partir do texto bruto, pela versão @Current. O texto sanitizado de cada um é trocado; o bruto não muda. Item esvaziado, ou com a chave perdida, é recusado com o motivo, e o resto segue.</p>
-<p>A reexecução roda em segundo plano: você pode sair desta tela. Um item já na fila de outro pedido não entra de novo. Uma reexecução aberta para outra versão é encerrada como superada.</p>
+<p class="status">@Items de @Domain @(Queued == 1 ? "entra" : "entram") na fila, pela versão @Current.</p>
 <form class="form" method="post" action="@ScreenPaths.RerunConfirm" data-wait="reexecucao-espera" novalidate>
-    @if (Shown == Problem.NotWritten && Situation is { OpenRerunId: { } open } && Situation.OpenVersion == Current)
+    @if (Shown == Problem.NotWritten && Situation is { OpenRerunId: not null } && Situation.OpenVersion == Current)
     {
-        <Notice Kind="Notice.Tone.Error">Este pedido não foi gravado: os itens que já estão na reexecução aberta para a versão em uso seguem na fila, e os que não estão não foram postos nela. Tente de novo em instantes. <a href="@ScreenPaths.RerunProgressOf(open)">Acompanhar a reexecução aberta</a></Notice>
+        <Notice Kind="Notice.Tone.Error">@NotWrittenWithOpen</Notice>
     }
     else if (Shown == Problem.NotWritten)
     {
-        <Notice Kind="Notice.Tone.Error">Os itens não foram postos na fila. Tente de novo em instantes; se a falha se repetir, avise quem administra o sistema.</Notice>
+        <Notice Kind="Notice.Tone.Error">@NotWritten</Notice>
     }
-    <WaitNotice Id="reexecucao-espera" Text="Pondo os itens na fila. A resposta pode levar alguns segundos." />
+    <WaitNotice Id="reexecucao-espera" Text="Pondo os itens na fila; a resposta pode levar alguns segundos." />
     <div class="actions">
         <Button Id="reexecutar" Kind="Button.Look.Primary">@($"Pôr {Items} na fila")</Button>
         <Button Href="@ScreenPaths.Rerun" Kind="Button.Look.Quiet">Não reexecutar</Button>
+        @if (Shown == Problem.NotWritten && Situation is { OpenRerunId: { } running } && Situation.OpenVersion == Current)
+        {
+            <a href="@ScreenPaths.RerunProgressOf(running)">Acompanhar a reexecução aberta</a>
+        }
     </div>
 </form>
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>Entram os itens de versão anterior e os da versão em uso sem a troca de nomes.</p>
+    <p>Cada um volta a ser sanitizado a partir do texto bruto.</p>
+    <p>O texto sanitizado de cada um é trocado; o bruto não muda.</p>
+    <p>Item esvaziado, ou com a chave perdida, é recusado com o motivo, e o resto segue.</p>
+    <p>A reexecução roda em segundo plano: você pode sair desta tela.</p>
+    <p>Um item já na fila de outro pedido não entra de novo.</p>
+    <p>Uma reexecução aberta para outra versão é encerrada como superada.</p>
+    <p>Se a fila recusar o pedido de novo, avise quem administra o sistema.</p>
+</details>
 
 @code {
     /// <summary>What the page tells after a try: nothing, or a request the chain did not take; an open request to the version in force, read after it, is led to.</summary>
@@ -30,6 +44,10 @@
     }
 
     internal const string Title = "Confirmar a reexecução";
+
+    internal const string NotWritten = "Os itens não foram postos na fila; tente de novo em instantes.";
+
+    internal const string NotWrittenWithOpen = "Nada foi gravado: os itens da reexecução aberta seguem na fila; tente de novo.";
 
     [Parameter, EditorRequired]
     public string Domain { get; set; } = "";

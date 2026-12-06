@@ -18,7 +18,7 @@ public sealed class DomainsScreenTextTests
         ScreenPattern.HasNoLead(page);
         Assert.DoesNotContain("class=\"notice", page, StringComparison.Ordinal);
         Assert.Contains("<div class=\"status\"><span class=\"mark mark--bad\">", page, StringComparison.Ordinal);
-        Assert.Contains("Escrita suspensa</span> A última verificação da cadeia de custódia não conferiu; a leitura continua.</div>", page, StringComparison.Ordinal);
+        Assert.Contains("Escrita suspensa</span> A última verificação da cadeia não conferiu; a leitura continua.</div>", page, StringComparison.Ordinal);
         ScreenPattern.IsFolded(page, "Quem administra o servidor vê o estado na tela da custódia.");
     }
 }

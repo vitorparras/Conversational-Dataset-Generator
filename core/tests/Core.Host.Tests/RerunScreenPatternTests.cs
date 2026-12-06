@@ -26,7 +26,8 @@ public sealed class RerunScreenPatternTests
         Assert.Equal($"{mark} Acompanhar a reexecução", ScreenPattern.StatusOf(page));
         Assert.Contains($"href=\"{ScreenPaths.RerunProgressOf(9)}\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"notice", page, StringComparison.Ordinal);
-        Assert.True(page.IndexOf("id=\"reexecutar\"", StringComparison.Ordinal) is > 0 and var button && button < page.IndexOf("<section", StringComparison.Ordinal));
+        var button = page.IndexOf("id=\"reexecutar\" class=\"button button--primary\"", StringComparison.Ordinal);
+        Assert.InRange(button, 0, page.IndexOf("<section", StringComparison.Ordinal));
         ScreenPattern.IsFolded(page, "O texto bruto nunca muda; só o sanitizado é trocado.");
         ScreenPattern.SentencesAreShort(page);
     }

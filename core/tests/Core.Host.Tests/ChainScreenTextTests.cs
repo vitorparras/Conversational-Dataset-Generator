@@ -69,12 +69,15 @@ public sealed class ChainScreenTextTests
     {
         var blocked = await SealedAsync(new RecordedVerification(At, false, 18_432, null, SealFailure: SealOutcome.CountBelowSealed));
         var whole = await SealedAsync(new RecordedVerification(At, true, 18_432, null));
+        var broken = await SealedAsync(Broken);
 
         var mark = $"<span class=\"mark mark--bad\"><span class=\"mark__shape\" aria-hidden=\"true\">[^<]*</span>{ChainScreen.BlockedBySeal}</span>";
         Assert.Matches(Pattern($"<dt>Último selo</dt>\\s*<dd>{mark}</dd>"), blocked);
         Assert.DoesNotContain("Nenhum selo registrado", blocked, StringComparison.Ordinal);
         Assert.Contains("Nenhum selo registrado", whole, StringComparison.Ordinal);
         Assert.DoesNotContain(ChainScreen.BlockedBySeal, whole, StringComparison.Ordinal);
+        Assert.Contains("Nenhum selo registrado", broken, StringComparison.Ordinal);
+        Assert.DoesNotContain(ChainScreen.BlockedBySeal, broken, StringComparison.Ordinal);
     }
 
     private static Task<string> SealedAsync(RecordedVerification last) => ScreenPattern.RenderAsync(

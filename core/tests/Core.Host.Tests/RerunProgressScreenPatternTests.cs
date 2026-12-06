@@ -13,18 +13,19 @@ public sealed class RerunProgressScreenPatternTests
     private static readonly DateTimeOffset At = new(2026, 12, 1, 14, 30, 0, TimeSpan.Zero);
 
     [Theory]
-    [InlineData(RerunProgressScreen.Phase.Queued, "Na fila", true)]
-    [InlineData(RerunProgressScreen.Phase.Running, "Em andamento", true)]
-    [InlineData(RerunProgressScreen.Phase.Stopped, "Parado", true)]
-    [InlineData(RerunProgressScreen.Phase.Superseded, "Superada Pedir a reexecução pela versão em uso", false)]
-    [InlineData(RerunProgressScreen.Phase.Done, "Concluída", false)]
-    public async Task TheProgressSaysItsPhaseAsAMarkWithAtualizarAsTheOnePrimaryAction(RerunProgressScreen.Phase phase, string status, bool updates)
+    [InlineData(RerunProgressScreen.Phase.Queued, "Na fila", "waiting", true)]
+    [InlineData(RerunProgressScreen.Phase.Running, "Em andamento", "waiting", true)]
+    [InlineData(RerunProgressScreen.Phase.Stopped, "Parado", "bad", true)]
+    [InlineData(RerunProgressScreen.Phase.Superseded, "Superada Pedir a reexecução pela versão em uso", "plain", false)]
+    [InlineData(RerunProgressScreen.Phase.Done, "Concluída", "good", false)]
+    public async Task TheProgressSaysItsPhaseAsAMarkWithAtualizarAsTheOnePrimaryAction(RerunProgressScreen.Phase phase, string status, string tone, bool updates)
     {
         var page = await ProgressAsync(phase);
 
         ScreenPattern.TitleHasAtMostFiveWords(page);
         ScreenPattern.HasNoLead(page);
         Assert.Equal(status, ScreenPattern.StatusOf(page));
+        Assert.Contains($"<p class=\"status\"><span class=\"mark mark--{tone}\">", page, StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"notice", page, StringComparison.Ordinal);
         Assert.Equal(0, ScreenPattern.Panels(page));
         Assert.DoesNotContain("<dt>Situação</dt>", page, StringComparison.Ordinal);

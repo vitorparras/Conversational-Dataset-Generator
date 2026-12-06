@@ -11,6 +11,7 @@ public sealed class RerunConfirmScreenPatternTests
 
     [Theory]
     [InlineData(RerunConfirmScreen.Problem.None, null)]
+    [InlineData(RerunConfirmScreen.Problem.None, 9L)]
     [InlineData(RerunConfirmScreen.Problem.NotWritten, null)]
     [InlineData(RerunConfirmScreen.Problem.NotWritten, 9L)]
     public async Task TheConfirmationSaysWhatEntersInOneLineAndFoldsTheRules(RerunConfirmScreen.Problem shown, long? open)
@@ -30,6 +31,7 @@ public sealed class RerunConfirmScreenPatternTests
         ScreenPattern.SentencesAreShort(page);
         ScreenPattern.IsFolded(page, "Cada um volta a ser sanitizado a partir do texto bruto.");
         ScreenPattern.IsFolded(page, "Uma reexecução aberta para outra versão é encerrada como superada.");
+        Assert.Equal(shown == RerunConfirmScreen.Problem.NotWritten && open is not null, page.Contains(">Acompanhar a reexecução aberta</a>", StringComparison.Ordinal));
     }
 
     [Fact]

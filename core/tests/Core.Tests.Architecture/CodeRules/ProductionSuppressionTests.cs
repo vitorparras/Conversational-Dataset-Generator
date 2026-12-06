@@ -72,6 +72,7 @@ public sealed class ProductionSuppressionTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void AnalyzerSilencedByNoWarnOnTheCommandLineIsRefused()
     {
         var messages = OptionViolations();
@@ -80,6 +81,7 @@ public sealed class ProductionSuppressionTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void AnalyzerKeptFromFailingTheBuildOnTheCommandLineIsRefused()
     {
         var messages = OptionViolations();
@@ -88,6 +90,7 @@ public sealed class ProductionSuppressionTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void SuppressorOfASonarRuleFromAPackageIsRefused()
     {
         var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "Suppressor"), "App");
@@ -98,6 +101,7 @@ public sealed class ProductionSuppressionTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void SourceCopiedIntoTheBuildOutputWithAPragmaIsRefusedByNameAndByContent()
     {
         var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "ObjCopy"), "App");
@@ -109,6 +113,7 @@ public sealed class ProductionSuppressionTests
     [Theory]
     [InlineData("ObjGlobalUsings", "Sneak.GlobalUsings.g.cs")]
     [InlineData("ObjSubfolder", "Logging.g.cs")]
+    [Trait("Category", "BuildCanary")]
     public void SourceCopiedIntoTheBuildOutputUnderAGeneratedNameIsRefused(string fixture, string fileName)
     {
         var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, fixture), "App");
@@ -119,6 +124,7 @@ public sealed class ProductionSuppressionTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void GeneratorThatEmitsASuppressionOfASonarRuleIsRefusedByNameAndByContent()
     {
         var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "GenSuppress"), "App");

@@ -55,7 +55,8 @@ public sealed class ContentTransaction : IAsyncDisposable
     /// <summary>
     /// As <see cref="BeginAsync(NpgsqlDataSource, int, CancellationToken)"/>, in the scope of the system, which sees every item and every map
     /// whatever the state of its batch: the rotation and the rewrap only wrap a key again and never open the content,
-    /// and a batch accepted later must not be found with a key that no epoch holds. The reading of the stock never goes through here.
+    /// and a batch accepted later must not be found with a key that no epoch holds. The reading of the stock never goes through here; the one exception is the rehearsal of the recovery,
+    /// which opens a sample of the copy in memory and drops it at once (decision 0064).
     /// </summary>
     /// <param name="dataSource">The source of the connection, built with the credential that reads and writes the content.</param>
     /// <param name="domainId">The identifier of the domain in <c>public.domain</c>.</param>

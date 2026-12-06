@@ -51,7 +51,7 @@ public sealed class BatchReviews
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ReviewerId);
         return sampleSize is null
             ? Task.FromResult(new BatchReviewResult { Outcome = BatchReviewOutcome.SizeNotDeclared })
-            : BatchRetry.RunAsync(() => DrawingAsync(request, cancellationToken), result => result.Collided, BatchRetry.Attempts, cancellationToken);
+            : BatchPace.RetriedAsync(() => DrawingAsync(request, cancellationToken), cancellationToken);
     }
 
     /// <summary>Records the review of the sample: a clean one lets the batch be accepted, and a finding rejects the whole batch, with its material, in the same transaction.</summary>
@@ -65,7 +65,7 @@ public sealed class BatchReviews
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ReviewerId);
         return request.Finding is not null && (!CustodyEvent.IsBatchMotive(request.Finding) || request.Finding is ReviewStatements.AbsentFinding or ReviewStatements.WithheldFinding)
             ? Task.FromResult(new BatchReviewResult { Outcome = BatchReviewOutcome.FindingRefused })
-            : BatchRetry.RunAsync(() => ReviewingAsync(request, cancellationToken), result => result.Collided, BatchRetry.Attempts, cancellationToken);
+            : BatchPace.RetriedAsync(() => ReviewingAsync(request, cancellationToken), cancellationToken);
     }
 
     /// <summary>The review of a batch as it stands, whatever the state of the batch; null when the domain has no such batch.</summary>

@@ -1,3 +1,4 @@
+using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Recovery;
@@ -17,6 +18,12 @@ public sealed class RecoveryRehearsalTests
     private const string Entries = "mapa de reversao sintetico zqx";
     private const string Tip = "SELECT sequence || ',' || encode(digest, 'hex') FROM public.custody_event ORDER BY sequence DESC LIMIT 1";
     private const string Proof = "0123456789abcdef";
+
+    // The seeded batches are 1 and 2; this one is born open, as the sample of a new installation stays, without the event of its opening.
+    private const long OpenBatchId = 3;
+    private const string OpenBatch = "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event; "
+        + "INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition) SELECT 1, 'open', min(id), 'restrita' FROM public.person; "
+        + "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event";
 
     [DatabaseFact]
     public async Task ASampleOfTheRawTextAndOfTheMapOfEveryDomainOpensAndTheReceiptTellsTheTopOfTheCopyAndNoContent()
@@ -45,6 +52,55 @@ public sealed class RecoveryRehearsalTests
         _ = await Rehearsal(world, custody).RehearseAsync(Proof, TestContext.Current.CancellationToken);
 
         Assert.Equal(before, await world.ScalarAsync("SELECT count(*) FROM public.custody_event"));
+    }
+
+    [DatabaseFact]
+    public async Task TheReceiptOfARestoredCopyTellsTheLastEventThatCameFromTheProductionAndNotWhatTheRestoreWrote()
+    {
+        await using var world = await WorldWithAChainAsync();
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+        var chain = new CustodyChain(world.DataSource);
+        var earlier = await chain.AppendAsync(CustodyEvent.Restored(1, true, "copy=zqx;before=1;after=1"), TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, earlier.Outcome);
+        var produced = await world.ScalarAsync(Tip);
+        var restored = CustodyEvent.Restored(1, true, $"copy=zqx;before={produced!.ToString()!.Split(',')[0]};after=2");
+        foreach (var written in (CustodyEvent[])[CustodyEvent.GuaranteesVerified(0), restored, CustodyEvent.RestoreRehearsed(0, "held")])
+        {
+            Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(written, TestContext.Current.CancellationToken)).Outcome);
+        }
+
+        var receipt = await Rehearsal(world, custody).RehearseAsync(Proof, TestContext.Current.CancellationToken);
+
+        Assert.Equal(produced, $"{receipt.TopSequence},{receipt.TopDigest}");
+    }
+
+    [DatabaseFact]
+    public async Task WhatWasWrittenOnTheCopyAfterTheRestoreIsTheTopSoThatTheProductionRefusesTheReceipt()
+    {
+        await using var world = await WorldWithAChainAsync();
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+        var chain = new CustodyChain(world.DataSource);
+        var written = CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, 2), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct);
+        _ = await chain.AppendAsync(CustodyEvent.Restored(1, true, "copy=zqx;before=1;after=1"), TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(written, TestContext.Current.CancellationToken)).Outcome);
+
+        var receipt = await Rehearsal(world, custody).RehearseAsync(Proof, TestContext.Current.CancellationToken);
+
+        Assert.Equal(await world.ScalarAsync(Tip), $"{receipt.TopSequence},{receipt.TopDigest}");
+    }
+
+    [DatabaseFact]
+    public async Task TheSampleOfABatchStillOpenOpensTooBecauseTheRehearsalReadsInTheScopeOfTheSystem()
+    {
+        await using var world = await WorldWithAChainAsync();
+        Assert.Equal(1, await world.AsSuperuserAsync(OpenBatch));
+        var item = await world.Writer.Inner.AddItemTextAsync(1, OpenBatchId, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
+        _ = await world.Writer.Inner.AddReversalMapAsync(1, new NewReversalMap(OpenBatchId, item, Entries), TestContext.Current.CancellationToken);
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+
+        var receipt = await Rehearsal(world, custody).RehearseAsync(Proof, TestContext.Current.CancellationToken);
+
+        Assert.Equal((new SampleCounts(1, 1, 0), true), (receipt.Counts, receipt.Counts.Holds));
     }
 
     [DatabaseFact]

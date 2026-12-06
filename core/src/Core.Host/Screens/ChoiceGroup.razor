@@ -1,10 +1,6 @@
-<fieldset class="@(Inline ? "choices choices--inline" : "choices")" aria-describedby="@DescribedBy">
+<fieldset class="@(Inline ? "choices choices--inline" : "choices")" role="radiogroup" aria-required="@(Required ? "true" : null)" aria-describedby="@DescribedBy">
     <legend class="field__label">
         @Legend
-        @if (Required)
-        {
-            <span class="field__required">(obrigatório)</span>
-        }
     </legend>
     @foreach (var option in Options)
     {

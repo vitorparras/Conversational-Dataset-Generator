@@ -1,4 +1,5 @@
-"""Tests for the core built once: `build` packs it, `properties` and `browser` only run it."""
+"""Tests for the core built once: `build` packs it; the test legs, `dotnet`, `properties` and
+`browser` only run it. `dotnet` measures the coverage the legs wrote and fails if one failed."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ WORKFLOW = support.VERIFY_CODE.parents[1] / ".github" / "workflows" / "verify-co
 CACHE = "cache-dependency-path: core/**/packages.lock.json"
 DOTNET_JOBS = (
     "build",
+    "core_tests",
     "dotnet",
     "properties",
     "browser",
@@ -17,7 +19,20 @@ DOTNET_JOBS = (
     "offline_start",
     "dependencies",
 )
-CONSUMERS = ("properties", "browser")
+CONSUMERS = ("properties", "browser", "core_tests", "dotnet")
+LEGS = {
+    "sem banco": "test_core",
+    "com banco": "test_core_database",
+    # format_core, out of `dotnet`, keeps that job within the 10 minutes
+    "arquitetura": "test_architecture format_core",
+    "canários": "test_build_canaries",
+}
+RESULTS = {
+    "sem banco": "core",
+    "com banco": "core-database",
+    "arquitetura": "architecture",
+    "canários": "build-canaries",
+}
 OTHER_WORKFLOWS = ("codeql.yml", "build-remoto.yml")
 
 
@@ -55,7 +70,7 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         for name in CONSUMERS:
             with self.subTest(job=name):
                 text = job(name)
-                self.assertIn("needs: [changes, build]", text)
+                self.assertIn("needs: [changes, build", text)
                 self.assertIn("actions/download-artifact@", text)
                 self.assertIn("name: build-nucleo", text)
                 self.assertIn("tar -xf", text)
@@ -77,3 +92,45 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
 
     def test_the_mutation_matrix_is_left_as_it_was(self) -> None:
         self.assertNotIn("cache: true", job("mutation_module"))
+
+    def test_each_leg_of_the_core_tests_runs_its_step_and_keeps_its_results(self) -> None:
+        text = job("core_tests")
+
+        steps = text.split("\n      - ")
+
+        self.assertIn("fail-fast: false", text)
+        for part, step in LEGS.items():
+            with self.subTest(part=part):
+                self.assertIn(f"- part: {part}\n", text)
+                leg = next(s for s in steps if s.rstrip().endswith(f"--step {step}"))
+                self.assertIn(f"if: matrix.part == '{part}'\n", leg)
+        self.assertIn("path: .verify-code/${{ matrix.results }}", text)
+        self.assertIn("fetch-depth: ${{ matrix.history }}", text)
+        for part, results in RESULTS.items():
+            with self.subTest(part=part):
+                # only the canaries read the diff of the pull request
+                history = 0 if part == "canários" else 1
+                leg = f"- part: {part}\n            results: {results}\n"
+                self.assertIn(f"{leg}            history: {history}\n", text)
+
+    def test_dotnet_puts_the_reports_of_each_leg_where_the_coverage_reads_them(self) -> None:
+        text = job("dotnet")
+
+        self.assertIn("path: .verify-code\n", text)
+        self.assertIn('mv "$d" ".verify-code/${d#.verify-code/testes-nucleo-}"', text)
+
+    def test_only_the_database_leg_builds_the_database_image(self) -> None:
+        text = job("core_tests")
+        image = text.index("uses: ./.github/actions/build-database-image")
+
+        self.assertIn("if: matrix.part == 'com banco'", text[image - 80 : image])
+
+    def test_dotnet_fails_unless_every_leg_passed_and_measures_their_coverage(self) -> None:
+        text = job("dotnet")
+
+        self.assertIn("RESULT: ${{ needs.core_tests.result }}", text)
+        self.assertIn('[ "$RESULT" = success ]', text)
+        self.assertIn("pattern: testes-nucleo-*", text)
+        self.assertNotIn("--step build_core", text)
+        self.assertNotIn("format_core", text)
+        self.assertLess(text.index("testes-nucleo-*"), text.index(" coverage floors"))

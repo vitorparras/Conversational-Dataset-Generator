@@ -1,6 +1,7 @@
 namespace Core.Tests.Architecture.CodeRules;
 
 /// <summary>Each way of silencing the banned-symbol analyzer from a target or a config lets the canary through and is refused.</summary>
+[Trait("Category", "BuildCanary")]
 public sealed class LoggingCanarySilencedByTargetsTests
 {
     [Theory]

@@ -14,7 +14,7 @@ Três perdas diferentes andam sob o mesmo nome, e confundi-las custa caro.
 
 A [decisão 0014](../decisoes/0014-custodia-da-chave-mestra.md) exige recuperação testada antes do
 primeiro dado real: restaurar banco e chave num ambiente limpo e conferir que o texto bruto decifra
-e que o mapa de reversão abre. Sem isso, a ingestão de material real não começa.
+e que o mapa de reversão abre. Sem isso, a ingestão de material real não começa ([057](057-abrir-o-envio-numa-instalacao-nova.md)).
 
 Num ambiente limpo, com as cópias do banco e de guarda, `rehearse-recovery` abre uma amostra do
 bruto e do mapa de cada domínio e imprime um recibo sem conteúdo. Na produção, `record-recovery-test

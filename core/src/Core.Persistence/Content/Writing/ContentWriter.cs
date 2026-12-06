@@ -1,5 +1,5 @@
 using System.Data;
-using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain.Append;
@@ -19,7 +19,7 @@ public sealed partial class ContentWriter(NpgsqlDataSource dataSource, Protected
     /// How many times a map is written when the database serializes it behind an emptying that committed first, the next attempt finding the item emptied and refused; and how many
     /// times an item is written when the event of its clearance meets another writing at the same link of the chain.
     /// </summary>
-    private const int MapAttempts = 3;
+    private static readonly RetryPlan MapAttempts = BatchPace.Over(3);
 
     private const NpgsqlDbType IntegerArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
 
@@ -139,24 +139,31 @@ public sealed partial class ContentWriter(NpgsqlDataSource dataSource, Protected
     /// <summary>A map is written serializable, like the emptying that reads it: the database stops one of the two, and the map is written again, finding the item emptied.</summary>
     private async Task<T> WriteAsync<T>((int DomainId, IsolationLevel Isolation) on, Func<ContentTransaction, Task<T>> work, CancellationToken cancellationToken)
     {
-        for (var attempt = 1; attempt <= MapAttempts; attempt++)
+        try
         {
-            try
-            {
-                return await InTransactionAsync(on, work, cancellationToken).ConfigureAwait(false);
-            }
-            catch (PostgresException refused) when (WriteRefusals.Retries(refused, (attempt, MapAttempts)))
-            {
-                // Another writing committed first; the attempt that follows sees it and writes everything again, after it.
-                await BatchRetry.WaitAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (PostgresException refused) when (WriteRefusals.Of(refused) is { } said)
-            {
-                throw said;
-            }
+            var (value, refused) = await ConflictRetry.RunAsync(() => AttemptAsync(on, work, cancellationToken), attempt => attempt.Refused is not null, MapAttempts, cancellationToken)
+                .ConfigureAwait(false);
+            refused?.Throw();
+            return value!;
         }
+        catch (PostgresException refused) when (WriteRefusals.Of(refused) is { } said)
+        {
+            throw said;
+        }
+    }
 
-        throw new UnreachableException();
+    /// <summary>One attempt of the writing; a refusal because another writing committed first comes back, so that the next attempt sees it and writes everything again after it.</summary>
+    private async Task<(T? Value, ExceptionDispatchInfo? Refused)> AttemptAsync<T>(
+        (int DomainId, IsolationLevel Isolation) on, Func<ContentTransaction, Task<T>> work, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return (await InTransactionAsync(on, work, cancellationToken).ConfigureAwait(false), null);
+        }
+        catch (PostgresException refused) when (WriteRefusals.Conflicts(refused))
+        {
+            return (default, ExceptionDispatchInfo.Capture(refused));
+        }
     }
 
     private async Task<T> InTransactionAsync<T>((int DomainId, IsolationLevel Isolation) on, Func<ContentTransaction, Task<T>> work, CancellationToken cancellationToken)

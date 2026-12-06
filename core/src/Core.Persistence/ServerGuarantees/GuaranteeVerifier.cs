@@ -12,8 +12,7 @@ namespace Core.Persistence.ServerGuarantees;
 /// </summary>
 public sealed class GuaranteeVerifier
 {
-    private const int Tries = 5;
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
+    private static readonly RetryPlan Retries = new(5, cancellationToken => Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken));
 
     private readonly NpgsqlDataSource dataSource;
     private readonly EncryptedSample? sample;
@@ -54,21 +53,8 @@ public sealed class GuaranteeVerifier
     /// The verdict is added to the chain; a writer that met another at the same link is told so and nothing was written, so the verdict is added again after a short pause, up to the tries
     /// given, instead of waiting for the next interval of the verification, which is minutes away. The readings are not made again. The answer of the last try is the one returned.
     /// </summary>
-    private async Task<CustodyResult> RecordAsync(CustodyEvent verdict, CancellationToken cancellationToken)
-    {
-        var tries = 0;
-        CustodyResult recorded;
-        while (true)
-        {
-            recorded = await chain.AppendAsync(verdict, cancellationToken).ConfigureAwait(false);
-            if (recorded.Outcome != CustodyOutcome.Conflict || ++tries >= Tries)
-            {
-                return recorded;
-            }
-
-            await Task.Delay(Pause, cancellationToken).ConfigureAwait(false);
-        }
-    }
+    private Task<CustodyResult> RecordAsync(CustodyEvent verdict, CancellationToken cancellationToken) =>
+        ConflictRetry.RunAsync(() => chain.AppendAsync(verdict, cancellationToken), recorded => recorded.Outcome == CustodyOutcome.Conflict, Retries, cancellationToken);
 
     private async Task<SampleVerdict> SampledAsync(CancellationToken cancellationToken) =>
         sample is null ? SampleVerdict.Opened : await sample.VerdictAsync(cancellationToken).ConfigureAwait(false);

@@ -14,7 +14,7 @@ namespace Core.Persistence.Content.Rerun;
 /// </summary>
 public sealed class SanitizationReruns
 {
-    private const int Attempts = 3;
+    private static readonly RetryPlan Attempts = new(3, _ => Task.CompletedTask);
 
     private readonly NpgsqlDataSource dataSource;
     private readonly TimeProvider time;
@@ -37,15 +37,9 @@ public sealed class SanitizationReruns
     /// <summary>Queues the items the request reruns, or answers the open request when none is left to queue; a conflict is tried again, up to three times.</summary>
     public async Task<RerunResult> RequestAsync(RerunRequest request, CancellationToken cancellationToken)
     {
-        var tries = 0;
-        (RerunResult Result, CustodyResult? Recorded) answer;
-        do
-        {
-            answer = await RequestingAsync(request, cancellationToken).ConfigureAwait(false);
-        }
-        while (answer.Recorded?.Outcome == CustodyOutcome.Conflict && ++tries < Attempts);
-
-        return answer.Recorded is null or { Outcome: CustodyOutcome.Appended } ? answer.Result : new RerunResult(RerunOutcome.NotRecorded);
+        var (result, recorded) = await ConflictRetry.RunAsync(
+            () => RequestingAsync(request, cancellationToken), requesting => requesting.Recorded?.Outcome == CustodyOutcome.Conflict, Attempts, cancellationToken).ConfigureAwait(false);
+        return recorded is null or { Outcome: CustodyOutcome.Appended } ? result : new RerunResult(RerunOutcome.NotRecorded);
     }
 
     /// <summary>Holds one item of a request to the version, queued or whose hold expired, after refusing those whose last hold expired; none when there is none.</summary>
@@ -121,7 +115,7 @@ public sealed class SanitizationReruns
         }
     }
 
-    private async Task<(RerunResult, CustodyResult?)> RequestingAsync(RerunRequest request, CancellationToken cancellationToken)
+    private async Task<(RerunResult Result, CustodyResult? Recorded)> RequestingAsync(RerunRequest request, CancellationToken cancellationToken)
     {
         var answer = new RerunResult(RerunOutcome.NotRecorded);
         try

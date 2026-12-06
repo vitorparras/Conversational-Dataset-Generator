@@ -1,34 +1,48 @@
 @using System.Globalization
 
-<h1>Revisão da amostra do lote @Number(Sample.Batch)</h1>
-<p class="lead">
-    Leia cada item da amostra, na ordem, e marque-o como revisado. A amostra é a sorteada para o lote, com o tamanho que o domínio declara; ela não se escolhe, não se troca e não se pula.
-    Um dado pessoal em qualquer item reprova o lote inteiro.
-</p>
+<h1>Amostra do lote @Number(Sample.Batch)</h1>
+@if (Sample.Approved is not null)
+{
+    <p class="status"><StateMark Kind="StateMark.Tone.Good">Aprovado</StateMark></p>
+}
+else if (Sample.Rejected is { } decided)
+{
+    <p class="status"><StateMark Kind="StateMark.Tone.Bad">@(decided.Refused ? "Recusado" : "Reprovado")</StateMark></p>
+}
+else
+{
+    <p class="status"><StateMark Kind="StateMark.Tone.Waiting">Em revisão</StateMark></p>
+}
 
 @if (ResultNotice is { } result)
 {
     <Notice Kind="@(Result is RefusedMark or NoTextMark or WithheldMark ? Notice.Tone.Error : Notice.Tone.Info)">@result</Notice>
 }
-@if (Sample.Approved is { } approval)
+@if (Decided)
 {
-    <Notice Kind="Notice.Tone.Success">Lote aprovado por @approval.By em <Moment At="approval.At" />, com a amostra @approval.Draw revisada.</Notice>
-}
-@if (Sample.Rejected is { Refused: true } refusal)
-{
-    <Notice Kind="Notice.Tone.Info">
-        Lote recusado por @refusal.By em
-        <Moment At="refusal.At" />: o item @Number(refusal.Position) da amostra @SampleTexts.RefusalOf(refusal.Kind). Nenhum item dele entrará no acervo; o arquivo precisa ser reenviado.
-    </Notice>
-}
-else if (Sample.Rejected is { } rejection)
-{
-    <Notice Kind="Notice.Tone.Info">
-        Lote reprovado por @rejection.By em <Moment At="rejection.At" />: @SampleTexts.FindingOf(rejection.Kind) no item @Number(rejection.Position) da amostra. Nenhum item dele entrará no acervo.
-    </Notice>
+    <details class="more">
+        <summary>Quem decidiu e quando</summary>
+        @if (Sample.Approved is { } approval)
+        {
+            <p>Lote aprovado por @approval.By em <Moment At="approval.At" />, com a amostra @approval.Draw revisada.</p>
+        }
+        else if (Sample.Rejected is { Refused: true } refusal)
+        {
+            <p>
+                Lote recusado por @refusal.By em
+                <Moment At="refusal.At" />: o item @Number(refusal.Position) da amostra @SampleTexts.RefusalOf(refusal.Kind). Nenhum item dele entrará no acervo; o arquivo precisa ser reenviado.
+            </p>
+        }
+        else if (Sample.Rejected is { } rejection)
+        {
+            <p>
+                Lote reprovado por @rejection.By em <Moment At="rejection.At" />: @SampleTexts.FindingOf(rejection.Kind) no item @Number(rejection.Position) da amostra. Nenhum item dele entrará no acervo.
+            </p>
+        }
+    </details>
 }
 
-<Panel Id="amostra-resumo" Title="Amostra">
+<Panel Id="amostra-resumo" Title="Amostra" Boxed="false">
     <FactList>
         <Fact Term="Domínio">@Sample.Domain</Fact>
         <Fact Term="Tamanho declarado">@ItemCount(Sample.Declared)</Fact>
@@ -46,11 +60,16 @@ else if (Sample.Rejected is { } rejection)
 }
 else
 {
+    @if (Complete || Decided)
+    {
+        @Conclusion
+    }
+
     <ol class="sample">
         @foreach (var item in Sample.Items)
         {
             <li class="sample__item">
-                <Panel Id="@($"item-{item.Position}")" Title="@($"Item {Number(item.Position)} de {Number(Sample.Items.Count)}")">
+                <Panel Id="@($"item-{item.Position}")" Title="@($"Item {Number(item.Position)} de {Number(Sample.Items.Count)}")" Boxed="false">
                     @if (!Decided && item.Text is null)
                     {
                         <p class="sample__version">@(item.Withheld ? SampleTexts.Withheld : SampleTexts.Absent)</p>
@@ -82,20 +101,20 @@ else
                             @if (item.Position == Next && item.Text is not null && !(WithoutText < item.Position))
                             {
                                 <form method="post" action="@($"{Action}/itens/{Number(item.Position)}/revisado")">
-                                    <Button Id="@($"revisado-{item.Position}")" Kind="Button.Look.Primary">Revisado, sem dado pessoal</Button>
+                                    <Button Id="@($"revisado-{item.Position}")" Kind="Button.Look.Secondary">Revisado, sem dado pessoal</Button>
                                 </form>
                             }
                             @if (!item.Withheld && (item.Reviewed || item.Position == Next))
                             {
-                                <Button Id="@($"achado-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/achado")" Kind="Button.Look.Danger">Achei dado pessoal</Button>
+                                <Button Id="@($"achado-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/achado")" Kind="Button.Look.Secondary">Achei dado pessoal</Button>
                             }
                             @if (item.Position == RefusableWithoutText && (item.Reviewed || item.Position == Next))
                             {
-                                <Button Id="@($"recusar-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/sem-pseudonimizado")" Kind="Button.Look.Danger">Recusar: item sem pseudonimizado</Button>
+                                <Button Id="@($"recusar-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/sem-pseudonimizado")" Kind="Button.Look.Secondary">Recusar: item sem pseudonimizado</Button>
                             }
                             @if (item.Position == FirstWithheld && (item.Reviewed || item.Position == Next))
                             {
-                                <Button Id="@($"retido-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/retido")" Kind="Button.Look.Danger">Recusar o lote: item retido</Button>
+                                <Button Id="@($"retido-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/retido")" Kind="Button.Look.Secondary">Recusar o lote: item retido</Button>
                             }
                         </div>
                     }
@@ -103,8 +122,21 @@ else
             </li>
         }
     </ol>
+    @if (!Complete && !Decided)
+    {
+        @Conclusion
+    }
+}
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>Leia cada item da amostra, na ordem, e marque-o como revisado. A amostra é a sorteada para o lote, com o tamanho que o domínio declara; ela não se escolhe, não se troca e não se pula.</p>
+    <p>Um dado pessoal em qualquer item reprova o lote inteiro.</p>
+    <p>A aprovação fica registrada com a amostra, quem aprovou e quando.</p>
+</details>
 
-    <Panel Id="amostra-conclusao" Title="Concluir">
+@code {
+    /// <summary>What concludes the review: in front once the approval is possible or the batch is decided, after the items while they are still to be read (decision 0058).</summary>
+    private RenderFragment Conclusion => @<Panel Id="amostra-conclusao" Title="Concluir" Boxed="false">
         @if (Sample.Approved is not null)
         {
             <p>O lote já foi aprovado.</p>
@@ -121,7 +153,7 @@ else
         }
         else if (Complete)
         {
-            <p>Os @Number(Sample.Items.Count) itens foram revisados sem dado pessoal. A aprovação fica registrada com a amostra, quem aprovou e quando.</p>
+            <p>Os @Number(Sample.Items.Count) itens foram revisados sem dado pessoal.</p>
             <form method="post" action="@($"{Action}/aprovar")">
                 <Button Id="aprovar" Kind="Button.Look.Primary">Aprovar o lote @Number(Sample.Batch)</Button>
             </form>
@@ -130,10 +162,8 @@ else
         {
             <EmptyState Title="Aprovar ainda não é possível."><p>A aprovação aparece quando todos os itens da amostra estiverem revisados.</p></EmptyState>
         }
-    </Panel>
-}
+    </Panel>;
 
-@code {
     /// <summary>The title of the page.</summary>
     internal const string Title = "Revisão da amostra";
 
@@ -192,13 +222,16 @@ else
     [Parameter]
     public string? Version { get; set; }
 
+    internal const string RefusedNotice = "Passo não feito: item fora da vez, ou o lote não o aceita mais.";
+    internal const string NoTextNotice = "Passo não feito: um item sem texto pseudonimizado impede marcar revisado e aprovar.";
+
     private string? ResultNotice => Result switch
     {
-        DrawnMark => "A amostra foi sorteada. Revise os itens, na ordem.",
+        DrawnMark => "A amostra foi sorteada; revise os itens, na ordem.",
         MarkedMark => "O item foi marcado como revisado.",
         RepeatedMark => "Esse passo já estava feito: a tela mostra o que ficou registrado.",
-        RefusedMark => "O passo não foi feito: o item não está na vez ou o lote não aceita mais esse passo. Confira o estado abaixo.",
-        NoTextMark => "O passo não foi feito: a amostra tem item sem texto pseudonimizado, e ele não pode ser marcado como revisado nem o lote aprovado. Confira o estado abaixo.",
+        RefusedMark => RefusedNotice,
+        NoTextMark => NoTextNotice,
         WithheldMark => "O item está retido: recuse o lote pelo item retido.",
         _ => null,
     };

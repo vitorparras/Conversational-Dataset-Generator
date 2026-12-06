@@ -21,7 +21,7 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
     private const int MostStops = 20;
     private const string Mark = "Revisado, sem dado pessoal";
     private const string Finding = "Achei dado pessoal";
-    private const string ReviewTitle = "Revisão da amostra do lote 41";
+    private const string ReviewTitle = "Amostra do lote 41";
     private const string RejectTitle = "Reprovar o lote 41";
     private const string Material = "ZQX-texto-do-item";
     private const string Overflow = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
@@ -74,13 +74,14 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
     }
 
     [Theory]
-    [InlineData("aprovada", ".notice--success", "Lote aprovado por zqx-curadoria", "O lote já foi aprovado.")]
-    [InlineData("reprovada", ".notice--info", "Lote reprovado por zqx-curadoria", "O lote já foi reprovado.")]
-    public async Task ADecidedBatchSaysWhoDecidedAndOffersNothingToDo(string state, string notice, string who, string conclusion)
+    [InlineData("aprovada", "Aprovado", "Lote aprovado por zqx-curadoria", "O lote já foi aprovado.")]
+    [InlineData("reprovada", "Reprovado", "Lote reprovado por zqx-curadoria", "O lote já foi reprovado.")]
+    public async Task ADecidedBatchSaysWhoDecidedAndOffersNothingToDo(string state, string mark, string who, string conclusion)
     {
         await using var tab = await OpenAsync($"{Review}?e={state}", ReviewTitle);
 
-        await Expect(tab.Page.Locator(notice)).ToContainTextAsync(who);
+        await Expect(tab.Page.Locator("main .status")).ToHaveTextAsync(new Regex($"{mark}$"));
+        await Expect(tab.Page.Locator("main details.more").First).ToContainTextAsync(who);
         await Expect(tab.Page.GetByText(conclusion)).ToBeVisibleAsync();
         await Expect(tab.Page.Locator("#aprovar")).ToHaveCountAsync(0);
         await Expect(tab.Page.Locator("main form")).ToHaveCountAsync(0);
@@ -92,12 +93,12 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
     {
         await using var tab = await OpenAsync($"{Review}?e=reprovada", ReviewTitle);
 
-        await Expect(tab.Page.Locator(".notice--info")).ToContainTextAsync("Contato: telefone, e-mail ou perfil no item 3 da amostra");
+        await Expect(tab.Page.Locator("main details.more").First).ToContainTextAsync("Contato: telefone, e-mail ou perfil no item 3 da amostra");
         await Expect(tab.Page.GetByText("Não revisado: o lote já foi decidido.")).ToHaveCountAsync(Items - 2);
     }
 
     [Fact]
-    public async Task TheKeyboardAloneGoesThroughTheWholeSampleAndOffersTheApprovalOnlyAtTheEnd()
+    public async Task TheKeyboardAloneGoesThroughTheWholeSampleAndOffersTheApprovalFirstOnceAllAreReviewed()
     {
         await using var tab = await OpenAsync($"{Review}?e=revisados-0", ReviewTitle);
 
@@ -112,12 +113,12 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
             await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = ReviewTitle, Level = 1 })).ToBeVisibleAsync();
         }
 
-        Assert.Equal([.. FindingsBetween(1, Items), "aprovar"], await StopsInMainAsync(tab.Page));
-        await PressTabAsync(tab.Page, Items + 1);
+        Assert.Equal(["aprovar", .. FindingsBetween(1, Items), "Como funciona"], await StopsInMainAsync(tab.Page));
+        await PressTabAsync(tab.Page, 1);
         await tab.Page.Keyboard.PressAsync("Enter");
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex("e=aprovada$"));
-        await Expect(tab.Page.Locator(".notice--success")).ToContainTextAsync("Lote aprovado por");
+        await Expect(tab.Page.Locator("main details.more").First).ToContainTextAsync("Lote aprovado por");
     }
 
     [Theory]
@@ -132,12 +133,13 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
         await tab.Page.Keyboard.PressAsync("Enter");
 
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = RejectTitle, Level = 1 })).ToBeVisibleAsync();
-        await Expect(tab.Page.Locator(".notice")).ToContainTextAsync($"item {item} da amostra");
+        await Expect(tab.Page.Locator("main .status")).ToContainTextAsync($"item {item} da amostra");
         var kinds = await tab.Page.Locator("input[type=radio]").EvaluateAllAsync<string[]>("inputs => inputs.map(input => input.value)");
         Assert.Equal(["contato", "documento", "endereco", "nome", "outro", "sensivel"], kinds.Order(StringComparer.Ordinal));
         var stops = await StopsInMainAsync(tab.Page);
-        Assert.Equal("reprovar-lote", stops[^2]);
-        Assert.Equal("Voltar à amostra sem reprovar", stops[^1]);
+        Assert.Equal("reprovar-lote", stops[^3]);
+        Assert.Equal("Voltar à amostra sem reprovar", stops[^2]);
+        Assert.Equal("Como funciona", stops[^1]);
 
         await tab.Page.GetByRole(AriaRole.Link, new() { Name = "Voltar à amostra sem reprovar" }).FocusAsync();
         await tab.Page.Keyboard.PressAsync("Enter");
@@ -266,8 +268,8 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
     /// <summary>The finding of every item from the first to the last given, which stays on until the batch is decided.</summary>
     private static IEnumerable<string> FindingsBetween(int first, int last) => Enumerable.Range(first, last - first + 1).Select(position => $"achado-{position}");
 
-    /// <summary>The stops of the review with the item at the position as the next: the findings before it, its mark, and the findings from it to the end.</summary>
-    private static List<string> StopsAt(int position) => [.. FindingsBetween(1, position - 1), $"revisado-{position}", $"achado-{position}"];
+    /// <summary>The stops of the review with the item at the position as the next: the findings before it, its mark and finding, and the rules folded at the end.</summary>
+    private static List<string> StopsAt(int position) => [.. FindingsBetween(1, position - 1), $"revisado-{position}", $"achado-{position}", "Como funciona"];
 
     private async Task<BrowserTab> OpenAsync(string route, string title)
     {

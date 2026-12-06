@@ -35,7 +35,7 @@ public sealed class BatchPseudonymizationPieceTests(BrowserFixture browser, Batc
         Assert.Equal(
             [["Pessoa", "12", "31"], ["Lugar", "4", "9"], ["Organização", "3", "7"], ["Autor de mensagem", "5", "40"]],
             await table.Locator("tbody tr").EvaluateAllAsync<string[][]>("rows => rows.map(row => [...row.children].map(cell => cell.textContent.trim()))"));
-        Assert.Equal([$"region:{Caption}", "Revisão da amostra", "Voltar para os lotes"], await StopsInMainAsync(tab.Page));
+        Assert.Equal(["Revisão da amostra", "Voltar para os lotes", "Quem enviou e quando", $"region:{Caption}", "Como funciona"], await StopsInMainAsync(tab.Page));
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = "Pseudonimização", Level = 2 })).ToBeVisibleAsync();
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         await RealBackgroundContrast.AssertAaAsync(tab.Page);

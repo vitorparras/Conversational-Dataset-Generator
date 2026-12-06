@@ -3,20 +3,19 @@
 @using Core.Persistence.Ingestion
 
 <h1>Lote @Number(Batch.Id)</h1>
-<p class="lead">O que o lote trouxe, em contagens: os itens por forma, o conteúdo replicado e, quando contados, os trechos identificáveis por destino. Nenhum texto do material aparece aqui.</p>
+<p class="status"><StateMark Kind="BatchTexts.ToneOf(Batch.State)">@BatchTexts.StateOf(Batch.State)</StateMark></p>
+<div class="actions">
+    <Button Id="revisar-amostra" Href="@ReviewAddress" Kind="Button.Look.Primary">Revisão da amostra</Button>
+    <Button Href="@ListAddress" Kind="Button.Look.Secondary">Voltar para os lotes</Button>
+</div>
 
-<Panel Id="lote-resumo" Title="Resumo">
+<Panel Boxed="false" Id="lote-resumo" Title="Resumo">
     <FactList>
         <Fact Term="Domínio">@Batch.Domain</Fact>
-        <Fact Term="Estado">
-            <StateMark Kind="BatchTexts.ToneOf(Batch.State)">@BatchTexts.StateOf(Batch.State)</StateMark>
-            @if (Batch.Motive is { } motive)
-            {
-                <p>@BatchTexts.MotiveOf(motive)</p>
-            }
-        </Fact>
-        <Fact Term="Enviado por">@Batch.SubmittedBy</Fact>
-        <Fact Term="Quando"><Moment At="Batch.SubmittedAt" /></Fact>
+        @if (Batch.Motive is { } motive)
+        {
+            <Fact Term="Motivo">@BatchTexts.MotiveOf(motive)</Fact>
+        }
         <Fact Term="Procedência">@BatchDetailTexts.OriginOf(Batch.OriginDeclared)</Fact>
         @if (Batch.Warning is { } warning)
         {
@@ -33,14 +32,18 @@
             }
         </Fact>
     </FactList>
+    <details class="more">
+        <summary>Quem enviou e quando</summary>
+        <p>@Batch.SubmittedBy, em <Moment At="Batch.SubmittedAt" />.</p>
+    </details>
 </Panel>
 
 @if (Batch.Accommodation is { } accommodation)
 {
-    <Panel Id="lote-perda" Title="Perda declarada">
-        <Notice>
+    <Panel Boxed="false" Id="lote-perda" Title="Perda declarada">
+        <p>
             O material veio como @BatchDetailTexts.FormOf(accommodation.Source) e foi acomodado como @BatchDetailTexts.FormOf(accommodation.Into), em @ItemCount(accommodation.Items). O que se perdeu:
-        </Notice>
+        </p>
         <ul>
             @foreach (var loss in accommodation.Losses)
             {
@@ -50,7 +53,7 @@
     </Panel>
 }
 
-<Panel Id="lote-formas" Title="Itens por forma">
+<Panel Boxed="false" Id="lote-formas" Title="Itens por forma">
     @if (Batch.Forms.Count == 0)
     {
         <EmptyState Title="Nenhum item neste lote."><p>@BatchDetailTexts.NoItemsOf(Batch.State)</p></EmptyState>
@@ -66,7 +69,7 @@
     }
 </Panel>
 
-<Panel Id="lote-destinos" Title="Trechos identificáveis por destino">
+<Panel Boxed="false" Id="lote-destinos" Title="Trechos identificáveis por destino">
     @if (Batch.Destinations is null)
     {
         <p id="destinos-nao-contados">@BatchDetailTexts.NotCounted</p>
@@ -82,17 +85,16 @@
     }
 </Panel>
 
-<Panel Id="lote-replicado" Title="Conteúdo replicado">
+<Panel Boxed="false" Id="lote-replicado" Title="Conteúdo replicado">
     <FactList>
         <Fact Term="Mensagens marcadas como réplica">@Number(Batch.Replicas.Marked)</Fact>
         <Fact Term="Primeiras ocorrências desse conteúdo">@Number(Batch.Replicas.Firsts)</Fact>
     </FactList>
-    <p>Nada replicado é removido nem fundido: cada réplica fica marcada e aponta para a primeira ocorrência.</p>
 </Panel>
 
 @if (Batch.StepsVersion is { } version)
 {
-    <Panel Id="lote-sanitizacao" Title="Sanitização">
+    <Panel Boxed="false" Id="lote-sanitizacao" Title="Sanitização">
         <FactList>
             <Fact Term="Versão da lista de passos">@version</Fact>
             <Fact Term="Itens sanitizados">@($"{Number(Batch.VersionedItems)} de {Number(Batch.Items)}")</Fact>
@@ -101,10 +103,6 @@
                 <Fact Term="Itens retidos">@Number(Batch.WithheldItems)</Fact>
             }
         </FactList>
-        @if (Batch.WithheldItems > 0)
-        {
-            <p class="facts__note">@BatchDetailTexts.WithheldNote</p>
-        }
         <DataTable Id="sanitizacao-tabela" Caption="Cada linha é um passo, na ordem em que rodou." Headers="StepColumns">
             <tbody role="rowgroup">
                 @foreach (var (step, at) in Batch.Steps.Select((step, at) => (step, at + 1)))
@@ -118,13 +116,12 @@
                 }
             </tbody>
         </DataTable>
-        <p class="facts__note">@BatchDetailTexts.StepsNote</p>
     </Panel>
 }
 
 @if (Batch.Markers.Count > 0)
 {
-    <Panel Id="lote-pseudonimizacao" Title="Pseudonimização">
+    <Panel Boxed="false" Id="lote-pseudonimizacao" Title="Pseudonimização">
         @if (Batch.Markers.All(count => count.Kind == "author"))
         {
             <p>@BatchDetailTexts.OnlyAuthors</p>
@@ -144,10 +141,23 @@
     </Panel>
 }
 
-<div class="actions">
-    <Button Id="revisar-amostra" Href="@ReviewAddress" Kind="Button.Look.Primary">Revisão da amostra</Button>
-    <Button Href="@ListAddress" Kind="Button.Look.Secondary">Voltar para os lotes</Button>
-</div>
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>O que o lote trouxe, em contagens: os itens por forma, o conteúdo replicado e, quando contados, os trechos identificáveis por destino. Nenhum texto do material aparece aqui.</p>
+    <p>Nada replicado é removido nem fundido: cada réplica fica marcada e aponta para a primeira ocorrência.</p>
+    @if (Batch.StepsVersion is not null)
+    {
+        <p>@BatchDetailTexts.StepsNote</p>
+    }
+    @if (Batch.Destinations is null)
+    {
+        <p>@BatchDetailTexts.CountNote</p>
+    }
+    @if (Batch.WithheldItems > 0)
+    {
+        <p>@BatchDetailTexts.WithheldNote</p>
+    }
+</details>
 
 @code {
     /// <summary>The title of the page.</summary>

@@ -62,7 +62,7 @@ public sealed class SampleReviewRouteTests
         var page = await world.GetAsync(world.ReviewRoute, world.Curator);
         _ = await world.PostAsync(world.DrawRoute, world.Curator);
 
-        Assert.Contains("não declara o tamanho", page.Page, StringComparison.Ordinal);
+        ScreenPattern.IsFolded(page.Page, "não declara o tamanho");
         Assert.DoesNotContain("id=\"sortear\"", page.Page, StringComparison.Ordinal);
         Assert.Null((await world.StateAsync())!.Sample);
     }
@@ -88,7 +88,7 @@ public sealed class SampleReviewRouteTests
 
         var page = await world.GetAsync(world.FindingRoute(1), world.Curator);
 
-        Assert.Contains("nenhum item dele entrará no acervo", page.Page, StringComparison.Ordinal);
+        ScreenPattern.IsFolded(page.Page, "nenhum item dele entrará no acervo");
     }
 
     [DatabaseFact]
@@ -284,7 +284,7 @@ public sealed class SampleReviewRouteTests
         var page = await world.GetAsync(drawn.Location!, world.Curator);
 
         Assert.EndsWith($"{world.ReviewRoute}?{SampleReviewScreen.ResultKey}={SampleReviewScreen.DrawnMark}", drawn.Location, StringComparison.Ordinal);
-        Assert.Contains("A amostra foi sorteada.", page.Page, StringComparison.Ordinal);
+        Assert.Contains("A amostra foi sorteada;", page.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -323,7 +323,7 @@ public sealed class SampleReviewRouteTests
         var page = await world.GetAsync(early.Location!, world.Curator);
 
         Assert.EndsWith($"?{SampleReviewScreen.ResultKey}={SampleReviewScreen.RefusedMark}", early.Location, StringComparison.Ordinal);
-        Assert.Contains("O passo não foi feito", page.Page, StringComparison.Ordinal);
+        Assert.Contains(SampleReviewScreen.RefusedNotice, page.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]

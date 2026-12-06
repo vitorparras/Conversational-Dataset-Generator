@@ -45,7 +45,7 @@ public sealed class SampleReviewBrowserTests(BrowserFixture browser, SampleRevie
         var batch = await NewBatchAsync();
         await using var tab = await OpenAsync(batch);
 
-        Assert.Equal(["sortear", "Voltar para os lotes"], await StopsInMainAsync(tab.Page));
+        Assert.Equal(["sortear", "Voltar para os lotes", "Como funciona"], await StopsInMainAsync(tab.Page));
         await PressTabAsync(tab.Page, 1);
         await Expect(tab.Page.Locator("#sortear")).ToBeFocusedAsync();
         await tab.Page.Keyboard.PressAsync("Enter");
@@ -74,12 +74,12 @@ public sealed class SampleReviewBrowserTests(BrowserFixture browser, SampleRevie
             await Expect(tab.Page.Locator(".mark--good")).ToHaveCountAsync(position);
         }
 
-        Assert.Equal([.. FindingsBetween(1, Items), "aprovar"], await StopsInMainAsync(tab.Page));
-        await PressTabAsync(tab.Page, Items + 1);
+        Assert.Equal(["aprovar", .. FindingsBetween(1, Items), "Como funciona"], await StopsInMainAsync(tab.Page));
+        await PressTabAsync(tab.Page, 1);
         await tab.Page.Keyboard.PressAsync("Enter");
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex("resultado=aprovado$"));
-        await Expect(tab.Page.Locator(".notice--success")).ToContainTextAsync("Lote aprovado por");
+        await Expect(tab.Page.Locator("main details.more").First).ToContainTextAsync("Lote aprovado por");
         await Expect(tab.Page.Locator("#aprovar")).ToHaveCountAsync(0);
     }
 
@@ -100,7 +100,7 @@ public sealed class SampleReviewBrowserTests(BrowserFixture browser, SampleRevie
         await tab.Page.Keyboard.PressAsync("Enter");
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex("resultado=reprovado$"));
-        await Expect(tab.Page.Locator(".notice--info")).ToContainTextAsync("Lote reprovado por");
+        await Expect(tab.Page.Locator("main details.more").First).ToContainTextAsync("Lote reprovado por");
         await Expect(tab.Page.Locator("main form")).ToHaveCountAsync(0);
     }
 
@@ -124,7 +124,7 @@ public sealed class SampleReviewBrowserTests(BrowserFixture browser, SampleRevie
         await AssertAccessibleAsync(tab.Page, mode, "revisao-completa");
 
         await tab.Page.Locator("#aprovar").ClickAsync();
-        await Expect(tab.Page.Locator(".notice--success")).ToContainTextAsync("Lote aprovado por");
+        await Expect(tab.Page.Locator("main details.more").First).ToContainTextAsync("Lote aprovado por");
         await AssertAccessibleAsync(tab.Page, mode, "revisao-aprovada");
     }
 
@@ -181,7 +181,7 @@ public sealed class SampleReviewBrowserTests(BrowserFixture browser, SampleRevie
 
         await tab.Page.Locator("#aprovar").ClickAsync();
 
-        await Expect(tab.Page.Locator(".notice--success")).ToContainTextAsync("Lote aprovado por");
+        await Expect(tab.Page.Locator("main details.more").First).ToContainTextAsync("Lote aprovado por");
         await Expect(tab.Page.Locator(".sample__text")).ToHaveCountAsync(0);
         Assert.DoesNotContain("ZQXTEXTO", await tab.Page.ContentAsync(), StringComparison.Ordinal);
     }
@@ -236,9 +236,9 @@ public sealed class SampleReviewBrowserTests(BrowserFixture browser, SampleRevie
     /// <summary>The finding of every item from the first to the last given, which stays on until the batch is decided.</summary>
     private static IEnumerable<string> FindingsBetween(int first, int last) => Enumerable.Range(first, last - first + 1).Select(position => $"achado-{position}");
 
-    /// <summary>The stops of the review with the item at the position as the next: the mark and the finding of each item before it, its mark, and what follows.</summary>
+    /// <summary>The stops of the review with the item at the position as the next: the finding of each item before it, its mark and finding, and the rules folded at the end.</summary>
     private static List<string> StopsAt(int position) =>
-        [.. Enumerable.Range(1, position - 1).Select(before => $"achado-{before}"), $"revisado-{position}", $"achado-{position}"];
+        [.. Enumerable.Range(1, position - 1).Select(before => $"achado-{before}"), $"revisado-{position}", $"achado-{position}", "Como funciona"];
 
     private static string Tag() => Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture).ToUpperInvariant();
 
@@ -250,7 +250,7 @@ public sealed class SampleReviewBrowserTests(BrowserFixture browser, SampleRevie
         try
         {
             _ = await tab.Page.GotoAsync($"/lotes/{batch.ToString(CultureInfo.InvariantCulture)}/revisao");
-            await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = $"Revisão da amostra do lote {batch.ToString(CultureInfo.InvariantCulture)}", Level = 1 })).ToBeVisibleAsync();
+            await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = $"Amostra do lote {batch.ToString(CultureInfo.InvariantCulture)}", Level = 1 })).ToBeVisibleAsync();
             return tab;
         }
         catch

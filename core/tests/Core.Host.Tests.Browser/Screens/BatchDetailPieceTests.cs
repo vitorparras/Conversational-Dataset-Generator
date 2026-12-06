@@ -17,6 +17,10 @@ public sealed class BatchDetailPieceTests(BrowserFixture browser, BatchDetailHos
 {
     private const string Detail = BatchDetailPieceCase.Detail;
     private const string Back = "Voltar para os lotes";
+
+    private const string WhoAndWhen = "Quem enviou e quando";
+
+    private const string HowItWorks = "Como funciona";
     private const string Review = "Revisão da amostra";
     private const int MostStops = 12;
     private const string Overflow = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
@@ -67,7 +71,7 @@ public sealed class BatchDetailPieceTests(BrowserFixture browser, BatchDetailHos
             "O serviço de análise de linguagem não respondeu, e sem a análise não há como saber o que remover. Nenhum item foi gravado. Envie o mesmo arquivo de novo quando o serviço voltar.");
         await Expect(tab.Page.Locator("main")).Not.ToContainTextAsync("analysis_unavailable");
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
-        Assert.Equal([Review, Back], await StopsInMainAsync(tab.Page));
+        Assert.Equal([Review, Back, WhoAndWhen, HowItWorks], await StopsInMainAsync(tab.Page));
         await FocusTheTitleAsync(tab.Page);
         await tab.Page.Keyboard.PressAsync("Tab");
         await tab.Page.Keyboard.PressAsync("Tab");
@@ -89,15 +93,13 @@ public sealed class BatchDetailPieceTests(BrowserFixture browser, BatchDetailHos
     }
 
     [Fact]
-    public async Task TheLossDeclaredIsANoticeWithItsOwnPanelAndSaysWhatWasLost()
+    public async Task TheLossDeclaredIsAFactWithItsOwnSectionAndSaysWhatWasLost()
     {
         await using var tab = await OpenAsync("perda", "Lote 38");
 
         Assert.Equal(["Resumo", "Perda declarada", .. Panels[1..]], await tab.Page.Locator("main h2").AllInnerTextsAsync());
-        var notice = tab.Page.Locator(".notice--info");
-        await Expect(notice).ToHaveCountAsync(1);
-        await Expect(notice.Locator(".notice__kind")).ToHaveTextAsync("Aviso:");
-        await Expect(notice).ToContainTextAsync("O material veio como uma conversa e foi acomodado como um comentário, em 12 itens.");
+        await Expect(tab.Page.Locator("main .notice")).ToHaveCountAsync(0);
+        await Expect(tab.Page.Locator("[aria-labelledby=lote-perda-titulo]")).ToContainTextAsync("O material veio como uma conversa e foi acomodado como um comentário, em 12 itens.");
         await Expect(tab.Page.Locator("main li")).ToHaveCountAsync(3);
         await Expect(tab.Page.Locator("main")).ToContainTextAsync("A autoria por mensagem");
         await Expect(tab.Page.Locator("main")).ToContainTextAsync("A estrutura de respostas");
@@ -135,7 +137,7 @@ public sealed class BatchDetailPieceTests(BrowserFixture browser, BatchDetailHos
     {
         await using var tab = await OpenAsync("aceito", "Lote 41");
 
-        Assert.Equal([Review, Back], await StopsInMainAsync(tab.Page));
+        Assert.Equal([Review, Back, WhoAndWhen, HowItWorks], await StopsInMainAsync(tab.Page));
         await FocusTheTitleAsync(tab.Page);
         await tab.Page.Keyboard.PressAsync("Tab");
         await tab.Page.Keyboard.PressAsync("Tab");
@@ -149,8 +151,10 @@ public sealed class BatchDetailPieceTests(BrowserFixture browser, BatchDetailHos
     {
         await using var tab = await OpenAsync("reenvio", "Lote 42");
 
-        Assert.Equal(["lote 33", Review, Back], await StopsInMainAsync(tab.Page));
+        Assert.Equal([Review, Back, "lote 33", WhoAndWhen, HowItWorks], await StopsInMainAsync(tab.Page));
         await FocusTheTitleAsync(tab.Page);
+        await tab.Page.Keyboard.PressAsync("Tab");
+        await tab.Page.Keyboard.PressAsync("Tab");
         await tab.Page.Keyboard.PressAsync("Tab");
         await tab.Page.Keyboard.PressAsync("Enter");
 

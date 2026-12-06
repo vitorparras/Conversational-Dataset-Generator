@@ -13,15 +13,15 @@ internal static class SubmissionTexts
 
     /// <summary>What the screen says when the submission reached the service and no batch could be opened or closed.</summary>
     internal const string NotRecorded =
-        "O envio não foi registrado e nenhum lote foi aberto. Envie de novo; se repetir, quem administra o servidor vê a causa no registro do sistema.";
+        "O envio não foi registrado e nenhum lote foi aberto; envie de novo.";
 
     /// <summary>What the screen says when the sending met another one at the same time: nothing of the file was kept, and sending it again is safe.</summary>
     internal const string Collided =
-        "O envio esbarrou em outro que chegou ao mesmo tempo e nada do arquivo foi gravado. Envie o mesmo arquivo de novo; não há nada a limpar antes.";
+        "Outro envio chegou junto e nada foi gravado; envie o arquivo de novo.";
 
     /// <summary>What the screen says when the batch opened and the material could not be written: the batch was rejected and nothing of the file was kept.</summary>
     internal const string NotKept =
-        "O envio não pôde ser gravado e nada do material foi guardado; o lote ficou registrado como recusado. Envie de novo; se repetir, quem administra o servidor vê a causa no registro do sistema.";
+        "O material não foi gravado e o lote ficou recusado; envie de novo.";
 
     private const long Mebibyte = 1_048_576;
     private const long Kibibyte = 1_024;
@@ -33,9 +33,9 @@ internal static class SubmissionTexts
     /// <summary>Why the material was turned back, by the code of the barrier or of the conference.</summary>
     internal static string ReasonOf(string code) => code switch
     {
-        "too_large" => "O arquivo passa do tamanho máximo aceito. A leitura parou no limite e nada além dele foi lido.",
+        "too_large" => "O arquivo passa do tamanho máximo aceito, e nada além do limite foi lido.",
         "unknown_format" => "Esta versão do sistema não lê o formato escolhido.",
-        "format_not_confirmed" => "O começo do arquivo não confirma o formato escolhido. Confira se é um arquivo desse formato, em UTF-8.",
+        "format_not_confirmed" => "O arquivo não começa no formato escolhido; confira se ele é desse formato, em UTF-8.",
         "unreadable" => "O arquivo não pôde ser lido inteiro: ele está malformado ou incompleto.",
         "already_received" => "Este mesmo arquivo já entrou neste domínio num lote aceito; nada foi gravado de novo.",
         _ => UnitReasonOf(code),
@@ -57,7 +57,7 @@ internal static class SubmissionTexts
         (FileField, _) => "Escolha o arquivo do material.",
         ("declared_form", _) => "Escolha a forma do material.",
         ("source_format", _) => "Escolha o formato do arquivo.",
-        ("condition", "unknown") => "Essa condição não está na lista desta instalação. Escolha uma das condições abaixo.",
+        ("condition", "unknown") => "Essa condição não está na lista desta instalação; escolha uma das condições abaixo.",
         ("condition", _) => "Escolha a condição sob a qual o material entra.",
         ("origin", _) => OriginErrorOf(code),
         _ => "Confira este campo.",
@@ -66,14 +66,14 @@ internal static class SubmissionTexts
     /// <summary>What the service noticed and let pass, by its code.</summary>
     internal static string WarningOf(string code) =>
         code == "name_with_path"
-            ? "O nome do arquivo trazia um caminho de pastas. Ele foi descartado, como todo nome de arquivo, e o fato ficou registrado no lote. O envio não foi recusado por isso."
+            ? "O caminho de pastas no nome do arquivo foi descartado; o envio não foi recusado."
             : "O envio seguiu, com um aviso registrado no lote.";
 
     /// <summary>Why the ingestion takes nothing in now (#584), by the code of what is missing.</summary>
     internal static string BlockedOf(string code) => code switch
     {
-        "recovery_not_rehearsed" => "A entrada de material está fechada: a recuperação da cópia de segurança ainda não foi ensaiada nesta instalação.",
-        "recovery_rehearsal_stale" => "A entrada de material está fechada: o último ensaio de recuperação da cópia de segurança passou do prazo.",
+        "recovery_not_rehearsed" => "A entrada está fechada: a recuperação da cópia de segurança ainda não foi ensaiada.",
+        "recovery_rehearsal_stale" => "A entrada está fechada: o último ensaio de recuperação da cópia passou do prazo.",
         _ => "A entrada de material está fechada nesta instalação.",
     };
 
@@ -92,10 +92,10 @@ internal static class SubmissionTexts
 
     private static string FormOf(string value) => value switch
     {
-        "conversation" => "Conversa: mensagens, cada uma com autor e instante",
-        "comment" => "Comentário: uma manifestação de um autor, sem conversa",
-        "document" => "Documento: texto corrido, sem autor por parte",
-        _ => "Sequência anotada: texto com a anotação em trechos",
+        "conversation" => "Conversa",
+        "comment" => "Comentário",
+        "document" => "Documento",
+        _ => "Sequência anotada",
     };
 
     /// <summary>The refusals of the conference about what the units bring.</summary>
@@ -122,7 +122,7 @@ internal static class SubmissionTexts
     private static string OriginErrorOf(string code) => code switch
     {
         "conflict" => "Escreva a origem ou marque que ela é desconhecida, não os dois.",
-        "too_long" => "A origem passa do tamanho aceito. Diga-a em menos palavras.",
+        "too_long" => "A origem passa do tamanho aceito; diga-a em menos palavras.",
         _ => "Diga de onde o material veio, ou marque que a origem é desconhecida.",
     };
 

@@ -20,7 +20,7 @@ public sealed class SampleRefusalPieceTests(BrowserFixture browser, SampleReview
     private const string Refusal = SampleReviewPieceCase.Review + "/itens/2/sem-pseudonimizado";
     private const string Withheld = SampleReviewPieceCase.Review + "?e=retido";
     private const string WithheldRefusal = SampleReviewPieceCase.Review + "/itens/2/retido";
-    private const string ReviewTitle = "Revisão da amostra do lote 41";
+    private const string ReviewTitle = "Amostra do lote 41";
     private const string RefusalTitle = "Recusar o lote 41";
     private const string Back = "Voltar à amostra sem recusar";
     private const int MostStops = 20;
@@ -46,7 +46,7 @@ public sealed class SampleRefusalPieceTests(BrowserFixture browser, SampleReview
     {
         await using var tab = await OpenAsync(WithoutText, ReviewTitle);
 
-        Assert.Equal(["achado-1", "achado-2", "recusar-2", "achado-3"], await StopsInMainAsync(tab.Page));
+        Assert.Equal(["achado-1", "achado-2", "recusar-2", "achado-3", "Como funciona"], await StopsInMainAsync(tab.Page));
         await PressTabAsync(tab.Page, 3);
         await Expect(tab.Page.Locator("#recusar-2")).ToBeFocusedAsync();
         await tab.Page.Keyboard.PressAsync("Enter");
@@ -84,8 +84,9 @@ public sealed class SampleRefusalPieceTests(BrowserFixture browser, SampleReview
     {
         await using var tab = await OpenAsync(Refused, ReviewTitle);
 
-        await Expect(tab.Page.Locator(".notice--info")).ToContainTextAsync("Lote recusado por zqx-curadoria");
-        await Expect(tab.Page.Locator(".notice--info")).ToContainTextAsync("o item 2 da amostra não tinha texto pseudonimizado");
+        await Expect(tab.Page.Locator("main .status")).ToHaveTextAsync(new Regex("Recusado$"));
+        await Expect(tab.Page.Locator("main details.more").First).ToContainTextAsync("Lote recusado por zqx-curadoria");
+        await Expect(tab.Page.Locator("main details.more").First).ToContainTextAsync("o item 2 da amostra não tinha texto pseudonimizado");
         await Expect(tab.Page.GetByText("O lote já foi recusado.")).ToBeVisibleAsync();
         await Expect(tab.Page.Locator("main form, main .actions a")).ToHaveCountAsync(0);
     }

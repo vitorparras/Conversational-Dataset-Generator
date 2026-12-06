@@ -63,7 +63,7 @@ public sealed partial class SubmissionScreenTests(BrowserFixture browser, Submis
         await Expect(domain).ToBeCheckedAsync();
 
         await page.Keyboard.PressAsync("Tab");
-        var form = page.GetByRole(AriaRole.Radio, new() { Name = "Conversa: mensagens, cada uma com autor e instante" });
+        var form = page.GetByRole(AriaRole.Radio, new() { Name = "Conversa", Exact = true });
         await Expect(form).ToBeFocusedAsync();
         await page.Keyboard.PressAsync("Space");
         await Expect(form).ToBeCheckedAsync();

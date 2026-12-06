@@ -131,7 +131,7 @@ public sealed class SampleReviewWithoutTextScreenTests
     }
 
     /// <summary>What the page shows of the item at the place, up to the end of its panel.</summary>
-    private static string ItemOf(string page, int place) => page.Split($"<section class=\"panel\" aria-labelledby=\"item-{place}-titulo\"")[1].Split("</section>")[0];
+    private static string ItemOf(string page, int place) => page.Split($"<section aria-labelledby=\"item-{place}-titulo\"")[1].Split("</section>")[0];
 
     private static SampleReviewScreen.Drawn Sample(int reviewed, int[] withoutText) => new(
         7,

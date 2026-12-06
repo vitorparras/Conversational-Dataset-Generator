@@ -1,11 +1,13 @@
 <h1>@Title</h1>
-<p class="lead">Envie um arquivo de material a um domínio, dizendo de onde ele veio e sob qual condição entra. O arquivo é conferido antes de ser gravado.</p>
 @if (BlockedBy is { } blocked)
 {
     <Panel Id="envio-fechado" Title="Entrada fechada">
         <Notice Kind="Notice.Tone.Pending">@SubmissionTexts.BlockedOf(blocked)</Notice>
-        <p>Nenhum arquivo pode ser enviado agora. Quem administra o servidor faz o ensaio de recuperação; depois dele, esta tela volta a oferecer o envio.</p>
     </Panel>
+    <details class="more">
+        <summary>Como funciona</summary>
+        <p>Nenhum arquivo pode ser enviado agora. Quem administra o servidor faz o ensaio de recuperação; depois dele, esta tela volta a oferecer o envio.</p>
+    </details>
 }
 else if (Answer is { } answer)
 {
@@ -26,6 +28,13 @@ else
             break;
     }
     <SubmissionFields Action="@Action" Offer="Offer" Given="Given" Errors="Errors" />
+    <details class="more">
+        <summary>Como funciona</summary>
+        <p>Envie um arquivo de material a um domínio, dizendo de onde ele veio e sob qual condição entra. O arquivo é conferido antes de ser gravado.</p>
+        <p>Conversa são mensagens, cada uma com autor e instante; comentário, uma manifestação de um autor, sem conversa; documento, texto corrido, sem autor por parte; sequência anotada, texto com a anotação em trechos.</p>
+        <p>A origem fica guardada selada e não aparece em registro do sistema nem em exportação.</p>
+        <p>O formato é conferido pelo conteúdo, não pela extensão, e o nome do arquivo não é guardado.</p>
+    </details>
 }
 
 @code {

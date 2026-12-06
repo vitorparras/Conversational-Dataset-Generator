@@ -92,10 +92,10 @@ internal static class SubmissionTexts
 
     private static string FormOf(string value) => value switch
     {
-        "conversation" => "Conversa: mensagens, cada uma com autor e instante",
-        "comment" => "Comentário: uma manifestação de um autor, sem conversa",
-        "document" => "Documento: texto corrido, sem autor por parte",
-        _ => "Sequência anotada: texto com a anotação em trechos",
+        "conversation" => "Conversa",
+        "comment" => "Comentário",
+        "document" => "Documento",
+        _ => "Sequência anotada",
     };
 
     /// <summary>The refusals of the conference about what the units bring.</summary>

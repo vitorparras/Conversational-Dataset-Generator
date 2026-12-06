@@ -207,8 +207,8 @@ dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
   --Audit:ServerLogDirectory="$SERVERLOG" --Audit:CompareInterval=01:00:00 --LanguageService:Executable="$PY"
 ```
 
-No Git Bash, o `MSYS_NO_PATHCONV=1` impede que o `-subj /CN=localhost` vire caminho do Windows; como ele
-desliga a conversão de todos os argumentos, o `openssl` roda dentro de `$KEYS`, com nomes
+No Git Bash, o `MSYS_NO_PATHCONV=1` impede que o `-subj /CN=localhost` vire caminho do Windows;
+como ele desliga a conversão de todos os argumentos, o `openssl` roda dentro de `$KEYS`, com nomes
 relativos. Nos outros shells a variável não tem efeito.
 
 `Tls:CertificateFile` e `Tls:KeyFile` são obrigatórias ao servir, sem valor padrão, e levam os

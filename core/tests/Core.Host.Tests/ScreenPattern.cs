@@ -50,9 +50,13 @@ internal static class ScreenPattern
     {
         foreach (Match notice in new Regex(@"<div class=""notice [^""]*""[^>]*>.*?<p>(.*?)</p>\s*</div>", RegexOptions.Singleline, TimeSpan.FromSeconds(1)).Matches(page))
         {
-            Assert.DoesNotMatch(new Regex(@"[.!?]\s+\S", RegexOptions.None, TimeSpan.FromSeconds(1)), Words(notice.Groups[1].Value));
+            SaysOneSentence(notice.Groups[1].Value);
         }
     }
+
+    /// <summary>Rule 7: a notice is one sentence, with no full stop followed by more words.</summary>
+    public static void SaysOneSentence(string text) =>
+        Assert.DoesNotMatch(new Regex(@"[.!?]\s+\S", RegexOptions.None, TimeSpan.FromSeconds(1)), Words(text));
 
     /// <summary>How many sections of the page have the border of a panel.</summary>
     public static int Panels(string page) => new Regex(@"class=""panel[ ""]", RegexOptions.None, TimeSpan.FromSeconds(1)).Count(page);

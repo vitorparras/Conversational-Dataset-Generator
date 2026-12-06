@@ -50,6 +50,15 @@ public sealed class SubmissionTextsTests
         Assert.NotEqual(SubmissionTexts.BlockedOf(UnknownCode), SubmissionTexts.BlockedOf(code));
 
     [Fact]
+    public void EveryNoticeOfTheSendingSaysOneSentence()
+    {
+        var said = Codes.Append(UnknownCode).Select(SubmissionTexts.ReasonOf)
+            .Concat([SubmissionTexts.WarningOf("name_with_path"), SubmissionTexts.WarningOf(UnknownCode), SubmissionTexts.NotRecorded, SubmissionTexts.Collided, SubmissionTexts.NotKept]);
+
+        Assert.All(said, ScreenPattern.SaysOneSentence);
+    }
+
+    [Fact]
     public void TheNameWithAPathIsAWarningOfItsOwnThatSaysTheSendingWentOn()
     {
         var words = SubmissionTexts.WarningOf("name_with_path");
@@ -82,10 +91,10 @@ public sealed class SubmissionTextsTests
 
     [Theory]
     [InlineData("condition", "missing", "Escolha a condição sob a qual o material entra.")]
-    [InlineData("condition", "unknown", "Essa condição não está na lista desta instalação. Escolha uma das condições abaixo.")]
+    [InlineData("condition", "unknown", "Essa condição não está na lista desta instalação; escolha uma das condições abaixo.")]
     [InlineData("origin", "missing", "Diga de onde o material veio, ou marque que a origem é desconhecida.")]
     [InlineData("origin", "conflict", "Escreva a origem ou marque que ela é desconhecida, não os dois.")]
-    [InlineData("origin", "too_long", "A origem passa do tamanho aceito. Diga-a em menos palavras.")]
+    [InlineData("origin", "too_long", "A origem passa do tamanho aceito; diga-a em menos palavras.")]
     [InlineData("file", "missing", "Escolha o arquivo do material.")]
     [InlineData("domain", "missing", "Escolha o domínio do material.")]
     [InlineData("declared_form", "invalid", "Escolha a forma do material.")]

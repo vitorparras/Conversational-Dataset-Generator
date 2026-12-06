@@ -33,6 +33,19 @@ public sealed class SubmissionScreenPatternTests
         Assert.Contains("O envio não foi feito, e nada foi gravado: corrija os campos marcados e escolha o arquivo de novo.", page, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(SubmissionScreen.Troubles.NotRecorded)]
+    [InlineData(SubmissionScreen.Troubles.NotKept)]
+    [InlineData(SubmissionScreen.Troubles.Collided)]
+    public async Task ATroubleOfTheSendingSaysSoInOneSentenceAndWhereTheCauseIsIsFolded(SubmissionScreen.Troubles trouble)
+    {
+        var page = await RenderAsync(new Dictionary<string, object?> { ["Trouble"] = trouble });
+
+        Assert.Contains("class=\"notice", page, StringComparison.Ordinal);
+        ScreenPattern.NoticesSayOneSentence(page);
+        ScreenPattern.IsFolded(page, "Se o envio falhar de novo, quem administra o servidor vê a causa no registro do sistema.");
+    }
+
     [Fact]
     public async Task TheClosedGateHasNoLeadAndItsRuleIsFolded()
     {

@@ -2,33 +2,33 @@
 @using Core.Persistence.Settings
 
 <h1>@Title</h1>
-<p class="lead">Proponha uma alteração. Ela só vale quando outra pessoa da Administração técnica aprova e o aplicador a grava no servidor, que reinicia o sistema.</p>
 
 @if (Done is { } done)
 {
     <Notice Kind="Notice.Tone.Success">@done</Notice>
 }
 
-<Panel Id="propor" Title="Propor alteração">
+<section aria-labelledby="propor-titulo">
+    <h2 id="propor-titulo">Propor alteração</h2>
     <form class="form" method="post" action="@ScreenPaths.ConfigurationChanges" data-wait="alteracao-espera" novalidate>
         @if (FormError is { } refused)
         {
             <Notice Kind="Notice.Tone.Error">@refused</Notice>
         }
         <p class="field__hint">Todos os campos são obrigatórios.</p>
-        <Field Id="@KeyField" Caption="Chave" Options="ChoicesOfKeys()" Value="@Key" Required="true" Error="@KeyError"
-               Hint="Só as chaves de tempo e de trabalho mudam aqui. Segredos, certificado, endereço e banco mudam só no servidor." />
+        <Field Id="@KeyField" Caption="Chave" Options="ChoicesOfKeys()" Value="@Key" Required="true" Error="@KeyError" />
         <Field Id="@ValueField" Caption="Valor novo" Value="@Value" Required="true" Autocomplete="off" Error="@ValueError"
-               Hint="Durações como 00:30:00 (horas:minutos:segundos); prazos em segundos e o custo das senhas como números inteiros." />
+               Hint="Duração como 00:30:00; prazos e custo das senhas em números inteiros." />
         <Field Id="@MotiveField" Caption="Motivo" Options="MotiveChoices" Value="@Motive" Required="true" Error="@MotiveError" />
         <WaitNotice Id="alteracao-espera" Text="Conferindo a alteração com as regras da partida." />
         <div class="actions">
             <Button Id="enviar-alteracao" Kind="Button.Look.Primary">Enviar para aprovação</Button>
         </div>
     </form>
-</Panel>
+</section>
 
-<Panel Id="pendentes" Title="@(Pending.Count == 1 ? "1 alteração aguardando decisão" : $"{Pending.Count} alterações aguardando decisão")">
+<section aria-labelledby="pendentes-titulo">
+    <h2 id="pendentes-titulo">@(Pending.Count == 1 ? "1 alteração aguardando decisão" : $"{Pending.Count} alterações aguardando decisão")</h2>
     @if (DecisionError is { } undecided)
     {
         <Notice Kind="Notice.Tone.Error">@undecided</Notice>
@@ -47,8 +47,11 @@
                     <span class="row">
                         <strong><code>@change.Key</code> = <code>@change.Value</code></strong>
                         <span>@ChangeTexts.Motive(change.Motive)</span>
-                        <span>Proposta por @pending.AuthorName em <Moment At="change.SubmittedAt" /></span>
                     </span>
+                    <details class="more">
+                        <summary>Quem propôs e quando</summary>
+                        <p>Proposta por @pending.AuthorName em <Moment At="change.SubmittedAt" /></p>
+                    </details>
                     @if (change.AuthorId == Actor)
                     {
                         <StateMark Kind="StateMark.Tone.Waiting">Proposta sua: outra pessoa decide</StateMark>
@@ -64,26 +67,34 @@
             }
         </ul>
     }
-</Panel>
+</section>
 
 @if (NotApplied.Count > 0)
 {
-    <Panel Id="nao-aplicadas" Title="@(NotApplied.Count == 1 ? "1 alteração aprovada não será aplicada" : $"{NotApplied.Count} alterações aprovadas não serão aplicadas")">
+    <section aria-labelledby="nao-aplicadas-titulo">
+        <h2 id="nao-aplicadas-titulo">@(NotApplied.Count == 1 ? "1 alteração aprovada não será aplicada" : $"{NotApplied.Count} alterações aprovadas não serão aplicadas")</h2>
         <ul class="paged-list" aria-label="Alterações aprovadas que não serão aplicadas">
-            @foreach (var refused in NotApplied)
+            @foreach (var notApplied in NotApplied)
             {
                 <li>
                     <span class="row">
-                        <strong>@ChangeTexts.Key(refused.Key)</strong>
-                        <span><code>@refused.Key</code></span>
-                        <span>@ChangeTexts.NotApplied(refused.ReasonCode)</span>
+                        <strong>@ChangeTexts.Key(notApplied.Key)</strong>
+                        <span><code>@notApplied.Key</code></span>
+                        <span>@ChangeTexts.NotApplied(notApplied.ReasonCode)</span>
                     </span>
                     <StateMark Kind="StateMark.Tone.Bad">Não aplicada</StateMark>
                 </li>
             }
         </ul>
-    </Panel>
+    </section>
 }
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>Uma alteração só vale quando outra pessoa da Administração técnica aprova.</p>
+    <p>Depois, o aplicador a grava no servidor, que reinicia o sistema.</p>
+    <p>Só as chaves de tempo e de trabalho mudam aqui.</p>
+    <p>Segredos, certificado, endereço e banco mudam só no servidor.</p>
+</details>
 
 @code {
     /// <summary>The title of the page and of its entry in the menu.</summary>
@@ -147,6 +158,6 @@
         @<form method="post" action="@ScreenPaths.ConfigurationDecision">
             <input type="hidden" name="@ChangeField" value="@id" />
             <input type="hidden" name="@DecisionField" value="@decision" />
-            <Button Id="@($"{decision}-{id}")" Kind="@(decision == Approve ? Button.Look.Primary : Button.Look.Secondary)">@caption</Button>
+            <Button Id="@($"{decision}-{id}")" Kind="Button.Look.Secondary">@caption</Button>
         </form>;
 }

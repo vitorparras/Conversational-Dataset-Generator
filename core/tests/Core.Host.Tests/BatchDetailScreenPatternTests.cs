@@ -39,6 +39,7 @@ public sealed class BatchDetailScreenPatternTests
         ScreenPattern.IsFolded(page, "Nada replicado é removido nem fundido: cada réplica fica marcada e aponta para a primeira ocorrência.");
         ScreenPattern.IsFolded(page, BatchDetailTexts.StepsNote);
         ScreenPattern.IsFolded(page, BatchDetailTexts.WithheldNote);
+        ScreenPattern.IsFolded(page, BatchDetailTexts.CountNote);
     }
 
     [Fact]

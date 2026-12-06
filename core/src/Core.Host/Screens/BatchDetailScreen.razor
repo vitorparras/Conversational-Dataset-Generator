@@ -149,6 +149,10 @@
     {
         <p>@BatchDetailTexts.StepsNote</p>
     }
+    @if (Batch.Destinations is null)
+    {
+        <p>@BatchDetailTexts.CountNote</p>
+    }
     @if (Batch.WithheldItems > 0)
     {
         <p>@BatchDetailTexts.WithheldNote</p>

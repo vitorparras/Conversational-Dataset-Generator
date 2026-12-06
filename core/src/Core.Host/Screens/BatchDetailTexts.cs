@@ -18,8 +18,10 @@ internal static class BatchDetailTexts
     internal static IReadOnlyList<(string Code, string Caption)> Destinations => Known;
 
     /// <summary>What the detail says while no passage of the batch was counted by destination: the submission of this version does not yet recognize the passages.</summary>
-    internal const string NotCounted = "Nenhum trecho identificável foi contado neste lote. "
-        + "A contagem por destino (removidos, pseudonimizados e preservados) entra quando o envio reconhecer os trechos.";
+    internal const string NotCounted = "Nenhum trecho identificável foi contado neste lote.";
+
+    /// <summary>Why no passage was counted, folded under "Como funciona" while the counts are missing.</summary>
+    internal const string CountNote = "A contagem por destino (removidos, pseudonimizados e preservados) entra quando o envio reconhecer os trechos.";
 
     /// <summary>The name of a form, as a heading of its count.</summary>
     internal static string FormNameOf(string code) => code switch

@@ -12,13 +12,14 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 
 from steps.csharp_tokens import ARROW, Token, tokens
-from steps.mutation_cost import SUITE_MUTANT, body, pieces, signature
+from steps.mutation_cost import SUITE_MUTANT, SUITE_WIDE, body, pieces, signature
 
 #: The largest index of a file: the last slice runs to it, as a pattern with no span does.
 UNBOUNDED = 2**31 - 1
-#: The methods of ``SUITE_WIDE`` a static initializer calls: they run once per test process, as it
-#: does, so their mutants need the coverage like those of the initializer (#1051).
-ONCE = frozenset({"Exposed(FieldInfo field, Type type)", "IsQuery(FieldInfo field)"})
+#: The methods of ``SUITE_WIDE`` a static initializer calls, those the static ``All`` of
+#: ``ContentQueries`` runs: once per test process, as it does, so their mutants need the coverage
+#: like those of the initializer (#1051).
+ONCE = SUITE_WIDE["Core.Persistence/Content/ContentQueries.cs"]
 TYPE_WORDS = frozenset({"class", "struct", "interface", "enum", "record"})
 ASSIGNMENTS = frozenset({"=", ARROW})
 #: What may follow the brace that closes a body without ending the member (``{ get; } = 1;``).

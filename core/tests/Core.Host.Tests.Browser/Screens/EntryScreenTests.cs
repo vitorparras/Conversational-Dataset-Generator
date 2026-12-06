@@ -42,7 +42,9 @@ public sealed class EntryScreenTests(BrowserFixture browser, EntryHostFixture en
         await FillAsync(tab.Page, entry.Host.Name, "zqx-senha-errada");
         await tab.Page.Locator("#entrar").ClickAsync();
         await Expect(tab.Page.GetByText(Refusal)).ToBeVisibleAsync();
-        await Expect(tab.Page.GetByText("peça a reposição a quem administra o sistema")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText("Peça a reposição a quem administra o sistema.")).ToBeHiddenAsync();
+        await tab.Page.GetByText("Esqueceu a senha?").ClickAsync();
+        await Expect(tab.Page.GetByText("Peça a reposição a quem administra o sistema.")).ToBeVisibleAsync();
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = "Entrar", Level = 1 })).ToBeVisibleAsync();
         await Expect(tab.Page).ToHaveTitleAsync(new Regex("^Entrar"));
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);

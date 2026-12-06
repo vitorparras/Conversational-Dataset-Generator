@@ -3,9 +3,8 @@
 <h1>@Title</h1>
 @if (WritesSuspended)
 {
-    <Notice>A escrita está suspensa nos domínios: a última verificação da cadeia de custódia não conferiu. A leitura continua. Quem administra o servidor vê o estado na tela da custódia.</Notice>
+    <div class="status"><StateMark Kind="StateMark.Tone.Bad">Escrita suspensa</StateMark> A última verificação da cadeia de custódia não conferiu; a leitura continua.</div>
 }
-<p class="lead">Os domínios desta instalação, quando cada um foi criado e a versão da taxonomia e das dimensões que tem carregada.</p>
 @if (Domains.Count == 0)
 {
     <EmptyState Title="Nenhum domínio">
@@ -29,6 +28,13 @@ else
             </tbody>
         </DataTable>
     </Panel>
+}
+@if (WritesSuspended)
+{
+    <details class="more">
+        <summary>Como funciona</summary>
+        <p>Quem administra o servidor vê o estado na tela da custódia.</p>
+    </details>
 }
 
 @code {

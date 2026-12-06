@@ -21,7 +21,7 @@ internal static class NoticePages
     public const string ResetWords = "Sua senha foi reposta por quem administra o sistema. ";
     public const string SuspendedWords =
         "A escrita nos domínios foi suspensa porque a cadeia de custódia não conferiu na última verificação. A leitura continua.";
-    public const string SuspendedBanner = "A escrita está suspensa nos domínios: a última verificação da cadeia de custódia não conferiu. A leitura continua.";
+    public const string SuspendedBanner = "Escrita suspensa A última verificação da cadeia de custódia não conferiu; a leitura continua.";
 
     /// <summary>The list of the notices, open for the person who entered.</summary>
     public static Task<BrowserTab> OpenListAsync(BrowserFixture browser, ScreenHost host, string name) =>

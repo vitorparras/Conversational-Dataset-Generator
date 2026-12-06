@@ -53,6 +53,38 @@ public sealed class LogLineFieldsTests
     public void FieldIsShownWhenDeclaredOrWhenItsValueHoldsNoText(string key, object? value, bool shown) =>
         Assert.Equal(shown, LogFields.Shows(key, value));
 
+    [Theory]
+    [InlineData("Address")]
+    [InlineData("Check")]
+    [InlineData("Commit")]
+    [InlineData("ContractVersion")]
+    [InlineData("CoreVersion")]
+    [InlineData("Current")]
+    [InlineData("Detail")]
+    [InlineData("Failure")]
+    [InlineData("FailureType")]
+    [InlineData("File")]
+    [InlineData("Installation")]
+    [InlineData("ItemId")]
+    [InlineData("Kind")]
+    [InlineData("LanguageServiceVersion")]
+    [InlineData("LastRecoveryTest")]
+    [InlineData("ModelVersion")]
+    [InlineData("Network")]
+    [InlineData("Reason")]
+    [InlineData("Reference")]
+    [InlineData("Registered")]
+    [InlineData("Role")]
+    [InlineData("SchemaVersion")]
+    [InlineData("Sequences")]
+    [InlineData("SqlState")]
+    [InlineData("Step")]
+    [InlineData("Table")]
+    [InlineData("Where")]
+    [InlineData("WorkingTree")]
+    public void TextOfEachDeclaredFieldIsShown(string key) =>
+        Assert.True(LogFields.Shows(key, Marker));
+
     private static KeyValuePair<string, object?>[] Fields(string template) =>
     [
         new("Step", "s"),

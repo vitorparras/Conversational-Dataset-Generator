@@ -140,7 +140,7 @@ public sealed class SampleRefusals
     {
         ArgumentNullException.ThrowIfNull(request);
         Guard(request);
-        return BatchRetry.RunAsync(() => RefusingAsync((request, refusal), cancellationToken), result => result.Collided, BatchRetry.Attempts, cancellationToken);
+        return BatchPace.RetriedAsync(() => RefusingAsync((request, refusal), cancellationToken), cancellationToken);
     }
 
     private async Task<BatchReviewResult> RefusingAsync((BatchRefusing Request, Refusing Refusal) step, CancellationToken cancellationToken)

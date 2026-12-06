@@ -37,6 +37,8 @@ internal static class SubmissionStoring
     /// <summary>The rounds of the rejection that cleans a batch up, each with the attempts the batches make, while the chain keeps refusing it for a collision.</summary>
     internal const int RejectionRounds = 3;
 
+    private static readonly RetryPlan Rejections = new(RejectionRounds, _ => Task.CompletedTask);
+
     /// <summary>The motive of the batch registered as rejected when the key that seals the content could not be read.</summary>
     internal const string KeyUnavailable = "content_key_unavailable";
 
@@ -120,15 +122,10 @@ internal static class SubmissionStoring
     internal static async Task<Keeping> CleanUpAsync(Func<string, Task<BatchResult>> reject, Keeping failed, Kept kept, ILogger logger)
     {
         var motive = MotiveOf(failed);
-        var rejected = await RejectingAsync(reject, motive).ConfigureAwait(false);
-        for (var round = 1; round < RejectionRounds && rejected.Collided; round++)
+        var (outcome, _) = await ConflictRetry.RunAsync(() => RejectingAsync(reject, motive), rejecting => rejecting.Collided, Rejections, CancellationToken.None).ConfigureAwait(false);
+        if (outcome != BatchOutcome.Rejected)
         {
-            rejected = await RejectingAsync(reject, motive).ConfigureAwait(false);
-        }
-
-        if (rejected.Outcome != BatchOutcome.Rejected)
-        {
-            logger.BatchLeftOpen(kept.BatchId, kept.DomainId, rejected.Outcome);
+            logger.BatchLeftOpen(kept.BatchId, kept.DomainId, outcome);
         }
 
         return failed;

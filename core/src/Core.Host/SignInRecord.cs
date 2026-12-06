@@ -12,8 +12,7 @@ namespace Core.Host;
 /// </summary>
 internal sealed class SignInRecord
 {
-    private const int Rounds = 4;
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(250);
+    private static readonly RetryPlan Rounds = new(4, cancellationToken => Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken));
 
     private readonly SignInAttempts attempts;
     private readonly ILoggerFactory logs;
@@ -25,20 +24,8 @@ internal sealed class SignInRecord
     }
 
     /// <summary>Records an attempt that was accepted, again while the chain is busy up to the rounds given; anything but <see cref="CustodyOutcome.Appended"/> means it was not.</summary>
-    internal async Task<CustodyResult> AcceptedAsync(long author, IPAddress? origin, CancellationToken cancellationToken)
-    {
-        var round = 0;
-        while (true)
-        {
-            var result = await attempts.AcceptedAsync(author, origin, cancellationToken).ConfigureAwait(false);
-            if (result.Outcome != CustodyOutcome.Conflict || ++round >= Rounds)
-            {
-                return result;
-            }
-
-            await Task.Delay(Pause, cancellationToken).ConfigureAwait(false);
-        }
-    }
+    internal Task<CustodyResult> AcceptedAsync(long author, IPAddress? origin, CancellationToken cancellationToken) =>
+        ConflictRetry.RunAsync(() => attempts.AcceptedAsync(author, origin, cancellationToken), result => result.Outcome == CustodyOutcome.Conflict, Rounds, cancellationToken);
 
     /// <summary>Leaves a line of the log for an accepted attempt the chain stayed too busy to take, with how it answered and the prefix of the origin.</summary>
     internal void AcceptanceNotRecorded(CustodyOutcome outcome, IPAddress? origin) =>

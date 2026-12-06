@@ -26,6 +26,7 @@ public sealed class UnseenBuildTests
     }
 
     [Fact]
+    [Trait("Category", "ProductionCanary")]
     public async Task NoWarnAndRemovedSourceThatHideFromTheArtifactsPathAreRefusedByName()
     {
         using var mirror = Mirror("ArtifactsPathRoute");
@@ -40,6 +41,7 @@ public sealed class UnseenBuildTests
     }
 
     [Fact]
+    [Trait("Category", "BuildCanary")]
     public void BuildFileThatHidesFromTheArtifactsPathIsNamedWithItsCondition()
     {
         using var mirror = Mirror("ArtifactsPathRoute");
@@ -52,6 +54,7 @@ public sealed class UnseenBuildTests
     }
 
     [Fact]
+    [Trait("Category", "ProductionCanary")]
     public async Task ConditionInASpellingNoListKnowsIsStillRefusedByItsEffect()
     {
         using var mirror = Mirror("UnknownSpelling");

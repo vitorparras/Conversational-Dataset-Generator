@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Chain.Append;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Domains;
 using Core.Persistence.Tests.Fixtures;
@@ -156,6 +157,20 @@ public sealed class DomainLabelRevocationTests
         var result = await meeting.RevokeAsync("texto-bruto/1/v1", TestContext.Current.CancellationToken);
 
         Assert.Equal((DomainLabelOutcome.Conflict, 0L), (result.Outcome, await world.CountAsync(Revocations)));
+    }
+
+    [DatabaseFact]
+    public async Task AWriterThatMetAnotherAtTheSameLinkOnceIsTriedAgainAndRevokesWithOneEvent()
+    {
+        await using var world = await World.CreateAsync();
+        await world.RotateAsync();
+        var met = 0;
+        var meetingOnce = new DomainLabelRevocation(world.DataSource, (scope, pending, token) =>
+            met++ == 0 ? Task.FromResult(new CustodyResult { Outcome = CustodyOutcome.Conflict }) : CustodyAppend.AppendAsync(scope, pending, token));
+
+        var result = await meetingOnce.RevokeAsync("texto-bruto/1/v1", TestContext.Current.CancellationToken);
+
+        Assert.Equal((DomainLabelOutcome.Revoked, 2, 1L, 1L), (result.Outcome, met, await world.CountAsync(Revocations), await world.CountAsync(RevokedEvents)));
     }
 
     [DatabaseFact]

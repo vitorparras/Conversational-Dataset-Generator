@@ -54,6 +54,6 @@ internal sealed class ConversationRule : IFormRule
             messages.Add(new Message(unit.Author!, unit.Instant!.Value, unit.RepliesTo is { } to ? placed[to] : null, unit.Text, messages.Count));
         }
 
-        return new Conversation(messages) { Placed = placed };
+        return new Conversation(messages, placed);
     }
 }

@@ -113,17 +113,8 @@ public sealed class ReversalRevelations
     /// Reads the map, again after a pause while the chain refuses the reading as a conflict with another writer, up to three times: the revelation is committed already, and a
     /// conflict is transient; a chain broken is not tried again.
     /// </summary>
-    private async Task<ContentReadResult> ReadMapAsync(ContentRead map, CancellationToken cancellationToken)
-    {
-        var read = await reader.ReadAsync(map, cancellationToken).ConfigureAwait(false);
-        for (var tries = 1; read.Refusal?.Outcome == CustodyOutcome.Conflict && tries < ReversalAttempts.Attempts; tries++)
-        {
-            await Task.Delay(ReversalAttempts.Pause, time, cancellationToken).ConfigureAwait(false);
-            read = await reader.ReadAsync(map, cancellationToken).ConfigureAwait(false);
-        }
-
-        return read;
-    }
+    private Task<ContentReadResult> ReadMapAsync(ContentRead map, CancellationToken cancellationToken) =>
+        ConflictRetry.RunAsync(() => reader.ReadAsync(map, cancellationToken), read => read.Refusal?.Outcome == CustodyOutcome.Conflict, ReversalAttempts.Plan(time), cancellationToken);
 
     private async Task<T> InDomainAsync<T>(int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
     {

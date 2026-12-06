@@ -13,7 +13,7 @@ namespace Core.Persistence.Ingestion;
 /// and closes once, accepted or rejected. The opening and the closing are each written with the event of the chain in one serializable transaction, and the database
 /// refuses either without its event; a rejection removes the content of the batch in that same transaction, so that no partial material stays reachable.
 /// What the batch holds is not readable as stock until it is accepted: the database sees to that, not this class.
-/// A write that the chain refuses for a collision with another writer is made again, up to three attempts in all (see <see cref="BatchRetry" />); the result of the last one is the answer.
+/// A write that the chain refuses for a collision with another writer is made again, up to three attempts in all (see <see cref="BatchPace" />); the result of the last one is the answer.
 /// </summary>
 public sealed partial class IngestionBatches
 {
@@ -22,13 +22,13 @@ public sealed partial class IngestionBatches
 
     private readonly NpgsqlDataSource dataSource;
     private readonly OriginConditions conditions;
-    private readonly int attempts;
+    private readonly RetryPlan plan;
 
     /// <summary>The batches are written through the data source built with the application's credential, and open under one of the conditions the installation knows.</summary>
     /// <param name="dataSource">The application's data source.</param>
     /// <param name="conditions">The conditions the installation knows, the most restrictive first.</param>
     public IngestionBatches(NpgsqlDataSource dataSource, OriginConditions conditions)
-        : this(dataSource, conditions, BatchRetry.Attempts)
+        : this(dataSource, conditions, BatchPace.Attempts)
     {
     }
 
@@ -43,7 +43,7 @@ public sealed partial class IngestionBatches
         ArgumentOutOfRangeException.ThrowIfLessThan(attempts, 1);
         this.dataSource = dataSource;
         this.conditions = conditions;
-        this.attempts = attempts;
+        plan = BatchPace.Over(attempts);
     }
 
     /// <summary>
@@ -110,9 +110,9 @@ public sealed partial class IngestionBatches
     {
         Check(batch);
         var sanitized = CustodyEvent.BatchSanitized(batch.Author, batch.BatchId, version);
-        return BatchRetry.RunAsync(
+        return ConflictRetry.RunAsync(
             () => CustodyTransaction.RunAsync(dataSource, scope => SanitizedInAsync(scope, batch.DomainId, sanitized, cancellationToken), cancellationToken),
-            result => result?.Outcome == CustodyOutcome.Conflict, attempts, cancellationToken);
+            result => result?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
     }
 
     private static async Task<CustodyResult?> SanitizedInAsync(CustodyScope scope, int domainId, CustodyEvent sanitized, CancellationToken cancellationToken)
@@ -146,7 +146,7 @@ public sealed partial class IngestionBatches
     }
 
     private Task<BatchResult> OpeningAsync(BatchOpening opening, CancellationToken cancellationToken) =>
-        BatchRetry.RunAsync(() => OpenOnceAsync(opening, cancellationToken), attempts, cancellationToken);
+        ConflictRetry.RunAsync(() => OpenOnceAsync(opening, cancellationToken), result => result.Collided, plan, cancellationToken);
 
     private async Task<BatchResult> OpenOnceAsync(BatchOpening opening, CancellationToken cancellationToken)
     {
@@ -193,7 +193,7 @@ public sealed partial class IngestionBatches
     }
 
     private Task<BatchResult> ClosingAsync(Closing closing, CancellationToken cancellationToken) =>
-        BatchRetry.RunAsync(() => CloseOnceAsync(closing, cancellationToken), attempts, cancellationToken);
+        ConflictRetry.RunAsync(() => CloseOnceAsync(closing, cancellationToken), result => result.Collided, plan, cancellationToken);
 
     private async Task<BatchResult> CloseOnceAsync(Closing closing, CancellationToken cancellationToken)
     {

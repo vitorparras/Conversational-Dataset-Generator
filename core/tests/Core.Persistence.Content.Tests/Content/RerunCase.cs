@@ -154,6 +154,9 @@ internal sealed class RerunCase
         "DO $f$ DECLARE setting text; BEGIN FOREACH setting IN ARRAY ARRAY['enable_indexscan', 'enable_indexonlyscan', 'enable_bitmapscan', 'enable_hashjoin', 'enable_mergejoin'] "
         + "LOOP EXECUTE format('ALTER DATABASE %I SET %s = off', current_database(), setting); END LOOP; END $f$");
 
+    /// <summary>The items of the queue in the order the table keeps their entries, which a read with no order of its own follows, read as the owner.</summary>
+    public Task<string> QueueTableOrderAsync() => OwnerTextAsync("SELECT string_agg(item_id::text, ',' ORDER BY ctid) FROM content.sanitization_rerun_item WHERE @item = 0", 0);
+
     /// <summary>Gives the planner the statistics of the queue as it is now.</summary>
     public Task QueueCountedByThePlannerAsync() => database.ExecuteAsSuperuserAsync("ANALYZE content.sanitization_rerun_item");
 
@@ -369,6 +372,16 @@ internal sealed class RerunCase
     {
         var transaction = await ContentTransaction.BeginAsync(application, DomainId, TestContext.Current.CancellationToken);
         await using var locking = transaction.CreateCommand("SELECT count(*) FROM (SELECT 1 FROM content.sanitization_rerun_item FOR UPDATE) AS locked");
+        _ = await locking.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+        return transaction;
+    }
+
+    /// <summary>A transaction of another worker, left open, that locks the entry of the item in the queue, so that a statement over it waits until it ends.</summary>
+    public async Task<ContentTransaction> EntryLockedAsync(long item)
+    {
+        var transaction = await ContentTransaction.BeginAsync(application, DomainId, TestContext.Current.CancellationToken);
+        await using var locking = transaction.CreateCommand("SELECT id FROM content.sanitization_rerun_item WHERE item_id = @item FOR UPDATE");
+        _ = locking.Parameters.AddWithValue("item", item);
         _ = await locking.ExecuteScalarAsync(TestContext.Current.CancellationToken);
         return transaction;
     }

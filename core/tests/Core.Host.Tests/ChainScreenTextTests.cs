@@ -54,6 +54,16 @@ public sealed class ChainScreenTextTests
         _ = Assert.Single(Pattern("button--primary").Matches(unreadable));
     }
 
+    [Fact]
+    public async Task TheLastSealIsShownEvenWithNoVerificationRecorded()
+    {
+        var page = await ScreenPattern.RenderAsync(
+            typeof(ChainScreen),
+            new Dictionary<string, object?> { ["History"] = Array.Empty<RecordedVerification>(), ["Protection"] = "zqx", ["LastSeal"] = At });
+
+        Assert.Matches(Pattern("<dt>Último selo</dt>\\s*<dd><time "), page);
+    }
+
     private static Regex Pattern(string text) => new(text, RegexOptions.None, TimeSpan.FromSeconds(1));
 
     private static Task<string> ShownAsync(bool asked) => ScreenPattern.RenderAsync(typeof(ChainScreen), new Dictionary<string, object?>

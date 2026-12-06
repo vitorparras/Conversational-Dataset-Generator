@@ -29,6 +29,7 @@ else
         <EmptyState Title="Nenhuma verificação registrada">
             <p>A primeira roda sozinha no intervalo em vigor, ou quando você pede uma agora.</p>
         </EmptyState>
+        <FactList>@SealFact</FactList>
     }
     else
     {
@@ -43,7 +44,7 @@ else
             }
             <Fact Term="Quando"><Moment At="Last.RecordedAt" /></Fact>
             <Fact Term="Escopo">A cadeia inteira: @Last.EventsRead.ToString("N0", Format) eventos lidos</Fact>
-            <Fact Term="Último selo">@if (LastSeal is { } seal) { <Moment At="seal" /> } else { <StateMark>Nenhum selo registrado</StateMark> }</Fact>
+            @SealFact
         </FactList>
     }
     <div class="actions">
@@ -126,6 +127,9 @@ else
     public bool Asked { get; set; }
 
     private static RenderFragment Mark(StateMark.Tone tone, string text) => @<StateMark Kind="tone">@text</StateMark>;
+
+    /// <summary>When the last seal was recorded; shown with a verification and without one.</summary>
+    private RenderFragment SealFact => @<Fact Term="Último selo">@if (LastSeal is { } seal) { <Moment At="seal" /> } else { <StateMark>Nenhum selo registrado</StateMark> }</Fact>;
 
     private static string Failure(RecordedVerification verification) => verification.SealFailure switch
     {

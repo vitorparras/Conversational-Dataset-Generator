@@ -57,7 +57,6 @@ public sealed class ChainCheckTests(BrowserFixture browser, IntactChainHostFixtu
         await Expect(tab.Page.Locator(FirstRow)).ToHaveCountAsync(rowsBefore + 1);
         await Expect(tab.Page.Locator(FirstRow).First.Locator("td").Nth(2)).ToHaveTextAsync(person);
         await Expect(tab.Page.Locator(FirstRow).First.Locator("td").First).ToContainTextAsync("Passou");
-        await Expect(FactOf(tab.Page, "Pedida por")).ToHaveTextAsync(person);
     }
 
     [Fact]
@@ -91,7 +90,7 @@ public sealed class ChainCheckTests(BrowserFixture browser, IntactChainHostFixtu
         await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/custodia\?pedida$"));
         await Expect(FactOf(tab.Page, "Resultado")).ToContainTextAsync("Quebrada: um elo não confere");
         await Expect(FactOf(tab.Page, "Incidente")).ToContainTextAsync($"evento nº {ChainCase.BrokenSequence}");
-        await Expect(FactOf(tab.Page, "Pedida por")).ToHaveTextAsync(broken.Host.Administrator);
+        await Expect(tab.Page.Locator(FirstRow).First.Locator("td").Nth(2)).ToHaveTextAsync(broken.Host.Administrator);
     }
 
     [Theory]

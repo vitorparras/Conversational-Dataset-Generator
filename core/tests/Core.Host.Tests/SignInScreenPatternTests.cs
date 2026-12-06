@@ -19,6 +19,15 @@ public sealed class SignInScreenPatternTests
     }
 
     [Fact]
+    public async Task AnEmptyRegistrySaysOneSentenceWithTheWayToTheFirstPerson()
+    {
+        var page = await ScreenPattern.RenderAsync(typeof(SignInScreen), new Dictionary<string, object?> { ["Unregistered"] = true });
+
+        ScreenPattern.NoticesSayOneSentence(page);
+        Assert.Contains("Cadastro vazio: <a href=\"/primeira-pessoa\">", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AForgottenPasswordIsFolded()
     {
         var page = await ScreenPattern.RenderAsync(typeof(SignInScreen), new Dictionary<string, object?> { ["Refused"] = true });

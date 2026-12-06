@@ -1,14 +1,13 @@
 @using Core.Host.Endpoints
 
 <h1>@Title</h1>
-<p class="lead">Confira o que a verificação faz antes de pedir. Ela não se desfaz: o resultado fica no histórico.</p>
 @if (WaitSeconds is { } wait)
 {
-    <Notice Kind="Notice.Tone.Pending">Você pediu uma verificação há pouco. Tente de novo a partir de @if (RetryAt is { } retry) { <Moment At="retry" /> }, daqui a @wait segundos.</Notice>
+    <Notice Kind="Notice.Tone.Pending">Você pediu uma verificação há pouco: tente de novo a partir de @if (RetryAt is { } retry) { <Moment At="retry" /> }, daqui a @wait segundos.</Notice>
 }
 @if (Unfinished)
 {
-    <Notice Kind="Notice.Tone.Error">A verificação não chegou ao fim e nada entrou no histórico. Peça de novo; se repetir, quem administra o servidor vê a causa no registro do sistema.</Notice>
+    <Notice Kind="Notice.Tone.Error">A verificação não chegou ao fim e nada entrou no histórico: peça de novo.</Notice>
 }
 
 <Panel Id="verificar" Title="O que acontece">
@@ -18,7 +17,7 @@
         <Fact Term="O que não muda">Nenhum evento é alterado e a cadeia não é refeita, passe ou não passe.</Fact>
     </FactList>
     <form method="post" action="@ScreenPaths.ChainCheck" data-wait="verificar-espera">
-        <WaitNotice Id="verificar-espera" Text="Verificando a cadeia. A espera cresce com o tamanho dela; o resultado aparece na tela da custódia." />
+        <WaitNotice Id="verificar-espera" Text="Verificando a cadeia; a espera cresce com o tamanho dela." />
         <div class="actions">
             <Button Id="verificar-agora" Kind="Button.Look.Primary">Verificar a cadeia agora</Button>
             <Button Href="@ScreenPaths.Chain" Kind="Button.Look.Secondary">Voltar sem verificar</Button>

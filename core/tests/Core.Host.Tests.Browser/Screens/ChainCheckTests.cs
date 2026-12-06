@@ -71,7 +71,7 @@ public sealed class ChainCheckTests(BrowserFixture browser, IntactChainHostFixtu
         _ = await tab.Page.GotoAsync(Check);
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Verificar a cadeia agora", Exact = true }).ClickAsync();
 
-        await Expect(tab.Page.Locator(".notice--pending")).ToContainTextAsync("Você pediu uma verificação há pouco. Tente de novo a partir de");
+        await Expect(tab.Page.Locator(".notice--pending")).ToContainTextAsync("Você pediu uma verificação há pouco: tente de novo a partir de");
         await Expect(tab.Page.Locator(".notice--pending time")).ToHaveTextAsync(new Regex(@"^\d{2}/\d{2}/\d{4}\sàs\s\d{2}:\d{2}\sUTC$"));
         await Expect(tab.Page.Locator(".notice--pending")).ToContainTextAsync(new Regex(@"daqui a \d+ segundos\."));
         await Expect(tab.Page.Locator(".notice--pending .notice__kind")).ToHaveTextAsync("Pendente:");

@@ -24,8 +24,12 @@ a suíte inteira, e a régua e o teto da [017](017-teste-de-mutacao.md) são os 
 
 O inicializador estático e o método que ele chama (`ONCE`, em
 `tools/verify-code/steps/mutation_cost.py`) rodam uma vez por processo de teste e mantêm a
-cobertura. Só ela diz ao Stryker que o mutante é estático. Sem ela, um só servidor de teste recebe
-todos os mutantes, e o estático guarda o valor do primeiro (#1051).
+cobertura. Só ela diz ao Stryker que o mutante é estático e o faz rodar a suíte inteira (#1051).
+Ela não isola o mutante: o runner MTP do Stryker 5.0.0 reaproveita o mesmo servidor de teste para
+todos os mutantes da parte, e o estático guarda o valor do primeiro. Só o primeiro é julgado de
+verdade; os outros sobrevivem ou morrem pelo estado velho. Um valor que o código lê a cada chamada
+não tem esse limite, e é assim que `LogFields` guarda os nomes declarados (#1085). Os outros
+inicializadores estáticos seguem com ele (Refs #1086).
 
 ## A divisão
 

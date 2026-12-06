@@ -14,9 +14,18 @@ namespace Core.Host.Tests.Browser.Screens;
 /// and fit the width of a phone and of 1280 px without scrolling sideways.
 /// </summary>
 [Trait("Category", "Browser")]
-public sealed partial class SubmissionScreenTests(BrowserFixture browser, SubmissionHostFixture host) : IClassFixture<SubmissionHostFixture>
+public sealed partial class SubmissionScreenTests(BrowserFixture browser, SubmissionHostFixture host, ClosedSubmissionHostFixture closed)
+    : IClassFixture<SubmissionHostFixture>, IClassFixture<ClosedSubmissionHostFixture>
 {
     private const string Route = "/lotes/novo";
+
+    [Fact]
+    public async Task TheSectionOfTheClosedEntrySetsItsPiecesAtTheIntervalOfAPanel()
+    {
+        await using var tab = await OpenAsync(closed.Host);
+
+        await SectionSpacing.AssertAtTheIntervalOfAPanelAsync(tab.Page);
+    }
 
     [Fact]
     public async Task SubmissionReachesTheBatchByKeyboard()
@@ -100,9 +109,11 @@ public sealed partial class SubmissionScreenTests(BrowserFixture browser, Submis
     [GeneratedRegex(@"/lotes/(\d+)$", RegexOptions.None, 1000)]
     private static partial Regex BatchAddress();
 
-    private async Task<BrowserTab> OpenAsync()
+    private Task<BrowserTab> OpenAsync() => OpenAsync(host.Host);
+
+    private async Task<BrowserTab> OpenAsync(ScreenHost on)
     {
-        var tab = await ScreenSession.SignedInAsync(browser, host.Host, host.Host.Curator);
+        var tab = await ScreenSession.SignedInAsync(browser, on, on.Curator);
         try
         {
             _ = await tab.Page.GotoAsync(Route);

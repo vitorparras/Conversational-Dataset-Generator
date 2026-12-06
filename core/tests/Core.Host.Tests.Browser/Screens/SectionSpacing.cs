@@ -19,12 +19,12 @@ internal static class SectionSpacing
         }
         """;
 
-    /// <summary>Fails unless the page has a section without a border and each of its pieces after the first stands at the interval of a panel.</summary>
+    /// <summary>Fails unless the page has a section without a border and each of its pieces after the first stands at the interval of a panel, which is never nothing.</summary>
     public static async Task AssertAtTheIntervalOfAPanelAsync(IPage page)
     {
         var gaps = await page.EvaluateAsync<string[]>(Gaps);
 
         Assert.NotEmpty(gaps);
-        Assert.All(gaps, gap => Assert.Matches(@": (\S+) of \1$", gap));
+        Assert.All(gaps, gap => Assert.Matches(@": ([1-9][0-9.]*px) of \1$", gap));
     }
 }

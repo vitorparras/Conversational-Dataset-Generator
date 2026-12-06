@@ -36,8 +36,8 @@ internal static class SubmissionCase
 
     internal static readonly string[] Labels = ["texto-bruto/1/v1", "texto-bruto/2/v1", "mapa-reversao/1/v1", "mapa-reversao/2/v1"];
 
-    /// <summary>The parts of the host, whose service of the submissions asks the recognizer given or, without one, one that finds nothing.</summary>
-    public static ScreenParts Parts(IRecognizer? recognizer = null) => new()
+    /// <summary>The parts of the host, whose service of the submissions asks the recognizer given or, without one, one that finds nothing; without the rehearsal the entry stays closed.</summary>
+    public static ScreenParts Parts(IRecognizer? recognizer = null, bool opened = true) => new()
     {
         Services = (services, _) => services
             .AddSingleton<DomainGrants>(new FirstGranted())
@@ -48,7 +48,7 @@ internal static class SubmissionCase
             .AddSingleton(provider => SubmissionServiceHolder.Of(
                 ServiceOf(provider.GetRequiredService<NpgsqlDataSource>(), provider.GetRequiredService<MasterKeyReading>(), recognizer ?? new CleanRecognizer()), MaxBytes)),
         Screens = BatchScreensEndpoint.Map,
-        Prepare = SeedAsync,
+        Prepare = database => SeedAsync(database, opened),
     };
 
     /// <summary>The key of the tests, which the container keeps and disposes with the host, as the installation keeps the reading of the master key.</summary>
@@ -72,9 +72,14 @@ internal static class SubmissionCase
     }
 
     /// <summary>The domain and the rehearsal of the recovery, the event that opens the ingestion.</summary>
-    private static async Task SeedAsync(ScratchDatabase database)
+    private static async Task SeedAsync(ScratchDatabase database, bool opened)
     {
         await database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Granted}')");
+        if (!opened)
+        {
+            return;
+        }
+
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
         var rehearsed = await new CustodyChain(source).AppendAsync(CustodyEvent.RecoveryRehearsed(1, new string('0', 64)), CancellationToken.None);
         if (rehearsed.Outcome != CustodyOutcome.Appended)

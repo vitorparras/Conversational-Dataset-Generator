@@ -30,6 +30,14 @@ public sealed class BatchDetailPieceTests(BrowserFixture browser, BatchDetailHos
     private static readonly string[] Panels = ["Resumo", "Itens por forma", "Trechos identificáveis por destino", "Conteúdo replicado"];
 
     [Fact]
+    public async Task TheSectionsWithoutABorderSetTheirPiecesAtTheIntervalOfAPanel()
+    {
+        await using var tab = await OpenAsync("aceito", "Lote 41");
+
+        await SectionSpacing.AssertAtTheIntervalOfAPanelAsync(tab.Page);
+    }
+
+    [Fact]
     public async Task AnAcceptedBatchShowsItsCountsByFormByDestinationAndByReplica()
     {
         await using var tab = await OpenAsync("aceito", "Lote 41");

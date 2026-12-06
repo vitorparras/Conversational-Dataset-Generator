@@ -24,6 +24,14 @@ public sealed class SealScreenTests(BrowserFixture browser, ManualSealHostFixtur
     private const int StatusOk = 200;
 
     [Fact]
+    public async Task TheSectionsWithoutABorderSetTheirPiecesAtTheIntervalOfAPanel()
+    {
+        await using var tab = await OpenAsync(manual.Host, manual.Host.Administrator);
+
+        await SectionSpacing.AssertAtTheIntervalOfAPanelAsync(tab.Page);
+    }
+
+    [Fact]
     public async Task Ca1TheIssuedSealShowsItsTextAndWhereToKeepItWithNothingOfItInTheAddressAndNothingOnTheNextVisit()
     {
         await using var tab = await OpenAsync(manual.Host, manual.Host.Administrator);

@@ -22,6 +22,14 @@ public sealed class BatchListTests(BrowserFixture browser, GrantedBatchesHostFix
     private const int StatusNotFound = 404;
 
     [Fact]
+    public async Task TheSectionsWithoutABorderSetTheirPiecesAtTheIntervalOfAPanel()
+    {
+        await using var tab = await OpenAsync(granted.Host);
+
+        await SectionSpacing.AssertAtTheIntervalOfAPanelAsync(tab.Page);
+    }
+
+    [Fact]
     public async Task Ca1TheBatchesOfTheDomainGrantedAloneAreListedWithTheDomainAndWhoSubmitted()
     {
         await using var tab = await OpenAsync(granted.Host);

@@ -38,6 +38,14 @@ public sealed class ConfigurationChangeScreenTests(BrowserFixture browser, Chang
         """;
 
     [Fact]
+    public async Task TheSectionsWithoutABorderSetTheirPiecesAtTheIntervalOfAPanel()
+    {
+        await using var tab = await OpenAsync(changes.Host.Administrator);
+
+        await SectionSpacing.AssertAtTheIntervalOfAPanelAsync(tab.Page);
+    }
+
+    [Fact]
     public async Task Ca1AProposalTheStartTakesIsSentAndWaitsForAnotherPerson()
     {
         await using var tab = await OpenAsync(changes.Host.Administrator);

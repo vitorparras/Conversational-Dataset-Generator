@@ -26,6 +26,14 @@ public sealed partial class ChainScreenTests(BrowserFixture browser, IntactChain
     private const int PhoneHeight = 844;
 
     [Fact]
+    public async Task TheSectionsWithoutABorderSetTheirPiecesAtTheIntervalOfAPanel()
+    {
+        await using var tab = await OpenAsync(intact.Host, intact.Host.Administrator);
+
+        await SectionSpacing.AssertAtTheIntervalOfAPanelAsync(tab.Page);
+    }
+
+    [Fact]
     public async Task Ca1TheIntactChainShowsThatItPassedWhenItWasVerifiedAndWhatItCoversWithTheCountOfEvents()
     {
         await using var tab = await OpenAsync(intact.Host, intact.Host.Administrator);

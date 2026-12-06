@@ -13,7 +13,7 @@ namespace Core.Persistence.Domains;
 /// </summary>
 public sealed class DomainLabelRevocation
 {
-    private static readonly RetryPlan Retries = new(3, cancellationToken => Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken));
+    private static readonly RetryPlan Retries = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(200));
 
     private readonly NpgsqlDataSource dataSource;
     private readonly Func<CustodyScope, CustodyEvent, CancellationToken, Task<CustodyResult>> append;

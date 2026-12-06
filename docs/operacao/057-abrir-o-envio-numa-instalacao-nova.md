@@ -33,6 +33,13 @@ O passo 2 imprime a linha do passo 4 pronta, e o 5 imprime o recibo do 6. O 5 us
 da chave, dos rótulos e das épocas; numa demonstração, que não tem cópia de guarda, os arquivos de
 custódia servem.
 
+O teste que percorre estes passos por processo (`NewInstallationProcessTests`) parte de bancos já
+migrados; o passo 3 não é coberto por ele.
+
+Risco aceito: o passo 5 não tem trava contra a produção. Rodado lá, ele lê o conteúdo no escopo
+do sistema, como faria na cópia
+([decisão 0064](../decisoes/0064-ensaio-le-no-escopo-do-sistema.md)).
+
 Quando o passo 6 sai com 0, o envio está aberto. Inicie o núcleo.
 
 ## O que fica no acervo

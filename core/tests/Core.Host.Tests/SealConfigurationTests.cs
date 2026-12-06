@@ -1,4 +1,5 @@
 using Core.Platform.Configuration;
+using Core.Platform.Configuration.Sources;
 
 namespace Core.Host.Tests;
 
@@ -134,6 +135,25 @@ public sealed class SealConfigurationTests
 
         Assert.Empty(SealConfiguration.Refusals(values));
         Assert.Equal(new Guid("11111111-1111-4111-8111-111111111111"), SealConfiguration.InstallationId(values));
+    }
+
+    [Fact]
+    public void IdentifierDeclaredEmptyIsRefusedSayingThatAUuidIsAccepted()
+    {
+        var loaded = ClosedConfiguration.Load(new ConfigurationSchema([SealConfiguration.Section]), new StrictArgumentsSource(["--Custody:SealSituation=Manual", "--Custody:InstallationId="]));
+
+        var problem = Assert.Single(loaded.Problems);
+        Assert.Equal("chave 'Custody:InstallationId' declarada sem valor: encontrado valor vazio; aceitos: um UUID com hífens, diferente de zero", problem.Describe());
+    }
+
+    [Fact]
+    public void IdentifierThatIsAUuidPassesTheShapeOfTheKeys()
+    {
+        var loaded = ClosedConfiguration.Load(
+            new ConfigurationSchema([SealConfiguration.Section]),
+            new StrictArgumentsSource(["--Custody:SealSituation=Manual", "--Custody:InstallationId=11111111-1111-4111-8111-111111111111"]));
+
+        Assert.Empty(loaded.Problems);
     }
 
     private static Dictionary<string, string> Values(string situation, string destination) =>

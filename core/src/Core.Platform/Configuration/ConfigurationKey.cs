@@ -26,6 +26,9 @@ public sealed record ConfigurationKey
     /// <summary>The closed set of accepted values; null when any non-empty text is accepted.</summary>
     internal IReadOnlyList<string>? AcceptedValues { get; private init; }
 
+    /// <summary>What an accepted value looks like, told when the key is declared empty; null when the accepted set already says it.</summary>
+    internal string? Shape { get; private init; }
+
     internal bool IsSensitive { get; private init; }
 
     /// <summary>What the configuration in force says about the value of this key, beside it; null when it says nothing.</summary>
@@ -64,6 +67,13 @@ public sealed record ConfigurationKey
         }
 
         return this with { AcceptedValues = [.. values] };
+    }
+
+    /// <summary>The same key, telling what an accepted value looks like when it is declared empty, without changing what it accepts.</summary>
+    public ConfigurationKey Shaped(string shape)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(shape);
+        return this with { Shape = shape };
     }
 
     /// <summary>The same key, with a note about its value that the configuration in force shows beside it.</summary>

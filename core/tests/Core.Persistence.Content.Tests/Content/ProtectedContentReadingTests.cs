@@ -33,12 +33,13 @@ public sealed class ProtectedContentReadingTests
         Assert.Equal((ContentReadOutcome.Read, Raw, $"item_text,{item},raw_text_read,content_read,{reader}"), (result.Outcome, result.Text, await world.ScalarAsync(Events)));
     }
 
-    [DatabaseFact]
+    [Fact]
     public async Task AFirstReadingOfNothingIsRefusedNamingWhatIsMissing()
     {
-        await using var world = await ContentWorld.CreateAsync();
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        var reader = new ProtectedContentReader(dataSource, null!, null!);
 
-        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => world.Reader.ReadFirstAsync(null!, TestContext.Current.CancellationToken));
+        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => reader.ReadFirstAsync(null!, TestContext.Current.CancellationToken));
 
         Assert.Equal("after", refused.ParamName);
     }
@@ -139,5 +140,17 @@ public sealed class ProtectedContentReadingTests
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => reader.ReadAsync(null!, TestContext.Current.CancellationToken))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentException>(() => reader.ReadAsync(new ContentRead(CustodyAuthor.System, foreign, 1, 1), TestContext.Current.CancellationToken))).ParamName,
             ]);
+    }
+
+    [Fact]
+    public async Task AFirstReadingOfAColumnThatHasNoFirstReadingIsRefusedBeforeAnyConnectionOpens()
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        var reader = new ProtectedContentReader(dataSource, null!, null!);
+
+        var refused = await Assert.ThrowsAsync<ArgumentException>(
+            () => reader.ReadFirstAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, 1, 0), TestContext.Current.CancellationToken));
+
+        Assert.Equal(("request", true), (refused.ParamName, refused.Message.StartsWith("The column has no first reading.", StringComparison.Ordinal)));
     }
 }

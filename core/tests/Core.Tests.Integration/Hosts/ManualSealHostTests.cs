@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
@@ -61,6 +62,58 @@ public sealed class ManualSealHostTests
         Assert.Equal(Installation, ChainSeal.Read(issued).Seal!.Installation);
         Assert.Equal((true, "OtherInstallation"), (shown.GetProperty("passed").GetBoolean(), shown.GetProperty("seal").GetProperty("outcome").GetString()));
         Assert.Equal(0L, await host.NumberAsSuperuserAsync("SELECT count(*) FROM public.custody_event WHERE reason = 'verification_failed'", cancellationToken));
+    }
+
+    [DatabaseTheory]
+    [InlineData(1, "22222222-2222-4222-8222-222222222222", "OtherInstallation", "O selo é de outra instalação")]
+    [InlineData(5, "00000000", "NotAuthentic", "O selo não é autêntico")]
+    public async Task ASealOfAnotherOriginIsRefusedWith409AndTheWordsAndTheWarningOfTheVerificationAndNothingIsWritten(int field, string value, string outcome, string words)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration, WithLogFile = true }, cancellationToken);
+        var parts = (await IssueAsync(host, cancellationToken)).Split('|');
+        parts[field] = value;
+        var body = string.Join('|', parts[..^1]);
+        var before = await host.NumberAsSuperuserAsync(Count, cancellationToken);
+
+        using var refused = await host.PostAsync(Confirm, Body($"{body}|{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(body)).AsSpan(0, 4))}"), cancellationToken);
+
+        await AssertRefusedAsync(refused, cancellationToken);
+        using var shown = JsonDocument.Parse(await refused.Content.ReadAsStringAsync(cancellationToken));
+        Assert.StartsWith(words, shown.RootElement.GetProperty("reason").GetString(), StringComparison.Ordinal);
+        Assert.Equal(before, await host.NumberAsSuperuserAsync(Count, cancellationToken));
+        Assert.Matches(new Regex($@"WARN  \S+\[338\] .*selo não comparado \({outcome}\)", RegexOptions.None, TimeSpan.FromSeconds(1)), host.LogText);
+    }
+
+    [DatabaseFact]
+    public async Task TheSameSealConfirmedTwiceIsConfirmedBothTimesWithTheOneRecord()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
+        var issued = await IssueAsync(host, cancellationToken);
+
+        using var first = await host.PostAsync(Confirm, Body(issued), cancellationToken);
+        using var again = await host.PostAsync(Confirm, Body(issued), cancellationToken);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (first.StatusCode, again.StatusCode));
+        Assert.Equal(await first.Content.ReadAsStringAsync(cancellationToken), await again.Content.ReadAsStringAsync(cancellationToken));
+        Assert.Equal(1L, await host.NumberAsSuperuserAsync(Recorded, cancellationToken));
+    }
+
+    [DatabaseFact]
+    public async Task TheSameSealConfirmedTwiceAtOnceIsConfirmedBothTimesWithTheOneRecord()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
+        var issued = await IssueAsync(host, cancellationToken);
+
+        var both = await Task.WhenAll(host.PostAsync(Confirm, Body(issued), cancellationToken), host.PostAsync(Confirm, Body(issued), cancellationToken));
+
+        using var first = both[0];
+        using var second = both[1];
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (first.StatusCode, second.StatusCode));
+        Assert.Equal(await first.Content.ReadAsStringAsync(cancellationToken), await second.Content.ReadAsStringAsync(cancellationToken));
+        Assert.Equal(1L, await host.NumberAsSuperuserAsync(Recorded, cancellationToken));
     }
 
     [DatabaseFact]

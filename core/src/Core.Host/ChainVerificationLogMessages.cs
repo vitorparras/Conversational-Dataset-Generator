@@ -18,6 +18,13 @@ internal static partial class ChainVerificationLogMessages
         Message = "Verificação da cadeia de custódia: QUEBRADA no evento de sequência {Where}, {EventsRead} eventos lidos; registro do veredito: {Recorded}")]
     internal static partial void ChainBroken(this ILogger logger, string where, long eventsRead, CustodyOutcome recorded);
 
+    [LoggerMessage(
+        EventId = 339,
+        Level = LogLevel.Warning,
+        Message = "Verificação da cadeia de custódia: os elos conferem, {EventsRead} eventos lidos, mas a escrita segue bloqueada pela última verificação, que falhou; " +
+            "registro do veredito: {Recorded}")]
+    internal static partial void ChainHeldWhileBlocked(this ILogger logger, long eventsRead, CustodyOutcome recorded);
+
     [LoggerMessage(EventId = 322, Level = LogLevel.Error, Message = "Verificação da cadeia de custódia não chegou ao fim: {FailureType}; a próxima sai no intervalo seguinte")]
     internal static partial void VerificationFailed(this ILogger logger, string failureType);
 

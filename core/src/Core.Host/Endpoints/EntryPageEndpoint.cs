@@ -1,3 +1,4 @@
+using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -21,11 +22,11 @@ internal static class EntryPageEndpoint
         _ = endpoints.MapGet(ScreenPaths.Home, Start).WithMetadata(ScreenAccess.Everyone);
     }
 
-    private static async Task<IResult> ShowAsync(HttpContext context, [FromServices] SignIn? signIn) =>
-        signIn is null ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable) : await PageAsync(context, signIn, name: null, EntryNotice.None);
+    private static async Task<IResult> ShowAsync(HttpContext context, [FromServices] SignIn? signIn, [FromServices] FirstOperatorOffer offer) =>
+        signIn is null ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable) : await PageAsync(context, offer, name: null, EntryNotice.None);
 
     /// <summary>With no database declared there is nobody to enter, and the answer says it is the host that cannot, as the route of JSON does.</summary>
-    private static async Task<IResult> EnterAsync(HttpContext context, [FromServices] SignIn? signIn)
+    private static async Task<IResult> EnterAsync(HttpContext context, [FromServices] SignIn? signIn, [FromServices] FirstOperatorOffer offer)
     {
         if (signIn is null)
         {
@@ -38,12 +39,12 @@ internal static class EntryPageEndpoint
         var entry = await signIn.OpenAsync(new SignInRequest(name, password, context.Connection.RemoteIpAddress, context.Request.Headers.UserAgent.ToString()), context.RequestAborted);
         if (entry.ChainBusy)
         {
-            return await PageAsync(context, signIn, name, EntryNotice.Busy);
+            return await PageAsync(context, offer, name, EntryNotice.Busy);
         }
 
         if (entry.Identifier is not { } identifier)
         {
-            return await PageAsync(context, signIn, name, EntryNotice.Refused);
+            return await PageAsync(context, offer, name, EntryNotice.Refused);
         }
 
         SessionCookie.Issue(context.Response, identifier);
@@ -58,9 +59,9 @@ internal static class EntryPageEndpoint
         Busy,
     }
 
-    private static async Task<IResult> PageAsync(HttpContext context, SignIn signIn, string? name, EntryNotice notice)
+    private static async Task<IResult> PageAsync(HttpContext context, FirstOperatorOffer offer, string? name, EntryNotice notice)
     {
-        var unregistered = await signIn.NobodyRegisteredAsync(context.RequestAborted);
+        var unregistered = await offer.OpenAsync(context.RequestAborted);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(SignInScreen.Name)] = name,

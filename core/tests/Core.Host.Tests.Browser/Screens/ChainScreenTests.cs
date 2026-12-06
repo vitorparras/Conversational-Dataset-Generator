@@ -95,25 +95,29 @@ public sealed partial class ChainScreenTests(BrowserFixture browser, IntactChain
     }
 
     [Theory]
-    [InlineData("Light")]
-    [InlineData("Dark")]
-    public async Task TheScreenOfABrokenChainHasNoViolationOfWcagAAndAaAndItsIncidentReadsOverTheGlass(string name)
+    [InlineData("Light", "quebrada")]
+    [InlineData("Dark", "quebrada")]
+    [InlineData("Light", "selo-falhou")]
+    [InlineData("Dark", "selo-falhou")]
+    public async Task TheScreenOfABrokenChainOrOfAFailedSealHasNoViolationOfWcagAAndAaAndItsIncidentReadsOverTheGlass(string name, string state)
     {
         var mode = MediaMode.Named(name);
-        await using var tab = await OpenAsync(broken.Host, broken.Host.Administrator);
+        var host = HostOf(state);
+        await using var tab = await OpenAsync(host, host.Administrator);
         await mode.ApplyAsync(tab.Page);
 
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         await RealBackgroundContrast.AssertAaAsync(tab.Page);
-        await ModeCapture.SaveAsync(tab.Page, mode, "custodia-quebrada");
+        await ModeCapture.SaveAsync(tab.Page, mode, $"custodia-{state}");
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task TheScreenFitsThePhoneWidthWithoutScrollingSidewaysAndHasNoViolation(bool isBroken)
+    [InlineData("integra")]
+    [InlineData("quebrada")]
+    [InlineData("selo-falhou")]
+    public async Task TheScreenFitsThePhoneWidthWithoutScrollingSidewaysAndHasNoViolation(string state)
     {
-        var host = isBroken ? broken.Host : intact.Host;
+        var host = HostOf(state);
         await using var tab = await OpenAsync(host, host.Administrator);
         await tab.Page.SetViewportSizeAsync(PhoneWidth, PhoneHeight);
         _ = await tab.Page.GotoAsync(Route);
@@ -123,7 +127,7 @@ public sealed partial class ChainScreenTests(BrowserFixture browser, IntactChain
         Assert.True(overflow <= 0, $"The page is {overflow} px wider than the phone.");
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         await RealBackgroundContrast.AssertAaAsync(tab.Page);
-        await ModeCapture.SaveAsync(tab.Page, "celular", isBroken ? "custodia-quebrada" : "custodia-integra");
+        await ModeCapture.SaveAsync(tab.Page, "celular", $"custodia-{state}");
     }
 
     [Fact]
@@ -153,6 +157,13 @@ public sealed partial class ChainScreenTests(BrowserFixture browser, IntactChain
 
     [GeneratedRegex(@"^A cadeia inteira: \d+(\.\d{3})* eventos lidos$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex EventsRead();
+
+    private ScreenHost HostOf(string state) => state switch
+    {
+        "quebrada" => broken.Host,
+        "selo-falhou" => sealFailed.Host,
+        _ => intact.Host,
+    };
 
     private async Task<BrowserTab> OpenAsync(ScreenHost host, string name)
     {

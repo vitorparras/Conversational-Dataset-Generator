@@ -62,7 +62,7 @@ internal sealed class FirstOperatorOffer(OperatorAdministration? administration,
             return null;
         }
 
-        var made = await administration.Credentials.CreateFirstAsync(name, password, cancellationToken).ConfigureAwait(false);
+        var made = await administration.Credentials.CreateFirstAsync(new NewPerson(name, PersonFunctions.Administration), password, cancellationToken).ConfigureAwait(false);
         if (made.Outcome == PersonOutcome.Done)
         {
             valid = null;

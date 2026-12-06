@@ -1,7 +1,8 @@
 namespace Core.Persistence.People;
 
 /// <summary>
-/// Setting a password writes the derivation, the record of the act and, when there are sessions to tell of, the notice to the person in one command; none holds a value of the password.
+/// Setting a password writes the derivation, the record of the act and, for a password set again by someone else, the notice to the person with how many sessions ended,
+/// even none, in one command; none holds a value of the password.
 /// </summary>
 internal static class CredentialStatements
 {

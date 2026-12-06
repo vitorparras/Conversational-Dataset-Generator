@@ -10,8 +10,8 @@ LIST = fixture_directory().parents[2] / "src/Core.Boundary.Contracts/OccurrenceK
 
 
 def kinds_of_the_core() -> set[str]:
-    sets = [line for line in LIST.read_text(encoding="utf-8").splitlines() if "HashSet<" in line]
-    return {kind for line in sets for kind in re.findall(r'"([A-Z_]+)"', line)}
+    initializers = re.findall(r"\{([^{}]*)\}", LIST.read_text(encoding="utf-8"))
+    return {kind for body in initializers for kind in re.findall(r'"([A-Z_]+)"', body)}
 
 
 def test_the_service_lists_the_kinds_the_core_knows() -> None:
@@ -19,4 +19,14 @@ def test_the_service_lists_the_kinds_the_core_knows() -> None:
 
 
 def test_the_core_list_is_read_whole() -> None:
-    assert {"PERSON", "LOCATION", "ORGANIZATION", "PRIVATE_KEY"} <= kinds_of_the_core()
+    assert kinds_of_the_core() == {
+        "PERSON",
+        "LOCATION",
+        "ORGANIZATION",
+        "CREDENTIAL",
+        "SECRET",
+        "PASSWORD",
+        "TOKEN",
+        "API_KEY",
+        "PRIVATE_KEY",
+    }

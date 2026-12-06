@@ -67,6 +67,17 @@ public sealed class EntryPageTests
     }
 
     [Fact]
+    public async Task WithTheRegistryEmptyButNoCodeWrittenTheEntryOffersNoWayToTheFirstPerson()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var entry = await EntryPagesHost.StartAsync(withPerson: false, cancellationToken, codeFolderMissing: true);
+
+        var page = await PageAsync(entry, cancellationToken);
+
+        Assert.DoesNotContain(ScreenPaths.FirstOperator, page, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TheRightNameAndPasswordOpenASessionAndTakeTheBrowserToTheHomeWithTheExitInTheHeader()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

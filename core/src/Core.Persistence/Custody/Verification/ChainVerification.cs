@@ -26,4 +26,8 @@ public sealed record ChainVerification
 
     /// <summary>Whether every link of the chain held; the seal, when one was informed, is told apart in <see cref="Seal" />.</summary>
     public bool Passed => FirstInconsistent is null;
+
+    /// <summary>Whether writing stays blocked: the chain took the failure of this verification, or refused its verdict because the last one failed.</summary>
+    public bool Blocked =>
+        Recorded.Outcome is CustodyOutcome.PassedAfterFailure or CustodyOutcome.ChainBroken || (Recorded.Outcome == CustodyOutcome.Appended && (!Passed || Seal is { Fails: true }));
 }

@@ -39,8 +39,8 @@ internal sealed class EntryPagesHost : IAsyncDisposable
 
     public RecordedLog Log { get; }
 
-    /// <summary>The host with the registry empty, or holding the person of <see cref="Name"/> when <paramref name="withPerson"/> says so.</summary>
-    public static async Task<EntryPagesHost> StartAsync(bool withPerson, CancellationToken cancellationToken)
+    /// <summary>The host with the registry empty, or holding the person of <see cref="Name"/> when <paramref name="withPerson"/> says so; with no code written when the folder is missing.</summary>
+    public static async Task<EntryPagesHost> StartAsync(bool withPerson, CancellationToken cancellationToken, bool codeFolderMissing = false)
     {
         if (!DockerAvailability.ShouldRun)
         {
@@ -54,7 +54,9 @@ internal sealed class EntryPagesHost : IAsyncDisposable
             services => services.AddSingleton<ILoggerProvider>(log).AddSingleton(_ => NpgsqlDataSource.Create(database.AppConnectionString)).AddSingleton(SignInOf)
                 .AddSingleton(AdministrationOf).AddHostedService(provider => provider.GetRequiredService<FirstOperatorOffer>())
                 .AddSingleton(provider => new FirstOperatorOffer(
-                    provider.GetRequiredService<OperatorAdministration>(), new FirstOperatorCodeFile(folder.Path), provider.GetRequiredService<ILogger<FirstOperatorOffer>>())),
+                    provider.GetRequiredService<OperatorAdministration>(),
+                    new FirstOperatorCodeFile(codeFolderMissing ? Path.Combine(folder.Path, "zqx-ausente") : folder.Path),
+                    provider.GetRequiredService<ILogger<FirstOperatorOffer>>())),
             routes =>
             {
                 EntryRoutes.Map(routes);

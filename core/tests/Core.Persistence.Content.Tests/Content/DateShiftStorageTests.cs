@@ -23,13 +23,13 @@ public sealed class DateShiftStorageTests
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [DatabaseFact]
+    [Fact]
     public async Task ShiftsWithNoDataSourceOrNoProtectedContentAreRefusedNamingWhichIsMissing()
     {
-        await using var world = await ContentWorld.CreateAsync();
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
 
         Assert.Equal("dataSource", Assert.Throws<ArgumentNullException>(() => new DateShifts(null!, null!)).ParamName);
-        Assert.Equal("protectedContent", Assert.Throws<ArgumentNullException>(() => new DateShifts(world.DataSource, null!)).ParamName);
+        Assert.Equal("protectedContent", Assert.Throws<ArgumentNullException>(() => new DateShifts(dataSource, null!)).ParamName);
     }
 
     [DatabaseFact]

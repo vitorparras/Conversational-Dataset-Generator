@@ -12,6 +12,9 @@ internal sealed class OperatorAdministration
 {
     private const string BlankSecret = "A senha não pode ser vazia.";
 
+    // Static, so it lives with the process and is never disposed: the host has one administration over one store of sessions.
+    private static readonly SemaphoreSlim Resetting = new(1, 1);
+
     private readonly SessionStore sessions;
 
     /// <summary>The administration works over the registry and the store of passwords the entry also reads, ends sessions in the store given and lists the notices given.</summary>
@@ -78,21 +81,30 @@ internal sealed class OperatorAdministration
         return result;
     }
 
-    /// <summary>
-    /// Sets the password of the person again, by the author, and tells them how many sessions were open, both or neither; only then ends those sessions, which were made with the password
-    /// that no longer opens. A person who sets their own is not told what they did.
-    /// </summary>
+    /// <summary>Sets the password of the person again by the author, telling them how many sessions were open unless they set their own, and only once it is written ends those sessions.</summary>
     internal async Task<PersonResult> SetPasswordAsync(long author, long subject, string password, CancellationToken cancellationToken)
     {
         var by = CustodyAuthor.Person(author);
-        var result = author == subject
-            ? await Credentials.SetPasswordAsync(subject, password, by, cancellationToken).ConfigureAwait(false)
-            : await Credentials.ResetPasswordAsync(subject, password, new PasswordReset(by, sessions.ListOf(subject, currentIdentifier: null).Count), cancellationToken).ConfigureAwait(false);
-        if (result.Outcome == PersonOutcome.Done)
-        {
-            _ = sessions.CloseOf(subject);
-        }
 
-        return result;
+        // One at a time, so that the sessions counted are the ones ended and no two notices tell of the same session.
+        await Resetting.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            // Not cancelled once begun: a write applied must end the sessions, whatever the caller does meanwhile.
+            var result = author == subject
+                ? await Credentials.SetPasswordAsync(subject, password, by, CancellationToken.None).ConfigureAwait(false)
+                : await Credentials.ResetPasswordAsync(subject, password, new PasswordReset(by, sessions.ListOf(subject, currentIdentifier: null).Count), CancellationToken.None)
+                    .ConfigureAwait(false);
+            if (result.Outcome == PersonOutcome.Done)
+            {
+                _ = sessions.CloseOf(subject);
+            }
+
+            return result;
+        }
+        finally
+        {
+            _ = Resetting.Release();
+        }
     }
 }

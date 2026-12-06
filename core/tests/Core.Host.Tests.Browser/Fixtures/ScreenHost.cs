@@ -126,7 +126,8 @@ internal sealed class ScreenHost : IAsyncDisposable
         _ = builder.Services.AddSingleton(new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System));
         _ = builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(setup.Database.AppConnectionString))
             .AddSingleton(AdministrationOf)
-            .AddSingleton(SignInOf);
+            .AddSingleton(SignInOf)
+            .AddSingleton(ClosedOfferOf);
         parts.Services(builder.Services, setup);
         var started = builder.Build();
         (parts.Pipeline ?? StandardPipeline)(started, parts);
@@ -165,6 +166,10 @@ internal sealed class ScreenHost : IAsyncDisposable
             new SignInDelay(TimeProvider.System),
             new SignInRecord(new SignInAttempts(provider.GetRequiredService<NpgsqlDataSource>()), provider.GetRequiredService<ILoggerFactory>()));
     }
+
+    /// <summary>The offer of the first person as the entry asks for it, never started, so closed; a case that opens it registers its own.</summary>
+    private static FirstOperatorOffer ClosedOfferOf(IServiceProvider provider) =>
+        new(provider.GetRequiredService<OperatorAdministration>(), new FirstOperatorCodeFile(Path.GetTempPath()), provider.GetRequiredService<ILogger<FirstOperatorOffer>>());
 
     private async Task AddPeopleAsync(CancellationToken cancellationToken)
     {

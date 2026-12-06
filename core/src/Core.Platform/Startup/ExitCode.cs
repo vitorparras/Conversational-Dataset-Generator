@@ -93,7 +93,7 @@ public enum ExitCode
     /// <summary>The creation of the first person refused and wrote nothing, for another reason: a field is not accepted, the credential is the owner one, or the chain refused.</summary>
     PersonCreationRefused = 22,
 
-    /// <summary>The creation of the first person could not talk to the database, or stopped between the person and the password.</summary>
+    /// <summary>The creation of the first person could not talk to the database and wrote nothing.</summary>
     PersonCreationFailed = 23,
 
     /// <summary>The making of the copy was refused and nothing was written: the folder holds something, the chain did not take the seal, or another write reached it first.</summary>

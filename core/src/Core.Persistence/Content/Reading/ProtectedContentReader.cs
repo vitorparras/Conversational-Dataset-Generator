@@ -13,7 +13,7 @@ namespace Core.Persistence.Content.Reading;
 /// A reading the chain does not record returns no text, and a reading that finds nothing records nothing, because nothing was read.
 /// The event names the item and the step and never the content. A reading of what is sealed under a key whose loss was declared, or under a label not loaded, is refused first and records nothing.
 /// </summary>
-public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, ProtectedContent protectedContent, CustodyChain chain)
+public sealed class ProtectedContentReader
 {
     private const int EpochColumn = 2;
     private const int WrappedColumn = 3;
@@ -34,6 +34,21 @@ public sealed class ProtectedContentReader(NpgsqlDataSource dataSource, Protecte
             Reason = CustodyReason.AdministrativeAct,
         },
     }.ToFrozenDictionary();
+
+    private readonly NpgsqlDataSource dataSource;
+    private readonly ProtectedContent protectedContent;
+    private readonly CustodyChain chain;
+
+    /// <summary>The reader over the database, the sealing of the installation and the chain that records each reading.</summary>
+    /// <param name="dataSource">The database the content is read from.</param>
+    /// <param name="protectedContent">Opens what is sealed.</param>
+    /// <param name="chain">Records the reading before the content is opened.</param>
+    public ProtectedContentReader(NpgsqlDataSource dataSource, ProtectedContent protectedContent, CustodyChain chain)
+    {
+        this.dataSource = dataSource;
+        this.protectedContent = protectedContent;
+        this.chain = chain;
+    }
 
     /// <summary>Reads the column of the row under the domain, recording the reading before the content is opened.</summary>
     /// <param name="request">Who reads, which column of which row, in which domain.</param>

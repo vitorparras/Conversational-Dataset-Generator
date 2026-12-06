@@ -56,6 +56,21 @@ internal sealed class RerunCase : IAsyncDisposable
         return asked.RerunId ?? throw new InvalidOperationException($"The request ended in {asked.Outcome}.");
     }
 
+    /// <summary>Asks the rerun as the person of the curation and leaves it open, every item of the batch queued in it.</summary>
+    public async Task OpenAsync()
+    {
+        var asked = await Host.Services.GetRequiredService<RerunDesk>().RequestAsync(1, Host.CuratorId, CancellationToken.None);
+        Assert.Equal(RerunOutcome.Queued, asked.Outcome);
+    }
+
+    /// <summary>Adds, as the owner, one more item of the accepted batch, sanitized by the older version, as one accepted after the request.</summary>
+    public Task AcceptedLaterAsync() =>
+        Host.Database.RunAsOwnerAsync(
+            "SELECT set_config('app.domain', '1', true)",
+            "WITH later AS (INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, "
+            + $"sanitization_trail, sanitization_counts) VALUES (1, 1, '\x01', '\x02', '\x05', 1, '\x03', '{ItemTexts.Version}', '\x04', '{{0}}') RETURNING domain_id, batch_id, id) "
+            + "INSERT INTO content.reversal_map (domain_id, batch_id, item_id, entries, dek_epoch, dek_wrapped) SELECT domain_id, batch_id, id, '\x06', 1, '\x07' FROM later");
+
     public ValueTask DisposeAsync() => Host.DisposeAsync();
 
     private static Task SeedAsync(ScratchDatabase database) =>

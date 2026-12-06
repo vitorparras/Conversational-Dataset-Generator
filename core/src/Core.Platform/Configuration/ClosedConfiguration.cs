@@ -47,7 +47,7 @@ public static class ClosedConfiguration
 
         if (string.IsNullOrWhiteSpace(writing.Value))
         {
-            return Problem(ConfigurationProblemKind.EmptyValue, declared, found: null);
+            return new ConfigurationProblem(ConfigurationProblemKind.EmptyValue, declared.Path, Found: null, declared.Key.Shape is { } shape ? [shape] : declared.Key.AcceptedValues);
         }
 
         if (declared.Key.Accepts(writing.Value))

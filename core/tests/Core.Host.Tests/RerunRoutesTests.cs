@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
@@ -7,6 +8,7 @@ using Core.Host.Tests.Submissions;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Tests.Fixtures;
+using Npgsql;
 
 namespace Core.Host.Tests;
 
@@ -19,6 +21,9 @@ public sealed class RerunRoutesTests
 {
     private const string Missing = "/zqx-nao-existe-9741";
     private const string ConfirmLink = $"href=\"{ScreenPaths.RerunConfirm}\"";
+
+    /// <summary>The advisory lock the last try of a confirmation waits on, while a test holds it.</summary>
+    private const string Gate = "9741";
 
     private static readonly string Before = RerunWorld.Before.Version;
     private static readonly string Current = CompositionRoot.StepsOf().Version;
@@ -140,7 +145,21 @@ public sealed class RerunRoutesTests
 
         Assert.Matches(Fact("Itens novos, fora da reexecução aberta", "1"), page.Page);
         Assert.Matches(new Regex($"{ConfirmLink}[^>]*>Reexecutar 1 item</a>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
+        Assert.Contains("1 item de zqx-domain-a entra na fila, os de versão anterior", confirm.Page, StringComparison.Ordinal);
         Assert.Contains(">Pôr 1 item na fila</button>", confirm.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task SituationWithARerunOpenToAnotherVersionSaysSoAndOffersEveryItemBehind()
+    {
+        await using var world = await RerunScreensWorld.StartAsync();
+        var open = await world.Rerun.RequestAsync(new([new IdentifierStep(new TextBoundaries()), new DestinationsStep()]));
+
+        var page = await world.GetAsync(ScreenPaths.Rerun);
+
+        Assert.Contains($"Há uma reexecução aberta para outra versão. <a href=\"{ScreenPaths.RerunProgressOf(open)}\">Acompanhar a reexecução</a>", page.Page, StringComparison.Ordinal);
+        Assert.Matches(new Regex($"{ConfirmLink}[^>]*>Reexecutar 2 itens</a>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
+        Assert.DoesNotContain("Itens novos", page.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -218,6 +237,46 @@ public sealed class RerunRoutesTests
         Assert.Contains(told, refused.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("Os itens não foram postos na fila", refused.Page, StringComparison.Ordinal);
         Assert.Equal((open, 2L), ((await world.SituationAsync()).OpenRerunId, (await world.Rerun.ProgressAsync(open)).Queued));
+    }
+
+    // The last try of the losing confirmation waits, inside its transaction, while the other one queues the new item, and then conflicts: no item is left for its page to queue.
+    [DatabaseFact]
+    public async Task ConfirmationNotTakenAfterAnotherQueuedEveryItemLeadsBackToTheSituation()
+    {
+        await using var world = await RerunScreensWorld.StartAsync();
+        var open = await world.Rerun.RequestAsync(CompositionRoot.StepsOf());
+        await world.AcceptLaterAsync();
+        var database = world.Rerun.Submissions.Database;
+        await database.ExecuteAsSuperuserAsync(
+            "CREATE SEQUENCE public.zqx_tries; "
+            + "CREATE FUNCTION public.zqx_last_try_waits() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + "DECLARE n bigint := nextval('public.zqx_tries'); BEGIN "
+            + "IF n = 3 THEN PERFORM pg_advisory_xact_lock(" + Gate + "); END IF; "
+            + "IF n <= 3 THEN RAISE EXCEPTION 'conflict' USING ERRCODE = '40001'; END IF; RETURN NEW; END $f$; "
+            + "CREATE TRIGGER zqx_last_try_waits BEFORE INSERT ON content.sanitization_rerun_item FOR EACH ROW EXECUTE FUNCTION public.zqx_last_try_waits()");
+        await using var holder = new NpgsqlConnection(database.SuperuserConnectionString);
+        await holder.OpenAsync(TestContext.Current.CancellationToken);
+        await RunAsync(holder, "SELECT pg_advisory_lock(" + Gate + ")");
+
+        var losing = world.ConfirmAsync();
+        await using (var waiting = new NpgsqlCommand("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event = 'advisory'", holder))
+        {
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+            while ((long)(await waiting.ExecuteScalarAsync(TestContext.Current.CancellationToken))! == 0)
+            {
+                Assert.False(losing.IsCompleted, "The confirmation ended before its last try waited.");
+                Assert.True(DateTimeOffset.UtcNow < deadline, "The last try of the confirmation never waited.");
+                await Task.Delay(50, TestContext.Current.CancellationToken);
+            }
+        }
+
+        var winning = await world.ConfirmAsync();
+        await RunAsync(holder, "SELECT pg_advisory_unlock(" + Gate + ")");
+        var lost = await losing;
+
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.RerunProgressOf(open)), (winning.Status, winning.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Rerun), (lost.Status, lost.Location));
+        Assert.Equal(3L, (await world.Rerun.ProgressAsync(open)).Queued);
     }
 
     [DatabaseFact]
@@ -316,7 +375,7 @@ public sealed class RerunRoutesTests
         {
             if (Interlocked.Increment(ref opened) >= 2)
             {
-                throw new Npgsql.NpgsqlException("zqx: the database is gone");
+                throw new NpgsqlException("zqx: the database is gone");
             }
 
             return await world.Rerun.OpenAsync(token);
@@ -439,6 +498,13 @@ public sealed class RerunRoutesTests
 
     private static Regex Fact(string term, string value) =>
         new($"<dt>{Regex.Escape(term)}</dt>\\s*<dd>{Regex.Escape(value)}</dd>", RegexOptions.None, TimeSpan.FromSeconds(1));
+
+    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the test, never input.")]
+    private static async Task RunAsync(NpgsqlConnection connection, string statement)
+    {
+        await using var command = new NpgsqlCommand(statement, connection);
+        _ = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+    }
 
     private static string WithoutAddress(string page) => Regex.Replace(page, "action=\"[^\"]*\"", string.Empty, RegexOptions.None, TimeSpan.FromSeconds(1));
 }

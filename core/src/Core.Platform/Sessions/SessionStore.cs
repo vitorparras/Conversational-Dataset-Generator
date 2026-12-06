@@ -7,12 +7,23 @@ namespace Core.Platform.Sessions;
 /// either limit, removes it here, so an identifier presented afterwards is refused because the store does not know it, whatever the client kept.
 /// The identifier is 256 random bits and is never written to a log or an exception.
 /// </summary>
-public sealed class SessionStore(SessionLifetimes lifetimes, TimeProvider clock)
+public sealed class SessionStore
 {
     private const int IdentifierBytes = 32;
 
     private readonly Lock gate = new();
     private readonly Dictionary<string, Entry> sessions = new(StringComparer.Ordinal);
+    private readonly SessionLifetimes lifetimes;
+    private readonly TimeProvider clock;
+
+    /// <summary>The store whose sessions last as the lifetimes say, by the clock given.</summary>
+    /// <param name="lifetimes">How long a session lasts idle and at most.</param>
+    /// <param name="clock">The clock the limits are measured by.</param>
+    public SessionStore(SessionLifetimes lifetimes, TimeProvider clock)
+    {
+        this.lifetimes = lifetimes;
+        this.clock = clock;
+    }
 
     /// <summary>Starts a session for the person and returns the identifier that names it.</summary>
     public string Open(long personId) => Open(personId, SessionDevice.Unknown);

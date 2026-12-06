@@ -22,7 +22,7 @@ sessão, nunca o sistema.
 - **409**: nome repetido, pessoa já desativada ou a **última pessoa ativa com Administração
   técnica**, que não se desativa, porque a instalação ficaria sem quem cria ou repõe pessoas.
 - **500** em `POST /people`: a pessoa foi criada e a senha não; a resposta diz o id, e a senha se
-  define pela rota `PUT`. É a saída do código 23 do comando quando já há mais de uma pessoa.
+  define pela rota `PUT`.
 
 ## O que fica garantido
 

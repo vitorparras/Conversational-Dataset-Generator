@@ -3,7 +3,7 @@
 @using Core.Persistence.Content.Rerun
 
 <h1>@Title</h1>
-<p>@Items de @Domain entram na fila, os de versão anterior e os da versão em uso ainda sem a troca de nomes, para voltar a ser sanitizados a partir do texto bruto, pela versão @Current. O texto sanitizado de cada um é trocado; o bruto não muda. Item esvaziado, ou com a chave perdida, é recusado com o motivo, e o resto segue.</p>
+<p>@Items de @Domain @(Queued == 1 ? "entra" : "entram") na fila, os de versão anterior e os da versão em uso ainda sem a troca de nomes, para voltar a ser sanitizados a partir do texto bruto, pela versão @Current. O texto sanitizado de cada um é trocado; o bruto não muda. Item esvaziado, ou com a chave perdida, é recusado com o motivo, e o resto segue.</p>
 <p>A reexecução roda em segundo plano: você pode sair desta tela. Um item já na fila de outro pedido não entra de novo. Uma reexecução aberta para outra versão é encerrada como superada.</p>
 <form class="form" method="post" action="@ScreenPaths.RerunConfirm" data-wait="reexecucao-espera" novalidate>
     @if (Shown == Problem.NotWritten && Situation is { OpenRerunId: { } open } && Situation.OpenVersion == Current)
@@ -44,12 +44,7 @@
     [Parameter]
     public Problem Shown { get; set; }
 
-    private string Items
-    {
-        get
-        {
-            var queued = RerunScreen.Queues(Situation, Current);
-            return $"{queued.ToString(CultureInfo.InvariantCulture)} {(queued == 1 ? "item" : "itens")}";
-        }
-    }
+    private long Queued => RerunScreen.Queues(Situation, Current);
+
+    private string Items => $"{Queued.ToString(CultureInfo.InvariantCulture)} {(Queued == 1 ? "item" : "itens")}";
 }

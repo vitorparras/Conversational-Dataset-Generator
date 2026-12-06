@@ -14,7 +14,7 @@ namespace Core.Persistence.Custody.Verification;
 /// </summary>
 public sealed class CustodyVerifier
 {
-    private static readonly RetryPlan Retries = new(5, cancellationToken => Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken));
+    private static readonly RetryPlan Retries = RetryPlan.Fixed(5, TimeSpan.FromMilliseconds(200));
 
     private readonly NpgsqlDataSource dataSource;
     private readonly TimeProvider time;
@@ -67,7 +67,7 @@ public sealed class CustodyVerifier
             EventsRead = judge.Read,
             VerifiedAt = verifiedAt,
             FirstInconsistent = judge.First,
-            Seal = comparison,
+            Seal = comparison is { Fails: true } && recorded.Outcome != CustodyOutcome.Appended ? comparison with { Fails = false } : comparison,
             Recorded = recorded,
         };
     }

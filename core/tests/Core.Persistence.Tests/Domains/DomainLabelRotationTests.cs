@@ -1,5 +1,6 @@
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Chain.Append;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Domains;
 using Core.Persistence.Tests.Fixtures;
@@ -136,7 +137,7 @@ public sealed class DomainLabelRotationTests
     }
 
     [DatabaseFact]
-    public async Task Ca4aALabelThatAnotherRotationWroteFirstIsAConflictAndNothingOfThisOneIsKept()
+    public async Task Ca4aALabelThatAnotherRotationWritesFirstOnEveryAttemptIsAConflictAndNothingOfThisOneIsKept()
     {
         await using var world = await World.CreateAsync();
         await TakeTheLabelAsync(world, "unique_violation");
@@ -171,7 +172,7 @@ public sealed class DomainLabelRotationTests
     }
 
     [DatabaseFact]
-    public async Task Ca4dAWriterThatMetAnotherAtTheSameLinkOfTheChainIsAConflictAndLeavesNoLabel()
+    public async Task Ca4dAWriterThatMeetsAnotherAtTheSameLinkOnEveryAttemptIsAConflictAndLeavesNoLabel()
     {
         await using var world = await World.CreateAsync();
         var meeting = new DomainLabelRotation(world.DataSource, (_, _, _) => Task.FromResult(new CustodyResult { Outcome = CustodyOutcome.Conflict }));
@@ -179,6 +180,20 @@ public sealed class DomainLabelRotationTests
         var result = await meeting.RotateAsync(1, DerivationLabels.Of(AllOfBoth), TestContext.Current.CancellationToken);
 
         Assert.Equal((DomainLabelOutcome.Conflict, 6L), (result.Outcome, await world.CountAsync(Labels)));
+    }
+
+    [DatabaseFact]
+    public async Task AWriterThatMetAnotherAtTheSameLinkOnceIsTriedAgainAndRotatesWithOneEvent()
+    {
+        await using var world = await World.CreateAsync();
+        var met = 0;
+        var meetingOnce = new DomainLabelRotation(world.DataSource, (scope, pending, token) =>
+            met++ == 0 ? Task.FromResult(new CustodyResult { Outcome = CustodyOutcome.Conflict }) : CustodyAppend.AppendAsync(scope, pending, token));
+
+        var result = await meetingOnce.RotateAsync(1, DerivationLabels.Of(AllOfBoth), TestContext.Current.CancellationToken);
+
+        Assert.Equal((DomainLabelOutcome.Rotated, 2, 2), (result.Outcome, met, result.Version));
+        Assert.Equal((9L, 1L), (await world.CountAsync(Labels), await world.CountAsync("SELECT count(*) FROM public.custody_event WHERE step = 'domain_label_rotated'")));
     }
 
     [Fact]

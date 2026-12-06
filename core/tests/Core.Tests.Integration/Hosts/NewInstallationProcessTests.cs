@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text;
+using Core.Persistence.Custody;
 using Core.Persistence.Domains;
+using Core.Persistence.People;
 using Core.Persistence.Recovery;
 using Core.Persistence.Tests.Fixtures;
 using Core.Tests.Support.Audit;
@@ -31,8 +33,10 @@ public sealed class NewInstallationProcessTests
         _ = await DoneAsync(production.OwnerConnectionString, ["create-domain", "--name=zqx-domain-a", .. custody]);
         _ = await DoneAsync(
             production.AppConnectionString, ["create-person", "--name=zqx-first-person", "--function=Administração técnica", "--Installation:Kind=demonstracao", "--Passwords:WorkFactor=1"]);
+        var person = await SecondPersonAsync(production);
 
-        var sample = await DoneAsync(production.AppConnectionString, ["submit-recovery-sample", "--domain", "1", "--person", "1", .. Service(), .. custody]);
+        var (refusedExit, refusedWords) = await RunAsync(production.AppConnectionString, ["submit-recovery-sample", "--domain", "1", "--person", "99", .. Service(), .. custody]);
+        var sample = await DoneAsync(production.AppConnectionString, ["submit-recovery-sample", "--domain", "1", "--person", $"{person}", .. Service(), .. custody]);
         var copied = await DoneAsync(production.OwnerConnectionString, ["copy-data", "--to", copy]);
         var tip = copied.Split('\n').Single(line => line.StartsWith("restore-load ", StringComparison.Ordinal)).Trim().Split(' ');
         _ = await DoneAsync(clean.AppConnectionString, ["restore-load", copy, tip[^2], tip[^1]]);
@@ -41,7 +45,9 @@ public sealed class NewInstallationProcessTests
         var before = await TestedAsync(production);
         _ = await DoneAsync(production.OwnerConnectionString, ["record-recovery-test", $"--receipt={receipt}", .. custody]);
 
-        Assert.Contains("gravada no lote 1", sample, StringComparison.Ordinal);
+        Assert.Equal((29, true), (refusedExit, refusedWords.Contains("a pessoa não existe", StringComparison.Ordinal)));
+        // The refused run before it spends a batch number, so only the acceptance is told, not which batch.
+        Assert.Contains("amostra sintética gravada no lote", sample, StringComparison.Ordinal);
         var counts = RecoveryReceipt.Read(receipt).Receipt!.Counts;
         Assert.Equal((2, true, 0), (counts.Raw, counts.Maps > 0, counts.Failed));
         Assert.Equal((false, true), (before, await TestedAsync(production)));
@@ -51,6 +57,15 @@ public sealed class NewInstallationProcessTests
     {
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
         return (await RecoveryGate.StatusAsync(source, TestContext.Current.CancellationToken)).Tested;
+    }
+
+    /// <summary>A person after the first, so that the sample names a person whose id is not the domain's.</summary>
+    private static async Task<long> SecondPersonAsync(ScratchDatabase database)
+    {
+        await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
+        var made = await new PersonRegistry(source).CreateAsync(new NewPerson("zqx-second-person", "Administração técnica"), CustodyAuthor.System, TestContext.Current.CancellationToken);
+        Assert.Equal(2, made.PersonId);
+        return made.PersonId!.Value;
     }
 
     private static string[] Custody(CustodyFiles files) =>
@@ -83,6 +98,14 @@ public sealed class NewInstallationProcessTests
     /// <summary>Runs the host with the credential and the arguments, demands that it ended well and gives what it said.</summary>
     private static async Task<string> DoneAsync(string connectionString, string[] arguments)
     {
+        var (exit, words) = await RunAsync(connectionString, arguments);
+        Assert.True(exit == 0, $"error {exit} of {arguments[0]}: {words.ReplaceLineEndings(" ")}");
+        return words;
+    }
+
+    /// <summary>Runs the host with the credential and the arguments and gives how it ended and what it said.</summary>
+    private static async Task<(int Exit, string Words)> RunAsync(string connectionString, string[] arguments)
+    {
         var database = new NpgsqlConnectionStringBuilder(connectionString);
         var info = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "Core.Host.exe" : "Core.Host"), arguments)
         {
@@ -107,8 +130,6 @@ public sealed class NewInstallationProcessTests
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(Limit);
         await process.WaitForExitAsync(timeout.Token);
-        var words = await output + await error;
-        Assert.True(process.ExitCode == 0, $"error {process.ExitCode} of {arguments[0]}: {words.ReplaceLineEndings(" ")}");
-        return words;
+        return (process.ExitCode, await output + await error);
     }
 }

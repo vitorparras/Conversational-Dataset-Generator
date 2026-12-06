@@ -22,10 +22,11 @@ public sealed partial class NoticeSuspensionTests(BrowserFixture browser, Broken
     {
         await using var tab = await OpenDomainsAsync(browser, broken.Host, broken.Host.Administrator);
 
-        var warning = tab.Page.Locator(".notice--info");
+        var warning = tab.Page.Locator("main .status");
 
         await Expect(warning).ToHaveCountAsync(1);
-        await Expect(warning.Locator(".notice__kind")).ToHaveTextAsync("Aviso:");
+        await Expect(warning.Locator(".mark--bad")).ToContainTextAsync("Escrita suspensa");
+        await Expect(tab.Page.Locator("main .notice")).ToHaveCountAsync(0);
         await Expect(tab.Page.Locator(".notice--error, [role=alert]")).ToHaveCountAsync(0);
         await Expect(warning).ToContainTextAsync(SuspendedBanner);
         Assert.Equal(NoticeCase.Domains, await tab.Page.Locator("[aria-labelledby=dominios-titulo] tbody th[scope=row]").AllInnerTextsAsync());
@@ -37,9 +38,9 @@ public sealed partial class NoticeSuspensionTests(BrowserFixture browser, Broken
     {
         await using var tab = await OpenDomainsAsync(browser, broken.Host, broken.Host.Administrator);
 
-        var text = await tab.Page.Locator(".notice--info").InnerTextAsync();
+        var text = await tab.Page.Locator("main .status").InnerTextAsync();
 
-        await Expect(tab.Page.Locator(".notice a")).ToHaveCountAsync(0);
+        await Expect(tab.Page.Locator("main .status a")).ToHaveCountAsync(0);
         Assert.DoesNotMatch(Detail(), text);
         Assert.DoesNotContain(NoticeCase.BrokenSequence.ToString(System.Globalization.CultureInfo.InvariantCulture), text, StringComparison.Ordinal);
     }

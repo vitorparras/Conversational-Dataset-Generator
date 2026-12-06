@@ -31,9 +31,9 @@ public sealed class EmptyingActTests(BrowserFixture browser, EmptyingHostFixture
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Confirm}\\?item={item}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = "Confirmar o esvaziamento", Level = 1 })).ToBeVisibleAsync();
-        var loss = $"O item {item} do domínio {EmptyingCase.Domain} perde os textos bruto, sanitizado e pseudonimizado e os mapas de reversão que tiver, de uma vez e sem volta.";
-        await Expect(tab.Page.Locator("main > p").First).ToContainTextAsync(loss);
-        await Expect(tab.Page.Locator("main > p").First).ToContainTextAsync("Ficam o identificador, a marca de esvaziado e o registro de quem executou, quando e por quê.");
+        await Expect(tab.Page.Locator("main .status")).ToHaveTextAsync($"O item {item} do domínio {EmptyingCase.Domain} perde o conteúdo, de uma vez e sem volta.");
+        await Expect(tab.Page.Locator("main details.more")).ToContainTextAsync("O item perde os textos bruto, sanitizado e pseudonimizado e os mapas de reversão que tiver.");
+        await Expect(tab.Page.Locator("main details.more")).ToContainTextAsync("Ficam o identificador, a marca de esvaziado e o registro de quem executou, quando e por quê.");
         Assert.Equal([ByTheSubjectCaption, ByTheContractCaption], (await tab.Page.Locator("fieldset.choices label").AllInnerTextsAsync()).Select(text => text.Trim()));
         await Expect(tab.Page.Locator("fieldset.choices legend")).ToContainTextAsync("Motivo");
         await Expect(tab.Page.Locator("input[name=motivo]:checked")).ToHaveCountAsync(0);

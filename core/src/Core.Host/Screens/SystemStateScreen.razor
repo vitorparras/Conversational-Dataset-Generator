@@ -5,16 +5,18 @@
 @using Core.Platform.Versions
 
 <h1>@Title</h1>
-<p class="lead">As conferências são as feitas quando o sistema iniciou, em <Moment At="Status.CheckedAt" />; o serviço de linguagem e a comparação do registro mostram o estado de agora.</p>
 @if (Status.SealWarning is { } warning)
 {
     <Notice Kind="Notice.Tone.Pending">@warning</Notice>
     if (SealLink)
     {
-        <p><Button Id="selo-estado" Href="@ScreenPaths.Seal" Kind="Button.Look.Secondary">Selo: emitir e confirmar</Button></p>
+        <div class="actions">
+            <Button Id="selo-estado" Href="@ScreenPaths.Seal" Kind="Button.Look.Primary">Selo: emitir e confirmar</Button>
+        </div>
     }
 }
-<Panel Id="agora" Title="Situação agora">
+<section aria-labelledby="agora-titulo">
+    <h2 id="agora-titulo">Situação agora</h2>
     <FactList>
         <Fact Term="Vivo">@Mark(StateMark.Tone.Good, "Sim: o sistema responde")</Fact>
         <Fact Term="Apto">
@@ -38,9 +40,10 @@
         </Fact>
         <Fact Term="Instalação">@ScreenHeader.Name@(Status.Installation.Kind == InstallationKind.Demonstration ? " (demonstração)" : null)</Fact>
     </FactList>
-</Panel>
-<Panel Id="conferencias" Title="Conferências ao iniciar">
-    <p>@(Status.Checks.Count - Failed) de @Status.Checks.Count passaram.</p>
+</section>
+<section aria-labelledby="conferencias-titulo">
+    <h2 id="conferencias-titulo">Conferências ao iniciar</h2>
+    <p>@(Status.Checks.Count - Failed) de @Status.Checks.Count passaram, em <Moment At="Status.CheckedAt" />.</p>
     <DataTable Id="conferencias-tabela" Caption="Uma conferência por linha." Headers="Columns">
         <tbody role="rowgroup">
             @foreach (var check in Status.Checks)
@@ -54,8 +57,9 @@
             }
         </tbody>
     </DataTable>
-</Panel>
-<Panel Id="versoes" Title="Versões">
+</section>
+<section aria-labelledby="versoes-titulo">
+    <h2 id="versoes-titulo">Versões</h2>
     <FactList>
         <Fact Term="Núcleo">@Shown(Versions.CoreVersion), commit @Shown(Versions.Commit)@(Versions.WorkingTree == WorkingTree.Dirty ? ", com alterações fora do commit" : "")</Fact>
         <Fact Term="Serviço de linguagem">@Shown(Versions.LanguageServiceVersion)</Fact>
@@ -63,7 +67,12 @@
         <Fact Term="Modelo">@Shown(Versions.ModelVersion)</Fact>
         <Fact Term="Esquema do banco">@Shown(Versions.SchemaVersion)</Fact>
     </FactList>
-</Panel>
+</section>
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>As conferências são as feitas quando o sistema iniciou.</p>
+    <p>O serviço de linguagem e a comparação do registro mostram o estado de agora.</p>
+</details>
 
 @code {
     /// <summary>The title of the page and of its entry in the menu.</summary>

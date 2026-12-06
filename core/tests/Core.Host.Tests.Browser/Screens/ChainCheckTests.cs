@@ -57,7 +57,6 @@ public sealed class ChainCheckTests(BrowserFixture browser, IntactChainHostFixtu
         await Expect(tab.Page.Locator(FirstRow)).ToHaveCountAsync(rowsBefore + 1);
         await Expect(tab.Page.Locator(FirstRow).First.Locator("td").Nth(2)).ToHaveTextAsync(person);
         await Expect(tab.Page.Locator(FirstRow).First.Locator("td").First).ToContainTextAsync("Passou");
-        await Expect(FactOf(tab.Page, "Pedida por")).ToHaveTextAsync(person);
     }
 
     [Fact]
@@ -71,7 +70,7 @@ public sealed class ChainCheckTests(BrowserFixture browser, IntactChainHostFixtu
         _ = await tab.Page.GotoAsync(Check);
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Verificar a cadeia agora", Exact = true }).ClickAsync();
 
-        await Expect(tab.Page.Locator(".notice--pending")).ToContainTextAsync("Você pediu uma verificação há pouco. Tente de novo a partir de");
+        await Expect(tab.Page.Locator(".notice--pending")).ToContainTextAsync("Você pediu uma verificação há pouco: tente de novo a partir de");
         await Expect(tab.Page.Locator(".notice--pending time")).ToHaveTextAsync(new Regex(@"^\d{2}/\d{2}/\d{4}\sàs\s\d{2}:\d{2}\sUTC$"));
         await Expect(tab.Page.Locator(".notice--pending")).ToContainTextAsync(new Regex(@"daqui a \d+ segundos\."));
         await Expect(tab.Page.Locator(".notice--pending .notice__kind")).ToHaveTextAsync("Pendente:");
@@ -91,7 +90,7 @@ public sealed class ChainCheckTests(BrowserFixture browser, IntactChainHostFixtu
         await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/custodia\?pedida$"));
         await Expect(FactOf(tab.Page, "Resultado")).ToContainTextAsync("Quebrada: um elo não confere");
         await Expect(FactOf(tab.Page, "Incidente")).ToContainTextAsync($"evento nº {ChainCase.BrokenSequence}");
-        await Expect(FactOf(tab.Page, "Pedida por")).ToHaveTextAsync(broken.Host.Administrator);
+        await Expect(tab.Page.Locator(FirstRow).First.Locator("td").Nth(2)).ToHaveTextAsync(broken.Host.Administrator);
     }
 
     [Theory]

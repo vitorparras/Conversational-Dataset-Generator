@@ -34,7 +34,7 @@ public sealed partial class ChainScreenTests(BrowserFixture browser, IntactChain
         await Expect(FactOf(tab.Page, "Escopo")).ToContainTextAsync("A cadeia inteira:");
         await Expect(FactOf(tab.Page, "Escopo")).ToHaveTextAsync(EventsRead());
         await Expect(FactOf(tab.Page, "Quando").Locator("time")).ToHaveCountAsync(1);
-        await Expect(FactOf(tab.Page, "Pedida por")).ToHaveTextAsync("O sistema, no intervalo em vigor");
+        await Expect(tab.Page.Locator("[aria-labelledby=historico-titulo] tbody tr").First.Locator("td").Nth(2)).ToHaveTextAsync("O sistema, no intervalo em vigor");
         await Expect(tab.Page.GetByText("Aberto desde o evento")).ToHaveCountAsync(0);
         await Expect(tab.Page.Locator(".notice--error, [role=alert]")).ToHaveCountAsync(0);
     }

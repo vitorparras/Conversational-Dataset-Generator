@@ -19,6 +19,15 @@ public sealed class RerunScreenTests(BrowserFixture browser, RerunHostFixture re
         "() => { const s = getComputedStyle(document.activeElement); return document.activeElement.matches(':focus-visible') && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; }";
 
     [Fact]
+    public async Task TheSectionsWithoutABorderSetTheirPiecesAtTheIntervalOfAPanel()
+    {
+        var done = await rerun.Case.RefusedEveryItemAsync();
+        await using var tab = await EmptyingPages.OpenAsync(browser, rerun.Host, rerun.Host.Curator, $"/sanitizacao/reexecucoes/{done}");
+
+        await SectionSpacing.AssertAtTheIntervalOfAPanelAsync(tab.Page);
+    }
+
+    [Fact]
     public async Task RerunIsConfirmedByKeyboardAndPassesTheAccessibilityCheck()
     {
         await using var tab = await EmptyingPages.OpenAsync(browser, rerun.Host, rerun.Host.Curator, Situation);

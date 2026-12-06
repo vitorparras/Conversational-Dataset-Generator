@@ -34,6 +34,14 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
         "() => { const main = document.querySelector('main').cloneNode(true); " +
         "main.querySelectorAll('.sample__text').forEach(text => text.remove()); return main.innerText; }";
 
+    [Fact]
+    public async Task TheSectionsWithoutABorderSetTheirPiecesAtTheIntervalOfAPanel()
+    {
+        await using var tab = await OpenAsync($"{Review}?e=revisados-{Items}", ReviewTitle);
+
+        await SectionSpacing.AssertAtTheIntervalOfAPanelAsync(tab.Page);
+    }
+
     [Theory]
     [InlineData(0, 1)]
     [InlineData(2, 3)]

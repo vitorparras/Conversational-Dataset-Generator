@@ -51,6 +51,19 @@ public sealed class PeopleListTests(BrowserFixture browser, PeopleHostFixture pe
     }
 
     [Fact]
+    public async Task TheEmailLinkOfEachPersonStartsWhereTheNameStarts()
+    {
+        await using var tab = await OpenAsync(browser, people.Host, people.Host.Administrator, Listed);
+
+        var offsets = await tab.Page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^E-mail de ", RegexOptions.None, TimeSpan.FromSeconds(1)) }).EvaluateAllAsync<double[]>(
+            "(links) => links.map((link) => { const left = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().left; }; "
+            + "return left(link) - left(link.closest('li').querySelector('strong')); })");
+
+        Assert.NotEmpty(offsets);
+        Assert.All(offsets, offset => Assert.InRange(offset, -0.5, 0.5));
+    }
+
+    [Fact]
     public async Task TheFilterIsFoldedUntilItIsInUseAndThenItOpensItselfAndSaysSo()
     {
         await using var folded = await OpenAsync(browser, people.Host, people.Host.Administrator, List);

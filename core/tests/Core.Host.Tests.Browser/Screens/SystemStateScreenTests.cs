@@ -28,6 +28,14 @@ public sealed class SystemStateScreenTests(BrowserFixture browser, SystemHostFix
     private const int StatusNotFound = 404;
 
     [Fact]
+    public async Task TheSectionsWithoutABorderSetTheirPiecesAtTheIntervalOfAPanel()
+    {
+        await using var tab = await OpenAsync(system.Host.Administrator);
+
+        await SectionSpacing.AssertAtTheIntervalOfAPanelAsync(tab.Page);
+    }
+
+    [Fact]
     public async Task Ca1AliveAndFitAreSaidApartAndEachCheckOfTheStartupHasItsResult()
     {
         await using var tab = await OpenAsync(system.Host.Administrator);

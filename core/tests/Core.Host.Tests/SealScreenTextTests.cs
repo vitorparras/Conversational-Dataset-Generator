@@ -36,6 +36,7 @@ public sealed class SealScreenTextTests
         Assert.Matches(Pattern("<button id=\"confirmar-selo\" class=\"button button--primary\""), page);
         Assert.Matches(Pattern("<button id=\"emitir-selo\" class=\"button button--secondary\"[^>]*>Emitir outro selo</button>"), page);
         Assert.InRange(page.IndexOf("id=\"confirmar-selo\"", StringComparison.Ordinal), 0, page.IndexOf("id=\"emitir-selo\"", StringComparison.Ordinal));
+        Assert.InRange(page.IndexOf("id=\"confirmar-selo\"", StringComparison.Ordinal), 0, page.IndexOf("<dt>Momento do selo</dt>", StringComparison.Ordinal));
         Assert.Contains("</span> Guarde este texto onde quem controla a base não alcance: ele só aparece agora.</p>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("selo-texto-dica", page, StringComparison.Ordinal);
     }

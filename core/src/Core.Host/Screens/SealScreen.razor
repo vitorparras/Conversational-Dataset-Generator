@@ -30,16 +30,9 @@ else
         <Notice Kind="Notice.Tone.Success">Guarde este texto onde quem controla a base não alcance: ele só aparece agora.</Notice>
         <Field Id="selo-texto" Caption="Texto do selo" Rows="4" ReadOnly="true" Value="@seal.ToText()" />
     }
-    <FactList>
-        <Fact Term="Último selo registrado">@if (LastSeal is { } last) { <Moment At="last" /> } else { <StateMark>Nenhum selo registrado</StateMark> }</Fact>
-        @if (Issued is { } issued)
-        {
-            <Fact Term="Momento do selo"><Moment At="issued.SealedAt" /></Fact>
-            <Fact Term="Eventos selados">@issued.Events</Fact>
-        }
-    </FactList>
     if (Issued is null)
     {
+        @Facts
         @IssueForm
     }
     <section aria-labelledby="confirmar-titulo">
@@ -56,6 +49,7 @@ else
     </section>
     if (Issued is not null)
     {
+        @Facts
         @IssueForm
     }
     <details class="more">
@@ -100,6 +94,16 @@ else
     /// <summary>Whether the page follows a seal that was recorded.</summary>
     [Parameter]
     public bool Recorded { get; set; }
+
+    /// <summary>The last seal recorded and the one just issued; after the confirmation once a seal is issued, so that confirming stays in the first fold.</summary>
+    private RenderFragment Facts => @<FactList>
+        <Fact Term="Último selo registrado">@if (LastSeal is { } last) { <Moment At="last" /> } else { <StateMark>Nenhum selo registrado</StateMark> }</Fact>
+        @if (Issued is { } issued)
+        {
+            <Fact Term="Momento do selo"><Moment At="issued.SealedAt" /></Fact>
+            <Fact Term="Eventos selados">@issued.Events</Fact>
+        }
+    </FactList>;
 
     /// <summary>The form that issues a seal: the primary action before one is issued, and after it the way to issue another.</summary>
     private RenderFragment IssueForm => @<form method="post" action="@ScreenPaths.SealIssue" data-wait="emitir-espera">

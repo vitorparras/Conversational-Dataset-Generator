@@ -3,11 +3,10 @@
 @using Core.Persistence.Content.Emptying
 
 <h1>@Title</h1>
-<p class="lead">Atende a um pedido de remoção: o conteúdo do item deixa de existir, e o registro do esvaziamento fica. O item é achado só pelo identificador.</p>
 <form class="form" method="get" action="@ScreenPaths.Emptying">
     <Field Id="@ItemField" Caption="Identificador do item" InputMode="numeric" Autocomplete="off" Required="true" Autofocus="@(Shown is null)"
-           Value="@Typed" Hint="@($"O número do item no domínio {Domain}.")" Error="@LookupError" />
-    <Button Id="ver-item" Kind="Button.Look.Secondary">Ver item</Button>
+           Value="@Typed" Error="@LookupError" />
+    <Button Id="ver-item" Kind="Button.Look.Primary">Ver item</Button>
 </form>
 @if (Shown is { } item)
 {
@@ -17,15 +16,19 @@
             <Notice Kind="@(JustEmptied ? Notice.Tone.Success : Notice.Tone.Info)">@(JustEmptied ? "O item foi esvaziado." : "Este item já está esvaziado.")</Notice>
             <FactList>
                 <Fact Term="Estado"><StateMark Kind="StateMark.Tone.Hidden">Esvaziado</StateMark></Fact>
-                <Fact Term="Quando"><Moment At="record.At" /></Fact>
-                <Fact Term="Quem executou">@record.Executor</Fact>
                 <Fact Term="Motivo">@EmptyingMotives.CaptionOf(record.Motive)</Fact>
-                <Fact Term="Quem pediu (protocolo)"><code>@record.Reference</code></Fact>
             </FactList>
+            <details class="more">
+                <summary>Quem executou e quando</summary>
+                <FactList>
+                    <Fact Term="Quando"><Moment At="record.At" /></Fact>
+                    <Fact Term="Quem executou">@record.Executor</Fact>
+                    <Fact Term="Quem pediu (protocolo)"><code>@record.Reference</code></Fact>
+                </FactList>
+            </details>
         }
         else
         {
-            <p>Ao esvaziar, o item perde @Loss. Ficam o identificador, a marca de esvaziado e o registro.</p>
             <FactList>
                 <Fact Term="Domínio">@Domain</Fact>
                 <Fact Term="Estado"><StateMark Kind="StateMark.Tone.Plain">Sem esvaziamento registrado</StateMark></Fact>
@@ -36,6 +39,12 @@
         }
     </Panel>
 }
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>Atende a um pedido de remoção; o item é achado só pelo identificador.</p>
+    <p>Ao esvaziar, o item perde @Loss.</p>
+    <p>Ficam o identificador, a marca de esvaziado e o registro.</p>
+</details>
 
 @code {
     /// <summary>The title of the page and of its entry in the menu.</summary>

@@ -43,8 +43,8 @@ public sealed class EmptyingEntryTests(BrowserFixture browser, EmptyingHostFixtu
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Entry}\\?item={item}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator("#item-alvo-titulo")).ToHaveTextAsync($"Item {item}");
-        await Expect(tab.Page.Locator(Target)).ToContainTextAsync("Ao esvaziar, o item perde os textos bruto, sanitizado e pseudonimizado e os mapas de reversão que tiver.");
-        await Expect(tab.Page.Locator(Target)).ToContainTextAsync("Ficam o identificador, a marca de esvaziado e o registro.");
+        await Expect(tab.Page.Locator("main")).ToContainTextAsync("Ao esvaziar, o item perde os textos bruto, sanitizado e pseudonimizado e os mapas de reversão que tiver.");
+        await Expect(tab.Page.Locator("main")).ToContainTextAsync("Ficam o identificador, a marca de esvaziado e o registro.");
         var facts = await FactsAsync(tab.Page);
         Assert.Equal(["Domínio", "Estado"], facts.Keys);
         Assert.Equal(EmptyingCase.Domain, facts["Domínio"]);
@@ -101,7 +101,7 @@ public sealed class EmptyingEntryTests(BrowserFixture browser, EmptyingHostFixtu
         var facts = await FactsAsync(tab.Page);
         var at = DateTimeOffset.Parse(await tab.Page.Locator($"{Target} time").GetAttributeAsync("datetime") ?? string.Empty, CultureInfo.InvariantCulture);
 
-        Assert.Equal(["Estado", "Quando", "Quem executou", "Motivo", "Quem pediu (protocolo)"], facts.Keys);
+        Assert.Equal(["Estado", "Motivo", "Quando", "Quem executou", "Quem pediu (protocolo)"], facts.Keys);
         Assert.Contains("Esvaziado", facts["Estado"], StringComparison.Ordinal);
         Assert.Equal(emptying.Host.Curator, facts["Quem executou"]);
         Assert.Equal(ByTheContractCaption, facts["Motivo"]);

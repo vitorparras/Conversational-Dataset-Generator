@@ -24,6 +24,7 @@ public sealed class SampleReviewScreenPatternTests
         ScreenPattern.TitleHasAtMostFiveWords(page);
         ScreenPattern.HasNoLead(page);
         ScreenPattern.IsFolded(page, "Um dado pessoal em qualquer item reprova o lote inteiro.");
+        ScreenPattern.IsFolded(page, "A aprovação fica registrada com a amostra, quem aprovou e quando.");
         Assert.Equal(0, ScreenPattern.Panels(page));
         Assert.Equal(1, Regex.Count(page, "button--primary", RegexOptions.None, TimeSpan.FromSeconds(1)));
         Assert.DoesNotContain("button--danger", page, StringComparison.Ordinal);
@@ -58,6 +59,19 @@ public sealed class SampleReviewScreenPatternTests
         ScreenPattern.IsFoldedUnder(rejected, "Quem decidiu e quando", "Lote reprovado por zqx-curadora em");
         Assert.DoesNotContain("class=\"notice", approved, StringComparison.Ordinal);
         Assert.DoesNotContain("class=\"notice", rejected, StringComparison.Ordinal);
+        Assert.InRange(rejected.IndexOf("amostra-conclusao-titulo", StringComparison.Ordinal), 0, rejected.IndexOf("item-1-titulo", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task TheRefusalLinksOfAnItemOnlyOpenTheConfirmationAndAreNotADanger()
+    {
+        var withoutText = await ReviewAsync(Drawn(0) with { Items = [new(1, null, false), new(2, "zqx-texto-2", false)] });
+        var withheld = await ReviewAsync(Drawn(0) with { Items = [new(1, null, false) { Withheld = true }, new(2, "zqx-texto-2", false)] });
+
+        Assert.Contains("id=\"recusar-1\"", withoutText, StringComparison.Ordinal);
+        Assert.Contains("id=\"retido-1\"", withheld, StringComparison.Ordinal);
+        Assert.DoesNotContain("button--danger", withoutText, StringComparison.Ordinal);
+        Assert.DoesNotContain("button--danger", withheld, StringComparison.Ordinal);
     }
 
     private static SampleReviewScreen.Drawn Drawn(int reviewed) => new(

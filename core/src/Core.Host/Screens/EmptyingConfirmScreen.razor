@@ -10,6 +10,7 @@
         <Notice Kind="Notice.Tone.Error">O item não foi esvaziado. Tente de novo em instantes; se a falha se repetir, avise quem administra o sistema.</Notice>
     }
     <input type="hidden" name="@EmptyingScreen.ItemField" value="@Number" />
+    <p class="field__hint">Todos os campos são obrigatórios.</p>
     <ChoiceGroup Name="@MotiveField" Legend="Motivo" Options="EmptyingMotives.Options" Value="@Motive" Required="true"
                  Error="@(MotiveMissing ? "Escolha o motivo do esvaziamento." : null)" />
     <Field Id="@ReferenceField" Caption="Protocolo do pedido" Value="@Reference" Autocomplete="off" Required="true"

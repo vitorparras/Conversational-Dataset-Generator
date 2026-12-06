@@ -32,7 +32,7 @@
         <div class="actions">
             @if (Showing is Shown.Expired or Shown.Used or Shown.NotRead)
             {
-                <Button Href="@ScreenPaths.ReversalAsk">Fazer outro pedido</Button>
+                <Button Href="@ScreenPaths.ReversalAsk" Kind="Button.Look.Primary">Fazer outro pedido</Button>
             }
             <a href="@ScreenPaths.ReversalMine">Meus pedidos</a>
         </div>

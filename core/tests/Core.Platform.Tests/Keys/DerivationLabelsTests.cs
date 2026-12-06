@@ -46,6 +46,16 @@ public sealed class DerivationLabelsTests
     }
 
     [Fact]
+    public void LabelsGivenOutRefuseWritingAndTheSetKeepsThem()
+    {
+        var labels = DerivationLabels.Of(["dominio-a"]);
+        var written = Assert.IsAssignableFrom<ICollection<string>>(labels.All);
+
+        _ = Assert.Throws<NotSupportedException>(() => written.Add("dominio-b"));
+        Assert.Equal(["dominio-a"], labels.All);
+    }
+
+    [Fact]
     public void SetHoldsTheLabelsItWasGiven() =>
         Assert.True(DerivationLabels.Of(["dominio-a"]).Holds("dominio-a"));
 

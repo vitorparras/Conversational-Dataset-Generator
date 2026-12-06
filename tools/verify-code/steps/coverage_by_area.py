@@ -81,6 +81,8 @@ REPORTS: tuple[Report, ...] = (
         (
             f"{test_core.RESULTS}/*.cobertura.xml",
             f"{test_architecture.RESULTS}/*.cobertura.xml",
+            f"{test_architecture.CANARIES_RESULTS}/*.cobertura.xml",
+            f"{test_core.DATABASE_RESULTS}/*.cobertura.xml",
             f"{test_real_service.RESULTS}/*.cobertura.xml",
         ),
         lambda path, _root: cobertura(path),

@@ -47,7 +47,7 @@
                        Min="@First.ToString("O", CultureInfo.InvariantCulture)" Max="@Last.ToString("O", CultureInfo.InvariantCulture)"
                        Hint="@($"Vai até {LastShown}, o prazo pedido. Para encurtar, escolha um dia antes.")" Error="@UntilError" Autofocus="@(UntilError is not null)" />
                 <div class="actions">
-                    <Button Id="autorizar" Name="@ReversalDecisionEndpoint.DecisionField" Value="@ReversalDecisionEndpoint.Authorize">Autorizar</Button>
+                    <Button Id="autorizar" Name="@ReversalDecisionEndpoint.DecisionField" Value="@ReversalDecisionEndpoint.Authorize" Kind="Button.Look.Primary">Autorizar</Button>
                     <Button Id="recusar" Name="@ReversalDecisionEndpoint.DecisionField" Value="@ReversalDecisionEndpoint.Decline" Kind="Button.Look.Secondary">Recusar</Button>
                     <a href="@ScreenPaths.ReversalAuthorize">Voltar</a>
                 </div>

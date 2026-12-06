@@ -20,8 +20,9 @@ else
     [Parameter]
     public string? Id { get; set; }
 
-    [Parameter]
-    public Look Kind { get; set; } = Look.Primary;
+    /// <summary>Chosen by the screen for each button, so that none becomes the primary one in silence.</summary>
+    [Parameter, EditorRequired]
+    public Look Kind { get; set; }
 
     /// <summary>The kind of the button inside a form; ignored when <see cref="Href"/> makes it a link.</summary>
     [Parameter]

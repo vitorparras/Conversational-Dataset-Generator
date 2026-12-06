@@ -8,13 +8,14 @@ public sealed class DerivationLabels
     private DerivationLabels(IEnumerable<string> labels)
     {
         this.labels = new SortedSet<string>(labels, StringComparer.Ordinal);
+        All = [.. this.labels];
     }
 
     /// <summary>The set that holds no label yet.</summary>
     public static DerivationLabels None { get; } = new([]);
 
     /// <summary>The labels in order.</summary>
-    public IReadOnlyList<string> All => [.. labels];
+    public IReadOnlyList<string> All { get; }
 
     /// <summary>The set of the labels given; a label that is empty or has spaces around it is a defect of whoever read it.</summary>
     public static DerivationLabels Of(IEnumerable<string> labels)

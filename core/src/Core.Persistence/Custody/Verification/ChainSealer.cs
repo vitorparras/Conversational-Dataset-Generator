@@ -14,6 +14,7 @@ public sealed class ChainSealer
     private const string ReadDigestAt = "SELECT digest FROM public.custody_event WHERE sequence = @sequence";
     private const string ReadRecordOf = "SELECT min(sequence) FROM public.custody_event WHERE step = 'seal_recorded' AND item_id = @sequence";
 
+    private static readonly RetryPlan Retries = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(200));
     private readonly NpgsqlDataSource dataSource;
     private readonly TimeProvider time;
 
@@ -81,24 +82,26 @@ public sealed class ChainSealer
         }
 
         object? earlier = null;
-        var recorded = await CustodyTransaction.AppendAfterAsync(
-            dataSource,
-            async scope =>
-            {
-                if (!await HoldsAsync(scope, seal, cancellationToken).ConfigureAwait(false))
+        var recorded = await ConflictRetry.RunAsync(
+            () => CustodyTransaction.AppendAfterAsync(
+                dataSource,
+                async scope =>
                 {
-                    return null;
-                }
+                    if (!await HoldsAsync(scope, seal, cancellationToken).ConfigureAwait(false))
+                    {
+                        return null;
+                    }
 
-                var command = scope.CreateCommand(ReadRecordOf);
-                await using (command.ConfigureAwait(false))
-                {
-                    _ = command.Parameters.AddWithValue("sequence", NpgsqlDbType.Bigint, seal.Events);
-                    earlier = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-                    return earlier is long ? null : CustodyEvent.SealRecorded(author, seal.Events);
-                }
-            },
-            cancellationToken).ConfigureAwait(false);
+                    var command = scope.CreateCommand(ReadRecordOf);
+                    await using (command.ConfigureAwait(false))
+                    {
+                        _ = command.Parameters.AddWithValue("sequence", NpgsqlDbType.Bigint, seal.Events);
+                        earlier = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                        return earlier is long ? null : CustodyEvent.SealRecorded(author, seal.Events);
+                    }
+                },
+                cancellationToken),
+            result => result?.Outcome == CustodyOutcome.Conflict, Retries, cancellationToken).ConfigureAwait(false);
         recorded ??= earlier is long sequence ? CustodyResult.Appended(sequence) : CustodyRefusals.SealNotOfTheChain();
         return new SealRecording { Recorded = recorded, Seal = recorded.Outcome == CustodyOutcome.Appended ? seal : null };
     }

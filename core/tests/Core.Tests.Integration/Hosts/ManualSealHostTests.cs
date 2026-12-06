@@ -101,6 +101,22 @@ public sealed class ManualSealHostTests
     }
 
     [DatabaseFact]
+    public async Task TheSameSealConfirmedTwiceAtOnceIsConfirmedBothTimesWithTheOneRecord()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
+        var issued = await IssueAsync(host, cancellationToken);
+
+        var both = await Task.WhenAll(host.PostAsync(Confirm, Body(issued), cancellationToken), host.PostAsync(Confirm, Body(issued), cancellationToken));
+
+        using var first = both[0];
+        using var second = both[1];
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (first.StatusCode, second.StatusCode));
+        Assert.Equal(await first.Content.ReadAsStringAsync(cancellationToken), await second.Content.ReadAsStringAsync(cancellationToken));
+        Assert.Equal(1L, await host.NumberAsSuperuserAsync(Recorded, cancellationToken));
+    }
+
+    [DatabaseFact]
     public async Task ASealAlteredIsRefusedWith409AndTheReasonAndNothingIsWritten()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

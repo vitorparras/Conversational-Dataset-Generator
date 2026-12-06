@@ -57,9 +57,9 @@ internal static class EmptyingPages
     /// <summary>The facts the page tells about the item, each term with what it says.</summary>
     public static async Task<IReadOnlyDictionary<string, string>> FactsAsync(IPage page)
     {
-        var terms = await page.Locator(".facts__item dt").AllInnerTextsAsync();
-        var values = await page.Locator(".facts__item dd").AllInnerTextsAsync();
-        return terms.Zip(values).ToDictionary(pair => pair.First, pair => pair.Second.Trim(), StringComparer.Ordinal);
+        var terms = await page.Locator(".facts__item dt").AllTextContentsAsync();
+        var values = await page.Locator(".facts__item dd").AllTextContentsAsync();
+        return terms.Zip(values).ToDictionary(pair => pair.First.Trim(), pair => pair.Second.Trim(), StringComparer.Ordinal);
     }
 
     /// <summary>Chooses the motive and types the protocol on the confirmation, without sending it.</summary>

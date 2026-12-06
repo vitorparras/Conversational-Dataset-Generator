@@ -135,7 +135,7 @@ else
     internal const string BlockedBySeal = "A verificação está bloqueada pelo incidente";
 
     /// <summary>Whether the last verification failed on the seal with every link whole, which keeps writing blocked until the incident is closed.</summary>
-    private bool SealBlocked => Last is { Passed: false, FirstInconsistent: null };
+    private bool SealBlocked => Last?.SealFailure is not null;
 
     private static string Failure(RecordedVerification verification) => verification.SealFailure switch
     {

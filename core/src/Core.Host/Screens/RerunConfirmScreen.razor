@@ -5,7 +5,7 @@
 <h1>@Title</h1>
 <p class="status">@Items de @Domain @(Queued == 1 ? "entra" : "entram") na fila, pela versão @Current.</p>
 <form class="form" method="post" action="@ScreenPaths.RerunConfirm" data-wait="reexecucao-espera" novalidate>
-    @if (Shown == Problem.NotWritten && Situation is { OpenRerunId: not null } && Situation.OpenVersion == Current)
+    @if (OpenRerun is not null)
     {
         <Notice Kind="Notice.Tone.Error">@NotWrittenWithOpen</Notice>
     }
@@ -17,7 +17,7 @@
     <div class="actions">
         <Button Id="reexecutar" Kind="Button.Look.Primary">@($"Pôr {Items} na fila")</Button>
         <Button Href="@ScreenPaths.Rerun" Kind="Button.Look.Quiet">Não reexecutar</Button>
-        @if (Shown == Problem.NotWritten && Situation is { OpenRerunId: { } running } && Situation.OpenVersion == Current)
+        @if (OpenRerun is { } running)
         {
             <a href="@ScreenPaths.RerunProgressOf(running)">Acompanhar a reexecução aberta</a>
         }
@@ -63,6 +63,9 @@
     public Problem Shown { get; set; }
 
     private long Queued => RerunScreen.Queues(Situation, Current);
+
+    /// <summary>The rerun open for the version in force when this request was not written, whose items stay in the queue; null otherwise.</summary>
+    private long? OpenRerun => Shown == Problem.NotWritten && Situation.OpenVersion == Current ? Situation.OpenRerunId : null;
 
     private string Items => $"{Queued.ToString(CultureInfo.InvariantCulture)} {(Queued == 1 ? "item" : "itens")}";
 }

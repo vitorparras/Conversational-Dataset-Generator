@@ -21,6 +21,7 @@ public sealed class SampleDrawScreenPatternTests
         Assert.Equal(state, ScreenPattern.StatusOf(page));
         Assert.DoesNotContain("class=\"notice", page, StringComparison.Ordinal);
         Assert.Equal(0, ScreenPattern.Panels(page));
+        Assert.Contains("href=\"/lotes\"", page, StringComparison.Ordinal);
     }
 
     [Fact]

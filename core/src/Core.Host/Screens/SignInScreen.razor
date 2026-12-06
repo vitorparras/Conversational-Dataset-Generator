@@ -9,17 +9,21 @@
     }
     @if (Unavailable)
     {
-        <Notice Kind="Notice.Tone.Error">A entrada não pôde ser registrada agora porque o servidor estava ocupado. Nada foi recusado: tente de novo.</Notice>
+        <Notice Kind="Notice.Tone.Error">Servidor ocupado: a entrada não foi recusada nem registrada; tente de novo.</Notice>
     }
     @if (Refused)
     {
-        <Notice Kind="Notice.Tone.Error">Nome ou senha não conferem. Confira os dois e tente de novo. Se esqueceu a senha, peça a reposição a quem administra o sistema.</Notice>
+        <Notice Kind="Notice.Tone.Error">Nome ou senha não conferem: confira os dois e tente de novo.</Notice>
     }
     <Field Id="entrada-nome" Name="@NameField" Caption="Nome" Value="@Name" Autocomplete="username" Autofocus="true" />
     <Field Id="entrada-senha" Name="@SecretField" Caption="Senha" Type="password" Autocomplete="current-password" />
-    <WaitNotice Id="entrada-espera" Text="Conferindo nome e senha. A resposta pode levar alguns segundos." />
+    <WaitNotice Id="entrada-espera" Text="Conferindo nome e senha; a resposta pode levar alguns segundos." />
     <Button Id="entrar" Kind="Button.Look.Primary">Entrar</Button>
 </form>
+<details class="more">
+    <summary>Esqueceu a senha?</summary>
+    <p>Peça a reposição a quem administra o sistema.</p>
+</details>
 
 @code {
     /// <summary>The title of the page, the same words in the tab and in the heading.</summary>

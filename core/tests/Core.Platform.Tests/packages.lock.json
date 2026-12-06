@@ -354,7 +354,7 @@
         "type": "Project",
         "dependencies": {
           "CsCheck": "[5.0.2, )",
-          "xunit.v3.extensibility.core": "[4.0.3, )"
+          "xunit.v3.extensibility.core": "[4.0.4, )"
         }
       },
       "CsCheck": {
@@ -418,7 +418,7 @@
       },
       "xunit.v3.extensibility.core": {
         "type": "CentralTransitive",
-        "requested": "[4.0.3, )",
+        "requested": "[4.0.4, )",
         "resolved": "4.0.4",
         "contentHash": "HridVtNMjkbvFrsC6N5FVWs6q2PyxD6RtlCSFGTpgwnc8diFCRTnPCBgeeEzf1fOGhyPZMAXX68UPCuWWa+0yA==",
         "dependencies": {

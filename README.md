@@ -174,21 +174,26 @@ com o item NuGetAuditSuppress do mesmo aviso em `core/Directory.Packages.props`.
 
 O núcleo é uma solução .NET em `core/Core.slnx`. A versão exata do SDK está em `global.json`, e a
 única fonte de pacotes, em `core/nuget.config`. Os comandos abaixo rodam a partir da raiz do
-repositório, nesta ordem, com o banco de [Banco de dados de desenvolvimento](#banco-de-dados-de-desenvolvimento)
-de pé e o esquema já aplicado pelo `migrate` ([016](docs/operacao/016-migracao-do-esquema.md)).
-Antes, sozinha, a senha do papel `app` (a `DATABASE_APP_PASSWORD` do banco), que o `read` pede sem
-mostrar:
-
-```
-read -rs CDG_DATABASE__PASSWORD && export CDG_DATABASE__PASSWORD
-```
-
-Depois:
+repositório, nesta ordem:
 
 ```
 dotnet restore --locked-mode core/Core.slnx
 dotnet build core/Core.slnx
 dotnet test core/Core.slnx
+```
+
+A partida pede o banco de desenvolvimento ([Banco de dados de desenvolvimento](#banco-de-dados-de-desenvolvimento))
+de pé e o esquema já aplicado pelo `migrate` ([016](docs/operacao/016-migracao-do-esquema.md)).
+Primeiro, sozinha, a senha do papel `app` (a `DATABASE_APP_PASSWORD` do banco), que o `read` pede
+sem mostrar e que, sem `export`, só chega ao `dotnet run`:
+
+```
+read -rs SENHA_APP
+```
+
+Depois:
+
+```
 PY="$(uv run --frozen --project language-service python -c 'import sys; print(sys.executable)')"
 KEYS="$(mktemp -d)"; ( umask 077; head -c 32 /dev/urandom | base64 > "$KEYS/chave"; : > "$KEYS/rotulos"
   printf '1:%s\n' "$(head -c 32 /dev/urandom | base64)" > "$KEYS/epocas"
@@ -197,7 +202,7 @@ SERVERLOG="$(mktemp -d)"; : > "$SERVERLOG/postgresql.csv"
 ( cd "$KEYS" && MSYS_NO_PATHCONV=1 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
   -subj /CN=localhost -days 30 -keyout tls.key -out tls.crt 2> /dev/null )
 export DOTNET_ENVIRONMENT=Development
-dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
+CDG_DATABASE__PASSWORD="$SENHA_APP" dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
   --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Session:IdleTimeout=00:30:00 \
   --Session:AbsoluteTimeout=08:00:00 --Ingestion:Conditions=restrita,intermediaria,permissiva --Custody:VerificationInterval=00:05:00 \
   --Custody:SealSituation=Manual --Custody:InstallationId="$(cat "$KEYS/instalacao")" \

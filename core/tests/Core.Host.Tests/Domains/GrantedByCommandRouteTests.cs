@@ -1,0 +1,116 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Net;
+using Core.Host.Domains;
+using Core.Host.Endpoints;
+using Core.Host.Operators;
+using Core.Persistence.Domains;
+using Core.Persistence.Ingestion;
+using Core.Persistence.People;
+using Core.Persistence.Tests.Fixtures;
+using Core.Platform.Sessions;
+using Core.Platform.Startup;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace Core.Host.Tests.Domains;
+
+/// <summary>
+/// The grant by the command reaches the screens (#1091): behind the real gate and the source of grants of production, the curation sees in /lotes the domain granted by grant-domain, and
+/// stops seeing it at the next request after revoke-domain-grant, as it never saw it with no grant.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed class GrantedByCommandRouteTests
+{
+    private const string Domain = "zqx-dominio-a";
+    private const string Curator = "zqx-curadora";
+    private const string NoGrant = "Você não tem concessão em nenhum domínio.";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task WithNoGrantTheCurationSeesTheListEmptyWithTheMotive()
+    {
+        await using var database = await SeededAsync();
+        await using var host = await HostAsync(database);
+
+        var page = await host.PageAsync();
+
+        Assert.Contains(NoGrant, page, StringComparison.Ordinal);
+        Assert.DoesNotContain(Domain, page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task AfterTheGrantByTheCommandTheCurationSeesTheDomainAndAfterTheRevocationNoLonger()
+    {
+        await using var database = await SeededAsync();
+        await using var host = await HostAsync(database);
+
+        var granted = await CommandAsync(database, new DateOnly(2999, 12, 31));
+        var seen = await host.PageAsync();
+        var revoked = await CommandAsync(database, until: null);
+        var unseen = await host.PageAsync();
+
+        Assert.Equal((ExitCode.Success, ExitCode.Success), (granted, revoked));
+        Assert.Contains("Lote 1", seen, StringComparison.Ordinal);
+        Assert.Contains(Domain, seen, StringComparison.Ordinal);
+        Assert.Contains(NoGrant, unseen, StringComparison.Ordinal);
+    }
+
+    private static async Task<ScratchDatabase> SeededAsync()
+    {
+        var database = await ScratchDatabase.MigratedAsync();
+        await database.RunAsOwnerAsync(
+            $"INSERT INTO public.domain (name) VALUES ('{Domain}')",
+            $"INSERT INTO public.person (name, function_name) VALUES ('{Curator}', 'Curadoria do acervo')");
+        await database.RunAsOwnerAsync(SeededBatches.Statements(1));
+        return database;
+    }
+
+    private static async Task<ExitCode> CommandAsync(ScratchDatabase database, DateOnly? until)
+    {
+        await using var owner = NpgsqlDataSource.Create(database.OwnerConnectionString);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var word = until is null ? "revoke-domain-grant" : "grant-domain";
+        return await DomainGrantMode.WriteAsync(owner, new DomainGrantMode.Request(word, Curator, Domain, until), new DomainGenerationMode.Words(output, error));
+    }
+
+    [SuppressMessage("Reliability", "CA2000", Justification = "The screens take the source and the host they are given and let go of them with themselves.")]
+    private static async Task<Screens> HostAsync(ScratchDatabase database)
+    {
+        var source = NpgsqlDataSource.Create(database.AppConnectionString);
+        var curator = (await new PersonRegistry(source).IdOfAsync(Curator, Token))!.Value;
+        var staff = new OperatorAdministration(
+            new PersonRegistry(source),
+            new PersonCredentials(source, new PasswordDerivation(1)),
+            new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System),
+            new PersonNotices(source));
+        var grants = new RegisteredDomainGrants(new DomainGrantRegistry(source));
+        var host = await SessionedHost.StartAsync(
+            services => services.AddSingleton(staff).AddSingleton(new BatchRegister(source)).AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(grants),
+            routes =>
+            {
+                ScreenGate.Use((IApplicationBuilder)routes);
+                BatchScreensEndpoint.Map(routes);
+            },
+            Token);
+        return new Screens(host, source, curator);
+    }
+
+    private sealed class Screens(SessionedHost host, NpgsqlDataSource source, long curator) : IAsyncDisposable
+    {
+        internal async Task<string> PageAsync()
+        {
+            using var response = await host.GetAsync("/lotes", host.Sessions.Open(curator), encrypted: true, Token);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token));
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await host.DisposeAsync();
+            await source.DisposeAsync();
+        }
+    }
+}

@@ -119,4 +119,10 @@ public enum ExitCode
 
     /// <summary>The applier could not talk to the database, or applied and the restart of the core did not happen.</summary>
     ApplierFailed = 43,
+
+    /// <summary>The grant or the revocation of a domain was refused and nothing was written: the person or the domain is unknown, the day is past, or the grant is or is not already valid.</summary>
+    DomainGrantRefused = 44,
+
+    /// <summary>The grant or the revocation of a domain could not talk to the database and wrote nothing.</summary>
+    DomainGrantFailed = 45,
 }

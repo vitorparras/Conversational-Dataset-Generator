@@ -31,7 +31,7 @@ internal static class ProtectedColumnQueryRules
             .Distinct(StringComparer.Ordinal);
 
     private static ExpressionSyntax? NameArgument(PropertyDeclarationSyntax property) =>
-        property.Initializer?.Value.DescendantNodesAndSelf().OfType<BaseObjectCreationExpressionSyntax>().FirstOrDefault()
+        (property.Initializer?.Value ?? property.ExpressionBody?.Expression)?.DescendantNodesAndSelf().OfType<BaseObjectCreationExpressionSyntax>().FirstOrDefault()
             ?.ArgumentList?.Arguments.ElementAtOrDefault(1)?.Expression;
 
     private static Violation? Finding(SourceFile file, (SyntaxNode Node, string Text) statement, IEnumerable<string> columns)

@@ -12,7 +12,7 @@ public sealed class DerivationLabels
     }
 
     /// <summary>The set that holds no label yet.</summary>
-    public static DerivationLabels None { get; } = new([]);
+    public static DerivationLabels None => new([]);
 
     /// <summary>The labels in order.</summary>
     public IReadOnlyList<string> All { get; }

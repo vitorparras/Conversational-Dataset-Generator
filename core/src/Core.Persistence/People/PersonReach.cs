@@ -5,5 +5,5 @@ namespace Core.Persistence.People;
 public sealed record PersonReach(IReadOnlyList<int> DomainIds)
 {
     /// <summary>The reach of whoever holds no grant.</summary>
-    public static PersonReach None { get; } = new([]);
+    public static PersonReach None => new([]);
 }

@@ -39,7 +39,7 @@ real. `FullFlowLogsOfBothProcessesCarryNoSeededValue` semeia o que o host real a
 analisado pelo serviço de verdade, arquivo devolvido sem concessão, telas de lote) e varre o
 registro dos dois processos; `SubmissionLoggedThroughTheHostPipelineCarriesNoSeededValue`, em
 `Core.Host.Tests`, leva o envio ao fim pelo registro que o host compõe, com falha na troca e na
-sanitização. **Falta:** com a concessão, o primeiro teste envia pelo processo real até o fim.
+sanitização. **Falta:** usar a concessão (#1091) para o primeiro teste enviar pelo processo real.
 
 ## Peças e padrões
 

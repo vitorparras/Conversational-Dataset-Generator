@@ -128,9 +128,10 @@ public sealed class GrantedByCommandRouteTests
             new PersonCredentials(source, new PasswordDerivation(1)),
             new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System),
             new PersonNotices(source));
-        var grants = new RegisteredDomainGrants(new DomainGrantRegistry(source));
+        var grants = new RegisteredDomainGrants(source);
         var host = await SessionedHost.StartAsync(
-            services => services.AddSingleton(staff).AddSingleton(new BatchRegister(source)).AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(grants),
+            services => services.AddSingleton(new ServiceCollection().BuildServiceProvider()).AddSingleton(staff).AddSingleton(new BatchRegister(source))
+                .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(grants),
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);

@@ -1,4 +1,5 @@
 using Core.Persistence.Domains;
+using Npgsql;
 
 namespace Core.Host.Endpoints;
 
@@ -9,9 +10,9 @@ internal sealed class RegisteredDomainGrants : DomainGrants
 {
     private readonly DomainGrantRegistry registry;
 
-    internal RegisteredDomainGrants(DomainGrantRegistry registry)
+    internal RegisteredDomainGrants(NpgsqlDataSource source)
     {
-        this.registry = registry;
+        registry = new DomainGrantRegistry(source);
     }
 
     internal override async Task<IEnumerable<string>> GrantedToAsync(long entered, CancellationToken cancellationToken) =>

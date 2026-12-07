@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Core.Persistence.People;
 using Npgsql;
 using NpgsqlTypes;
@@ -52,15 +53,20 @@ public sealed class DomainGrantRegistry
             var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             await using (reader.ConfigureAwait(false))
             {
-                var names = new List<string>();
-                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                {
-                    names.Add(reader.GetString(0));
-                }
-
-                return names;
+                return await NamesAsync(reader, cancellationToken).ConfigureAwait(false);
             }
         }
+    }
+
+    private static async Task<IReadOnlyList<string>> NamesAsync(DbDataReader reader, CancellationToken cancellationToken)
+    {
+        var names = new List<string>();
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            names.Add(reader.GetString(0));
+        }
+
+        return names;
     }
 
     private Task<DomainGrantOutcome> WriteCheckedAsync(string statement, Target target, DomainGrantOutcome done, CancellationToken cancellationToken)

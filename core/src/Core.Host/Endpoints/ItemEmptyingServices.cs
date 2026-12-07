@@ -1,4 +1,3 @@
-using Core.Persistence.Domains;
 using Npgsql;
 
 namespace Core.Host.Endpoints;
@@ -17,7 +16,7 @@ internal static class ItemEmptyingServices
     internal static DomainGrants GrantsOf(IServiceProvider provider)
     {
         ArgumentNullException.ThrowIfNull(provider);
-        return provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new RegisteredDomainGrants(new DomainGrantRegistry(source)) : null!;
+        return provider.GetService<ServiceProvider>()?.GetService<NpgsqlDataSource>() is { } source ? new RegisteredDomainGrants(source) : null!;
     }
 
     /// <summary>The desk of the emptying; none when no database was declared, and the screen then says it is the host that cannot, as the other screens do.</summary>

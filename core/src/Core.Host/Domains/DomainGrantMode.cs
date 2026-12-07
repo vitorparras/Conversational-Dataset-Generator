@@ -15,7 +15,7 @@ internal static class DomainGrantMode
 {
     private const string GrantWord = "grant-domain";
     private const string RevokeWord = "revoke-domain-grant";
-    private const string PersonOption = "--person";
+    private const string GranteeOption = "--person";
     private const string DomainOption = "--domain";
     private const string UntilOption = "--until";
     private const string DayFormat = "yyyy-MM-dd";
@@ -28,7 +28,7 @@ internal static class DomainGrantMode
         if (request is null)
         {
             var until = args[0] == GrantWord ? $" e {UntilOption} AAAA-MM-DD" : string.Empty;
-            await error.WriteLineAsync($"{args[0]} recusado: informe {PersonOption} e {DomainOption} uma vez, com o valor{until}").ConfigureAwait(false);
+            await error.WriteLineAsync($"{args[0]} recusado: informe {GranteeOption} e {DomainOption} uma vez, com o valor{until}").ConfigureAwait(false);
             return HostLaunch.Ended(ExitCode.ConfigurationRefused);
         }
 
@@ -50,8 +50,8 @@ internal static class DomainGrantMode
         {
             var registry = new DomainGrantRegistry(dataSource);
             var outcome = request.Until is { } until
-                ? await registry.GrantAsync(request.Person, request.Domain, until, CancellationToken.None).ConfigureAwait(false)
-                : await registry.RevokeAsync(request.Person, request.Domain, CancellationToken.None).ConfigureAwait(false);
+                ? await registry.GrantAsync(request.Grantee, request.Domain, until, CancellationToken.None).ConfigureAwait(false)
+                : await registry.RevokeAsync(request.Grantee, request.Domain, CancellationToken.None).ConfigureAwait(false);
             return await ReportAsync(request, outcome, words).ConfigureAwait(false);
         }
         catch (NpgsqlException)
@@ -64,7 +64,7 @@ internal static class DomainGrantMode
     private static (Request? Request, string[] Remaining) Parsed(string[] args)
     {
         var word = args[0];
-        var (person, afterPerson) = DomainCreationMode.Split(args, PersonOption);
+        var (person, afterPerson) = DomainCreationMode.Split(args, GranteeOption);
         var (domain, afterDomain) = DomainCreationMode.Split([word, .. afterPerson], DomainOption);
         if (word == RevokeWord)
         {
@@ -109,5 +109,5 @@ internal static class DomainGrantMode
     }
 
     /// <summary>What the command asks: the mode word, the person and the domain by name, and the last day of the grant, none to revoke.</summary>
-    internal sealed record Request(string Word, string Person, string Domain, DateOnly? Until);
+    internal sealed record Request(string Word, string Grantee, string Domain, DateOnly? Until);
 }

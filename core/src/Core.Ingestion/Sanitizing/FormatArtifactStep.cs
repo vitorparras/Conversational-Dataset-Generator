@@ -16,7 +16,7 @@ public sealed class FormatArtifactStep : ISanitizationStep
     private const string LineBreak = "\n";
 
     /// <summary>The words a tool writes in place of a message that was taken out before the export.</summary>
-    private static readonly string[] AbsentContent = ["Esta mensagem foi apagada", "Mensagem apagada"];
+    private static string[] AbsentContent => ["Esta mensagem foi apagada", "Mensagem apagada"];
 
     private readonly ITextBoundaries boundaries;
 

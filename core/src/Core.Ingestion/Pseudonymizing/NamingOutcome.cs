@@ -6,8 +6,8 @@ namespace Core.Ingestion.Pseudonymizing;
 public sealed record NamingOutcome(ConversationNames? Names, bool Refused)
 {
     /// <summary>The service or a reading did not answer.</summary>
-    public static NamingOutcome Unanswered { get; } = new(null, false);
+    public static NamingOutcome Unanswered => new(null, false);
 
     /// <summary>The message is refused.</summary>
-    public static NamingOutcome Refusal { get; } = new(null, true);
+    public static NamingOutcome Refusal => new(null, true);
 }

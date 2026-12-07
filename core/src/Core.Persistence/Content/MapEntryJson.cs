@@ -6,7 +6,10 @@ namespace Core.Persistence.Content;
 /// <summary>How the entries of the map of an item are written before they are sealed, and read once opened: the marker, the original and whether it stands for an author.</summary>
 internal static class MapEntryJson
 {
-    private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
+    private static readonly JsonSerializerOptions Options = Create();
+
+    /// <summary>The options of the sealed entries, built at each call; <see cref="Options"/> keeps one for every item.</summary>
+    internal static JsonSerializerOptions Create() => new() { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower };
 
     internal static string Write(IEnumerable<NewMapEntry> entries) =>
         JsonSerializer.Serialize(entries.Select(entry => new Row(entry.Marker, entry.Original, entry.Author)).ToList(), Options);

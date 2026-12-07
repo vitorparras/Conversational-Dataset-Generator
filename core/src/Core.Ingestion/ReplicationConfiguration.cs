@@ -11,16 +11,16 @@ namespace Core.Ingestion;
 public static class ReplicationConfiguration
 {
     /// <summary>The key of the smallest length of a replicated text.</summary>
-    public static string MinLengthPath { get; } = SectionName + ":" + MinLengthKey;
+    public static string MinLengthPath => SectionName + ":" + MinLengthKey;
 
     /// <summary>The key of the smallest number of distinct senders of a replicated text.</summary>
-    public static string MinSendersPath { get; } = SectionName + ":" + MinSendersKey;
+    public static string MinSendersPath => SectionName + ":" + MinSendersKey;
 
     /// <summary>What the smallest length accepts.</summary>
-    public static string MinLengthAccepted { get; } = "um número inteiro de pontos de código, de 1 até 100000";
+    public static string MinLengthAccepted => "um número inteiro de pontos de código, de 1 até 100000";
 
     /// <summary>What the smallest number of senders accepts.</summary>
-    public static string MinSendersAccepted { get; } = "um número inteiro de remetentes, de 2 até 1000";
+    public static string MinSendersAccepted => "um número inteiro de remetentes, de 2 até 1000";
 
     private const string SectionName = "Replication";
     private const string MinLengthKey = "MinLength";
@@ -31,7 +31,7 @@ public static class ReplicationConfiguration
     private const int MostSenders = 1_000;
 
     /// <summary>The section of the criterion: both keys have a default, so a domain that says nothing is judged by the decision's own numbers.</summary>
-    public static ConfigurationSection Section { get; } =
+    public static ConfigurationSection Section =>
         new(SectionName, Listed(ConfigurationKey.WithDefault(MinLengthKey, DefaultMinLength), ConfigurationKey.WithDefault(MinSendersKey, DefaultMinSenders)));
 
     /// <summary>What the values refuse: a number outside what the criterion makes sense with.</summary>

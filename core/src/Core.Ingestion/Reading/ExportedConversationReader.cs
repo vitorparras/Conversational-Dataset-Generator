@@ -22,7 +22,7 @@ public sealed class ExportedConversationReader : ISourceReader
     private const string FormatMember = "formato";
     private const string MessagesMember = "mensagens";
     private static readonly ReadLimits Declared = new(MaxDepth, MaxUnits, MaxTextBytes, HeadBytes);
-    private static readonly JsonDocumentOptions Strict = new() { CommentHandling = JsonCommentHandling.Disallow, AllowTrailingCommas = false, MaxDepth = MaxDepth };
+    private static JsonDocumentOptions Strict => new() { CommentHandling = JsonCommentHandling.Disallow, AllowTrailingCommas = false, MaxDepth = MaxDepth };
 
     /// <inheritdoc />
     public string Format => FormatName;

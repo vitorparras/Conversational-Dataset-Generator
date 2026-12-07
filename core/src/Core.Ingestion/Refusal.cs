@@ -64,7 +64,7 @@ public sealed record Refusal
         _ => "o lote todo",
     };
 
-    private static readonly Dictionary<RefusalCode, string> Words = new()
+    private static Dictionary<RefusalCode, string> Words => new()
     {
         [RefusalCode.NoUnits] = "o material não tem nenhuma unidade",
         [RefusalCode.FieldMissing] = "falta o que a forma exige",

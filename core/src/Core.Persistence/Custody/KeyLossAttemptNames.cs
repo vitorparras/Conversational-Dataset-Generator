@@ -1,5 +1,3 @@
-using System.Collections.Frozen;
-
 namespace Core.Persistence.Custody;
 
 /// <summary>The words the operator writes for each thing that may have been tried, and the reading of a list of them.</summary>
@@ -7,12 +5,12 @@ public static class KeyLossAttemptNames
 {
     private const char Separator = ',';
 
-    private static readonly FrozenDictionary<string, KeyLossAttempts> Known = new Dictionary<string, KeyLossAttempts>
+    private static Dictionary<string, KeyLossAttempts> Known => new()
     {
         ["copia-de-guarda"] = KeyLossAttempts.SafekeepingCopy,
         ["copia-anterior-da-guarda"] = KeyLossAttempts.PreviousSafekeepingCopy,
         ["registro-de-criacao-do-dominio"] = KeyLossAttempts.DomainCreationRecord,
-    }.ToFrozenDictionary();
+    };
 
     /// <summary>The words accepted, in the order they are told.</summary>
     public static IEnumerable<string> Accepted => Known.OrderBy(pair => pair.Value).Select(pair => pair.Key);

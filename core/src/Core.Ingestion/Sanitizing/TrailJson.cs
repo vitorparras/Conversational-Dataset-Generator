@@ -10,7 +10,10 @@ namespace Core.Ingestion.Sanitizing;
 /// </summary>
 public static class TrailJson
 {
-    private static readonly JsonSerializerOptions Options = new()
+    private static readonly JsonSerializerOptions Options = Create();
+
+    /// <summary>The options of the trail form, built at each call; <see cref="Options"/> keeps one for every item.</summary>
+    internal static JsonSerializerOptions Create() => new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,

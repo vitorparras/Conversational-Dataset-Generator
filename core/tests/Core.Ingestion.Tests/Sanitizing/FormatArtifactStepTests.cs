@@ -43,18 +43,20 @@ public sealed class FormatArtifactStepTests
         Assert.Equal((raw, 0), (treated.Text, treated.Report[0].Count));
     }
 
-    [Fact]
-    public void PlaceholderForMissingContentStays()
+    [Theory]
+    [InlineData("Esta mensagem foi apagada")]
+    [InlineData("Mensagem apagada")]
+    public void PlaceholderForMissingContentStays(string placeholder)
     {
-        const string raw = Header + "\nEsta mensagem foi apagada\nzqx1: texto a\n<Mídia oculta>\n<ZQX rodapé\f"
-            + Header + "\nEsta mensagem foi apagada\nzqx2: texto b\n<Mídia oculta>\n<ZQX rodapé\f"
-            + Header + "\nEsta mensagem foi apagada\nzqx1: texto c\n<Mídia oculta>\n<ZQX rodapé";
+        var raw = Header + $"\n{placeholder}\nzqx1: texto a\n<Mídia oculta>\n<ZQX rodapé\f"
+            + Header + $"\n{placeholder}\nzqx2: texto b\n<Mídia oculta>\n<ZQX rodapé\f"
+            + Header + $"\n{placeholder}\nzqx1: texto c\n<Mídia oculta>\n<ZQX rodapé";
 
         var treated = Treated(raw);
 
         Assert.Equal(
-            "Esta mensagem foi apagada\nzqx1: texto a\n<Mídia oculta>\n\fEsta mensagem foi apagada\nzqx2: texto b\n<Mídia oculta>\n\f"
-                + "Esta mensagem foi apagada\nzqx1: texto c\n<Mídia oculta>\n",
+            $"{placeholder}\nzqx1: texto a\n<Mídia oculta>\n\f{placeholder}\nzqx2: texto b\n<Mídia oculta>\n\f"
+                + $"{placeholder}\nzqx1: texto c\n<Mídia oculta>\n",
             treated.Text);
     }
 

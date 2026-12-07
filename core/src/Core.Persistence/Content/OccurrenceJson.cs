@@ -7,7 +7,10 @@ namespace Core.Persistence.Content;
 /// <summary>How the occurrences of an item are written before they are sealed and read after they are opened: the one place their form is declared.</summary>
 internal static class OccurrenceJson
 {
-    private static readonly JsonSerializerOptions Options = new()
+    private static readonly JsonSerializerOptions Options = Create();
+
+    /// <summary>The options of the sealed occurrences, built at each call; <see cref="Options"/> keeps one for every item.</summary>
+    internal static JsonSerializerOptions Create() => new()
     {
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectRequiredConstructorParameters = true,

@@ -1,5 +1,3 @@
-using System.Collections.Frozen;
-
 namespace Core.Persistence.Custody;
 
 /// <summary>The steps that have a factory of their own in <see cref="CustodyEvent" /> and cannot be recorded as a plain event, and the message that says so.</summary>
@@ -18,8 +16,8 @@ internal static class EventsOfTheirOwn
         + "ReversalRequested, ReversalRequestRefused, ReversalRequestRefusedByScope, ReversalAuthorized, ReversalAuthorizationRefused, ReversalDeclined, ReversalRevealed, ReversalDenied, "
         + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce or ConfigurationNotApplied.";
 
-    private static readonly FrozenSet<CustodyStep> Steps = new HashSet<CustodyStep>
-    {
+    private static CustodyStep[] Steps =>
+    [
         CustodyStep.Correction, CustodyStep.VerifyChain, CustodyStep.ItemEmptied, CustodyStep.ItemEmptyingRefused, CustodyStep.EpochRotated, CustodyStep.DomainCreated,
         CustodyStep.SealRecorded, CustodyStep.DomainLabelRotated, CustodyStep.SignInAccepted, CustodyStep.SignInRefused, CustodyStep.KeyLossDeclared, CustodyStep.RecoveryTested,
         CustodyStep.VerifyGuarantees, CustodyStep.OwnerWindowOpened, CustodyStep.OwnerWindowClosed, CustodyStep.Restored, CustodyStep.RestoreRehearsed,
@@ -27,8 +25,8 @@ internal static class EventsOfTheirOwn
         CustodyStep.ConfigurationSubmitted, CustodyStep.ConfigurationApproved, CustodyStep.ConfigurationRefused, CustodyStep.ConfigurationInForce, CustodyStep.ConfigurationNotApplied,
         CustodyStep.BatchSampled, CustodyStep.BatchReviewed, CustodyStep.BatchSanitized, CustodyStep.SanitizationRerun, CustodyStep.ItemResanitized, CustodyStep.ItemCleared,
         CustodyStep.BatchPseudonymized, CustodyStep.ReversalRequested, CustodyStep.ReversalRequestRefused, CustodyStep.ReversalAuthorized,
-        CustodyStep.ReversalAuthorizationRefused, CustodyStep.ReversalDeclined, CustodyStep.ReversalRevealed, CustodyStep.ReversalDenied,
-    }.ToFrozenSet();
+        CustodyStep.ReversalAuthorizationRefused, CustodyStep.ReversalDeclined, CustodyStep.ReversalRevealed, CustodyStep.ReversalDenied
+    ];
 
     /// <summary>Whether the step has a factory of its own.</summary>
     /// <param name="step">The step asked for as a plain event.</param>

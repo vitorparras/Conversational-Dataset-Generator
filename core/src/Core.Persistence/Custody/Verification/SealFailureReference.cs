@@ -8,7 +8,7 @@ internal static class SealFailureReference
 {
     private const string Prefix = "seal/";
 
-    private static readonly Dictionary<SealOutcome, string> Names = new()
+    private static Dictionary<SealOutcome, string> Names => new()
     {
         [SealOutcome.CountBelowSealed] = "count-below",
         [SealOutcome.DigestDiffers] = "digest-differs",

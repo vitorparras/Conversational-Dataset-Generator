@@ -25,7 +25,8 @@ e 674 tokens, de 11,1 a 18: um mutante de suíte custa uns 2,1 min, e um token, 
 
 ## O que o teste do teto prova
 
-`test_each_content_part_holds_two_mutants_of_the_suite_at_most` confere que o modelo de peso dá até
-dois mutantes de suíte a cada parte de `Core.Persistence.Content`. Ele não mede tempo: o teto de 20
-minutos só é provado pela execução da parte na CI. Se uma parte passar do teto com o teste verde, é
-a medição que se repete.
+`test_no_content_part_holds_a_mutant_of_the_suite_but_the_suite_methods` confere que o modelo de
+peso não dá mutante de suíte às partes de `Core.Persistence.Content` fora das que têm os métodos de
+suíte, desde que nenhum estático da área guarda valor com mutante (#1086). Ele não mede tempo: o
+teto de 20 minutos só é provado pela execução da parte na CI. Se uma parte passar do teto com o
+teste verde, é a medição que se repete.

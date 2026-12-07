@@ -3,7 +3,7 @@ namespace Core.Ingestion;
 /// <summary>The words kept of a loss and of a form: the code that is stored, and the text that describes the loss, which is always the one of the code.</summary>
 public static class LossCodes
 {
-    private static readonly Dictionary<Loss, (string Code, string Words)> Losses = new()
+    private static Dictionary<Loss, (string Code, string Words)> Losses => new()
     {
         [Loss.Author] = ("author", "a autoria por mensagem: o material trazia o autor de cada unidade, e a forma recebida não guarda autor"),
         [Loss.Instant] = ("instant", "o instante de cada unidade e, com ele, a ordem temporal: a forma recebida não guarda quando cada unidade foi dita"),
@@ -12,7 +12,7 @@ public static class LossCodes
         [Loss.Thread] = ("thread", "o fio da conversa: o material trazia várias unidades em sequência, lidas como uma manifestação isolada"),
     };
 
-    private static readonly Dictionary<MaterialForm, string> Forms = new()
+    private static Dictionary<MaterialForm, string> Forms => new()
     {
         [MaterialForm.Conversation] = "conversation",
         [MaterialForm.Comment] = "comment",

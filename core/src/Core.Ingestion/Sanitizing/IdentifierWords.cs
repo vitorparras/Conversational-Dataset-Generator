@@ -17,7 +17,7 @@ internal static class IdentifierWords
     private const string Months = "|JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ|";
 
     /// <summary>The forms read code point by code point: the old plate, the plate of the common market, both with or without a separator, and the physical address of a device.</summary>
-    private static readonly Func<string, bool>[][] Forms =
+    private static Func<string, bool>[][] Forms =>
     [
         [Letter, Letter, Letter, Digit, LetterOrDigit, Digit, Digit],
         [Letter, Letter, Letter, PlateSeparator, Digit, LetterOrDigit, Digit, Digit],
@@ -27,6 +27,7 @@ internal static class IdentifierWords
     /// <summary>The plates, the device addresses and the electronic addresses in the text, each as a contact or a document.</summary>
     internal static IEnumerable<IdentifierSpan> Find(string[] text)
     {
+        var forms = Forms;
         for (var at = 0; at < text.Length; at++)
         {
             if (IdentifierPoints.IsInvisible(text[at]))
@@ -34,7 +35,7 @@ internal static class IdentifierWords
                 continue; // a form starts at a visible code point, and starting from each invisible one would read a long run of them once per position
             }
 
-            foreach (var end in Forms.Select(form => Matched(text, at, form)).Where(end => end > at && !IsMonthAndYear(text, at, end)))
+            foreach (var end in forms.Select(form => Matched(text, at, form)).Where(end => end > at && !IsMonthAndYear(text, at, end)))
             {
                 yield return new IdentifierSpan(at, end, SanitizationMarker.Document);
             }

@@ -25,9 +25,7 @@ COVERAGE = 425
 #: that every test of the area runs through, so that Stryker tests each of their mutants against
 #: the whole suite; nothing in the text says so, hence the signatures. Each of their tokens weighs
 #: a mutant of the suite, so each is alone in its part (#849: alone, the ``OpenAsync`` that opened
-#: every content transaction took 15,5 min of the 20, and was cut in two; #857: the static ``All``
-#: of ``ContentQueries`` runs ``Exposed`` and ``IsQuery`` before any test, six such mutants that
-#: took a part past the 20 min while counted as tokens).
+#: every content transaction took 15,5 min of the 20, and was cut in two).
 SUITE_WIDE: dict[str, frozenset[str]] = {
     "Core.Persistence/Content/ContentTransaction.cs": frozenset(
         {
@@ -36,9 +34,6 @@ SUITE_WIDE: dict[str, frozenset[str]] = {
             "DeclareAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,"
             " Declaration declare, CancellationToken cancellationToken)",
         }
-    ),
-    "Core.Persistence/Content/ContentQueries.cs": frozenset(
-        {"Exposed(FieldInfo field, Type type)", "IsQuery(FieldInfo field)"}
     ),
 }
 OPENERS = frozenset("{([")
@@ -59,8 +54,8 @@ STEPS = ("++", "--")
 class Cost(int):
     """What a slice weighs, and what Stryker does with its mutants: ``suite`` when it tests each of
     them against the whole suite, ``inert`` when the slice holds no code it could mutate, ``once``
-    when it runs once per test process, before any test: only the coverage tells Stryker so, and
-    without it every mutant meets the static the first one set (#1051)."""
+    when it is a static initializer, which runs once per test process: only the coverage tells
+    Stryker so (#1051)."""
 
     suite: bool
     inert: bool
@@ -75,10 +70,9 @@ class Cost(int):
         cost.once = once
         return cost
 
-    def times(self, factor: int, once: bool = False) -> Cost:
-        """This cost ``factor`` times; a factor above one is a member every test runs through,
-        and ``once`` one a static initializer calls."""
-        return Cost(int(self) * factor, self.suite or factor > 1, self.inert, self.once or once)
+    def times(self, factor: int) -> Cost:
+        """This cost ``factor`` times; a factor above one is a member every test runs through."""
+        return Cost(int(self) * factor, self.suite or factor > 1, self.inert, self.once)
 
 
 def top_level(found: list[Token], first: int, last: int) -> Iterator[int]:

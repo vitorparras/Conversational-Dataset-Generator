@@ -17,7 +17,7 @@ internal static class ReversalStanding
     /// <summary>The moment of the database in the transaction, the one its triggers judge a term with: a row of no domain, so not among the queries of the content.</summary>
     private const string Now = "SELECT pg_catalog.now()";
 
-    private static readonly Bound[] NoValues = [];
+    private static Bound[] NoValues => [];
 
     internal static async Task<ListedReversal?> ReadAsync(CustodyScope scope, long requestId, CancellationToken cancellationToken)
     {

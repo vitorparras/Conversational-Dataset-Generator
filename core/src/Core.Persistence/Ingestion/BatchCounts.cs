@@ -21,7 +21,7 @@ public sealed class BatchCounts
     private const int TotalColumn = 6;
     private const int WithheldColumn = 0;
 
-    private static readonly string[] DestinationCodes = Codes("remove", "pseudonymize", "preserve");
+    private static string[] DestinationCodes => Codes("remove", "pseudonymize", "preserve");
 
     private readonly NpgsqlDataSource dataSource;
 

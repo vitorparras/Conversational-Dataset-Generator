@@ -30,10 +30,10 @@ public sealed record OriginDeclaration
     }
 
     /// <summary>The submission that chose to say the origin is unknown; nothing is sealed for it.</summary>
-    public static OriginDeclaration Unknown { get; } = new(null, null, declared: false);
+    public static OriginDeclaration Unknown => new(null, null, declared: false);
 
     /// <summary>The submission declared an origin, but there was no key to seal its text with: the declaration stands as declared and the text is not kept anywhere.</summary>
-    public static OriginDeclaration DeclaredNotKept { get; } = new(null, null, declared: true);
+    public static OriginDeclaration DeclaredNotKept => new(null, null, declared: true);
 
     /// <summary>The state kept in clear with the batch: declared or unknown, never the text.</summary>
     public string State => IsDeclared ? DeclaredState : UnknownState;

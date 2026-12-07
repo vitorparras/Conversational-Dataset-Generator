@@ -11,7 +11,7 @@ namespace Core.Boundary.Http;
 /// </summary>
 internal static class ResponseValidator
 {
-    private static readonly JsonDocumentOptions SingleValue = new() { AllowDuplicateProperties = false };
+    private static JsonDocumentOptions SingleValue => new() { AllowDuplicateProperties = false };
 
     /// <summary>The answer to the request, whole and with every occurrence inside the text sent, or the problem that refused it.</summary>
     /// <param name="request">The request the answer is for; its text is what the offsets are checked against.</param>

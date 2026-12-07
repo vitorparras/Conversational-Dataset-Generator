@@ -14,8 +14,8 @@ public static class ReversalRequestRule
     /// <summary>The longest term a request asks for, in days.</summary>
     public static int LongestTerm { get; } = 365;
 
-    private static readonly string[] Kinds = ["PESSOA_", "LUGAR_", "ORGANIZACAO_"];
-    private static readonly char[] Separators = [',', ';', ' ', '\t', '\r', '\n'];
+    private static string[] Kinds => ["PESSOA_", "LUGAR_", "ORGANIZACAO_"];
+    private static char[] Separators => [',', ';', ' ', '\t', '\r', '\n'];
 
     /// <summary>The judgment of the request as the form sent it.</summary>
     /// <param name="draft">The fields as written.</param>

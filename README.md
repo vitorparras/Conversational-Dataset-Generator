@@ -373,15 +373,15 @@ O núcleo inicia o serviço de linguagem e só abre a porta depois que ele respo
 `DOTNET_ENVIRONMENT=Development`, e fora desse ambiente a chave, se escrita, recusa a partida e é
 nomeada na recusa; nenhuma configuração dispensa a conferência da pasta. A chave é o interpretador
 do ambiente virtual de `language-service/`, em caminho absoluto, porque `dotnet run` roda a partir
-da pasta do projeto; o `$(...)` acima o obtém, e o `uv run --frozen` já cria o ambiente a partir de
-`uv.lock` se ele não existir. Com a chave, em Development, o núcleo usa esse executável e não
-confere a pasta (o registro de inicialização diz que ela não foi conferida). Sem a chave, usa o
-interpretador da pasta `language-service/` dentro da pasta do executável (uma pasta irmã não vale)
-e, antes de iniciar, confere cada arquivo contra o `SHA256SUMS`; manifesto ausente, vazio ou
-ilegível, arquivo ausente ou soma divergente recusa a partida e nomeia o arquivo (o manifesto, pelo
-caminho absoluto). O núcleo inicia o interpretador em modo isolado (`-I`): `PYTHONHOME` e
-`PYTHONPATH` herdados do ambiente não alcançam o serviço. Os testes do núcleo usam o mesmo comando
-para achar o interpretador.
+da pasta do projeto; o `$(...)` acima o obtém, e o `uv run --frozen` já cria ou completa o ambiente
+a partir de `uv.lock`, com o modelo de português do spaCy. Com a chave, em Development, o
+núcleo usa esse executável e não confere a pasta (o registro de inicialização diz que ela não foi
+conferida). Sem a chave, usa o interpretador da pasta `language-service/` dentro da pasta do
+executável (uma pasta irmã não vale) e, antes de iniciar, confere cada arquivo contra o
+`SHA256SUMS`; manifesto ausente, vazio ou ilegível, arquivo ausente ou soma divergente recusa a
+partida e nomeia o arquivo (o manifesto, pelo caminho absoluto). O núcleo inicia o interpretador em
+modo isolado (`-I`): `PYTHONHOME` e `PYTHONPATH` herdados do ambiente não alcançam o serviço. Os
+testes do núcleo usam o mesmo comando para achar o interpretador.
 `LanguageService:AnalyzeTimeoutSeconds` (padrão 10, de 1 a 3600 segundos) limita cada análise:
 vencido o prazo, o desfecho é serviço indisponível, nunca lista vazia; valor fora desse intervalo
 recusa a configuração.
@@ -501,6 +501,8 @@ banco saltado", e `--step test_core_database` lista o projeto e o motivo, passe 
 O serviço é um projeto Python 3.12 em `language-service/`, com dependências fixadas em
 `language-service/uv.lock`; o estilo e a tipagem vêm de `ruff.toml` e `pyrightconfig.json` na
 raiz. Ele escuta só em `127.0.0.1` e lê o segredo de inicialização da entrada padrão.
+O `uv sync` e o `uv run` instalam os grupos padrão de `language-service/pyproject.toml`:
+`dev` e `pt-core-news-md`, o modelo de português do spaCy, sem opção a mais.
 
 ```
 uv sync --locked --directory language-service

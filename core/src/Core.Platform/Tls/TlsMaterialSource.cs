@@ -25,7 +25,7 @@ public sealed class TlsMaterialSource
 
     private const string NotPrivate = "o PEM não traz uma chave privada (PRIVATE KEY, RSA PRIVATE KEY ou EC PRIVATE KEY), e uma chave pública ou um certificado não serve";
 
-    private static readonly string[] PrivateLabels = ["PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY"];
+    private static string[] PrivateLabels => ["PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY"];
 
     private readonly PemFile certificate;
     private readonly PemFile privateKey;

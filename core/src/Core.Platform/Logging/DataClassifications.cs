@@ -6,14 +6,14 @@ namespace Core.Platform.Logging;
 public static class DataClassifications
 {
     /// <summary>The taxonomy every classification of this platform belongs to.</summary>
-    public static string TaxonomyName { get; } = "Sensitive";
+    public static string TaxonomyName => "Sensitive";
 
     /// <summary>Text of the material being processed.</summary>
-    public static DataClassification Material { get; } = new(TaxonomyName, nameof(Material));
+    public static DataClassification Material => new(TaxonomyName, nameof(Material));
 
     /// <summary>Anything that identifies a person.</summary>
-    public static DataClassification Identity { get; } = new(TaxonomyName, nameof(Identity));
+    public static DataClassification Identity => new(TaxonomyName, nameof(Identity));
 
     /// <summary>A key, token, password or any other secret.</summary>
-    public static DataClassification Secret { get; } = new(TaxonomyName, nameof(Secret));
+    public static DataClassification Secret => new(TaxonomyName, nameof(Secret));
 }

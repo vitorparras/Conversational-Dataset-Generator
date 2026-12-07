@@ -10,7 +10,7 @@ namespace Core.Platform.Logging;
 public sealed class LineConsoleFormatter : ConsoleFormatter
 {
     /// <summary>The name the console provider knows this formatter by.</summary>
-    public static string FormatterName { get; } = "line";
+    public static string FormatterName => "line";
 
     private const string TimestampFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z'";
     private const string LineBreakReplacement = " | ";

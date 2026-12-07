@@ -22,7 +22,7 @@ internal static class CustodyFileFormat
 
     private const byte Space = (byte)' ';
 
-    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+    private static UTF8Encoding StrictUtf8 => new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>The bytes the key file holds, or why it holds none; the content is zeroed here so that no copy of the text stays behind.</summary>
     internal static (byte[]? Key, string? Problem) ParseKey(byte[] content)

@@ -8,19 +8,19 @@ namespace Core.Platform.Sessions;
 public static class SessionDevice
 {
     /// <summary>What the description says when the agent tells nothing about the browser.</summary>
-    public static string Unknown { get; } = "Navegador não identificado";
+    public static string Unknown => "Navegador não identificado";
 
     /// <summary>The longest agent that is read; a longer one is not looked at.</summary>
     public static int MaxAgentLength { get; } = 512;
 
     // Order matters: Edge and Opera also say Chrome, and Chrome also says Safari.
-    private static readonly (string Token, string Name)[] Browsers =
+    private static (string Token, string Name)[] Browsers =>
     [
         ("Edg", "Edge"), ("OPR", "Opera"), ("Opera", "Opera"), ("Firefox", "Firefox"), ("Chrome", "Chrome"), ("CriOS", "Chrome"), ("Safari", "Safari"),
     ];
 
     // Order matters: Android also says Linux, and iPhone and iPad also say Mac OS X.
-    private static readonly (string Token, string Name)[] Systems =
+    private static (string Token, string Name)[] Systems =>
     [
         ("Windows", "Windows"), ("Android", "Android"), ("iPhone", "iOS"), ("iPad", "iOS"), ("CrOS", "ChromeOS"), ("Mac OS X", "macOS"), ("Macintosh", "macOS"), ("Linux", "Linux"),
     ];

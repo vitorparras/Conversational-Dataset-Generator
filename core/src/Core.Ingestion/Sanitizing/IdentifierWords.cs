@@ -17,7 +17,7 @@ internal static class IdentifierWords
     private const string Months = "|JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ|";
 
     /// <summary>The forms read code point by code point: the old plate, the plate of the common market, both with or without a separator, and the physical address of a device.</summary>
-    private static readonly Func<string, bool>[][] Forms =
+    private static Func<string, bool>[][] Forms =>
     [
         [Letter, Letter, Letter, Digit, LetterOrDigit, Digit, Digit],
         [Letter, Letter, Letter, PlateSeparator, Digit, LetterOrDigit, Digit, Digit],

@@ -21,7 +21,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
     private const int LongestSequence = 4;
 
     /// <summary>The sequences a misreading of Portuguese text leaves, by the character that opens them: Latin-1 symbols and letters, general punctuation and symbols, emoji.</summary>
-    private static readonly Sequence[] Sequences =
+    private static Sequence[] Sequences =>
     [
         new(Lead: 0xC2, Width: 2, Base: 0x80, SecondFrom: 0xA0, SecondTo: 0xBF, TakesWrittenMarks: false),
         new(Lead: 0xC3, Width: 2, Base: 0xC0, SecondFrom: 0x80, SecondTo: 0xBF, TakesWrittenMarks: true),
@@ -30,10 +30,10 @@ public sealed class EncodingRepairStep : ISanitizationStep
     ];
 
     /// <summary>The bytes Windows-1252 does not define, one of which a lost byte was.</summary>
-    private static readonly int[] UndefinedBytes = [0x81, 0x8D, 0x8F, 0x90, 0x9D];
+    private readonly int[] undefinedBytes = [0x81, 0x8D, 0x8F, 0x90, 0x9D];
 
     /// <summary>The characters Windows-1252 writes for the bytes 0x80 to 0x9F, in that order; minus one, which no character is, where the byte is not defined.</summary>
-    private static readonly int[] Windows1252 =
+    private readonly int[] windows1252 =
     [
         0x20AC, -1, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, -1, 0x017D, -1,
         -1, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, -1, 0x017E, 0x0178,
@@ -45,7 +45,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
     /// The marks a writer puts after a capital A with tilde as often as a misreading does: ellipsis, quotes, dashes, bullet, closing guillemet, middle dot and degree, whose
     /// misread letters Portuguese does not write.
     /// </summary>
-    private static readonly int[] WrittenMarks = [0x2026, 0x2018, 0x2019, 0x201C, 0x201D, 0x2013, 0x2014, 0x2022, 0xBB, 0xB7, 0xB0];
+    private readonly int[] writtenMarks = [0x2026, 0x2018, 0x2019, 0x201C, 0x201D, 0x2013, 0x2014, 0x2022, 0xBB, 0xB7, 0xB0];
 
     private readonly ITextBoundaries boundaries;
 
@@ -93,7 +93,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
     /// One reading of the points due, in the order of the text, and, after each one repaired, of the point that follows it, since a reading depends on the character before; gives
     /// the points due in the next reading.
     /// </summary>
-    private static LinkedListNode<Point>[] Pass(LinkedListNode<Point>[] due)
+    private LinkedListNode<Point>[] Pass(LinkedListNode<Point>[] due)
     {
         var next = new List<LinkedListNode<Point>>();
         var last = -1;
@@ -103,7 +103,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
             while (point is not null && point.Value.From > last)
             {
                 last = point.Value.From;
-                var repaired = Repair(point);
+                var repaired = RepairAt(point);
                 next.AddRange(repaired ? [OpeningOf(point)] : []);
                 point = repaired ? point.Next : null;
             }
@@ -125,7 +125,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
     }
 
     /// <summary>Puts back the character of the sequence that starts here, when it has a single reading.</summary>
-    private static bool Repair(LinkedListNode<Point> point)
+    private bool RepairAt(LinkedListNode<Point> point)
     {
         var (sequence, readings) = ReadingsAt(point);
         if (readings.Count != 1 || ReadsAsWritten(point, sequence))
@@ -148,15 +148,15 @@ public sealed class EncodingRepairStep : ISanitizationStep
     /// Whether the sequence reads as well as written: a capital A with tilde before a mark a writer puts after it, or ending a word in capitals before a no-break space, which
     /// after anything else is the a with grave accent misread.
     /// </summary>
-    private static bool ReadsAsWritten(LinkedListNode<Point> point, Sequence sequence)
+    private bool ReadsAsWritten(LinkedListNode<Point> point, Sequence sequence)
     {
         var next = point.Next!.Value.Value;
         var endsCapitals = point.Previous is { } previous && char.IsUpper(previous.Value.Text, 0);
-        return sequence.TakesWrittenMarks && (WrittenMarks.Contains(next) || (endsCapitals && next == NoBreakSpace));
+        return sequence.TakesWrittenMarks && (writtenMarks.Contains(next) || (endsCapitals && next == NoBreakSpace));
     }
 
     /// <summary>The sequence that starts here and every character its bytes may have been; none when it is no misread sequence.</summary>
-    private static (Sequence Sequence, List<Reading> Readings) ReadingsAt(LinkedListNode<Point> point)
+    private (Sequence Sequence, List<Reading> Readings) ReadingsAt(LinkedListNode<Point> point)
     {
         var sequence = Array.Find(Sequences, candidate => candidate.Lead == point.Value.Value);
         var found = new List<Reading>();
@@ -180,7 +180,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
     }
 
     /// <summary>The characters the bytes may have been, trying every undefined byte where one was lost.</summary>
-    private static void Collect(Sequence sequence, int[] bytes, List<Reading> found)
+    private void Collect(Sequence sequence, int[] bytes, List<Reading> found)
     {
         if (!bytes.Contains(LostByte))
         {
@@ -190,7 +190,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
 
         var lost = Array.IndexOf(bytes, LostByte);
 
-        foreach (var undefined in UndefinedBytes)
+        foreach (var undefined in undefinedBytes)
         {
             var tried = (int[])bytes.Clone();
             tried[lost] = undefined;
@@ -216,7 +216,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
     }
 
     /// <summary>The continuation byte a character was read from, the lost one for the replacement character, or none.</summary>
-    private static int ByteOf(int value)
+    private int ByteOf(int value)
     {
         if (value is >= FirstContinuation and <= LastContinuation)
         {
@@ -228,7 +228,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
             return LostByte;
         }
 
-        var windows = Array.IndexOf(Windows1252, value);
+        var windows = Array.IndexOf(windows1252, value);
         return windows < 0 ? NotAByte : FirstContinuation + windows;
     }
 

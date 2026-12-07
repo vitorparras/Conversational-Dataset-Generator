@@ -21,7 +21,7 @@ internal static class NumberShapes
     private const int LongestRange = 21;
 
     /// <summary>The marks a decimal part follows: the comma, as Portuguese writes it, or the dot.</summary>
-    private static readonly char[] DecimalPoints = [',', '.'];
+    private static ReadOnlySpan<char> DecimalPoints => [',', '.'];
 
     /// <summary>Every part between spaces that holds a digit is a date or a time, or a range of two of them, as a date followed by its hour, a list of dates or opening hours.</summary>
     internal static bool IsDateOrTime(string shape)
@@ -57,7 +57,7 @@ internal static class NumberShapes
     /// <summary>The number without the one or two decimals a last comma or dot sets apart.</summary>
     private static string WithoutDecimals(string shape)
     {
-        var point = shape.LastIndexOfAny(DecimalPoints);
+        var point = shape.AsSpan().LastIndexOfAny(DecimalPoints);
         return point > 0 && shape.Length - point - 1 <= FieldWidth && IsDigits(shape[(point + 1)..]) ? shape[..point] : shape;
     }
 

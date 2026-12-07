@@ -16,6 +16,9 @@ from language_service.startup import (
 )
 from support.synthetic import SECRET
 
+# Written out, not read from the service: the core's startup check names it; 2 and 3 are taken.
+CODE_THE_CORE_REPORTS = 4
+
 
 def test_main_without_port_exits_with_usage(capsys: pytest.CaptureFixture[str]) -> None:
     code = main([])
@@ -43,3 +46,4 @@ def test_main_without_the_model_exits_before_announcing_the_port(
 
     captured = capsys.readouterr()
     assert (code, captured.err, captured.out) == (EXIT_MODEL, MODEL_MISSING_MESSAGE + "\n", "")
+    assert code == CODE_THE_CORE_REPORTS

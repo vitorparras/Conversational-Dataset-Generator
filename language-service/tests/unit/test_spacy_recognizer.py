@@ -1,25 +1,30 @@
 """The spaCy recognizer: the label map, code point offsets, the model version and the real model."""
 
+import threading
+import time
 from collections.abc import Iterator
 from http import HTTPStatus
+from typing import cast
 
 import pytest
 import spacy
 from fastapi.testclient import TestClient
+from spacy.language import Language
 from spacy.tokens import Doc
 
 from language_service.app import create_app, load_recognizer
 from language_service.recognizers.base import Recognizer
 from language_service.recognizers.occurrence import Occurrence
-from language_service.recognizers.spacy_recognizer import occurrences_of
+from language_service.recognizers.spacy_recognizer import SpacyRecognizer, occurrences_of
 from support.synthetic import ANALYZE_BODY, SECRET, SECRET_HEADER
 
 # One code point before the names, two UTF-16 units: an offset counted in units is off by one.
-WORDS = ["\U0001f600", "PESSOA_A", "foi", "a", "LUGAR_B", "com", "ORG_C", "e", "OBRA_D"]
-POS = ["SYM", "PROPN", "AUX", "ADP", "PROPN", "ADP", "PROPN", "CCONJ", "PROPN"]
-DEPS = ["dep", "nsubj", "ROOT", "case", "obl", "case", "obl", "cc", "conj"]
-HEADS = [2, 2, 2, 4, 2, 6, 2, 8, 6]
-ENTS = ["O", "B-PER", "O", "O", "B-LOC", "O", "B-ORG", "O", "B-MISC"]
+# The person spans two words and its head is the second, so its class is not the first word's.
+WORDS = ["😀", "DONA", "PESSOA_A", "foi", "a", "LUGAR_B", "com", "ORG_C", "e", "OBRA_D"]
+POS = ["SYM", "NOUN", "PROPN", "AUX", "ADP", "PROPN", "ADP", "PROPN", "CCONJ", "PROPN"]
+DEPS = ["dep", "nmod", "nsubj", "ROOT", "case", "obl", "case", "obl", "cc", "conj"]
+HEADS = [3, 2, 3, 3, 5, 3, 7, 3, 9, 7]
+ENTS = ["O", "B-PER", "I-PER", "O", "O", "B-LOC", "O", "B-ORG", "O", "B-MISC"]
 SENTENCE = "PESSOA_A ligou para PESSOA_B em CIDADE_C."
 
 
@@ -40,9 +45,9 @@ def test_person_location_and_organization_take_their_kinds_at_code_point_offsets
     found = occurrences_of(_doc())
 
     assert found == (
-        Occurrence(2, 10, "PERSON", "PROPN", "nsubj"),
-        Occurrence(17, 24, "LOCATION", "PROPN", "obl"),
-        Occurrence(29, 34, "ORGANIZATION", "PROPN", "obl"),
+        Occurrence(2, 15, "PERSON", "PROPN", "nsubj"),
+        Occurrence(22, 29, "LOCATION", "PROPN", "obl"),
+        Occurrence(34, 39, "ORGANIZATION", "PROPN", "obl"),
     )
 
 
@@ -75,3 +80,34 @@ def test_the_service_with_the_model_finds_a_person_and_a_place(recognizer: Recog
     assert response.status_code == HTTPStatus.OK
     assert {occurrence["kind"] for occurrence in body["occurrences"]} == {"PERSON", "LOCATION"}
     assert body["model_version"] == "pt_core_news_md-3.8.0"
+
+
+class _CountingModel:
+    """A model stand-in that records how many analyses ran at once."""
+
+    def __init__(self) -> None:
+        self.meta = {"lang": "pt", "name": "zqx_marker", "version": "0"}
+        self.running = 0
+        self.most = 0
+
+    def __call__(self, text: str) -> Doc:
+        self.running += 1
+        self.most = max(self.most, self.running)
+        time.sleep(0.05)
+        self.running -= 1
+        return Doc(spacy.blank("pt").vocab, [text])
+
+
+def test_two_analyses_at_once_run_one_after_the_other() -> None:
+    model = _CountingModel()
+    recognizer = SpacyRecognizer(cast(Language, model))
+    threads = [
+        threading.Thread(target=recognizer.recognize, args=("ZQX_MARKER", "pt")) for _ in range(2)
+    ]
+
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert model.most == 1

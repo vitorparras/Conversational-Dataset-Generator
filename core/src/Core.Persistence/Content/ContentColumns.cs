@@ -21,92 +21,92 @@ public static class ContentColumns
     private const string RevelationTable = "reversal_revelation";
 
     /// <summary>The table of the texts of an item.</summary>
-    public static string ItemText { get; } = "item_text";
+    public static string ItemText => "item_text";
 
     /// <summary>The table of the maps that reverse a pseudonym.</summary>
-    public static string ReversalMap { get; } = "reversal_map";
+    public static string ReversalMap => "reversal_map";
 
     /// <summary>The table of the batches of ingestion, the unit in which content comes in; the content of a batch is visible only once the batch is accepted.</summary>
-    public static string IngestionBatch { get; } = "ingestion_batch";
+    public static string IngestionBatch => "ingestion_batch";
 
     /// <summary>The table of the origins sealed, one for each batch whose submission declared where the material came from.</summary>
-    public static string BatchOrigin { get; } = "batch_origin";
+    public static string BatchOrigin => "batch_origin";
 
     /// <summary>The table that holds the id of each item emptied, so that the refusals of the database do not read the texts.</summary>
-    public static string ItemEmptied { get; } = "item_emptied";
+    public static string ItemEmptied => "item_emptied";
 
     /// <summary>The table of the clearances: an item is read only when cleared for the version of the sanitizer it was written with.</summary>
-    public static string ItemCleared { get; } = "item_cleared";
+    public static string ItemCleared => "item_cleared";
 
     /// <summary>The table of the digests of every message, by item and position: what the replicated content is compared by, never the text or the sender.</summary>
-    public static string ReplicationOccurrence { get; } = "replication_occurrence";
+    public static string ReplicationOccurrence => "replication_occurrence";
 
     /// <summary>The table of the marks of the messages whose content is replicated, each pointing to the first occurrence.</summary>
-    public static string ReplicationMark { get; } = "replication_mark";
+    public static string ReplicationMark => "replication_mark";
 
     /// <summary>The table of the versions of the list of sanitization steps, written once per domain: names of steps and numbers, never material.</summary>
-    public static string SanitizationVersion { get; } = "sanitization_version";
+    public static string SanitizationVersion => "sanitization_version";
 
     /// <summary>The text as it arrived.</summary>
-    public static ProtectedColumn RawText { get; } = new(ItemText, "raw_text", LabelPurpose.RawText);
+    public static ProtectedColumn RawText => new(ItemText, "raw_text", LabelPurpose.RawText);
 
     /// <summary>The text after sanitization, which has the key and the authorization of the raw text.</summary>
-    public static ProtectedColumn SanitizedText { get; } = new(ItemText, "sanitized_text", LabelPurpose.RawText);
+    public static ProtectedColumn SanitizedText => new(ItemText, "sanitized_text", LabelPurpose.RawText);
 
     /// <summary>The occurrences found in the raw text and the destination of each; with the offsets they rebuild what was found, so they are sealed like the raw text.</summary>
-    public static ProtectedColumn Occurrences { get; } = new(ItemText, "occurrences", LabelPurpose.RawText);
+    public static ProtectedColumn Occurrences => new(ItemText, "occurrences", LabelPurpose.RawText);
 
     /// <summary>The trail of the sanitization of an item: with the raw text its positions rebuild what was removed, so it is sealed like the raw text.</summary>
-    public static ProtectedColumn SanitizationTrail { get; } = new(ItemText, "sanitization_trail", LabelPurpose.RawText);
+    public static ProtectedColumn SanitizationTrail => new(ItemText, "sanitization_trail", LabelPurpose.RawText);
 
     /// <summary>What each pseudonym replaced.</summary>
-    public static ProtectedColumn Entries { get; } = new(ReversalMap, "entries", LabelPurpose.ReversalMap);
+    public static ProtectedColumn Entries => new(ReversalMap, "entries", LabelPurpose.ReversalMap);
 
     /// <summary>The key of an item, random and wrapped under the key of the domain and the epoch; it seals the raw and the sanitized text, and is destroyed with them.</summary>
-    public static ProtectedColumn ItemKey { get; } = new(ItemText, "dek_wrapped", LabelPurpose.RawText);
+    public static ProtectedColumn ItemKey => new(ItemText, "dek_wrapped", LabelPurpose.RawText);
 
     /// <summary>The key of a map, as the key of an item is, for the entries.</summary>
-    public static ProtectedColumn MapKey { get; } = new(ReversalMap, "dek_wrapped", LabelPurpose.ReversalMap);
+    public static ProtectedColumn MapKey => new(ReversalMap, "dek_wrapped", LabelPurpose.ReversalMap);
 
     /// <summary>Where the material of a batch came from, as its submission declared it, sealed as the raw text is (decision 0025).</summary>
-    public static ProtectedColumn Origin { get; } = new(BatchOrigin, "origin", LabelPurpose.RawText);
+    public static ProtectedColumn Origin => new(BatchOrigin, "origin", LabelPurpose.RawText);
 
     /// <summary>The key of an origin, as the key of an item is, for the origin.</summary>
-    public static ProtectedColumn OriginKey { get; } = new(BatchOrigin, "dek_wrapped", LabelPurpose.RawText);
+    public static ProtectedColumn OriginKey => new(BatchOrigin, "dek_wrapped", LabelPurpose.RawText);
 
     /// <summary>The table of the shift of the dates of each domain, one row for each, drawn once (decision 0020).</summary>
-    public static string DateShiftTable { get; } = "date_shift";
+    public static string DateShiftTable => "date_shift";
 
     /// <summary>The shift of the dates of a domain, in days, which nobody is told: sealed with a purpose of its own.</summary>
-    public static ProtectedColumn DateShift { get; } = new(DateShiftTable, "shift", LabelPurpose.DateShift);
+    public static ProtectedColumn DateShift => new(DateShiftTable, "shift", LabelPurpose.DateShift);
 
     /// <summary>The key of the shift, in the column every wrapped key has, as the key of an item is, for the shift.</summary>
-    public static ProtectedColumn DateShiftKey { get; } = new(DateShiftTable, ItemKey.Name, LabelPurpose.DateShift);
+    public static ProtectedColumn DateShiftKey => new(DateShiftTable, ItemKey.Name, LabelPurpose.DateShift);
 
     /// <summary>The pseudonymized text of an item, sealed with the key of the item as the other texts of it (decision 0030).</summary>
-    public static ProtectedColumn PseudonymizedText { get; } = new(ItemText, "pseudonymized_text", LabelPurpose.RawText);
+    public static ProtectedColumn PseudonymizedText => new(ItemText, "pseudonymized_text", LabelPurpose.RawText);
 
     /// <summary>The table of the requests to reverse a marker, one row for each request, never changed.</summary>
-    public static string ReversalRequest { get; } = "reversal_request";
+    public static string ReversalRequest => "reversal_request";
 
     /// <summary>Why the identity is asked for and what will be done with it, sealed with the purpose of the map: the event of the request never carries them.</summary>
-    public static ProtectedColumn ReversalRequestText { get; } = new(ReversalRequest, "justification", LabelPurpose.ReversalMap);
+    public static ProtectedColumn ReversalRequestText => new(ReversalRequest, "justification", LabelPurpose.ReversalMap);
 
     /// <summary>The key of the text of a request, in the column every wrapped key has.</summary>
-    public static ProtectedColumn ReversalRequestKey { get; } = new(ReversalRequest, ItemKey.Name, LabelPurpose.ReversalMap);
+    public static ProtectedColumn ReversalRequestKey => new(ReversalRequest, ItemKey.Name, LabelPurpose.ReversalMap);
 
     /// <summary>The table of the markers held in the installation, one row for each marker drawn.</summary>
-    public static string MarkerInUse { get; } = "marker_in_use";
+    public static string MarkerInUse => "marker_in_use";
 
     /// <summary>The table of the markers an item holds.</summary>
-    public static string ItemMarker { get; } = "item_marker";
+    public static string ItemMarker => "item_marker";
 
     /// <summary>The columns stored sealed.</summary>
-    public static IReadOnlyList<ProtectedColumn> Protected { get; } =
+    public static IReadOnlyList<ProtectedColumn> Protected =>
         [RawText, SanitizedText, Occurrences, SanitizationTrail, ItemKey, Entries, MapKey, Origin, OriginKey, DateShift, DateShiftKey, PseudonymizedText, ReversalRequestText, ReversalRequestKey];
 
     /// <summary>The columns stored in clear: identifiers, the domain, dates, words and numbers the tables check, and the markers, which keep nothing of an original.</summary>
-    public static IReadOnlyList<ClearColumn> Clear { get; } =
+    public static IReadOnlyList<ClearColumn> Clear =>
     [
         new(ItemText, IdColumn, ClearKind.Identifier),
         new(ItemText, DomainColumn, ClearKind.Domain),

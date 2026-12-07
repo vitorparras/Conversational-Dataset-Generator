@@ -29,14 +29,11 @@ forma `pt_core_news_md-3.8.0`, o nome do pacote e a versão dele.
 a linha que anuncia a porta passa a dizer também que o modelo está pronto. Pela
 [medição](../../../historico/003-medicao-do-modelo.md), `import spacy` e `spacy.load` levam cerca de
 2 s, até uns 4 s em máquina ocupada; o núcleo espera 30 s por padrão
-(`LanguageService:StartupTimeoutSeconds`), que basta e não muda. A subida sem rede tem limite de
-5 s (`tools/verify-code/steps/offline_start.py`), e a carga cabe nele por dois meios. O modelo
-carrega sem o lematizador e as regras de atributos, que o reconhecedor não lê; um teste confere
-que entidades, classes e funções ficam iguais às do modelo inteiro. E o núcleo começa a conferência
-da pasta do serviço e, se ela passar, a partida do serviço antes das conferências do banco, que
-correm enquanto o modelo carrega; os dois resultados saem no mesmo lugar do relatório
-(`core/src/Core.Host/Supervision/ServiceHeadStart.cs`). Se uma conferência anterior reprova, a
-partida em curso é abandonada e o processo encerrado antes de a subida acabar.
+(`LanguageService:StartupTimeoutSeconds`), que basta e não muda. O modelo carrega sem o
+lematizador e as regras de atributos, que o reconhecedor não lê; um teste confere que entidades,
+classes e funções ficam iguais às do modelo inteiro. O ganho é pequeno, cerca de 0,1 s na carga.
+A carga entra no tempo da subida sem rede, que tem limite de 5 s
+(`tools/verify-code/steps/offline_start.py`).
 
 **Memória.** Pela mesma medição, o processo do serviço com `md` fica em cerca de 390 MiB depois de
 analisar (332 MiB só carregado); os 900 MB da issue são do `lg`. A [011](../../../operacao/011-servico-de-linguagem.md)

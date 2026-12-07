@@ -69,5 +69,6 @@ e por quem ela roda.
 | [055](055-parte-sem-mutante-que-conte.md) | Parte da mutação noturna sem mutante que conte: quando passa e quando reprova |
 | [056](056-medicoes-do-peso-da-mutacao.md) | As medições que fixaram o peso da mutação |
 | [057](057-abrir-o-envio-numa-instalacao-nova.md) | Abrir o envio numa instalação nova: a amostra sintética, o ensaio e o registro |
+| [058](058-conceder-dominio.md) | Conceder domínio a uma pessoa, até um dia, e revogar |
 
 Ver [regras de escrita](../regras-de-escrita.md).

@@ -9,13 +9,15 @@ namespace Core.Host;
 
 /// <summary>
 /// The modes that run once and serve nothing, other than the migration, in two groups by the credential each one uses. With the owner credential: the rotation of the epoch, the creation of a
-/// domain, the rotation, the revocation and the rewrap of its label, the declaration of the loss of a key, the record of the recovery test and the copy of the data. With the application one: the
-/// first person, the rehearsal of a restore and the rehearsal of the recovery; and the applier of the configuration, with a credential of its own that only reads.
+/// domain, the rotation, the revocation and the rewrap of its label, the grant of a domain, the declaration of the loss of a key, the record of the recovery test
+/// and the copy of the data. With the application one: the first person, the rehearsal of a restore and the rehearsal of the recovery;
+/// and the applier of the configuration, with a credential of its own that only reads.
 /// </summary>
 internal static class OneShotModes
 {
     /// <summary>The run of the mode the first argument asks for, the owner's group first; null when it asks for none of them.</summary>
-    internal static Task<HostLaunch>? RunAsync(string[] args) => OwnerModeAsync(args) ?? ApplicationModeAsync(args);
+    internal static Task<HostLaunch>? RunAsync(string[] args) =>
+        OwnerModeAsync(args) ?? (DomainGrantMode.Requested(args) ? DomainGrantMode.RunAsync(args, Console.Out, Console.Error) : null) ?? ApplicationModeAsync(args);
 
     private static Task<HostLaunch>? OwnerModeAsync(string[] args)
     {

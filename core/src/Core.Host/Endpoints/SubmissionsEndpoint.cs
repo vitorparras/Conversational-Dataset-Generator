@@ -117,7 +117,7 @@ internal static class SubmissionsEndpoint
     }
 
     /// <summary>
-    /// The domains granted to the requester, by identifier: the names the one source of the grants gives, through the listing of the domains; none while no grant is recorded (#112),
+    /// The domains granted to the requester, by identifier: the names the one source of the grants gives, through the listing of the domains; none when no grant is valid (#1091),
     /// which makes every domain one that does not exist for them.
     /// </summary>
     private static async Task<IReadOnlyCollection<int>> GrantedAsync(HttpContext context, long requester)

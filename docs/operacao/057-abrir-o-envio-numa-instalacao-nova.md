@@ -48,7 +48,7 @@ Um lote sintético, com o texto já sanitizado, à espera da revisão da amostra
 Não o rejeite antes do passo 2: a rejeição apaga o que o ensaio abriria. Repetir o comando grava
 outro lote; depois de um deles ser aceito, a repetição é recusada como arquivo já recebido.
 
-Ver o lote nas telas ainda pede a concessão de domínio (#112); esse trecho está na #1027.
+Ver o lote nas telas pede a concessão do domínio ([058](058-conceder-dominio.md)); esse trecho está na #1027.
 
 ## Códigos de saída do passo 1
 

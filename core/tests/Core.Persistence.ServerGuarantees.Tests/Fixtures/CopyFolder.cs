@@ -9,6 +9,7 @@ internal sealed class CopyFolder : IDisposable
     public static readonly string[] Tables =
     [
         "public.domain", "public.derivation_label", "public.derivation_label_revocation", "public.person", "public.person_credential", "public.person_change",
+        "public.domain_grant",
         "public.sign_in_attempt", "public.configuration_change",
         "public.custody_event",
         "content.ingestion_batch", "content.batch_origin", "content.sanitization_version", "content.item_text", "content.item_cleared", "content.reversal_map", "content.item_emptied",

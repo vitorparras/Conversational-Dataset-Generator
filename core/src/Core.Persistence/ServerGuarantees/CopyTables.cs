@@ -50,6 +50,7 @@ internal static class CopyTables
             new Table("public.person", "SELECT pg_catalog.to_jsonb(t)::text FROM public.person t ORDER BY id", InDomain: false),
             new Table("public.person_credential", "SELECT pg_catalog.to_jsonb(t)::text FROM public.person_credential t ORDER BY person_id", InDomain: false),
             new Table("public.person_change", "SELECT pg_catalog.to_jsonb(t)::text FROM public.person_change t ORDER BY id", InDomain: false),
+            new Table("public.domain_grant", "SELECT pg_catalog.to_jsonb(t)::text FROM public.domain_grant t ORDER BY id", InDomain: false),
             new Table("public.sign_in_attempt", "SELECT pg_catalog.to_jsonb(t)::text FROM public.sign_in_attempt t ORDER BY id", InDomain: false),
             new Table("public.configuration_change", "SELECT pg_catalog.to_jsonb(t)::text FROM public.configuration_change t ORDER BY id", InDomain: false),
             new Table("public.custody_event", "SELECT pg_catalog.to_jsonb(t)::text FROM public.custody_event t ORDER BY sequence", InDomain: false),

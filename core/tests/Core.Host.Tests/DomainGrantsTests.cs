@@ -2,21 +2,9 @@ using Core.Host.Endpoints;
 
 namespace Core.Host.Tests;
 
-/// <summary>The source of the domains granted (#617): the one of production before #112 gives none to anybody, and a test host can put its own in its place.</summary>
+/// <summary>The source of the domains granted (#617): a test host can put its own in the place of the one of production, which reads the table (#1091).</summary>
 public sealed class DomainGrantsTests
 {
-    [Theory]
-    [InlineData(1L)]
-    [InlineData(9_000_000L)]
-    public async Task TheSourceOfProductionGrantsNoDomainToAnyone(long person)
-    {
-        DomainGrants grants = new NoDomainGrants();
-
-        var granted = await grants.GrantedToAsync(person, TestContext.Current.CancellationToken);
-
-        Assert.Empty(granted);
-    }
-
     [Fact]
     public async Task ASourceThatATestHostRegistersGrantsWhatItWasFilledWithAndOnlyToWhomItWasFilledFor()
     {

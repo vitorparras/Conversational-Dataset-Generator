@@ -1,7 +1,7 @@
 namespace Core.Host.Endpoints;
 
 /// <summary>
-/// The one source of the domains granted to whoever entered, registered as a service so that the real source can take the place of the empty one without a screen or the gate changing (#112).
+/// The one source of the domains granted to whoever entered, registered as a service so that the source of the table (#1091) is the only one a screen or the gate sees.
 /// The gate asks it once for the request, with the person of the session. A test host registers its own and fills it.
 /// </summary>
 internal abstract class DomainGrants

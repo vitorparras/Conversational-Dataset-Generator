@@ -25,7 +25,7 @@ internal static class EventsOfTheirOwn
         CustodyStep.ConfigurationSubmitted, CustodyStep.ConfigurationApproved, CustodyStep.ConfigurationRefused, CustodyStep.ConfigurationInForce, CustodyStep.ConfigurationNotApplied,
         CustodyStep.BatchSampled, CustodyStep.BatchReviewed, CustodyStep.BatchSanitized, CustodyStep.SanitizationRerun, CustodyStep.ItemResanitized, CustodyStep.ItemCleared,
         CustodyStep.BatchPseudonymized, CustodyStep.ReversalRequested, CustodyStep.ReversalRequestRefused, CustodyStep.ReversalAuthorized,
-        CustodyStep.ReversalAuthorizationRefused, CustodyStep.ReversalDeclined, CustodyStep.ReversalRevealed, CustodyStep.ReversalDenied,
+        CustodyStep.ReversalAuthorizationRefused, CustodyStep.ReversalDeclined, CustodyStep.ReversalRevealed, CustodyStep.ReversalDenied
     ];
 
     /// <summary>Whether the step has a factory of its own.</summary>

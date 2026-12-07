@@ -1,3 +1,4 @@
+using Core.Persistence.Domains;
 using Npgsql;
 
 namespace Core.Host.Endpoints;
@@ -8,12 +9,15 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal static class ItemEmptyingServices
 {
-    /// <summary>The source of grants of production before #112: none is recorded, so it gives none. A test host registers its own after the root and it takes the place of this one.</summary>
+    /// <summary>
+    /// The source of grants of production, over the table of the grants (#1091); none when no database was declared, and the gate then grants no domain. A test host registers its own after the
+    /// root and it takes the place of this one.
+    /// </summary>
     /// <param name="provider">The container of the host.</param>
     internal static DomainGrants GrantsOf(IServiceProvider provider)
     {
         ArgumentNullException.ThrowIfNull(provider);
-        return new NoDomainGrants();
+        return provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new RegisteredDomainGrants(new DomainGrantRegistry(source)) : null!;
     }
 
     /// <summary>The desk of the emptying; none when no database was declared, and the screen then says it is the host that cannot, as the other screens do.</summary>

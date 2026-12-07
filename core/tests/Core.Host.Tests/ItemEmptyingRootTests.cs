@@ -32,13 +32,22 @@ public sealed class ItemEmptyingRootTests
     }
 
     [Fact]
-    public async Task RootGrantsNoDomainToAnyoneUntilTheRealSourceTakesItsPlace()
+    public async Task RootReadsTheGrantsFromTheTableWhenTheStartupContainerHoldsTheDataSource()
+    {
+        await using var source = NpgsqlDataSource.Create(Connection);
+        await using var app = Composed(source);
+
+        var grants = app.Services.GetService<DomainGrants>();
+
+        _ = Assert.IsType<RegisteredDomainGrants>(grants);
+    }
+
+    [Fact]
+    public async Task RootHasNoSourceOfGrantsWithoutADatabaseSoTheGateGrantsNoDomain()
     {
         await using var app = Composed(source: null);
 
-        var granted = await app.Services.GetRequiredService<DomainGrants>().GrantedToAsync(7L, TestContext.Current.CancellationToken);
-
-        Assert.Empty(granted);
+        Assert.Null(app.Services.GetService<DomainGrants>());
     }
 
     [Fact]

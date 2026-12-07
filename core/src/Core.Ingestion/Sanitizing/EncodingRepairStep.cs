@@ -21,7 +21,7 @@ public sealed class EncodingRepairStep : ISanitizationStep
     private const int LongestSequence = 4;
 
     /// <summary>The sequences a misreading of Portuguese text leaves, by the character that opens them: Latin-1 symbols and letters, general punctuation and symbols, emoji.</summary>
-    private static Sequence[] Sequences =>
+    private readonly Sequence[] sequences =
     [
         new(Lead: 0xC2, Width: 2, Base: 0x80, SecondFrom: 0xA0, SecondTo: 0xBF, TakesWrittenMarks: false),
         new(Lead: 0xC3, Width: 2, Base: 0xC0, SecondFrom: 0x80, SecondTo: 0xBF, TakesWrittenMarks: true),
@@ -113,10 +113,10 @@ public sealed class EncodingRepairStep : ISanitizationStep
     }
 
     /// <summary>The lead of the sequence a repaired character may now be part of: the nearest one up to it, no further back than a sequence is long.</summary>
-    private static LinkedListNode<Point> OpeningOf(LinkedListNode<Point> repaired)
+    private LinkedListNode<Point> OpeningOf(LinkedListNode<Point> repaired)
     {
         var opening = repaired;
-        for (var back = 1; back < LongestSequence && !Array.Exists(Sequences, sequence => sequence.Lead == opening.Value.Value); back++)
+        for (var back = 1; back < LongestSequence && !Array.Exists(sequences, sequence => sequence.Lead == opening.Value.Value); back++)
         {
             opening = opening.Previous ?? opening;
         }
@@ -158,11 +158,11 @@ public sealed class EncodingRepairStep : ISanitizationStep
     /// <summary>The sequence that starts here and every character its bytes may have been; none when it is no misread sequence.</summary>
     private (Sequence Sequence, List<Reading> Readings) ReadingsAt(LinkedListNode<Point> point)
     {
-        var sequence = Array.Find(Sequences, candidate => candidate.Lead == point.Value.Value);
+        var sequence = Array.Find(sequences, candidate => candidate.Lead == point.Value.Value);
         var found = new List<Reading>();
         if (sequence is null)
         {
-            return (Sequences[0], found);
+            return (sequences[0], found);
         }
 
         var bytes = new List<int> { sequence.Lead };

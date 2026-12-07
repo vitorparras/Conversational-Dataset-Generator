@@ -59,6 +59,22 @@ public sealed class GrantedByCommandRouteTests
     }
 
     [DatabaseFact]
+    public async Task TheOtherScreensOfTheCurationOpenOnlyAfterTheGrantByTheCommand()
+    {
+        string[] screens = ["/esvaziamento", "/sanitizacao", "/reversao/pedir"];
+        await using var database = await SeededAsync();
+        await using var host = await HostAsync(database);
+
+        var closed = await Task.WhenAll(screens.Select(host.StatusAsync));
+        _ = await CommandAsync(database, new DateOnly(2999, 12, 31));
+        var opened = await Task.WhenAll(screens.Select(host.StatusAsync));
+
+        // The gate answers 404 to a screen not reached; past it, each screen answers 503, as no desk of theirs is composed here.
+        Assert.All(closed, status => Assert.Equal(HttpStatusCode.NotFound, status));
+        Assert.All(opened, status => Assert.Equal(HttpStatusCode.ServiceUnavailable, status));
+    }
+
+    [DatabaseFact]
     public async Task GrantingAgainWhileTheGrantIsValidIsRefusedWith44AndTheCurationKeepsTheDomain()
     {
         await using var database = await SeededAsync();
@@ -119,6 +135,9 @@ public sealed class GrantedByCommandRouteTests
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
                 BatchScreensEndpoint.Map(routes);
+                EmptyingScreensEndpoint.Map(routes);
+                RerunScreensEndpoint.Map(routes);
+                ReversalScreensEndpoint.Map(routes);
             },
             Token);
         return new Screens(host, source, curator);
@@ -126,6 +145,12 @@ public sealed class GrantedByCommandRouteTests
 
     private sealed class Screens(SessionedHost host, NpgsqlDataSource source, long curator) : IAsyncDisposable
     {
+        internal async Task<HttpStatusCode> StatusAsync(string path)
+        {
+            using var response = await host.GetAsync(path, host.Sessions.Open(curator), encrypted: true, Token);
+            return response.StatusCode;
+        }
+
         internal async Task<string> PageAsync()
         {
             using var response = await host.GetAsync("/lotes", host.Sessions.Open(curator), encrypted: true, Token);

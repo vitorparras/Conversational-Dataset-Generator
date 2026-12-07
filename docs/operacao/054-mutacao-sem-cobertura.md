@@ -39,7 +39,8 @@ isso, nos módulos mutados, nenhum estático guarda valor com mutante sem prova 
 - o inicializador sem nada que o Stryker mute (número, duração) fica como está.
 
 Mutante de `Create()` chamado por inicializador é marcado estático e roda contra a suíte inteira
-(custo), mas o veredito vem do teste que chama `Create()` direto.
+(custo), mas o veredito vem do teste que chama `Create()` direto. Vale o mesmo para outro método
+que um inicializador chama, como `ServiceNameFolding.Read`.
 
 ## A divisão
 

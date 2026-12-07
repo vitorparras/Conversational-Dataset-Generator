@@ -511,7 +511,7 @@ class RepositoryAreaTests(unittest.TestCase):
 
         self.assertEqual([path.parent.name for path in found], ["Core.Host.Analysis.Tests"])
 
-    def test_each_content_part_holds_two_mutants_of_the_suite_at_most(self) -> None:
+    def test_no_content_part_holds_a_mutant_of_the_suite_but_the_suite_methods(self) -> None:
         root = support.VERIFY_CODE.parents[1]
         table = areas_doc.read_areas(root).areas
         area = next(a for a in table if a.prefix == "Core.Persistence.Content")
@@ -548,7 +548,7 @@ class RepositoryAreaTests(unittest.TestCase):
 
         self.assertEqual(len(wide), sum(len(signatures) for signatures in declarations.values()))
         self.assertTrue(all([piece] in held for piece in wide))
-        self.assertEqual(max(suite), 2 * SUITE_MUTANT)
+        self.assertEqual(max(suite), 0)
 
     def test_the_methods_the_list_of_queries_reads_weigh_only_their_tokens(self) -> None:
         root = support.VERIFY_CODE.parents[1]

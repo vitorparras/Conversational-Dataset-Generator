@@ -5,7 +5,9 @@ any kind: a surface that does not exist cannot be turned on.
 """
 
 import logging
+from typing import Final
 
+import spacy
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 
@@ -20,13 +22,35 @@ from language_service.contract import (
 from language_service.gate import SecretGate
 from language_service.logging_ import RequestLog
 from language_service.proof import SecretProver
-from language_service.recognizers.empty import EmptyRecognizer
+from language_service.recognizers.base import Recognizer
+from language_service.recognizers.spacy_recognizer import SpacyRecognizer
 from language_service.routes import Routes, refuse_invalid_request
+from language_service.server import Streams, run
+from language_service.startup import EXIT_MODEL, MODEL_MISSING_MESSAGE, Startup
+
+MODEL: Final = "pt_core_news_md"
 
 
-def create_app(secret: bytes) -> FastAPI:
-    """The application that accepts only requests carrying ``secret``."""
-    routes = Routes(EmptyRecognizer(), RequestLog(logging.getLogger("language_service")))
+def load_recognizer() -> Recognizer | None:
+    """The recognizer over the Portuguese model; None when the model cannot be loaded."""
+    try:
+        return SpacyRecognizer(spacy.load(MODEL))
+    except OSError:
+        return None
+
+
+def start(startup: Startup, streams: Streams) -> int:
+    """Loads the model, then serves the application over it; the exit code."""
+    recognizer = load_recognizer()
+    if recognizer is None:
+        print(MODEL_MISSING_MESSAGE, file=streams.errors)
+        return EXIT_MODEL
+    return run(create_app(startup.secret, recognizer), startup.port, streams)
+
+
+def create_app(secret: bytes, recognizer: Recognizer) -> FastAPI:
+    """The application over ``recognizer`` that accepts only requests carrying ``secret``."""
+    routes = Routes(recognizer, RequestLog(logging.getLogger("language_service")))
     app = FastAPI(
         title="language_service",
         version=__version__,

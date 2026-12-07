@@ -17,6 +17,7 @@ from language_service.app import create_app
 from language_service.logging_ import install_root_handler
 from language_service.server import build_config
 from language_service.startup import PORT_OPTION, parse_port
+from support.recognizers import NOTHING
 from support.synthetic import SECRET
 
 SOURCE: Final = Path(__file__).resolve().parents[2] / "src" / "language_service"
@@ -55,7 +56,7 @@ def setting_readers() -> list[tuple[str, str]]:
 
 @pytest.mark.usefixtures("restored_root")
 def test_no_option_prints_the_request_body() -> None:
-    config = build_config(create_app(SECRET), 0)
+    config = build_config(create_app(SECRET, NOTHING), 0)
     install_root_handler(io.StringIO())
 
     assert (

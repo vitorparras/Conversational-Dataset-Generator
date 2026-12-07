@@ -20,6 +20,7 @@ from language_service.server import (
     serve,
     watch_stream,
 )
+from support.recognizers import NOTHING
 from support.synthetic import SECRET
 
 PORT = 8123
@@ -38,13 +39,13 @@ def test_loopback_host_is_the_local_interface() -> None:
 
 
 def test_server_config_binds_the_loopback_host() -> None:
-    config = build_config(create_app(SECRET), PORT)
+    config = build_config(create_app(SECRET, NOTHING), PORT)
 
     assert (config.host, config.port) == (LOOPBACK_HOST, PORT)
 
 
 def test_server_config_has_no_access_log() -> None:
-    config = build_config(create_app(SECRET), PORT)
+    config = build_config(create_app(SECRET, NOTHING), PORT)
 
     assert config.access_log is False
 

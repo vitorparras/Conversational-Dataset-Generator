@@ -112,6 +112,7 @@ internal static class CompositionRoot
         _ = services.AddSingleton(provider => new LanguageServiceSupervisor(provider.GetRequiredService<ServiceProcessLauncher>(), provider.GetRequiredService<HealthWait>(),
             provider.GetRequiredService<ServiceProcessWatch>(), provider.GetRequiredService<ILogger<LanguageServiceSupervisor>>()));
         _ = services.AddSingleton(p => new LanguageServiceStartupCheck(p.GetRequiredService<LanguageServiceSupervisor>(), loaded.Values[LanguageServiceConfiguration.StartupTimeoutPath]));
+        _ = services.AddSingleton(p => new ServiceHeadStart(p.GetRequiredService<LanguageServiceStartupCheck>()));
         return services.BuildServiceProvider();
     }
 

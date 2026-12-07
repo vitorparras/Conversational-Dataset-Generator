@@ -10,7 +10,10 @@ namespace Core.Host;
 /// </summary>
 internal static class StartupChecks
 {
-    /// <summary>The language service comes last, and only when the recognizer is not the fake, which asks none and so does not start it.</summary>
+    /// <summary>
+    /// The language service comes last, and only when the recognizer is not the fake, which asks none and so does not start it; its folder check and start are
+    /// begun here, before the runner, so the model loads while the earlier checks run.
+    /// </summary>
     /// <param name="loaded">The configuration that was read.</param>
     /// <param name="startup">The startup container, whose checks run after the declared steps'.</param>
     /// <param name="steps">The check of the scope of every declared step, built in the composition root.</param>
@@ -19,7 +22,7 @@ internal static class StartupChecks
             ? [BundledFile(loaded), steps, .. startup.GetServices<IStartupCheck>()]
             : [
                 BundledFile(loaded), steps, .. startup.GetServices<IStartupCheck>(),
-                LanguageServiceFolder(loaded), startup.GetRequiredService<LanguageServiceStartupCheck>(),
+                .. startup.GetRequiredService<ServiceHeadStart>().Begin(LanguageServiceFolder(loaded)),
             ];
 
     private static ServiceFolderCheck LanguageServiceFolder(ConfigurationLoadResult loaded) =>

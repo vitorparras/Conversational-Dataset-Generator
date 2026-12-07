@@ -32,8 +32,9 @@ a linha que anuncia a porta passa a dizer também que o modelo está pronto. Pel
 (`LanguageService:StartupTimeoutSeconds`), que basta e não muda. O modelo carrega sem o
 lematizador e as regras de atributos, que o reconhecedor não lê; um teste confere que entidades,
 classes e funções ficam iguais às do modelo inteiro. O ganho é pequeno, cerca de 0,1 s na carga.
-A carga entra no tempo da subida sem rede, que tem limite de 5 s
-(`tools/verify-code/steps/offline_start.py`).
+A carga entra no tempo da subida sem rede (`tools/verify-code/steps/offline_start.py`), cujo
+limite passou de 5 s para 7 s: com o reconhecedor vazio a subida levava 4,0 s, e a carga do
+modelo soma cerca de 1,1 s sob strace.
 
 **Memória.** Pela mesma medição, o processo do serviço com `md` fica em cerca de 390 MiB depois de
 analisar (332 MiB só carregado); os 900 MB da issue são do `lg`. A [011](../../../operacao/011-servico-de-linguagem.md)

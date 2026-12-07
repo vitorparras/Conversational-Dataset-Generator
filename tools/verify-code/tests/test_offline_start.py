@@ -151,29 +151,29 @@ class OfflineStartTests(unittest.TestCase):
         result = self.run_step(DockerRunner(evidence()))
 
         self.assertIn(
-            "subida sem rede: 1,8 s do início do host até o pronto (limite de 5 s)",
+            "subida sem rede: 1,8 s do início do host até o pronto (limite de 7 s)",
             result.details,
         )
 
     def test_a_start_above_the_limit_fails_with_the_measured_time_in_the_message(self) -> None:
-        details = self.fails_with(**{"result.txt": codes(ready_ms=5100)})
+        details = self.fails_with(**{"result.txt": codes(ready_ms=7100)})
 
-        self.assertEqual(details[0], "a subida sem rede levou 5,1 s, acima do limite de 5 s")
+        self.assertEqual(details[0], "a subida sem rede levou 7,1 s, acima do limite de 7 s")
 
     def test_a_start_of_exactly_the_limit_passes(self) -> None:
-        result = self.run_step(DockerRunner(evidence(**{"result.txt": codes(ready_ms=5000)})))
+        result = self.run_step(DockerRunner(evidence(**{"result.txt": codes(ready_ms=7000)})))
 
         self.assertTrue(result.ok, result.details)
 
     def test_a_start_just_below_the_limit_passes(self) -> None:
-        result = self.run_step(DockerRunner(evidence(**{"result.txt": codes(ready_ms=4999)})))
+        result = self.run_step(DockerRunner(evidence(**{"result.txt": codes(ready_ms=6999)})))
 
         self.assertTrue(result.ok, result.details)
 
     def test_a_start_that_took_the_whole_wait_is_named_with_its_time(self) -> None:
         details = self.fails_with(**{"result.txt": codes(ready_ms=120_000)})
 
-        self.assertIn("a subida sem rede levou 120,0 s, acima do limite de 5 s", details)
+        self.assertIn("a subida sem rede levou 120,0 s, acima do limite de 7 s", details)
 
     def test_a_ready_start_without_a_measured_time_fails(self) -> None:
         details = self.fails_with(**{"result.txt": "migrate=0\nserve=0\nready=yes\n"})

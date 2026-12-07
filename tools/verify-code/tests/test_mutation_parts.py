@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from steps import areas_doc, mutation, mutation_core, mutation_cost, mutation_parts, stryker_config
-from steps.mutation_cost import SUITE_MUTANT
+from steps.mutation_cost import SUITE_MUTANT, Cost
 from steps.mutation_members import UNBOUNDED
 from steps.mutation_parts import Part, Slice
 
@@ -562,11 +562,15 @@ class RepositoryAreaTests(unittest.TestCase):
             piece.weight
             for piece in mutation_core.pieces(root, core)
             if piece.file == name
-            and any(m in text[piece.start : piece.end] for m in (" Exposed(F", " IsQuery(F", " All "))
+            and any(
+                m in text[piece.start : piece.end] for m in (" Exposed(F", " IsQuery(F", " All ")
+            )
         ]
 
         self.assertEqual(len(read), 3)
-        self.assertEqual([(w.suite, w.once) for w in read], [(False, False)] * 3)
+        self.assertEqual(
+            [(w.suite, w.once) if isinstance(w, Cost) else w for w in read], [(False, False)] * 3
+        )
 
     def test_the_methods_of_the_suite_are_of_one_project_and_not_of_a_namesake_file(self) -> None:
         name = "Content/ContentTransaction.cs"

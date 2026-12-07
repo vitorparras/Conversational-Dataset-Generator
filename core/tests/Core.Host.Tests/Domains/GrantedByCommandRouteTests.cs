@@ -46,15 +46,40 @@ public sealed class GrantedByCommandRouteTests
         await using var database = await SeededAsync();
         await using var host = await HostAsync(database);
 
-        var granted = await CommandAsync(database, new DateOnly(2999, 12, 31));
+        var (grantedCode, grantedSaid) = await CommandAsync(database, new DateOnly(2999, 12, 31));
         var seen = await host.PageAsync();
-        var revoked = await CommandAsync(database, until: null);
+        var (revokedCode, revokedSaid) = await CommandAsync(database, until: null);
         var unseen = await host.PageAsync();
 
-        Assert.Equal((ExitCode.Success, ExitCode.Success), (granted, revoked));
+        Assert.Equal((ExitCode.Success, ExitCode.Success), (grantedCode, revokedCode));
         Assert.Contains("Lote 1", seen, StringComparison.Ordinal);
         Assert.Contains(Domain, seen, StringComparison.Ordinal);
         Assert.Contains(NoGrant, unseen, StringComparison.Ordinal);
+        AssertNamesNotSaid(grantedSaid, revokedSaid);
+    }
+
+    [DatabaseFact]
+    public async Task GrantingAgainWhileTheGrantIsValidIsRefusedWith44AndTheCurationKeepsTheDomain()
+    {
+        await using var database = await SeededAsync();
+        await using var host = await HostAsync(database);
+        _ = await CommandAsync(database, new DateOnly(2999, 12, 31));
+
+        var (againCode, againSaid) = await CommandAsync(database, new DateOnly(2999, 12, 31));
+
+        Assert.Equal(ExitCode.DomainGrantRefused, againCode);
+        Assert.Contains("nada foi gravado", againSaid, StringComparison.Ordinal);
+        Assert.Contains(Domain, await host.PageAsync(), StringComparison.Ordinal);
+        AssertNamesNotSaid(againSaid);
+    }
+
+    private static void AssertNamesNotSaid(params string[] said)
+    {
+        foreach (var text in said)
+        {
+            Assert.DoesNotContain(Curator, text, StringComparison.Ordinal);
+            Assert.DoesNotContain(Domain, text, StringComparison.Ordinal);
+        }
     }
 
     private static async Task<ScratchDatabase> SeededAsync()
@@ -67,13 +92,14 @@ public sealed class GrantedByCommandRouteTests
         return database;
     }
 
-    private static async Task<ExitCode> CommandAsync(ScratchDatabase database, DateOnly? until)
+    private static async Task<(ExitCode Code, string Said)> CommandAsync(ScratchDatabase database, DateOnly? until)
     {
         await using var owner = NpgsqlDataSource.Create(database.OwnerConnectionString);
         using var output = new StringWriter();
         using var error = new StringWriter();
         var word = until is null ? "revoke-domain-grant" : "grant-domain";
-        return await DomainGrantMode.WriteAsync(owner, new DomainGrantMode.Request(word, Curator, Domain, until), new DomainGenerationMode.Words(output, error));
+        var code = await DomainGrantMode.WriteAsync(owner, new DomainGrantMode.Request(word, Curator, Domain, until), new DomainGenerationMode.Words(output, error));
+        return (code, $"{output}{error}");
     }
 
     [SuppressMessage("Reliability", "CA2000", Justification = "The screens take the source and the host they are given and let go of them with themselves.")]

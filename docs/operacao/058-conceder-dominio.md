@@ -24,7 +24,7 @@ espere o fim do prazo. Cada concessão é uma linha nova; a antiga fica como est
 
 ## O que fica registrado
 
-A tabela `public.domain_grant` só cresce. O servidor grava quem concedeu e quando, quem revogou e
+A tabela `public.domain_grant` só cresce. O comando grava quem concedeu e quando, quem revogou e
 quando; a única mudança aceita numa linha é a revogação, uma vez. Nem o dono apaga ou altera uma
 concessão. A tabela entra na cópia de dados ([005](005-backup.md)) e na restauração
 ([006](006-restauracao.md)). A concessão ainda não gera evento na cadeia de custódia (#112). A saída

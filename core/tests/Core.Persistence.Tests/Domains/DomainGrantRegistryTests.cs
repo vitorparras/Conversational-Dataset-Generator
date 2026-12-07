@@ -37,6 +37,17 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     }
 
     [DatabaseFact]
+    public async Task AGrantUntilTodayIsReadTodaySinceItLastsUntilTheEndOfTheDay()
+    {
+        var (writing, person, domain) = await SceneAsync();
+
+        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(), Token);
+
+        Assert.Equal(DomainGrantOutcome.Granted, outcome);
+        Assert.Equal([domain], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
+    }
+
+    [DatabaseFact]
     public async Task TheDomainsGrantedAreReadTheOldestGrantFirst()
     {
         var (writing, person, first) = await SceneAsync();

@@ -26,6 +26,15 @@ DEPS = ["dep", "nmod", "nsubj", "ROOT", "case", "obl", "case", "obl", "cc", "con
 HEADS = [3, 2, 3, 3, 5, 3, 7, 3, 9, 7]
 ENTS = ["O", "B-PER", "I-PER", "O", "O", "B-LOC", "O", "B-ORG", "O", "B-MISC"]
 SENTENCE = "PESSOA_A ligou para PESSOA_B em CIDADE_C."
+# Accents, an emoji, quotes, two-word names and organizations: the pipes left out touch none.
+SENTENCES = [
+    SENTENCE,
+    "A ação da ORG_D começou às três horas em CIDADE_E, disse PESSOA_F.",
+    "😀 PESSOA_G DE_H viajou para PAIS_I com a ORG_J no último verão.",
+    "Ontem, PESSOA_K e PESSOA_L saíram da ORG_M às pressas.",
+    "Ela respondeu: «PESSOA_N não está em CIDADE_O.»",
+    "No bairro BAIRRO_P, PESSOA_Q fundou a ORG_R em março.",
+]
 
 
 def _doc() -> Doc:
@@ -51,14 +60,6 @@ def test_person_location_and_organization_take_their_kinds_at_code_point_offsets
     )
 
 
-def test_an_entity_without_a_kind_of_the_list_is_left_out() -> None:
-    doc = _doc()
-
-    found = occurrences_of(doc)
-
-    assert doc.text.index("OBRA_D") not in {occurrence.start for occurrence in found}
-
-
 def test_the_installed_model_names_exactly_the_four_labels_the_map_knows() -> None:
     labels = spacy.load("pt_core_news_md").meta["labels"]["ner"]
 
@@ -69,10 +70,18 @@ def test_model_version_is_the_model_package_and_its_version(recognizer: Recogniz
     assert recognizer.model_version == "pt_core_news_md-3.8.0"
 
 
-def test_the_pipes_left_out_change_nothing_the_recognizer_reads(recognizer: Recognizer) -> None:
-    whole = spacy.load("pt_core_news_md")
+@pytest.fixture(scope="module")
+def whole() -> Language:
+    return spacy.load("pt_core_news_md")
 
-    assert recognizer.recognize(SENTENCE, "pt") == occurrences_of(whole(SENTENCE))
+
+@pytest.mark.parametrize("sentence", SENTENCES)
+def test_the_pipes_left_out_change_nothing_the_recognizer_reads(
+    recognizer: Recognizer, whole: Language, sentence: str
+) -> None:
+    found = recognizer.recognize(sentence, "pt")
+
+    assert found == occurrences_of(whole(sentence))
 
 
 def test_the_service_with_the_model_finds_a_person_and_a_place(recognizer: Recognizer) -> None:

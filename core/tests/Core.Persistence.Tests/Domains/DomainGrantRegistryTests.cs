@@ -142,6 +142,31 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     }
 
     [DatabaseFact]
+    public async Task TheGrantOfAPersonDeactivatedIsNoLongerRead()
+    {
+        var (writing, person, domain) = await SceneAsync();
+        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token);
+        _ = PeopleDatabase.Id(await (await database.RegistryAsync()).DeactivateAsync(person.Id, CustodyAuthor.System, Token));
+
+        var granted = await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token);
+
+        Assert.Empty(granted);
+    }
+
+    [DatabaseFact]
+    public async Task GrantsOfTheSamePairAtOnceWriteOneAndRefuseTheOthers()
+    {
+        const int Attempts = 8;
+        var (writing, person, domain) = await SceneAsync();
+
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, Attempts).Select(_ => writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token)));
+
+        Assert.Equal(1, outcomes.Count(outcome => outcome == DomainGrantOutcome.Granted));
+        Assert.Equal(Attempts - 1, outcomes.Count(outcome => outcome == DomainGrantOutcome.AlreadyGranted));
+        Assert.Equal("1", await database.TextAsync($"SELECT count(*) FROM public.domain_grant WHERE person_id = {person.Id}"));
+    }
+
+    [DatabaseFact]
     public async Task RevokingWhereNoGrantIsValidIsRefusedAndWritesNothing()
     {
         var (writing, person, domain) = await SceneAsync();

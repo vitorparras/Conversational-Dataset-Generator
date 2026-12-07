@@ -14,8 +14,9 @@ há tela de concessão (#112), ela nasce de um comando rodado uma vez, com a cre
 ```
 
 A concessão vale até o fim do dia de `--until`, no fuso do servidor, e é obrigatória. Só se concede
-a pessoa ativa. A tela lê as concessões a cada pedido: a revogação e o fim do prazo cortam o acesso
-no pedido seguinte, sem reiniciar o núcleo.
+a pessoa ativa. A tela lê as concessões a cada pedido: a revogação, o fim do prazo e a desativação
+da pessoa cortam o acesso no pedido seguinte, sem reiniciar o núcleo. Dois `grant-domain` iguais ao
+mesmo tempo gravam um só.
 
 ## Renovar
 

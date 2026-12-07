@@ -85,6 +85,7 @@ public sealed class DomainGrantRegistry
             var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             await using (reader.ConfigureAwait(false))
             {
+                _ = await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
                 _ = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                 return reader.GetInt64(ChangedColumn) > 0 ? done : RefusalOf(reader.GetBoolean(PersonColumn), reader.GetBoolean(DomainColumn), reader.GetBoolean(FutureColumn), done);
             }

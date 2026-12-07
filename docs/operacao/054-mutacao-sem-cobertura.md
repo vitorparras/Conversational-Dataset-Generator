@@ -22,14 +22,24 @@ sem valor ou uma propriedade automática: sem parêntese, `=`, `=>`, comando nem
 Na dúvida, o trecho conta como código. O julgamento não muda: cada mutante continua testado contra
 a suíte inteira, e a régua e o teto da [017](017-teste-de-mutacao.md) são os mesmos.
 
-O inicializador estático e o método que ele chama (`ONCE`, em
-`tools/verify-code/steps/mutation_cost.py`) rodam uma vez por processo de teste e mantêm a
-cobertura. Só ela diz ao Stryker que o mutante é estático e o faz rodar a suíte inteira (#1051).
-Ela não isola o mutante: o runner MTP do Stryker 5.0.0 reaproveita o mesmo servidor de teste para
-todos os mutantes da parte, e o estático guarda o valor do primeiro. Só o primeiro é julgado de
-verdade; os outros sobrevivem ou morrem pelo estado velho. Um valor que o código lê a cada chamada
-não tem esse limite, e é assim que `LogFields` guarda os nomes declarados (#1085). Os outros
-inicializadores estáticos seguem com ele (Refs #1086).
+O inicializador estático (`once`, em `tools/verify-code/steps/mutation_cost.py`) roda uma vez por
+processo de teste e mantém a cobertura. Só ela diz ao Stryker que o mutante é estático e o faz
+rodar a suíte inteira (#1051). Ela não isola o mutante: o runner MTP do Stryker 5.0.0 reaproveita
+o mesmo servidor de teste para todos os mutantes da parte, e o estático guarda o valor da primeira
+carga. Só o primeiro é julgado de verdade; os outros sobrevivem ou morrem pelo estado velho. Por
+isso, nos módulos mutados, nenhum estático guarda valor com mutante sem prova à parte (#1086):
+
+- o valor com mutante é lido a cada chamada (`=>`), como os nomes declarados de `LogFields` (#1085);
+- a tabela de números, que o S109 recusa em `=>`, vira campo de instância (`EncodingRepairStep`);
+- as opções de JSON, caras de montar por item, seguem no campo estático como cache, com
+  `= Create();`, e o teste chama `Create()` direto (`TrailJson`, `OccurrenceJson`, `MapEntryJson`,
+  `ContractJson`);
+- a tabela que fica estática tem teste que recarrega o assembly num contexto de carga novo,
+  onde ela é montada de novo sob o mutante ativo (`CustodyNames`, `IdentifierNumbers`);
+- o inicializador sem nada que o Stryker mute (número, duração) fica como está.
+
+Mutante de `Create()` chamado por inicializador é marcado estático e roda contra a suíte inteira
+(custo), mas o veredito vem do teste que chama `Create()` direto.
 
 ## A divisão
 

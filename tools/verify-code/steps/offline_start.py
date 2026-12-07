@@ -31,9 +31,10 @@ MUST_BE_PRESENT = ("SchemaVersion", "ContractVersion", "LanguageServiceVersion")
 LOOPBACK_ONLY = ["lo"]
 TIMED_OUT = "124"
 #: How long the serve run may take from launching the host to the line of readiness, measured in a
-#: clean container with no load. Above it the step fails; it is not loosened to pass. It was 5 s
-#: with the empty recognizer (4.0 s measured); the real model adds its load, about 1.1 s under
-#: strace, and the start measured 5.1 to 5.4 s, so it became 7 s (PR #1095).
+#: clean container with no load. Above it the step fails. It changes only by a decision taken on
+#: a measurement, never to let a run pass: it was 5 s with the empty recognizer (4.0 s measured);
+#: the real model adds its load, about 1.1 s under strace, the start measured 5.1 to 5.4 s, and
+#: runs of the same code vary by about 1.5 s, so it became 7 s (PR #1095).
 START_LIMIT_SECONDS = 7
 MILLISECONDS = 1000
 PHASES = ("migrate", "serve")

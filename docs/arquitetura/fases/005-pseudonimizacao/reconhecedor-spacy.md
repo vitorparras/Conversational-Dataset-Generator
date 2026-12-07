@@ -41,13 +41,16 @@ analisar (332 MiB só carregado); os 900 MB da issue são do `lg`. A [011](../..
 diz que a máquina reserva isso além do núcleo. Na CI, cada teste que sobe o serviço real paga essa
 memória e a carga; o pico medido vai no PR.
 
-**Modelo ausente.** `spacy.load` que falha sai com código 4 e uma linha em português na saída de
+**Modelo ausente.** `spacy.load` que falha (modelo ausente, quebrado ou de outra versão do spaCy)
+sai com código 4 e uma linha em português na saída de
 erro, antes de anunciar a porta. O núcleo já trata isso: a conferência da partida recusa com "o
 serviço encerrou com código 4 antes de responder"
 (`core/src/Core.Host/Supervision/LanguageServiceStartupCheck.cs`).
 
 **Concorrência.** A rota síncrona roda em várias threads, e o spaCy não promete análise simultânea
-segura num mesmo objeto; o reconhecedor serializa as análises com uma trava.
+segura num mesmo objeto; o reconhecedor serializa as análises com uma trava. O spaCy recusa
+texto acima de 1.000.000 de caracteres (max_length, E088), o que hoje daria 500; não ocorre
+porque o leitor limita cada texto a 64 KiB, mas o leitor de documento terá de respeitar esse teto.
 
 **O que sai.** O reconhecedor vazio deixa o código de produção; os testes usam o dublê que já
 existe. O idioma do pedido segue ignorado, como na fase 1: o modelo é um só.

@@ -10,5 +10,5 @@ public static class BatchMotives
     public static string AlreadyReceived => AlreadyReceivedMotive;
 
     /// <summary>The motive of the batch turned back because an entry of the map of one of its items had a destination other than to pseudonymize; the entry is never sealed.</summary>
-    public static string PseudonymOfRemoved { get; } = "pseudonym_of_removed";
+    public static string PseudonymOfRemoved => "pseudonym_of_removed";
 }

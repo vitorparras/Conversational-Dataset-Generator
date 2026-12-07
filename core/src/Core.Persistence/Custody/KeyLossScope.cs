@@ -11,10 +11,10 @@ public sealed record KeyLossScope
     }
 
     /// <summary>The text of the scope that is the whole master key.</summary>
-    public static string MasterText { get; } = "master";
+    public static string MasterText => "master";
 
     /// <summary>The whole master key.</summary>
-    public static KeyLossScope Master { get; } = new(MasterText);
+    public static KeyLossScope Master => new(MasterText);
 
     /// <summary>The scope as the chain keeps it: <c>master</c>, or the label.</summary>
     public string Text { get; }

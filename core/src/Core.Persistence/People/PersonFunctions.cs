@@ -4,16 +4,16 @@ namespace Core.Persistence.People;
 public static class PersonFunctions
 {
     /// <summary>The function that empties an item of the content: the curation of the collection.</summary>
-    public static string Curation { get; } = "Curadoria do acervo";
+    public static string Curation => "Curadoria do acervo";
 
     /// <summary>The function that makes, deactivates and restores the people who operate.</summary>
-    public static string Administration { get; } = "Administração técnica";
+    public static string Administration => "Administração técnica";
 
     /// <summary>The function that reads the record of events and of access, and no content.</summary>
-    public static string Audit { get; } = "Auditoria";
+    public static string Audit => "Auditoria";
 
     /// <summary>The six functions of the policy, by the name the policy gives each.</summary>
-    public static IReadOnlyList<string> Accepted { get; } =
+    public static IReadOnlyList<string> Accepted =>
     [
         "Anotação",
         "Arbitragem",

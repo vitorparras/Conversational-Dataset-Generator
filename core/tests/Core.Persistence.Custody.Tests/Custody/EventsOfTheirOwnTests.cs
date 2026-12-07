@@ -2,59 +2,28 @@ using Core.Persistence.Custody;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>Which steps have a factory of their own and cannot be recorded as a plain event: each one of them, one by one, so that every branch of the check is held.</summary>
+/// <summary>Which steps have a factory of their own and cannot be recorded as a plain event: each step there is, one by one, so that a step missing from the set or added to it is caught.</summary>
 public sealed class EventsOfTheirOwnTests
 {
-    [Theory]
-    [InlineData(CustodyStep.Correction)]
-    [InlineData(CustodyStep.VerifyChain)]
-    [InlineData(CustodyStep.ItemEmptied)]
-    [InlineData(CustodyStep.ItemEmptyingRefused)]
-    [InlineData(CustodyStep.EpochRotated)]
-    [InlineData(CustodyStep.DomainCreated)]
-    [InlineData(CustodyStep.SealRecorded)]
-    [InlineData(CustodyStep.DomainLabelRotated)]
-    [InlineData(CustodyStep.SignInAccepted)]
-    [InlineData(CustodyStep.SignInRefused)]
-    [InlineData(CustodyStep.KeyLossDeclared)]
-    [InlineData(CustodyStep.RecoveryTested)]
-    [InlineData(CustodyStep.VerifyGuarantees)]
-    [InlineData(CustodyStep.OwnerWindowOpened)]
-    [InlineData(CustodyStep.OwnerWindowClosed)]
-    [InlineData(CustodyStep.Restored)]
-    [InlineData(CustodyStep.RestoreRehearsed)]
-    [InlineData(CustodyStep.DomainLabelRevoked)]
-    [InlineData(CustodyStep.DomainRewrapped)]
-    [InlineData(CustodyStep.BatchOpened)]
-    [InlineData(CustodyStep.BatchClosed)]
-    [InlineData(CustodyStep.PasswordChanged)]
-    [InlineData(CustodyStep.ConfigurationSubmitted)]
-    [InlineData(CustodyStep.ConfigurationApproved)]
-    [InlineData(CustodyStep.ConfigurationRefused)]
-    [InlineData(CustodyStep.ConfigurationInForce)]
-    [InlineData(CustodyStep.ConfigurationNotApplied)]
-    [InlineData(CustodyStep.BatchSampled)]
-    [InlineData(CustodyStep.BatchReviewed)]
-    [InlineData(CustodyStep.BatchSanitized)]
-    [InlineData(CustodyStep.SanitizationRerun)]
-    [InlineData(CustodyStep.ItemResanitized)]
-    [InlineData(CustodyStep.ItemCleared)]
-    [InlineData(CustodyStep.BatchPseudonymized)]
-    [InlineData(CustodyStep.ReversalRequested)]
-    [InlineData(CustodyStep.ReversalRequestRefused)]
-    [InlineData(CustodyStep.ReversalAuthorized)]
-    [InlineData(CustodyStep.ReversalAuthorizationRefused)]
-    [InlineData(CustodyStep.ReversalDeclined)]
-    [InlineData(CustodyStep.ReversalRevealed)]
-    [InlineData(CustodyStep.ReversalDenied)]
-    public void StepWithAFactoryOfItsOwnIsKnown(CustodyStep step) =>
-        Assert.True(EventsOfTheirOwn.Has(step));
+    private static readonly CustodyStep[] OwnFactory =
+    [
+        CustodyStep.Correction, CustodyStep.VerifyChain, CustodyStep.ItemEmptied, CustodyStep.ItemEmptyingRefused, CustodyStep.EpochRotated, CustodyStep.DomainCreated,
+        CustodyStep.SealRecorded, CustodyStep.DomainLabelRotated, CustodyStep.SignInAccepted, CustodyStep.SignInRefused, CustodyStep.KeyLossDeclared,
+        CustodyStep.RecoveryTested, CustodyStep.VerifyGuarantees, CustodyStep.OwnerWindowOpened, CustodyStep.OwnerWindowClosed, CustodyStep.Restored,
+        CustodyStep.RestoreRehearsed, CustodyStep.DomainLabelRevoked, CustodyStep.DomainRewrapped, CustodyStep.BatchOpened, CustodyStep.BatchClosed,
+        CustodyStep.PasswordChanged, CustodyStep.ConfigurationSubmitted, CustodyStep.ConfigurationApproved, CustodyStep.ConfigurationRefused,
+        CustodyStep.ConfigurationInForce, CustodyStep.ConfigurationNotApplied, CustodyStep.BatchSampled, CustodyStep.BatchReviewed, CustodyStep.BatchSanitized,
+        CustodyStep.SanitizationRerun, CustodyStep.ItemResanitized, CustodyStep.ItemCleared, CustodyStep.BatchPseudonymized, CustodyStep.ReversalRequested,
+        CustodyStep.ReversalRequestRefused, CustodyStep.ReversalAuthorized, CustodyStep.ReversalAuthorizationRefused, CustodyStep.ReversalDeclined,
+        CustodyStep.ReversalRevealed, CustodyStep.ReversalDenied
+    ];
+
+    public static TheoryData<CustodyStep> EveryStep => [.. Enum.GetValues<CustodyStep>()];
 
     [Theory]
-    [InlineData(CustodyStep.PersonCreated)]
-    [InlineData(CustodyStep.PersonDeactivated)]
-    public void CommonStepIsNotKnown(CustodyStep step) =>
-        Assert.False(EventsOfTheirOwn.Has(step));
+    [MemberData(nameof(EveryStep))]
+    public void StepIsKnownOnlyWhenItHasAFactoryOfItsOwn(CustodyStep step) =>
+        Assert.Equal(OwnFactory.Contains(step), EventsOfTheirOwn.Has(step));
 
     [Fact]
     public void EveryStepFitsTheByteTheCheckReadsItAs() =>

@@ -180,20 +180,41 @@ repositório, nesta ordem:
 dotnet restore --locked-mode core/Core.slnx
 dotnet build core/Core.slnx
 dotnet test core/Core.slnx
+```
+
+A partida pede o banco de desenvolvimento ([Banco de dados de desenvolvimento](#banco-de-dados-de-desenvolvimento))
+de pé e o esquema já aplicado pelo `migrate` ([016](docs/operacao/016-migracao-do-esquema.md)).
+Primeiro, sozinha, a senha do papel `app` (a `DATABASE_APP_PASSWORD` do banco), que o `read` pede
+sem mostrar e que, sem `export`, só chega ao `dotnet run`:
+
+```
+read -rs SENHA_APP
+```
+
+Depois:
+
+```
 PY="$(uv run --frozen --project language-service python -c 'import sys; print(sys.executable)')"
-KEYS="$(mktemp -d)"; ( umask 077; head -c 32 /dev/urandom | base64 > "$KEYS/chave"; : > "$KEYS/rotulos"; uuidgen > "$KEYS/instalacao" )
+KEYS="$(mktemp -d)"; ( umask 077; head -c 32 /dev/urandom | base64 > "$KEYS/chave"; : > "$KEYS/rotulos"
+  printf '1:%s\n' "$(head -c 32 /dev/urandom | base64)" > "$KEYS/epocas"
+  "$PY" -c 'import uuid; print(uuid.uuid4())' > "$KEYS/instalacao" )
 SERVERLOG="$(mktemp -d)"; : > "$SERVERLOG/postgresql.csv"
-openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=localhost -days 30 \
-  -keyout "$KEYS/tls.key" -out "$KEYS/tls.crt" 2> /dev/null
+( cd "$KEYS" && MSYS_NO_PATHCONV=1 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+  -subj /CN=localhost -days 30 -keyout tls.key -out tls.crt 2> /dev/null )
 export DOTNET_ENVIRONMENT=Development
-dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
+CDG_DATABASE__PASSWORD="$SENHA_APP" dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
   --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Session:IdleTimeout=00:30:00 \
   --Session:AbsoluteTimeout=08:00:00 --Ingestion:Conditions=restrita,intermediaria,permissiva --Custody:VerificationInterval=00:05:00 \
   --Custody:SealSituation=Manual --Custody:InstallationId="$(cat "$KEYS/instalacao")" \
-  --MasterKey:File="$KEYS/chave" --MasterKey:LabelsFile="$KEYS/rotulos" \
+  --MasterKey:File="$KEYS/chave" --MasterKey:LabelsFile="$KEYS/rotulos" --MasterKey:EpochsFile="$KEYS/epocas" \
   --Tls:CertificateFile="$KEYS/tls.crt" --Tls:KeyFile="$KEYS/tls.key" \
+  --Database:Host=127.0.0.1:5432 --Database:Name=cdg --Database:Username=app \
   --Audit:ServerLogDirectory="$SERVERLOG" --Audit:CompareInterval=01:00:00 --LanguageService:Executable="$PY"
 ```
+
+No Git Bash, o `MSYS_NO_PATHCONV=1` impede que o `-subj /CN=localhost` vire caminho do Windows;
+como ele desliga a conversão de todos os argumentos, o `openssl` roda dentro de `$KEYS`, com nomes
+relativos. Nos outros shells a variável não tem efeito.
 
 `Tls:CertificateFile` e `Tls:KeyFile` são obrigatórias ao servir, sem valor padrão, e levam os
 caminhos do certificado e da chave privada, ambos em PEM e a chave sem senha. O núcleo só escuta em
@@ -341,11 +362,11 @@ decisão de quem opera o servidor. Uma linha ilegível no meio de um
 arquivo continua sendo erro, e a última linha do arquivo mais recente, que o servidor ainda pode
 estar escrevendo, é lida inteira na leitura seguinte, sem aviso.
 
-`MasterKey:File` e `MasterKey:LabelsFile` são obrigatórias ao servir, sem valor padrão, e levam os
-caminhos dos arquivos da chave e dos rótulos, nunca a chave. O núcleo recusa arquivo ausente, com
-permissão aberta a quem não é o dono do processo, dentro da pasta do executável, ou fora do
-formato, e a recusa não mostra o conteúdo. O `migrate` não os exige. Detalhes em
-[024](docs/operacao/024-arquivos-de-custodia-da-chave.md).
+`MasterKey:File`, `MasterKey:LabelsFile` e `MasterKey:EpochsFile` são obrigatórias ao servir, sem
+valor padrão, e levam os caminhos dos arquivos da chave, dos rótulos e das épocas, nunca a chave. O
+núcleo recusa arquivo ausente, com permissão aberta a quem não é o dono do processo, dentro da
+pasta do executável, ou fora do formato, e a recusa não mostra o conteúdo. O `migrate` não os
+exige. Detalhes em [024](docs/operacao/024-arquivos-de-custodia-da-chave.md).
 
 O núcleo inicia o serviço de linguagem e só abre a porta depois que ele responde. A chave
 `LanguageService:Executable` é opcional e serve só ao desenvolvimento: vale apenas com

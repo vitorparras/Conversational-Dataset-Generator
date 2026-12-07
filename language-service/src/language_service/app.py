@@ -38,7 +38,8 @@ def load_recognizer() -> Recognizer | None:
     """The recognizer over the Portuguese model; None when the model cannot be loaded."""
     try:
         return SpacyRecognizer(spacy.load(MODEL, exclude=UNUSED_PIPES))
-    except OSError:
+    # Missing (OSError), broken on import (ImportError) or built for another spaCy (ValueError).
+    except (OSError, ImportError, ValueError):
         return None
 
 

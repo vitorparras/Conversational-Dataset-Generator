@@ -231,7 +231,7 @@ public static partial class ContentQueries
     internal const string ReadSamplePseudonymized = "SELECT public.batch_sample_pseudonymized(@id, d, @upto) FROM public.declared_domain() AS d WHERE d IS NOT NULL";
 
     /// <summary>The queries over content, as the statement each one runs, by the name of its constant.</summary>
-    public static IReadOnlyDictionary<string, string> All { get; } = Declared(typeof(ContentQueries));
+    public static IReadOnlyDictionary<string, string> All => Declared(typeof(ContentQueries));
 
     /// <summary>The public and internal string constants the type declares, by name; a public constant is refused by the analyzer, so the queries are internal.</summary>
     internal static FrozenDictionary<string, string> Declared(Type type) =>

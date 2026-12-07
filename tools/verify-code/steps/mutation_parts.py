@@ -121,8 +121,8 @@ def cost(weights: list[int], places: list[int], needs: list[bool], parts: int) -
 
 def covered(piece: Slice) -> bool:
     """Whether the part of the slice captures the coverage of each test: not for an inert slice,
-    nor for one of the suite that runs in every test; one that runs once, before any test, needs
-    it so that Stryker tests each of its mutants in a test server of its own (#1051)."""
+    nor for one of the suite that runs in every test; a static initializer needs it, the only
+    thing that tells Stryker its mutants are static (#1051)."""
     cost = piece.weight
     return not (isinstance(cost, Cost) and (cost.inert or (cost.suite and not cost.once)))
 

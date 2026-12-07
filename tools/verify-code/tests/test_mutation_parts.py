@@ -523,7 +523,6 @@ class RepositoryAreaTests(unittest.TestCase):
                 "async Task<ContentTransaction> OpenAsync(",
                 "async Task DeclareAsync(",
             ),
-            "Content/ContentQueries.cs": ("static bool Exposed(", "static bool IsQuery("),
         }
         texts = {
             name: (root / mutation_core.SOURCES / core.project / name).read_text(
@@ -550,6 +549,24 @@ class RepositoryAreaTests(unittest.TestCase):
         self.assertEqual(len(wide), sum(len(signatures) for signatures in declarations.values()))
         self.assertTrue(all([piece] in held for piece in wide))
         self.assertEqual(max(suite), 2 * SUITE_MUTANT)
+
+    def test_the_methods_the_list_of_queries_reads_weigh_only_their_tokens(self) -> None:
+        root = support.VERIFY_CODE.parents[1]
+        table = areas_doc.read_areas(root).areas
+        area = next(a for a in table if a.prefix == "Core.Persistence.Content")
+        core = mutation_core.whole(root, area, table)
+        assert core is not None
+        name = "Content/ContentQueries.cs"
+        text = (root / mutation_core.SOURCES / core.project / name).read_text(encoding="utf-8-sig")
+        read = [
+            piece.weight
+            for piece in mutation_core.pieces(root, core)
+            if piece.file == name
+            and any(m in text[piece.start : piece.end] for m in (" Exposed(F", " IsQuery(F", " All "))
+        ]
+
+        self.assertEqual(len(read), 3)
+        self.assertEqual([(w.suite, w.once) for w in read], [(False, False)] * 3)
 
     def test_the_methods_of_the_suite_are_of_one_project_and_not_of_a_namesake_file(self) -> None:
         name = "Content/ContentTransaction.cs"

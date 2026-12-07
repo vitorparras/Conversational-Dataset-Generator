@@ -12,14 +12,10 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 
 from steps.csharp_tokens import ARROW, Token, tokens
-from steps.mutation_cost import SUITE_MUTANT, SUITE_WIDE, body, pieces, signature
+from steps.mutation_cost import SUITE_MUTANT, body, pieces, signature
 
 #: The largest index of a file: the last slice runs to it, as a pattern with no span does.
 UNBOUNDED = 2**31 - 1
-#: The methods of ``SUITE_WIDE`` a static initializer calls, those the static ``All`` of
-#: ``ContentQueries`` runs: once per test process, as it does, so their mutants need the coverage
-#: like those of the initializer (#1051).
-ONCE = SUITE_WIDE["Core.Persistence/Content/ContentQueries.cs"]
 TYPE_WORDS = frozenset({"class", "struct", "interface", "enum", "record"})
 ASSIGNMENTS = frozenset({"=", ARROW})
 #: What may follow the brace that closes a body without ending the member (``{ get; } = 1;``).
@@ -161,7 +157,7 @@ def slices(text: str, suite: frozenset[str] = frozenset()) -> tuple[tuple[int, i
     members = [0, *(bisect_right(ends, cut) for cut in ends_of(found)), len(ends)]
     heads = [found[body(found, a, b) : b] for a, b in pairwise(members)]
     cut = [
-        (end, cost.times(suite_factor(head, suite), runs_once(head, suite)))
+        (end, cost.times(suite_factor(head, suite)))
         for (a, b), head in zip(pairwise(members), heads, strict=True)
         for end, cost in pieces(text, found, a, b)
     ]
@@ -174,11 +170,6 @@ def suite_factor(member: list[Token], suite: frozenset[str]) -> int:
     through; 1 for any other member."""
     declared = signature(member)
     return SUITE_MUTANT if any(declared == signed(entry) for entry in suite) else 1
-
-
-def runs_once(member: list[Token], suite: frozenset[str]) -> bool:
-    """Whether the member is a method of ``suite`` that a static initializer calls."""
-    return suite_factor(member, suite & ONCE) > 1
 
 
 def signed(entry: str) -> tuple[str, ...]:

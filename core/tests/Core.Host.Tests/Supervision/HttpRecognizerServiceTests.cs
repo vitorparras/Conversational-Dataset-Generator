@@ -6,7 +6,7 @@ namespace Core.Host.Tests.Supervision;
 
 /// <summary>
 /// The recognizer against the real language service, started the way the supervisor starts it: the service reads the
-/// secret from its standard input, declares contract version 1 on its version route, and today finds nothing.
+/// secret from its standard input, declares contract version 1 on its version route, names its model, and finds no name among markers.
 /// </summary>
 [Trait("Category", "RealService")]
 public sealed class HttpRecognizerServiceTests : IDisposable
@@ -27,7 +27,7 @@ public sealed class HttpRecognizerServiceTests : IDisposable
         var outcome = await recognizer.RecognizeAsync(Request, cancellationToken);
 
         Assert.Empty(outcome.Response!.Occurrences);
-        Assert.Null(outcome.Response.ModelVersion);
+        Assert.Equal("pt_core_news_md-3.8.0", outcome.Response.ModelVersion);
     }
 
     [Fact]

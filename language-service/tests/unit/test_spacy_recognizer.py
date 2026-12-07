@@ -69,6 +69,12 @@ def test_model_version_is_the_model_package_and_its_version(recognizer: Recogniz
     assert recognizer.model_version == "pt_core_news_md-3.8.0"
 
 
+def test_the_pipes_left_out_change_nothing_the_recognizer_reads(recognizer: Recognizer) -> None:
+    whole = spacy.load("pt_core_news_md")
+
+    assert recognizer.recognize(SENTENCE, "pt") == occurrences_of(whole(SENTENCE))
+
+
 def test_the_service_with_the_model_finds_a_person_and_a_place(recognizer: Recognizer) -> None:
     client = TestClient(create_app(SECRET, recognizer))
 

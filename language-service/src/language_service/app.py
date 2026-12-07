@@ -29,12 +29,15 @@ from language_service.server import Streams, run
 from language_service.startup import EXIT_MODEL, MODEL_MISSING_MESSAGE, Startup
 
 MODEL: Final = "pt_core_news_md"
+#: Pipes the recognizer never reads; left out, the model loads faster with the same entities,
+#: classes and dependencies.
+UNUSED_PIPES: Final = ("lemmatizer", "attribute_ruler")
 
 
 def load_recognizer() -> Recognizer | None:
     """The recognizer over the Portuguese model; None when the model cannot be loaded."""
     try:
-        return SpacyRecognizer(spacy.load(MODEL))
+        return SpacyRecognizer(spacy.load(MODEL, exclude=UNUSED_PIPES))
     except OSError:
         return None
 

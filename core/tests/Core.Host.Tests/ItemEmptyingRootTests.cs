@@ -51,6 +51,16 @@ public sealed class ItemEmptyingRootTests
     }
 
     [Fact]
+    public void RootHasNoSourceOfGrantsAndDoesNotThrowWhenTheHostHasNoStartupContainer()
+    {
+        var builder = CompositionRoot.ClosedBuilder(HostProcess.FreePlainAddress().GetLeftPart(UriPartial.Authority));
+        CompositionRoot.Compose(builder, ClosedConfiguration.Load(new ConfigurationSchema([HostConfiguration.Section])).View, fileLog: null);
+        using var services = builder.Services.BuildServiceProvider();
+
+        Assert.Null(services.GetService<DomainGrants>());
+    }
+
+    [Fact]
     public void FactoriesRefuseAMissingContainer()
     {
         _ = Assert.Throws<ArgumentNullException>(() => ItemEmptyingServices.DeskOf(null!));

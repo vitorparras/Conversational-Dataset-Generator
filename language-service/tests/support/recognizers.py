@@ -30,6 +30,9 @@ class FixedRecognizer:
         return self.found
 
 
+NOTHING = FixedRecognizer((), None)
+
+
 @dataclass(frozen=True)
 class RaisingRecognizer:
     """Fails on every text with a message that quotes it, as a careless library would."""

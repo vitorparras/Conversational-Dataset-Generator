@@ -111,7 +111,7 @@ public sealed class RecognizerSelectionTests : IDisposable
         var versions = await reader.ReadAsync(cancellationToken);
         Assert.Equal(VersionValue.Present(ContractVersion.Current), versions.Contract);
         Assert.NotEqual(VersionValue.Absent, versions.Service);
-        Assert.Equal(VersionValue.Absent, versions.Model);
+        Assert.Equal(VersionValue.Present("pt_core_news_md-3.8.0"), versions.Model);
     }
 
     public void Dispose() => harness.Dispose();

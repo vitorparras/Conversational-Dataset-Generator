@@ -13,7 +13,6 @@ from language_service.contract import (
     HealthResponse,
     VersionResponse,
 )
-from language_service.recognizers.empty import EmptyRecognizer
 from support.recognizers import OCCURRENCE, OCCURRENCE_JSON
 from support.synthetic import ANALYZE_BODY, MARKER
 
@@ -103,16 +102,6 @@ def test_response_is_immutable() -> None:
 def test_occurrence_is_immutable() -> None:
     with pytest.raises(dataclasses.FrozenInstanceError):
         OCCURRENCE.__setattr__("start", 1)
-
-
-def test_empty_recognizer_finds_nothing() -> None:
-    recognizer = EmptyRecognizer()
-
-    assert tuple(recognizer.recognize(MARKER, "pt")) == ()
-
-
-def test_empty_recognizer_has_no_model() -> None:
-    assert EmptyRecognizer().model_version is None
 
 
 def test_health_response_refuses_an_unknown_field() -> None:

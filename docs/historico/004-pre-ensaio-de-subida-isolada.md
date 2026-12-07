@@ -67,7 +67,7 @@ dependência dele.
 Lacunas sem improviso: o aviso `libgssapi_krb5.so.2` na partida com banco (opcional; 001 e 021); o
 cerco da credencial numa demonstração sem cadeia (021 diz o que vale); o 400 sem corpo para
 `resumes` que não é GUID (README e 022); `modelVersion` nulo e zero ocorrências, que é o esperado
-da Fase 1, cujo reconhecedor é o vazio (`EmptyRecognizer`) e não carrega o modelo (022). Um achado
+da Fase 1, cujo reconhecedor é o vazio (EmptyRecognizer) e não carrega o modelo (022). Um achado
 de código ficou fora do texto: a recusa `manifesto ausente` não diz onde procurou
 (`ServiceFolderCheck.cs:37`, `ServiceFolder.cs:19`); virou a issue
 [#447](https://github.com/vitorparras/Conversational-Dataset-Generator/issues/447).

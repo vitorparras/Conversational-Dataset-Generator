@@ -56,5 +56,5 @@ com `reason` e `cause`. Nenhuma tabela recebe análise: "nada gravado" se lê no
 
 ## O que parece erro e não é
 
-O reconhecedor da Fase 1 é o vazio: `occurrences` é sempre 0 e `modelVersion` é `null`
-(`ModelVersion=<absent>` no registro), até com nome de pessoa no texto. A pasta leva o modelo.
+O "texto de teste" dá `occurrences` 0: não tem nome. O `modelVersion` é o do modelo que a pasta
+leva, `pt_core_news_md-3.8.0`; `null` só vem de um serviço antigo, sem modelo.

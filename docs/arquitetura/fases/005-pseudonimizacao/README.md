@@ -29,6 +29,7 @@ divergem, o pacote segue a opção que a documentação recomenda e o PR a lista
 | [Fatia D](fatia-d-revelacao.md) | Registro antes de revelar, tela R3 (#105, #616) |
 | [Fatia E](fatia-e-varredura-e-registro.md) | Varredura das leituras e registro sem conteúdo nos dois processos (#106, #107) |
 | [Fatia F](fatia-f-correferencia.md) | O referente pela correferência: modelo e medição, serviço, núcleo (F1, F2, F3; #102) |
+| [Reconhecedor com spaCy](reconhecedor-spacy.md) | O modelo de português no serviço: rótulos, posições, versão, carga e falta (#1090) |
 | [Protótipos](prototipos/index.html) | As telas navegáveis, com todos os estados |
 
 ## Roteiro
@@ -55,6 +56,5 @@ fechadas, e também as da #958, com o caso de um passo de codificação que muda
 
 ## Base
 
-- O roadmap: [fase 5](../../../roadmap/005-pseudonimizacao.md); as telas R1 a R3: [telas de reversão](../../017-telas-reversao-esvaziamento-e-relatos.md).
-- O módulo: [pseudonimização](../../007-modulo-pseudonimizacao.md); a política: [reversão](../../../privacidade/007-reversao-da-pseudonimizacao.md).
+- O roadmap: [fase 5](../../../roadmap/005-pseudonimizacao.md); as telas R1 a R3: [telas de reversão](../../017-telas-reversao-esvaziamento-e-relatos.md); o módulo: [pseudonimização](../../007-modulo-pseudonimizacao.md); a política: [reversão](../../../privacidade/007-reversao-da-pseudonimizacao.md).
 - O pacote da fase 4, de que este parte: [fase 4](../004-sanitizacao/README.md); os padrões de cada peça: [padrões de peça](../../padroes/README.md); a escrita: [regras de escrita](../../../regras-de-escrita.md).

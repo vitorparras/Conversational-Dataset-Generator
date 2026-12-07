@@ -40,6 +40,8 @@ O serviço vai numa pasta dentro da do núcleo, com interpretador, ambiente e mo
 build, pela [decisão 0041](../decisoes/0041-distribuicao-do-servico-de-linguagem.md). O que a pasta leva é
 instalação, não acervo, e a política de [texto fora do banco](../privacidade/003-texto-fora-do-banco.md)
 o trata assim. Exigência sobre volume somente leitura não sai daqui nem da 0041.
+Com o modelo pt_core_news_md, o processo do serviço ocupa cerca de 390 MiB de memória depois de
+analisar ([medição](../historico/003-medicao-do-modelo.md)), que a máquina reserva além do núcleo.
 
 A regra que vale de qualquer modo: **conteúdo do acervo gravado em disco fora da cifra é
 incidente**, não detalhe de implantação. Vale para arquivo temporário, cache, despejo de memória e

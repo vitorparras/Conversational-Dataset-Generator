@@ -16,19 +16,22 @@ internal static class EventsOfTheirOwn
         + "ReversalRequested, ReversalRequestRefused, ReversalRequestRefusedByScope, ReversalAuthorized, ReversalAuthorizationRefused, ReversalDeclined, ReversalRevealed, ReversalDenied, "
         + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce or ConfigurationNotApplied.";
 
-    private static CustodyStep[] Steps =>
+    // A property over one-byte constants: the span points at the assembly data, so nothing allocates, and no static initializer outlives a mutant.
+    private static ReadOnlySpan<byte> Steps =>
     [
-        CustodyStep.Correction, CustodyStep.VerifyChain, CustodyStep.ItemEmptied, CustodyStep.ItemEmptyingRefused, CustodyStep.EpochRotated, CustodyStep.DomainCreated,
-        CustodyStep.SealRecorded, CustodyStep.DomainLabelRotated, CustodyStep.SignInAccepted, CustodyStep.SignInRefused, CustodyStep.KeyLossDeclared, CustodyStep.RecoveryTested,
-        CustodyStep.VerifyGuarantees, CustodyStep.OwnerWindowOpened, CustodyStep.OwnerWindowClosed, CustodyStep.Restored, CustodyStep.RestoreRehearsed,
-        CustodyStep.DomainLabelRevoked, CustodyStep.DomainRewrapped, CustodyStep.BatchOpened, CustodyStep.BatchClosed, CustodyStep.PasswordChanged,
-        CustodyStep.ConfigurationSubmitted, CustodyStep.ConfigurationApproved, CustodyStep.ConfigurationRefused, CustodyStep.ConfigurationInForce, CustodyStep.ConfigurationNotApplied,
-        CustodyStep.BatchSampled, CustodyStep.BatchReviewed, CustodyStep.BatchSanitized, CustodyStep.SanitizationRerun, CustodyStep.ItemResanitized, CustodyStep.ItemCleared,
-        CustodyStep.BatchPseudonymized, CustodyStep.ReversalRequested, CustodyStep.ReversalRequestRefused, CustodyStep.ReversalAuthorized,
-        CustodyStep.ReversalAuthorizationRefused, CustodyStep.ReversalDeclined, CustodyStep.ReversalRevealed, CustodyStep.ReversalDenied
+        (byte)CustodyStep.Correction, (byte)CustodyStep.VerifyChain, (byte)CustodyStep.ItemEmptied, (byte)CustodyStep.ItemEmptyingRefused, (byte)CustodyStep.EpochRotated,
+        (byte)CustodyStep.DomainCreated, (byte)CustodyStep.SealRecorded, (byte)CustodyStep.DomainLabelRotated, (byte)CustodyStep.SignInAccepted,
+        (byte)CustodyStep.SignInRefused, (byte)CustodyStep.KeyLossDeclared, (byte)CustodyStep.RecoveryTested, (byte)CustodyStep.VerifyGuarantees,
+        (byte)CustodyStep.OwnerWindowOpened, (byte)CustodyStep.OwnerWindowClosed, (byte)CustodyStep.Restored, (byte)CustodyStep.RestoreRehearsed,
+        (byte)CustodyStep.DomainLabelRevoked, (byte)CustodyStep.DomainRewrapped, (byte)CustodyStep.BatchOpened, (byte)CustodyStep.BatchClosed,
+        (byte)CustodyStep.PasswordChanged, (byte)CustodyStep.ConfigurationSubmitted, (byte)CustodyStep.ConfigurationApproved, (byte)CustodyStep.ConfigurationRefused,
+        (byte)CustodyStep.ConfigurationInForce, (byte)CustodyStep.ConfigurationNotApplied, (byte)CustodyStep.BatchSampled, (byte)CustodyStep.BatchReviewed,
+        (byte)CustodyStep.BatchSanitized, (byte)CustodyStep.SanitizationRerun, (byte)CustodyStep.ItemResanitized, (byte)CustodyStep.ItemCleared,
+        (byte)CustodyStep.BatchPseudonymized, (byte)CustodyStep.ReversalRequested, (byte)CustodyStep.ReversalRequestRefused, (byte)CustodyStep.ReversalAuthorized,
+        (byte)CustodyStep.ReversalAuthorizationRefused, (byte)CustodyStep.ReversalDeclined, (byte)CustodyStep.ReversalRevealed, (byte)CustodyStep.ReversalDenied
     ];
 
     /// <summary>Whether the step has a factory of its own.</summary>
     /// <param name="step">The step asked for as a plain event.</param>
-    internal static bool Has(CustodyStep step) => Steps.Contains(step);
+    internal static bool Has(CustodyStep step) => Steps.Contains((byte)step);
 }

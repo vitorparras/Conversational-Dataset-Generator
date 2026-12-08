@@ -16,9 +16,7 @@ internal static class EventsOfTheirOwn
         + "ReversalRequested, ReversalRequestRefused, ReversalRequestRefusedByScope, ReversalAuthorized, ReversalAuthorizationRefused, ReversalDeclined, ReversalRevealed, ReversalDenied, "
         + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce or ConfigurationNotApplied.";
 
-    // Bytes, not steps: only a span of one-byte constants points at the data of the assembly; any other span of constants is built
-    // through a runtime helper that allocates on every call while the code is not optimized, and an array allocates always (#1097).
-    // A property and not a field: no static initializer that a mutant would outlive (#1086).
+    // A property over one-byte constants: the span points at the assembly data, so nothing allocates, and no static initializer outlives a mutant.
     private static ReadOnlySpan<byte> Steps =>
     [
         (byte)CustodyStep.Correction, (byte)CustodyStep.VerifyChain, (byte)CustodyStep.ItemEmptied, (byte)CustodyStep.ItemEmptyingRefused, (byte)CustodyStep.EpochRotated,

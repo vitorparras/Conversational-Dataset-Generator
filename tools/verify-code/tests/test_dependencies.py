@@ -141,7 +141,8 @@ class WorkflowTests(unittest.TestCase):
 
     def test_the_job_runs_only_on_the_schedule_and_the_manual_run(self) -> None:
         self.assertIn(
-            "    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}\n",
+            "    if: ${{ github.event_name == 'schedule' || "
+            "github.event_name == 'workflow_dispatch' }}\n",
             self.job,
         )
         self.assertIn("schedule:\n    - cron:", self.text)

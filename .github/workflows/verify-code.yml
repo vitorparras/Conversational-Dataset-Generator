@@ -1,10 +1,9 @@
 name: Verifica código
 
-# While a pull request is a draft, the five slowest jobs (package, offline_start, service_folder,
-# mutation_modules and its matrix) are skipped, and the aggregator `mutation` reports green with them
-# skipped. A skipped job counts as green for the ruleset, which is safe: a draft is not merged, and
-# `ready_for_review` starts a run of the whole ruler on the same head. Push and schedule have no
-# draft, so nothing changes for them.
+# Two levels (decision 0065). A pull request runs the fast gate, and `gate` folds it into the one
+# required check. The schedule and the manual run also run the heavy jobs: mutation, the reproducible
+# build, the offline start, the reproducible service folder, the ruler proof and the two audits of
+# vulnerable packages.
 on:
   workflow_dispatch:
   pull_request:
@@ -436,7 +435,7 @@ jobs:
   package:
     name: Construção reproduzível (duas cópias limpas)
     needs: changes
-    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' && github.event.pull_request.draft != true }}
+    if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -463,7 +462,7 @@ jobs:
   offline_start:
     name: Partida sem rota de rede (contêineres, strace)
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && github.event.pull_request.draft != true }}
+    if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -482,7 +481,7 @@ jobs:
   service_folder:
     name: Pasta do serviço reproduzível (linux-x64)
     needs: changes
-    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' && github.event.pull_request.draft != true }}
+    if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -498,7 +497,7 @@ jobs:
   mutation_modules:
     name: Módulos críticos da mutação
     needs: changes
-    if: ${{ !cancelled() && github.event_name != 'push' && needs.changes.outputs.heavy != 'false' && github.event.pull_request.draft != true }}
+    if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     outputs:
       modules: ${{ steps.list.outputs.modules }}
@@ -543,7 +542,7 @@ jobs:
   mutation_module:
     name: Mutação (${{ matrix.module }})
     needs: [mutation_modules, database_image]
-    if: ${{ !cancelled() && needs.mutation_modules.result == 'success' && needs.mutation_modules.outputs.modules != '[]' && github.event.pull_request.draft != true }}
+    if: ${{ !cancelled() && needs.mutation_modules.result == 'success' && needs.mutation_modules.outputs.modules != '[]' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -635,13 +634,12 @@ jobs:
           MODULES: ${{ needs.mutation_modules.outputs.modules }}
         run: python tools/verify-code/mutation_issue.py "$RUNNER_TEMP/relatorios" "$RUN_URL" "$MODULES"
 
-  # Aggregates the matrix under the name the check always had. It always reports: everything skipped
-  # when the classification dispensed it or the pull request is a draft, an empty matrix when the list
-  # declared that no module is reached, green otherwise (a failed classification or list is a failure).
+  # Aggregates the matrix of the schedule and the manual run: an empty matrix when the list declared
+  # that no module is reached, green otherwise (a failed classification or list is a failure).
   mutation:
     name: Mutação nos módulos críticos
     needs: [changes, mutation_modules, mutation_module]
-    if: always()
+    if: ${{ always() && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - name: Exigir a lista e os módulos alcançados verdes, ou dispensados quando o alcance diz que não há
@@ -651,13 +649,12 @@ jobs:
           LISTED: ${{ needs.mutation_modules.result }}
           MODULES: ${{ needs.mutation_modules.outputs.modules }}
           MATRIX: ${{ needs.mutation_module.result }}
-          DRAFT: ${{ github.event.pull_request.draft }}
           EVENT: ${{ github.event_name }}
         run: |
-          echo "evento: $EVENT, classificação: $CLASSIFICATION, heavy=$HEAVY, rascunho: $DRAFT, lista: $LISTED, módulos: $MODULES, matriz: $MATRIX"
+          echo "evento: $EVENT, classificação: $CLASSIFICATION, heavy=$HEAVY, lista: $LISTED, módulos: $MODULES, matriz: $MATRIX"
           list=success
           matrix=success
-          if [ "$EVENT" = push ] || { [ "$CLASSIFICATION" = success ] && { [ "$HEAVY" = false ] || [ "$DRAFT" = true ]; }; }; then
+          if [ "$EVENT" = push ] || { [ "$CLASSIFICATION" = success ] && [ "$HEAVY" = false ]; }; then
             list=skipped
             matrix=skipped
           elif [ "$CLASSIFICATION" = success ] && [ "$LISTED" = success ] && [ "$MODULES" = '[]' ]; then
@@ -665,10 +662,46 @@ jobs:
           fi
           [ "$LISTED" = "$list" ] && [ "$MATRIX" = "$matrix" ] || exit 1
 
+  # The one required check of verify-code on a pull request. A skipped job counts as green for the
+  # ruleset, so this fails unless each job of the gate passed, or was dispensed by the classification.
+  gate:
+    name: Portão do pull request
+    needs: [changes, build, core_tests, dotnet, python, properties, browser, secrets, static_analysis, pr_size, ai_attribution]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exigir cada job do portão verde, ou dispensado quando a classificação dispensou os pesados
+        env:
+          CLASSIFICATION: ${{ needs.changes.result }}
+          HEAVY: ${{ needs.changes.outputs.heavy }}
+          DISPENSABLE: >-
+            build=${{ needs.build.result }} core_tests=${{ needs.core_tests.result }}
+            dotnet=${{ needs.dotnet.result }} python=${{ needs.python.result }}
+            properties=${{ needs.properties.result }} browser=${{ needs.browser.result }}
+          REQUIRED: >-
+            secrets=${{ needs.secrets.result }} static_analysis=${{ needs.static_analysis.result }}
+            pr_size=${{ needs.pr_size.result }} ai_attribution=${{ needs.ai_attribution.result }}
+        run: |
+          echo "classificação: $CLASSIFICATION, heavy=$HEAVY, $DISPENSABLE $REQUIRED"
+          dispensed=false
+          if [ "$CLASSIFICATION" = success ] && [ "$HEAVY" = false ]; then dispensed=true; fi
+          ok=true
+          for job in $DISPENSABLE; do
+            case "${job#*=}" in
+              success) ;;
+              skipped) $dispensed || { echo "reprovado: $job"; ok=false; } ;;
+              *) echo "reprovado: $job"; ok=false ;;
+            esac
+          done
+          for job in $REQUIRED; do
+            [ "${job#*=}" = success ] || { echo "reprovado: $job"; ok=false; }
+          done
+          $ok
+
   ruler_proof:
     name: Prova de que a régua reprova o que deve recusar
     needs: changes
-    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
+    if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -687,6 +720,7 @@ jobs:
 
   dependencies:
     name: Dependências vulneráveis nas duas árvores
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -721,6 +755,7 @@ jobs:
 
   trivy:
     name: Dependências, segredos e configuração (trivy)
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -788,7 +823,7 @@ jobs:
   # only writes the issues of this repository (issues: write, nothing else); one call, no checkout.
   main_failure:
     name: Issue do main vermelho
-    needs: [changes, dotnet, python, promote_coverage, build, core_tests, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, ruler_proof, dependencies, secrets, trivy, static_analysis, pr_size, ai_attribution]
+    needs: [changes, dotnet, python, promote_coverage, build, core_tests, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, ruler_proof, dependencies, secrets, trivy, static_analysis, pr_size, ai_attribution]
     if: ${{ failure() && github.event_name == 'push' }}
     runs-on: ubuntu-latest
     permissions:

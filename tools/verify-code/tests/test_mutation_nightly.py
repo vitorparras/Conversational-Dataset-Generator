@@ -223,11 +223,14 @@ class NightlyWorkflowTests(unittest.TestCase):
         self.assertIn("fetch-depth: 0", matrix)
         self.assertIn("base: ${{ steps.list.outputs.base }}", job("mutation_modules"))
 
-    def test_a_push_to_main_runs_no_mutation(self) -> None:
+    def test_only_the_schedule_and_the_manual_run_mutate(self) -> None:
         lines = job("mutation_modules").splitlines()
         condition = next(line for line in lines if line.startswith("    if:"))
 
-        self.assertIn("github.event_name != 'push'", condition)
+        self.assertIn(
+            "&& (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}",
+            condition,
+        )
 
     def test_the_matrix_fails_when_the_step_fails_even_through_the_copy_of_its_report(self) -> None:
         self.assertIn("set -o pipefail", job("mutation_module"))

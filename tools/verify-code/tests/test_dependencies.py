@@ -139,6 +139,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("uses: actions/setup-dotnet@", self.job)
         self.assertIn("verify.py --step dependencies", self.job)
 
-    def test_the_job_runs_on_every_event_including_the_daily_schedule(self) -> None:
-        self.assertNotIn("if:", self.job)
+    def test_the_job_runs_only_on_the_schedule_and_the_manual_run(self) -> None:
+        self.assertIn(
+            "    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}\n",
+            self.job,
+        )
         self.assertIn("schedule:\n    - cron:", self.text)

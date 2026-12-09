@@ -14,7 +14,8 @@ vulnerabilidade recém-publicada reprovava um pull request que não tocava nela.
 
 **No pull request roda só o portão rápido:** build, testes, formato, segredos, análise estática,
 teto do pull request, atribuição nos commits, serviço de linguagem e navegador. O job "Portão do
-pull request" agrega esses jobs e é o único check obrigatório do `verify-code.yml`.
+pull request" agrega esses jobs e é o único check obrigatório de
+`.github/workflows/verify-code.yml`.
 
 **O agendamento diário no main e a execução manual, antes de fechar uma fase, rodam também a régua
 pesada:** a mutação de cada módulo crítico inteiro, a construção reproduzível, a partida sem rota de

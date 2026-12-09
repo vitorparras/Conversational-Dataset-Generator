@@ -51,8 +51,8 @@ python tools/verify-code/verify.py --step pr_size migration_order --base origin/
 ```
 
 A CI tem dois níveis ([decisão 0065](docs/decisoes/0065-portao-rapido-e-regua-noturna.md)). O
-pull request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório do
-`verify-code.yml`. O agendamento diário e a execução manual (`gh workflow run verify-code.yml`)
+pull request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de
+`.github/workflows/verify-code.yml`. O agendamento diário e a execução manual (`gh workflow run`)
 rodam também a mutação, o `package`, o `offline_start`, a pasta do serviço, o `ruler_proof`, o
 `dependencies` e o `trivy`; antes de fechar uma fase, a execução manual tem de passar.
 
@@ -72,7 +72,8 @@ um pacote que ele importa ou um teste que o importa, no head ou na base; teste a
 `Directory.Build.*`, `global.json`, o lock dos pacotes, `uv.lock`, o workflow, `tools/verify-code`,
 `core/Core.slnx`, um caminho fora do grafo, o diff vazio e qualquer dúvida rodam todos; a agendada
 e a manual, sem `--base`, também. `verify.py --mutation-modules --base origin/main` lista os jobs,
-com o motivo de cada módulo no `stderr`, e o job o copia para o resumo da execução. Sem módulo alcançado a matriz fica vazia e o agregado aceita `skipped`, desde
+com o motivo de cada módulo no `stderr`, e o job o copia para o resumo da execução. Sem módulo
+alcançado a matriz fica vazia e o agregado aceita `skipped`, desde
 que o `changes` tenha passado; a lista falhar reprova.
 
 A ordem é única: `--step test_core` sozinho, em árvore limpa, falha porque testa com `--no-build`;

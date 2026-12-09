@@ -62,7 +62,8 @@ lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e
 `skipped` nesse caso. Outro arquivo, diff vazio ou erro dá `heavy=true`; a execução agendada não
 classifica. No push do main, `--changes --tested-sha <commit> --repository
 <dono/nome>` pergunta à API se uma execução de PR registrou a árvore do commit com os obrigatórios
-verdes: se sim, só rodam o CodeQL, os jobs leves e a promoção da cobertura; se não, a régua inteira.
+verdes: se sim, só rodam o CodeQL, os jobs leves e a promoção da cobertura; se não, também o build
+e os testes.
 O motivo sai no `stderr`: `verify.py --changes --base origin/main`.
 
 Com `--base`, como no Build remoto, a mutação roda só nos módulos críticos que o diff alcança

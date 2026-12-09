@@ -20,6 +20,8 @@ pull request" agrega esses jobs e é o único check obrigatório de
 **O agendamento diário no main e a execução manual, antes de fechar uma fase, rodam também a régua
 pesada:** a mutação de cada módulo crítico inteiro, a construção reproduzível, a partida sem rota de
 rede, a pasta do serviço reproduzível, a prova da régua e as duas auditorias de pacote vulnerável.
+O `trivy`, que também confere a configuração, sai do pull request inteiro; o segredo continua no
+portão, pelo `gitleaks`.
 O merge no main não roda nenhum deles.
 
 **Pacote vulnerável não reprova pull request.** A auditoria roda no agendamento, e o dependabot

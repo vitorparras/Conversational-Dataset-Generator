@@ -57,8 +57,7 @@ class MutationModuleJobTests(unittest.TestCase):
     def test_the_job_runs_unless_the_list_declared_that_no_module_is_reached(self) -> None:
         self.assertIn(
             "if: ${{ !cancelled() && needs.mutation_modules.result == 'success' "
-            "&& needs.mutation_modules.outputs.modules != '[]' "
-            "&& github.event.pull_request.draft != true }}\n",
+            "&& needs.mutation_modules.outputs.modules != '[]' }}\n",
             module_job(),
         )
         self.assertNotIn("schedule", module_job().partition("steps:")[0])
@@ -111,8 +110,12 @@ class MutationAggregateJobTests(unittest.TestCase):
     def test_the_aggregate_waits_for_the_list_and_for_every_module(self) -> None:
         self.assertIn("needs: [changes, mutation_modules, mutation_module]\n", aggregate_job())
 
-    def test_the_aggregate_runs_when_a_module_fails_and_on_every_event(self) -> None:
-        self.assertIn("    if: always()\n", aggregate_job())
+    def test_the_aggregate_runs_when_a_module_fails_and_on_every_event_but_a_pull_request(
+        self,
+    ) -> None:
+        self.assertIn(
+            "    if: ${{ always() && github.event_name != 'pull_request' }}\n", aggregate_job()
+        )
 
     def test_the_aggregate_fails_unless_every_result_is_success(self) -> None:
         job = aggregate_job()
@@ -122,7 +125,7 @@ class MutationAggregateJobTests(unittest.TestCase):
         self.assertIn("MODULES: ${{ needs.mutation_modules.outputs.modules }}", job)
         self.assertIn(
             'if [ "$EVENT" = push ] || { [ "$CLASSIFICATION" = success ] '
-            '&& { [ "$HEAVY" = false ] || [ "$DRAFT" = true ]; }; }; then',
+            '&& [ "$HEAVY" = false ]; }; then',
             job,
         )
         self.assertIn('[ "$LISTED" = "$list" ] && [ "$MATRIX" = "$matrix" ] || exit 1', job)

@@ -216,13 +216,15 @@ class ChangesWorkflowTests(unittest.TestCase):
                 self.assertIn("github.event_name != 'schedule'", job(name))
 
     def test_the_heavy_jobs_run_only_on_the_schedule_and_the_manual_run(self) -> None:
-        for name in (*NIGHTLY, "dependencies", "trivy"):
+        exact = {
+            **dict.fromkeys(
+                NIGHTLY, f"    if: ${{{{ !cancelled() && {HEAVY_ONLY} && ({NIGHT}) }}}}\n"
+            ),
+            **dict.fromkeys(("dependencies", "trivy"), f"    if: ${{{{ {NIGHT} }}}}\n"),
+        }
+        for name, condition in exact.items():
             with self.subTest(job=name):
-                condition = next(
-                    line for line in job(name).splitlines() if line.startswith("    if:")
-                )
-                self.assertIn(NIGHT, condition)
-                self.assertNotIn("!=", condition.replace("heavy != 'false'", ""))
+                self.assertIn(condition, job(name))
 
     def test_the_schedule_and_the_manual_run_mutate_every_module(self) -> None:
         self.assertIn("workflow_dispatch:", WORKFLOW.read_text(encoding="utf-8"))
@@ -279,9 +281,13 @@ class ChangesWorkflowTests(unittest.TestCase):
         self.assertIn(f"    needs: [{', '.join(GATE)}]\n", text)
         self.assertIn("    if: ${{ always() && github.event_name == 'pull_request' }}\n", text)
         self.assertIn("name: Portão do pull request", text)
-        for name in DISPENSABLE + REQUIRED:
-            with self.subTest(job=name):
-                self.assertIn(f"{name}=${{{{ needs.{name}.result }}}}", text)
+        env = text[text.index("DISPENSABLE: >-") : text.index("        run: |")]
+        dispensable, required = env.split("REQUIRED: >-")
+        for names, block in ((DISPENSABLE, dispensable), (REQUIRED, required)):
+            self.assertEqual(
+                re.findall(r"(\w+)=\$\{\{ needs\.(\w+)\.result \}\}", block),
+                [(name, name) for name in names],
+            )
         self.assertIn("HEAVY: ${{ needs.changes.outputs.heavy }}", text)
         self.assertIn("CLASSIFICATION: ${{ needs.changes.result }}", text)
 

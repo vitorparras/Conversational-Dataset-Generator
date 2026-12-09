@@ -15,9 +15,6 @@ Falha nessas peças não aparece em revisão de pull request: o código próprio
 
 ## O que roda a cada mudança
 
-**Verificação de dependência vulnerável**, sobre a árvore completa — não só o que foi declarado
-diretamente. Vulnerabilidade conhecida em dependência de dependência conta igual.
-
 **Análise estática de segurança** sobre o código próprio, procurando o que revisão humana cansa de
 procurar: concatenação em consulta, caminho construído com entrada externa, uso de função
 criptográfica inadequada, segredo escrito no código.
@@ -25,8 +22,7 @@ As quatro famílias são regras próprias em `tools/verify-code/semgrep`, nas du
 serviço, as regras de segurança do `ruff` (`S`) somam-se a elas. Trecho de `core/src` que o
 analisador não consegue ler tem teto declarado no passo `static_analysis` e não pode crescer.
 
-As duas reprovam a mudança. Dependência vulnerável sem correção disponível exige decisão escrita de
-aceitar o risco, com prazo para revisitar — não silêncio.
+Ela reprova a mudança.
 
 Achado da análise estática que, examinado, não é defeito se dispensa no próprio ponto, com o
 motivo ao lado, nunca em `core/src` ([decisão 0042](../decisoes/0042-supressao-de-analisador.md));
@@ -36,9 +32,13 @@ decisão, não configuração.
 
 ## O que roda periodicamente
 
-A verificação de dependência também roda fora de qualquer mudança, porque vulnerabilidade é
-descoberta depois de a dependência já estar instalada. Código que não mudou pode ficar vulnerável
-sem ninguém tocar nele.
+**Verificação de dependência vulnerável**, sobre a árvore completa — não só o que foi declarado
+diretamente. Vulnerabilidade conhecida em dependência de dependência conta igual. Roda no
+agendamento diário e na execução manual, fora de qualquer mudança
+([0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)): vulnerabilidade é descoberta depois de
+a dependência já estar instalada, e não reprova um pull request que não tocou nela. Dependência
+vulnerável sem correção disponível exige decisão escrita de aceitar o risco, com prazo para
+revisitar — não silêncio.
 
 ## Atualização
 

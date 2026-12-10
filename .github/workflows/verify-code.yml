@@ -72,10 +72,9 @@ jobs:
           python tools/verify-code/verify.py --changes ${BASE:+--base "$BASE"} \
             ${TESTED_SHA:+--tested-sha "$TESTED_SHA" --repository "$GITHUB_REPOSITORY"} >> "$GITHUB_OUTPUT"
 
-  # Runs over the build of `build` what the legs of `core_tests` do not, and measures the coverage with
-  # the reports they kept. A skipped job counts as green for the ruleset, so it fails unless every leg passed.
   # The coverage of the core and of the tools, judged over the reports of `core_tests` and `tools`,
-  # which run side by side after the build; this job only reads them and needs no build.
+  # which run side by side after the build; this job only reads them and needs no build. A skipped
+  # job counts as green for the ruleset, so it fails unless every leg and `tools` passed.
   dotnet:
     name: Núcleo (.NET) e ferramentas
     needs: [changes, core_tests, tools]

@@ -54,8 +54,10 @@ public sealed class DatabaseConfigurationTests
     [Fact]
     public void RootCertificateFileIsCarriedByItsFullPath()
     {
+        var relative = Path.GetRelativePath(Environment.CurrentDirectory, SharedTlsMaterial.CertificatePath);
+        Assert.False(Path.IsPathRooted(relative), relative);
         var variables = Complete();
-        variables["CDG_Database__RootCertificateFile"] = SharedTlsMaterial.CertificatePath;
+        variables["CDG_Database__RootCertificateFile"] = relative;
 
         var settings = DatabaseConfiguration.Read(Declared(variables));
 

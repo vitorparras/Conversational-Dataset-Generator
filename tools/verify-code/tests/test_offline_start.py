@@ -261,6 +261,8 @@ class OfflineStartTests(unittest.TestCase):
         self.assertIn(f"type=volume,src={containers.TLS_VOLUME},dst=/tls,readonly", host)
         script = START_SCRIPT.read_text(encoding="utf-8")
         self.assertIn("CDG_Database__RootCertificateFile=/tls/root.crt", script)
+        self.assertIn("CDG_Database__Host=127.0.0.1:5432", script)
+        self.assertIn("subjectAltName=IP:127.0.0.1 ", containers.MAKE_TLS)
 
     def test_the_build_container_assembles_the_folder_for_the_system_with_the_model(self) -> None:
         runner = DockerRunner(evidence())

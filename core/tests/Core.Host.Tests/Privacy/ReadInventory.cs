@@ -53,8 +53,6 @@ internal static class ReadInventory
         ["/audit/server"] = "The server log, which the audit guarantee keeps without the parameters of a statement.",
         ["/configuracao"] = "The configuration in force, with no secret.",
         ["/configuracao/alteracoes"] = "The changes of configuration asked for.",
-        ["/configuration"] = "The configuration in force, with no secret.",
-        ["/versions"] = "The versions of the parts.",
         ["/status"] = "The state of the parts.",
         ["/estado-do-sistema"] = "The state of the parts.",
         ["/screens/client.js"] = "A file of the screens, the same for everyone.",

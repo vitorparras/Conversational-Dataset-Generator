@@ -34,7 +34,7 @@ public sealed class SessionRoutesInventoryTests
         string[] expected =
         [
             "DELETE /account/sessions/{id}", "DELETE /session", "GET /", "GET /account/sessions", "GET /audit/server", "GET /avisos", "GET /configuracao",
-            "GET /configuracao/alteracoes", "GET /configuration",
+            "GET /configuracao/alteracoes",
             "GET /custodia", "GET /custodia/selo", "GET /custodia/verificar", "GET /custody/seal", "GET /custody/verification", "GET /dominios", "GET /estado-do-sistema", "GET /esvaziamento",
             "GET /esvaziamento/confirmar", "GET /ingestion/batches", "GET /ingestion/batches/{id:long}", "GET /ingestion/gate", "GET /lotes", "GET /lotes/novo",
             "GET /lotes/{id:long}", "GET /lotes/{id:long}/revisao", "GET /lotes/{id:long}/revisao/itens/{place:int}/achado",
@@ -44,7 +44,6 @@ public sealed class SessionRoutesInventoryTests
             "GET /reversao/autorizar", "GET /reversao/autorizar/{id:long}", "GET /reversao/meus-pedidos", "GET /reversao/meus-pedidos/{id:long}",
             "GET /reversao/meus-pedidos/{id:long}/revelar", "GET /reversao/pedir",
             "GET /sanitizacao", "GET /sanitizacao/reexecucoes/{id:long}", "GET /sanitizacao/reexecutar", "GET /session",
-            "GET /versions",
         ];
         Assert.Equal(
             [

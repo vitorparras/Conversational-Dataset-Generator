@@ -64,16 +64,14 @@ public sealed class CustodyVerificationHostTests
     }
 
     [DatabaseFact]
-    public async Task IntervalInForceIsShownByTheConfigurationRoute()
+    public async Task IntervalInForceIsShownByTheConfigurationScreen()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await AuthenticatedHost.StartAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
 
-        using var response = await host.GetAsync("/configuration", cancellationToken);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        var page = await ConfigurationPage.ReadAsync(host, cancellationToken);
 
-        var entry = body.RootElement.GetProperty("entries").EnumerateArray().Single(item => item.GetProperty("key").GetString() == "Custody:VerificationInterval");
-        Assert.Equal("00:05:00", entry.GetProperty("value").GetString());
+        Assert.Equal("00:05:00", ConfigurationPage.RowOf(page, "Custody:VerificationInterval").Value);
     }
 
     [DatabaseFact]

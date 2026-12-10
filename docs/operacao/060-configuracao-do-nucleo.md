@@ -27,7 +27,7 @@ certificado autoassinado serve à instalação local. O `migrate` não os exige.
 
 `Installation:Kind` é obrigatória, sem valor padrão, e só aceita `real` ou `demonstracao`, escritos
 assim. A demonstração roda sem cópia de guarda da chave e sem recuperação testada, e diz isso no
-nome da instalação (`(DEMONSTRAÇÃO)`), em `/versions`, no detalhe de `/status` (só com sessão de
+nome da instalação (`(DEMONSTRAÇÃO)`), na tela `/estado-do-sistema`, no detalhe de `/status` (só com sessão de
 Administração técnica ou Auditoria; sem sessão, só `alive` e `ready`) e numa linha de aviso na
 partida.
 A instalação real também declara `Custody:LastRecoveryTest` (data ISO) e `Custody:Holder`, e sem os
@@ -37,8 +37,8 @@ dois a partida recusa.
 derivação das senhas, um número inteiro de iterações que quem instala escolhe: de 600000 a 10000000
 na instalação real e de 1 a 10000000 na demonstração
 ([0047](../decisoes/0047-fator-de-trabalho-das-senhas.md)). `ITERACOES` no comando do README é
-marcador. A recusa nomeia a chave e o limite; `/configuration` mostra o valor em vigor e de onde
-veio.
+marcador. A recusa nomeia a chave e o limite; a tela `/configuracao` mostra o valor em vigor e de
+onde veio.
 
 `Session:IdleTimeout` e `Session:AbsoluteTimeout` são obrigatórias ao servir, sem valor padrão, e
 levam cada uma uma duração maior que zero (`00:30:00`, horas:minutos:segundos, ou `1.00:00:00`, com
@@ -83,7 +83,7 @@ a instalação reconhece, separadas por vírgula, da mais restrita para a mais p
 no comando do README é exemplo): a posição na lista é a ordem de restrição. Lista vazia, nome
 repetido ou que não seja de letras minúsculas, algarismos e sublinhado recusam a partida; o
 `migrate` não a exige. Lote aberto sem condição declarada recebe a primeira da lista, e
-`/configuration` mostra a lista em vigor, de onde veio, com a mais restrita marcada.
+a tela `/configuracao` mostra a lista em vigor, de onde veio, com a mais restrita marcada.
 
 `Ingestion:MaxBytes` é opcional e vale 10485760 (10 MiB): o maior arquivo, em bytes, que uma
 submissão aceita. Um arquivo maior é registrado como rejeitado (413) sem ser lido além do limite;
@@ -93,7 +93,7 @@ o valor tem de ser inteiro, de 1 a 1073741824, senão recusa a partida.
 conteúdo replicado, o mesmo para todo domínio. Um texto vira replicado (é marcado, sem sair do
 conjunto) quando tem ao menos `MinLength` pontos de código (de 1 a 100000) e foi enviado por ao
 menos `MinSenders` remetentes distintos (de 2 a 1000); valor fora disso recusa a partida.
-`/configuration` mostra os dois valores em vigor, com a origem.
+A tela `/configuracao` mostra os dois valores em vigor, com a origem.
 
 `Custody:VerificationInterval` é obrigatória ao servir, sem valor padrão, e leva uma duração maior
 que zero, no mesmo formato dos prazos da sessão (`00:05:00`, ou `1.00:00:00`, com dias); o `migrate`
@@ -108,7 +108,7 @@ exemplo) também vai ao registro, com o tipo da falha, e a próxima sai no inter
 do conteúdo dos eventos), o intervalo em vigor e `overdue`, verdadeiro quando não há nenhuma
 registrada ou quando a última é mais velha que duas vezes o intervalo: "nunca rodou" e "parou de
 rodar" não se confundem com "passou". Sem nenhuma registrada, `last` vem nulo. O intervalo também
-aparece em `/configuration`.
+aparece na tela `/configuracao`.
 
 `Custody:SealSituation` é obrigatória ao servir, sem valor padrão, e declara onde a instalação
 guarda o selo da cadeia: `External`, `Internal` ou `Manual`; o `migrate` não a exige. As duas
@@ -216,17 +216,17 @@ conferência também sai no log da partida, uma linha por conferência, com o no
 o processo do serviço termina, `languageService` passa a `Unavailable` e `ready` a falso, e o
 núcleo não o reinicia sozinho. Com `fake`, nenhum serviço é vigiado: `languageService`
 é `null`, e `ready` depende só das conferências.
-`https://127.0.0.1:5080/versions` responde a versão do núcleo, o commit de que ele foi construído e
-se a árvore tinha mudança não registrada (`workingTree`, que vale `Unknown` se a construção não
-conseguiu perguntar ao `git`); versão que o núcleo não obteve vem `null`, nunca vazia. A
-`contractVersion`, a `languageServiceVersion` e a `modelVersion` são as que o serviço de linguagem
-informa em `/version`, lidas a cada consulta sem guardar a anterior, e cada uma vem `null` por
-conta própria quando o serviço não a informa (campo vazio ou só com espaços conta como ausente).
+A tela `/estado-do-sistema` mostra, em Versões, a versão do núcleo, o commit de que ele foi
+construído e, quando a árvore tinha mudança não registrada, que há alterações fora do commit;
+versão que o núcleo não obteve aparece como "Não obtida", nunca vazia. As versões do serviço de
+linguagem, do contrato do serviço e do modelo são as que o serviço de linguagem informa em
+`/version`, lidas a cada consulta sem guardar a anterior, e cada uma fica "Não obtida" por conta
+própria quando o serviço não a informa (campo vazio ou só com espaços conta como ausente).
 Com `fake` (sem conexão), com o serviço indisponível, recusando o segredo, fora do tempo ou
-respondendo algo que não é versão, as três vêm `null`. O contrato que o serviço informa pode
-diferir do que o núcleo fala nas requisições; o relatório mostra o do serviço. A `schemaVersion` é
-a versão que a conferência de inicialização confirmou no banco, fixada na partida e não relida a
-cada consulta. A mesma lista sai no registro, na linha
+respondendo algo que não é versão, as três ficam "Não obtida". O contrato que o serviço informa
+pode diferir do que o núcleo fala nas requisições; a tela mostra o do serviço. A do esquema do
+banco é a versão que a conferência de inicialização confirmou no banco, fixada na partida e não
+relida a cada consulta. A mesma lista sai no registro, na linha
 `Versões em execução`, com o esquema já preenchido e as três do serviço lidas uma vez, depois que
 o serviço tem porta e segredo, sem esperar além do limite de leitura; ausentes aparecem como
 `<absent>`.

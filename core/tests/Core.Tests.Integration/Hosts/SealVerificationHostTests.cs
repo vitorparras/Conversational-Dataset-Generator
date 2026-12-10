@@ -116,16 +116,14 @@ public sealed class SealVerificationHostTests
     [InlineData("External")]
     [InlineData("Internal")]
     [InlineData("Manual")]
-    public async Task TheSituationDeclaredIsShownByTheConfigurationRouteWithTheArgumentAsItsOrigin(string situation)
+    public async Task TheSituationDeclaredIsShownByTheConfigurationScreenWithTheArgumentAsItsOrigin(string situation)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartedAsync(Declaring(situation), cancellationToken);
 
-        using var response = await host.GetAsync("/configuration", cancellationToken);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        var page = await ConfigurationPage.ReadAsync(host, cancellationToken);
 
-        var entry = body.RootElement.GetProperty("entries").EnumerateArray().Single(item => item.GetProperty("key").GetString() == "Custody:SealSituation");
-        Assert.Equal((situation, "Argument"), (entry.GetProperty("value").GetString(), entry.GetProperty("origin").GetString()));
+        Assert.Equal(new ConfigurationRow(situation, ConfigurationPage.FromArgument), ConfigurationPage.RowOf(page, "Custody:SealSituation"));
     }
 
     [DatabaseTheory]

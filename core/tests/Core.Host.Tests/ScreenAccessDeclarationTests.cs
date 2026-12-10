@@ -68,27 +68,6 @@ public sealed class ScreenAccessDeclarationTests
     }
 
     [Fact]
-    public async Task ConfigurationAndVersionsRoutesRequireAdministrationOrAuditAsTheirScreensDo()
-    {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var configuration = Assert.Single(MappedRoutes.Read(), route => route.Pattern == ConfigurationEndpoint.Route);
-        var versions = Assert.Single(MappedRoutes.Read(), route => route.Pattern == VersionsEndpoint.Route);
-        await using var host = await StartAsync(routes =>
-        {
-            ConfigurationEndpoint.Map(routes);
-            VersionsEndpoint.Map(routes);
-        }, cancellationToken);
-        var identifier = host.SeedSession();
-
-        using var inForce = await host.GetAsync(ConfigurationEndpoint.Route, identifier, encrypted: true, cancellationToken);
-        using var reported = await host.GetAsync(VersionsEndpoint.Route, identifier, encrypted: true, cancellationToken);
-
-        Assert.Equal(FunctionsOfScreen(ScreenPaths.Configuration), FunctionsOf(configuration));
-        Assert.Equal(FunctionsOfScreen(ScreenPaths.State), FunctionsOf(versions));
-        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (inForce.StatusCode, reported.StatusCode));
-    }
-
-    [Fact]
     public async Task AnalysisRouteRequiresAdministrationBecauseItReadsTheContentOfAText()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

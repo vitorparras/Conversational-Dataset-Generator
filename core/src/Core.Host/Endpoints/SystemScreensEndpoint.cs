@@ -10,18 +10,15 @@ namespace Core.Host.Endpoints;
 
 /// <summary>
 /// The screens of the administration of the system, which read and change nothing: the configuration in force (#603) and the state of the system (#604).
-/// Each one shows what its route of JSON returns, from the same call, and is reached by the technical administration and the audit, with an entry in the menu.
+/// Each one is reached by the technical administration and the audit, with an entry in the menu.
 /// </summary>
 internal static class SystemScreensEndpoint
 {
     private const int StatePlace = 90;
     private const int ConfigurationPlace = 91;
 
-    /// <summary>The functions that read the state and the configuration of the system, which the routes of JSON of the same data declare too (policy 006).</summary>
+    /// <summary>The functions that read the state and the configuration of the system (policy 006).</summary>
     internal static string[] Readers { get; } = [PersonFunctions.Administration, PersonFunctions.Audit];
-
-    /// <summary>What the routes of JSON of the state of the system declare: the functions of its screens and no entry in the menu.</summary>
-    internal static ScreenAccess Access { get; } = ScreenAccess.Unlisted(Readers);
 
     internal static void Map(IEndpointRouteBuilder endpoints, RecognizerKind recognizer)
     {

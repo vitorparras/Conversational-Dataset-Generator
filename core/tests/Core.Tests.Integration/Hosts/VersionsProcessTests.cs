@@ -1,95 +1,100 @@
-using System.Text.Json;
+using System.Net;
+using System.Text.RegularExpressions;
 using Core.Host.Tests;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Tests.Integration.Hosts;
 
-/// <summary>The built host, entered, answers under which versions it runs: its build as git saw it, absence for what the fake cannot obtain, and the name of its installation.</summary>
+/// <summary>
+/// The built host, entered, shows on the screen of the state of the system under which versions it runs: its build as git saw it, what the fake cannot obtain said so, and the name of its
+/// installation.
+/// </summary>
 [Trait("Category", "Database")]
 public sealed class VersionsProcessTests(DefaultHostFixture fixture) : IClassFixture<DefaultHostFixture>
 {
-    private static readonly string[] Fields =
-        ["coreVersion", "commit", "workingTree", "installation", "contractVersion", "languageServiceVersion", "modelVersion", "schemaVersion"];
+    private const string NotObtained = "Não obtida";
+    private const string Dirty = ", com alterações fora do commit";
 
-    private static readonly string[] ServiceFields = ["contractVersion", "languageServiceVersion", "modelVersion"];
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
 
     [DatabaseFact]
     public async Task CoreVersionIsTheDeclaredOneAndNotTheSdkDefault()
     {
-        using var versions = await VersionsAsync(fixture.Host);
+        var versions = await VersionsAsync(fixture.Host);
 
-        Assert.Equal("0.1.0", versions.RootElement.GetProperty("coreVersion").GetString());
+        Assert.StartsWith("<code>0.1.0</code>, commit ", FactOf(versions, "Núcleo"), StringComparison.Ordinal);
     }
 
     [DatabaseFact]
     public async Task VersionsNameTheCommitTheHostWasBuiltFrom()
     {
-        using var versions = await VersionsAsync(fixture.Host);
+        var versions = await VersionsAsync(fixture.Host);
 
-        Assert.Equal(WorkingCopy.Head(), versions.RootElement.GetProperty("commit").GetString());
+        Assert.Contains($", commit <code>{WorkingCopy.Head()}</code>", FactOf(versions, "Núcleo"), StringComparison.Ordinal);
     }
 
     [DatabaseFact]
     public async Task VersionsSayWhetherTheTreeHadUncommittedChanges()
     {
-        using var versions = await VersionsAsync(fixture.Host);
+        var versions = await VersionsAsync(fixture.Host);
 
-        Assert.Equal(WorkingCopy.TreeState(), versions.RootElement.GetProperty("workingTree").GetString());
+        Assert.Equal(WorkingCopy.TreeState() == "Dirty", FactOf(versions, "Núcleo").EndsWith(Dirty, StringComparison.Ordinal));
     }
 
     [DatabaseFact]
-    public async Task VersionsAnswerEveryFieldAndNoOther()
+    public async Task VersionsTheFakeRecognizerHostCannotObtainAreSaidNotObtainedAndNotLeftEmpty()
     {
-        using var versions = await VersionsAsync(fixture.Host);
+        var versions = await VersionsAsync(fixture.Host);
 
-        Assert.Equal(Fields, versions.RootElement.EnumerateObject().Select(field => field.Name));
-    }
-
-    [DatabaseFact]
-    public async Task VersionsTheFakeRecognizerHostCannotObtainAreNullAndNotEmpty()
-    {
-        using var versions = await VersionsAsync(fixture.Host);
-
-        Assert.Equal(
-            [JsonValueKind.Null, JsonValueKind.Null, JsonValueKind.Null],
-            ServiceFields.Select(field => versions.RootElement.GetProperty(field).ValueKind));
+        Assert.All(
+            ["Serviço de linguagem", "Contrato do serviço", "Modelo"],
+            term => Assert.EndsWith($"{NotObtained}</span>", FactOf(versions, term), StringComparison.Ordinal));
     }
 
     [DatabaseFact]
     public async Task SchemaVersionOfAHostOverAMigratedDatabaseIsTheOneTheMigrationsLeft()
     {
-        using var versions = await VersionsAsync(fixture.Host);
+        var versions = await VersionsAsync(fixture.Host);
 
-        Assert.Equal(JsonValueKind.String, versions.RootElement.GetProperty("schemaVersion").ValueKind);
-        Assert.NotEmpty(versions.RootElement.GetProperty("schemaVersion").GetString()!);
+        Assert.Matches(new Regex("^<code>[^<]+</code>$", RegexOptions.None, Timeout), FactOf(versions, "Esquema do banco"));
     }
 
     [DatabaseFact]
     public async Task TwoStartsOfTheSameBuildAnswerTheSameVersions()
     {
-        var first = await VersionsTextAsync(fixture.Host);
+        var first = await VersionsAsync(fixture.Host);
         await using var other = await AuthenticatedHost.StartAsync(new HostSetup { Function = PersonFunctions.Administration }, TestContext.Current.CancellationToken);
 
-        var second = await VersionsTextAsync(other);
+        var second = await VersionsAsync(other);
 
         Assert.Equal(first, second);
     }
 
     [DatabaseFact]
-    public async Task ProcessOfADemonstrationAnswersTheMarkedNameOnTheVersions()
+    public async Task ProcessOfADemonstrationAnswersTheMarkedNameOnTheStateOfTheSystem()
     {
-        using var versions = await VersionsAsync(fixture.Host);
+        var page = await PageAsync(fixture.Host);
 
-        Assert.Contains("(DEMONSTRAÇÃO)", versions.RootElement.GetProperty("installation").GetProperty("name").GetString(), StringComparison.Ordinal);
+        Assert.EndsWith(" (demonstração)", FactOf(page, "Instalação"), StringComparison.Ordinal);
     }
 
-    private static async Task<JsonDocument> VersionsAsync(AuthenticatedHost host) => JsonDocument.Parse(await VersionsTextAsync(host));
-
-    private static async Task<string> VersionsTextAsync(AuthenticatedHost host)
+    /// <summary>The section of the versions alone, since the state of now names the language service too.</summary>
+    private static async Task<string> VersionsAsync(AuthenticatedHost host)
     {
-        using var response = await host.GetAsync("/versions", TestContext.Current.CancellationToken);
+        var page = await PageAsync(host);
+        var start = page.IndexOf("id=\"versoes-titulo\"", StringComparison.Ordinal);
+        return page[start..page.IndexOf("</section>", start, StringComparison.Ordinal)];
+    }
+
+    private static async Task<string> PageAsync(AuthenticatedHost host)
+    {
+        using var response = await host.GetAsync("/estado-do-sistema", TestContext.Current.CancellationToken);
         _ = response.EnsureSuccessStatusCode();
-        return await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
+
+    /// <summary>What the fact of the term says, its markup kept.</summary>
+    private static string FactOf(string page, string term) =>
+        Regex.Match(page, $"<dt>{Regex.Escape(term)}</dt>\\s*<dd>(?<said>.*?)</dd>", RegexOptions.Singleline, Timeout).Groups["said"].Value.Trim();
 }

@@ -14,8 +14,6 @@ internal static class HostRoutes
         ScreenGate.Use(app);
         SealBodyLimit.Use(app);
         StatusEndpoint.Map(app, recognizer);
-        ConfigurationEndpoint.Map(app);
-        VersionsEndpoint.Map(app);
         AnalysisEndpoint.Map(app);
         SessionEndpoint.Map(app);
         EntryRoutes.Map(app);

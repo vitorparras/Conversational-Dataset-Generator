@@ -21,7 +21,7 @@ public sealed class OperatorAdministrationNoticeTests
         var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync());
         var kept = new[] { world.Sessions.Open(subject), world.Sessions.Open(subject) };
 
-        var result = await world.Staff.SetPasswordAsync(author, subject, "a new secret", TestContext.Current.CancellationToken);
+        var result = await world.Staff.SetPasswordAsync(author, subject, "a new secret, long enough", TestContext.Current.CancellationToken);
 
         Assert.Equal(PersonOutcome.Done, result.Outcome);
         Assert.All(kept, identifier => Assert.Null(world.Sessions.Resolve(identifier)));
@@ -37,8 +37,8 @@ public sealed class OperatorAdministrationNoticeTests
         _ = world.Sessions.Open(subject);
 
         var results = await Task.WhenAll(
-            world.Staff.SetPasswordAsync(author, subject, "a new secret", TestContext.Current.CancellationToken),
-            world.Staff.SetPasswordAsync(author, subject, "another secret", TestContext.Current.CancellationToken));
+            world.Staff.SetPasswordAsync(author, subject, "a new secret, long enough", TestContext.Current.CancellationToken),
+            world.Staff.SetPasswordAsync(author, subject, "another secret, long enough", TestContext.Current.CancellationToken));
 
         var notices = await world.Staff.Notices.UnreadAsync(subject, TestContext.Current.CancellationToken);
         Assert.All(results, result => Assert.Equal(PersonOutcome.Done, result.Outcome));
@@ -51,7 +51,7 @@ public sealed class OperatorAdministrationNoticeTests
         await using var world = await World.OpenAsync();
         var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync());
 
-        _ = await world.Staff.SetPasswordAsync(author, subject, "a new secret", TestContext.Current.CancellationToken);
+        _ = await world.Staff.SetPasswordAsync(author, subject, "a new secret, long enough", TestContext.Current.CancellationToken);
 
         Assert.Equal(0, Assert.Single(await world.Staff.Notices.UnreadAsync(subject, TestContext.Current.CancellationToken)).SessionsEnded);
     }
@@ -62,7 +62,7 @@ public sealed class OperatorAdministrationNoticeTests
         await using var world = await World.OpenAsync();
         var person = await world.NewPersonAsync();
 
-        _ = await world.Staff.SetPasswordAsync(person, person, "a new secret", TestContext.Current.CancellationToken);
+        _ = await world.Staff.SetPasswordAsync(person, person, "a new secret, long enough", TestContext.Current.CancellationToken);
 
         Assert.Empty(await world.Staff.Notices.UnreadAsync(person, TestContext.Current.CancellationToken));
     }
@@ -86,13 +86,13 @@ public sealed class OperatorAdministrationNoticeTests
     {
         await using var world = await World.OpenAsync();
         var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync());
-        _ = await world.Staff.SetPasswordAsync(subject, subject, "the old secret", TestContext.Current.CancellationToken);
+        _ = await world.Staff.SetPasswordAsync(subject, subject, "the old secret, long enough", TestContext.Current.CancellationToken);
         var session = world.Sessions.Open(subject);
         await world.RefuseNoticesAsync();
 
-        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => world.Staff.SetPasswordAsync(author, subject, "a new secret", TestContext.Current.CancellationToken));
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => world.Staff.SetPasswordAsync(author, subject, "a new secret, long enough", TestContext.Current.CancellationToken));
 
-        Assert.Equal(PasswordOutcome.Accepted, await world.Staff.Credentials.VerifyAsync(subject, "the old secret", TestContext.Current.CancellationToken));
+        Assert.Equal(PasswordOutcome.Accepted, await world.Staff.Credentials.VerifyAsync(subject, "the old secret, long enough", TestContext.Current.CancellationToken));
         Assert.Equal(subject, world.Sessions.Resolve(session));
     }
 

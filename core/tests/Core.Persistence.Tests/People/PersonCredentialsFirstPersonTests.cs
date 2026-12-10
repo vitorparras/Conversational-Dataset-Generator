@@ -12,7 +12,7 @@ namespace Core.Persistence.Tests.People;
 public sealed class PersonCredentialsFirstPersonTests
 {
     // nosemgrep: secret-literal-csharp a synthetic password of this test, which hashes it into a throwaway database.
-    private const string Password = "ZQX-SENHA-7590";
+    private const string Password = "ZQX-SENHA-7590-A";
     private const int Factor = 2;
 
     [DatabaseFact]

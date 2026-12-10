@@ -11,8 +11,8 @@ namespace Core.Persistence.Tests.People;
 [Trait("Category", "Database")]
 public sealed class PersonCredentialsResetTests : IClassFixture<PeopleDatabase>
 {
-    private const string Old = "ZQX-SENHA-7130";
-    private const string Fresh = "ZQX-SENHA-7131";
+    private const string Old = "ZQX-SENHA-7130-A";
+    private const string Fresh = "ZQX-SENHA-7131-A";
     private const int Factor = 2;
 
     /// <summary>One more than the table of the notices accepts.</summary>

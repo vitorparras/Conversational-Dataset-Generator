@@ -12,7 +12,7 @@ namespace Core.Persistence.Tests.People;
 [Trait("Category", "Database")]
 public sealed class PersonCredentialsLogTests : IClassFixture<PeopleDatabase>
 {
-    private const string Password = "ZQX-SENHA-3381";
+    private const string Password = "ZQX-SENHA-3381-A";
     private const string WrongPassword = "ZQX-SENHA-0042";
     private const int LowFactor = 2;
     private const int HighFactor = 5;

@@ -2,7 +2,7 @@
 
 > Descrição. 2026-12-10.
 
-Os dispositivos de lei que tratam dos mesmos assuntos que as políticas de
+Os dispositivos de lei e a norma técnica que tratam dos mesmos assuntos que as políticas de
 [privacidade](../privacidade/README.md), e onde o projeto trata cada um. O quadro aponta
 correspondência; não afirma que uma instalação cumpre a lei. As citações seguem a
 [decisão 0068](../decisoes/0068-referencia-externa-conferivel.md).
@@ -33,3 +33,14 @@ A custódia do projeto ([privacidade 004](../privacidade/004-cadeia-de-custodia.
 material como chegou à ferramenta, já coletado. As etapas anteriores ao recebimento acontecem fora
 dela, e a ferramenta não as registra nem as substitui. O descarte do material segue a
 [decisão 0028](../decisoes/0028-guarda-descarte-e-esvaziamento.md).
+
+## Evidência digital na ISO/IEC 27037
+
+[ISO/IEC 27037:2012](https://www.iso.org/standard/44381.html), *Information technology — Security
+techniques — Guidelines for identification, collection, acquisition and preservation of digital
+evidence*, 1ª edição, outubro de 2012. A página oficial devolve 403 à leitura automática; número,
+título, edição e data foram confirmados no [catálogo da IEC](https://webstore.iec.ch/en/publication/11317).
+
+Pelo título, a norma dá diretrizes para identificar, coletar, adquirir e preservar evidência
+digital. O que o projeto preserva do material que recebe está em
+[privacidade 004](../privacidade/004-cadeia-de-custodia.md).

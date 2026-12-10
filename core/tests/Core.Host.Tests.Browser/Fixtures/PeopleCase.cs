@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
 using Core.Host.Endpoints;
+using Core.Host.Operators;
 using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using Core.Platform.Sessions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -46,7 +48,12 @@ internal sealed class PeopleCase : IAsyncDisposable
         var host = await ScreenHost.StartAsync(
             new ScreenParts
             {
-                Services = (services, _) => services.AddLogging(logging => logging.AddProvider(keeper)).AddSingleton(provider => new PersonEmails(provider.GetRequiredService<NpgsqlDataSource>())),
+                Services = (services, _) => services.AddLogging(logging => logging.AddProvider(keeper))
+                    .AddSingleton(provider => new PersonEmails(provider.GetRequiredService<NpgsqlDataSource>()))
+                    .AddSingleton(provider => new PasswordChange(
+                        provider.GetRequiredService<OperatorAdministration>().Credentials,
+                        provider.GetRequiredService<SessionStore>(),
+                        new SignInDelay(TimeProvider.System))),
                 Screens = routes =>
                 {
                     OperatorScreensEndpoint.Map(routes);

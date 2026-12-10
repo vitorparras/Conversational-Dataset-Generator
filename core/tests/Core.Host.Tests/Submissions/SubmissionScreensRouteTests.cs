@@ -16,6 +16,7 @@ using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 
@@ -400,6 +401,33 @@ public sealed class SubmissionScreensRouteTests
         var (status, _, _) = await world.PostAsync(Fields());
 
         Assert.Equal((HttpStatusCode.ServiceUnavailable, 0L), (status, await world.Inner.BatchCountAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task KeyThatCannotBeReadIsA503OnTheFormAndOffersNoUpload()
+    {
+        var noKey = new SubmissionServiceHolder(1_000_000, _ => Task.FromResult<SubmissionServiceHolder.Loaded?>(null));
+        await using var world = await World.StartAsync(replaced: (services, _) => services.AddSingleton(noKey));
+
+        using var response = await world.Host.GetAsync(ScreenPaths.BatchNew, world.Host.Sessions.Open(SubmissionWorld.Person), encrypted: true, Token);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.DoesNotContain("type=\"file\"", await response.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task WithNoGrantsRegisteredNoDomainIsGrantedAndEveryBatchAndEverySubmissionIsOneThatDoesNotExist()
+    {
+        await using var world = await World.StartAsync(replaced: (services, _) => services.RemoveAll<DomainGrants>());
+        var accepted = await world.Inner.SubmitAsync(SubmissionWorld.Request());
+
+        var listed = await world.PageAsync(ScreenPaths.Batches);
+        using var detail = await world.Host.GetAsync(ScreenPaths.BatchOf(accepted.Batch!.Value), world.Host.Sessions.Open(SubmissionWorld.Person), encrypted: true, Token);
+        var (submitted, _, _) = await world.PostAsync(Fields());
+
+        Assert.Contains("Você não tem concessão em nenhum domínio.", listed, StringComparison.Ordinal);
+        Assert.DoesNotContain(ScreenPaths.BatchOf(accepted.Batch.Value), listed, StringComparison.Ordinal);
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, 1L), (detail.StatusCode, submitted, await world.Inner.BatchCountAsync()));
     }
 
     [DatabaseFact]

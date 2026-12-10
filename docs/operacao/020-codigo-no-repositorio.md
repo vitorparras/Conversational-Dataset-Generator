@@ -34,7 +34,7 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 
 | Comando | O que faz |
 |---|---|
-| `python tools/dev/check.py` | Antes do push: os passos do portão do pull request, lidos do job `gate` de `.github/workflows/verify-code.yml` e na mesma ordem, e depois a documentação; build, testes e formato só nos projetos que o diff alcança, um por vez, pela trava `maquina.lock` da pasta temporária, que `CDG_MACHINE_LOCK` desloca para dividi-la com outra ferramenta; o passo que pede banco, o serviço ou ferramenta fixada da CI sai nomeado como "na CI" |
+| `python tools/dev/check.py` | Antes do push: os passos do portão do pull request, lidos do job `gate` de `.github/workflows/verify-code.yml` e na mesma ordem, depois a documentação e o título dos commits novos (Conventional Commits, até 72); build, testes e formato só nos projetos que o diff alcança, um por vez, pela trava `maquina.lock` da pasta temporária, que `CDG_MACHINE_LOCK` desloca para dividi-la com outra ferramenta; o passo que pede banco, o serviço ou ferramenta fixada da CI sai nomeado como "na CI" |
 | `python tools/verify-code/verify.py` | Todos os passos que não pedem `--base`, na ordem da CI |
 | `python tools/verify-code/verify.py --list` | Lista os passos |
 | `python tools/verify-code/verify.py --step <nome>` | Um passo; veja a ordem em `--list` |

@@ -2,8 +2,9 @@
 """The pull request gate on this machine, before the push: `python tools/dev/check.py [--base ref]`.
 
 The steps are the ones of the `gate` job of verify-code.yml, in its order (`verify.gate_steps`),
-then the docs, as the other workflow; the .NET ones over the projects the diff reaches, one at a
-time, under the machine lock. Steps that need what only the CI sets up are named, not run.
+then the docs, as the other workflow, and the commit titles; the .NET ones over the projects the
+diff reaches, one at a time, under the machine lock. Steps that need what only the CI sets up are
+named, not run. No remote build before the push: this check, then the pull request CI.
 The report fits 40 lines (the rest in `.verify-code/check.log`); exit 0 if all pass."""
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from collections.abc import Callable, Sequence
 from functools import partial
 
 import bootstrap
+import commit_titles
 import dotnet_steps
 import machine_lock
 import scope
@@ -49,6 +51,7 @@ SCOPED = {
 SERVICE = "pede o ambiente do serviço de linguagem"
 MSBUILD = "roda o msbuild várias vezes"
 PINNED = "pede as ferramentas que a CI instala nas versões fixadas"
+CI_JOBS = {"browser": "o navegador não passa pelo verify.py"}
 IN_CI = {
     test_core.DATABASE_NAME: "precisa do banco",
     test_architecture.NAME: MSBUILD,
@@ -100,6 +103,8 @@ def gate_run(ctx: Context) -> tuple[list[StepResult], dict[str, list[str]]]:
             results.append(failed(spec.name, "não rodou: o build falhou"))
         else:
             results.append(timed(SCOPED[spec.name], ctx, reach))
+    for job, why in CI_JOBS.items():
+        left.setdefault(why, []).append(job)
     return results, left
 
 
@@ -133,7 +138,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             results, left = gate_run(ctx)
     except TimeoutError as busy:
         results = [failed("trava", str(busy))]
-    results.append(timed(docs, ctx))
+    results += [timed(docs, ctx), timed(commit_titles.run, ctx)]
     lines = render(results, left, time.monotonic() - start)
     (ROOT / LOG).write_text("\n".join(lines) + "\n", encoding="utf-8")
     if len(lines) > REPORT_LINES:

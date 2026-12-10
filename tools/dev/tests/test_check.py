@@ -44,6 +44,7 @@ class CheckMainTests(unittest.TestCase):
         self.built = passed("build_core", "ok")
         self.docs = passed("docs", "ok")
         self.size = passed("pr_size", "ok")
+        self.titles = passed("titulos", "ok")
         self.calls: list[str] = []
 
     def scoped(self, name: str) -> Callable[..., StepResult]:
@@ -70,6 +71,7 @@ class CheckMainTests(unittest.TestCase):
             mock.patch.object(check.scope, "compute", return_value=mock.Mock()),
             mock.patch.dict(check.SCOPED, {name: self.scoped(name) for name in check.SCOPED}),
             mock.patch.object(check, "docs", fake(self.docs)),
+            mock.patch.object(check.commit_titles, "run", fake(self.titles)),
             mock.patch.object(check, "gate_text", lambda: ""),
             contextlib.redirect_stdout(out),
         ):
@@ -82,11 +84,25 @@ class CheckMainTests(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertIn("tudo certo", lines[-1])
 
-    def test_the_gate_steps_run_in_the_gate_order_and_the_docs_last(self) -> None:
+    def test_the_gate_steps_run_in_the_gate_order_then_the_docs_and_the_titles(self) -> None:
         _, lines = self.run_main()
 
         ran = [line.split()[1] for line in lines if line.startswith(("ok", "FALHA"))]
-        self.assertEqual(["build_core", "test_core", "format_core", "pr_size", "docs"], ran)
+        expected = ["build_core", "test_core", "format_core", "pr_size", "docs", "titulos"]
+        self.assertEqual(expected, ran)
+
+    def test_a_commit_title_out_of_the_rule_fails_the_check(self) -> None:
+        self.titles = failed("titulos", "fora do Conventional Commits: ajusta sem tipo")
+
+        code, lines = self.run_main()
+
+        self.assertEqual(1, code)
+        self.assertIn("reprovado em titulos", lines[-1])
+
+    def test_the_browser_job_is_named_as_left_to_the_ci(self) -> None:
+        _, lines = self.run_main()
+
+        self.assertTrue(any(line.startswith("na CI") and "browser" in line for line in lines))
 
     def test_the_dotnet_steps_run_over_the_projects_the_diff_reaches(self) -> None:
         self.run_main()
@@ -148,6 +164,11 @@ class CheckMainTests(unittest.TestCase):
 
 
 class GateTextTests(unittest.TestCase):
+    def test_every_job_the_check_names_as_ci_only_is_needed_by_the_real_gate(self) -> None:
+        jobs = check.verify.gate_jobs(check.gate_text())
+
+        self.assertEqual([], [job for job in check.CI_JOBS if job not in jobs])
+
     def test_every_step_the_check_runs_apart_or_leaves_to_the_ci_is_in_the_real_gate(self) -> None:
         gate = [spec.name for spec in check.verify.gate_steps(check.gate_text())]
 

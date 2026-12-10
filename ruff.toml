@@ -17,4 +17,4 @@ select = ["E", "F", "I", "B", "N", "UP", "RUF", "PL", "SIM", "S", "PGH004"]
 "**" = ["PLR0913", "PLR0917"]
 
 [lint.isort]
-known-first-party = ["steps", "service_folder", "sums", "systems", "origin", "installs", "reproduce", "language_service", "support", "checks", "document", "finding", "registry", "bootstrap", "dotnet_steps", "machine_lock", "remote_build", "scope", "verify"]
+known-first-party = ["steps", "service_folder", "sums", "systems", "origin", "installs", "reproduce", "language_service", "support", "checks", "document", "finding", "registry", "bootstrap", "dotnet_steps", "machine_lock", "remote_build", "scope", "verify", "commit_titles"]

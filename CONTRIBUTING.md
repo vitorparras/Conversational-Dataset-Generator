@@ -20,7 +20,8 @@ python tools/dev/check.py
 É o portão do pull request na sua máquina: os mesmos passos, na mesma ordem, lidos da lista que a
 verificação contínua usa. Build, testes e formato rodam só nos projetos que a mudança alcança, um
 de cada vez. O que pesa demais para cada push (banco, serviço de linguagem, ferramentas fixadas,
-suítes inteiras) aparece como "na CI", com o motivo, e o navegador roda só lá.
+suítes inteiras) aparece como "na CI", com o motivo, e o navegador roda só lá. Depois vêm a
+documentação e o título dos commits. Não há build remoto antes do push: em seguida, só a CI do PR.
 
 Texto segue as [regras de escrita](docs/regras-de-escrita.md); código, as [regras de código](docs/regras-de-codigo.md).
 

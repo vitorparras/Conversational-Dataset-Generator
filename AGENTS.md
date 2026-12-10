@@ -14,8 +14,8 @@ A ferramenta e o dataset são **as duas contribuições** do projeto, e nenhuma 
 
 `core/` é o núcleo .NET, `language-service/` o serviço de linguagem em Python, `tools/` a
 verificação, `docs/` a fonte da verdade; árvore e comandos na [020](docs/operacao/020-codigo-no-repositorio.md).
-Antes do push: `python tools/dev/check.py`. Texto: `docs/regras-de-escrita.md`. Código:
-`docs/regras-de-codigo.md` (teto de PR: §9).
+Antes do push: `python tools/dev/check.py`, sem build remoto; depois, a CI do PR. Texto:
+`docs/regras-de-escrita.md`. Código: `docs/regras-de-codigo.md` (teto de PR: §9).
 
 ## Hierarquia de autoridade
 

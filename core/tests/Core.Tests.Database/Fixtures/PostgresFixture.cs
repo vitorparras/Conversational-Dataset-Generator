@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
 using Npgsql;
@@ -9,12 +11,16 @@ namespace Core.Persistence.Tests.Fixtures;
 
 /// <summary>
 /// The image built from tools/database, started once for the whole test run on first use, with the connection
-/// strings of the roles app and owner. Testcontainers' reaper removes the container and the image when the run ends.
+/// strings of the roles app and owner, which ask for an encrypted channel with the server verified by the authority made for the run.
+/// Testcontainers' reaper removes the container and the image when the run ends.
 /// </summary>
 internal sealed class PostgresFixture
 {
     private const int ServerPort = 5432;
     private const string DatabaseName = "cdg";
+    private const string TlsDirectory = "/etc/postgresql/tls/";
+    private const uint ServerUser = 999;
+    private const UnixFileModes Readable = UnixFileModes.UserRead | UnixFileModes.UserWrite | UnixFileModes.GroupRead | UnixFileModes.OtherRead;
     private const string SearchFiles = "find / \\( -path /proc -o -path /sys -o -path /dev \\) -prune -o -type f";
     private const string SearchReadable = " -readable -print0 2>/dev/null | xargs -0 -r grep -saoHP -e \"$1\"; true";
     private const string SearchScript = SearchFiles + SearchReadable;
@@ -57,6 +63,7 @@ internal sealed class PostgresFixture
         var superuserPassword = reuse is null ? NewPassword() : DatabaseReuse.Password(reuse, "postgres");
         var ownerPassword = reuse is null ? NewPassword() : DatabaseReuse.Password(reuse, "owner");
         var appPassword = reuse is null ? NewPassword() : DatabaseReuse.Password(reuse, "app");
+        var certificates = ServerCertificates.Issue();
         var builder = new ContainerBuilder(image)
             .WithImagePullPolicy(_ => false)
             .WithCommand(ServerCommand)
@@ -64,6 +71,9 @@ internal sealed class PostgresFixture
             .WithEnvironment("DATABASE_OWNER_PASSWORD", ownerPassword)
             .WithEnvironment("DATABASE_APP_PASSWORD", appPassword)
             .WithPortBinding(ServerPort, assignRandomHostPort: true)
+            .WithResourceMapping(Encoding.ASCII.GetBytes(certificates.CertificatePem), FilePath.Of(TlsDirectory + "server.crt"), ServerUser, ServerUser, Readable)
+            .WithResourceMapping(Encoding.ASCII.GetBytes(certificates.KeyPem), FilePath.Of(TlsDirectory + "server.key"), ServerUser, ServerUser, UnixFileModes.UserRead | UnixFileModes.UserWrite)
+            .WithResourceMapping(Encoding.ASCII.GetBytes(certificates.AuthorityPem), FilePath.Of(TlsDirectory + "root.crt"), ServerUser, ServerUser, Readable)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy(waitStrategyModifier: wait => wait.WithTimeout(HealthyWithin)));
         if (reuse is not null)
         {
@@ -72,11 +82,15 @@ internal sealed class PostgresFixture
 
         var container = builder.Build();
         await container.StartAsync();
+
+        // A reused container keeps the authority of the run that created it, so the one the clients trust is read back from the server.
+        var authority = Path.Combine(Path.GetTempPath(), "cdg-test-database-" + Path.GetRandomFileName() + ".crt");
+        await File.WriteAllBytesAsync(authority, await container.ReadFileAsync(TlsDirectory + "root.crt"));
         var fixture = new PostgresFixture(
             container,
-            ConnectionString(container, "app", appPassword),
-            ConnectionString(container, "owner", ownerPassword),
-            ConnectionString(container, "postgres", superuserPassword));
+            ConnectionString(container, "app", appPassword, authority),
+            ConnectionString(container, "owner", ownerPassword, authority),
+            ConnectionString(container, "postgres", superuserPassword, authority));
         if (reuse is not null)
         {
             await fixture.DropScratchDatabasesAsync();
@@ -204,7 +218,7 @@ internal sealed class PostgresFixture
 
     private static string NewPassword() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 
-    private static string ConnectionString(IContainer container, string role, string password) =>
+    private static string ConnectionString(IContainer container, string role, string password, string authority) =>
         new NpgsqlConnectionStringBuilder
         {
             Host = container.Hostname,
@@ -212,5 +226,7 @@ internal sealed class PostgresFixture
             Database = DatabaseName,
             Username = role,
             Password = password,
+            SslMode = SslMode.VerifyFull,
+            RootCertificate = authority,
         }.ConnectionString;
 }

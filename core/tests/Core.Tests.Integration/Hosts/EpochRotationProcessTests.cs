@@ -110,6 +110,7 @@ public sealed class EpochRotationProcessTests
         _ = info.Environment.Remove("STRYKER_COVERAGE_EPOCH_FILE");
         info.Environment["DOTNET_ENVIRONMENT"] = "Development";
         info.Environment["CDG_Database__Host"] = $"{owner.Host}:{owner.Port}";
+        info.Environment["CDG_Database__RootCertificateFile"] = owner.RootCertificate;
         info.Environment["CDG_Database__Name"] = owner.Database;
         info.Environment["CDG_Database__Username"] = owner.Username;
         info.Environment["CDG_Database__Password"] = owner.Password;

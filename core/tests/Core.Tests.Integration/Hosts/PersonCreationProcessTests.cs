@@ -194,6 +194,7 @@ public sealed class PersonCreationProcessTests
         _ = info.Environment.Remove("STRYKER_COVERAGE_EPOCH_FILE");
         info.Environment["DOTNET_ENVIRONMENT"] = "Development";
         info.Environment["CDG_Database__Host"] = $"{credential.Host}:{credential.Port}";
+        info.Environment["CDG_Database__RootCertificateFile"] = credential.RootCertificate;
         info.Environment["CDG_Database__Name"] = credential.Database;
         info.Environment["CDG_Database__Username"] = credential.Username;
         info.Environment["CDG_Database__Password"] = credential.Password;

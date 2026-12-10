@@ -98,6 +98,7 @@ internal static partial class KeyedHost
 
         info.Environment["DOTNET_ENVIRONMENT"] = "Development";
         info.Environment["CDG_Database__Host"] = $"{database.Host}:{database.Port}";
+        info.Environment["CDG_Database__RootCertificateFile"] = database.RootCertificate;
         info.Environment["CDG_Database__Name"] = database.Database;
         info.Environment["CDG_Database__Username"] = database.Username;
         info.Environment["CDG_Database__Password"] = database.Password;

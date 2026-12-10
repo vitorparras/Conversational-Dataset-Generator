@@ -16,7 +16,9 @@ namespace Core.Host.Tests.Browser.Screens;
 public sealed class ExpiredPasswordTests(BrowserFixture browser, SoundNoticeHostFixture sound) : IClassFixture<SoundNoticeHostFixture>
 {
     private const string ChangeRoute = "/minha-conta/senha";
+    private const string SessionRoute = "/session";
     private const int StatusForbidden = 403;
+    private const int StatusNoContent = 204;
 
     private readonly string given = PasswordScreenTests.Made("DADA");
     private readonly string own = PasswordScreenTests.Made("PROPRIA");
@@ -32,13 +34,15 @@ public sealed class ExpiredPasswordTests(BrowserFixture browser, SoundNoticeHost
         await Expect(person.Page).ToHaveURLAsync(new Regex($"{ChangeRoute}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(person.Page.Locator(".notice")).ToContainTextAsync("Sua senha foi definida por outra pessoa. Troque-a para continuar.");
         await Expect(person.Page.GetByRole(AriaRole.Link, new() { Name = "Voltar à minha conta" })).ToHaveCountAsync(0);
+        await Expect(person.Page.Locator("#cabecalho-abrir")).ToHaveTextAsync("Menu");
+        await Expect(person.Page.Locator(".header__notices")).ToHaveCountAsync(0);
         foreach (var other in new[] { List, "/minha-conta", "/" })
         {
             _ = await person.Page.GotoAsync(other);
             await Expect(person.Page).ToHaveURLAsync(new Regex($"{ChangeRoute}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         }
 
-        var json = await person.Page.Context.APIRequest.GetAsync(new Uri(new Uri(person.Page.Url), List).AbsoluteUri);
+        var json = await person.Page.Context.APIRequest.GetAsync(new Uri(new Uri(person.Page.Url), SessionRoute).AbsoluteUri);
         Assert.Equal(StatusForbidden, json.Status);
     }
 
@@ -52,6 +56,9 @@ public sealed class ExpiredPasswordTests(BrowserFixture browser, SoundNoticeHost
 
         await Expect(person.Page).ToHaveURLAsync(new Regex($"{List}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(person.Page.GetByRole(AriaRole.Heading, new() { Name = "Avisos", Level = 1 })).ToBeVisibleAsync();
+        await Expect(person.Page.Locator(".header__notices")).ToHaveCountAsync(1);
+        var json = await person.Page.Context.APIRequest.GetAsync(new Uri(new Uri(person.Page.Url), SessionRoute).AbsoluteUri);
+        Assert.Equal(StatusNoContent, json.Status);
     }
 
     private async Task<BrowserTab> EnterWithAPasswordAnotherSetAsync()

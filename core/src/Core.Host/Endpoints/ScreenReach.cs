@@ -31,7 +31,10 @@ internal sealed class ScreenReach
     /// <summary>How many notices of the person were not read, which the header and the start say.</summary>
     internal int Unread { get; init; }
 
-    /// <summary>Whether the password in force was set by another person, which leaves the person only the routes marked <see cref="ScreenAccess.BeforeChange"/> until they change it.</summary>
+    /// <summary>
+    /// Whether the password in force was set by another person, which leaves the person only the routes marked <see cref="ScreenAccess.BeforeChange"/> until they change it;
+    /// the header then lists no domain and counts no notice, which the person does not reach.
+    /// </summary>
     internal bool PasswordExpired { get; init; }
 
     /// <summary>Whether the screen of the mark given is reached; a route with no mark is not, and nothing but the change and the exit is while the password is expired.</summary>

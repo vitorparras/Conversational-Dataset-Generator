@@ -72,6 +72,7 @@ internal sealed class NoticeCase : IAsyncDisposable
                     DomainScreensEndpoint.Map(routes);
                     OperatorsEndpoint.Map(routes);
                     AccountScreensEndpoint.Map(routes);
+                    SessionEndpoint.Map(routes);
                 },
                 Prepare = database => database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Domains[0]}'), ('{Domains[1]}')"),
                 Finish = started => RecordAsync(started, broken, pool, cancellationToken),

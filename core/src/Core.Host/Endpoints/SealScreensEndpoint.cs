@@ -6,7 +6,7 @@ namespace Core.Host.Endpoints;
 
 /// <summary>
 /// The screen of the seal of the manual situation (#736), for the technical administration alone: the seal as the chain stands is issued, to be kept outside the base, and the seal that was
-/// kept is recorded, both through <see cref="SealState" />, the same operations the routes of <c>/custody/seal</c> use, so there is no path of its own to write. The seal goes in the body of
+/// kept is recorded, both through <see cref="SealState" />, so there is no path of its own to write. The seal goes in the body of
 /// the post and in the answer, never in an address or in the log; a record done takes the browser back to the screen with 303 (decision 0051).
 /// </summary>
 internal static class SealScreensEndpoint

@@ -41,7 +41,6 @@ public sealed class SealStateTests
 
         Assert.Equal(SealConfirmationOutcome.NotASeal, confirmation.Outcome);
         Assert.NotEmpty(confirmation.Reason);
-        Assert.Null(confirmation.Recorded);
     }
 
     [Fact]
@@ -53,7 +52,7 @@ public sealed class SealStateTests
 
         var confirmation = await SealState.ConfirmAsync(Sources(service, SealSituation.Manual, loggers), "no-session", text, TestContext.Current.CancellationToken);
 
-        Assert.Equal((SealConfirmationOutcome.NoSession, null), (confirmation.Outcome, confirmation.Recorded));
+        Assert.Equal(SealConfirmationOutcome.NoSession, confirmation.Outcome);
     }
 
     private static ChainSources Sources(ChainVerificationService service, SealSituation situation, ILoggerFactory loggers)

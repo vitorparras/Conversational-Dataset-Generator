@@ -35,7 +35,6 @@ internal static class HostRoutes
         AccountScreensEndpoint.Map(app);
         ChainVerificationEndpoint.Map(app);
         SealVerificationEndpoint.Map(app);
-        SealEndpoint.Map(app);
         ScreenAssets.Map(app);
     }
 }

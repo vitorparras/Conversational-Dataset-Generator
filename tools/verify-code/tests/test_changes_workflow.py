@@ -45,8 +45,23 @@ ALWAYS = (
 )
 HEAVY_ONLY = "needs.changes.outputs.heavy != 'false'"
 NOT_CANCELLED = "!cancelled()"
-NOT_DRAFT = "github.event.pull_request.draft != true"
-SLOW = ("package", "offline_start", "service_folder", "mutation_modules", "mutation_module")
+NIGHT = "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"
+NIGHTLY = ("package", "offline_start", "service_folder", "mutation_modules", "ruler_proof")
+GATE = (
+    "changes",
+    "build",
+    "core_tests",
+    "dotnet",
+    "python",
+    "properties",
+    "browser",
+    "secrets",
+    "static_analysis",
+    "pr_size",
+    "ai_attribution",
+)
+DISPENSABLE = ("build", "core_tests", "dotnet", "python", "properties", "browser")
+REQUIRED = ("secrets", "static_analysis", "pr_size", "ai_attribution")
 BASH = shutil.which("bash")
 
 
@@ -54,23 +69,45 @@ def job(name: str) -> str:
     return support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), name)
 
 
-def aggregator_script() -> str:
-    """The `run:` block of the mutation aggregator, as bash runs it."""
-    text = job("mutation")
+def aggregator_script(name: str = "mutation") -> str:
+    """The `run:` block of an aggregator, as bash runs it."""
+    text = job(name)
     block = text[text.index("        run: |\n") + len("        run: |\n") :]
-    return "\n".join(line[10:] for line in block.splitlines())
+    lines = block.splitlines()
+    end = next((i for i, line in enumerate(lines) if line and not line.startswith(" " * 10)), None)
+    return "\n".join(line[10:] for line in lines[:end])
 
 
-def aggregate(*results: str, draft: str = "", event: str = "pull_request") -> int:
+def aggregate(*results: str, event: str = "schedule") -> int:
     """The exit code of the aggregator for the results GitHub would hand it, in the order of
-    CLASSIFICATION, HEAVY, LISTED, MODULES and MATRIX; DRAFT is empty outside a pull request and
-    EVENT names what started the run."""
+    CLASSIFICATION, HEAVY, LISTED, MODULES and MATRIX; EVENT names what started the run."""
     assert BASH is not None
     names = ("CLASSIFICATION", "HEAVY", "LISTED", "MODULES", "MATRIX")
-    given = {"DRAFT": draft, "EVENT": event, "PATH": "/usr/bin:/bin"}
+    given = {"EVENT": event, "PATH": "/usr/bin:/bin"}
     done = subprocess.run(
         [BASH, "-c", aggregator_script()],
         env={**dict(zip(names, results, strict=True)), **given},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return done.returncode
+
+
+def gate(classification: str, heavy: str, **results: str) -> int:
+    """The exit code of the gate when every job it waits for succeeded but the ones named."""
+    assert BASH is not None
+    given = {name: results.get(name, "success") for name in DISPENSABLE + REQUIRED}
+    env = {
+        "CLASSIFICATION": classification,
+        "HEAVY": heavy,
+        "DISPENSABLE": " ".join(f"{n}={given[n]}" for n in DISPENSABLE),
+        "REQUIRED": " ".join(f"{n}={given[n]}" for n in REQUIRED),
+        "PATH": "/usr/bin:/bin",
+    }
+    done = subprocess.run(
+        [BASH, "-c", aggregator_script("gate")],
+        env=env,
         capture_output=True,
         text=True,
         check=False,
@@ -173,34 +210,33 @@ class ChangesWorkflowTests(unittest.TestCase):
                 self.assertNotIn("needs.changes.result == 'success'", condition)
                 self.assertNotIn("heavy == 'true'", condition)
 
-    def test_the_schedule_still_skips_what_it_always_skipped(self) -> None:
-        for name in set(DISPENSED) - {"offline_start", "mutation_modules"}:
+    def test_the_schedule_skips_the_fast_gate(self) -> None:
+        for name in set(DISPENSED) - set(NIGHTLY):
             with self.subTest(job=name):
                 self.assertIn("github.event_name != 'schedule'", job(name))
+
+    def test_the_heavy_jobs_run_only_on_the_schedule_and_the_manual_run(self) -> None:
+        exact = {
+            **dict.fromkeys(
+                NIGHTLY, f"    if: ${{{{ !cancelled() && {HEAVY_ONLY} && ({NIGHT}) }}}}\n"
+            ),
+            **dict.fromkeys(("dependencies", "trivy"), f"    if: ${{{{ {NIGHT} }}}}\n"),
+        }
+        for name, condition in exact.items():
+            with self.subTest(job=name):
+                self.assertIn(condition, job(name))
 
     def test_the_schedule_and_the_manual_run_mutate_every_module(self) -> None:
         self.assertIn("workflow_dispatch:", WORKFLOW.read_text(encoding="utf-8"))
         lister = job("mutation_modules")
-        self.assertNotIn("schedule", lister)
-        self.assertIn("github.event_name == 'pull_request' && needs.changes.result", lister)
-        self.assertIn("== 'success' && format('origin/{0}'", lister)
-        self.assertIn("fetch-depth: 0", lister)
+        self.assertIn("verify.py --mutation-modules 2>", lister)
+        self.assertNotIn("--base", lister)
 
-    def test_a_failed_classification_makes_the_list_read_every_module(self) -> None:
-        step = job("mutation_modules")
-        base = step[step.index("BASE:") : step.index("run: |")]
-
-        self.assertLess(base.index("needs.changes.result == 'success'"), base.index("format("))
-        self.assertTrue(base.rstrip().endswith("|| '' }}"))
-
-    def test_the_pull_request_run_starts_when_it_leaves_the_draft_too(self) -> None:
+    def test_leaving_the_draft_does_not_repeat_the_gate_on_the_same_head(self) -> None:
         document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
         triggers = document[True]  # PyYAML reads the key `on` as True.
 
-        self.assertEqual(
-            triggers["pull_request"]["types"],
-            ["opened", "synchronize", "reopened", "ready_for_review"],
-        )
+        self.assertEqual(triggers["pull_request"]["types"], ["opened", "synchronize", "reopened"])
 
     def test_push_schedule_and_the_manual_run_keep_their_triggers(self) -> None:
         document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
@@ -210,34 +246,8 @@ class ChangesWorkflowTests(unittest.TestCase):
         self.assertEqual(triggers["push"], {"branches": ["main"]})
         self.assertEqual(triggers["schedule"], [{"cron": "17 4 * * *"}])
 
-    def test_the_slow_jobs_wait_for_the_pull_request_to_leave_the_draft(self) -> None:
-        for name in SLOW:
-            with self.subTest(job=name):
-                condition = next(
-                    line for line in job(name).splitlines() if line.startswith("    if:")
-                )
-                self.assertIn(NOT_DRAFT, condition)
-
-    def test_the_other_jobs_do_not_look_at_the_draft(self) -> None:
-        for name in set(DISPENSED) - set(SLOW):
-            with self.subTest(job=name):
-                self.assertNotIn("draft", job(name))
-        for name in ALWAYS:
-            with self.subTest(job=name):
-                self.assertNotIn("draft", job(name))
-
-    def test_the_draft_never_dispenses_what_push_and_schedule_run(self) -> None:
-        # Outside a pull request the draft is null, and `null != true`; nothing else mentions it.
-        for name in SLOW:
-            with self.subTest(job=name):
-                condition = next(
-                    line for line in job(name).splitlines() if line.startswith("    if:")
-                )
-                self.assertIn(f"&& {NOT_DRAFT}", condition)
-                self.assertNotIn("== true", condition)
-
-    def test_the_aggregator_reads_the_draft_of_the_pull_request(self) -> None:
-        self.assertIn("DRAFT: ${{ github.event.pull_request.draft }}", job("mutation"))
+    def test_a_draft_runs_the_same_gate_as_any_pull_request(self) -> None:
+        self.assertNotIn("draft", WORKFLOW.read_text(encoding="utf-8"))
 
     def test_the_light_jobs_never_wait_for_the_classification_nor_depend_on_it(self) -> None:
         for name in ALWAYS:
@@ -251,8 +261,40 @@ class ChangesWorkflowTests(unittest.TestCase):
         text = job("mutation")
 
         self.assertIn("needs: [changes, mutation_modules, mutation_module]", text)
-        self.assertIn("    if: always()\n", text)
+        self.assertIn("    if: ${{ always() && github.event_name != 'pull_request' }}\n", text)
         self.assertIn("name: Mutação nos módulos críticos", text)
+
+    def test_the_gate_waits_for_every_job_a_pull_request_runs_and_reads_its_result(self) -> None:
+        text = job("gate")
+
+        self.assertIn(f"    needs: [{', '.join(GATE)}]\n", text)
+        self.assertIn("    if: ${{ always() && github.event_name == 'pull_request' }}\n", text)
+        self.assertIn("name: Portão do pull request", text)
+        env = text[text.index("DISPENSABLE: >-") : text.index("        run: |")]
+        dispensable, required = env.split("REQUIRED: >-")
+        for names, block in ((DISPENSABLE, dispensable), (REQUIRED, required)):
+            self.assertEqual(
+                re.findall(r"(\w+)=\$\{\{ needs\.(\w+)\.result \}\}", block),
+                [(name, name) for name in names],
+            )
+        self.assertIn("HEAVY: ${{ needs.changes.outputs.heavy }}", text)
+        self.assertIn("CLASSIFICATION: ${{ needs.changes.result }}", text)
+
+    def test_every_job_outside_the_gate_stays_out_of_the_pull_request(self) -> None:
+        outside = (
+            "github.event_name == 'push'",
+            "github.event_name != 'pull_request'",
+            NIGHT,
+            "&& github.event_name == 'schedule' &&",
+            "needs.mutation_modules.result == 'success'",
+        )
+        jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+        for name, body in jobs.items():
+            if name in (*GATE, "gate"):
+                continue
+            with self.subTest(job=name):
+                self.assertTrue(any(clause in body.get("if", "") for clause in outside))
+        self.assertIn(NIGHT, jobs["mutation_modules"]["if"])
 
     def test_no_workflow_filters_by_path_because_that_leaves_the_required_check_pending(
         self,
@@ -318,37 +360,53 @@ class AggregatorTests(unittest.TestCase):
                 self.assertEqual(aggregate(classification, "", "success", "[]", "skipped"), 1)
         self.assertEqual(aggregate("success", "true", "success", "[]", "skipped"), 0)
 
-    def test_a_draft_passes_with_the_list_and_the_matrix_skipped(self) -> None:
-        for heavy in ("true", "false", ""):
-            with self.subTest(heavy=heavy):
+    def test_the_schedule_and_the_manual_run_reprove_a_mutation_that_did_not_run(self) -> None:
+        for event in ("schedule", "workflow_dispatch"):
+            with self.subTest(event=event):
                 self.assertEqual(
-                    aggregate("success", heavy, "skipped", "", "skipped", draft="true"), 0
+                    aggregate("success", "true", "skipped", "", "skipped", event=event), 1
                 )
-
-    def test_a_draft_does_not_accept_a_list_or_a_matrix_that_ran(self) -> None:
-        self.assertEqual(
-            aggregate("success", "true", "success", '["a"]', "success", draft="true"), 1
-        )
-        self.assertEqual(aggregate("success", "true", "success", "[]", "skipped", draft="true"), 1)
-        self.assertEqual(aggregate("success", "true", "skipped", "", "success", draft="true"), 1)
-
-    def test_a_draft_with_a_failed_classification_still_reproves(self) -> None:
-        self.assertEqual(aggregate("failure", "", "skipped", "", "skipped", draft="true"), 1)
-
-    def test_a_pull_request_that_is_not_a_draft_runs_the_whole_ruler(self) -> None:
-        self.assertEqual(aggregate("success", "true", "skipped", "", "skipped", draft="false"), 1)
-        self.assertEqual(
-            aggregate("success", "true", "success", '["a"]', "success", draft="false"), 0
-        )
-
-    def test_a_run_outside_a_pull_request_is_unchanged_by_the_draft(self) -> None:
-        self.assertEqual(aggregate("success", "true", "skipped", "", "skipped", draft=""), 1)
-        self.assertEqual(aggregate("success", "true", "success", '["a"]', "success", draft=""), 0)
+                self.assertEqual(
+                    aggregate("success", "true", "success", '["a"]', "success", event=event), 0
+                )
 
     def test_a_failed_classification_reproves_a_skipped_list_and_accepts_a_green_run(self) -> None:
         self.assertEqual(aggregate("failure", "", "skipped", "", "skipped"), 1)
         self.assertEqual(aggregate("failure", "false", "skipped", "", "skipped"), 1)
         self.assertEqual(aggregate("failure", "", "success", '["a"]', "success"), 0)
+
+
+@unittest.skipIf(BASH is None, "bash is needed to run the gate as the runner does")
+class GateTests(unittest.TestCase):
+    def test_a_green_pull_request_passes(self) -> None:
+        self.assertEqual(gate("success", "true"), 0)
+
+    def test_a_failed_or_cancelled_job_reproves(self) -> None:
+        for name in DISPENSABLE + REQUIRED:
+            for result in ("failure", "cancelled"):
+                with self.subTest(job=name, result=result):
+                    self.assertEqual(gate("success", "true", **{name: result}), 1)
+
+    def test_the_heavy_jobs_may_be_skipped_only_when_the_classification_dispensed_them(
+        self,
+    ) -> None:
+        skipped = dict.fromkeys(DISPENSABLE, "skipped")
+
+        self.assertEqual(gate("success", "false", **skipped), 0)
+        self.assertEqual(gate("success", "true", **skipped), 1)
+        self.assertEqual(gate("failure", "false", **skipped), 1)
+        self.assertEqual(gate("failure", "", **skipped), 1)
+        for name in DISPENSABLE:
+            with self.subTest(job=name):
+                self.assertEqual(gate("success", "true", **{name: "skipped"}), 1)
+
+    def test_a_failed_classification_passes_when_every_job_ran_green(self) -> None:
+        self.assertEqual(gate("failure", ""), 0)
+
+    def test_the_light_jobs_are_never_dispensed(self) -> None:
+        for name in REQUIRED:
+            with self.subTest(job=name):
+                self.assertEqual(gate("success", "false", **{name: "skipped"}), 1)
 
 
 if __name__ == "__main__":

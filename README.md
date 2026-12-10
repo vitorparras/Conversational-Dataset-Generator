@@ -50,24 +50,31 @@ python tools/verify-code/verify.py --list
 python tools/verify-code/verify.py --step pr_size migration_order --base origin/main
 ```
 
+A CI tem dois níveis ([decisão 0065](docs/decisoes/0065-portao-rapido-e-regua-noturna.md)). O
+pull request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de
+`.github/workflows/verify-code.yml`. O agendamento diário e a execução manual (`gh workflow run`)
+rodam também a mutação, o `package`, o `offline_start`, a pasta do serviço, o `ruler_proof`, o
+`dependencies` e o `trivy`; antes de fechar uma fase, a execução manual tem de passar.
+
 Num pull request que só muda Markdown de `docs/` ou da raiz que nenhum código, teste ou ferramenta
 lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e `tools/`), o job
-`changes` dá `heavy=false` e o `if:` dispensa os jobs pesados; o agregador "Mutação nos módulos
-críticos" só aceita `skipped` nesse caso. Outro arquivo, diff vazio ou erro dá `heavy=true`; a
-execução semanal não classifica. No push do main, `--changes --tested-sha <commit> --repository
+`changes` dá `heavy=false` e o `if:` dispensa os jobs do build e dos testes; o portão só aceita
+`skipped` nesse caso. Outro arquivo, diff vazio ou erro dá `heavy=true`; a execução agendada não
+classifica. No push do main, `--changes --tested-sha <commit> --repository
 <dono/nome>` pergunta à API se uma execução de PR registrou a árvore do commit com os obrigatórios
-verdes: se sim, só rodam o CodeQL, os jobs leves e a promoção da cobertura; se não, a régua inteira.
+verdes: se sim, só rodam o CodeQL, os jobs leves e a promoção da cobertura; se não, também o build
+e os testes.
 O motivo sai no `stderr`: `verify.py --changes --base origin/main`.
 
-A mutação do pull request roda só nos módulos críticos que o diff alcança
+Com `--base`, como no Build remoto, a mutação roda só nos módulos críticos que o diff alcança
 (`tools/verify-code/steps/reach.py`): o projeto do módulo, um projeto que ele referencia (o grafo
 vem dos projetos .NET), o projeto de teste dele, a área dele em `docs/operacao/areas` e, no serviço,
 um pacote que ele importa ou um teste que o importa, no head ou na base; teste apagado roda todos.
 `Directory.Build.*`, `global.json`, o lock dos pacotes, `uv.lock`, o workflow, `tools/verify-code`,
-`core/Core.slnx`, um caminho fora do grafo, o diff vazio e qualquer dúvida rodam todos; a semanal e
-a manual também. `verify.py --mutation-modules --base origin/main` (o job só passa `--base` se o
-`changes` passou) lista os jobs, com o motivo de cada módulo no `stderr`, e o job o copia para o
-resumo da execução. Sem módulo alcançado a matriz fica vazia e o agregado aceita `skipped`, desde
+`core/Core.slnx`, um caminho fora do grafo, o diff vazio e qualquer dúvida rodam todos; a agendada
+e a manual, sem `--base`, também. `verify.py --mutation-modules --base origin/main` lista os jobs,
+com o motivo de cada módulo no `stderr`, e o job o copia para o resumo da execução. Sem módulo
+alcançado a matriz fica vazia e o agregado aceita `skipped`, desde
 que o `changes` tenha passado; a lista falhar reprova.
 
 A ordem é única: `--step test_core` sozinho, em árvore limpa, falha porque testa com `--no-build`;
@@ -93,8 +100,9 @@ se o diff não alcança arquivo que o build lê: projeto, .props, .targets, .rsp
 .globalconfig, `core/BannedSymbols.txt`, `global.json`, nuget.config, o próprio
 `Core.Tests.Architecture` e as fixtures de `core/tests/fixtures/code-rules`, o próprio passo e o
 `.github/workflows/verify-code.yml`. Um push no main que reprova abre uma issue com o rótulo `bug`,
-citando o commit e a execução; o token do job "Issue do main vermelho" só escreve issues deste
-repositório (`issues: write`).
+citando o commit e a execução; a noturna e a execução manual no main que reprovam abrem uma só,
+"main vermelho na régua noturna", e comentam nela enquanto segue aberta. O token do job "Issue do
+main vermelho" só escreve issues deste repositório (`issues: write`).
 
 O passo `coverage` publica a cobertura por área de `docs/operacao/areas/`
 a partir dos relatórios presentes em `.verify-code/`; `test_tools` só mede com o `coverage` do

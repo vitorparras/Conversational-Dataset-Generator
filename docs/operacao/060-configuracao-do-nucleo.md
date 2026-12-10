@@ -51,11 +51,12 @@ sem perder o que submeteu espera a interface.
 
 Nas rotas JSON, toda recusa é um problema (tipo application/problem+json, escopo na issue #1116),
 inclusive o 400 de um corpo que não se lê e o 413 de um corpo que não anuncia o tamanho: o motivo
-vem em `detail`, e o que a rota diz além vai em extensão com nome próprio, como `signIn`. Duas
+vem em `detail`, e o que a rota diz além vai em extensão com nome próprio, como `signIn`. Três
 respostas ficam sem corpo:
 
 - a 404 de quem não alcança a rota, igual à de uma rota que não existe;
-- o 500 de uma falha não prevista, que não diz nada da falha.
+- o 500 de uma falha não prevista, que não diz nada da falha;
+- o 403 de um pedido que o navegador diz vir de outro site, antes de qualquer rota.
 
 As rotas, as respostas e os corpos estão em
 [rotas-json.openapi.json](../arquitetura/rotas-json.openapi.json); nenhuma rota do núcleo serve

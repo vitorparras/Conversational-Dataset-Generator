@@ -120,5 +120,6 @@ licenciam:** o acesso é concedido caso a caso, por contrato que restringe o uso
 acadêmica ou de pesquisa.
 
 Nenhum dado real acompanha este repositório: os exemplos usam identificadores sintéticos, e a
-verificação automática reprova o pull request com número de documento, telefone, e-mail, caminho
-de máquina, token ou chave.
+verificação automática reprova o pull request com número de documento, telefone, e-mail que não
+seja o contato do projeto, caminho de máquina, token ou chave. Para quem opera uma instalação:
+[PRIVACY.md](PRIVACY.md).

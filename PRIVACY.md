@@ -21,9 +21,7 @@ nela: do material e do cadastro de quem a opera
 - o prazo de guarda e o descarte;
 - o atendimento a quem tem dado no material;
 - o contrato com quem recebe um dataset ([008](docs/privacidade/008-distribuicao.md));
-- a quem comunicar um incidente, e em que prazo. A
-  [decisão 0021](docs/decisoes/0021-comunicacao-de-incidente.md) responde isso só para a instalação
-  do próprio projeto; o procedimento de contenção está em
+- a quem comunicar um incidente, e em que prazo; o procedimento de contenção está em
   [008](docs/operacao/008-incidente-vazamento.md).
 
 ## O que o projeto recebe

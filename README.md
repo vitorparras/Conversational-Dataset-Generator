@@ -121,4 +121,5 @@ licensed:** access is granted case by case, by a contract that restricts use to 
 research purposes.
 
 No real data comes with this repository: examples use synthetic identifiers, and the automatic
-checks refuse a pull request with a document number, phone, e-mail, machine path, token or key.
+checks refuse a pull request with a document number, phone, e-mail other than the project
+contact, machine path, token or key. Whoever operates an installation: [PRIVACY.md](PRIVACY.md).

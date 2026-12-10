@@ -7,7 +7,7 @@ investigações. A superfície de risco não é só o software: é o dado.
 
 **Não abra issue pública.** Use
 [Security Advisories](https://github.com/vitorparras/Conversational-Dataset-Generator/security/advisories/new),
-que permite discussão privada. Se não puder usá-lo, escreva para
+que permite discussão privada. Se não puder usar esse recurso, escreva para
 [cdg@vitorparras.com](mailto:cdg@vitorparras.com).
 
 Inclua o que observou, como reproduzir, o impacto que enxerga e a versão. Se houver suspeita de

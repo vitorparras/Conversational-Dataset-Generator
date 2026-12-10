@@ -96,10 +96,13 @@ STEPS: tuple[StepSpec, ...] = (
 
 
 def job_text(text: str, name: str) -> str:
-    """The text of one job of a workflow, from its key up to the next job."""
-    start = text.index(f"\n  {name}:\n") + 1
-    following = re.search(r"^  \w+:\n", text[start + 1 :], re.MULTILINE)
-    return text[start : start + 1 + following.start()] if following else text[start:]
+    """One job under `jobs:`, from its key up to the next job; a missing job is an error."""
+    jobs = text[match.end() :] if (match := re.search(r"^jobs:\n", text, re.MULTILINE)) else ""
+    found = re.search(rf"^  {re.escape(name)}:\n", jobs, re.MULTILINE)
+    if not found:
+        raise ValueError(f"o workflow não tem o job `{name}` em `jobs:`")
+    following = re.search(r"^  [\w-]+:\n", jobs[found.end() :], re.MULTILINE)
+    return jobs[found.start() : found.end() + following.start() if following else None]
 
 
 def steps_per_run(text: str) -> list[list[str]]:
@@ -112,10 +115,17 @@ def steps_per_run(text: str) -> list[list[str]]:
     return runs
 
 
+def gate_jobs(text: str) -> list[str]:
+    """The jobs the `gate` job needs; a `needs` it cannot read on one line is an error."""
+    needs = re.search(r"^    needs: \[([^\]]*)\]$", job_text(text, "gate"), re.MULTILINE)
+    if not needs:
+        raise ValueError("o job `gate` não tem `needs: [...]` numa linha só")
+    return [job.strip() for job in needs.group(1).split(",") if job.strip()]
+
+
 def gate_steps(text: str) -> tuple[StepSpec, ...]:
     """The steps the jobs of the `gate` job of the workflow ``text`` run, in the order of STEPS."""
-    needs = re.search(r"needs: \[([^\]]*)\]", job_text(text, "gate"))
-    jobs = [job.strip() for job in needs.group(1).split(",")] if needs else []
+    jobs = gate_jobs(text)
     names = {name for job in jobs for run in steps_per_run(job_text(text, job)) for name in run}
     return tuple(s for s in STEPS if s.name in names)
 

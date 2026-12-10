@@ -8,7 +8,7 @@ import tempfile
 import time
 import unittest
 from collections.abc import Sequence
-from itertools import chain
+from itertools import chain, takewhile
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -48,7 +48,15 @@ WITHOUT_BASE = [
 ]
 
 
-steps_per_job = verify.steps_per_run
+def steps_per_job(text: str) -> list[list[str]]:
+    """The step names after `--step` in each `run:` line that calls verify.py, in file order."""
+    jobs: list[list[str]] = []
+    for line in text.splitlines():
+        if "verify.py" not in line or "--step" not in line:
+            continue
+        after = line.split("--step", 1)[1].split()
+        jobs.append(list(takewhile(lambda token: not token.startswith(("--", "${{")), after)))
+    return jobs
 
 
 def out_of_order(jobs: list[list[str]], listed: list[str]) -> list[list[str]]:
@@ -141,6 +149,41 @@ class VerifyTests(unittest.TestCase):
         gate = verify.gate_steps(text)
 
         self.assertEqual(names(gate), ["build_core", "format_core", "pr_size"])
+
+    def test_a_job_with_a_hyphen_ends_the_job_before_it(self) -> None:
+        text = (
+            "jobs:\n"
+            "  early:\n"
+            "    steps:\n"
+            "      - run: python tools/verify-code/verify.py --step build_core\n"
+            "  night-run:\n"
+            "    steps:\n"
+            "      - run: python tools/verify-code/verify.py --step mutation\n"
+            "  gate:\n"
+            "    needs: [early]\n"
+        )
+
+        self.assertEqual(names(verify.gate_steps(text)), ["build_core"])
+
+    def test_a_needs_over_several_lines_is_an_error_not_an_empty_gate(self) -> None:
+        text = "jobs:\n  early:\n    steps: []\n  gate:\n    needs:\n      - early\n"
+
+        with self.assertRaisesRegex(ValueError, "needs"):
+            verify.gate_steps(text)
+
+    def test_a_job_the_gate_needs_that_does_not_exist_is_an_error(self) -> None:
+        text = "jobs:\n  gate:\n    needs: [ghost]\n"
+
+        with self.assertRaisesRegex(ValueError, "ghost"):
+            verify.gate_steps(text)
+
+    def test_a_key_outside_jobs_is_not_read_as_a_job(self) -> None:
+        text = (
+            "on:\n  gate:\n    needs: [early]\n"
+            "jobs:\n  early:\n    steps: []\n  gate:\n    needs: []\n"
+        )
+
+        self.assertEqual(verify.gate_jobs(text), [])
 
     def test_the_gate_of_the_workflow_leaves_the_nightly_steps_out(self) -> None:
         gate = names(verify.gate_steps(WORKFLOW.read_text(encoding="utf-8")))

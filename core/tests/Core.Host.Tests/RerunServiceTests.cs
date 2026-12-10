@@ -36,8 +36,8 @@ public sealed class RerunServiceTests
     [DatabaseFact]
     public async Task WorkerRerunsTheRawTextAndNotTheSanitizedOne()
     {
-        // The first letter of each text is a token, which both lists remove: from the raw text the steps in force make again the text held.
-        await using var world = await RerunWorld.CreateAsync(Analysis.AnsweringRecognizer.Finding("TOKEN"));
+        // The first letter of each text is a person written as a common noun, which both lists remove: from the raw text the steps in force make again the text held.
+        await using var world = await RerunWorld.CreateAsync(Analysis.AnsweringRecognizer.FindingRemoved());
         var rerun = await world.RequestAsync(CompositionRoot.StepsOf());
         await world.StartAsync(InForce());
 

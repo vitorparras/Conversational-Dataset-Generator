@@ -2,14 +2,4 @@
 
 from typing import Literal
 
-type OccurrenceKind = Literal[
-    "PERSON",
-    "LOCATION",
-    "ORGANIZATION",
-    "CREDENTIAL",
-    "SECRET",
-    "PASSWORD",
-    "TOKEN",
-    "API_KEY",
-    "PRIVATE_KEY",
-]
+type OccurrenceKind = Literal["PERSON", "LOCATION", "ORGANIZATION"]

@@ -46,21 +46,21 @@ public sealed class OccurrenceCarryTests
     }
 
     [Fact]
-    public void SecretTheRepairRewritesLeavesUnderItsMarker()
+    public void RemovedTheRepairRewritesLeavesUnderItsMarker()
     {
-        var clean = Sanitized(Sanitizer(new EncodingRepairStep(Boundaries), new DestinationsStep()), "zqxtokÃ£ fim", Credential(0, 8));
+        var clean = Sanitized(Sanitizer(new EncodingRepairStep(Boundaries), new DestinationsStep()), "zqxtokÃ£ fim", Data(0, 8));
 
-        Assert.Equal("[credencial] fim", clean.Text);
+        Assert.Equal("[dado] fim", clean.Text);
     }
 
     [Fact]
-    public void SecretAStepRemovesInPartLeavesWholeUnderTheMarkerOfTheStep()
+    public void RemovedAStepRemovesInPartLeavesWholeUnderTheMarkerOfTheStep()
     {
-        var cutting = new FixedStep("zqx_parte", _ => [new SanitizationEdit(0, 3, SanitizationMarker.Data)]);
+        var cutting = new FixedStep("zqx_parte", _ => [new SanitizationEdit(0, 3, SanitizationMarker.Document)]);
 
-        var clean = Sanitized(Sanitizer(cutting, new DestinationsStep()), "zqxtokzqx fim", Credential(0, 9));
+        var clean = Sanitized(Sanitizer(cutting, new DestinationsStep()), "zqxtokzqx fim", Data(0, 9));
 
-        Assert.Equal("[dado] fim", clean.Text);
+        Assert.Equal("[documento] fim", clean.Text);
     }
 
     // Whatever its destination: a preserved occurrence a step removes in part leaves whole too.
@@ -109,13 +109,13 @@ public sealed class OccurrenceCarryTests
     }
 
     [Fact]
-    public void SecretAcrossTheEdgeOfARepeatedLineLeavesUnderItsMarker()
+    public void RemovedAcrossTheEdgeOfARepeatedLineLeavesUnderItsMarker()
     {
         const string raw = Header + "\nzqxtok fim.\f" + Header + "\nLinha dois.\f" + Header + "\nLinha três.";
 
-        var clean = Sanitized(Sanitizer(new FormatArtifactStep(Boundaries), new DestinationsStep()), raw, Credential(18, 30));
+        var clean = Sanitized(Sanitizer(new FormatArtifactStep(Boundaries), new DestinationsStep()), raw, Data(18, 30));
 
-        Assert.Equal("[credencial] fim.\fLinha dois.\fLinha três.", clean.Text);
+        Assert.Equal("[dado] fim.\fLinha dois.\fLinha três.", clean.Text);
     }
 
     [Fact]
@@ -130,9 +130,9 @@ public sealed class OccurrenceCarryTests
     [InlineData("codificacao")]
     [InlineData("artefatos")]
     [InlineData("identificadores")]
-    public void SecretAStepCutsLeavesNoPartOfItInTheText(string name)
+    public void RemovedAStepCutsLeavesNoPartOfItInTheText(string name)
     {
-        var (clean, tail) = Cutting(name, Credential);
+        var (clean, tail) = Cutting(name, Data);
 
         Assert.DoesNotContain(tail, clean.Text, StringComparison.Ordinal);
     }

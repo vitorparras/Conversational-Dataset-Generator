@@ -19,7 +19,7 @@ public sealed class StepConformanceTests
     private static readonly Gen<(string Text, DecidedOccurrence[] Decided)> Materials = Gen.Select(
         Gen.Bool,
         Gen.Bool,
-        Gen.Select(SignalTexts.Of([.. SignalTexts.Kinds]), Gen.OneOf(Words), Gen.Int[1, 2], Gen.Int[0, 3], (sample, word, times, kind) => (sample.Text, word, times, kind)).Array[1, 4],
+        Gen.Select(SignalTexts.Of([.. SignalTexts.Kinds]), Gen.OneOf(Words), Gen.Int[1, 2], Gen.Int[0, 2], (sample, word, times, kind) => (sample.Text, word, times, kind)).Array[1, 4],
         Built);
 
     private static readonly string Repair = ScopeOf("codificacao")!.Declared;
@@ -99,9 +99,8 @@ public sealed class StepConformanceTests
 
     private static DecidedOccurrence OfKind(int kind, int start, int end) => kind switch
     {
-        0 => Credential(start, end),
-        1 => Data(start, end),
-        2 => Pseudonymized(start, end),
+        0 => Data(start, end),
+        1 => Pseudonymized(start, end),
         _ => Preserved(start, end),
     };
 }

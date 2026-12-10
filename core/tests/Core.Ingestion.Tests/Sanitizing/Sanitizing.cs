@@ -19,10 +19,7 @@ internal static class Sanitizing
         return new DecidedOccurrence(occurrence, DestinationPolicy.Of(occurrence));
     }
 
-    /// <summary>A secret, which the policy removes.</summary>
-    public static DecidedOccurrence Credential(int start, int end) => Decided("TOKEN", "NOUN", start, end);
-
-    /// <summary>A kind that is not a proper name here, which the policy removes as any other data.</summary>
+    /// <summary>A person not written as a proper name, which the policy removes as [dado].</summary>
     public static DecidedOccurrence Data(int start, int end) => Decided(OccurrenceKinds.Person, "NOUN", start, end);
 
     /// <summary>A proper name of a person, which the policy pseudonymizes.</summary>

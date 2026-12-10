@@ -10,20 +10,20 @@ public sealed class DecidedMaterialTests
 
     private static readonly Occurrence Place = Found.Occurrence("LOCATION", "PROPN", "obl", 10, 16);
 
-    private static readonly Occurrence Key = Found.Occurrence("SECRET", "NOUN", "obj", 20, 28);
+    private static readonly Occurrence Common = Found.Occurrence("PERSON", "NOUN", "obj", 20, 28);
 
     [Fact]
     public void EveryOccurrenceFoundHasItsDestinationAndTheOffsetsComeThroughUntouched()
     {
         var material = Found.Accepted(MaterialForm.Comment, Units.Message("Santos fui Santos senha12", "ana", null));
 
-        var decided = Assert.IsType<DecidedMaterial>(DecidedMaterial.Decide(material, [Found.Analysis(Santos, Place, Key)]).Decided);
+        var decided = Assert.IsType<DecidedMaterial>(DecidedMaterial.Decide(material, [Found.Analysis(Santos, Place, Common)]).Decided);
 
         Assert.Equal(
             [
                 new DecidedOccurrence(Santos, Destination.Pseudonymize),
                 new DecidedOccurrence(Place, Destination.Pseudonymize),
-                new DecidedOccurrence(Key, Destination.Remove),
+                new DecidedOccurrence(Common, Destination.Remove),
             ],
             decided.Of(0));
     }

@@ -16,11 +16,10 @@ public sealed class DestinationsStepTests
     {
         var raw = string.Concat(families.Select((family, index) => char.ConvertFromUtf32(Families[family] + index)));
         var span = Gen.Int[0, families.Length].SelectMany(start => Gen.Int[start, families.Length].Select(end => (start, end)));
-        var decided = Gen.Select(span, Gen.Int[0, 3], (cut, destination) => destination switch
+        var decided = Gen.Select(span, Gen.Int[0, 2], (cut, destination) => destination switch
         {
-            0 => Credential(cut.start, cut.end),
-            1 => Data(cut.start, cut.end),
-            2 => Pseudonymized(cut.start, cut.end),
+            0 => Data(cut.start, cut.end),
+            1 => Pseudonymized(cut.start, cut.end),
             _ => Preserved(cut.start, cut.end),
         });
         return decided.Array[0, 5].Select(occurrences => (raw, occurrences));
@@ -58,10 +57,10 @@ public sealed class DestinationsStepTests
     public void OccurrenceContainedInARemovedOneLeavesUnderItsMarker()
     {
         var inData = Sanitized("ab QXZ7KW cd", Data(3, 9), Data(5, 7));
-        var pseudonymInCredential = Sanitized("ab QXZ7KW cd", Credential(3, 9), Pseudonymized(5, 7));
+        var pseudonymInData = Sanitized("ab QXZ7KW cd", Data(3, 9), Pseudonymized(5, 7));
 
-        Assert.Equal(("ab [dado] cd", "ab [credencial] cd"), (inData.Text, pseudonymInCredential.Text));
-        Assert.Empty(pseudonymInCredential.Pseudonyms);
+        Assert.Equal(("ab [dado] cd", "ab [dado] cd"), (inData.Text, pseudonymInData.Text));
+        Assert.Empty(pseudonymInData.Pseudonyms);
     }
 
     [Theory]
@@ -71,18 +70,17 @@ public sealed class DestinationsStepTests
     public void RemovedValueLeavesATypedMarkerWithNoCharacterOfIt(string raw, int start, int end)
     {
         var asData = Sanitized(raw, Data(start, end));
-        var asCredential = Sanitized(raw, Credential(start, end));
 
-        Assert.Equal(("ab [dado] cd", "ab [credencial] cd"), (asData.Text, asCredential.Text));
+        Assert.Equal("ab [dado] cd", asData.Text);
     }
 
     [Fact]
     public void PseudonymCarriedToTheSanitizedTextKeepsItsGroup()
     {
-        var sanitized = Sanitized("chave QXZ7 de Wvkt", Credential(6, 10), Pseudonymized(14, 18) with { Group = 3 });
+        var sanitized = Sanitized("chave QXZ7 de Wvkt", Data(6, 10), Pseudonymized(14, 18) with { Group = 3 });
 
         var pseudonym = Assert.Single(sanitized.Pseudonyms);
-        Assert.Equal((22, 26, 3), (pseudonym.Occurrence.Start, pseudonym.Occurrence.End, pseudonym.Group));
+        Assert.Equal((16, 20, 3), (pseudonym.Occurrence.Start, pseudonym.Occurrence.End, pseudonym.Group));
     }
 
     [Fact]
@@ -90,46 +88,46 @@ public sealed class DestinationsStepTests
     {
         const string raw = "chave QXZ7 de Wvkt e Wvkt";
 
-        var sanitized = Sanitized(raw, Credential(6, 10), Pseudonymized(14, 18));
+        var sanitized = Sanitized(raw, Data(6, 10), Pseudonymized(14, 18));
 
         var pseudonym = Assert.Single(sanitized.Pseudonyms);
-        Assert.Equal("chave [credencial] de Wvkt e Wvkt", sanitized.Text);
-        Assert.Equal((22, 26, OccurrenceKinds.Person), (pseudonym.Occurrence.Start, pseudonym.Occurrence.End, pseudonym.Occurrence.Kind));
+        Assert.Equal("chave [dado] de Wvkt e Wvkt", sanitized.Text);
+        Assert.Equal((16, 20, OccurrenceKinds.Person), (pseudonym.Occurrence.Start, pseudonym.Occurrence.End, pseudonym.Occurrence.Kind));
         Assert.Equal("Wvkt", Boundaries.Slice(sanitized.Text, pseudonym.Occurrence));
     }
 
     [Fact]
-    public void CredentialIsRemovedAndNeverOfferedAsPseudonym()
+    public void RemovedValueAndAKindOutsideTheListAreNeverOfferedAsPseudonym()
     {
         const string raw = "token Kq7Zx9 do Wvkt";
 
-        var sanitized = Sanitized(raw, Credential(6, 12), Pseudonymized(9, 12), Pseudonymized(16, 20));
-        var secretName = Sanitized(raw, Decided("TOKEN", "PROPN", 16, 20));
+        var sanitized = Sanitized(raw, Data(6, 12), Pseudonymized(9, 12), Pseudonymized(16, 20));
+        var outsideTheList = Sanitized(raw, Decided("TOKEN", "PROPN", 16, 20));
 
-        Assert.Equal("token [credencial] do Wvkt", sanitized.Text);
-        Assert.Equal([(22, 26)], sanitized.Pseudonyms.Select(pseudonym => (pseudonym.Occurrence.Start, pseudonym.Occurrence.End)));
-        Assert.Equal("token Kq7Zx9 do [credencial]", secretName.Text);
-        Assert.Empty(secretName.Pseudonyms);
+        Assert.Equal("token [dado] do Wvkt", sanitized.Text);
+        Assert.Equal([(16, 20)], sanitized.Pseudonyms.Select(pseudonym => (pseudonym.Occurrence.Start, pseudonym.Occurrence.End)));
+        Assert.Equal("token Kq7Zx9 do [dado]", outsideTheList.Text);
+        Assert.Empty(outsideTheList.Pseudonyms);
     }
 
     [Fact]
     public void OccurrencesThatOnlyTouchLeaveApartAndKeepEachItsDestination()
     {
-        var beside = Sanitized("chave QXZ7Wvkt fim", Credential(6, 10), Pseudonymized(10, 14));
-        var removedTwice = Sanitized("QXZ7Wvkt", Credential(0, 4), Data(4, 8));
+        var beside = Sanitized("chave QXZ7Wvkt fim", Data(6, 10), Pseudonymized(10, 14));
+        var removedTwice = Sanitized("QXZ7Wvkt", Data(0, 4), Data(4, 8));
 
         var pseudonym = Assert.Single(beside.Pseudonyms);
-        Assert.Equal(("chave [credencial]Wvkt fim", "[credencial][dado]"), (beside.Text, removedTwice.Text));
+        Assert.Equal(("chave [dado]Wvkt fim", "[dado][dado]"), (beside.Text, removedTwice.Text));
         Assert.Equal("Wvkt", Boundaries.Slice(beside.Text, pseudonym.Occurrence));
     }
 
     [Fact]
-    public void OverlappingOccurrencesBecomeOneMarkerThatKeepsTheCredential()
+    public void OverlappingOccurrencesBecomeOneMarker()
     {
-        var withPseudonym = Sanitized("ab QXZ7KW cd", Credential(3, 7), Pseudonymized(5, 9));
-        var withData = Sanitized("ab QXZ7KW cd", Credential(3, 7), Data(5, 9));
+        var withPseudonym = Sanitized("ab QXZ7KW cd", Data(3, 7), Pseudonymized(5, 9));
+        var withData = Sanitized("ab QXZ7KW cd", Data(3, 7), Data(5, 9));
 
-        Assert.Equal(("ab [credencial] cd", "ab [credencial] cd"), (withPseudonym.Text, withData.Text));
+        Assert.Equal(("ab [dado] cd", "ab [dado] cd"), (withPseudonym.Text, withData.Text));
         Assert.Empty(withPseudonym.Pseudonyms);
     }
 

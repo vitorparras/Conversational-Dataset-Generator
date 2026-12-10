@@ -50,9 +50,9 @@ public sealed class SubmissionDestinationsRouteTests
     [DatabaseFact]
     public async Task BatchScreenShowsTheEditsAndTheItemsChangedOfEachStepApart()
     {
-        // Two credentials in every text: two items carry four edits, and the screen read from the database must not swap one count for the other.
-        static Occurrence Credential(int start) => new(start, start + 3, "CREDENTIAL", "PROPN", "nsubj");
-        var twice = new Analysis.AnsweringRecognizer(RecognitionOutcome.Analyzed(new AnalysisResponse([Credential(0), Credential(6)], "zqx-model-0027")));
+        // Two removed occurrences in every text: two items carry four edits, and the screen read from the database must not swap one count for the other.
+        static Occurrence Removed(int start) => new(start, start + 3, OccurrenceKinds.Person, "NOUN", "nsubj");
+        var twice = new Analysis.AnsweringRecognizer(RecognitionOutcome.Analyzed(new AnalysisResponse([Removed(0), Removed(6)], "zqx-model-0027")));
         await using var world = await SubmissionScreensRouteTests.World.StartAsync(recognizer: twice);
         var content = SubmissionWorld.Messages(("ZQXUM", "ZQXSEMENTE01"), ("ZQXDOIS", "ZQXSEMENTE02"));
         var (_, location, _) = await world.PostAsync(SubmissionScreensRouteTests.Fields(), content: content);

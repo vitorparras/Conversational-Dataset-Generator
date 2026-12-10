@@ -8,13 +8,15 @@ namespace Core.Ingestion.Tests.Deciding;
 /// <summary>The destination holds for every occurrence the service could send, and not for the ones someone thought of (issue 84, CA-2 and CA-3).</summary>
 public sealed class DestinationPolicyPropertiesTests
 {
-    private static readonly Gen<string> Secret = Gen.OneOf(
+    private static readonly Gen<string> OutsideTheList = Gen.OneOf(
         "CREDENTIAL",
         "SECRET",
         "PASSWORD",
         "TOKEN",
         "API_KEY",
-        "PRIVATE_KEY");
+        "PRIVATE_KEY",
+        "CPF",
+        "person");
 
     private static readonly Gen<string> Name = Gen.OneOf(OccurrenceKinds.Person, OccurrenceKinds.Organization, OccurrenceKinds.Location);
 
@@ -24,8 +26,8 @@ public sealed class DestinationPolicyPropertiesTests
 
     [Fact]
     [Trait("Kind", "Property")]
-    public void ASecretIsRemovedWhateverThePartOfSpeechAndTheRole() =>
-        PropertyRunner.FromProcess().Check(Gen.Select(Secret, AnyText, AnyText), generated =>
+    public void AKindOutsideTheListIsRemovedWhateverThePartOfSpeechAndTheRole() =>
+        PropertyRunner.FromProcess().Check(Gen.Select(OutsideTheList, AnyText, AnyText), generated =>
         {
             var (kind, partOfSpeech, role) = generated;
 
@@ -35,7 +37,7 @@ public sealed class DestinationPolicyPropertiesTests
     [Fact]
     [Trait("Kind", "Property")]
     public void NoOccurrenceIsPreservedWhateverTheKindThePartOfSpeechAndTheRole() =>
-        PropertyRunner.FromProcess().Check(Gen.Select(Gen.OneOf(Name, Secret, AnyText), Gen.OneOf(Gen.Const("PROPN"), AnyText), AnyRole), generated =>
+        PropertyRunner.FromProcess().Check(Gen.Select(Gen.OneOf(Name, OutsideTheList, AnyText), Gen.OneOf(Gen.Const("PROPN"), AnyText), AnyRole), generated =>
         {
             var (kind, partOfSpeech, role) = generated;
 

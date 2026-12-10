@@ -11,14 +11,14 @@ public sealed class TrailJsonTests
     {
         const string raw = "a [dado] b QXZ7 c";
         var first = new FixedStep("primeiro", _ => [new SanitizationEdit(2, 8, SanitizationMarker.Data)]);
-        var second = new FixedStep("segundo", _ => [new SanitizationEdit(11, 15, SanitizationMarker.Credential)]);
+        var second = new FixedStep("segundo", _ => [new SanitizationEdit(11, 15, SanitizationMarker.Document)]);
         var written = Sanitized(Sanitizer(first, second), raw).Trail;
 
         var read = TrailJson.Read(TrailJson.Write(written));
 
         Assert.Equal(written.Steps, read.Steps);
         Assert.Equal((written.RawLength, written.SanitizedLength), (read.RawLength, read.SanitizedLength));
-        Assert.Equal((true, 24, 25), (read.Forward(16, 17).Exists, read.Forward(16, 17).Start, read.Forward(16, 17).End));
+        Assert.Equal((true, 23, 24), (read.Forward(16, 17).Exists, read.Forward(16, 17).Start, read.Forward(16, 17).End));
         Assert.False(read.Forward(11, 15).Exists);
     }
 

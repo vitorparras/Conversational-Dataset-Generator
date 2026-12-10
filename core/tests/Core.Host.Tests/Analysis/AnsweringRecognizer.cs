@@ -19,6 +19,10 @@ internal sealed class AnsweringRecognizer(RecognitionOutcome outcome) : IRecogni
     public static AnsweringRecognizer Finding(params string[] kinds) =>
         new(RecognitionOutcome.Analyzed(new AnalysisResponse([.. kinds.Select(kind => new Occurrence(0, 1, kind, "PROPN", "nsubj"))], "zqx-model-0027")));
 
+    /// <summary>Finds in the first character of every text a person written as a common noun, which the destinations remove as [dado].</summary>
+    public static AnsweringRecognizer FindingRemoved() =>
+        new(RecognitionOutcome.Analyzed(new AnalysisResponse([new Occurrence(0, 1, OccurrenceKinds.Person, "NOUN", "nsubj")], "zqx-model-0027")));
+
     public static AnsweringRecognizer Unavailable(UnavailabilityReason reason) => new(RecognitionOutcome.Unavailable(reason));
 
     public Task<RecognitionOutcome> RecognizeAsync(AnalysisRequest request, CancellationToken cancellationToken)

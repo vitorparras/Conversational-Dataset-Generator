@@ -1,10 +1,9 @@
-using Core.Boundary.Contracts;
 using Core.Ingestion.Deciding;
 
 namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
-/// Applies the destination already decided for each occurrence. What the policy removes becomes [credencial] when it is a secret and [dado] otherwise; the pseudonymized stays as it
+/// Applies the destination already decided for each occurrence. What the policy removes becomes [dado]; the pseudonymized stays as it
 /// is, for the pseudonymization to replace later, and the preserved stays as it came (decision 0012). Occurrences that overlap leave as one span: when any of them is removed, the
 /// whole span is, under one marker, so that no part of a removed value survives beside it.
 /// </summary>
@@ -18,7 +17,7 @@ public sealed class DestinationsStep : ISanitizationStep
 
     /// <inheritdoc />
     public StepScope? Scope { get; } = new(
-        "troca cada ocorrência que a política remove por um marcador do tipo: [credencial] para segredo, [dado] para o resto",
+        "troca cada ocorrência que a política remove pelo marcador [dado]",
         "o pseudonimizado e o preservado, que ficam como vieram, e o texto fora das ocorrências");
 
     /// <inheritdoc />
@@ -59,21 +58,12 @@ public sealed class DestinationsStep : ISanitizationStep
     private static SanitizationEdit? Removal(ReadOnlySpan<DecidedOccurrence> group, int end)
     {
         var removed = false;
-        var secret = false;
         foreach (var member in group)
         {
-            var removes = Removes(member.Destination);
-            removed |= removes;
-            secret |= removes && OccurrenceKinds.IsSecret(member.Occurrence.Kind);
+            removed |= Removes(member.Destination);
         }
 
-        if (!removed)
-        {
-            return null;
-        }
-
-        var marker = secret ? SanitizationMarker.Credential : SanitizationMarker.Data;
-        return new SanitizationEdit(group[0].Occurrence.Start, end, marker);
+        return removed ? new SanitizationEdit(group[0].Occurrence.Start, end, SanitizationMarker.Data) : null;
     }
 
     private static bool Removes(Destination destination) => destination switch

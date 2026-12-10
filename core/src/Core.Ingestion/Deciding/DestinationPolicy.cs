@@ -3,7 +3,7 @@ using Core.Boundary.Contracts;
 namespace Core.Ingestion.Deciding;
 
 /// <summary>
-/// What becomes of each occurrence, decided once, from the occurrence alone. A secret is always removed. The kind says whether a name is of a person, an organization or a place, and
+/// What becomes of each occurrence, decided once, from the occurrence alone. The kind says whether a name is of a person, an organization or a place, and
 /// the grammar breaks the tie: only a proper noun is a name, and every name is pseudonymized, a place too (decision 0056); what is not a name has no relation to keep and is
 /// removed. No occurrence is preserved any more. Whatever the policy does not recognise is removed, so that a kind it never heard of cannot pass as clean (decision 0018).
 /// </summary>
@@ -16,11 +16,6 @@ public static class DestinationPolicy
     public static Destination Of(Occurrence occurrence)
     {
         ArgumentNullException.ThrowIfNull(occurrence);
-        if (OccurrenceKinds.IsSecret(occurrence.Kind))
-        {
-            return Destination.Remove;
-        }
-
         var name = string.Equals(occurrence.PartOfSpeech.Trim(), ProperNoun, StringComparison.OrdinalIgnoreCase);
         return NameDestination(occurrence.Kind, name);
     }

@@ -88,13 +88,13 @@ public sealed class SampleReviewSanitizedTests
     [DatabaseFact]
     public async Task SampleReviewShowsThePseudonymizedTextWithTheTypedMarkerOfTheSanitization()
     {
-        await using var world = await SampleReviewWorld.StartAsync(recognizer: AnsweringRecognizer.Finding("CREDENTIAL"));
+        await using var world = await SampleReviewWorld.StartAsync(recognizer: AnsweringRecognizer.FindingRemoved());
         await world.DrawAndReviewAsync(reviewed: 0);
 
         var page = await world.GetAsync(world.ReviewRoute, world.Curator);
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
-        Assert.Equal(2, Occurrences(page.Page, "[credencial]QXTEXTO"));
+        Assert.Equal(2, Occurrences(page.Page, "[dado]QXTEXTO"));
         Assert.DoesNotContain("ZQXTEXTO", page.Page, StringComparison.Ordinal);
         Assert.Contains(SampleTexts.VersionOf(CompositionRoot.StepsOf().Version), page.Page, StringComparison.Ordinal);
     }

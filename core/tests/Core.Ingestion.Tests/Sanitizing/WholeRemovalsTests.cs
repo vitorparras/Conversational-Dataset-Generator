@@ -14,22 +14,22 @@ public sealed class WholeRemovalsTests
     [Fact]
     public void RemovalAtTheEndOfAnOccurrenceReachesBackOverItsStart()
     {
-        var cutting = new FixedStep("zqx_fim", _ => [new SanitizationEdit(6, 9, SanitizationMarker.Data)]);
+        var cutting = new FixedStep("zqx_fim", _ => [new SanitizationEdit(6, 9, SanitizationMarker.Document)]);
 
-        var clean = Sanitized(Sanitizer(cutting, new DestinationsStep()), Raw, Credential(0, 9));
+        var clean = Sanitized(Sanitizer(cutting, new DestinationsStep()), Raw, Data(0, 9));
 
-        Assert.Equal("[dado] fim", clean.Text);
+        Assert.Equal("[documento] fim", clean.Text);
     }
 
     [Fact]
     public void RemovalsAnOccurrenceJoinsBecomeOneUnderTheMarkerOfTheFirst()
     {
-        var cutting = new FixedStep("zqx_duas", _ => [new SanitizationEdit(0, 2, SanitizationMarker.Credential), new SanitizationEdit(5, 7, SanitizationMarker.Data)]);
+        var cutting = new FixedStep("zqx_duas", _ => [new SanitizationEdit(0, 2, SanitizationMarker.Document), new SanitizationEdit(5, 7, SanitizationMarker.Data)]);
 
         var clean = Sanitized(Sanitizer(cutting, new DestinationsStep()), Raw, Data(1, 6));
 
-        Assert.Equal(new SanitizationEdit(0, 7, SanitizationMarker.Credential), Assert.Single(clean.Report[0].Edits));
-        Assert.Equal("[credencial]qx fim", clean.Text);
+        Assert.Equal(new SanitizationEdit(0, 7, SanitizationMarker.Document), Assert.Single(clean.Report[0].Edits));
+        Assert.Equal("[documento]qx fim", clean.Text);
     }
 
     [Fact]

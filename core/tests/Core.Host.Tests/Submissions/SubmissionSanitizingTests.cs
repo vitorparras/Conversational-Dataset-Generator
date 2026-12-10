@@ -70,7 +70,7 @@ public sealed class SubmissionSanitizingTests
         var outcome = await world.SubmitAsync(SubmissionWorld.Request(Seeded));
 
         Assert.Equal(SubmissionKind.Done, outcome.Kind);
-        Assert.Equal(["[credencial]", "[credencial]", "[credencial]"], await OpenedAsync(world, ContentColumns.SanitizedText));
+        Assert.Equal(["[dado]", "[dado]", "[dado]"], await OpenedAsync(world, ContentColumns.SanitizedText));
     }
 
     [DatabaseFact]
@@ -175,7 +175,7 @@ public sealed class SubmissionSanitizingTests
             column, SubmissionWorld.Domain, Convert.FromBase64String(parts[0]), new ContentKey(int.Parse(parts[1], CultureInfo.InvariantCulture), Convert.FromBase64String(parts[2]))))];
     }
 
-    /// <summary>A recognizer that finds, in every text, one credential that covers it whole: the seeded texts are all of the same length.</summary>
+    /// <summary>A recognizer that finds, in every text, one person written as a common noun that covers it whole: the seeded texts are all of the same length.</summary>
     private static Analysis.AnsweringRecognizer WholeSeed() =>
-        new(RecognitionOutcome.Analyzed(new AnalysisResponse([new Occurrence(0, "ZQXSEMENTE01".Length, "CREDENTIAL", "PROPN", "nsubj")], "zqx-model-0027")));
+        new(RecognitionOutcome.Analyzed(new AnalysisResponse([new Occurrence(0, "ZQXSEMENTE01".Length, OccurrenceKinds.Person, "NOUN", "nsubj")], "zqx-model-0027")));
 }

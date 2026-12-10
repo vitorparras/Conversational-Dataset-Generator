@@ -27,11 +27,10 @@ public sealed class SanitizationResidueTests
     private static readonly Gen<Segment> KeptNames = Gen.Select(Gen.OneOf("Wvkt", "Zqxw"), Gen.Bool, (name, pseudonymized) =>
         new Segment(name, (start, end) => pseudonymized ? Pseudonymized(start, end) : Preserved(start, end), null));
 
-    private static readonly Gen<Segment> Names = Gen.Select(Gen.OneOf("Wvkt", "Zqxw", "Kq7Zx9"), Gen.Int[0, 3], (name, kind) => new Segment(name, (start, end) => kind switch
+    private static readonly Gen<Segment> Names = Gen.Select(Gen.OneOf("Wvkt", "Zqxw", "Kq7Zx9"), Gen.Int[0, 2], (name, kind) => new Segment(name, (start, end) => kind switch
     {
-        0 => Credential(start, end),
-        1 => Data(start, end),
-        2 => Pseudonymized(start, end),
+        0 => Data(start, end),
+        1 => Pseudonymized(start, end),
         _ => Preserved(start, end),
     }, null));
 

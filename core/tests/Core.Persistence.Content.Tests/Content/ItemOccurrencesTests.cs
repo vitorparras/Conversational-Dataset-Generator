@@ -27,7 +27,7 @@ public sealed class ItemOccurrencesTests
     [
         new(0, 6, "PERSON", OccurrenceDestination.Pseudonymize),
         new(10, 16, "LOCATION", OccurrenceDestination.Preserve),
-        new(20, 28, "PASSWORD", OccurrenceDestination.Remove),
+        new(20, 28, "PERSON", OccurrenceDestination.Remove),
     ];
 
     [DatabaseFact]

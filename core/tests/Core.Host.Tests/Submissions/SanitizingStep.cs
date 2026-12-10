@@ -5,7 +5,7 @@ namespace Core.Host.Tests.Submissions;
 
 /// <summary>
 /// A declared step for the tests: one that fails on the item at a given call or of a given text, one that cancels the submission there, or one that removes every occurrence as a
-/// credential.
+/// document.
 /// </summary>
 internal sealed class SanitizingStep : ISanitizationStep
 {
@@ -47,10 +47,10 @@ internal sealed class SanitizingStep : ISanitizationStep
             return [];
         });
 
-    /// <summary>Removes every occurrence as a credential.</summary>
+    /// <summary>Removes every occurrence as a document.</summary>
     internal static SanitizingStep RemovingAll() =>
         new((_, input) => [.. input.Occurrences.OrderBy(decided => decided.Occurrence.Start)
-            .Select(decided => new SanitizationEdit(decided.Occurrence.Start, decided.Occurrence.End, SanitizationMarker.Credential))]);
+            .Select(decided => new SanitizationEdit(decided.Occurrence.Start, decided.Occurrence.End, SanitizationMarker.Document))]);
 
     /// <summary>The sanitizer that runs this step alone.</summary>
     internal Sanitizer Alone() => new(new SanitizationSteps([this]), new TextBoundaries());

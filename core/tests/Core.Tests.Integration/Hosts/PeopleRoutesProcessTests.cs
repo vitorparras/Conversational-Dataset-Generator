@@ -110,6 +110,9 @@ public sealed class PeopleRoutesProcessTests
         Assert.Equal(
             (HttpStatusCode.SeeOther, HttpStatusCode.Forbidden, HttpStatusCode.SeeOther, HttpStatusCode.NoContent),
             (made.StatusCode, before.StatusCode, changed.StatusCode, after.StatusCode));
+        Assert.Equal(
+            ("application/problem+json", "Sua senha foi definida por outra pessoa. Troque-a para continuar."),
+            (before.Content.Headers.ContentType?.MediaType, JsonDocument.Parse(await before.Content.ReadAsStringAsync(Token)).RootElement.GetProperty("detail").GetString()));
     }
 
     [DatabaseFact]

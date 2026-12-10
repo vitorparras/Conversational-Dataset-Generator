@@ -29,9 +29,9 @@ internal static class ScreenGate
 
     /// <summary>
     /// The answer of a route the one who entered does not reach, which is the one of <see cref="NotFoundAsync"/>; a person whose password another person set is sent to the
-    /// change of the password when a page is asked for, and answered with a problem of 403 otherwise.
+    /// change of the password when a page is asked for, and answered with a problem of 403 otherwise, which says what the page of the change says.
     /// </summary>
-    private static Task RefuseAsync(HttpContext context, ScreenReach reach)
+    internal static Task RefuseAsync(HttpContext context, ScreenReach reach)
     {
         if (!reach.PasswordExpired)
         {
@@ -40,7 +40,7 @@ internal static class ScreenGate
 
         if (!SessionGate.AsksForPage(context.Request))
         {
-            return Results.Problem(statusCode: StatusCodes.Status403Forbidden).ExecuteAsync(context);
+            return Results.Problem(PasswordScreen.ExpiredText, statusCode: StatusCodes.Status403Forbidden).ExecuteAsync(context);
         }
 
         PageRedirect.To(context.Response, ScreenPaths.AccountChange);

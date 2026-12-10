@@ -31,7 +31,7 @@ O merge no main não roda nenhum deles.
 abre a atualização semanal.
 
 A régua fica congelada: nada novo em CI, mutação ou ferramenta de verificação, salvo simplificar ou
-remover. O dono do projeto aprovou esta troca.
+remover. Mover um job entre o pull request e a régua noturna exige nova decisão.
 
 ## Alternativas recusadas
 

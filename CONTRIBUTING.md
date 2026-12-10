@@ -57,5 +57,5 @@ real, e neste domínio a coincidência tem consequência.
 
 ## Licença
 
-O código é AGPL-3.0: contribuições entram sob a mesma licença. Material e datasets não acompanham o
-repositório e têm regime próprio, descrito em `docs/privacidade/`.
+O código é AGPL-3.0-or-later: contribuições entram sob a mesma licença. Material e datasets não
+acompanham o repositório e têm regime próprio, descrito em `docs/privacidade/`.

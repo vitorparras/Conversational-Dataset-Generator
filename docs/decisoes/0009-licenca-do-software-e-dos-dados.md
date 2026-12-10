@@ -1,6 +1,7 @@
 # 0009 — Licença do software e licença dos dados
 
-> Decisão vigente. 2026-10-07. Substitui a pendência registrada em 2026-10-04.
+> Decisão substituída por 0069 quanto à versão da licença do software. 2026-10-07. Substitui a
+> pendência registrada em 2026-10-04.
 
 ## Contexto
 

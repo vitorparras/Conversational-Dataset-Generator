@@ -5,7 +5,7 @@ rules:
     message: >-
       Primitiva criptográfica fraca (MD5, SHA-1, DES, RC2, RC4, Blowfish ou modo ECB): use SHA-256
       ou mais forte para resumo e AES-GCM para cifra.
-    metadata: {license: AGPL-3.0, family: crypto}
+    metadata: {license: AGPL-3.0-or-later, family: crypto}
     pattern-either:
       - patterns:
           - pattern: hashlib.$HASH(...)
@@ -38,7 +38,7 @@ rules:
     message: >-
       Primitiva criptográfica fraca (MD5, SHA-1, DES, TripleDES, RC2 ou modo ECB): use SHA256 ou
       mais forte para resumo e AesGcm para cifra.
-    metadata: {license: AGPL-3.0, family: crypto}
+    metadata: {license: AGPL-3.0-or-later, family: crypto}
     pattern-either:
       - patterns:
           - pattern: $ALGORITHM.$FACTORY(...)

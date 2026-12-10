@@ -5,7 +5,7 @@ rules:
     message: >-
       Caminho de arquivo montado com valor que vem de fora (requisição ou entrada padrão): use só o
       nome do arquivo, resolva-o contra a pasta permitida e recuse o que sair dela.
-    metadata: {license: AGPL-3.0, family: path}
+    metadata: {license: AGPL-3.0-or-later, family: path}
     mode: taint
     pattern-sources:
       - pattern: input(...)
@@ -37,7 +37,7 @@ rules:
     message: >-
       Caminho de arquivo montado com valor que vem de fora (requisição ou console): use
       `Path.GetFileName`, resolva o caminho contra a pasta permitida e recuse o que sair dela.
-    metadata: {license: AGPL-3.0, family: path}
+    metadata: {license: AGPL-3.0-or-later, family: path}
     mode: taint
     pattern-sources:
       - pattern: Console.ReadLine()

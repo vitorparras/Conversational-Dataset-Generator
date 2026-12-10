@@ -1,0 +1,8 @@
+version = 1
+
+# Every file of the repository is under the license in LICENSE (decision 0069), with no header in each one.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Contribuidores do Conversational Dataset Generator"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

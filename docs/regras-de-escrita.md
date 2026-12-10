@@ -42,8 +42,8 @@ confere caminho e nome composto, o resto fica com quem revisa. O que não existe
 
 ## 6. De fora, só o que se confere pela citação
 
-Lei, por número e artigo, e norma, por número e ano, com link oficial; obra, por autores, ano e DOI
-quando houver ([0068](decisoes/0068-referencia-externa-conferivel.md)). Fica fora o que quem clona não consulta e o que não se conferiu.
+Lei, por número e artigo, e norma, por número e ano, com link oficial; obra, por autores, título,
+veículo, ano e DOI quando houver ([0068](decisoes/0068-referencia-externa-conferivel.md)). Fica fora o que quem clona não consulta e o que não se conferiu.
 
 ## 7. Formatação
 

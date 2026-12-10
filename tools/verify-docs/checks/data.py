@@ -23,7 +23,7 @@ SENSITIVE_PATTERNS: tuple[tuple[str, str], ...] = (
 )
 
 
-#: The project's public contact (CODE_OF_CONDUCT.md, SECURITY.md): the one address allowed.
+#: The project's public contact (CODE_OF_CONDUCT.md, SECURITY.md, CITATION.cff): the one allowed.
 PROJECT_CONTACT = "cdg@vitorparras.com"
 
 

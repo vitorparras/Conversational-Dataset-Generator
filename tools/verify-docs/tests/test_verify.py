@@ -169,6 +169,13 @@ class VerifyDocsTests(unittest.TestCase):
                 self.assertEqual(code, 1, output)
                 self.assertIn("e-mail", output)
 
+    def test_other_address_beside_the_project_contact_fails(self) -> None:
+        line = "cdg@vitorparras.com ou pessoa@dominio-sintetico.invalid"
+        self.write("docs/001-email.md", VALID_DOC + f"\nContato: {line}\n")
+        code, output = run_verifier(self.root, "--only", "data")
+        self.assertEqual(code, 1, output)
+        self.assertIn("e-mail", output)
+
     def test_windows_machine_path_fails(self) -> None:
         path = "C:" + BACKSLASH + "Users" + BACKSLASH + "USUARIO_X"
         self.write("docs/001-win.md", VALID_DOC + f"\nArquivo em {path}\n")

@@ -33,14 +33,14 @@ public sealed class ScreenAccessDeclarationTests
     public async Task SealRoutesRequireAdministration()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var declared = MappedRoutes.Read().Where(route => route.Pattern.StartsWith(SealEndpoint.Route, StringComparison.Ordinal)).ToList();
-        await using var host = await StartAsync(SealEndpoint.Map, cancellationToken);
+        var declared = MappedRoutes.Read().Where(route => route.Pattern.StartsWith(ScreenPaths.Seal, StringComparison.Ordinal)).ToList();
+        await using var host = await StartAsync(SealScreensEndpoint.Map, cancellationToken);
         var identifier = host.SeedSession();
 
-        using var issue = await host.GetAsync(SealEndpoint.Route, identifier, encrypted: true, cancellationToken);
-        using var confirmation = await host.PostAsync(SealEndpoint.ConfirmationRoute, JsonSerializer.Serialize(new { seal = "x" }), identifier, cancellationToken);
+        using var issue = await host.PostAsync(ScreenPaths.SealIssue, "{}", identifier, cancellationToken);
+        using var confirmation = await host.PostAsync(ScreenPaths.SealConfirm, JsonSerializer.Serialize(new { seal = "x" }), identifier, cancellationToken);
 
-        Assert.Equal(2, declared.Count);
+        Assert.Equal(3, declared.Count);
         Assert.All(declared, route => Assert.Equal([PersonFunctions.Administration], FunctionsOf(route)));
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (issue.StatusCode, confirmation.StatusCode));
     }
@@ -56,15 +56,6 @@ public sealed class ScreenAccessDeclarationTests
 
         Assert.Equal([PersonFunctions.Administration, PersonFunctions.Audit], FunctionsOf(declared));
         Assert.Equal(HttpStatusCode.NotFound, listing.StatusCode);
-    }
-
-    [Fact]
-    public void SealRoutesDeclareTheAccessOfTheSealScreen()
-    {
-        var declared = MappedRoutes.Read().Where(route => route.Pattern.StartsWith(SealEndpoint.Route, StringComparison.Ordinal)).ToList();
-
-        Assert.Equal(2, declared.Count);
-        Assert.All(declared, route => Assert.Same(SealScreensEndpoint.Access, route.Access));
     }
 
     [Fact]

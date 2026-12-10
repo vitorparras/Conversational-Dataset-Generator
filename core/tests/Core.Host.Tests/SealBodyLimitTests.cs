@@ -15,17 +15,16 @@ public sealed class SealBodyLimitTests
     [Fact]
     public async Task ABodyThatAnnouncesMoreThanTheLimitIs413AndNeverReachesTheRoute()
     {
-        var (context, reached) = await RunAsync("POST", "/custody/seal/confirmation", SealBodyLimit.Bytes + 1);
+        var (context, reached) = await RunAsync("POST", "/custodia/selo/confirmar", SealBodyLimit.Bytes + 1);
 
         Assert.Equal((StatusCodes.Status413PayloadTooLarge, false), (context.Response.StatusCode, reached));
     }
 
     [Theory]
     [InlineData("/custody/verification")]
-    [InlineData("/custody/seal/confirmation")]
     [InlineData("/custodia/selo/confirmar")]
     [InlineData("/Custodia/Selo/Confirmar")]
-    [InlineData("/Custody/Seal/Confirmation")]
+    [InlineData("/Custody/Verification")]
     public async Task ABodyThatAnnouncesNothingIsLimitedAsItIsReadAndTheRouteIsReached(string route)
     {
         var (context, reached) = await RunAsync("POST", route, null);

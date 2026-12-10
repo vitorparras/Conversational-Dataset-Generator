@@ -23,5 +23,7 @@ para outra pessoa repetir o procedimento e comparar resultados.
 | [008](008-glossario-do-dominio.md) | O glossário do domínio |
 | [009](009-registro-das-decisoes-de-criterio.md) | O registro das decisões de critério |
 | [010](010-validacao.md) | O que foi validado e o que não foi |
+| [011](011-bibliografia.md) | Bibliografia |
+| [012](012-enquadramento-legal.md) | Enquadramento legal |
 
 Ver [regras de escrita](../regras-de-escrita.md).

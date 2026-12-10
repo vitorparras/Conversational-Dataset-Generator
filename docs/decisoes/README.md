@@ -22,7 +22,7 @@ deliberada e justificada.
 | [0006](0006-dominios-coexistem.md) | Domínios coexistem; a exportação é que recorta | Decisão vigente |
 | [0007](0007-garantia-de-qualidade.md) | A garantia de qualidade dos testes | Substituída por 0059 em onde a mutação roda sobre o módulo inteiro e por 0065 no bloqueio pela mutação |
 | [0008](0008-requisito-no-repositorio-tarefa-na-issue.md) | Requisito no repositório, tarefa na issue | Decisão vigente |
-| [0009](0009-licenca-do-software-e-dos-dados.md) | Licença do software e licença dos dados | Decisão vigente |
+| [0009](0009-licenca-do-software-e-dos-dados.md) | Licença do software e licença dos dados | Substituída por 0069 na versão da licença |
 | [0010](0010-tecnologia-da-interface.md) | A tecnologia da interface | Decisão vigente |
 | [0011](0011-protocolo-com-o-servico-de-linguagem.md) | O protocolo com o serviço de linguagem | Substituída por 0018 na resposta, por 0041 na distribuição e por 0043 na autenticação |
 | [0012](0012-pseudonimizacao-reversivel.md) | Pseudonimização reversível, não anonimização | Decisão vigente |
@@ -82,6 +82,7 @@ deliberada e justificada.
 | [0066](0066-limites-viram-relatorio.md) | Limites de tamanho viram relatório | Decisão vigente |
 | [0067](0067-readme-em-ingles.md) | README em inglês, com uma versão por idioma | Decisão vigente |
 | [0068](0068-referencia-externa-conferivel.md) | Referência externa entra quando se confere pela citação | Decisão vigente |
+| [0069](0069-agpl-ou-versao-posterior.md) | AGPL-3.0 ou versão posterior, com uma grafia só | Decisão vigente |
 
 ## Formato
 

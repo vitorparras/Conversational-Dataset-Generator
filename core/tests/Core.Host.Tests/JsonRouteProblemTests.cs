@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Core.Host.Endpoints;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -85,6 +86,79 @@ public sealed class JsonRouteProblemTests
         using var response = await host.PostAsync(ChainVerificationEndpoint.Route, Oversized(), host.SeedSession(), Token);
 
         _ = await ProblemOfAsync(response, HttpStatusCode.RequestEntityTooLarge);
+    }
+
+    /// <summary>On the routes as the host maps them, so the problem also proves where the host puts the one that gives it.</summary>
+    [Fact]
+    public async Task ABodyOutsideTheShapeOfTheEntryIsAProblemOf400()
+    {
+        await using var host = await SessionedHost.StartAsync(services => services, routes => HostRoutes.Map((WebApplication)routes, RecognizerKind.Fake), Token);
+
+        using var response = await host.PostAsync(SessionEndpoint.Route, /*lang=json,strict*/ """{"name":"zqx"}""", identifier: null, Token);
+
+        _ = await ProblemOfAsync(response, HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ABodyThatAnnouncesNothingAndReadsPastTheLimitOfASealIsAProblemOf413()
+    {
+        await using var host = await ChainHostAsync(routes =>
+        {
+            SealBodyLimit.Use((IApplicationBuilder)routes);
+            ProblemBody.Use((IApplicationBuilder)routes);
+            SealVerificationEndpoint.Map(routes);
+        });
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(ChainVerificationEndpoint.Route, UriKind.Relative))
+        {
+            Content = new StreamContent(new MemoryStream(Encoding.UTF8.GetBytes(Oversized()))),
+        };
+        request.Content.Headers.ContentType = new("application/json");
+        request.Headers.TransferEncodingChunked = true;
+
+        using var response = await host.SendAsync(request, host.SeedSession(), encrypted: true, Token);
+
+        _ = await ProblemOfAsync(response, HttpStatusCode.RequestEntityTooLarge);
+    }
+
+    [Fact]
+    public async Task TheScreenThatConfirmsASealKeepsItsBare413()
+    {
+        await using var host = await ChainHostAsync(routes =>
+        {
+            SealBodyLimit.Use((IApplicationBuilder)routes);
+            ProblemBody.Use((IApplicationBuilder)routes);
+            SealScreensEndpoint.Map(routes);
+        });
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(ScreenPaths.SealConfirm, UriKind.Relative))
+        {
+            Content = new StringContent("selo=" + new string('z', (int)SealBodyLimit.Bytes), Encoding.UTF8, "application/x-www-form-urlencoded"),
+        };
+
+        using var response = await host.SendAsync(request, host.SeedSession(), encrypted: true, Token);
+
+        Assert.Equal(
+            (HttpStatusCode.RequestEntityTooLarge, null, string.Empty),
+            (response.StatusCode, response.Content.Headers.ContentType?.MediaType, await response.Content.ReadAsStringAsync(Token)));
+    }
+
+    [Fact]
+    public async Task AScreenThatAnswersAnErrorWithNoBodyKeepsItWithNoProblem()
+    {
+        const string Screen = "/zqx-tela-1116";
+        await using var host = await SessionedHost.StartAsync(
+            services => services,
+            routes =>
+            {
+                ProblemBody.Use((IApplicationBuilder)routes);
+                _ = routes.MapPost(Screen, () => Results.StatusCode(StatusCodes.Status415UnsupportedMediaType)).WithMetadata(ScreenAccess.Everyone);
+            },
+            Token);
+
+        using var response = await host.PostAsync(Screen, "{}", host.SeedSession(), Token);
+
+        Assert.Equal(
+            (HttpStatusCode.UnsupportedMediaType, null, string.Empty),
+            (response.StatusCode, response.Content.Headers.ContentType?.MediaType, await response.Content.ReadAsStringAsync(Token)));
     }
 
     /// <summary>Checks the answer is a problem of the status and returns its body, where the test reads what it carries besides.</summary>

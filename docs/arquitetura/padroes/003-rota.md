@@ -37,8 +37,10 @@ alcançado por omissão (`core/src/Core.Host/Endpoints/ScreenAccess.cs`, linhas 
 - `Results.StatusCode(503)` cru numa tela (`DomainScreensEndpoint`, linhas 24 a 26); use a página.
 - Erro sem corpo numa rota de JSON. Ela responde o erro como ProblemDetails, por `Results.Problem`
   (tipo application/problem+json; `ChainVerificationEndpoint`, linha 30): o texto para quem opera
-  vai em `detail` e o resto em extensão. Só o 404 da guarda fica sem corpo, igual ao de rota que
-  não existe. Cada resposta se declara nos metadados da rota (linhas 23 a 26), e a descrição em
+  vai em `detail` e o resto em extensão. Só o 404 da guarda, igual ao de rota que não existe, e o
+  500 de falha não prevista ficam sem corpo; o erro que o framework deixa sem corpo ganha o problema
+  em `ProblemBody`, que age só na rota que declara um problema. Cada resposta se declara nos
+  metadados da rota (linhas 23 a 26), e a descrição em
   [rotas-json.openapi.json](../rotas-json.openapi.json) acompanha.
 - Duas escritas sem transação na mesma rota (`OperatorRegistration`, linhas 32 e 38).
 - Ler o corpo do formulário (`Request.Form`) ou obter a pessoa da sessão com

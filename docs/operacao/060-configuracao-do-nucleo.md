@@ -49,12 +49,17 @@ núcleo: reiniciar encerra todas. `POST /session` entra (`name` e `password`) e 
 confere. Pedido sem sessão viva recebe 401 com `signIn`, a rota da entrada; levar a pessoa até lá
 sem perder o que submeteu espera a interface.
 
-Nas rotas JSON, toda recusa com corpo é um problema (tipo application/problem+json, escopo na issue
-#1116): o motivo vem em `detail`, e o que a rota diz além vai em extensão com nome próprio, como
-`signIn`. A 404 de quem não alcança a rota vem sem corpo, igual à de uma rota que não existe, e o
-400 de um corpo que não se lê (campo ausente ou de tipo errado) também. As rotas, as respostas e os
-corpos estão em [rotas-json.openapi.json](../arquitetura/rotas-json.openapi.json); nenhuma rota do
-núcleo serve essa descrição.
+Nas rotas JSON, toda recusa é um problema (tipo application/problem+json, escopo na issue #1116),
+inclusive o 400 de um corpo que não se lê e o 413 de um corpo que não anuncia o tamanho: o motivo
+vem em `detail`, e o que a rota diz além vai em extensão com nome próprio, como `signIn`. Duas
+respostas ficam sem corpo:
+
+- a 404 de quem não alcança a rota, igual à de uma rota que não existe;
+- o 500 de uma falha não prevista, que não diz nada da falha.
+
+As rotas, as respostas e os corpos estão em
+[rotas-json.openapi.json](../arquitetura/rotas-json.openapi.json); nenhuma rota do núcleo serve
+essa descrição.
 
 `Audit:ServerLogDirectory` é obrigatória ao servir, sem valor padrão, e leva o caminho absoluto da
 pasta onde o servidor de banco escreve o registro `csv` (o `/var/log/postgresql` da imagem de
@@ -243,10 +248,10 @@ o serviço tem porta e segredo, sem esperar além do limite de leitura; ausentes
 concluída responde 200 com `reference`, `occurrences`, `kinds` (contagem por tipo, escrito como o
 reconhecedor o escreve) e `modelVersion`. Sem análise, responde 503 com a causa em `detail`, mais
 `reference` e `reason`, e nada é gravado. Retomar é pedir de novo com `resumes` igual à `reference`
-da recusa, e o registro liga as duas pela referência; `resumes` que não seja um GUID recusa com 400,
-sem corpo. Campo desconhecido, ou `text` e `language` ausentes ou nulos, recusam o pedido com 400.
-`language` aceita qualquer texto: o núcleo o repassa, e o reconhecedor da Fase 1 o ignora. Como
-subir e conferir o núcleo publicado sem cliente HTTP: [021](021-subir-o-nucleo-publicado.md),
+da recusa, e o registro liga as duas pela referência; `resumes` que não seja um GUID recusa com 400.
+Campo desconhecido, ou `text` e `language` ausentes ou nulos, recusam o pedido com 400. `language`
+aceita qualquer texto: o núcleo o repassa, e o reconhecedor da Fase 1 o ignora. Como subir e
+conferir o núcleo publicado sem cliente HTTP: [021](021-subir-o-nucleo-publicado.md),
 [023](023-iniciar-o-nucleo-publicado.md) e [022](022-conferir-o-nucleo-publicado.md).
 
 Publicado para um alvo, o núcleo é um executável único, com a plataforma de execução dentro dele, e

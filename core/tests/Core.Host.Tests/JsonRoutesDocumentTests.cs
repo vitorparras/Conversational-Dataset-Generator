@@ -1,7 +1,10 @@
 using Core.Host.Endpoints;
 using Core.Platform.Configuration;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 
@@ -47,15 +50,23 @@ public sealed class JsonRoutesDocumentTests
             $"A descrição das rotas JSON mudou e {Kept} não a acompanha. Se a mudança é a pretendida, copie {written} para {Kept}.");
     }
 
-    /// <summary>
-    /// The description of the routes in <see cref="Documented"/>, from the real composition of the host, with no address of a server, which changes from one run to the next.
-    /// The host is started because its routes reach the description only when the pipeline is built.
-    /// </summary>
+    [Fact]
+    public async Task OnlyTheJsonRoutesDeclareAProblemSoNoScreenIsGivenOne()
+    {
+        await using var app = await StartedAsync(_ => { });
+
+        var declaring = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.Metadata.OfType<IProducesResponseTypeMetadata>().Any(produced => produced.Type == typeof(ProblemDetails)))
+            .SelectMany(endpoint => endpoint.Metadata.GetRequiredMetadata<IHttpMethodMetadata>().HttpMethods.Select(method => $"{method} {endpoint.RoutePattern.RawText!.TrimStart('/')}"))
+            .ToHashSet();
+
+        Assert.Equal(Documented.Where(route => route != "GET status").Order(StringComparer.Ordinal), declaring.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>The description of the routes in <see cref="Documented"/>, from the real composition of the host, with no address of a server, which changes from one run to the next.</summary>
     private static async Task<string> DescribedAsync()
     {
-        var builder = CompositionRoot.ClosedBuilder(HostProcess.FreePlainAddress().GetLeftPart(UriPartial.Authority));
-        CompositionRoot.Compose(builder, ClosedConfiguration.Load(new ConfigurationSchema([HostConfiguration.Section])).View, fileLog: null);
-        _ = builder.Services.AddOpenApi(DocumentName, options =>
+        await using var app = await StartedAsync(services => _ = services.AddOpenApi(DocumentName, options =>
         {
             options.ShouldInclude = description => Documented.Contains($"{description.HttpMethod} {description.RelativePath}");
             _ = options.AddDocumentTransformer((document, _, _) =>
@@ -71,13 +82,22 @@ public sealed class JsonRoutesDocumentTests
                 schema.AdditionalPropertiesAllowed |= context.JsonTypeInfo.Type == typeof(ProblemDetails);
                 return Task.CompletedTask;
             });
-        });
-        await using var app = builder.Build();
-        HostRoutes.Map(app, RecognizerKind.Fake);
-        await app.StartAsync(Token);
+        }));
 
         var document = await app.Services.GetRequiredKeyedService<IOpenApiDocumentProvider>(DocumentName).GetOpenApiDocumentAsync(Token);
         return (await document.SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_1, Token)).ReplaceLineEndings("\n") + "\n";
+    }
+
+    /// <summary>The real composition of the host with every route it maps, started: its routes reach the description only when the pipeline is built.</summary>
+    private static async Task<WebApplication> StartedAsync(Action<IServiceCollection> services)
+    {
+        var builder = CompositionRoot.ClosedBuilder(HostProcess.FreePlainAddress().GetLeftPart(UriPartial.Authority));
+        CompositionRoot.Compose(builder, ClosedConfiguration.Load(new ConfigurationSchema([HostConfiguration.Section])).View, fileLog: null);
+        services(builder.Services);
+        var app = builder.Build();
+        HostRoutes.Map(app, RecognizerKind.Fake);
+        await app.StartAsync(Token);
+        return app;
     }
 
     private static string KeptPath()

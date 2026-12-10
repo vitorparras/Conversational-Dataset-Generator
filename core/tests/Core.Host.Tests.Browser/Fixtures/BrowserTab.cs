@@ -1,16 +1,32 @@
+using System.Collections.Concurrent;
 using Microsoft.Playwright;
 
 namespace Core.Host.Tests.Browser.Fixtures;
 
-/// <summary>One page of a context of its own, so that no test sees the cookies or the storage of another; closed with the object.</summary>
+/// <summary>
+/// One page of a context of its own, so that no test sees the cookies or the storage of another; closed with the object, which then fails the test when the console of
+/// the page logged an error or a script failed (a refusal of the policy of content among them). The line of the browser for an answer whose status was not a success is
+/// not one: it reports the status the test asked the host for.
+/// </summary>
 internal sealed class BrowserTab : IAsyncDisposable
 {
+    private const string StatusShown = "Failed to load resource: the server responded with a status of";
+
     private readonly IBrowserContext context;
+    private readonly ConcurrentQueue<string> errors = new();
 
     private BrowserTab(IBrowserContext context, IPage page)
     {
         this.context = context;
         Page = page;
+        page.Console += (_, message) =>
+        {
+            if (message.Type == "error" && !message.Text.StartsWith(StatusShown, StringComparison.Ordinal))
+            {
+                errors.Enqueue(message.Text);
+            }
+        };
+        page.PageError += (_, failure) => errors.Enqueue(failure);
     }
 
     public IPage Page { get; }
@@ -29,5 +45,9 @@ internal sealed class BrowserTab : IAsyncDisposable
         }
     }
 
-    public ValueTask DisposeAsync() => context.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        await context.DisposeAsync();
+        Assert.True(errors.IsEmpty, $"The console of the page logged: {string.Join(" | ", errors)}");
+    }
 }

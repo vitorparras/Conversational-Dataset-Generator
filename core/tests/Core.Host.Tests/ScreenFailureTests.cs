@@ -10,7 +10,7 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// A failure no route handled (#671, CA-4), in process behind the real gates: a request for a page gets 500 on the base page, with the frame and a way back, and nothing
-/// of the failure, neither its message nor its kind, and with the header of the encrypted channel; the log names the kind and not the message.
+/// of the failure, neither its message nor its kind, and with every header the host asks of the browser; the log names the kind and not the message.
 /// Any other request keeps the 500 of the server, with no body.
 /// </summary>
 public sealed class ScreenFailureTests
@@ -32,7 +32,7 @@ public sealed class ScreenFailureTests
         var page = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(cancellationToken));
 
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        Assert.Equal(["max-age=31536000"], response.Headers.GetValues("Strict-Transport-Security"));
+        ResponseHeadersTests.AssertHeaders(response);
         Assert.Contains(FailureScreen.Title, page, StringComparison.Ordinal);
         Assert.Contains($"href=\"{ScreenPaths.Home}\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain(InternalDetail, page, StringComparison.Ordinal);

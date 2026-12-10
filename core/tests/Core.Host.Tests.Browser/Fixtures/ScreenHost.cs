@@ -135,7 +135,10 @@ internal sealed class ScreenHost : IAsyncDisposable
         return started;
     }
 
-    /// <summary>The way a screen is reached: the channel told to be encrypted, the session gate, the screen gate, the entry, the screens of the case and the assets.</summary>
+    /// <summary>
+    /// The way a screen is reached: the channel told to be encrypted, the headers the host asks of the browser and the refusal of an act from another site, the session gate,
+    /// the screen gate, the entry, the screens of the case and the assets.
+    /// </summary>
     internal static void StandardPipeline(WebApplication started, ScreenParts parts)
     {
         _ = started.Use((context, next) =>
@@ -143,6 +146,7 @@ internal sealed class ScreenHost : IAsyncDisposable
             context.Request.Scheme = "https";
             return next(context);
         });
+        AsksOfTheBrowser(started);
         SessionGate.Use(started);
         ScreenGate.Use(started);
         EntryPageEndpoint.Map(started);
@@ -165,6 +169,13 @@ internal sealed class ScreenHost : IAsyncDisposable
             provider.GetRequiredService<SessionStore>(),
             new SignInDelay(TimeProvider.System),
             new SignInRecord(new SignInAttempts(provider.GetRequiredService<NpgsqlDataSource>()), provider.GetRequiredService<ILoggerFactory>()));
+    }
+
+    /// <summary>What the host asks of the browser on every answer, the policy of content among it, and the refusal of an act from another site, as the host stands them first.</summary>
+    internal static void AsksOfTheBrowser(IApplicationBuilder started)
+    {
+        TransportSecurity.Headers(started);
+        CrossSiteGate.Use(started);
     }
 
     /// <summary>The offer of the first person as the entry asks for it, never started, so closed; a case that opens it registers its own.</summary>

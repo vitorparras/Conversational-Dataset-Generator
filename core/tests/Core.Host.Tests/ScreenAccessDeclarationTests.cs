@@ -26,7 +26,7 @@ public sealed class ScreenAccessDeclarationTests
     {
         var beforeChange = MappedRoutes.Read().Where(route => route.Access?.AnswersBeforeChange == true).Select(route => route.ToString()).Order(StringComparer.Ordinal);
 
-        Assert.Equal(["DELETE /session", "GET /minha-conta/senha", "POST /account/password", "POST /minha-conta/senha", "POST /saida"], beforeChange);
+        Assert.Equal(["DELETE /session", "GET /minha-conta/senha", "POST /minha-conta/senha", "POST /saida"], beforeChange);
     }
 
     [Fact]

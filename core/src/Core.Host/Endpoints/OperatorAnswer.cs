@@ -59,8 +59,6 @@ internal static class OperatorAnswer
         return Results.Json(refusal, statusCode: status);
     }
 
-    internal static IResult AtField(string name, string reason) => Results.Json(new OperatorRefused(name, reason), statusCode: StatusCodes.Status400BadRequest);
-
     internal static IResult Forbidden(string reason) => Results.Json(new OperatorRefused(null, reason), statusCode: StatusCodes.Status403Forbidden);
 
     private static string Unfinished(long id) =>

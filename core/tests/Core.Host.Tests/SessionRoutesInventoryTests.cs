@@ -33,7 +33,7 @@ public sealed class SessionRoutesInventoryTests
         var gated = MappedRoutes.Read().Where(route => !route.Open).Select(route => route.ToString()).Order(StringComparer.Ordinal).ToList();
         string[] expected =
         [
-            "DELETE /account/sessions/{id}", "DELETE /session", "GET /", "GET /account/sessions", "GET /audit/server", "GET /avisos", "GET /configuracao",
+            "DELETE /session", "GET /", "GET /audit/server", "GET /avisos", "GET /configuracao",
             "GET /configuracao/alteracoes",
             "GET /custodia", "GET /custodia/selo", "GET /custodia/verificar", "GET /custody/seal", "GET /custody/verification", "GET /dominios", "GET /estado-do-sistema", "GET /esvaziamento",
             "GET /esvaziamento/confirmar", "GET /ingestion/batches", "GET /ingestion/batches/{id:long}", "GET /ingestion/gate", "GET /lotes", "GET /lotes/novo",
@@ -48,7 +48,6 @@ public sealed class SessionRoutesInventoryTests
         Assert.Equal(
             [
                 .. expected,
-                "POST /account/password",
                 "POST /analysis",
                 "POST /avisos/{id}/lido",
                 "POST /configuracao/alteracoes",

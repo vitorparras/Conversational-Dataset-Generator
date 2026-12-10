@@ -34,7 +34,6 @@ internal static class ReadInventory
         ["/entrada"] = "The sign-in form, read before any session.",
         ["/primeira-pessoa"] = "The form that makes the first person, while nobody is registered.",
         ["/session"] = "Answers whether the session stands, with no body.",
-        ["/account/sessions"] = "The sessions of the person who asks.",
         ["/minha-conta"] = "The account of the person who asks.",
         ["/minha-conta/email"] = "The address of the person who asks.",
         ["/minha-conta/senha"] = "The form that changes the password.",

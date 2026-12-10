@@ -100,11 +100,11 @@ public sealed class PeopleRoutesProcessTests
         var session = await host.EnterAsync("zqx-born-expired", Secret, Token);
 
         using var before = await host.SendAsAsync(HttpMethod.Get, "/session", json: null, session, Token);
-        using var changed = await host.SendAsAsync(HttpMethod.Post, "/account/password", JsonSerializer.Serialize(new { current = Secret, replacement = Own }), session, Token);
+        using var changed = await host.PostFormAsAsync("/minha-conta/senha", OwnChange, session, Token);
         using var after = await host.SendAsAsync(HttpMethod.Get, "/session", json: null, session, Token);
 
         Assert.Equal(
-            (HttpStatusCode.Created, HttpStatusCode.Forbidden, HttpStatusCode.OK, HttpStatusCode.NoContent),
+            (HttpStatusCode.Created, HttpStatusCode.Forbidden, HttpStatusCode.SeeOther, HttpStatusCode.NoContent),
             (made.StatusCode, before.StatusCode, changed.StatusCode, after.StatusCode));
     }
 
@@ -261,12 +261,15 @@ public sealed class PeopleRoutesProcessTests
     private static async Task<long> IdFromAsync(HttpResponseMessage made) =>
         JsonDocument.Parse(await made.Content.ReadAsStringAsync(Token)).RootElement.GetProperty("id").GetInt64();
 
+    /// <summary>The form of the change of the own password, from the password the administration set to the person's own.</summary>
+    private static Dictionary<string, string> OwnChange => new(StringComparer.Ordinal) { ["senha-atual"] = Secret, ["senha-nova"] = Own, ["senha-repetida"] = Own };
+
     /// <summary>The session of a person the administration registered, who entered with the password it set and changed it, as the entry asks first.</summary>
     private static async Task<string?> EnterChangedAsync(AuthenticatedHost host, string name)
     {
         var session = await host.EnterAsync(name, Secret, Token);
-        using var changed = await host.SendAsAsync(HttpMethod.Post, "/account/password", JsonSerializer.Serialize(new { current = Secret, replacement = Own }), session, Token);
-        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        using var changed = await host.PostFormAsAsync("/minha-conta/senha", OwnChange, session, Token);
+        Assert.Equal(HttpStatusCode.SeeOther, changed.StatusCode);
         return session;
     }
 

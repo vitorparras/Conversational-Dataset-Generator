@@ -72,6 +72,15 @@ public sealed class DatabaseToolFilesTests
 
         Assert.Contains("- database-tls:/etc/postgresql/tls:ro", compose, StringComparison.Ordinal);
         Assert.Contains("install -o postgres -g postgres -m 0600 /source/server.key /tls/", compose, StringComparison.Ordinal);
+        Assert.Contains("condition: service_completed_successfully", compose, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InitScriptTurnsEveryHostLineIntoHostssl()
+    {
+        var script = DatabaseTool.ReadText("init/01-database.sh");
+
+        Assert.Contains("sed -i -E 's/^host([[:space:]])/hostssl\\1/' \"$PGDATA/pg_hba.conf\"", script, StringComparison.Ordinal);
     }
 
     [Fact]

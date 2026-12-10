@@ -45,6 +45,7 @@ A conexão do núcleo com o banco também é cifrada, e o certificado do servido
 nome ou endereço de `Database:Host` e vir de uma autoridade confiável.
 `Database:RootCertificateFile` leva o PEM dessa autoridade, sem a chave dela; sem essa chave de
 configuração, vale a confiança do sistema. O servidor lê o próprio par de `/etc/postgresql/tls`,
-com dono `postgres` e a chave em modo 600; o README mostra uma autoridade local para o banco de
+com dono `postgres` e a chave em modo 600, e a imagem de `tools/database` recusa conexão em claro
+pela rede; o README mostra uma autoridade local para o banco de
 desenvolvimento. Servidor sem TLS ou certificado que não se verifica fazem a partida recusar,
 nomeando `Database:Host`.

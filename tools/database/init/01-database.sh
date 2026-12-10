@@ -24,3 +24,6 @@ ALTER SCHEMA public OWNER TO owner;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO app;
 SQL
+
+# Over the network the server only takes encrypted connections: every host line becomes hostssl.
+sed -i -E 's/^host([[:space:]])/hostssl\1/' "$PGDATA/pg_hba.conf"

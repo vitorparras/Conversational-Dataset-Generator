@@ -489,8 +489,9 @@ a porta só em `127.0.0.1` e exige três senhas no ambiente, sem valor em arquiv
 `POSTGRES_PASSWORD` (superusuário), `DATABASE_OWNER_PASSWORD` e `DATABASE_APP_PASSWORD`, fora do
 prefixo `CDG_`, que o núcleo lê do ambiente e recusa quando não reconhece.
 
-O servidor só sobe com TLS: `DATABASE_TLS_DIR` nomeia a pasta com `server.crt` e `server.key`, que
-o compose copia para um volume com o dono e o modo que o PostgreSQL exige. Uma autoridade local e o
+O servidor só sobe com TLS e, pela rede, recusa conexão em claro: `DATABASE_TLS_DIR` nomeia a pasta
+com `server.crt` e `server.key`, que o compose copia para um volume com o dono e o modo que o
+PostgreSQL exige. Uma autoridade local e o
 certificado do servidor para `localhost` e `127.0.0.1` saem assim, e a chave da autoridade se apaga:
 
 ```

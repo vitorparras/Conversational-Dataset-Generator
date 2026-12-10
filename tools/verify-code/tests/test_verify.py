@@ -165,7 +165,7 @@ class VerifyTests(unittest.TestCase):
 
         self.assertIn("unittest discover -s tools/verify-docs", text)
         self.assertNotIn("discover -s tools ", text)
-        self.assertNotIn("verify-code", text)
+        self.assertNotIn("verify-code/verify.py", text)
 
     def test_workflow_runs_on_pull_requests_against_any_base(self) -> None:
         following = line_after(WORKFLOW.read_text(encoding="utf-8"), "  pull_request:")

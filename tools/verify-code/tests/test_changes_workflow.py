@@ -15,6 +15,8 @@ from . import support
 
 WORKFLOWS = support.VERIFY_CODE.parents[1] / ".github" / "workflows"
 WORKFLOW = WORKFLOWS / "verify-code.yml"
+DOCS = WORKFLOWS / "verify-docs.yml"
+CODEQL = WORKFLOWS / "codeql.yml"
 DISPENSED = (
     "dotnet",
     "python",
@@ -67,6 +69,10 @@ BASH = shutil.which("bash")
 
 def job(name: str) -> str:
     return support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), name)
+
+
+def codeql_job(name: str) -> str:
+    return support.workflow_job(CODEQL.read_text(encoding="utf-8"), name)
 
 
 def aggregator_script(name: str = "mutation") -> str:
@@ -305,12 +311,74 @@ class ChangesWorkflowTests(unittest.TestCase):
                     re.search(r"^\s+paths(-ignore)?:", path.read_text(encoding="utf-8"), re.M)
                 )
 
-    def test_the_documentation_and_codeql_checks_still_run_on_every_pull_request(self) -> None:
-        for name in ("verify-docs.yml", "codeql.yml"):
-            with self.subTest(workflow=name):
-                text = (WORKFLOWS / name).read_text(encoding="utf-8")
-                self.assertNotIn("needs.changes", text)
-                self.assertNotIn("heavy", text)
+    def test_the_documentation_check_still_runs_whole_on_every_pull_request(self) -> None:
+        text = DOCS.read_text(encoding="utf-8")
+
+        self.assertNotIn("needs.changes", text)
+        self.assertNotIn("heavy", text)
+
+    def test_the_documentation_check_lints_the_docs_verifier_the_battery_may_dispense(
+        self,
+    ) -> None:
+        text = DOCS.read_text(encoding="utf-8")
+
+        self.assertIn("pip install -r tools/verify-code/lint-requirements.txt", text)
+        for command in (
+            "ruff format --check --config ruff.toml tools/verify-docs",
+            "ruff check --config ruff.toml tools/verify-docs",
+            "pyright tools/verify-docs",
+        ):
+            with self.subTest(command=command):
+                self.assertIn(f"python -m {command}\n", text)
+
+
+class CodeqlWorkflowTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.jobs = yaml.safe_load(CODEQL.read_text(encoding="utf-8"))["jobs"]
+
+    def test_the_classification_is_the_one_of_the_battery_and_only_for_a_pull_request(
+        self,
+    ) -> None:
+        text = codeql_job("changes")
+
+        self.assertIn("fetch-depth: 0", text)
+        self.assertIn(
+            "BASE: ${{ github.event_name == 'pull_request' && "
+            "format('origin/{0}', github.base_ref) || '' }}",
+            text,
+        )
+        self.assertIn(
+            'python tools/verify-code/verify.py --changes ${BASE:+--base "$BASE"} '
+            '>> "$GITHUB_OUTPUT"',
+            text,
+        )
+        self.assertNotIn("tested-sha", text)
+        self.assertEqual(
+            self.jobs["changes"]["outputs"], {"heavy": "${{ steps.classify.outputs.heavy }}"}
+        )
+
+    def test_the_analysis_runs_unless_the_classification_dispensed_it(self) -> None:
+        analyze = self.jobs["analyze"]
+
+        self.assertEqual(analyze["needs"], "changes")
+        self.assertEqual(analyze["if"], f"${{{{ {NOT_CANCELLED} && {HEAVY_ONLY} }}}}")
+
+    def test_a_dispensed_analysis_still_answers_each_required_check_by_name(self) -> None:
+        analyze, dispensed = self.jobs["analyze"], self.jobs["dispensed"]
+
+        self.assertEqual(dispensed["name"], analyze["name"])
+        self.assertEqual(dispensed["needs"], "changes")
+        self.assertEqual(dispensed["if"], "needs.changes.outputs.heavy == 'false'")
+        self.assertEqual(
+            [leg["language"] for leg in dispensed["strategy"]["matrix"]["include"]],
+            [leg["language"] for leg in analyze["strategy"]["matrix"]["include"]],
+        )
+        self.assertEqual(
+            sorted(leg["language"] for leg in analyze["strategy"]["matrix"]["include"]),
+            ["csharp", "python"],
+        )
+        self.assertEqual(analyze["name"], "Análise CodeQL (${{ matrix.language }})")
+        self.assertNotIn("uses", str(dispensed["steps"]))
 
 
 @unittest.skipIf(BASH is None, "bash is needed to run the aggregator as the runner does")

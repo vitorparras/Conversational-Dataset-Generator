@@ -20,8 +20,31 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
 
 jobs:
+  # Same classification as the battery of `verify-code.yml` (steps/changes.py), only on a pull request:
+  # without a base (push to main, schedule) it says heavy=true, so main always keeps its analysis.
+  changes:
+    name: Classificar o diff (CodeQL)
+    runs-on: ubuntu-latest
+    outputs:
+      heavy: ${{ steps.classify.outputs.heavy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - id: classify
+        name: Dispensar a análise só se o diff for documento que nenhum código lê ou o verify-docs
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: python tools/verify-code/verify.py --changes ${BASE:+--base "$BASE"} >> "$GITHUB_OUTPUT"
+
+  # A failed classification leaves heavy empty, so the analysis runs.
   analyze:
     name: Análise CodeQL (${{ matrix.language }})
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Only the job writes to code scanning; the workflow-level token stays read-only.
@@ -57,3 +80,19 @@ jobs:
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}
+
+  # The ruleset requires the checks by name, and a skipped matrix job reports its name unexpanded:
+  # this light job answers each required name when the classification dispensed the analysis.
+  dispensed:
+    name: Análise CodeQL (${{ matrix.language }})
+    needs: changes
+    if: needs.changes.outputs.heavy == 'false'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - language: csharp
+          - language: python
+    steps:
+      - name: Dispensada pela classificação do diff
+        run: echo "Análise dispensada, o diff é só documento que nenhum código lê ou o verify-docs."

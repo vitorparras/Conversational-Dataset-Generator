@@ -110,6 +110,17 @@ class MigrationOrderTests(unittest.TestCase):
 
         self.assertTrue(result.ok, result.details)
 
+    def test_editing_a_published_sql_outside_the_migrations_passes(self) -> None:
+        support.git(self.repo, "checkout", "-q", "main")
+        support.commit_files(self.repo, ["tools/database/seed.sql"], 1)
+        support.git(self.repo, "checkout", "-q", "change")
+        support.git(self.repo, "merge", "-q", "main")
+        support.commit_files(self.repo, ["tools/database/seed.sql"], 2)
+
+        result = self.step()
+
+        self.assertTrue(result.ok, result.details)
+
     def test_without_a_base_the_step_fails(self) -> None:
         result = migration_order.run(support.context(self.repo))
 

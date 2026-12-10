@@ -1,6 +1,7 @@
 namespace Core.Persistence.Content;
 
 /// <summary>The statements of the rerun of the sanitization (0064): the queue of the domain declared and the change of the sanitization of an item, never a word of it.</summary>
+// A part of its own: the version insert repeats here, and with the one of InsertItemText in a file it is S1192; a fragment of it would have to be a query of the list.
 public static partial class ContentQueries
 {
     /// <summary>The requests of the rerun of the domain declared and their items, in whatever state each is, as the database writes them, for the copy of the data.</summary>

@@ -108,7 +108,8 @@ a tela `/configuracao` mostra a lista em vigor, de onde veio, com a mais restrit
 
 `Ingestion:MaxBytes` é opcional e vale 10485760 (10 MiB): o maior arquivo, em bytes, que uma
 submissão aceita. Um arquivo maior é registrado como rejeitado (413) sem ser lido além do limite;
-o valor tem de ser inteiro, de 1 a 1073741824, senão recusa a partida.
+o valor tem de ser inteiro, de 1 a 16777216 (16 MiB), senão recusa a partida. O serviço de
+linguagem recusa pedido acima de 16 Mi caracteres somados os textos.
 
 `Replication:MinLength` e `Replication:MinSenders` são opcionais e valem 20 e 2: o critério do
 conteúdo replicado, o mesmo para todo domínio. Um texto vira replicado (é marcado, sem sair do

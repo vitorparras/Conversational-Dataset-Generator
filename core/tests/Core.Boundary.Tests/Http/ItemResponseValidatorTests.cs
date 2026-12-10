@@ -119,7 +119,7 @@ public sealed class ItemResponseValidatorTests
         Assert.Equal(ValidationProblem.KindOutsideVocabulary, validation.Problem);
     }
 
-    /// <summary>A secret kind is outside the contract (issue 1118): beside a person of its own group, it still refuses the whole item.</summary>
+    /// <summary>A secret kind is outside the contract (issue 1118): beside a person of another group, it still refuses the whole item.</summary>
     [Theory]
     [InlineData("CREDENTIAL")]
     [InlineData("SECRET")]

@@ -38,8 +38,7 @@ O pseudonimizado fica como está (fase 5); cada posição se traduz pelo rastro,
 |---|---|---|
 | O passo da fatia D | número de documento, conta bancária, placa, identificador de aparelho | [documento] |
 | O passo da fatia D | telefone, endereço eletrônico | [contato] |
-| Os destinos, fatia B | ocorrência de segredo, pela lista de `OccurrenceKinds` | [credencial] |
-| Os destinos, fatia B | qualquer outra ocorrência que `DestinationPolicy.Of` remove | [dado] |
+| Os destinos, fatia B | toda ocorrência que `DestinationPolicy.Of` remove | [dado] |
 
 O passo da D roda antes dos destinos. Em todo passo, a ocorrência que toca um trecho removido sai
 inteira com ele, qualquer que seja o destino, num só marcador, o do primeiro (#91 CA-5); a posição

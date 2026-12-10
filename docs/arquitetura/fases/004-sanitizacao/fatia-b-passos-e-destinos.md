@@ -15,7 +15,7 @@ O aceite exige ainda a amostra toda marcada (202611261605). A revisão que para 
 pseudonimizado rejeita o lote com a razão review_refused e o motivo sample_item_not_pseudonymized:
 não é dado pessoal achado, que segue sendo review_found. O banco só aceita o motivo de uma recusa,
 esta ou a do item retido, com o achado dela (202612031630).
-Sozinha, a fatia só gera [credencial] e [dado]; [documento] e [contato] chegam com a fatia D. Os
+Sozinha, a fatia só gera [dado]; [documento] e [contato] chegam com a fatia D. Os
 protótipos são `lote.html` e `revisao.html`, em [protótipos](prototipos/index.html).
 Só o Sanitizer pede as edições a um passo, e só a `CompositionRoot` o constrói (teste
 `SanitizingPathTests`): assim a remoção inteira e o transporte das ocorrências valem em todo passo.
@@ -27,7 +27,7 @@ Cada nome é um teste; as propriedades levam `[Trait("Kind", "Property")]`.
 | Projeto | Testes |
 |---|---|
 | `Core.Ingestion.Tests` (#87) | ResultCarriesSanitizedTextVersionAndStepOrder (CA-1); StepWithoutDeclaredScopeIsRefusedAtStartupByName (CA-2); ChangingTheStepOrderChangesTheVersion (CA-3); SameMaterialAndVersionGiveTheSameTextInAnyProcess (CA-4, propriedade); MaterialWithoutDecidedDestinationsIsRefused (CA-5) |
-| `Core.Ingestion.Tests` (#90) | RemovedValueLeavesATypedMarkerWithNoCharacterOfIt (CA-1, só [credencial] e [dado]); PseudonymizedSpanStaysAndItsPositionResolves (CA-2); CredentialIsRemovedAndNeverOfferedAsPseudonym (CA-3); UnmarkedProperNameIsLeftAsWritten (CA-4); PreservedSpanLeavesAsItCame (CA-5) |
+| `Core.Ingestion.Tests` (#90) | RemovedValueLeavesATypedMarkerWithNoCharacterOfIt (CA-1, só [dado]); PseudonymizedSpanStaysAndItsPositionResolves (CA-2); RemovedValueAndAKindOutsideTheListAreNeverOfferedAsPseudonym (CA-3); UnmarkedProperNameIsLeftAsWritten (CA-4); PreservedSpanLeavesAsItCame (CA-5) |
 | `Core.Ingestion.Tests` (#92) | TranslatedPositionResolvesToTheSameSpanOrFailsVisibly (CA-1, propriedade); RemovedSpanTranslatesToNoLongerExists (CA-2); TranslationIsComposedFromReturnedEdits (CA-3); SanitizedSpanTranslatesBackToTheRawSpan (CA-4); PositionsCountCodePointsWithEmojiAndCombiningMarks (CA-5) |
 | `Core.Ingestion.Tests` (#93) | ReportCountsEveryStepIncludingThoseWithZero (CA-1, CA-2) |
 | `Core.Persistence.Content.Tests` | SanitizedAndTrailAreSealedWithTheRawPurpose (#98 CA-1, 0061); DatabaseCopyHasNoReadableSanitizedText (#98 CA-2); ClearTextColumnHoldsNoMaterialAtTheEndOfThePhase (#98 CA-4); SanitizedContentCannotBeFilteredOrOrderedInTheDatabase (#98 CA-5); SanitizationColumnsComeTogetherOrNotAtAll (0061); SameVersionFromTwoBatchesIsStoredOnce (0060); SanitizationEventCarriesTheVersionAndCannotChange (#93 CA-5, 0062); BatchSanitizationCountsReturnOnlyNumbers (0063) |

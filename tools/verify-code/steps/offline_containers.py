@@ -27,6 +27,7 @@ PACKAGES = ("strace", "openssl")
 PACKAGE_FORMAT = "${Package}=${Version}\n"
 HOST = "cdg-offline-host-run"
 VOLUME = "cdg-offline-service"
+TLS_VOLUME = "cdg-offline-tls"
 CONTAINERS = (HOST, DATABASE, BUILD)
 READY_SECONDS = 120
 #: How long one image may take to build. A build that stops advancing fails here, naming the stage
@@ -40,6 +41,21 @@ ASSEMBLE = (
     "-r /home/build/repo/tools/verify-code/service-requirements.txt; "
     f"timeout {ASSEMBLE_SECONDS} python /home/build/repo/tools/build-service/service_folder.py "
     f"--system {SYSTEM} --model {MODEL} --output /out"
+)
+#: An authority and the server's certificate for 127.0.0.1, made for the run in the volume the
+#: server reads its pair from and the host its authority. 999 is postgres in the server image;
+#: the authority's key does not outlive the script.
+MAKE_TLS = (
+    "set -e; cd /tls; "
+    "openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 "
+    "-subj /CN=cdg-offline-autoridade -keyout root.key -out root.crt; "
+    "openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes "
+    "-subj /CN=127.0.0.1 -keyout server.key -out server.csr; "
+    "echo subjectAltName=IP:127.0.0.1 > san.ext; "
+    "openssl x509 -req -in server.csr -CA root.crt -CAkey root.key -CAcreateserial -days 1 "
+    "-extfile san.ext -out server.crt; "
+    "rm root.key root.srl server.csr san.ext; "
+    "chown 999:999 server.crt server.key; chmod 600 server.key"
 )
 WAIT_FOR_DATABASE = (
     f"i=0; until pg_isready -h 127.0.0.1 -q; do i=$((i+1)); [ $i -gt {READY_SECONDS} ] && exit 1; "
@@ -102,9 +118,9 @@ def installed_packages(ctx: Context) -> str:
 
 
 def remove_all(ctx: Context) -> None:
-    """Removes the three containers and the volume, whatever state an earlier run left them in."""
+    """Removes the three containers and the volumes, whatever state an earlier run left them in."""
     _ = docker(ctx, "rm", "--force", *CONTAINERS)
-    _ = docker(ctx, "volume", "rm", "--force", VOLUME)
+    _ = docker(ctx, "volume", "rm", "--force", VOLUME, TLS_VOLUME)
 
 
 def assemble_service(ctx: Context, clone: Path) -> StepResult | None:
@@ -133,16 +149,21 @@ def assemble_service(ctx: Context, clone: Path) -> StepResult | None:
 
 
 def start_database(ctx: Context, credentials: Credentials) -> StepResult | None:
-    """Runs the server with no network and waits until it answers on its own loopback."""
+    """Makes the channel's certificates, runs the server with no network and waits until it
+    answers on its own loopback."""
+    certificates = ("--volume", f"{TLS_VOLUME}:/tls", RUNNER.tag, "-c", MAKE_TLS)
+    made = docker(ctx, "run", "--rm", "--user", "root", "--entrypoint", "sh", *certificates)
+    if not made.ok:
+        return failed(NAME, "os certificados do banco não foram feitos", *tail(made.text))
     environment = (
         f"POSTGRES_PASSWORD={credentials.superuser}",
         f"DATABASE_OWNER_PASSWORD={credentials.owner}",
         f"DATABASE_APP_PASSWORD={credentials.application}",
     )
     options = [item for variable in environment for item in ("--env", variable)]
-    run = docker(
-        ctx, "run", "--detach", "--name", DATABASE, "--network", "none", *options, SERVER.tag
-    )
+    pair = ("--mount", f"type=volume,src={TLS_VOLUME},dst=/etc/postgresql/tls,readonly")
+    detached = ("run", "--detach", "--name", DATABASE, "--network", "none", *pair)
+    run = docker(ctx, *detached, *options, SERVER.tag)
     waited = docker(ctx, "exec", DATABASE, "sh", "-c", WAIT_FOR_DATABASE)
     if not run.ok or not waited.ok:
         return failed(NAME, "o servidor do banco não ficou de pé", *tail(run.text + waited.text))
@@ -154,7 +175,8 @@ def run_host(ctx: Context, published: Path, credentials: Credentials) -> Command
     folder = f"type=volume,src={VOLUME},dst=/work/language-service,volume-subpath=language-service"
     environment = (f"OWNER_PASSWORD={credentials.owner}", f"APP_PASSWORD={credentials.application}")
     options = [item for variable in environment for item in ("--env", variable)]
-    create = ["create", "--name", HOST, "--network", f"container:{DATABASE}", *options]
+    authority = ("--mount", f"type=volume,src={TLS_VOLUME},dst=/tls,readonly")
+    create = ["create", "--name", HOST, "--network", f"container:{DATABASE}", *options, *authority]
     created = docker(ctx, *create, "--mount", f"{folder},readonly", RUNNER.tag)
     copied = created if not created.ok else docker(ctx, "cp", f"{published}/.", f"{HOST}:/app")
     return copied if not copied.ok else docker(ctx, "start", "--attach", HOST)

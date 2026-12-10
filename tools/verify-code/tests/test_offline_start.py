@@ -244,6 +244,24 @@ class OfflineStartTests(unittest.TestCase):
         self.assertIn(f"type=volume,src={containers.VOLUME},dst=/work/language-service", mount)
         self.assertTrue(mount.endswith(",readonly"))
 
+    def test_the_server_serves_tls_with_a_pair_made_for_the_run_and_the_host_reads_its_authority(
+        self,
+    ) -> None:
+        runner = DockerRunner(evidence())
+
+        self.run_step(runner)
+
+        server = runner.docker("run", "--detach")[0]
+        host = runner.docker("create", "--name", containers.HOST)[0]
+        made = runner.position("run", "--rm", "--user", "root")
+        self.assertLess(made, runner.position("run", "--detach"))
+        self.assertIn(
+            f"type=volume,src={containers.TLS_VOLUME},dst=/etc/postgresql/tls,readonly", server
+        )
+        self.assertIn(f"type=volume,src={containers.TLS_VOLUME},dst=/tls,readonly", host)
+        script = START_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("CDG_Database__RootCertificateFile=/tls/root.crt", script)
+
     def test_the_build_container_assembles_the_folder_for_the_system_with_the_model(self) -> None:
         runner = DockerRunner(evidence())
 
@@ -309,7 +327,8 @@ class OfflineStartTests(unittest.TestCase):
 
         self.assertEqual(runner.commands[-2], ["docker", "rm", "--force", *containers.CONTAINERS])
         self.assertEqual(
-            runner.commands[-1], ["docker", "volume", "rm", "--force", containers.VOLUME]
+            runner.commands[-1],
+            ["docker", "volume", "rm", "--force", containers.VOLUME, containers.TLS_VOLUME],
         )
 
     def test_the_containers_are_removed_when_a_stage_fails(self) -> None:

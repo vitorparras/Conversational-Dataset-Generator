@@ -13,9 +13,8 @@ select = ["E", "F", "I", "B", "N", "UP", "RUF", "PL", "SIM", "S", "PGH004"]
 "tools/**" = ["S"]
 # A pytest test checks with `assert`; S101 is about asserts stripped from optimized production code.
 "language-service/tests/**" = ["S101"]
+# The parameter count is reported by the architecture tests, never enforced (decision 0065).
+"**" = ["PLR0913", "PLR0917"]
 
 [lint.isort]
 known-first-party = ["steps", "service_folder", "sums", "systems", "origin", "installs", "reproduce", "language_service", "support", "checks", "document", "finding", "registry", "bootstrap", "commit_titles", "dotnet_steps", "machine_lock", "remote_build", "scope"]
-
-[lint.pylint]
-max-args = 4

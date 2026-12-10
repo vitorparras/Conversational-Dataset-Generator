@@ -23,7 +23,10 @@ verificação contínua, no resumo do job:
 
 Os números continuam sendo a referência da revisão. Seguem reprovando: uma classe pública por
 arquivo, tipo nomeado em vez de tupla em assinatura pública, `pr_size` sem base ou com o diff
-ilegível, e a ordem das migrações (`migration_order`).
+ilegível, e a ordem das migrações (`migration_order`). No ruff, os parâmetros saem da conta
+(`PLR0913`, `PLR0917`). Seguem também os limites padrão do Sonar no núcleo (S104, S107, S134,
+S138: 1.000 linhas, 7 parâmetros, 3 níveis, 80 linhas por método), bem acima destes; decidir é outra
+issue.
 
 ## Alternativas recusadas
 

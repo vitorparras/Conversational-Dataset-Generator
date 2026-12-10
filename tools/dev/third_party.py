@@ -6,6 +6,8 @@ with the licence it declares.
         --no-install-project
     cd .. && python tools/dev/third_party.py --site-packages ENV/Lib/site-packages
 
+On Linux the installed packages are in ENV/lib/python3.12/site-packages.
+
 The core's packages come from the executable's lock and their licence from the nuspec in the NuGet
 cache, which a restore fills; the service's from its lock and their licence from the metadata
 installed in the environment above, which holds exactly what the service folder carries.

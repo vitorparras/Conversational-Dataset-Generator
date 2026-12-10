@@ -24,9 +24,9 @@ O resto da 0009 continua vigente: material e datasets não acompanham o software
 
 ## Alternativas recusadas
 
-**`AGPL-3.0-only`.** O GOVERNANCE não prevê termo de cessão: cada contribuição fica de quem a
-escreveu. Para adotar uma versão futura, o projeto precisaria do consentimento de cada pessoa que
-já contribuiu, e uma só que não respondesse prenderia o código na versão 3.
+**`AGPL-3.0-only`.** O GOVERNANCE não prevê termo de cessão de direitos. Sem ele, adotar uma
+versão futura exigiria o consentimento de cada pessoa que já contribuiu, e uma só que não
+respondesse prenderia o código na versão 3.
 
 **Manter `AGPL-3.0` sem sufixo.** É a forma que deixou a dúvida: não diz qual das duas vale.
 

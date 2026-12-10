@@ -200,7 +200,9 @@ class RepositoryRulesTests(unittest.TestCase):
     def test_every_rule_of_the_repository_carries_the_repository_licence(self) -> None:
         text = rule_text()
 
-        self.assertEqual(text.count("license: AGPL-3.0-or-later,"), len(re.findall(r"^  - id: ", text, re.M)))
+        self.assertEqual(
+            text.count("license: AGPL-3.0-or-later,"), len(re.findall(r"^  - id: ", text, re.M))
+        )
 
     def test_every_required_rule_is_declared_in_the_repository(self) -> None:
         text = rule_text()

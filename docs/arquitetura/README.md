@@ -47,9 +47,7 @@ Comece pela visão geral; os três seguintes dão o desenho inteiro, e os módul
 | [024](024-lista-asvs-nivel-2.md) | Lista ASVS nível 2: cada item coberto com o teste que o prova |
 
 Como se escreve cada tipo de peça, com exemplar real e o que é proibido, está em
-[padrões de peça](padroes/README.md), que vincula ao contrário do resto da pasta. O pacote de
-desenho de cada fase, antes do código, está em [fase 3](fases/003-ingestao/README.md),
-[fase 4](fases/004-sanitizacao/README.md) e [fase 5](fases/005-pseudonimizacao/README.md).
+[padrões de peça](padroes/README.md), que vincula ao contrário do resto da pasta.
 
 A descrição em OpenAPI das rotas JSON do host está em
 [rotas-json.openapi.json](rotas-json.openapi.json), escopo na issue #1116. Quem a escreve é o

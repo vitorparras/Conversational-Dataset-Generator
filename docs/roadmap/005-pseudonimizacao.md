@@ -46,7 +46,7 @@ finalidade própria que o mapa exige.
 6. O referente de cada menção vem do grupo que o serviço de linguagem dá sobre a conversa
    inteira, pela regra por nome da [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.md);
    modelo de correferência só entra com a precisão em pt-BR medida antes. A fase só fecha com o
-   grupo ([fatia F](../arquitetura/fases/005-pseudonimizacao/fatia-f-correferencia.md) do pacote).
+   grupo.
 
 ## O que destrava
 

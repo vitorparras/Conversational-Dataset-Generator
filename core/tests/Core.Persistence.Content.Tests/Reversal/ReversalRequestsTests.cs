@@ -13,7 +13,7 @@ using static Core.Persistence.Tests.Reversal.ReversalAsks;
 namespace Core.Persistence.Tests.Reversal;
 
 /// <summary>
-/// The storage of the request to reverse a marker and of its authorization (issues 103 and 104, fatia C): an incomplete request writes nothing, the authorization is another person's of the
+/// The storage of the request to reverse a marker and of its authorization (issues 103 and 104): an incomplete request writes nothing, the authorization is another person's of the
 /// curation, until a moment to come and one at a time, a renewal is a new row, nothing is written with the chain broken, and a copy of the database does not read the request.
 /// </summary>
 [Trait("Category", "Database")]

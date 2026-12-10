@@ -4,8 +4,10 @@
 
 Antes de uma fase ser declarada concluída no [roadmap](../roadmap/README.md), junto da execução
 manual da régua pesada, o dono do repositório faz a revisão de segurança dela. Cabe numa página,
-responde às três perguntas abaixo com evidência e fica na pasta da fase em
-[`arquitetura/fases/`](../arquitetura/fases/), num arquivo revisao-de-seguranca.md.
+responde às três perguntas abaixo com evidência e fica fora do repositório, como os itens ASVS
+ainda pendentes, porque pode citar achado aberto. O repositório guarda só o resultado: os alertas
+zerados e os itens ASVS cobertos, cada um na [lista ASVS](../arquitetura/024-lista-asvs-nivel-2.md)
+com o teste que o prova.
 
 ## As três perguntas
 

@@ -48,7 +48,7 @@ leitura, e reaproveita cada marcador casado pelo original. Os marcadores em uso 
 O texto anterior dava a cada item os seus marcadores. Com uma mensagem por item, a mesma pessoa
 recebia um marcador em cada mensagem, contra o primeiro critério do
 [requisito 006](../requisitos/006-pseudonimizacao-preserva-contexto.md) (linha 28) e a
-[fatia F](../arquitetura/fases/005-pseudonimizacao/fatia-f-correferencia.md), cujo grupo cobre a
+[0060](0060-correferencia-na-resposta-da-fronteira.md), cujo grupo cobre a
 conversa inteira. O resto não muda: nenhum marcador em outra conversa ou domínio, nem mapa alheio.
 Limite: os itens gravados antes da F3 não compartilham marcador entre si, porque não guardam o
 autor e recebem o primeiro pseudonimizado cada um no seu pedido, que leva os brutos do lote

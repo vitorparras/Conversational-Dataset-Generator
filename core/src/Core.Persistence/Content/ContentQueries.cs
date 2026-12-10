@@ -328,7 +328,7 @@ public static partial class ContentQueries
     /// </summary>
     internal const string ReadBatchPseudonymized = "SELECT public.batch_holds_pseudonymized(@id, d) FROM public.declared_domain() AS d WHERE d IS NOT NULL";
 
-    // The statements of the revelation of a marker (fatia D): a row that is only added, whether the item still holds its text, and its map, read only after the event.
+    // The statements of the revelation of a marker: a row that is only added, whether the item still holds its text, and its map, read only after the event.
     /// <summary>Writes the revelation by the authorization; the database lets it through only while the authorization holds, once, and with its event. No row when another took it.</summary>
     internal const string InsertReversalRevelation =
         "INSERT INTO content.reversal_revelation (domain_id, authorization_id) VALUES (@domain, @authorization) ON CONFLICT (authorization_id) DO NOTHING RETURNING id";
@@ -339,7 +339,7 @@ public static partial class ContentQueries
     /// <summary>The map of the item that still holds its entries, the newest; no row when there is none.</summary>
     internal const string ReadMapOfItem = "SELECT id FROM content.reversal_map WHERE item_id = @item AND emptied_at IS NULL ORDER BY id DESC LIMIT 1";
 
-    // The statements of the request to reverse a marker (fatia C): rows that are only added, and where a request stands, read from its rows and its events at the moment of the
+    // The statements of the request to reverse a marker: rows that are only added, and where a request stands, read from its rows and its events at the moment of the
     // database.
     /// <summary>
     /// The requests with where each stands at the moment of the database, the only clock of the term, and how many the reading leaves, which a condition narrows; the last

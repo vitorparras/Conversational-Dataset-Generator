@@ -52,7 +52,7 @@ deliberada e justificada.
 | [0036](0036-formatos-da-primeira-versao.md) | Os formatos de origem da primeira versão | Decisão vigente |
 | [0037](0037-limite-do-recorte-pequeno.md) | Onde se declara o limite do recorte pequeno | Decisão vigente |
 | [0038](0038-marca-da-entrega-no-manifesto.md) | A marca da entrega fica no manifesto | Decisão vigente |
-| [0039](0039-idioma-do-codigo-e-do-texto.md) | Idioma: código em inglês, texto em português | Decisão vigente |
+| [0039](0039-idioma-do-codigo-e-do-texto.md) | Idioma: código em inglês, texto em português | Substituída por 0067 quanto ao idioma do README da raiz |
 | [0040](0040-principios-de-codigo.md) | Princípios de código antes do código | Substituída por 0066 quanto a reprovar por tamanho |
 | [0041](0041-distribuicao-do-servico-de-linguagem.md) | Distribuição do serviço de linguagem | Decisão vigente |
 | [0042](0042-supressao-de-analisador.md) | Nenhum analisador se suprime em `core/src` | Decisão vigente |
@@ -80,6 +80,7 @@ deliberada e justificada.
 | [0064](0064-ensaio-le-no-escopo-do-sistema.md) | O ensaio de recuperação lê as amostras no escopo do sistema | Decisão vigente |
 | [0065](0065-portao-rapido-e-regua-noturna.md) | Portão rápido no pull request e régua pesada à noite | Decisão vigente |
 | [0066](0066-limites-viram-relatorio.md) | Limites de tamanho viram relatório | Decisão vigente |
+| [0067](0067-readme-em-ingles.md) | README em inglês, com uma versão por idioma | Decisão vigente |
 
 ## Formato
 

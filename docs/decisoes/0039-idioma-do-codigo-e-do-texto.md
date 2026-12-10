@@ -1,6 +1,7 @@
 # 0039 — Idioma: código em inglês, texto em português
 
-> Decisão vigente. 2026-10-10.
+> Decisão substituída por [0067](0067-readme-em-ingles.md) quanto ao idioma do README da raiz.
+> 2026-10-10.
 
 ## Contexto
 

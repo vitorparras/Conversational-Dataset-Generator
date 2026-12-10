@@ -37,8 +37,9 @@ lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e
 testes; o portão só aceita `skipped` nesse caso. O `verify-docs` é o único código dispensado:
 "Verificações de documentação" roda os testes dele e o `ruff` e o `pyright` sobre ele, nas versões
 de `tools/verify-code/lint-requirements.txt`. O `.github/workflows/codeql.yml` usa a mesma
-classificação, só no pull request: dispensada a análise, o job `dispensed` responde verde pelos
-nomes obrigatórios "Análise CodeQL (csharp)" e "(python)"; o push do main e o agendamento sempre
+classificação com `--codeql`, só no pull request, e nela o `verify-docs` é código: a análise só é
+dispensada quando o diff é só documento, e então o job `dispensed` responde verde pelos nomes
+obrigatórios "Análise CodeQL (csharp)" e "(python)"; o push do main e o agendamento sempre
 analisam. Outro arquivo, workflow, action, diff vazio ou erro dá `heavy=true`; a execução agendada
 não classifica. No push do main, `--changes --tested-sha <commit> --repository <dono/nome>`
 pergunta à API se uma execução de PR registrou a árvore do commit com os obrigatórios verdes: se

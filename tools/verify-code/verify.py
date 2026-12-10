@@ -187,7 +187,9 @@ def print_mutation_modules(base: str | None) -> int:
     return 0
 
 
-def print_changes(base: str | None, sha: str | None, repository: str | None) -> int:
+def print_changes(
+    base: str | None, sha: str | None, repository: str | None, codeql: bool = False
+) -> int:
     """The CI output lines (`heavy=...`, and the run to promote); the reasons go to stderr."""
     ctx = Context(ROOT, ROOT / OUTPUT_DIRECTORY, run_process, base)
     found = tested_tree.tested(ctx, repository, sha) if sha and repository else None
@@ -195,7 +197,7 @@ def print_changes(base: str | None, sha: str | None, repository: str | None) -> 
         print(f"heavy=false\ntested_run={found.run}\ntested_head={found.head}")
         print("promote=" + " ".join(found.promote))
         return 0
-    decision = changes.verdict(ctx)
+    decision = changes.verdict(ctx, dispense_verifier=not codeql)
     for reason in decision.reasons:
         print(reason, file=sys.stderr)
     print(decision.output)
@@ -232,6 +234,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="imprime heavy=true ou heavy=false: o diff de --base pede os jobs pesados do código?",
     )
     parser.add_argument(
+        "--codeql",
+        action="store_true",
+        help="com --changes: classifica para o CodeQL, que analisa tools/verify-docs",
+    )
+    parser.add_argument(
         "--tested-sha", help="com --changes: um PR verde testou a árvore do commit?"
     )
     parser.add_argument("--repository", help="com --tested-sha: dono/nome do repositório")
@@ -254,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.mutation_modules:
         return print_mutation_modules(args.base)
     if args.changes:
-        return print_changes(args.base, args.tested_sha, args.repository)
+        return print_changes(args.base, args.tested_sha, args.repository, args.codeql)
     refusal = usage_error(args.step, args.module)
     if refusal:
         print(refusal)

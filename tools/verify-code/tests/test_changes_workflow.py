@@ -5,11 +5,15 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
 
 import yaml
 
-from steps import tested_tree
+from steps import changes, tested_tree
 
 from . import support
 
@@ -330,6 +334,8 @@ class ChangesWorkflowTests(unittest.TestCase):
         ):
             with self.subTest(command=command):
                 self.assertIn(f"python -m {command}\n", text)
+        warm = "retry.py -- python -m pyright --version\n"
+        self.assertLess(text.index(warm), text.index("python -m pyright tools/verify-docs"))
 
 
 class CodeqlWorkflowTests(unittest.TestCase):
@@ -348,7 +354,7 @@ class CodeqlWorkflowTests(unittest.TestCase):
             text,
         )
         self.assertIn(
-            'python tools/verify-code/verify.py --changes ${BASE:+--base "$BASE"} '
+            'python tools/verify-code/verify.py --changes --codeql ${BASE:+--base "$BASE"} '
             '>> "$GITHUB_OUTPUT"',
             text,
         )
@@ -479,3 +485,90 @@ class GateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+REQUIRED_CHECKS = (
+    "Portão do pull request",
+    "Verificações de documentação",
+    "Análise CodeQL (csharp)",
+    "Análise CodeQL (python)",
+)
+PULL_REQUEST_CLAUSES: dict[str, Callable[[str], bool]] = {
+    "!cancelled()": lambda heavy: True,
+    "always()": lambda heavy: True,
+    "github.event_name == 'pull_request'": lambda heavy: True,
+    "github.event_name != 'schedule'": lambda heavy: True,
+    HEAVY_ONLY: lambda heavy: heavy != "false",
+    "needs.changes.outputs.heavy == 'false'": lambda heavy: heavy == "false",
+}
+
+
+def runs_on_pull_request(body: dict[str, Any], heavy: str) -> bool:
+    """Whether a job runs on a pull request; a clause outside the table fails the test."""
+    condition = str(body.get("if", "")).removeprefix("${{").removesuffix("}}").strip()
+    clauses = [c.strip() for c in condition.split("&&")] if condition else []
+    return all(PULL_REQUEST_CLAUSES[clause](heavy) for clause in clauses)
+
+
+def check_names(body: dict[str, Any]) -> list[str]:
+    """The names a job reports, one per leg of its matrix when it has one."""
+    legs = body.get("strategy", {}).get("matrix", {}).get("include", [{}])
+    name = str(body["name"])
+    return [name.replace("${{ matrix.language }}", leg.get("language", "")) for leg in legs]
+
+
+@unittest.skipIf(BASH is None, "bash is needed to run the gate as the runner does")
+class RequiredChecksTests(unittest.TestCase):
+    """Documents only, tools/verify-docs only and code: the four required checks answer each."""
+
+    CASES = (
+        ("documentação", {"docs/roadmap/001-x.md": "y\n"}, "false", "dispensed"),
+        ("verify-docs", {"tools/verify-docs/verify.py": "y\n"}, "false", "analyze"),
+        ("código", {"core/src/A.cs": "class A {}\n"}, "true", "analyze"),
+    )
+
+    def classify(self, files: dict[str, str]) -> tuple[str, str]:
+        """The heavy output of the battery and of the analysis for a pull request of ``files``."""
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = support.git_repository(Path(tmp))
+            for name, text in files.items():
+                support.write(repo, name, text)
+            support.git(repo, "add", ".")
+            support.git(repo, "commit", "-q", "-m", "change")
+            ctx = support.context(repo, None, "main")
+            battery = changes.verdict(ctx)
+            analysis = changes.verdict(ctx, dispense_verifier=False)
+        return str(battery.heavy).lower(), str(analysis.heavy).lower()
+
+    def test_each_required_check_is_answered_by_one_job_that_runs(self) -> None:
+        workflows = {
+            name: yaml.safe_load((WORKFLOWS / name).read_text(encoding="utf-8"))["jobs"]
+            for name in ("verify-code.yml", "verify-docs.yml", "codeql.yml")
+        }
+        for case, files, battery_expected, analysis_job in self.CASES:
+            with self.subTest(case=case):
+                battery, analysis = self.classify(files)
+                self.assertEqual(battery, battery_expected)
+                heavy = {"verify-code.yml": battery, "verify-docs.yml": "", "codeql.yml": analysis}
+                answering: dict[str, list[str]] = {name: [] for name in REQUIRED_CHECKS}
+                for workflow, jobs in workflows.items():
+                    for key, body in jobs.items():
+                        names = [n for n in check_names(body) if n in answering]
+                        if names and runs_on_pull_request(body, heavy[workflow]):
+                            for name in names:
+                                answering[name].append(f"{workflow}:{key}")
+                self.assertEqual(
+                    answering,
+                    {
+                        "Portão do pull request": ["verify-code.yml:gate"],
+                        "Verificações de documentação": ["verify-docs.yml:verify"],
+                        "Análise CodeQL (csharp)": [f"codeql.yml:{analysis_job}"],
+                        "Análise CodeQL (python)": [f"codeql.yml:{analysis_job}"],
+                    },
+                )
+                code_jobs = workflows["verify-code.yml"]
+                ran = {
+                    name: "success" if runs_on_pull_request(code_jobs[name], battery) else "skipped"
+                    for name in DISPENSABLE
+                }
+                self.assertEqual(gate("success", battery, **ran), 0)

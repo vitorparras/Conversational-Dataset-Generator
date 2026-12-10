@@ -20,8 +20,8 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
 
 jobs:
-  # Same classification as the battery of `verify-code.yml` (steps/changes.py), only on a pull request:
-  # without a base (push to main, schedule) it says heavy=true, so main always keeps its analysis.
+  # The classification of the battery (steps/changes.py) with --codeql, only on a pull request: here
+  # tools/verify-docs is code. Without a base (push to main, schedule) it says heavy=true.
   changes:
     name: Classificar o diff (CodeQL)
     runs-on: ubuntu-latest
@@ -35,10 +35,10 @@ jobs:
         with:
           python-version: '3.12'
       - id: classify
-        name: Dispensar a análise só se o diff for documento que nenhum código lê ou o verify-docs
+        name: Dispensar a análise só se o diff for documento que nenhum código lê
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: python tools/verify-code/verify.py --changes ${BASE:+--base "$BASE"} >> "$GITHUB_OUTPUT"
+        run: python tools/verify-code/verify.py --changes --codeql ${BASE:+--base "$BASE"} >> "$GITHUB_OUTPUT"
 
   # A failed classification leaves heavy empty, so the analysis runs.
   analyze:
@@ -95,4 +95,4 @@ jobs:
           - language: python
     steps:
       - name: Dispensada pela classificação do diff
-        run: echo "Análise dispensada, o diff é só documento que nenhum código lê ou o verify-docs."
+        run: echo "Análise dispensada, o diff é só documento que nenhum código lê."

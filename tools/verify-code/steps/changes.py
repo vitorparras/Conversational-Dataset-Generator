@@ -2,9 +2,10 @@
 
 Only a diff of Markdown documents (under ``docs/`` or at the root) that no code, test or tool reads,
 and of ``tools/verify-docs`` (its own workflow lints and tests it), skips them; anything else, an
-error, an empty diff or a missing base runs everything. A document is read when ``git grep`` finds
-its path, a folder or its name in ``core/``, ``language-service/`` or ``tools/`` (less
-``verify-docs`` and ``verify-code/tests``, which build their own repositories).
+error, an empty diff or a missing base runs everything. The CodeQL analysis asks without that
+exception: for it, ``tools/verify-docs`` is code like any other. A document is read when
+``git grep`` finds its path, a folder or its name in ``core/``, ``language-service/`` or ``tools/``
+(less ``verify-docs`` and ``verify-code/tests``, which build their own repositories).
 """
 
 from __future__ import annotations
@@ -97,8 +98,10 @@ def changed_paths(ctx: Context) -> tuple[str, ...] | str:
     return tuple(line for line in outcome.text.splitlines() if line)
 
 
-def verdict(ctx: Context) -> Verdict:
-    """The decision for the diff of ``ctx.base`` to HEAD; without a base, the whole ruler."""
+def verdict(ctx: Context, *, dispense_verifier: bool = True) -> Verdict:
+    """The decision for the diff of ``ctx.base`` to HEAD; without a base, the whole ruler.
+
+    ``dispense_verifier=False`` (the CodeQL analysis) counts ``tools/verify-docs`` as code."""
     if ctx.base is None:
         return heavy("sem base de comparação: não é pull request, a régua roda inteira")
     paths = changed_paths(ctx)
@@ -106,7 +109,7 @@ def verdict(ctx: Context) -> Verdict:
         return heavy(paths)
     if not paths:
         return heavy("o diff está vazio: nada prova que dispensar é seguro")
-    documents = [p for p in paths if not is_docs_verifier(p)]
+    documents = [p for p in paths if not (dispense_verifier and is_docs_verifier(p))]
     not_documentation = [p for p in documents if not is_documentation(p)]
     if not_documentation:
         return heavy(

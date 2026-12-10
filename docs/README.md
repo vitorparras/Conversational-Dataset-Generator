@@ -1,9 +1,20 @@
 # Documentação
 
-> Descrição. Mapa das pastas; o conteúdo de cada uma está no README dela.
+> Descrição. Por onde cada público começa, e o mapa das pastas; o conteúdo de cada uma está no
+> README dela.
 
 **Esta pasta é a fonte da verdade do projeto.** O que o sistema deve garantir, o que foi decidido e
 por quê, e como ele funciona vive aqui. As tarefas para chegar nisso vivem nas issues.
+
+## Por onde começar
+
+| Quem | Comece por |
+|---|---|
+| Cura o acervo: recebe, revisa, anota, arbitra | [protocolo de anotação](pesquisa/001-protocolo-de-anotacao.md), [divergência](pesquisa/002-resolucao-de-divergencia.md), [os três destinos de cada trecho](privacidade/001-dado-pessoal.md), [o que se preserva](privacidade/002-o-que-se-preserva.md), [mapa de telas](arquitetura/013-mapa-de-telas.md) |
+| Opera uma instalação: sobe, configura, guarda a chave, responde por ela | [PRIVACY.md](../PRIVACY.md), [SECURITY.md](../SECURITY.md), [subir o núcleo publicado](operacao/021-subir-o-nucleo-publicado.md), [configuração](operacao/060-configuracao-do-nucleo.md), [abrir o envio](operacao/057-abrir-o-envio-numa-instalacao-nova.md), [guarda da chave](operacao/002-guarda-da-chave.md), [backup](operacao/005-backup.md), [verificação da custódia](operacao/007-verificacao-da-custodia.md), [vazamento](operacao/008-incidente-vazamento.md) |
+| Desenvolve: muda código ou documento | [CONTRIBUTING.md](../CONTRIBUTING.md), [GOVERNANCE.md](../GOVERNANCE.md), [visão geral](arquitetura/001-visao-geral.md), [código no repositório](operacao/020-codigo-no-repositorio.md), [verificação local e CI](operacao/059-verificacao-local-e-ci.md), [decisões](decisoes/README.md) |
+
+## Pastas
 
 | Pasta | O que vive lá |
 |---|---|

@@ -18,23 +18,29 @@ internal static class RerunNaming
     /// </summary>
     /// <param name="naming">What keeps the answer of the service for the conversation.</param>
     /// <param name="work">The rerun of the steps in force and the swap.</param>
-    /// <param name="item">What the item holds, the recognizer at the boundary, the reading of its batch and the batch.</param>
+    /// <param name="held">What the item holds.</param>
+    /// <param name="recognizer">The recognizer at the boundary.</param>
+    /// <param name="reading">The reading of its batch.</param>
+    /// <param name="layout">The batch.</param>
     /// <param name="cancellationToken">Cancels the readings and the analysis.</param>
     internal static async Task<Func<RerunSource, RerunAnswer>> AnswerAsync(
         ConversationNaming naming,
         (SanitizationRerun Steps, PseudonymSwap Swap) work,
-        (RerunSource Held, Func<IRecognizer> Recognizer, BatchReading Reading, RerunBatch Layout) item,
+        RerunSource held,
+        Func<IRecognizer> recognizer,
+        BatchReading reading,
+        RerunBatch layout,
         CancellationToken cancellationToken)
     {
-        var produced = ProducedOf(work.Steps, item.Held);
-        RerunText StepsOf(RerunSource again) => Same(again, item.Held) ? produced : ProducedOf(work.Steps, again);
-        if (FreshOf(work.Swap, item.Held, produced) is not { Count: > 0 } fresh)
+        var produced = ProducedOf(work.Steps, held);
+        RerunText StepsOf(RerunSource again) => Same(again, held) ? produced : ProducedOf(work.Steps, again);
+        if (FreshOf(work.Swap, held, produced) is not { Count: > 0 } fresh)
         {
             return again => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Swap, again, StepsOf(again), null));
         }
 
         var named = await naming.NamesAsync(
-            WorkOf(work.Steps, work.Swap, item.Recognizer, item.Reading, item.Layout), OwnOf(item.Held, item.Layout), fresh, cancellationToken).ConfigureAwait(false);
+            WorkOf(work.Steps, work.Swap, recognizer, reading, layout), OwnOf(held, layout), fresh, cancellationToken).ConfigureAwait(false);
         if (named.Names is { } names)
         {
             return again => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Swap, again, StepsOf(again), names));

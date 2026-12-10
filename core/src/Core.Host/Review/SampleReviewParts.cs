@@ -20,8 +20,8 @@ internal static class SampleReviewParts
     {
         var size = AdmissionConfiguration.ReviewSampleSize(values);
         return new SampleReviewDesk(
-            (new BatchReviews(source, size), new SampleMarks(source), CompositionRoot.ClosingOf(source, SubmissionParts.BatchesOf(source, values)), new SampleRefusals(source)),
-            (new PersonRegistry(source), token => AccessAsync(startup, source, token), size));
+            new BatchReviews(source, size), new SampleMarks(source), CompositionRoot.ClosingOf(source, SubmissionParts.BatchesOf(source, values)), new SampleRefusals(source),
+            new PersonRegistry(source), token => AccessAsync(startup, source, token), size);
     }
 
     private static async Task<SampleTextAccess> AccessAsync(IServiceProvider startup, NpgsqlDataSource source, CancellationToken cancellationToken)

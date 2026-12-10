@@ -38,30 +38,33 @@ internal sealed class RerunAnswers
     }
 
     /// <summary>The answer for the item, asking the service only for an item stored before the coreference or a message with names new to it.</summary>
-    /// <param name="work">The rerun of the steps in force and the swap.</param>
+    /// <param name="steps">The rerun of the steps in force.</param>
+    /// <param name="swap">The swap.</param>
     /// <param name="recognizer">The recognizer at the boundary, asked only for such an item.</param>
     /// <param name="held">What the item holds, with its batch.</param>
     /// <param name="cancellationToken">Cancels the analysis.</param>
-    internal static async Task<RerunAnswer> OfAsync((SanitizationRerun Steps, PseudonymSwap Swap) work, Func<IRecognizer> recognizer, RerunSource held, CancellationToken cancellationToken) =>
-        (await new RerunAnswers().PreparedAsync(work, recognizer, held, cancellationToken).ConfigureAwait(false))(held);
+    internal static async Task<RerunAnswer> OfAsync(
+        SanitizationRerun steps, PseudonymSwap swap, Func<IRecognizer> recognizer, RerunSource held, CancellationToken cancellationToken) =>
+        (await new RerunAnswers().PreparedAsync(steps, swap, recognizer, held, cancellationToken).ConfigureAwait(false))(held);
 
     /// <summary>The answer for the item as it is read again in the transaction, prepared before it: the service is asked and the other items opened here, and never by the answer.</summary>
-    /// <param name="work">The rerun of the steps in force and the swap.</param>
+    /// <param name="steps">The rerun of the steps in force.</param>
+    /// <param name="swap">The swap.</param>
     /// <param name="recognizer">The recognizer at the boundary, asked only for such an item.</param>
     /// <param name="held">What the item holds, with its batch.</param>
     /// <param name="cancellationToken">Cancels the readings and the analysis.</param>
     internal Task<Func<RerunSource, RerunAnswer>> PreparedAsync(
-        (SanitizationRerun Steps, PseudonymSwap Swap) work, Func<IRecognizer> recognizer, RerunSource held, CancellationToken cancellationToken)
+        SanitizationRerun steps, PseudonymSwap swap, Func<IRecognizer> recognizer, RerunSource held, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(recognizer);
         ArgumentNullException.ThrowIfNull(held);
-        return PreparingAsync(work, recognizer, held, cancellationToken);
+        return PreparingAsync(steps, swap, recognizer, held, cancellationToken);
     }
 
     private async Task<Func<RerunSource, RerunAnswer>> PreparingAsync(
-        (SanitizationRerun Steps, PseudonymSwap Swap) work, Func<IRecognizer> recognizer, RerunSource held, CancellationToken cancellationToken)
+        SanitizationRerun steps, PseudonymSwap swap, Func<IRecognizer> recognizer, RerunSource held, CancellationToken cancellationToken)
     {
-        RerunAnswer AsBefore(RerunSource again) => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Steps, work.Swap, again));
+        RerunAnswer AsBefore(RerunSource again) => RerunAnswer.Of(DecidedItemTexts.Rerun(steps, swap, again));
         var reading = readingOf(held);
         if (held.Layout is not { } layout)
         {
@@ -70,7 +73,7 @@ internal sealed class RerunAnswers
 
         if (held.Map is null)
         {
-            return DecidedItemTexts.Held(held) is { } stored ? await FirstAsync(work, (recognizer, reading), (held, stored), cancellationToken).ConfigureAwait(false) : AsBefore;
+            return DecidedItemTexts.Held(held) is { } stored ? await FirstAsync(steps, swap, recognizer, reading, held, stored, cancellationToken).ConfigureAwait(false) : AsBefore;
         }
 
         if (!layout.Conversation || reading is null)
@@ -78,24 +81,27 @@ internal sealed class RerunAnswers
             return AsBefore;
         }
 
-        return await RerunNaming.AnswerAsync(naming, work, (held, recognizer, reading, layout), cancellationToken).ConfigureAwait(false);
+        return await RerunNaming.AnswerAsync(naming, (steps, swap), held, recognizer, reading, layout, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The first pseudonymized text of an item stored before the coreference, with the groups of its text among the items of its batch not emptied.</summary>
     private async Task<Func<RerunSource, RerunAnswer>> FirstAsync(
-        (SanitizationRerun Steps, PseudonymSwap Swap) work,
-        (Func<IRecognizer> Recognizer, BatchReading? Reading) ask,
-        (RerunSource Held, IReadOnlyList<DecidedOccurrence> Stored) item,
+        SanitizationRerun steps,
+        PseudonymSwap swap,
+        Func<IRecognizer> recognizer,
+        BatchReading? reading,
+        RerunSource held,
+        IReadOnlyList<DecidedOccurrence> stored,
         CancellationToken cancellationToken)
     {
-        var position = Kept(item.Held).IndexOf(item.Held.ItemId);
-        if (await GroupsAsync(ask, item.Held, cancellationToken).ConfigureAwait(false) is not { } groups)
+        var position = Kept(held).IndexOf(held.ItemId);
+        if (await GroupsAsync((recognizer, reading), held, cancellationToken).ConfigureAwait(false) is not { } groups)
         {
             return _ => RerunAnswer.Unanswered;
         }
 
-        return again => OccurrencePairing.Paired(item.Stored, groups, position) is { } paired
-            ? RerunAnswer.Of(DecidedItemTexts.First(work.Steps, work.Swap, again, paired))
+        return again => OccurrencePairing.Paired(stored, groups, position) is { } paired
+            ? RerunAnswer.Of(DecidedItemTexts.First(steps, swap, again, paired))
             : new RerunAnswer(null, RerunRefusal.PseudonymWithoutPair);
     }
 

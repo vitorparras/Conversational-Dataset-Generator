@@ -53,7 +53,7 @@ internal static class RerunScreensEndpoint
         }
 
         var situation = await desk.SituationAsync(domain.Id, context.RequestAborted);
-        return RerunScreen.Queues(situation, desk.Version) == 0 ? PageRedirect.Of(context, ScreenPaths.Rerun) : Confirmation(context, (domain, desk.Version), situation);
+        return RerunScreen.Queues(situation, desk.Version) == 0 ? PageRedirect.Of(context, ScreenPaths.Rerun) : Confirmation(context, domain, desk.Version, situation);
     }
 
     /// <summary>
@@ -93,7 +93,7 @@ internal static class RerunScreensEndpoint
         var situation = await desk.SituationAsync(domain.Id, context.RequestAborted);
         return RerunScreen.Queues(situation, desk.Version) == 0
             ? PageRedirect.Of(context, ScreenPaths.Rerun)
-            : Confirmation(context, (domain, desk.Version), situation, StatusCodes.Status503ServiceUnavailable);
+            : Confirmation(context, domain, desk.Version, situation, StatusCodes.Status503ServiceUnavailable);
     }
 
     private static async Task<IResult> FollowAsync(HttpContext context, long id, [FromServices] RerunDesk? desk)
@@ -122,12 +122,12 @@ internal static class RerunScreensEndpoint
     }
 
     private static RazorComponentResult<ScreenFrame> Confirmation(
-        HttpContext context, (EmptyingScreensEndpoint.ActiveDomain Domain, string Current) at, RerunSituation situation, int status = StatusCodes.Status200OK)
+        HttpContext context, EmptyingScreensEndpoint.ActiveDomain domain, string current, RerunSituation situation, int status = StatusCodes.Status200OK)
     {
         var page = ScreenResult.Of(context, typeof(RerunConfirmScreen), RerunConfirmScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(RerunConfirmScreen.Domain)] = at.Domain.Name,
-            [nameof(RerunConfirmScreen.Current)] = at.Current,
+            [nameof(RerunConfirmScreen.Domain)] = domain.Name,
+            [nameof(RerunConfirmScreen.Current)] = current,
             [nameof(RerunConfirmScreen.Situation)] = situation,
             [nameof(RerunConfirmScreen.Shown)] = status == StatusCodes.Status200OK ? RerunConfirmScreen.Problem.None : RerunConfirmScreen.Problem.NotWritten,
         });

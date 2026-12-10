@@ -104,8 +104,11 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
             new PersonNotices(source));
         var held = NpgsqlDataSource.Create(submissions.Database.AppConnectionString);
         var desk = new SampleReviewDesk(
-            (new BatchReviews(held, size), new SampleMarks(held), new CopyClosing(new BatchApprovals(held), new IngestionBatches(held, OriginConditions.Of(["zqx_media"]))), new SampleRefusals(held)),
-            (new PersonRegistry(held), _ => Task.FromResult(new SampleTextAccess(new SampleTextReader(held, submissions.Content), null)), size));
+            new BatchReviews(held, size),
+            new SampleMarks(held),
+            new CopyClosing(new BatchApprovals(held), new IngestionBatches(held, OriginConditions.Of(["zqx_media"]))),
+            new SampleRefusals(held),
+            new PersonRegistry(held), _ => Task.FromResult(new SampleTextAccess(new SampleTextReader(held, submissions.Content), null)), size);
         var host = await SessionedHost.StartAsync(
             services => (log is null ? services : services.AddSingleton(log))
                 .AddSingleton(staff).AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held)).AddSingleton(desk)

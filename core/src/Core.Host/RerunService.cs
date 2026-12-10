@@ -134,7 +134,8 @@ internal sealed class RerunService : BackgroundService
     {
         try
         {
-            var result = await resanitizer.ResanitizeAsync(hold, (held, token) => work.Answers.PreparedAsync((work.Rerun, work.Swap), work.Recognizer, held, token), cancellationToken)
+            var result = await resanitizer.ResanitizeAsync(
+                    hold, (held, token) => work.Answers.PreparedAsync(work.Rerun, work.Swap, work.Recognizer, held, token), cancellationToken)
                 .ConfigureAwait(false);
             Report(hold, result);
         }

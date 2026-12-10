@@ -33,7 +33,7 @@ internal static class EmptyingActEndpoint
             return PageRedirect.Of(context, EmptyingScreensEndpoint.Back(typed));
         }
 
-        return Confirmation(context, (domain, item), new Asked(null, null, Problem.None));
+        return Confirmation(context, domain, item, new Asked(null, null, Problem.None));
     }
 
     /// <summary>The act: empties the item as the person of the session, with the motive and the protocol of the form.</summary>
@@ -64,40 +64,40 @@ internal static class EmptyingActEndpoint
         var asked = new Asked(given, posted.Form?[EmptyingConfirmScreen.ReferenceField].ToString() ?? string.Empty, Problem.None);
         if (EmptyingMotives.Parse(given) is not { } motive)
         {
-            return Confirmation(context, (domain, posted.Item), asked with { Problem = Problem.MotiveMissing });
+            return Confirmation(context, domain, posted.Item, asked with { Problem = Problem.MotiveMissing });
         }
 
         var request = new ItemEmptyingDesk.EmptyingRequest(domain.Id, posted.Item, motive, asked.Reference!);
         var result = await desk.EmptyAsync(identifier, request, context.RequestAborted);
-        return Answered(context, result.Outcome, (domain, posted.Item), asked);
+        return Answered(context, result.Outcome, domain, posted.Item, asked);
     }
 
     /// <summary>
     /// What the act ended in: the page of the item for an emptying or one already done, the form of the entry for an item that is not there,
     /// and the confirmation again for what the form got wrong.
     /// </summary>
-    private static IResult Answered(HttpContext context, EmptyingOutcome outcome, (EmptyingScreensEndpoint.ActiveDomain Domain, long Item) at, Asked asked)
+    private static IResult Answered(HttpContext context, EmptyingOutcome outcome, EmptyingScreensEndpoint.ActiveDomain domain, long item, Asked asked)
     {
-        var entry = EmptyingScreensEndpoint.Back(at.Item);
+        var entry = EmptyingScreensEndpoint.Back(item);
         return outcome switch
         {
             EmptyingOutcome.Emptied => PageRedirect.Of(context, $"{entry}&{EmptyingScreen.DoneField}=1"),
             EmptyingOutcome.AlreadyEmptied => PageRedirect.Of(context, entry),
-            EmptyingOutcome.NotFound => EmptyingScreensEndpoint.Missing(context, at.Domain, at.Item),
-            EmptyingOutcome.ReferenceRefused => Confirmation(context, at, asked with { Problem = Problem.ReferenceRefused }),
-            EmptyingOutcome.NotRecorded => Confirmation(context, at, asked with { Problem = Problem.NotWritten }, StatusCodes.Status503ServiceUnavailable),
+            EmptyingOutcome.NotFound => EmptyingScreensEndpoint.Missing(context, domain, item),
+            EmptyingOutcome.ReferenceRefused => Confirmation(context, domain, item, asked with { Problem = Problem.ReferenceRefused }),
+            EmptyingOutcome.NotRecorded => Confirmation(context, domain, item, asked with { Problem = Problem.NotWritten }, StatusCodes.Status503ServiceUnavailable),
             EmptyingOutcome.AuthorWithoutFunction => ScreenResult.NotFound(context),
             _ => ScreenResult.NotFound(context),
         };
     }
 
     private static RazorComponentResult<ScreenFrame> Confirmation(
-        HttpContext context, (EmptyingScreensEndpoint.ActiveDomain Domain, long Item) at, Asked asked, int status = StatusCodes.Status200OK)
+        HttpContext context, EmptyingScreensEndpoint.ActiveDomain domain, long item, Asked asked, int status = StatusCodes.Status200OK)
     {
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(EmptyingConfirmScreen.ItemId)] = at.Item,
-            [nameof(EmptyingConfirmScreen.Domain)] = at.Domain.Name,
+            [nameof(EmptyingConfirmScreen.ItemId)] = item,
+            [nameof(EmptyingConfirmScreen.Domain)] = domain.Name,
             [nameof(EmptyingConfirmScreen.Motive)] = asked.Motive,
             [nameof(EmptyingConfirmScreen.Reference)] = asked.Reference,
             [nameof(EmptyingConfirmScreen.MotiveMissing)] = asked.Problem == Problem.MotiveMissing,

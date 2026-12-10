@@ -44,9 +44,12 @@ onde veio.
 
 `Session:IdleTimeout` e `Session:AbsoluteTimeout` são obrigatórias ao servir, sem valor padrão, e
 levam cada uma uma duração maior que zero (`00:30:00`, horas:minutos:segundos, ou `1.00:00:00`, com
-dias). A primeira conta o tempo sem atividade e cada pedido a renova; a segunda conta desde a
-entrada e nada a renova. Faltando uma, a partida recusa e a nomeia. A sessão vive só na memória do
-núcleo: reiniciar encerra todas. `POST /session` entra (`name` e `password`) e entrega o cookie
+dias), de no máximo `01:00:00` a primeira e `1.00:00:00` a segunda, os tetos do nível AAL2 da
+[NIST SP 800-63B-4](https://doi.org/10.6028/NIST.SP.800-63b-4) (2025); acima deles a partida e a
+tela `/configuracao` recusam. A primeira conta o tempo sem atividade e cada pedido a renova; a
+segunda conta desde a entrada e nada a renova. Faltando uma, a partida recusa e a nomeia.
+A sessão vive só na memória do núcleo: reiniciar encerra todas. `POST /session` entra (`name` e
+`password`) e entrega o cookie
 `__Host-sessao`, com Secure, HttpOnly e SameSite=Strict; `DELETE /session` encerra; `GET /session`
 confere. Pedido sem sessão viva recebe 401 com `signIn`, a rota da entrada; levar a pessoa até lá
 sem perder o que submeteu espera a interface.

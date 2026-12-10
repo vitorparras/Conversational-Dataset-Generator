@@ -73,5 +73,7 @@ e por quem ela roda.
 | [059](059-verificacao-local-e-ci.md) | Verificação local e CI: o que cada passo confere |
 | [060](060-configuracao-do-nucleo.md) | Configuração do núcleo: cada chave e o que ela recusa |
 | [061](061-banco-e-servico-em-desenvolvimento.md) | Banco e serviço de linguagem em desenvolvimento |
+| [062](062-incidente-no-projeto.md) | Incidente no projeto: vulnerabilidade, segredo, conta comprometida e dependência maliciosa |
+| [063](063-revisao-de-seguranca-da-fase.md) | Revisão de segurança ao fechar a fase: ameaças novas, alertas e itens do ASVS |
 
 Ver [regras de escrita](../regras-de-escrita.md).

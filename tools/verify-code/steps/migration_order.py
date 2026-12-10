@@ -35,10 +35,11 @@ def problems_of(added: list[str], published: list[str]) -> list[str]:
 def run(ctx: Context) -> StepResult:
     if ctx.base is None:
         return failed(NAME, "migration_order exige --base <ref> (por exemplo, --base origin/main)")
-    diff = ["git", "diff", "--name-only", "--diff-filter=A", f"{ctx.base}...HEAD", "--", FOLDER]
+    scope = [f"{ctx.base}...HEAD", "--", FOLDER]
+    diff = ["git", "diff", "--name-only", "--diff-filter=A", *scope]
     listing = ["git", "ls-tree", "-r", "--name-only", ctx.base, "--", f"{FOLDER}/"]
     # Lowercase "a" keeps every change but an addition; without renames, a rename is a deletion.
-    touched = ["git", "diff", "--name-only", "--no-renames", "--diff-filter=a", *diff[4:]]
+    touched = ["git", "diff", "--name-only", "--no-renames", "--diff-filter=a", *scope]
     added, published = ctx.run(diff, ctx.root), ctx.run(listing, ctx.root)
     changed = ctx.run(touched, ctx.root)
     if not (added.ok and published.ok and changed.ok):

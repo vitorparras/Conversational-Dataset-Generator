@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import tempfile
 import unittest
+from collections.abc import Sequence
 from pathlib import Path
 
 from steps import migration_order
+from steps.common import CommandOutcome, run_process
 
 from . import support
 
 SQL = "core/src/Core.Persistence/Migrations/Sql"
+EDITED = "migração publicada não se altera; a mudança vai numa migração nova"
 
 
 class MigrationOrderTests(unittest.TestCase):
@@ -80,7 +83,7 @@ class MigrationOrderTests(unittest.TestCase):
         result = self.step()
 
         self.assertFalse(result.ok)
-        self.assertIn("202611171000-a.sql: migração publicada não se altera", result.details[0])
+        self.assertEqual(result.details, (f"202611171000-a.sql: {EDITED}",))
 
     def test_deleting_a_published_migration_fails(self) -> None:
         self.publish_and_bring("0059-old.sql")
@@ -89,7 +92,7 @@ class MigrationOrderTests(unittest.TestCase):
         result = self.step()
 
         self.assertFalse(result.ok)
-        self.assertIn("0059-old.sql: migração publicada não se altera", result.details[0])
+        self.assertEqual(result.details, (f"0059-old.sql: {EDITED}",))
 
     def test_renaming_a_published_migration_fails_on_the_old_name(self) -> None:
         self.publish_and_bring("202611171000-a.sql")
@@ -99,7 +102,7 @@ class MigrationOrderTests(unittest.TestCase):
         result = self.step()
 
         self.assertFalse(result.ok)
-        self.assertIn("202611171000-a.sql: migração publicada não se altera", result.details[0])
+        self.assertEqual(result.details, (f"202611171000-a.sql: {EDITED}",))
 
     def test_editing_a_migration_the_branch_added_passes(self) -> None:
         self.publish_on_main("202611171000-a.sql")
@@ -120,6 +123,17 @@ class MigrationOrderTests(unittest.TestCase):
         result = self.step()
 
         self.assertTrue(result.ok, result.details)
+
+    def test_a_failed_read_of_the_changed_migrations_fails(self) -> None:
+        def git_failing_on_changes(command: Sequence[str], cwd: Path) -> CommandOutcome:
+            if "--no-renames" in command:
+                return CommandOutcome(False, "fatal: bad revision")
+            return run_process(command, cwd)
+
+        result = migration_order.run(support.context(self.repo, git_failing_on_changes, "main"))
+
+        self.assertFalse(result.ok)
+        self.assertEqual(result.details[0], "a leitura das migrações contra a base falhou")
 
     def test_without_a_base_the_step_fails(self) -> None:
         result = migration_order.run(support.context(self.repo))

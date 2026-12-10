@@ -67,7 +67,8 @@ própria operação, quando duas pessoas agem juntas, a requisição cai ou um p
 | Mesma versão, ou mesmo deslocamento, gravado duas vezes | Índice único: fica o primeiro, e o segundo o lê | `SameVersionFromTwoBatchesIsStoredOnce`; `TwoDrawsAtOnceKeepTheFirstShift` |
 | Reexecução pedida duas vezes | Um só pedido aberto por item; confirmar de novo leva a ele, e item novo entra nele | `AnItemAskedTwiceIsQueuedOnce`; `SecondConfirmationLeadsToTheOpenRerun`; `RequestWithANewItemQueuesItInTheOpenRerun` |
 | Dois trabalhadores tomam o mesmo item, ou a transação perde (40001) | Posse com prazo e SKIP LOCKED; o conflito devolve o item sem gastar tentativa | `TwoWorkersTakeEachQueuedItemOnce`; `SerializationConflictReturnsTheItemWithoutSpendingATry`; `TwoWorkersOnOneConversationEndWithOneMarker` |
-| Deploy muda a lista de passos com pedido aberto | O pedido aparece superado, não é tomado, e o novo o conclui | `OpenRerunWhoseTargetIsNoLongerCurrentIsShownSupersededAndNotTaken`; `NewRequestClosesTheOpenRerunOfAnotherTargetAsSuperseded`; `ReviewAfterRerunShowsTheNewVersion` |
+| Deploy muda a lista de passos com pedido aberto | O pedido aparece superado, não é tomado, e o novo o conclui | `OpenRerunWhoseTargetIsNoLongerCurrentIsShownSupersededAndNotTaken`; `NewRequestClosesTheOpenRerunOfAnotherTargetAsSuperseded` |
+| Reexecução troca o sanitizado de um lote que alguém lê | A revisão só lê lote aberto e a fila só toma lote aceito; a tela do lote lê na hora e nomeia a versão nova | `ReviewAfterRerunShowsTheNewVersion` |
 | Reexecução interrompida deixa texto de uma versão e registro de outra | Uma transação por item; o sanitizado novo leva o pseudonimizado e o mapa juntos | `InterruptedRerunLeavesNoItemWithTextOfOneVersionAndRecordOfAnother`; `ResanitizedItemIsPseudonymizedAgainInTheSameTransaction` |
 | Acervo grande prende a requisição | A confirmação só enfileira | `ConfirmationQueuesWithoutTreatingAnyItem` |
 | Fila travada por posse vencida, item que sempre falha ou processo que cai | A posse vencida volta; a última tentativa recusa o item com o motivo; a fila no banco retoma na subida; a tela mostra o pedido parado | `ExpiredHoldIsTakenAgain`; `ItemThatKeepsFailingIsRefusedAtTheLastTry`; `RerunResumesAfterTheProcessRestarts`; `RerunWithNoItemConcludedWithinTheHoldIsShownStopped`; `DatabaseLostWhileRerunningKeepsTheItemsAlreadyTreated` |
@@ -94,5 +95,10 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
 - **Canal com o serviço de linguagem.** É local e sem TLS; quem escuta na porta prova o segredo
   ([0043](../decisoes/0043-quem-escuta-na-porta-prova-o-segredo.md)).
 - **Exportação.** Aplicar o deslocamento de datas e declarar a unidade é da fase de exportação.
+- **Concessão por domínio e papéis.** A recusa por função usa `PersonFunctions` e os domínios
+  concedidos de hoje; consolidá-los é da [fase de acesso](../roadmap/006-acesso.md).
+- **Classificação da quebra.** Com a cadeia quebrada a gravação é recusada, mas separar acidente
+  de adulteração, como manda a [verificação](../privacidade/005-verificacao-da-custodia.md),
+  ainda não existe no código.
 
 Ver [custódia](012-modulo-custodia.md) e [privacidade](../privacidade/README.md).

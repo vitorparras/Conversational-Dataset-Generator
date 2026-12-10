@@ -8,7 +8,7 @@ import tempfile
 import time
 import unittest
 from collections.abc import Sequence
-from itertools import chain, takewhile
+from itertools import chain
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -48,15 +48,7 @@ WITHOUT_BASE = [
 ]
 
 
-def steps_per_job(text: str) -> list[list[str]]:
-    """The step names after `--step` in each `run:` line that calls verify.py, in file order."""
-    jobs: list[list[str]] = []
-    for line in text.splitlines():
-        if "verify.py" not in line or "--step" not in line:
-            continue
-        after = line.split("--step", 1)[1].split()
-        jobs.append(list(takewhile(lambda token: not token.startswith(("--", "${{")), after)))
-    return jobs
+steps_per_job = verify.steps_per_run
 
 
 def out_of_order(jobs: list[list[str]], listed: list[str]) -> list[list[str]]:
@@ -127,6 +119,36 @@ class VerifyTests(unittest.TestCase):
         _, output = run_main("--list")
 
         self.assertEqual(set(chain.from_iterable(jobs)), set(output.split()))
+
+    def test_the_gate_runs_the_steps_of_the_jobs_it_needs_in_the_order_of_list(self) -> None:
+        text = (
+            "jobs:\n"
+            "  late:\n"
+            "    steps:\n"
+            "      - run: python tools/verify-code/verify.py --step pr_size --base x\n"
+            "  early:\n"
+            "    steps:\n"
+            "      - run: python tools/verify-code/verify.py --step format_core build_core\n"
+            "  night:\n"
+            "    steps:\n"
+            "      - run: python tools/verify-code/verify.py --step mutation\n"
+            "  gate:\n"
+            "    needs: [late, early]\n"
+            "    steps:\n"
+            "      - run: echo\n"
+        )
+
+        gate = verify.gate_steps(text)
+
+        self.assertEqual(names(gate), ["build_core", "format_core", "pr_size"])
+
+    def test_the_gate_of_the_workflow_leaves_the_nightly_steps_out(self) -> None:
+        gate = names(verify.gate_steps(WORKFLOW.read_text(encoding="utf-8")))
+
+        self.assertIn("pr_size", gate)
+        self.assertIn("secrets", gate)
+        self.assertNotIn("mutation", gate)
+        self.assertNotIn("package", gate)
 
     def test_coverage_runs_in_the_job_that_tests_the_core(self) -> None:
         job = support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), "dotnet")

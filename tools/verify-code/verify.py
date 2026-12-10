@@ -3,6 +3,7 @@
 
 The workflow .github/workflows/verify-code.yml calls this script with the steps of each job; a test
 in tools/verify-code/tests reads that file and fails if its order drifts from the one printed here.
+The steps of the pull request gate are the ones of the jobs its `gate` job needs (`gate_steps`).
 Standard library only; the steps run `dotnet`, `uv`, `git`, `gitleaks`, `trivy`, `semgrep`, `ruff`,
 `pyright` and `pip-audit`. Exit code 0 only if every step that ran passed; 2 for a usage error.
 """
@@ -12,10 +13,12 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import re
 import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from itertools import takewhile
 from pathlib import Path
 
 from steps import (
@@ -91,6 +94,30 @@ STEPS: tuple[StepSpec, ...] = (
     StepSpec(ai_attribution.NAME, ai_attribution.run, needs_base=True),
 )
 
+
+def job_text(text: str, name: str) -> str:
+    """The text of one job of a workflow, from its key up to the next job."""
+    start = text.index(f"\n  {name}:\n") + 1
+    following = re.search(r"^  \w+:\n", text[start + 1 :], re.MULTILINE)
+    return text[start : start + 1 + following.start()] if following else text[start:]
+
+
+def steps_per_run(text: str) -> list[list[str]]:
+    """The step names after `--step` in each line that calls verify.py, in file order."""
+    runs: list[list[str]] = []
+    for line in text.splitlines():
+        if "verify.py" in line and "--step" in line:
+            after = line.split("--step", 1)[1].split()
+            runs.append(list(takewhile(lambda token: not token.startswith(("--", "${{")), after)))
+    return runs
+
+
+def gate_steps(text: str) -> tuple[StepSpec, ...]:
+    """The steps the jobs of the `gate` job of the workflow ``text`` run, in the order of STEPS."""
+    needs = re.search(r"needs: \[([^\]]*)\]", job_text(text, "gate"))
+    jobs = [job.strip() for job in needs.group(1).split(",")] if needs else []
+    names = {name for job in jobs for run in steps_per_run(job_text(text, job)) for name in run}
+    return tuple(s for s in STEPS if s.name in names)
 
 def select(requested: list[str], has_base: bool) -> tuple[StepSpec, ...]:
     """The requested steps in CI order; with none requested, every step that needs no base."""

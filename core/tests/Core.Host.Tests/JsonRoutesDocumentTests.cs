@@ -45,9 +45,10 @@ public sealed class JsonRoutesDocumentTests
 
         var kept = (await File.ReadAllTextAsync(KeptPath(), Token)).ReplaceLineEndings("\n");
 
-        Assert.True(
-            string.Equals(kept, made, StringComparison.Ordinal),
-            $"A descrição das rotas JSON mudou e {Kept} não a acompanha. Se a mudança é a pretendida, copie {written} para {Kept}.");
+        if (!string.Equals(kept, made, StringComparison.Ordinal))
+        {
+            Assert.Fail($"A descrição das rotas JSON mudou e {Kept} não a acompanha ({FirstDifference(kept, made)}). Se a mudança é a pretendida, copie {written} para {Kept}.");
+        }
     }
 
     [Fact]
@@ -80,6 +81,9 @@ public sealed class JsonRoutesDocumentTests
             _ = options.AddSchemaTransformer((schema, context, _) =>
             {
                 schema.AdditionalPropertiesAllowed |= context.JsonTypeInfo.Type == typeof(ProblemDetails);
+
+                // The compiler writes the XML documentation the descriptions come from with the line break of the system that builds it.
+                schema.Description = schema.Description?.ReplaceLineEndings("\n");
                 return Task.CompletedTask;
             });
         }));
@@ -98,6 +102,16 @@ public sealed class JsonRoutesDocumentTests
         HostRoutes.Map(app, RecognizerKind.Fake);
         await app.StartAsync(Token);
         return app;
+    }
+
+    /// <summary>The first line where the two texts part, with what each holds there, so that a run whose files are not kept still shows the difference.</summary>
+    private static string FirstDifference(string kept, string made)
+    {
+        var keptLines = kept.Split('\n');
+        var madeLines = made.Split('\n');
+        var line = Enumerable.Range(0, Math.Max(keptLines.Length, madeLines.Length))
+            .First(index => !string.Equals(keptLines.ElementAtOrDefault(index), madeLines.ElementAtOrDefault(index), StringComparison.Ordinal));
+        return $"linha {line + 1}: esperada «{keptLines.ElementAtOrDefault(line) ?? "fim do arquivo"}», gerada «{madeLines.ElementAtOrDefault(line) ?? "fim do arquivo"}»";
     }
 
     private static string KeptPath()

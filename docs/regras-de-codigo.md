@@ -58,3 +58,29 @@ de uma frase. Comentário no corpo é raro, curto, diz o porquê e nunca cita re
 
 Relatado: até 400 linhas de produção ou o "Teto da fatia: N linhas" da issue (no máximo 1.500);
 teste, lockfile e fixture só listados. Imposto: migração só se cria, `AAAAMMDDHHMM-nome`.
+
+## 10. Código seguro (impostos: `static_analysis`, `secrets` e os testes citados; o resto, revisão)
+
+As quatro famílias da análise estática
+([012](operacao/012-dependencias-e-analise-estatica.md)) reprovam no `static_analysis`, inclusive
+em teste e exemplo, e o token no diff, no `secrets`. Aleatório que protege algo vem do gerador
+criptográfico da plataforma (revisão).
+
+Rota nova nasce negada: declara o acesso da tela e fica atrás do portão
+(`EveryMappedRouteDeclaresScreenAccess`; `EveryOtherRouteTheHostMapsIsBehindTheGate`). O domínio
+vem da concessão da sessão, nunca de parâmetro, e o banco recusa a linha de outro
+(`WritingARowOfAnotherDomainIsRefusedByTheDatabase`). O banco é aberto com o menor privilégio,
+conferido na partida (`StartWithTheOwnerRoleIsRefusedByThePrivilegeCheck`). O serviço de
+linguagem recusa quem não traz o segredo (`test_request_without_secret_is_refused_with_401`), e o
+núcleo exige dele a prova (`EveryConnectionAsksForTheProofOfANonceOfItsOwn`).
+
+Texto do material não vai a log, a mensagem de erro nem a tela fora da leitura registrada; o log o
+redige mesmo sem marca (`UnmarkedTextPassedToTheLogIsRedactedAnyway`), e o erro sai sem detalhe
+(`APageThatFailsIsA500OnTheBasePageWithNothingOfTheFailure`). Falha fecha: o lote que não se
+pseudonimiza é rejeitado, e com a cadeia quebrada nada novo se autoriza
+(`BatchRejectedForAnalysisLeavesNoPseudonymizedText`; `BrokenChainRefusesNewAuthorizations`).
+Entrada de fora tem limite na borda
+(`AContentPastTheLimitIsRefusedAtTheFirstByteExceedingAndNothingMoreIsRead`).
+
+Código que abre uma ameaça nova traz o teste da defesa e a linha no
+[modelo de ameaça](arquitetura/023-modelo-de-ameaca.md) (revisão).

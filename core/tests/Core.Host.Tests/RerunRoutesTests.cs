@@ -41,9 +41,9 @@ public sealed class RerunRoutesTests
 
         Assert.Equal(HttpStatusCode.OK, page.Status);
         Assert.Matches(Fact("Versão em uso", $"<code>{Current}</code>"), page.Page);
-        Assert.Matches(new Regex($">{Current}, em uso, com a troca feita, não entra</th>\\s*<td role=\"cell\">1</td>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
+        Assert.Matches(new Regex($">{Current}, em uso, com a troca feita, não entra</th>\\s*<td data-header=\"Itens\" role=\"cell\">1</td>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
         Assert.DoesNotContain("sem a troca de nomes", page.Page, StringComparison.Ordinal);
-        Assert.Matches(new Regex($">{Before}</th>\\s*<td role=\"cell\">1</td>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
+        Assert.Matches(new Regex($">{Before}</th>\\s*<td data-header=\"Itens\" role=\"cell\">1</td>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
         Assert.Matches(new Regex($"{ConfirmLink}[^>]*>Reexecutar 1 item</a>", RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
     }
 
@@ -441,7 +441,7 @@ public sealed class RerunRoutesTests
         Assert.Matches(Fact("Idênticos, não regravados", "1"), page.Page);
         Assert.Matches(Fact("Substituídos", "0"), page.Page);
         Assert.Matches(Fact("Recusados", "1"), page.Page);
-        var row = $">{refused.ItemId}</th>\\s*<td role=\"cell\">{refused.BatchId}</td>\\s*<td role=\"cell\">Falhou em todas as tentativas.</td>\\s*</tr>";
+        var row = $">{refused.ItemId}</th>\\s*<td data-header=\"Lote\" role=\"cell\">{refused.BatchId}</td>\\s*<td data-header=\"Motivo\" role=\"cell\">Falhou em todas as tentativas.</td>\\s*</tr>";
         Assert.Matches(new Regex(row, RegexOptions.None, TimeSpan.FromSeconds(1)), page.Page);
     }
 

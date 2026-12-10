@@ -42,9 +42,9 @@
                     @foreach (var refused in Progress.Refusals)
                     {
                         <tr role="row">
-                            <th scope="row" role="rowheader" class="data-table__plain">@Number(refused.ItemId)</th>
-                            <td role="cell">@Number(refused.BatchId)</td>
-                            <td role="cell">@ReasonOf(refused.Refusal)</td>
+                            <th data-header="@RefusalColumns[0]" scope="row" role="rowheader" class="data-table__plain">@Number(refused.ItemId)</th>
+                            <td data-header="@RefusalColumns[1]" role="cell">@Number(refused.BatchId)</td>
+                            <td data-header="@RefusalColumns[2]" role="cell">@ReasonOf(refused.Refusal)</td>
                         </tr>
                     }
                 </tbody>

@@ -130,7 +130,7 @@ public sealed class BatchScreensRouteTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, listed.StatusCode);
     }
 
-    private static int Rows(string page) => page.Split("<th scope=\"row\" role=\"rowheader\"><a href=\"/lotes/", StringSplitOptions.None).Length - 1;
+    private static int Rows(string page) => page.Split("<th data-header=\"Lote\" scope=\"row\" role=\"rowheader\"><a href=\"/lotes/", StringSplitOptions.None).Length - 1;
 
     private sealed class World : IAsyncDisposable
     {

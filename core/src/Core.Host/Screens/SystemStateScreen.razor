@@ -49,10 +49,10 @@
             @foreach (var check in Status.Checks)
             {
                 <tr role="row" id="@(IsFirstFailed(check) ? FirstFailedId : null)" tabindex="@(IsFirstFailed(check) ? "-1" : null)" aria-current="@(IsFirstFailed(check) ? "true" : null)">
-                    <th scope="row" role="rowheader">@check.Name</th>
-                    <td role="cell">@(check.Status == CheckStatus.Passed ? Mark(StateMark.Tone.Good, "Passou") : Mark(StateMark.Tone.Bad, "Falhou"))</td>
-                    <td role="cell">@Sentence(check.Message)@(check.Observed is { } observed ? $". Encontrado: {observed}" : "")</td>
-                    <td role="cell"><code>@check.ExpectedSource</code></td>
+                    <th data-header="@Columns[0]" scope="row" role="rowheader">@check.Name</th>
+                    <td data-header="@Columns[1]" role="cell">@(check.Status == CheckStatus.Passed ? Mark(StateMark.Tone.Good, "Passou") : Mark(StateMark.Tone.Bad, "Falhou"))</td>
+                    <td data-header="@Columns[2]" role="cell">@Sentence(check.Message)@(check.Observed is { } observed ? $". Encontrado: {observed}" : "")</td>
+                    <td data-header="@Columns[3]" role="cell"><code>@check.ExpectedSource</code></td>
                 </tr>
             }
         </tbody>

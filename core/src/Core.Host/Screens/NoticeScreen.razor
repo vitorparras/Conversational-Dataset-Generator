@@ -20,9 +20,9 @@ else
                 @foreach (var notice in Notices)
                 {
                     <tr role="row">
-                        <th scope="row" role="rowheader" class="data-table__plain" id="aviso-@notice.Id">@NoticeText.Of(notice)</th>
-                        <td role="cell"><Moment At="notice.CreatedAt" /></td>
-                        <td role="cell">
+                        <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain" id="aviso-@notice.Id">@NoticeText.Of(notice)</th>
+                        <td data-header="@Columns[1]" role="cell"><Moment At="notice.CreatedAt" /></td>
+                        <td data-header="@Columns[2]" role="cell">
                             <form method="post" action="@NoticeScreensEndpoint.ReadPath(notice.Id)">
                                 <Button Id="@($"lido-{notice.Id}")" Kind="Button.Look.Secondary" DescribedBy="@($"aviso-{notice.Id}")">Marcar como lido</Button>
                             </form>

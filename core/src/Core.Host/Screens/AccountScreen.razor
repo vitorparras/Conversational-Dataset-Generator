@@ -16,10 +16,10 @@
             @foreach (var session in Sessions)
             {
                 <tr role="row">
-                    <th scope="row" role="rowheader">@session.Device</th>
-                    <td role="cell"><Moment At="session.Start" /></td>
-                    <td role="cell"><Moment At="session.LastActivity" /></td>
-                    <td role="cell">
+                    <th data-header="@Columns[0]" scope="row" role="rowheader">@session.Device</th>
+                    <td data-header="@Columns[1]" role="cell"><Moment At="session.Start" /></td>
+                    <td data-header="@Columns[2]" role="cell"><Moment At="session.LastActivity" /></td>
+                    <td data-header="@Columns[3]" role="cell">
                         @if (session.Current)
                         {
                             <StateMark Kind="StateMark.Tone.Good">Esta sessão</StateMark>

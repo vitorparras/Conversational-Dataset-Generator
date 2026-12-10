@@ -36,18 +36,18 @@ else
                     @foreach (var row in Rows)
                     {
                         <tr role="row">
-                            <th scope="row" role="rowheader"><a href="@ScreenPaths.BatchOf(row.Id)">Lote&nbsp;@row.Id.ToString(CultureInfo.InvariantCulture)</a></th>
-                            <td role="cell">@row.Domain</td>
-                            <td role="cell">
+                            <th data-header="@Columns[0]" scope="row" role="rowheader"><a href="@ScreenPaths.BatchOf(row.Id)">Lote&nbsp;@row.Id.ToString(CultureInfo.InvariantCulture)</a></th>
+                            <td data-header="@Columns[1]" role="cell">@row.Domain</td>
+                            <td data-header="@Columns[2]" role="cell">
                                 <StateMark Kind="BatchTexts.ToneOf(row.State)">@BatchTexts.StateOf(row.State)</StateMark>
                                 @if (row.Motive is { } motive)
                                 {
                                     <p>@BatchTexts.MotiveOf(motive)</p>
                                 }
                             </td>
-                            <td role="cell">@row.SubmittedBy</td>
-                            <td role="cell"><Moment At="row.SubmittedAt" /></td>
-                            <td role="cell">
+                            <td data-header="@Columns[3]" role="cell">@row.SubmittedBy</td>
+                            <td data-header="@Columns[4]" role="cell"><Moment At="row.SubmittedAt" /></td>
+                            <td data-header="@Columns[5]" role="cell">
                                 @if (row.Receipt is { } receipt)
                                 {
                                     <p>@BatchTexts.SizeOf(receipt.Bytes)</p>

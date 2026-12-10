@@ -37,8 +37,8 @@
                 @foreach (var (name, items) in Rows)
                 {
                     <tr role="row">
-                        <th scope="row" role="rowheader" class="data-table__plain">@name</th>
-                        <td role="cell">@Number(items)</td>
+                        <th data-header="@VersionColumns[0]" scope="row" role="rowheader" class="data-table__plain">@name</th>
+                        <td data-header="@VersionColumns[1]" role="cell">@Number(items)</td>
                     </tr>
                 }
             </tbody>

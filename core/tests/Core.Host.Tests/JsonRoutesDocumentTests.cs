@@ -1,4 +1,6 @@
+using System.Reflection;
 using Core.Host.Endpoints;
+using Core.Host.Screens;
 using Core.Platform.Configuration;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -56,13 +58,33 @@ public sealed class JsonRoutesDocumentTests
     {
         await using var app = await StartedAsync(_ => { });
 
-        var declaring = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()
-            .Where(endpoint => endpoint.Metadata.OfType<IProducesResponseTypeMetadata>().Any(produced => produced.Type == typeof(ProblemDetails)))
-            .SelectMany(endpoint => endpoint.Metadata.GetRequiredMetadata<IHttpMethodMetadata>().HttpMethods.Select(method => $"{method} {endpoint.RoutePattern.RawText!.TrimStart('/')}"))
-            .ToHashSet();
+        var declaring = RoutesOf(app)
+            .Where(route => route.Endpoint.Metadata.OfType<IProducesResponseTypeMetadata>().Any(produced => produced.Type == typeof(ProblemDetails)))
+            .Select(route => route.Name);
 
         Assert.Equal(Documented.Where(route => route != "GET status").Order(StringComparer.Ordinal), declaring.Order(StringComparer.Ordinal));
     }
+
+    /// <summary>A route the host maps that is no screen nor asset of the screens is a JSON route, which the description must carry: none is left out of it.</summary>
+    [Fact]
+    public async Task EveryRouteThatIsNoScreenNorAssetIsInTheDescription()
+    {
+        await using var app = await StartedAsync(_ => { });
+        var screens = typeof(ScreenPaths).GetFields(BindingFlags.Static | BindingFlags.NonPublic).Where(field => field.IsLiteral).Select(field => (string)field.GetRawConstantValue()!)
+            .Append(ScreenAssets.ScriptRoute).Append(ScreenAssets.StyleRoute).Select(FirstSegment).ToHashSet(StringComparer.Ordinal);
+
+        var others = RoutesOf(app).Where(route => !screens.Contains(FirstSegment(route.Endpoint.RoutePattern.RawText!))).Select(route => route.Name);
+
+        Assert.Equal(Documented.Order(StringComparer.Ordinal), others.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Each route the host maps, named by its method and its path, as <see cref="Documented"/> names them.</summary>
+    private static IEnumerable<(string Name, RouteEndpoint Endpoint)> RoutesOf(IEndpointRouteBuilder app) =>
+        app.DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()
+            .SelectMany(endpoint => endpoint.Metadata.GetRequiredMetadata<IHttpMethodMetadata>().HttpMethods.Select(method => ($"{method} {endpoint.RoutePattern.RawText!.TrimStart('/')}", endpoint)));
+
+    /// <summary>The first segment of a path, which tells a screen from a JSON route: the screens speak Portuguese, the JSON routes English.</summary>
+    private static string FirstSegment(string path) => path.TrimStart('/').Split('/')[0];
 
     /// <summary>The description of the routes in <see cref="Documented"/>, from the real composition of the host, with no address of a server, which changes from one run to the next.</summary>
     private static async Task<string> DescribedAsync()

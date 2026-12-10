@@ -17,7 +17,12 @@ internal static class StatusEndpoint
         _ = endpoints.MapGet(
             Route,
             (HttpContext context, [AsParameters] StatusSources sources) =>
-                ShowAsync(context, SystemState.Status(sources, recognizer))).WithMetadata(new SessionOpen());
+                ShowAsync(context, SystemState.Status(sources, recognizer))).WithMetadata(new SessionOpen())
+            .WithName("Status")
+            .WithTags("Estado")
+            .WithSummary("Se o processo está vivo e pronto; o detalhe só para uma sessão da administração técnica ou da auditoria.")
+            .Produces<StatusResponse>()
+            .Produces(StatusCodes.Status404NotFound);
 
     private static async Task<IResult> ShowAsync(HttpContext context, StatusResponse status)
     {

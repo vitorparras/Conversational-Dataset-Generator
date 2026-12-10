@@ -13,6 +13,7 @@ internal static class HostRoutes
         SessionGate.Use(app);
         ScreenGate.Use(app);
         SealBodyLimit.Use(app);
+        ProblemBody.Use(app);
         StatusEndpoint.Map(app, recognizer);
         AnalysisEndpoint.Map(app);
         SessionEndpoint.Map(app);

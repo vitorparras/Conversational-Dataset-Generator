@@ -1,10 +1,12 @@
 using System.Net;
+using System.Text.Json;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Core.Host.Tests;
 
@@ -20,6 +22,23 @@ public sealed class ScreenGateTests
     private const string UnmarkedJson = "/zqx-json-sem-marca-8140";
     private const string Missing = "/zqx-nao-existe-5940";
     private const string BrowserAccept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8";
+
+    /// <summary>The reach of a password another person set comes from the database; the refusal is given that reach directly (escopo na issue #1116).</summary>
+    [Fact]
+    public async Task ARequestThatDoesNotAskForAPageWithThePasswordExpiredIsAProblemOf403ThatSaysToChangeIt()
+    {
+        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider() };
+        context.Request.Method = HttpMethods.Get;
+        context.Response.Body = new MemoryStream();
+
+        await ScreenGate.RefuseAsync(context, new ScreenReach(PersonFunctions.Audit, DomainGrants.None) { PasswordExpired = true });
+
+        context.Response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(context.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(
+            (StatusCodes.Status403Forbidden, "application/problem+json", 403, PasswordScreen.ExpiredText),
+            (context.Response.StatusCode, context.Response.ContentType, body.RootElement.GetProperty("status").GetInt32(), body.RootElement.GetProperty("detail").GetString()));
+    }
 
     [Theory]
     [InlineData(OfAudit)]

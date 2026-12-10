@@ -22,7 +22,16 @@ internal static class AuditEndpoint
 
     private const string TooMany = "o intervalo tem mais de 10000 linhas de auditoria: peça um intervalo menor, de no máximo 7 dias";
 
-    internal static void Map(IEndpointRouteBuilder endpoints) => _ = endpoints.MapGet(Route, ListAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Administration, PersonFunctions.Audit));
+    internal static void Map(IEndpointRouteBuilder endpoints) =>
+        _ = endpoints.MapGet(Route, ListAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Administration, PersonFunctions.Audit))
+            .WithName("ListServerAudit")
+            .WithTags("Auditoria")
+            .WithSummary("Lista o que o log de auditoria do servidor de banco diz ter visto num intervalo de no máximo 7 dias.")
+            .Produces<AuditListed>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .Produces(StatusCodes.Status404NotFound)
+            .Gated();
 
     /// <summary>
     /// An interval that is not two instants in order, or is wider than a week, or holds more lines than an answer carries, is a request refused
@@ -45,7 +54,7 @@ internal static class AuditEndpoint
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             loggers.CreateLogger(nameof(AuditEndpoint)).Unreadable(unreadable.Data[ServerAuditLog.FileKey] as string ?? "(desconhecido)", unreadable.GetType().Name);
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
         }
     }
 
@@ -63,5 +72,5 @@ internal static class AuditEndpoint
     /// <summary>The two ends of the interval as the query carries them, still text.</summary>
     private readonly record struct Asked([FromQuery] string? From, [FromQuery] string? To);
 
-    private static IResult Refused(string accepted) => Results.Json(new AuditRefused(accepted), statusCode: StatusCodes.Status400BadRequest);
+    private static IResult Refused(string accepted) => Results.Problem(accepted, statusCode: StatusCodes.Status400BadRequest);
 }

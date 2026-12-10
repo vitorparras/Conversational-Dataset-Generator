@@ -51,4 +51,10 @@ Como se escreve cada tipo de peça, com exemplar real e o que é proibido, está
 desenho de cada fase, antes do código, está em [fase 3](fases/003-ingestao/README.md),
 [fase 4](fases/004-sanitizacao/README.md) e [fase 5](fases/005-pseudonimizacao/README.md).
 
+A descrição em OpenAPI das rotas JSON do host está em
+[rotas-json.openapi.json](rotas-json.openapi.json), escopo na issue #1116. Quem a escreve é o
+teste `core/tests/Core.Host.Tests/JsonRoutesDocumentTests.cs`, a partir das rotas como o host as
+mapeia; ele falha quando o arquivo não acompanha as rotas e diz de onde copiar o novo. Nenhuma
+rota do host serve a descrição.
+
 Ver [regras de escrita](../regras-de-escrita.md).

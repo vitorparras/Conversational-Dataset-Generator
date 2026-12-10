@@ -13,11 +13,11 @@ namespace Core.Host.Tests;
 public sealed class SealBodyLimitTests
 {
     [Fact]
-    public async Task ABodyThatAnnouncesMoreThanTheLimitIs413AndNeverReachesTheRoute()
+    public async Task ABodyThatAnnouncesMoreThanTheLimitIs413WithNoBodyOnTheScreenAndNeverReachesTheRoute()
     {
         var (context, reached) = await RunAsync("POST", "/custodia/selo/confirmar", SealBodyLimit.Bytes + 1);
 
-        Assert.Equal((StatusCodes.Status413PayloadTooLarge, false), (context.Response.StatusCode, reached));
+        Assert.Equal((StatusCodes.Status413PayloadTooLarge, false, null), (context.Response.StatusCode, reached, context.Response.ContentType));
     }
 
     [Theory]
@@ -49,7 +49,8 @@ public sealed class SealBodyLimitTests
 
     private static async Task<(HttpContext Context, bool Reached)> RunAsync(string method, string path, long? length)
     {
-        var builder = new ApplicationBuilder(new ServiceCollection().BuildServiceProvider());
+        var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        var builder = new ApplicationBuilder(services);
         var reached = false;
         SealBodyLimit.Use(builder);
         builder.Run(_ =>
@@ -57,7 +58,7 @@ public sealed class SealBodyLimitTests
             reached = true;
             return Task.CompletedTask;
         });
-        var context = new DefaultHttpContext();
+        var context = new DefaultHttpContext { RequestServices = services };
         context.Features.Set<IHttpMaxRequestBodySizeFeature>(new Limit());
         context.Request.Method = method;
         context.Request.Path = path;

@@ -56,10 +56,10 @@ internal static class OperatorAnswer
     internal static IResult Of(PersonResult refused)
     {
         var (refusal, status) = RefusalOf(refused);
-        return Results.Json(refusal, statusCode: status);
+        return Results.Problem(refusal.Reason, statusCode: status, extensions: new Dictionary<string, object?> { ["field"] = refusal.Field });
     }
 
-    internal static IResult Forbidden(string reason) => Results.Json(new OperatorRefused(null, reason), statusCode: StatusCodes.Status403Forbidden);
+    internal static IResult Forbidden(string reason) => Results.Problem(reason, statusCode: StatusCodes.Status403Forbidden);
 
     private static string Unfinished(long id) =>
         $"A pessoa foi criada com o id {id} e a senha não foi definida; defina-a pela rota PUT {OperatorsEndpoint.Route}/{id}/password.";

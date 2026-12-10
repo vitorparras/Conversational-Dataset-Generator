@@ -33,7 +33,7 @@ internal static class BatchSubmissionReply
     }
 
     /// <summary>What the service answered when the file did not open a batch for review: the verdict, the fields at fault, the gate, or the trouble of the host, each with its status.</summary>
-    private static IResult Refused(HttpContext context, SubmissionFields.Choices offer, SubmissionRead read, SubmissionOutcome outcome) => outcome.Kind switch
+    internal static IResult Refused(HttpContext context, SubmissionFields.Choices offer, SubmissionRead read, SubmissionOutcome outcome) => outcome.Kind switch
     {
         SubmissionKind.Done => Shown(context, offer, read, nameof(SubmissionScreen.Answer), VerdictOf(outcome), StatusCodes.Status200OK),
         SubmissionKind.Invalid => Shown(context, offer, read, nameof(SubmissionScreen.Errors), ErrorsOf(outcome.Fields!), StatusCodes.Status400BadRequest),

@@ -1,0 +1,1431 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Rotas JSON do host",
+    "version": "v1"
+  },
+  "paths": {
+    "/status": {
+      "get": {
+        "tags": [
+          "Estado"
+        ],
+        "summary": "Se o processo está vivo e pronto; o detalhe só para uma sessão da administração técnica ou da auditoria.",
+        "operationId": "Status",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/analysis": {
+      "post": {
+        "tags": [
+          "Análise"
+        ],
+        "summary": "Analisa um texto: a análise concluída, ou a recusa com a causa e a referência que a retoma.",
+        "operationId": "Analyze",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisAsked"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConcludedAnalysis"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session": {
+      "post": {
+        "tags": [
+          "Sessão"
+        ],
+        "summary": "Abre uma sessão com o nome e a senha; o identificador vai no cookie.",
+        "operationId": "Enter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInAsked"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Sessão"
+        ],
+        "summary": "Encerra a sessão.",
+        "operationId": "Leave",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Sessão"
+        ],
+        "summary": "Diz se a sessão do cookie está viva.",
+        "operationId": "ProbeSession",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit/server": {
+      "get": {
+        "tags": [
+          "Auditoria"
+        ],
+        "summary": "Lista o que o log de auditoria do servidor de banco diz ter visto num intervalo de no máximo 7 dias.",
+        "operationId": "ListServerAudit",
+        "parameters": [
+          {
+            "name": "From",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "To",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditListed"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/people/{id}/deactivate": {
+      "post": {
+        "tags": [
+          "Pessoas"
+        ],
+        "summary": "Desativa uma pessoa, em nome da pessoa da sessão.",
+        "operationId": "DeactivatePerson",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorMade"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/people/{id}/password": {
+      "put": {
+        "tags": [
+          "Pessoas"
+        ],
+        "summary": "Define de novo a senha de uma pessoa, em nome da pessoa da sessão.",
+        "operationId": "SetPassword",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordAsked"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorMade"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/custody/verification": {
+      "get": {
+        "tags": [
+          "Custódia"
+        ],
+        "summary": "A última verificação da cadeia de custódia, o intervalo em vigor e o histórico das verificações.",
+        "operationId": "ShowChainVerification",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChainVerificationShown"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Custódia"
+        ],
+        "summary": "Verifica a cadeia de custódia contra o selo trazido em texto e diz o que essa verificação protege.",
+        "operationId": "VerifySeal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SealAsked"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SealVerificationShown"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalysisAsked": {
+        "required": [
+          "text",
+          "language"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "resumes": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AuditComparisonResult": {
+        "enum": [
+          "Pending",
+          "Agreed",
+          "Different",
+          "Failed"
+        ]
+      },
+      "AuditComparisonStatus": {
+        "required": [
+          "result",
+          "at",
+          "newDifferences",
+          "knownDifferences",
+          "cutOffFiles"
+        ],
+        "type": "object",
+        "properties": {
+          "result": {
+            "$ref": "#/components/schemas/AuditComparisonResult"
+          },
+          "at": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "newDifferences": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "knownDifferences": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "cutOffFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "AuditListed": {
+        "required": [
+          "from",
+          "to",
+          "entries",
+          "cutOffFiles"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServerAuditEntry"
+            }
+          },
+          "cutOffFiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChainVerificationShown": {
+        "required": [
+          "last",
+          "interval",
+          "overdue",
+          "situation",
+          "protection",
+          "lastSeal",
+          "warning",
+          "guarantees",
+          "ownerWindow",
+          "history"
+        ],
+        "type": "object",
+        "properties": {
+          "last": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecordedVerification"
+              }
+            ]
+          },
+          "interval": {
+            "pattern": "^-?(\\d+\\.)?\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,7})?$",
+            "type": "string"
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "situation": {
+            "type": "string"
+          },
+          "protection": {
+            "type": "string"
+          },
+          "lastSeal": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "warning": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "guarantees": {
+            "$ref": "#/components/schemas/GuaranteesShown"
+          },
+          "ownerWindow": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OwnerWindowOpen"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordedVerification"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "CheckResult": {
+        "required": [
+          "name",
+          "status",
+          "message",
+          "expectedSource"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CheckStatus"
+          },
+          "message": {
+            "type": "string"
+          },
+          "expectedSource": {
+            "type": "string"
+          },
+          "observed": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What the check found where it looked, such as the server's version; null when it found nothing to name."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The outcome of one check: which item, what was concluded, and where the item should come from."
+      },
+      "CheckStatus": {
+        "enum": [
+          "Passed",
+          "Failed"
+        ],
+        "description": "What one startup check concluded."
+      },
+      "ConcludedAnalysis": {
+        "required": [
+          "reference",
+          "occurrences",
+          "kinds",
+          "modelVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurrences": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "kinds": {
+            "type": "object",
+            "additionalProperties": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          },
+          "modelVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "GuaranteesShown": {
+        "required": [
+          "recordedAt",
+          "passed",
+          "checked",
+          "missing",
+          "overdue"
+        ],
+        "type": "object",
+        "properties": {
+          "recordedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "passed": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "checked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "overdue": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Installation": {
+        "required": [
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/InstallationKind"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The product's name, followed by the mark of a demonstration when it is one."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The installation as the operator sees it: its kind, and a name that says so when it is a demonstration."
+      },
+      "InstallationKind": {
+        "enum": [
+          "real",
+          "demonstracao"
+        ],
+        "description": "What the installation declares itself to be, shown by the name the configuration takes."
+      },
+      "OperatorMade": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OwnerWindowOpen": {
+        "required": [
+          "openedSequence",
+          "openedAt",
+          "from",
+          "to",
+          "tipSequence",
+          "afterTheStep",
+          "closingFailed"
+        ],
+        "type": "object",
+        "properties": {
+          "openedSequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "from": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "to": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "tipSequence": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "afterTheStep": {
+            "type": "boolean"
+          },
+          "closingFailed": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A window of the owner credential still open, as the chain records it (when it opened, the versions it spans, the tip then, and whether its closing failed); no content."
+      },
+      "PasswordAsked": {
+        "required": [
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RecognizerKind": {
+        "enum": [
+          "http",
+          "fake"
+        ]
+      },
+      "RecordedVerification": {
+        "required": [
+          "recordedAt",
+          "passed",
+          "eventsRead",
+          "firstInconsistent"
+        ],
+        "type": "object",
+        "properties": {
+          "recordedAt": {
+            "type": "string",
+            "description": "The moment the server recorded the verdict.",
+            "format": "date-time"
+          },
+          "passed": {
+            "type": "boolean",
+            "description": "Whether every link held."
+          },
+          "eventsRead": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "How many events the verification read.",
+            "format": "int64"
+          },
+          "firstInconsistent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The sequence of the first inconsistent event; null when the chain held.",
+            "format": "int64"
+          },
+          "requestedBy": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The id of whoever asked for it, when someone did; null for the verification the host runs by itself.",
+            "format": "int64"
+          },
+          "requestedByName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The name that id has now; null when nobody asked or the name is not found."
+          },
+          "sealFailure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "How the seal of this installation did not hold, when that is why the verification failed with every link whole; null otherwise.",
+                "$ref": "#/components/schemas/SealOutcome"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "description": "The last verification of the chain as the chain itself records it: when, whether it held, how many events it read and, when it did not hold, the sequence of the first event that does not.\nIt carries no content of any event, and what the chain refused to record is not here."
+      },
+      "SealAsked": {
+        "required": [
+          "seal"
+        ],
+        "type": "object",
+        "properties": {
+          "seal": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SealOutcome": {
+        "enum": [
+          "Holds",
+          "CountBelowSealed",
+          "DigestDiffers",
+          "OtherInstallation",
+          "NotAuthentic",
+          null
+        ]
+      },
+      "SealStanding": {
+        "required": [
+          "holds",
+          "outcome",
+          "statement",
+          "sealedAt",
+          "events"
+        ],
+        "type": "object",
+        "properties": {
+          "holds": {
+            "type": "boolean"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "sealedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "events": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SealVerificationShown": {
+        "required": [
+          "passed",
+          "eventsRead",
+          "firstInconsistent",
+          "blocked",
+          "seal",
+          "situation",
+          "protection",
+          "warning"
+        ],
+        "type": "object",
+        "properties": {
+          "passed": {
+            "type": "boolean"
+          },
+          "eventsRead": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "firstInconsistent": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "blocked": {
+            "type": "boolean"
+          },
+          "seal": {
+            "$ref": "#/components/schemas/SealStanding"
+          },
+          "situation": {
+            "type": "string"
+          },
+          "protection": {
+            "type": "string"
+          },
+          "warning": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "ServerAuditEntry": {
+        "required": [
+          "at",
+          "role",
+          "database",
+          "class",
+          "command",
+          "objectType",
+          "objectName"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "description": "When the server wrote the line, in UTC.",
+            "format": "date-time"
+          },
+          "role": {
+            "type": "string",
+            "description": "The role the session ran as."
+          },
+          "database": {
+            "type": "string",
+            "description": "The database the session was connected to."
+          },
+          "class": {
+            "type": "string",
+            "description": "The pgaudit class of the statement, such as READ or WRITE."
+          },
+          "command": {
+            "type": "string",
+            "description": "The command, such as INSERT or TRUNCATE TABLE."
+          },
+          "objectType": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The kind of object the statement touched, such as TABLE; null when the line names none."
+          },
+          "objectName": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The object, with its schema, such as public.person; null when the line names none."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What the server's audit log says it saw one session do: when, as which role, in which database, the class of the statement, its command and\nthe object it touched. The text of the statement is not kept, since the log is read to be compared and not to be read back."
+      },
+      "ServiceState": {
+        "enum": [
+          "Starting",
+          "Available",
+          "Unavailable",
+          "Restarting",
+          "Stopped",
+          null
+        ]
+      },
+      "SignInAsked": {
+        "required": [
+          "name",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StatusResponse": {
+        "required": [
+          "alive",
+          "ready",
+          "recognizer",
+          "languageService",
+          "checkedAt",
+          "checks",
+          "installation",
+          "auditComparison",
+          "sealWarning"
+        ],
+        "type": "object",
+        "properties": {
+          "alive": {
+            "type": "boolean"
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "recognizer": {
+            "$ref": "#/components/schemas/RecognizerKind"
+          },
+          "languageService": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ServiceState"
+              }
+            ]
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckResult"
+            }
+          },
+          "installation": {
+            "$ref": "#/components/schemas/Installation"
+          },
+          "auditComparison": {
+            "$ref": "#/components/schemas/AuditComparisonStatus"
+          },
+          "sealWarning": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Estado"
+    },
+    {
+      "name": "Análise"
+    },
+    {
+      "name": "Sessão"
+    },
+    {
+      "name": "Auditoria"
+    },
+    {
+      "name": "Pessoas"
+    },
+    {
+      "name": "Custódia"
+    }
+  ]
+}

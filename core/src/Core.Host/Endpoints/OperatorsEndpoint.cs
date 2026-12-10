@@ -19,9 +19,24 @@ internal static class OperatorsEndpoint
 
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
-        _ = endpoints.MapPost(Route + "/{id}/deactivate", DeactivateAsync).WithMetadata(OperatorScreensEndpoint.Access);
-        _ = endpoints.MapPut(Route + "/{id}/password", SetPasswordAsync).WithMetadata(OperatorScreensEndpoint.Access);
+        _ = Refusals(endpoints.MapPost(Route + "/{id}/deactivate", DeactivateAsync).WithMetadata(OperatorScreensEndpoint.Access))
+            .WithName("DeactivatePerson")
+            .WithSummary("Desativa uma pessoa, em nome da pessoa da sessão.");
+        _ = Refusals(endpoints.MapPut(Route + "/{id}/password", SetPasswordAsync).WithMetadata(OperatorScreensEndpoint.Access))
+            .WithName("SetPassword")
+            .WithSummary("Define de novo a senha de uma pessoa, em nome da pessoa da sessão.")
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
     }
+
+    /// <summary>The answers both acts share: the identifier of the person, or a refusal of the registry at the status that fits it.</summary>
+    private static RouteHandlerBuilder Refusals(RouteHandlerBuilder route) =>
+        route.WithTags("Pessoas")
+            .Produces<OperatorMade>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .Gated();
 
     private static Task<IResult> DeactivateAsync(long id, [FromServices] OperatorAdministration? staff, HttpContext context) =>
         ActAsync(staff, context, async (administration, author) =>
@@ -37,7 +52,7 @@ internal static class OperatorsEndpoint
             catch (InvalidOperationException)
             {
                 // The server refused the write, the notice included; both share one transaction and the sessions end only after it, so nothing changed.
-                return Results.Json(new OperatorRefused(null, NotWritten), statusCode: StatusCodes.Status500InternalServerError);
+                return Results.Problem(NotWritten, statusCode: StatusCodes.Status500InternalServerError);
             }
         });
 
@@ -46,7 +61,7 @@ internal static class OperatorsEndpoint
     {
         if (staff is null)
         {
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
         return RequestReader.SessionOf(context) is { } author && await staff.IsAdministratorAsync(author, context.RequestAborted)

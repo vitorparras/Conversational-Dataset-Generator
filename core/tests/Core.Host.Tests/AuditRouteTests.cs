@@ -88,8 +88,7 @@ public sealed class AuditRouteTests
 
         using var response = await host.GetAsync(query, withSession: true, cancellationToken);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("from e to", await response.Content.ReadAsStringAsync(cancellationToken), StringComparison.Ordinal);
+        Assert.Contains("from e to", await RefusalOfAsync(response, cancellationToken), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -100,8 +99,7 @@ public sealed class AuditRouteTests
 
         using var response = await host.GetAsync("?from=2026-11-01T12:00:00Z&to=2026-11-08T12:00:01Z", withSession: true, cancellationToken);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("7 dias", await response.Content.ReadAsStringAsync(cancellationToken), StringComparison.Ordinal);
+        Assert.Contains("7 dias", await RefusalOfAsync(response, cancellationToken), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -124,8 +122,7 @@ public sealed class AuditRouteTests
 
         using var response = await host.GetAsync("?from=2026-11-01T12:00:00Z&to=2026-11-03T12:00:00Z", withSession: true, cancellationToken);
 
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Contains("10000 linhas", await response.Content.ReadAsStringAsync(cancellationToken), StringComparison.Ordinal);
+        Assert.Contains("10000 linhas", await RefusalOfAsync(response, cancellationToken), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -158,4 +155,14 @@ public sealed class AuditRouteTests
     }
 
     private static string? Text(JsonElement entry, string name) => entry.GetProperty(name).GetString();
+
+    /// <summary>Checks the answer is a problem of 400 and returns its <c>detail</c>, which says what is accepted.</summary>
+    private static async Task<string> RefusalOfAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+    {
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+        Assert.Equal(
+            (HttpStatusCode.BadRequest, "application/problem+json", 400),
+            (response.StatusCode, response.Content.Headers.ContentType?.MediaType, body.RootElement.GetProperty("status").GetInt32()));
+        return body.RootElement.GetProperty("detail").GetString() ?? string.Empty;
+    }
 }

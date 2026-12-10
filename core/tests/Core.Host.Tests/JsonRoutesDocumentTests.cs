@@ -1,0 +1,149 @@
+using System.Reflection;
+using Core.Host.Endpoints;
+using Core.Host.Screens;
+using Core.Platform.Configuration;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.OpenApi;
+
+namespace Core.Host.Tests;
+
+/// <summary>
+/// The description in OpenAPI of the JSON routes (escopo na issue #1116), made in the process from the composition of the host as it maps them and compared with the file kept in the
+/// documentation. The host serves no description: only this test makes it, with the package of OpenAPI that only this project carries.
+/// </summary>
+public sealed class JsonRoutesDocumentTests
+{
+    private const string DocumentName = "v1";
+
+    private const string Kept = "docs/arquitetura/rotas-json.openapi.json";
+
+    private static readonly HashSet<string> Documented =
+    [
+        "GET status",
+        "POST analysis",
+        "GET audit/server",
+        "POST people/{id}/deactivate",
+        "PUT people/{id}/password",
+        "POST session",
+        "DELETE session",
+        "GET session",
+        "GET custody/verification",
+        "POST custody/verification",
+    ];
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task TheDescriptionOfTheJsonRoutesIsTheOneKeptInTheDocumentation()
+    {
+        var made = await DescribedAsync();
+        var written = Path.Combine(AppContext.BaseDirectory, Path.GetFileName(Kept));
+        await File.WriteAllTextAsync(written, made, Token);
+
+        var kept = (await File.ReadAllTextAsync(KeptPath(), Token)).ReplaceLineEndings("\n");
+
+        if (!string.Equals(kept, made, StringComparison.Ordinal))
+        {
+            Assert.Fail($"A descrição das rotas JSON mudou e {Kept} não a acompanha ({FirstDifference(kept, made)}). Se a mudança é a pretendida, copie {written} para {Kept}.");
+        }
+    }
+
+    [Fact]
+    public async Task OnlyTheJsonRoutesDeclareAProblemSoNoScreenIsGivenOne()
+    {
+        await using var app = await StartedAsync(_ => { });
+
+        var declaring = RoutesOf(app)
+            .Where(route => route.Endpoint.Metadata.OfType<IProducesResponseTypeMetadata>().Any(produced => produced.Type == typeof(ProblemDetails)))
+            .Select(route => route.Name);
+
+        Assert.Equal(Documented.Where(route => route != "GET status").Order(StringComparer.Ordinal), declaring.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>A route the host maps that is no screen nor asset of the screens is a JSON route, which the description must carry: none is left out of it.</summary>
+    [Fact]
+    public async Task EveryRouteThatIsNoScreenNorAssetIsInTheDescription()
+    {
+        await using var app = await StartedAsync(_ => { });
+        var screens = typeof(ScreenPaths).GetFields(BindingFlags.Static | BindingFlags.NonPublic).Where(field => field.IsLiteral).Select(field => (string)field.GetRawConstantValue()!)
+            .Append(ScreenAssets.ScriptRoute).Append(ScreenAssets.StyleRoute).Select(FirstSegment).ToHashSet(StringComparer.Ordinal);
+
+        var others = RoutesOf(app).Where(route => !screens.Contains(FirstSegment(route.Endpoint.RoutePattern.RawText!))).Select(route => route.Name);
+
+        Assert.Equal(Documented.Order(StringComparer.Ordinal), others.Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Each route the host maps, named by its method and its path, as <see cref="Documented"/> names them.</summary>
+    private static IEnumerable<(string Name, RouteEndpoint Endpoint)> RoutesOf(IEndpointRouteBuilder app) =>
+        app.DataSources.SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()
+            .SelectMany(endpoint => endpoint.Metadata.GetRequiredMetadata<IHttpMethodMetadata>().HttpMethods.Select(method => ($"{method} {endpoint.RoutePattern.RawText!.TrimStart('/')}", endpoint)));
+
+    /// <summary>The first segment of a path, which tells a screen from a JSON route: the screens speak Portuguese, the JSON routes English.</summary>
+    private static string FirstSegment(string path) => path.TrimStart('/').Split('/')[0];
+
+    /// <summary>The description of the routes in <see cref="Documented"/>, from the real composition of the host, with no address of a server, which changes from one run to the next.</summary>
+    private static async Task<string> DescribedAsync()
+    {
+        await using var app = await StartedAsync(services => _ = services.AddOpenApi(DocumentName, options =>
+        {
+            options.ShouldInclude = description => Documented.Contains($"{description.HttpMethod} {description.RelativePath}");
+            _ = options.AddDocumentTransformer((document, _, _) =>
+            {
+                document.Info = new OpenApiInfo { Title = "Rotas JSON do host", Version = DocumentName };
+                document.Servers = [];
+                return Task.CompletedTask;
+            });
+
+            // The host refuses an unknown member of what it reads, which the schemas follow; a problem still carries the members of its extensions.
+            _ = options.AddSchemaTransformer((schema, context, _) =>
+            {
+                schema.AdditionalPropertiesAllowed |= context.JsonTypeInfo.Type == typeof(ProblemDetails);
+
+                // The compiler writes the XML documentation the descriptions come from with the line break of the system that builds it.
+                schema.Description = schema.Description?.ReplaceLineEndings("\n");
+                return Task.CompletedTask;
+            });
+        }));
+
+        var document = await app.Services.GetRequiredKeyedService<IOpenApiDocumentProvider>(DocumentName).GetOpenApiDocumentAsync(Token);
+        return (await document.SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_1, Token)).ReplaceLineEndings("\n") + "\n";
+    }
+
+    /// <summary>The real composition of the host with every route it maps, started: its routes reach the description only when the pipeline is built.</summary>
+    private static async Task<WebApplication> StartedAsync(Action<IServiceCollection> services)
+    {
+        var builder = CompositionRoot.ClosedBuilder(HostProcess.FreePlainAddress().GetLeftPart(UriPartial.Authority));
+        CompositionRoot.Compose(builder, ClosedConfiguration.Load(new ConfigurationSchema([HostConfiguration.Section])).View, fileLog: null);
+        services(builder.Services);
+        var app = builder.Build();
+        HostRoutes.Map(app, RecognizerKind.Fake);
+        await app.StartAsync(Token);
+        return app;
+    }
+
+    /// <summary>The first line where the two texts part, with what each holds there, so that a run whose files are not kept still shows the difference.</summary>
+    private static string FirstDifference(string kept, string made)
+    {
+        var keptLines = kept.Split('\n');
+        var madeLines = made.Split('\n');
+        var line = Enumerable.Range(0, Math.Max(keptLines.Length, madeLines.Length))
+            .First(index => !string.Equals(keptLines.ElementAtOrDefault(index), madeLines.ElementAtOrDefault(index), StringComparison.Ordinal));
+        return $"linha {line + 1}: esperada «{keptLines.ElementAtOrDefault(line) ?? "fim do arquivo"}», gerada «{madeLines.ElementAtOrDefault(line) ?? "fim do arquivo"}»";
+    }
+
+    private static string KeptPath()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, Kept)))
+        {
+            directory = directory.Parent;
+        }
+
+        return Path.Combine((directory ?? throw new InvalidOperationException($"{Kept} was not found above the test binaries.")).FullName, Kept);
+    }
+}

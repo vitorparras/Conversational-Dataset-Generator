@@ -16,7 +16,17 @@ internal static class SealVerificationEndpoint
 
     internal static void Map(IEndpointRouteBuilder endpoints) =>
         _ = endpoints.MapPost(ChainVerificationEndpoint.Route, VerifyAsync)
-            .WithMetadata(new RequestSizeLimitAttribute(BodyLimitInBytes), ChainVerificationEndpoint.Access);
+            .WithMetadata(new RequestSizeLimitAttribute(BodyLimitInBytes), ChainVerificationEndpoint.Access)
+            .WithName("VerifySeal")
+            .WithTags("Custódia")
+            .WithSummary("Verifica a cadeia de custódia contra o selo trazido em texto e diz o que essa verificação protege.")
+            .Produces<SealVerificationShown>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .Produces(StatusCodes.Status404NotFound)
+            .Gated();
 
     /// <summary>With no database declared, or one that cannot be read, the answer is 503: the chain was not compared with anything.</summary>
     private static async Task<IResult> VerifyAsync([FromBody] SealAsked asked, HttpContext context, [AsParameters] ChainSources sources, CancellationToken cancellationToken)
@@ -25,7 +35,8 @@ internal static class SealVerificationEndpoint
         var reading = ChainSeal.Read(asked.Seal);
         if (reading.Seal is not { } seal)
         {
-            return Results.BadRequest(new SealRefused("seal", reading.Problem.ToString()!, reading.Refusal!));
+            return Results.Problem(
+                reading.Refusal, statusCode: StatusCodes.Status400BadRequest, extensions: new Dictionary<string, object?> { ["field"] = "seal", ["problem"] = reading.Problem.ToString() });
         }
 
         var outcome = await ChainState.VerifyAsync(sources, SessionCookie.Read(context.Request), seal, cancellationToken);
@@ -36,7 +47,7 @@ internal static class SealVerificationEndpoint
 
         if (outcome.Done is not { Seal: { } standing } done)
         {
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
         try
@@ -47,14 +58,17 @@ internal static class SealVerificationEndpoint
         catch (Exception unreadable) when (unreadable is NpgsqlException or InvalidOperationException or TimeoutException)
         {
             loggers.CreateLogger(nameof(SealVerificationEndpoint)).SealDateUnreadable(unreadable.GetType().Name);
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
         }
     }
+
+    /// <summary>The extension of the 429 that carries the seconds the header <c>Retry-After</c> carries, for a client that reads only the body.</summary>
+    private const string RetryAfterSeconds = "retryAfterSeconds";
 
     private static IResult TooSoon(HttpContext context, int seconds)
     {
         context.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
         var reason = $"Uma verificação contra o selo por sessão a cada {(int)VerificationLimit.Window.TotalSeconds} segundos; a cadeia não foi lida. Tente de novo em {seconds} segundos.";
-        return Results.Json(new VerificationLimited(reason, seconds), statusCode: StatusCodes.Status429TooManyRequests);
+        return Results.Problem(reason, statusCode: StatusCodes.Status429TooManyRequests, extensions: new Dictionary<string, object?> { [RetryAfterSeconds] = seconds });
     }
 }

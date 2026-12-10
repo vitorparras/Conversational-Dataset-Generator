@@ -16,9 +16,11 @@ sessão, nunca o sistema.
 
 ## O que cada resposta diz
 
+O corpo de cada recusa segue a [060](060-configuracao-do-nucleo.md), na parte das rotas JSON.
+
 - **401**: sem sessão. **404**: sessão de quem não tem a função, como a de uma rota que não
   existe; nada é gravado. **403** só se a função for retirada entre a guarda e o ato.
-- **400**: a senha fora da regra vem nomeada em `field` (`senha`).
+- **400**: a senha fora da regra vem nomeada em `field` (`senha`), com o motivo em `detail`.
 - **409**: pessoa já desativada ou a **última pessoa ativa com Administração técnica**, que não se
   desativa, porque a instalação ficaria sem quem cria ou repõe pessoas.
 

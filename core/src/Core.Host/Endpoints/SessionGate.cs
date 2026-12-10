@@ -7,7 +7,7 @@ namespace Core.Host.Endpoints;
 /// the routes marked <see cref="SessionOpen"/> are the only ones with no session to ask. A request that presents the identifier without
 /// encryption is refused and ends the session, because an identifier that travelled in clear may have been seen. Every refusal is the same for every cause:
 /// a request for a page (a browser asking for HTML with a GET or a form) goes to the entry with 303, and that holds for a route that does not exist as well,
-/// so that going there reveals nothing about which pages exist; any other request gets 401 in JSON with the route of the entry.
+/// so that going there reveals nothing about which pages exist; any other request gets a problem of 401 with the route of the entry.
 /// </summary>
 internal static class SessionGate
 {
@@ -54,7 +54,6 @@ internal static class SessionGate
             return Task.CompletedTask;
         }
 
-        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-        return context.Response.WriteAsJsonAsync(new SessionRefused(SessionEndpoint.Route), context.RequestAborted);
+        return SessionEndpoint.Refused().ExecuteAsync(context);
     }
 }

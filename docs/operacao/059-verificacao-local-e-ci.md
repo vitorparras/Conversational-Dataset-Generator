@@ -21,6 +21,9 @@ python tools/verify-code/verify.py --list
 python tools/verify-code/verify.py --step pr_size migration_order --base origin/main
 ```
 
+O portão do pull request tem uma lista só: os passos dos jobs de que o job `gate` depende.
+`python tools/dev/check.py` lê essa lista e roda os passos na mesma ordem ([020](020-codigo-no-repositorio.md)).
+
 A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)). O
 pull request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de
 `.github/workflows/verify-code.yml`. O agendamento diário e a execução manual (`gh workflow run`)

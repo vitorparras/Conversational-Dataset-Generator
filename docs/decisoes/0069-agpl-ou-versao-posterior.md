@@ -16,7 +16,8 @@ por ser ambígua. Quem procurasse a licença acharia três.
 **O software é licenciado sob a AGPL-3.0 ou, a critério de quem recebe, qualquer versão posterior
 publicada pela Free Software Foundation.** Toda declaração da licença do repositório usa a grafia
 SPDX `AGPL-3.0-or-later`, e nenhuma outra. O `REUSE.toml` da raiz a declara para todos os arquivos,
-no lugar de cabeçalho em cada um.
+no lugar de cabeçalho em cada um. O inventário das licenças de terceiros que o pacote leva fica em
+`THIRD-PARTY-NOTICES.md`, gerado dos locks por `tools/dev/third_party.py`.
 
 O resto da 0009 continua vigente: material e datasets não acompanham o software.
 

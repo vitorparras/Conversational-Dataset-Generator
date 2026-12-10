@@ -106,6 +106,11 @@ publicada: [021](docs/operacao/021-subir-o-nucleo-publicado.md).
 `docs/` é a fonte da verdade; as issues são o trabalho para chegar lá. Leia o [CONTRIBUTING.md](CONTRIBUTING.md)
 e o [AGENTS.md](AGENTS.md); antes do push, `python tools/dev/check.py`. Cada passo da CI: [059](docs/operacao/059-verificacao-local-e-ci.md).
 
+## Como citar
+
+O botão "Cite this repository" do GitHub lê o [CITATION.cff](CITATION.cff). Versão, data e DOI
+entram com a primeira versão publicada.
+
 ## Licença e privacidade
 
 O software é [AGPL-3.0](LICENSE): qualquer um pode usar, estudar, modificar e redistribuir,

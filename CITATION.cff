@@ -1,3 +1,4 @@
+# version, date-released e doi entram com a primeira versão publicada.
 cff-version: 1.2.0
 message: >-
   Se este software for usado em trabalho acadêmico, cite-o conforme os metadados abaixo.
@@ -19,3 +20,6 @@ keywords:
   - concordância entre anotadores
 authors:
   - name: "Mantenedores do Conversational Dataset Generator"
+contact:
+  - name: "Mantenedores do Conversational Dataset Generator"
+    email: cdg@vitorparras.com

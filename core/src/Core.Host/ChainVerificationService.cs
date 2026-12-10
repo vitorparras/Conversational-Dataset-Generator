@@ -38,6 +38,7 @@ internal sealed class ChainVerificationService : BackgroundService
         SealReader = source is null ? null : new RecordedSealReader(source);
         Sealer = source is null ? null : new ChainSealer(source, host.GetRequiredService<TimeProvider>()) { Identity = IdentityOf(host) };
         Guarantees = host.GetService<GuaranteeVerifier>() is { } guarantees ? guarantees.VerifyAsync : null;
+        Alerts = host.GetService<CustodyAlerts>();
     }
 
     /// <summary>The service over the verification it is given, with the clock and the log of its caller.</summary>
@@ -54,6 +55,9 @@ internal sealed class ChainVerificationService : BackgroundService
 
     /// <summary>The reading of the last verification the chain recorded; null when no database is declared.</summary>
     internal RecordedVerificationReader? Reader { get; }
+
+    /// <summary>The warning by e-mail of a chain broken or a seal overdue, which every round feeds; null where the host registers none.</summary>
+    internal CustodyAlerts? Alerts { get; init; }
 
     /// <summary>The conference of the guarantees of the server that runs with every verification; null when no database is declared.</summary>
     internal Func<CancellationToken, Task<GuaranteeVerification>>? Guarantees { get; init; }
@@ -225,12 +229,17 @@ internal sealed class ChainVerificationService : BackgroundService
         }
     }
 
+    private Task SeeAsync(CustodyAlert alert, string? warning, CancellationToken cancellationToken) =>
+        Alerts?.SeeAsync(alert, warning, cancellationToken) ?? Task.CompletedTask;
+
     private async Task VerifyOnceAsync(Func<CancellationToken, Task<ChainVerification>> verification, CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger<ChainVerificationService>();
         try
         {
-            Report(logger, await verification(cancellationToken).ConfigureAwait(false));
+            var result = await verification(cancellationToken).ConfigureAwait(false);
+            Report(logger, result);
+            await SeeAsync(CustodyAlert.ChainBroken, result.FirstInconsistent is not null || result.Blocked ? CustodyAlerts.ChainBrokenText : null, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
@@ -240,6 +249,7 @@ internal sealed class ChainVerificationService : BackgroundService
         try
         {
             await RefreshSealWarningAsync(cancellationToken).ConfigureAwait(false);
+            await SeeAsync(CustodyAlert.SealOverdue, SealWarning.Current, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {

@@ -13,6 +13,7 @@ public sealed class ChainVerificationServiceTests
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
     private static readonly VerificationSchedule Schedule = new(Interval);
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+    private static readonly MailServer Mail = new("zqx-smtp.example.test", 587, "zqx@example.test", MailTransport.StartTls, User: null) { AlertRecipient = "zqx-alerta@example.test" };
 
     [Fact]
     public async Task VerificationRunsAsSoonAsTheServiceStartsAndTheNextWaitsTheInterval()
@@ -71,6 +72,46 @@ public sealed class ChainVerificationServiceTests
         Assert.StartsWith("Error: ", line, StringComparison.Ordinal);
         Assert.Contains("DigestMismatch", line, StringComparison.Ordinal);
         Assert.Contains("registro do veredito: Appended", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ARoundThatFindsTheChainBrokenWarnsByEMail()
+    {
+        await using var run = new Run(_ => Task.FromResult(Result(new InconsistentEvent(7, ChainInconsistency.DigestMismatch), CustodyOutcome.Appended)), Mail);
+        await run.StartAsync(TestContext.Current.CancellationToken);
+        await run.WaitingAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("Cadeia de custódia quebrada", Assert.Single(run.Sent).Subject);
+    }
+
+    [Fact]
+    public async Task ARoundWhoseLinksHoldWhileWritingIsStillBlockedWarnsOfTheChainBroken()
+    {
+        await using var run = new Run(_ => Task.FromResult(Result(null, CustodyOutcome.PassedAfterFailure)), Mail);
+        await run.StartAsync(TestContext.Current.CancellationToken);
+        await run.WaitingAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("Cadeia de custódia quebrada", Assert.Single(run.Sent).Subject);
+    }
+
+    [Fact]
+    public async Task ARoundWhoseChainHoldsWarnsOfNothing()
+    {
+        await using var run = new Run(_ => Task.FromResult(Result(null, CustodyOutcome.Appended)), Mail);
+        await run.StartAsync(TestContext.Current.CancellationToken);
+        await run.WaitingAsync(TestContext.Current.CancellationToken);
+
+        Assert.Empty(run.Sent);
+    }
+
+    [Fact]
+    public async Task ARoundThatFindsTheSealOverdueWarnsWithTheWarningOfTheSeal()
+    {
+        await using var run = new Run(_ => Task.FromResult(Result(null, CustodyOutcome.Appended)), Mail, _ => Task.FromResult<string?>("ZQX-SELO-VENCIDO-1135"));
+        await run.StartAsync(TestContext.Current.CancellationToken);
+        await run.WaitingAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal([("Selo da cadeia de custódia vencido", "ZQX-SELO-VENCIDO-1135")], run.Sent);
     }
 
     [Fact]
@@ -180,12 +221,19 @@ public sealed class ChainVerificationServiceTests
         private int running;
         private int mostAtOnce;
 
-        public Run(Func<CancellationToken, Task<ChainVerification>> verify)
+        public Run(Func<CancellationToken, Task<ChainVerification>> verify, MailServer? mail = null, Func<CancellationToken, Task<string?>>? seal = null)
         {
             this.verify = verify;
             loggers = new LoggerFactory([Log]);
-            service = new ChainVerificationService(CountedAsync, Schedule, Clock, loggers);
+            service = new ChainVerificationService(CountedAsync, Schedule, Clock, loggers)
+            {
+                Alerts = new CustodyAlerts(mail, (message, _) => RecordAsync(message), loggers.CreateLogger<CustodyAlerts>()),
+                SealWarningReading = seal,
+            };
         }
+
+        /// <summary>The subject and the body of every warning sent by e-mail.</summary>
+        public List<(string Subject, string Body)> Sent { get; } = [];
 
         public ManualClock Clock { get; } = new();
 
@@ -228,6 +276,12 @@ public sealed class ChainVerificationServiceTests
             service.Dispose();
             started.Dispose();
             loggers.Dispose();
+        }
+
+        private Task RecordAsync(System.Net.Mail.MailMessage message)
+        {
+            Sent.Add((message.Subject, message.Body));
+            return Task.CompletedTask;
         }
 
         private async Task<ChainVerification> CountedAsync(CancellationToken cancellationToken)

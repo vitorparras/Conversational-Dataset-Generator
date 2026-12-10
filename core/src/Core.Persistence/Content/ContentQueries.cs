@@ -245,4 +245,181 @@ public static partial class ContentQueries
 
     /// <summary>Whether the field is a string constant.</summary>
     private static bool IsQuery(FieldInfo field) => field.IsLiteral && field.FieldType == typeof(string);
+
+    // The statements of the clearance of an item: an item is read only when cleared for the version of the sanitizer it was written with, and the clearance is written in the transaction that
+    // writes its text, after it.
+    /// <summary>
+    /// Clears the item for the version it was written with, by its values, without reading the item: the database takes it only in the transaction that wrote the text of the item, not
+    /// emptied, and for the version it holds.
+    /// </summary>
+    internal const string InsertItemClearance = "INSERT INTO content.item_cleared (domain_id, item_id, version) VALUES (@domain, @item, @version)";
+
+    /// <summary>The clearances of the domain declared, as the database writes them, for the copy of the data.</summary>
+    internal const string ReadCopyItemCleared = "SELECT pg_catalog.to_jsonb(t)::text FROM content.item_cleared t ORDER BY id";
+
+    /// <summary>Whether an item of the sample of the batch, from the first place to the one given, is withheld; nothing when the domain is not declared.</summary>
+    internal const string ReadSampleWithheld = "SELECT public.batch_sample_withheld(@id, d, @upto) FROM public.declared_domain() AS d WHERE d IS NOT NULL";
+
+    /// <summary>Whether the item at the place given of the sample of the batch is withheld; nothing when the domain is not declared.</summary>
+    internal const string ReadSampleItemWithheld = "SELECT public.batch_sample_item_withheld(@id, d, @upto) FROM public.declared_domain() AS d WHERE d IS NOT NULL";
+
+    // The statements of the shift of the dates (decision 0020): the one row of the domain declared, sealed, and the key that wraps it.
+    /// <summary>The sealed shift of the domain named, beside the row policy, and the key of its row wrapped with its epoch; the domain holds one row at most.</summary>
+    internal const string ReadDateShift = "SELECT shift, dek_epoch, dek_wrapped FROM content.date_shift WHERE domain_id = @domain";
+
+    /// <summary>Keeps the shift drawn for the domain declared unless the domain already holds one, which a second draw loses to.</summary>
+    internal const string InsertDateShift =
+        "INSERT INTO content.date_shift (domain_id, shift, dek_epoch, dek_wrapped) VALUES (@domain, @shift, @epoch, @wrapped) ON CONFLICT (domain_id) DO NOTHING";
+
+    /// <summary>The keys, wrapped, that an epoch older than the newest wraps, among the shifts; a page of them.</summary>
+    internal const string ReadOlderShiftKeys = "SELECT id, dek_epoch, dek_wrapped FROM content.date_shift WHERE dek_epoch < @newest ORDER BY id LIMIT 500";
+
+    internal const string ReadShiftKeysAfter = "SELECT id, dek_epoch, dek_wrapped FROM content.date_shift WHERE id > @after ORDER BY id LIMIT @batch";
+
+    /// <summary>The shift of the domain declared, as the database writes it, for the copy of the data: the sealed columns go as the bytes they are, never opened.</summary>
+    internal const string ReadCopyDateShift = "SELECT pg_catalog.to_jsonb(t)::text FROM content.date_shift t ORDER BY id";
+
+    /// <summary>Wraps again the key of a shift; only the wrapped key and its epoch change.</summary>
+    internal const string RewrapShiftKey = "UPDATE content.date_shift SET dek_epoch = @epoch, dek_wrapped = @wrapped WHERE id = @id";
+
+    // The queries of the markers an item holds and of the ones held in the installation (issue 101).
+    /// <summary>The markers held and the markers of each item of the domain declared, as the database writes them, for the copy of the data.</summary>
+    internal const string ReadCopyMarkerInUse = "SELECT pg_catalog.to_jsonb(t)::text FROM content.marker_in_use t ORDER BY id";
+
+    internal const string ReadCopyItemMarker = "SELECT pg_catalog.to_jsonb(t)::text FROM content.item_marker t ORDER BY id";
+
+    /// <summary>
+    /// Holds the markers of an item in the installation for its batch, the kind read from the word of the marker, and returns the ones the batch holds: the ones won now and the ones an
+    /// earlier message of the same conversation won (0057). A marker another batch holds, of this domain or of another, is passed over and not returned, so whoever drew it learns it lost
+    /// the draw without reading the row that won it; so is one another item holds in a batch that is no conversation, where each item counts as a conversation of its own.
+    /// </summary>
+    internal const string InsertMarkersInUse =
+        "WITH won AS (INSERT INTO content.marker_in_use (domain_id, batch_id, marker, kind) SELECT @domain, @batch, m, CASE split_part(m, '_', 1) WHEN 'PESSOA' THEN 'person' "
+        + "WHEN 'LUGAR' THEN 'place' WHEN 'ORGANIZACAO' THEN 'organization' END FROM unnest(@markers::text[]) AS t(m) ON CONFLICT DO NOTHING RETURNING marker) "
+        + "SELECT marker FROM won UNION SELECT u.marker FROM content.marker_in_use u WHERE u.batch_id = @batch AND u.marker = ANY(@markers::text[]) "
+        + "AND (EXISTS (SELECT 1 FROM content.ingestion_batch b WHERE b.id = @batch AND b.declared_form = 'conversation') "
+        + "OR NOT EXISTS (SELECT 1 FROM content.item_marker i WHERE i.marker = u.marker))";
+
+    /// <summary>Holds for the batch the markers given that no batch holds, and returns them: a marker held already, by this batch or another, is not among them.</summary>
+    internal const string InsertMarkersWon =
+        "INSERT INTO content.marker_in_use (domain_id, batch_id, marker, kind) SELECT @domain, @batch, m, CASE split_part(m, '_', 1) WHEN 'PESSOA' THEN 'person' "
+        + "WHEN 'LUGAR' THEN 'place' WHEN 'ORGANIZACAO' THEN 'organization' END FROM unnest(@markers::text[]) AS t(m) ON CONFLICT DO NOTHING RETURNING marker";
+
+    /// <summary>The batch of the item, whose conversation holds its markers.</summary>
+    internal const string ReadItemBatch = "SELECT batch_id FROM content.item_text WHERE id = @item";
+
+    /// <summary>Gives the item its markers, saying which stand for an author; a marker the item holds already is kept as it is.</summary>
+    internal const string InsertItemMarkers =
+        "INSERT INTO content.item_marker (domain_id, item_id, marker, author) SELECT @domain, @item, m, a FROM unnest(@markers::text[], @authors::boolean[]) AS t(m, a) "
+        + "ON CONFLICT (item_id, marker) DO NOTHING";
+
+    /// <summary>Takes from the item the markers its text no longer holds; they stay held in the installation, so none comes back in another conversation.</summary>
+    internal const string RemoveItemMarkersGone = "DELETE FROM content.item_marker WHERE item_id = @item AND marker <> ALL(@markers::text[])";
+
+    /// <summary>Removes the markers of the items of a batch just rejected, before its maps and its items; the markers stay held in the installation.</summary>
+    internal const string RemoveBatchItemMarkers = "DELETE FROM content.item_marker m USING content.item_text i WHERE i.id = m.item_id AND i.batch_id = @id";
+
+    /// <summary>Empties the markers of an item, with the item; they stay held in the installation.</summary>
+    internal const string EmptyItemMarkers = "DELETE FROM content.item_marker WHERE item_id = @id";
+
+    /// <summary>
+    /// Whether some item of the batch holds a pseudonymized text, asked when it is accepted, so that the event of the pseudonymization goes with the acceptance; the database answers by the
+    /// function its trigger of the acceptance asks, in the domain of the transaction; with no domain declared it returns no row.
+    /// </summary>
+    internal const string ReadBatchPseudonymized = "SELECT public.batch_holds_pseudonymized(@id, d) FROM public.declared_domain() AS d WHERE d IS NOT NULL";
+
+    // The statements of the revelation of a marker (fatia D): a row that is only added, whether the item still holds its text, and its map, read only after the event.
+    /// <summary>Writes the revelation by the authorization; the database lets it through only while the authorization holds, once, and with its event. No row when another took it.</summary>
+    internal const string InsertReversalRevelation =
+        "INSERT INTO content.reversal_revelation (domain_id, authorization_id) VALUES (@domain, @authorization) ON CONFLICT (authorization_id) DO NOTHING RETURNING id";
+
+    /// <summary>True when the item still holds its text; false when it was emptied, and no row when the domain holds no such item.</summary>
+    internal const string ReadItemHeld = "SELECT emptied_at IS NULL FROM content.item_text WHERE id = @item";
+
+    /// <summary>The map of the item that still holds its entries, the newest; no row when there is none.</summary>
+    internal const string ReadMapOfItem = "SELECT id FROM content.reversal_map WHERE item_id = @item AND emptied_at IS NULL ORDER BY id DESC LIMIT 1";
+
+    // The statements of the request to reverse a marker (fatia C): rows that are only added, and where a request stands, read from its rows and its events at the moment of the
+    // database.
+    /// <summary>
+    /// The requests with where each stands at the moment of the database, the only clock of the term, and how many the reading leaves, which a condition narrows; the last
+    /// authorization says whether the request is authorized, expired or revealed, unless the request was declined.
+    /// </summary>
+    internal const string ReadReversalStanding =
+        "SELECT s.id, s.item_id, s.marker, s.term_days, s.requested_by, s.requested_at, s.authorized_by, s.valid_until, s.state, s.authorization_id, s.revealed_at, count(*) OVER () "
+        + "FROM (SELECT r.id, r.item_id, r.marker, r.term_days, r.requested_by, r.requested_at, a.authorized_by, a.valid_until, a.id AS authorization_id, a.revealed_at, "
+        + "CASE WHEN EXISTS (SELECT 1 FROM public.custody_event e WHERE e.item_kind = 'reversal_request' AND e.item_id = r.id AND e.step = 'reversal_declined') THEN 'declined' "
+        + "WHEN a.revealed_at IS NOT NULL THEN 'revealed' WHEN a.valid_until IS NULL THEN 'pending' "
+        + "WHEN a.valid_until > pg_catalog.now() THEN 'authorized' ELSE 'expired' END AS state "
+        + "FROM content.reversal_request r LEFT JOIN LATERAL (SELECT z.id, z.authorized_by, z.valid_until, v.revealed_at FROM content.reversal_authorization z "
+        + "LEFT JOIN content.reversal_revelation v ON v.authorization_id = z.id WHERE z.request_id = r.id ORDER BY z.id DESC LIMIT 1) a ON true) s";
+
+    /// <summary>The requests, authorizations and revelations of the domain declared, as the database writes them, for the copy of the data: the sealed columns never opened.</summary>
+    internal const string ReadCopyReversalRequest = "SELECT pg_catalog.to_jsonb(t)::text FROM content.reversal_request t ORDER BY id";
+
+    internal const string ReadCopyReversalAuthorization = "SELECT pg_catalog.to_jsonb(t)::text FROM content.reversal_authorization t ORDER BY id";
+
+    internal const string ReadCopyReversalRevelation = "SELECT pg_catalog.to_jsonb(t)::text FROM content.reversal_revelation t ORDER BY id";
+
+    /// <summary>The marker among those of the item; no row when it is not.</summary>
+    internal const string ReadReversalMarkerInItem = "SELECT 1 FROM content.item_marker WHERE item_id = @item AND marker = @marker";
+
+    /// <summary>A request, with where it stands.</summary>
+    internal const string ReadReversalRequest = ReadReversalStanding + " WHERE s.id = @id";
+
+    /// <summary>A page of the requests of the person, or of the others' that wait for a decision, narrowed by item and by state, with how many the list leaves.</summary>
+    internal const string ReadReversalRequests =
+        ReadReversalStanding + " WHERE CASE WHEN @mine THEN s.requested_by = @person ELSE s.requested_by <> @person AND s.state IN ('pending', 'expired') END "
+        + "AND (@item::bigint IS NULL OR s.item_id = @item) AND (@state::text IS NULL OR s.state = lower(@state)) ORDER BY s.id DESC LIMIT @size OFFSET @skip";
+
+    /// <summary>Why the request asks and what for, sealed, as a reading of one row selects it.</summary>
+    internal const string ReadReversalRequestText = "SELECT justification, false, dek_epoch, dek_wrapped FROM content.reversal_request WHERE id = @id";
+
+    /// <summary>Writes a request; the database lets it through only with its event in the same transaction.</summary>
+    internal const string InsertReversalRequest =
+        "INSERT INTO content.reversal_request (domain_id, item_id, marker, requested_by, term_days, justification, dek_epoch, dek_wrapped) "
+        + "VALUES (@domain, @item, @marker, @person, @term, @justification, @epoch, @wrapped) RETURNING id";
+
+    /// <summary>The keys, wrapped, that an epoch older than the newest wraps, among the requests; a page of them.</summary>
+    internal const string ReadOlderRequestKeys = "SELECT id, dek_epoch, dek_wrapped FROM content.reversal_request WHERE dek_epoch < @newest ORDER BY id LIMIT 500";
+
+    internal const string ReadRequestKeysAfter = "SELECT id, dek_epoch, dek_wrapped FROM content.reversal_request WHERE id > @after ORDER BY id LIMIT @batch";
+
+    /// <summary>Wraps again the key of a request; only the wrapped key and its epoch change.</summary>
+    internal const string RewrapRequestKey = "UPDATE content.reversal_request SET dek_epoch = @epoch, dek_wrapped = @wrapped WHERE id = @id";
+
+    /// <summary>Writes an authorization; the database refuses one by who asked, one not to come and a second in force, and lets it through only with its event.</summary>
+    internal const string InsertReversalAuthorization =
+        "INSERT INTO content.reversal_authorization (domain_id, request_id, authorized_by, valid_until) VALUES (@domain, @request, @person, @until) RETURNING id";
+
+    // The statements of the review of the sample that the database itself guards against an item without the pseudonymized text.
+    /// <summary>
+    /// Records the clean review of the approval, for an open batch whose sample was drawn and not reviewed, only if every item of the sample has the pseudonymized text and none is withheld,
+    /// so that an item that loses it after the check writes nothing.
+    /// </summary>
+    internal const string CloseBatchApproval =
+        "UPDATE content.ingestion_batch SET reviewed_by = @reviewer WHERE id = @id AND state = 'open' AND review_sample IS NOT NULL AND reviewed_by IS NULL "
+        + "AND public.batch_sample_pseudonymized(id, domain_id, cardinality(string_to_array(review_sample, ','))) "
+        + "AND NOT public.batch_sample_withheld(id, domain_id, cardinality(string_to_array(review_sample, ',')))";
+
+    /// <summary>
+    /// Records the review that stopped at an item without the pseudonymized text and rejects the batch with it, in the one statement, only at the first item of the sample without the
+    /// text and at a place the review reached (issue 946), and never at a withheld item.
+    /// </summary>
+    internal const string CloseBatchReviewAbsent =
+        "UPDATE content.ingestion_batch SET reviewed_by = @reviewer, review_finding = @finding, finding_position = @place, state = 'rejected', motive = @motive "
+        + "WHERE id = @id AND state = 'open' AND review_sample IS NOT NULL AND reviewed_by IS NULL "
+        + "AND @place BETWEEN 1 AND least(reviewed_position + 1, cardinality(string_to_array(review_sample, ','))) "
+        + "AND NOT public.batch_sample_pseudonymized(id, domain_id, @place) AND public.batch_sample_pseudonymized(id, domain_id, @place - 1) "
+        + "AND NOT public.batch_sample_item_withheld(id, domain_id, @place)";
+
+    /// <summary>
+    /// Records the review that stopped at a withheld item and rejects the batch with it, in the one statement, only at the first withheld item of the sample and at a place the review
+    /// reached.
+    /// </summary>
+    internal const string CloseBatchReviewWithheld =
+        "UPDATE content.ingestion_batch SET reviewed_by = @reviewer, review_finding = @finding, finding_position = @place, state = 'rejected', motive = @motive "
+        + "WHERE id = @id AND state = 'open' AND review_sample IS NOT NULL AND reviewed_by IS NULL "
+        + "AND @place BETWEEN 1 AND least(reviewed_position + 1, cardinality(string_to_array(review_sample, ','))) "
+        + "AND public.batch_sample_item_withheld(id, domain_id, @place) AND NOT public.batch_sample_withheld(id, domain_id, @place - 1)";
 }

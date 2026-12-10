@@ -21,7 +21,8 @@ reconhecimento de nome.
 **Correferência.** O Stanza udcoref, medido pelo [053](../operacao/053-medicao-da-correferencia.md)
 em 20 conversas sintéticas, ficou abaixo do limiar de 0,95 na precisão geral e na das mensagens que
 misturam línguas ([registro](../historico/005-medicao-da-correferencia.md)), e não entrou. A pior
-conta foi a ligação de uma menção ao nome do autor: o modelo acertou 0,243 das ligações que fez.
+conta foi a ligação de uma menção ao nome do autor: o modelo acertou 0,243 das ligações que fez, e
+das que devia fazer achou 0,794.
 Por isso a [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.md) liga a menção ao
 autor pela regra por nome, e o apelido de um autor recebe marcador próprio, distinto do dele. A
 medição conta essa ligação à parte (`test_measurement_reports_the_link_to_authors_apart`), e a

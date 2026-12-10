@@ -24,7 +24,7 @@ nela: do material e do cadastro de quem a opera
 - a quem comunicar um incidente, e em que prazo; o procedimento de contenção está em
   [008](docs/operacao/008-incidente-vazamento.md).
 
-## O projeto não opera instalação
+## O projeto não opera a sua instalação
 
 Não há instância pública ([SECURITY.md](SECURITY.md)), e o material não acompanha o software
 ([decisão 0009](docs/decisoes/0009-licenca-do-software-e-dos-dados.md)).

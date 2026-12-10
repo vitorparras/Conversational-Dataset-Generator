@@ -38,7 +38,7 @@ internal sealed class ChainVerificationService : BackgroundService
         SealReader = source is null ? null : new RecordedSealReader(source);
         Sealer = source is null ? null : new ChainSealer(source, host.GetRequiredService<TimeProvider>()) { Identity = IdentityOf(host) };
         Guarantees = host.GetService<GuaranteeVerifier>() is { } guarantees ? guarantees.VerifyAsync : null;
-        Alerts = host.GetService<CustodyAlerts>();
+        Alerts = host.GetRequiredService<CustodyAlerts>();
     }
 
     /// <summary>The service over the verification it is given, with the clock and the log of its caller.</summary>

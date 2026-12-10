@@ -36,6 +36,7 @@ internal static class StatusEndpoint
             return Results.Ok(status);
         }
 
+        AccessLogMessages.Refused(context, AccessRefusal.NotReached);
         await ScreenGate.NotFoundAsync(context);
         return Results.Empty;
     }

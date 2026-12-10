@@ -2,7 +2,10 @@ using System.Net;
 using System.Text.Json;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
+using Core.Host.Supervision;
 using Core.Persistence.People;
+using Core.Platform;
+using Core.Platform.Startup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -103,6 +106,24 @@ public sealed class ScreenGateTests
 
         Assert.Equal(HttpStatusCode.OK, start.StatusCode);
         Assert.Empty(Refusals(log));
+    }
+
+    [Fact]
+    public async Task TheDetailOfTheStatusRefusedIsWrittenToTheLogAsNotReached()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        await using var host = await SessionedHost.StartAsync(
+            services => services.AddSingleton<ILoggerProvider>(log).AddSingleton(new StartupReport([], DateTimeOffset.UnixEpoch)).AddSingleton(new ServiceProcessWatch())
+                .AddSingleton(new Installation(InstallationKind.Real)).AddSingleton<AuditComparisonState>().AddSingleton<SealWarningState>(),
+            routes => StatusEndpoint.Map(routes, RecognizerKind.Http),
+            cancellationToken);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(StatusEndpoint.Route, UriKind.Relative));
+        using var refused = await host.SendAsync(request, host.SeedSession(), encrypted: true, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        Assert.Equal([$"Warning: Acesso negado: NotReached, GET {StatusEndpoint.Route}"], Refusals(log));
     }
 
     [Theory]

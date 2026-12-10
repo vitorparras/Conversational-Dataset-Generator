@@ -24,6 +24,8 @@ ausente, PEM ilegível, certificado e chave que não formam par, certificado ven
 válido, e a chave com permissão aberta a quem não é o dono ou dentro da pasta do executável. O
 certificado autoassinado serve à instalação local. O `migrate` não os exige. Resposta traz
 `Strict-Transport-Security` (suposição, ver [0046](../decisoes/0046-material-do-canal-cifrado.md)).
+A instalação não usa proxy: o núcleo atende direto e não lê cabeçalho de encaminhamento, e a origem
+de um pedido é o endereço da conexão ([0048](../decisoes/0048-retardo-da-entrada.md)).
 
 `Installation:Kind` é obrigatória, sem valor padrão, e só aceita `real` ou `demonstracao`, escritos
 assim. A demonstração roda sem cópia de guarda da chave e sem recuperação testada, e diz isso no

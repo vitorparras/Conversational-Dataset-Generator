@@ -39,6 +39,7 @@ public sealed class AnalysisRouteTests
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "application/problem+json"), (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("ConnectionRefused", body.RootElement.GetProperty("reason").GetString());
+        Assert.True(Guid.TryParse(body.RootElement.GetProperty("reference").GetString(), out _));
         Assert.Equal(
             "Material não analisado e nada gravado: o serviço de linguagem não pôde ser alcançado.",
             body.RootElement.GetProperty("detail").GetString());

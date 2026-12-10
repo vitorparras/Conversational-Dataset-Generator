@@ -56,5 +56,5 @@ Texto: `docs/regras-de-escrita.md`. Código: `docs/regras-de-codigo.md` (teto de
 Afirmar sem ter aberto o arquivo · contrariar decisão vigente sem substituí-la · dado pessoal ou
 segredo em qualquer lugar · duplicar fato que já vive em outro documento · citar arquivo ou
 identificador inexistente · prometer privacidade sem nomear o teste que a prova · resolver
-divergência por conta própria · documento acima de 60 linhas · código fora das regras de código ·
+divergência por conta própria · código fora das regras de código ·
 declarar pronto sem a verificação que comprova.

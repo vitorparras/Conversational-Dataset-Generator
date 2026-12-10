@@ -1,6 +1,7 @@
 # 0040 — Princípios de código antes do código
 
-> Decisão vigente. 2026-10-12.
+> Decisão substituída por [0065](0065-limites-viram-relatorio.md) quanto a reprovar por tamanho.
+> 2026-10-12.
 
 ## Contexto
 

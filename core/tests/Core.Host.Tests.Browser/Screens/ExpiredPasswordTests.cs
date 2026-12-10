@@ -15,10 +15,11 @@ namespace Core.Host.Tests.Browser.Screens;
 [Trait("Category", "Browser")]
 public sealed class ExpiredPasswordTests(BrowserFixture browser, SoundNoticeHostFixture sound) : IClassFixture<SoundNoticeHostFixture>
 {
-    private const string GivenSecret = "ZQX-SENHA-DADA-1133";
-    private const string OwnSecret = "ZQX-SENHA-PROPRIA-1133";
     private const string ChangeRoute = "/minha-conta/senha";
     private const int StatusForbidden = 403;
+
+    private readonly string given = PasswordScreenTests.Made("DADA");
+    private readonly string own = PasswordScreenTests.Made("PROPRIA");
 
     [Theory]
     [InlineData(390, 844)]
@@ -46,7 +47,7 @@ public sealed class ExpiredPasswordTests(BrowserFixture browser, SoundNoticeHost
     {
         await using var person = await EnterWithAPasswordAnotherSetAsync();
 
-        await ChangeFirstAsync(person, GivenSecret, OwnSecret);
+        await ChangeFirstAsync(person, given, own);
         _ = await person.Page.GotoAsync(List);
 
         await Expect(person.Page).ToHaveURLAsync(new Regex($"{List}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
@@ -59,9 +60,9 @@ public sealed class ExpiredPasswordTests(BrowserFixture browser, SoundNoticeHost
         var person = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
         await using (var administrator = await ScreenSession.SignedInAsync(browser, host, host.Administrator))
         {
-            await ResetPasswordAsync(administrator, person.Id, GivenSecret);
+            await ResetPasswordAsync(administrator, person.Id, given);
         }
 
-        return await EnterAsync(browser, host, person.Name, GivenSecret);
+        return await EnterAsync(browser, host, person.Name, given);
     }
 }

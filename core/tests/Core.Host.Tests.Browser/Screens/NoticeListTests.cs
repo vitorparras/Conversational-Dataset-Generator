@@ -17,7 +17,6 @@ namespace Core.Host.Tests.Browser.Screens;
 public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixture sound) : IClassFixture<SoundNoticeHostFixture>
 {
     private const string NewPassword = "ZQX-nova-senha-5950";
-    private const string OwnSecret = "ZQX-SENHA-PROPRIA-1133";
 
     [Theory]
     [InlineData(0, "Nenhuma sessão estava aberta.")]
@@ -38,7 +37,7 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
             await using var administrator = await ScreenSession.SignedInAsync(browser, host, host.Administrator);
             await ResetPasswordAsync(administrator, person.Id, NewPassword);
             await using var again = await EnterAsync(browser, host, person.Name, NewPassword);
-            await ChangeFirstAsync(again, NewPassword, OwnSecret);
+            await ChangeFirstAsync(again, NewPassword, PasswordScreenTests.Made("PROPRIA"));
 
             _ = await again.Page.GotoAsync(List);
 

@@ -13,7 +13,7 @@ public sealed partial class PersonCredentials
     /// one transaction: a person with no password would close this way in and leave nobody able to enter.
     /// </summary>
     /// <param name="person">The name of use and the function.</param>
-    /// <param name="password">The password; it must not be empty.</param>
+    /// <param name="password">The password; it must follow <see cref="PasswordRule"/>.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     public Task<PersonResult> CreateFirstAsync(NewPerson person, string password, CancellationToken cancellationToken)
     {
@@ -29,9 +29,9 @@ public sealed partial class PersonCredentials
             return refusal;
         }
 
-        if (password.Length == 0)
+        if (PasswordRule.Judge(password) is { } weak)
         {
-            return PersonRefusals.PasswordInvalid();
+            return weak;
         }
 
         var credential = derivation.Derive(password);

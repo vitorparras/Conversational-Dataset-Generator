@@ -29,7 +29,7 @@ public sealed partial class PersonCredentials
 
     /// <summary>Sets the password of an active person, replacing the one they had, and records the act without any value of it; a refusal writes nothing.</summary>
     /// <param name="personId">The person whose password is set.</param>
-    /// <param name="password">The password; it must not be empty.</param>
+    /// <param name="password">The password; it must follow <see cref="PasswordRule"/>.</param>
     /// <param name="author">Who acts: a person of the registry, or the system declared as such; never left out.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     public Task<PersonResult> SetPasswordAsync(long personId, string password, CustodyAuthor author, CancellationToken cancellationToken)
@@ -41,7 +41,7 @@ public sealed partial class PersonCredentials
 
     /// <summary>Sets the password as <see cref="SetPasswordAsync"/> does and tells the person in the same transaction, so that a notice that cannot be written leaves the password as it was.</summary>
     /// <param name="personId">The person whose password is set.</param>
-    /// <param name="password">The password; it must not be empty.</param>
+    /// <param name="password">The password; it must follow <see cref="PasswordRule"/>.</param>
     /// <param name="reset">Who acts and how many sessions the act ends.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     public Task<PersonResult> ResetPasswordAsync(long personId, string password, PasswordReset reset, CancellationToken cancellationToken)
@@ -57,7 +57,7 @@ public sealed partial class PersonCredentials
     /// sessions it ends and no value of any password; a refusal writes nothing.
     /// </summary>
     /// <param name="personId">The person who changes their own password.</param>
-    /// <param name="password">The new password; it must not be empty.</param>
+    /// <param name="password">The new password; it must follow <see cref="PasswordRule"/>.</param>
     /// <param name="sessionsEnded">How many of their other sessions the change ends, for the record.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>
     public Task<PersonResult> ChangeOwnPasswordAsync(long personId, string password, int sessionsEnded, CancellationToken cancellationToken)
@@ -136,9 +136,9 @@ public sealed partial class PersonCredentials
 
     private async Task<PersonResult> ReplaceAsync(long personId, Replacement replacement, CancellationToken cancellationToken)
     {
-        if (replacement.Password.Length == 0)
+        if (PasswordRule.Judge(replacement.Password) is { } weak)
         {
-            return PersonRefusals.PasswordInvalid();
+            return weak;
         }
 
         var credential = derivation.Derive(replacement.Password);

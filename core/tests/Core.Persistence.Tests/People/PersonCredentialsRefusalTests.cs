@@ -12,7 +12,10 @@ namespace Core.Persistence.Tests.People;
 /// </summary>
 public sealed class PersonCredentialsRefusalTests
 {
-    private const string Password = "ZQX-SENHA-9052";
+    private const string Password = "ZQX-SENHA-9052-A";
+    private const string Short = "ZQX-SENHA-9052";
+    private const string Common = "senhasenhasenha";
+    private const string WeakWords = "A senha precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns.";
 
     [Fact]
     public async Task EmptyPasswordIsRefusedAndWritesNothing()
@@ -24,6 +27,46 @@ public sealed class PersonCredentialsRefusalTests
         Assert.Equal(PersonOutcome.PasswordInvalid, result.Outcome);
         Assert.NotNull(result.Refusal);
         Assert.Null(result.PersonId);
+    }
+
+    [Fact]
+    public async Task ShortPasswordIsRefusedWhenSettingAndWritesNothing()
+    {
+        await using var server = new UnreachableServer();
+
+        AssertWeak(await Store(server).SetPasswordAsync(1, Short, CustodyAuthor.System, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task CommonPasswordIsRefusedWhenSettingAndWritesNothing()
+    {
+        await using var server = new UnreachableServer();
+
+        AssertWeak(await Store(server).SetPasswordAsync(1, Common, CustodyAuthor.System, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ShortPasswordIsRefusedWhenResettingAndWritesNothing()
+    {
+        await using var server = new UnreachableServer();
+
+        AssertWeak(await Store(server).ResetPasswordAsync(1, Short, new PasswordReset(CustodyAuthor.System, 0), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ShortPasswordIsRefusedWhenChangingTheOwnAndWritesNothing()
+    {
+        await using var server = new UnreachableServer();
+
+        AssertWeak(await Store(server).ChangeOwnPasswordAsync(1, Short, 0, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ShortPasswordIsRefusedForTheFirstPersonAndWritesNothing()
+    {
+        await using var server = new UnreachableServer();
+
+        AssertWeak(await Store(server).CreateFirstAsync(new NewPerson("zqx-primeira", PersonFunctions.Administration), Short, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -75,6 +118,9 @@ public sealed class PersonCredentialsRefusalTests
     }
 
     private static PersonCredentials Store(UnreachableServer server) => new(server.DataSource, new PasswordDerivation(1));
+
+    private static void AssertWeak(PersonResult result) =>
+        Assert.Equal((PersonOutcome.PasswordInvalid, WeakWords, null), (result.Outcome, result.Refusal, result.PersonId));
 
     private static void AssertNothingOf(string text)
     {

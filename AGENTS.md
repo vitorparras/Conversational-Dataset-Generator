@@ -41,8 +41,8 @@ teste. Exemplos usam identificadores sintéticos, nunca nomes plausíveis. É a 
 **Se você não leu, você não sabe.** Afirmação sobre documento ou código é rastreável a arquivo
 aberto nesta execução, citado por caminho. Número afirmado é número contado.
 
-**De fora, só o que se confere pela citação.** Lei com artigo e link oficial, norma com número e
-ano, obra com autores e ano ([0068](docs/decisoes/0068-referencia-externa-conferivel.md)); o privado, nunca.
+**De fora, só o que se confere pela citação.** Lei com artigo e norma com número e ano, com link
+oficial; obra com autores e ano ([0068](docs/decisoes/0068-referencia-externa-conferivel.md)); o privado, nunca.
 
 **Pronto é o que rodou.** Diga o comando e o resultado que provam, e o que não rodou.
 

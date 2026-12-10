@@ -14,7 +14,7 @@ correspondência; não afirma que uma instalação cumpre a lei. As citações s
 | Dispositivo | O que diz | Onde o projeto trata |
 |---|---|---|
 | art. 5º, I e II | Define dado pessoal e dado pessoal sensível | [Privacidade 001](../privacidade/001-dado-pessoal.md) |
-| art. 5º, III e XI; art. 12 | Define dado anonimizado e anonimização; o dado anonimizado não é dado pessoal, salvo se a anonimização for revertida | [Decisão 0012](../decisoes/0012-pseudonimizacao-reversivel.md): o projeto pseudonimiza, não anonimiza |
+| art. 5º, III e XI; art. 12 | Define dado anonimizado e anonimização; o dado anonimizado não é dado pessoal, salvo se a anonimização for revertida com meios próprios ou puder sê-lo com esforços razoáveis | [Decisão 0012](../decisoes/0012-pseudonimizacao-reversivel.md): o projeto pseudonimiza, não anonimiza |
 | art. 13, §4º | Define pseudonimização: a associação ao indivíduo só volta com informação adicional mantida em separado, em ambiente controlado e seguro. Vale para os efeitos do art. 13, sobre estudos em saúde pública | [Decisão 0012](../decisoes/0012-pseudonimizacao-reversivel.md) e [privacidade 007](../privacidade/007-reversao-da-pseudonimizacao.md) |
 | art. 7º, IV; art. 11, II, c | Admitem o tratamento para estudos por órgão de pesquisa, com anonimização sempre que possível | [Decisão 0028](../decisoes/0028-guarda-descarte-e-esvaziamento.md) declara a pesquisa científica como razão do tratamento; nenhum documento escolhe a base legal |
 | art. 4º, III, d | A lei não se aplica ao tratamento feito para fins exclusivos de investigação e repressão de infrações penais | As políticas de privacidade não fazem exceção para esse caso |

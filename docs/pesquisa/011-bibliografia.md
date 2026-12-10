@@ -2,7 +2,7 @@
 
 > Descrição. 2026-12-10.
 
-As obras de que vêm os coeficientes de [003](003-metricas-de-concordancia.md). Cada entrada diz o
+As obras que definem e discutem os coeficientes de [003](003-metricas-de-concordancia.md). Cada entrada diz o
 que o projeto toma dela; a forma como o projeto calcula e lê cada medida fica em 003 e em
 [004](004-leitura-da-concordancia.md). As citações seguem a
 [decisão 0068](../decisoes/0068-referencia-externa-conferivel.md).

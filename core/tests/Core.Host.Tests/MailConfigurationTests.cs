@@ -9,6 +9,8 @@ namespace Core.Host.Tests;
 /// </summary>
 public sealed class MailConfigurationTests
 {
+    private const string Recipient = "zqx-alerta@example.test";
+
     [Fact]
     public void Ca1WithNoKeyOfTheGroupNothingIsRefusedAndNoServerIsDeclared()
     {
@@ -107,6 +109,57 @@ public sealed class MailConfigurationTests
 
         Assert.Equal((EffectiveConfiguration.Redacted, ConfigurationOrigin.Environment), (shown.Value, shown.Origin));
         Assert.DoesNotContain(loaded.View.Entries, entry => entry.Value == "ZQX-SENHA-6351");
+    }
+
+    [Fact]
+    public void TheAlertRecipientIsTheMailboxTheWarningsOfCustodyGoTo()
+    {
+        var values = Whole();
+        values["CDG_Mail__AlertRecipient"] = Recipient;
+
+        var loaded = Load(values);
+
+        Assert.Empty(MailConfiguration.Refusals(loaded.Values));
+        Assert.Equal(Recipient, MailConfiguration.Declaration(loaded.Values)!.AlertRecipient);
+    }
+
+    [Fact]
+    public void AServerWithNoAlertRecipientHasNone() => Assert.Null(MailConfiguration.Declaration(Load(Whole()).Values)!.AlertRecipient);
+
+    [Theory]
+    [InlineData("zqx-sem-arroba.example.test")]
+    [InlineData("ZQX Alerta <zqx-alerta@example.test>")]
+    [InlineData("zqx-alerta@example.test, zqx-outro@example.test")]
+    public void AnAlertRecipientThatIsNoSingleAddressIsRefusedWithoutItsValue(string recipient)
+    {
+        var values = Whole();
+        values["CDG_Mail__AlertRecipient"] = recipient;
+
+        var problem = Assert.Single(MailConfiguration.Refusals(Load(values).Values));
+
+        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, MailConfiguration.AlertRecipientPath, null), (problem.Kind, problem.Key, problem.Found));
+    }
+
+    [Fact]
+    public void AnAlertRecipientAloneIsAGroupDeclaredInPartAndRefused()
+    {
+        var loaded = Load(new Dictionary<string, string?> { ["CDG_Mail__AlertRecipient"] = Recipient });
+
+        var missing = MailConfiguration.Refusals(loaded.Values);
+
+        Assert.Equal([MailConfiguration.HostPath, MailConfiguration.PortPath, MailConfiguration.SenderPath, MailConfiguration.TransportPath], missing.Select(problem => problem.Key));
+    }
+
+    [Fact]
+    public void TheAlertRecipientIsShownByItsNameAndOriginNeverItsValue()
+    {
+        var values = Whole();
+        values["CDG_Mail__AlertRecipient"] = Recipient;
+
+        var loaded = Load(values);
+
+        var shown = Assert.Single(loaded.View.Entries, entry => entry.Key == MailConfiguration.AlertRecipientPath);
+        Assert.Equal((EffectiveConfiguration.Redacted, ConfigurationOrigin.Environment), (shown.Value, shown.Origin));
     }
 
     private static Dictionary<string, string?> Whole() => new()

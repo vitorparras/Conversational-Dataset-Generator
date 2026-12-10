@@ -34,6 +34,8 @@ jobs:
       - name: Verificar o estilo e os tipos do verificador
         run: |
           python tools/verify-code/retry.py -- pip install -r tools/verify-code/lint-requirements.txt
+          # The first pyright run downloads its npm package: under retry, the network does not fail it.
+          python tools/verify-code/retry.py -- python -m pyright --version
           python -m ruff format --check --config ruff.toml tools/verify-docs
           python -m ruff check --config ruff.toml tools/verify-docs
           python -m pyright tools/verify-docs

@@ -83,8 +83,14 @@ internal static class CompositionRoot
     {
         PlatformLogging.Configure(builder.Logging);
         _ = fileLog is null ? builder.Services : builder.Services.AddSingleton(_ => fileLog);
-        _ = builder.Services.AddSingleton(TimeProvider.System).AddRedaction(PlatformLogging.EraseSensitiveData).AddSingleton(configuration)
-            .AddSingleton(ItemEmptyingServices.GrantsOf).AddSingleton(ItemEmptyingServices.DeskOf).AddSingleton(RerunDesk.Of).AddSingleton(ReversalDesk.Of);
+        _ = builder.Services
+            .AddSingleton(TimeProvider.System)
+            .AddRedaction(PlatformLogging.EraseSensitiveData)
+            .AddSingleton(configuration)
+            .AddSingleton(ItemEmptyingServices.GrantsOf)
+            .AddSingleton(ItemEmptyingServices.DeskOf)
+            .AddSingleton(RerunDesk.Of)
+            .AddSingleton(ReversalDesk.Of);
         _ = builder.Services.ConfigureHttpJsonOptions(HostJson.Strict).AddRazorComponents();
     }
 
@@ -101,17 +107,29 @@ internal static class CompositionRoot
     private static ServiceProvider StartupServices(ConfigurationLoadResult loaded, FileLoggerProvider? fileLog, DatabaseSettings database)
     {
         var services = new ServiceCollection();
-        _ = services.AddSingleton<IMasterKeySource>(MasterKeyConfiguration.SourceOf(loaded.Values)).AddSingleton<IStartupCheck, MasterKeyCheck>();
-        _ = services.AddSingleton(p => new Persistence.Custody.Verification.SealIdentity(SealConfiguration.InstallationId(loaded.Values), p.GetRequiredService<IMasterKeySource>(), DerivationOf));
-        _ = services.AddSingleton(_ => new TlsMaterialCheck(TlsConfiguration.SourceOf(loaded.Values))).AddSingleton<IStartupCheck>(provider => provider.GetRequiredService<TlsMaterialCheck>());
+        _ = services
+            .AddSingleton<IMasterKeySource>(MasterKeyConfiguration.SourceOf(loaded.Values))
+            .AddSingleton<IStartupCheck, MasterKeyCheck>()
+            .AddSingleton(p => new Persistence.Custody.Verification.SealIdentity(SealConfiguration.InstallationId(loaded.Values), p.GetRequiredService<IMasterKeySource>(), DerivationOf))
+            .AddSingleton(_ => new TlsMaterialCheck(TlsConfiguration.SourceOf(loaded.Values)))
+            .AddSingleton<IStartupCheck>(provider => provider.GetRequiredService<TlsMaterialCheck>());
         AddServerGuarantees(services, database);
-        _ = services.AddSingleton<IStartupCheck>(_ => new ServerLogCheck(AuditConfiguration.ServerLogDirectory(loaded.Values))).AddSingleton(TimeProvider.System);
-        _ = services.AddLogging(logging => HostLogFile.WithFile(logging, fileLog)).AddRedaction(PlatformLogging.EraseSensitiveData);
-        _ = (fileLog is null ? services : services.AddSingleton(fileLog)).AddSingleton(_ => LoopbackHttpClient.Create()).AddSingleton(p => new HealthWait(p.GetRequiredService<HttpClient>()));
-        _ = services.AddSingleton(new ServiceProcessLauncher(ServiceFolder.Beside().Executable(LanguageServiceConfiguration.GivenExecutable(loaded.Values)))).AddSingleton(new ServiceProcessWatch());
-        _ = services.AddSingleton(provider => new LanguageServiceSupervisor(provider.GetRequiredService<ServiceProcessLauncher>(), provider.GetRequiredService<HealthWait>(),
-            provider.GetRequiredService<ServiceProcessWatch>(), provider.GetRequiredService<ILogger<LanguageServiceSupervisor>>()));
-        _ = services.AddSingleton(p => new LanguageServiceStartupCheck(p.GetRequiredService<LanguageServiceSupervisor>(), loaded.Values[LanguageServiceConfiguration.StartupTimeoutPath]));
+        _ = services
+            .AddSingleton<IStartupCheck>(_ => new ServerLogCheck(AuditConfiguration.ServerLogDirectory(loaded.Values)))
+            .AddSingleton(TimeProvider.System)
+            .AddLogging(logging => HostLogFile.WithFile(logging, fileLog))
+            .AddRedaction(PlatformLogging.EraseSensitiveData);
+        _ = (fileLog is null ? services : services.AddSingleton(fileLog))
+            .AddSingleton(_ => LoopbackHttpClient.Create())
+            .AddSingleton(p => new HealthWait(p.GetRequiredService<HttpClient>()))
+            .AddSingleton(new ServiceProcessLauncher(ServiceFolder.Beside().Executable(LanguageServiceConfiguration.GivenExecutable(loaded.Values))))
+            .AddSingleton(new ServiceProcessWatch())
+            .AddSingleton(provider => new LanguageServiceSupervisor(
+                provider.GetRequiredService<ServiceProcessLauncher>(),
+                provider.GetRequiredService<HealthWait>(),
+                provider.GetRequiredService<ServiceProcessWatch>(),
+                provider.GetRequiredService<ILogger<LanguageServiceSupervisor>>()))
+            .AddSingleton(p => new LanguageServiceStartupCheck(p.GetRequiredService<LanguageServiceSupervisor>(), loaded.Values[LanguageServiceConfiguration.StartupTimeoutPath]));
         return services.BuildServiceProvider();
     }
 
@@ -146,6 +164,9 @@ internal static class CompositionRoot
     internal static RecoveryRecording RecordingOf(NpgsqlDataSource dataSource) => new(dataSource);
     internal static RestoreLoader LoaderOf(NpgsqlDataSource dataSource) => new(dataSource, new GuaranteeVerifier(dataSource), TimeProvider.System);
 
+    /// <summary>The store of passwords, built here because it is a service and only the root builds services.</summary>
+    internal static PersonCredentials CredentialsOf(NpgsqlDataSource source, PasswordDerivation derivation) => new(source, derivation);
+
     /// <summary>The application's data source, the verifier of the guarantees and the ten server checks, privilege first, the window of the owner credential second and the labels last.</summary>
     private static void AddServerGuarantees(IServiceCollection services, DatabaseSettings database)
     {
@@ -155,7 +176,8 @@ internal static class CompositionRoot
             provider.GetRequiredService<NpgsqlDataSource>(), provider.GetRequiredService<IMasterKeySource>().ReadAsync,
             reading => ReadingOf(provider.GetRequiredService<NpgsqlDataSource>(), ContentOf(reading, new HashSet<string>()))))
             .AddSingleton<IStartupCheck, OwnerWindowCheck>();
-        _ = services.AddSingleton<IStartupCheck>(provider => new RlsForceCheck(provider.GetRequiredService<NpgsqlDataSource>())).AddSingleton<IStartupCheck, RestoreWindowCheck>();
+        _ = services.AddSingleton<IStartupCheck>(provider => new RlsForceCheck(provider.GetRequiredService<NpgsqlDataSource>()));
+        _ = services.AddSingleton<IStartupCheck, RestoreWindowCheck>();
         _ = services.AddSingleton<IStartupCheck>(provider => new SerializableCheck(provider.GetRequiredService<NpgsqlDataSource>()));
         _ = services.AddSingleton<IStartupCheck>(provider => new PgAuditCheck(provider.GetRequiredService<NpgsqlDataSource>()));
         _ = services.AddSingleton<IStartupCheck>(provider => new ColumnRevokeCheck(provider.GetRequiredService<NpgsqlDataSource>()));
@@ -173,11 +195,18 @@ internal static class CompositionRoot
         _ = builder.Services.Configure<CookiePolicyOptions>(TransportSecurity.CookiePolicy);
         Compose(builder, loaded.View, fileLog);
         AddAnalysis(builder.Services, loaded.Values, analyzeTimeout);
-        _ = builder.Services.AddSingleton(PasswordConfiguration.Derivation(loaded.Values)).AddSingleton(VerificationConfiguration.Schedule(loaded.Values))
-            .AddSingleton(SealConfiguration.Declaration(loaded.Values)).AddSingleton(SubmissionParts.RegisterOf).AddSingleton(SubmissionParts.DoorOf).AddSingleton(SubmissionParts.CountsOf)
-            .AddSingleton(provider => SubmissionParts.BatchesOf(provider, loaded.Values)).AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))
-            .AddSingleton(provider => SampleReviewParts.DeskOf(provider, loaded.Values));
-        _ = builder.Services.AddSingleton(_ => new ServerAuditLog(AuditConfiguration.ServerLogDirectory(loaded.Values))).AddSingleton<AuditComparisonState>();
+        _ = builder.Services
+            .AddSingleton(PasswordConfiguration.Derivation(loaded.Values))
+            .AddSingleton(VerificationConfiguration.Schedule(loaded.Values))
+            .AddSingleton(SealConfiguration.Declaration(loaded.Values))
+            .AddSingleton(SubmissionParts.RegisterOf)
+            .AddSingleton(SubmissionParts.DoorOf)
+            .AddSingleton(SubmissionParts.CountsOf)
+            .AddSingleton(provider => SubmissionParts.BatchesOf(provider, loaded.Values))
+            .AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))
+            .AddSingleton(provider => SampleReviewParts.DeskOf(provider, loaded.Values))
+            .AddSingleton(_ => new ServerAuditLog(AuditConfiguration.ServerLogDirectory(loaded.Values)))
+            .AddSingleton<AuditComparisonState>();
         _ = builder.Services.AddHostedService(provider => new AuditComparisonService(new AuditComparisonPlan(AuditConfiguration.CompareInterval(loaded.Values),
                 (from, to, token) => new AuditComparer(
                     provider.GetRequiredService<ServiceProvider>().GetRequiredService<NpgsqlDataSource>(), AuditConfiguration.ServerLogDirectory(loaded.Values))
@@ -185,7 +214,9 @@ internal static class CompositionRoot
                 provider.GetRequiredService<ILogger<AuditComparisonService>>()),
             provider.GetRequiredService<AuditComparisonState>(), provider.GetRequiredService<TimeProvider>()));
         _ = builder.Services.AddSingleton(provider => new SessionStore(SessionConfiguration.Lifetimes(loaded.Values), provider.GetRequiredService<TimeProvider>()));
-        _ = builder.Services.AddSingleton(InstallationConfiguration.Of(loaded.Values)).AddSingleton(provider => InstallationConfiguration.Shown(StartupVersions.Of(checks), provider))
+        _ = builder.Services
+            .AddSingleton(InstallationConfiguration.Of(loaded.Values))
+            .AddSingleton(provider => InstallationConfiguration.Shown(StartupVersions.Of(checks), provider))
             .AddSingleton(provider => Settings.ChangeParts.Of(provider) is { } p ? new Settings.ConfigurationChangeDesk(loaded, p.Changes, p.Registry) : null!)
             .AddSingleton(provider => Settings.ChangeParts.Of(provider) is { } p ? new Settings.ChangeDecisionDesk(loaded, p.Changes, p.Registry, provider.GetRequiredService<TimeProvider>()) : null!);
         _ = SafekeepingConfiguration.Declaration(loaded.Values) is { } declaration ? builder.Services.AddSingleton(declaration) : builder.Services;
@@ -195,22 +226,32 @@ internal static class CompositionRoot
     /// <summary>What the checks produced, adopted by the host: the report, the startup container, the recognizer in force and, once, the service's versions for the startup line.</summary>
     private static async Task<WebApplication> AssembleAsync(WebApplicationBuilder builder, StartupReport report, ServiceProvider startup, RecognizerKind recognizer)
     {
-        _ = builder.Services.AddSingleton(report).AddSingleton(_ => startup).AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetRequiredService<ServiceProcessWatch>());
-        _ = builder.Services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<GuaranteeVerifier>()!).AddSingleton<SealWarningState>();
-        _ = builder.Services.AddSingleton(provider => new ChainVerificationService(provider)).AddHostedService(provider => provider.GetRequiredService<ChainVerificationService>());
-        _ = builder.Services.AddHostedService(provider => new SealSendingService(provider)).AddHostedService(provider => new ConfigurationInForce(provider))
+        _ = builder.Services
+            .AddSingleton(report)
+            .AddSingleton(_ => startup)
+            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetRequiredService<ServiceProcessWatch>())
+            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<GuaranteeVerifier>()!)
+            .AddSingleton<SealWarningState>()
+            .AddSingleton(provider => new ChainVerificationService(provider))
+            .AddHostedService(provider => provider.GetRequiredService<ChainVerificationService>())
+            .AddHostedService(provider => new SealSendingService(provider))
+            .AddHostedService(provider => new ConfigurationInForce(provider))
             .AddHostedService(provider => new RerunService(provider, new SanitizationRerun(new Sanitizer(StepsOf(), new TextBoundaries()))));
         _ = builder.Services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new DomainListing(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new PersonEmails(source) : null!);
         _ = builder.Services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new OperatorAdministration(
             new PersonRegistry(source), CredentialsOf(source, provider.GetRequiredService<PasswordDerivation>()), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)) : null!);
-        _ = builder.Services.AddSingleton(provider => new SignInDelay(provider.GetRequiredService<TimeProvider>())).AddHostedService(provider => new ConfigurationRefusals(provider));
+        _ = builder.Services
+            .AddSingleton(provider => new SignInDelay(provider.GetRequiredService<TimeProvider>()))
+            .AddHostedService(provider => new ConfigurationRefusals(provider));
         _ = builder.Services.AddSingleton(provider => provider.GetService<OperatorAdministration>() is { } staff
             ? new PasswordChange(staff.Credentials, provider.GetRequiredService<SessionStore>(), provider.GetRequiredService<SignInDelay>()) : null!);
         _ = builder.Services.AddSingleton(provider => provider.GetService<OperatorAdministration>() is { } people
             ? new SignIn(people.Registry, people.Credentials, provider.GetRequiredService<SessionStore>(), provider.GetRequiredService<SignInDelay>(),
                 new SignInRecord(new SignInAttempts(provider.GetRequiredService<ServiceProvider>().GetRequiredService<NpgsqlDataSource>()), provider.GetRequiredService<ILoggerFactory>()))
-            : null!).AddSingleton(FirstOperatorOffer.Of).AddHostedService(provider => provider.GetRequiredService<FirstOperatorOffer>());
+            : null!)
+            .AddSingleton(FirstOperatorOffer.Of)
+            .AddHostedService(provider => provider.GetRequiredService<FirstOperatorOffer>());
         var app = builder.Build();
         _ = app.Services.GetRequiredService<ServiceProvider>();
         await StartupVersions.WriteAsync(app.Logger, app.Services.GetRequiredService<VersionReport>(), app.Services.GetRequiredService<IServiceVersionReader>(), CancellationToken.None);
@@ -218,8 +259,6 @@ internal static class CompositionRoot
         HostRoutes.Map(app, recognizer);
         return app;
     }
-    /// <summary>The store of passwords, built here because it is a service and only the root builds services.</summary>
-    internal static PersonCredentials CredentialsOf(NpgsqlDataSource source, PasswordDerivation derivation) => new(source, derivation);
 
     /// <summary>The recognizer of the live service, with its secret and a client that skips proxies; with no service, one that refuses without connecting.</summary>
     private static IRecognizer Recognizer(IServiceProvider host, TimeSpan analyzeTimeout)

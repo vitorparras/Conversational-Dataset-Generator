@@ -57,4 +57,4 @@ de uma frase. Comentário no corpo é raro, curto, diz o porquê e nunca cita re
 ## 9. Pull request (impostos: `pr_size`, `migration_order`; task única e descrição, em revisão)
 
 Até 400 linhas de produção ou o "Teto da fatia: N linhas" da issue do PR (no máximo 1.500); sem
-limite de arquivos; teste, lockfile e fixture só listados. Migração nova: `AAAAMMDDHHMM-nome`.
+limite de arquivos; teste, lockfile e fixture só listados. Migração só se cria: `AAAAMMDDHHMM-nome`.

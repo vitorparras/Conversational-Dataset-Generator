@@ -25,6 +25,15 @@ class MigrationOrderTests(unittest.TestCase):
         support.commit_files(self.repo, [f"{SQL}/{name}" for name in names], 1)
         support.git(self.repo, "checkout", "-q", "change")
 
+    def publish_and_bring(self, name: str) -> None:
+        """Publishes the migration on `main` and brings `main` into the branch."""
+        self.publish_on_main(name)
+        support.git(self.repo, "merge", "-q", "main")
+
+    def commit_on_branch(self, *args: str) -> None:
+        support.git(self.repo, *args)
+        support.git(self.repo, "commit", "-q", "-am", "change")
+
     def add_on_branch(self, *names: str) -> None:
         support.commit_files(self.repo, [f"{SQL}/{name}" for name in names], 1)
 
@@ -59,6 +68,43 @@ class MigrationOrderTests(unittest.TestCase):
 
     def test_a_branch_without_new_migrations_passes(self) -> None:
         support.commit_files(self.repo, ["src/a.cs"], 1)
+
+        result = self.step()
+
+        self.assertTrue(result.ok, result.details)
+
+    def test_editing_a_published_migration_fails(self) -> None:
+        self.publish_and_bring("202611171000-a.sql")
+        support.commit_files(self.repo, [f"{SQL}/202611171000-a.sql"], 2)
+
+        result = self.step()
+
+        self.assertFalse(result.ok)
+        self.assertIn("202611171000-a.sql: migração publicada não se altera", result.details[0])
+
+    def test_deleting_a_published_migration_fails(self) -> None:
+        self.publish_and_bring("0059-old.sql")
+        self.commit_on_branch("rm", "-q", f"{SQL}/0059-old.sql")
+
+        result = self.step()
+
+        self.assertFalse(result.ok)
+        self.assertIn("0059-old.sql: migração publicada não se altera", result.details[0])
+
+    def test_renaming_a_published_migration_fails_on_the_old_name(self) -> None:
+        self.publish_and_bring("202611171000-a.sql")
+        old, new = f"{SQL}/202611171000-a.sql", f"{SQL}/202611181200-a.sql"
+        self.commit_on_branch("mv", old, new)
+
+        result = self.step()
+
+        self.assertFalse(result.ok)
+        self.assertIn("202611171000-a.sql: migração publicada não se altera", result.details[0])
+
+    def test_editing_a_migration_the_branch_added_passes(self) -> None:
+        self.publish_on_main("202611171000-a.sql")
+        self.add_on_branch("202611181200-b.sql")
+        support.commit_files(self.repo, [f"{SQL}/202611181200-b.sql"], 2)
 
         result = self.step()
 

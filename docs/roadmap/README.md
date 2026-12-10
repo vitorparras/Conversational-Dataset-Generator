@@ -12,6 +12,9 @@ publicar — e só então a demonstrar que o método não era específico de um 
 
 Cada fase termina quando os requisitos que ela fecha estão verificados. É por isso que os critérios
 de término apontam para [`requisitos/`](../requisitos/) em vez de repetir o que está escrito lá.
+Antes de fechar uma fase, a execução manual da régua pesada tem de passar
+([0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)); "no código" é a fase sem issue aberta
+que ainda não foi declarada concluída.
 
 ## A sequência
 
@@ -21,14 +24,15 @@ de término apontam para [`requisitos/`](../requisitos/) em vez de repetir o que
 2. [Custódia e cifra](002-custodia-e-cifra.md) (concluída) — chave derivada por finalidade, cifra
    feita pela aplicação, cadeia imutável e o eixo de domínio em toda tabela de conteúdo. É o que
    permite que material real exista no sistema.
-3. [Ingestão](003-ingestao.md) — as quatro formas de material, cada uma com a validação que a
-   define. O acervo deixa de ser pasta de arquivos.
-4. [Sanitização](004-sanitizacao.md) — o resíduo sai, o sinal linguístico fica. O invariante é
-   verificado por propriedade, não por exemplo.
-5. [Pseudonimização](005-pseudonimizacao.md) — identidade substituída por rótulo estável, mapa de
-   reversão cifrado, reversão restrita. É aqui que o texto passa a poder ficar em claro.
-6. [Acesso](006-acesso.md) — papel, domínio e registro. Antes de o acervo se abrir a mais de uma
-   pessoa, a negação precisa vir do banco.
+3. [Ingestão](003-ingestao.md) (no código) — as quatro formas de material, cada uma com a validação
+   que a define. O acervo deixa de ser pasta de arquivos.
+4. [Sanitização](004-sanitizacao.md) (no código) — o resíduo sai, o sinal linguístico fica. O
+   invariante é verificado por propriedade, não por exemplo.
+5. [Pseudonimização](005-pseudonimizacao.md) (no código) — identidade substituída por rótulo
+   estável, mapa de reversão cifrado, reversão restrita. É aqui que o texto passa a poder ficar em
+   claro.
+6. [Acesso](006-acesso.md) (em andamento) — papel, domínio e registro. Antes de o acervo se abrir a
+   mais de uma pessoa, a negação precisa vir do banco.
 7. [Anotação](007-anotacao.md) — taxonomia carregada na inicialização, procedência da sugestão e a
    tela onde o trabalho humano acontece.
 8. [Concordância](008-concordancia.md) — mais de uma anotação sobre o mesmo item, a medida da

@@ -1,7 +1,9 @@
 # 012 — Módulo de custódia
 
 > Descrição. 2026-10-04.
-> Estado no código: o módulo não existe em `core/src`. Ver [custódia e cifra](../roadmap/002-custodia-e-cifra.md).
+> Estado no código: o módulo está em `core/src/Core.Persistence/Custody/`, com a verificação em
+> `core/src/Core.Persistence/Custody/Verification/`; as rotas, em `core/src/Core.Host/Endpoints/`.
+> Ver [custódia e cifra](../roadmap/002-custodia-e-cifra.md).
 
 Custódia é a capacidade de dizer o que aconteceu com o material, em que ordem, e de demonstrar que o
 registro não foi mexido depois. Como o controle de acesso, não é etapa: é condição.
@@ -31,8 +33,8 @@ vínculo com o seguinte, e a verificação aponta o primeiro ponto inconsistente
 Isso não cobre o corte do fim. Remover os últimos eventos deixa um prefixo coerente consigo mesmo, e
 a verificação passa — como passa uma base inteira substituída por outra, também coerente. Por isso o
 topo da cadeia é anotado periodicamente fora do banco, fora do alcance de quem o administra: sem
-esse valor externo a verificação atesta coerência, não integridade. Onde ele mora é pendência
-declarada — ver [privacidade](../privacidade/).
+esse valor externo a verificação atesta coerência, não integridade. Onde ele mora é a
+[decisão 0019](../decisoes/0019-selo-externo-da-cadeia.md); o selo manual, a [030](../operacao/030-selo-manual.md).
 
 O encadeamento exige gravação serializável. Duas gravações simultâneas que leiam o mesmo evento
 anterior produzem dois sucessores do mesmo elo, e a cadeia fica ambígua em silêncio

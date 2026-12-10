@@ -23,6 +23,7 @@ python tools/verify-code/verify.py --step pr_size migration_order --base origin/
 
 O portão do pull request tem uma lista só: os passos dos jobs de que o job `gate` depende.
 `python tools/dev/check.py` lê essa lista e roda os passos na mesma ordem ([020](020-codigo-no-repositorio.md)).
+O job do navegador não chama `tools/verify-code/verify.py` e roda só na CI.
 
 A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)). O
 pull request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de

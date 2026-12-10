@@ -148,7 +148,8 @@ class CheckMainTests(unittest.TestCase):
 
 
 class GateTextTests(unittest.TestCase):
-    def test_the_real_gate_has_the_dotnet_steps_the_check_runs_over_the_diff(self) -> None:
+    def test_every_step_the_check_runs_apart_or_leaves_to_the_ci_is_in_the_real_gate(self) -> None:
         gate = [spec.name for spec in check.verify.gate_steps(check.gate_text())]
 
-        self.assertEqual([], [name for name in check.SCOPED if name not in gate])
+        apart = [*check.SCOPED, *check.IN_CI]
+        self.assertEqual([], [name for name in apart if name not in gate])

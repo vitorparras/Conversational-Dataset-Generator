@@ -19,8 +19,8 @@ python tools/dev/check.py
 
 É o portão do pull request na sua máquina: os mesmos passos, na mesma ordem, lidos da lista que a
 verificação contínua usa. Build, testes e formato rodam só nos projetos que a mudança alcança, um
-de cada vez. O que pede banco, o serviço de linguagem ou ferramenta que só a verificação contínua
-instala aparece como "na CI", com o motivo: lá, o pull request roda tudo.
+de cada vez. O que pesa demais para cada push (banco, serviço de linguagem, ferramentas fixadas,
+suítes inteiras) aparece como "na CI", com o motivo, e o navegador roda só lá.
 
 Texto segue as [regras de escrita](docs/regras-de-escrita.md); código, as [regras de código](docs/regras-de-codigo.md).
 

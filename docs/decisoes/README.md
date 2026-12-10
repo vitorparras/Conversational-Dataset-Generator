@@ -3,7 +3,8 @@
 > Descrição. Índice e formato das decisões.
 
 Cada decisão é um arquivo. **Mudar de ideia é escrever um arquivo novo que substitui o antigo** —
-nunca editar o texto do antigo. O substituído permanece, com a linha de autoridade atualizada.
+nunca editar o texto do antigo, salvo a troca de link que o [README de docs](../README.md) admite.
+O substituído permanece, com a linha de autoridade atualizada.
 A 0042 e a 0057 têm emendas datadas no próprio texto; ficam como estão, e a próxima mudança de
 cada uma é por substituição, como a de qualquer outra.
 

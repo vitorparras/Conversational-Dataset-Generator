@@ -157,6 +157,23 @@ public sealed record CustodyEvent
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.DomainCreated, CustodyReason.AdministrativeAct);
     }
 
+    /// <summary>The event of a grant of a domain, written by the system: the item is the grant, by its number, and the reference the term the person took; the purpose never.</summary>
+    /// <param name="grantId">The identifier the grant took.</param>
+    /// <param name="termReference">The reference to the term; see <see cref="Reference" />.</param>
+    internal static CustodyEvent DomainGranted(long grantId, string termReference)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(grantId);
+        return WithReference(new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.DomainGrant, grantId), CustodyStep.DomainGranted, CustodyReason.AdministrativeAct), termReference);
+    }
+
+    /// <summary>The event of the revocation of a grant, written by the system: the item is the grant revoked, with no reference.</summary>
+    /// <param name="grantId">The identifier of the grant revoked.</param>
+    internal static CustodyEvent DomainGrantRevoked(long grantId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(grantId);
+        return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.DomainGrant, grantId), CustodyStep.DomainGrantRevoked, CustodyReason.AdministrativeAct);
+    }
+
     /// <summary>The event of a domain that passed to write under the next generation of its labels, by the system; the reference is the generation, as <c>v2</c>.</summary>
     public static CustodyEvent DomainLabelRotated(int domainId, int version)
     {

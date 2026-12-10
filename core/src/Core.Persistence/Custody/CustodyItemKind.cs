@@ -44,4 +44,7 @@ public enum CustodyItemKind
 
     /// <summary>A revelation of a marker, the single use of an authorization, by its identifier.</summary>
     ReversalRevelation,
+
+    /// <summary>A grant of a domain to a person, by its identifier: what the grant and its revocation are about.</summary>
+    DomainGrant,
 }

@@ -176,4 +176,10 @@ public enum CustodyStep
     /// reference.
     /// </summary>
     ItemCleared,
+
+    /// <summary>A domain was granted to a person, by the system with the owner credential: the item is the grant and the reference the term the person took. Never the purpose.</summary>
+    DomainGranted,
+
+    /// <summary>A grant of a domain was revoked, by the system with the owner credential: the item is the grant, with no reference.</summary>
+    DomainGrantRevoked,
 }

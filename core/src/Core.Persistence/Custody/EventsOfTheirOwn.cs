@@ -9,12 +9,13 @@ internal static class EventsOfTheirOwn
         + "the opening, the sample, the review, the sanitization, the pseudonymization and the closing of a batch, the request of a rerun, the rerun of an item "
         + "and the access of the clearance to an item, "
         + "the request of a reversal, its refusal, its authorization, the refusal of it, its decline, its revelation and the denial of it "
-        + "and the submission of a change of configuration, the decision on it and its being in force and its never being applied have an event of their own; "
+        + "the submission of a change of configuration, the decision on it and its being in force and its never being applied, "
+        + "and the grant of a domain and its revocation have an event of their own; "
         + "use Correction, Verification, Emptied, EmptyingRefused, EpochRotated, DomainCreated, DomainLabelRotated, DomainLabelRevoked, DomainRewrapped, SealRecorded, SignInAccepted, "
         + "SignInRefused, KeyLossDeclared, RecoveryRehearsed, GuaranteesVerified, OwnerWindowOpened, OwnerWindowClosed, Restored, RestoreRehearsed, BatchOpened, BatchAccepted, "
         + "BatchRejected, BatchSampled, BatchReviewed, BatchSanitized, BatchPseudonymized, SanitizationRerun, ItemResanitized, ItemCleared, "
         + "ReversalRequested, ReversalRequestRefused, ReversalRequestRefusedByScope, ReversalAuthorized, ReversalAuthorizationRefused, ReversalDeclined, ReversalRevealed, ReversalDenied, "
-        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce or ConfigurationNotApplied.";
+        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted or DomainGrantRevoked.";
 
     // A property over one-byte constants: the span points at the assembly data, so nothing allocates, and no static initializer outlives a mutant.
     private static ReadOnlySpan<byte> Steps =>
@@ -28,7 +29,8 @@ internal static class EventsOfTheirOwn
         (byte)CustodyStep.ConfigurationInForce, (byte)CustodyStep.ConfigurationNotApplied, (byte)CustodyStep.BatchSampled, (byte)CustodyStep.BatchReviewed,
         (byte)CustodyStep.BatchSanitized, (byte)CustodyStep.SanitizationRerun, (byte)CustodyStep.ItemResanitized, (byte)CustodyStep.ItemCleared,
         (byte)CustodyStep.BatchPseudonymized, (byte)CustodyStep.ReversalRequested, (byte)CustodyStep.ReversalRequestRefused, (byte)CustodyStep.ReversalAuthorized,
-        (byte)CustodyStep.ReversalAuthorizationRefused, (byte)CustodyStep.ReversalDeclined, (byte)CustodyStep.ReversalRevealed, (byte)CustodyStep.ReversalDenied
+        (byte)CustodyStep.ReversalAuthorizationRefused, (byte)CustodyStep.ReversalDeclined, (byte)CustodyStep.ReversalRevealed, (byte)CustodyStep.ReversalDenied,
+        (byte)CustodyStep.DomainGranted, (byte)CustodyStep.DomainGrantRevoked
     ];
 
     /// <summary>Whether the step has a factory of its own.</summary>

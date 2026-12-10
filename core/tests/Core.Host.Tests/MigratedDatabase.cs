@@ -11,7 +11,7 @@ internal static class MigratedDatabase
 {
     private static readonly Lazy<ScratchDatabase> Shared = new(() => Task.Run(CreateAsync).GetAwaiter().GetResult());
 
-    /// <summary>The variables that give a host the four keys of the database; without Docker the test is skipped, as every database test is.</summary>
+    /// <summary>The variables that give a host the keys of the database; without Docker the test is skipped, as every database test is.</summary>
     public static IReadOnlyDictionary<string, string> Variables
     {
         get
@@ -25,7 +25,7 @@ internal static class MigratedDatabase
         }
     }
 
-    /// <summary>The variables that give a host the four keys of the database given, read by the application's role.</summary>
+    /// <summary>The variables that give a host the keys of the database given, read by the application's role, and the authority its server's certificate comes from.</summary>
     public static IReadOnlyDictionary<string, string> VariablesOf(ScratchDatabase database)
     {
         var connection = new NpgsqlConnectionStringBuilder(database.AppConnectionString);
@@ -35,6 +35,7 @@ internal static class MigratedDatabase
             ["CDG_Database__Name"] = connection.Database!,
             ["CDG_Database__Username"] = connection.Username!,
             ["CDG_Database__Password"] = connection.Password!,
+            ["CDG_Database__RootCertificateFile"] = connection.RootCertificate!,
         };
     }
 

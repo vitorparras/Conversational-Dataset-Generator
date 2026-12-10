@@ -27,7 +27,8 @@ public sealed class RlsForceCheckTests
 
         Assert.Equal(CheckStatus.Failed, result.Status);
         Assert.Equal("Database:Host", result.ExpectedSource);
-        Assert.Equal("o servidor de banco não respondeu: confira o endereço configurado e se o servidor aceita conexões", result.Message);
+        Assert.Equal("o servidor de banco não respondeu com canal cifrado verificado: confira o endereço configurado, se o servidor aceita conexões com TLS " +
+            "e se a autoridade que assinou o certificado dele está em Database:RootCertificateFile ou na confiança do sistema", result.Message);
     }
 
     [Fact]

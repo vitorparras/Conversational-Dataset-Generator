@@ -1,13 +1,32 @@
 # Development database: the port is published on loopback only and every password comes from the
-# environment; nothing secret lives in this repository.
+# environment; nothing secret lives in this repository. The channel is encrypted: the server's
+# certificate and key come from the folder DATABASE_TLS_DIR names, copied into a volume with the
+# owner and mode the server demands.
 name: cdg-database
 
 services:
+  tls:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: cdg-database:dev
+    user: root
+    entrypoint:
+      - sh
+      - -c
+      - install -o postgres -g postgres -m 0644 /source/server.crt /tls/ && install -o postgres -g postgres -m 0600 /source/server.key /tls/
+    volumes:
+      - ${DATABASE_TLS_DIR:?defina DATABASE_TLS_DIR (pasta com server.crt e server.key)}:/source:ro
+      - database-tls:/tls
+
   database:
     build:
       context: .
       dockerfile: Dockerfile
     image: cdg-database:dev
+    depends_on:
+      tls:
+        condition: service_completed_successfully
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD (superusuário)}
       DATABASE_OWNER_PASSWORD: ${DATABASE_OWNER_PASSWORD:?defina DATABASE_OWNER_PASSWORD (papel owner)}
@@ -17,7 +36,9 @@ services:
     volumes:
       - database-data:/var/lib/postgresql/data
       - database-log:/var/log/postgresql
+      - database-tls:/etc/postgresql/tls:ro
 
 volumes:
   database-data:
   database-log:
+  database-tls:

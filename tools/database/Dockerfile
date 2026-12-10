@@ -40,6 +40,15 @@ RUN set -eux; \
         "log_timezone = 'UTC'" \
         >> /usr/share/postgresql/postgresql.conf.sample
 
+# The channel is encrypted: whoever runs the image mounts the server's certificate and key (owned by postgres, key in mode 600) at
+# these paths, and without them the server does not start.
+RUN set -eux; \
+    printf '%s\n' \
+        "ssl = on" \
+        "ssl_cert_file = '/etc/postgresql/tls/server.crt'" \
+        "ssl_key_file = '/etc/postgresql/tls/server.key'" \
+        >> /usr/share/postgresql/postgresql.conf.sample
+
 COPY --chown=postgres:postgres init/ /docker-entrypoint-initdb.d/
 
 USER postgres

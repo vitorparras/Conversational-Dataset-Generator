@@ -11,10 +11,10 @@ O modo exige a seção `Database` inteira, com o papel dono no lugar do papel da
 vai por variável de ambiente, nunca por argumento, que qualquer processo da máquina lê.
 
 ```
-export CDG_Database__Host=<servidor>:5432 CDG_Database__Name=<banco> CDG_Database__Username=<papel dono>
+export CDG_Database__Host=<servidor>:5432 CDG_Database__Name=<banco> CDG_Database__Username=<papel dono> CDG_Database__RootCertificateFile=<autoridade.pem>
 read -rs CDG_Database__Password && export CDG_Database__Password
 ./Core.Host migrate
-unset CDG_Database__Host CDG_Database__Name CDG_Database__Username CDG_Database__Password
+unset CDG_Database__Host CDG_Database__Name CDG_Database__Username CDG_Database__RootCertificateFile CDG_Database__Password
 ```
 
 Os passos são os arquivos de `core/src/Core.Persistence/Migrations/Sql`, embutidos no executável e

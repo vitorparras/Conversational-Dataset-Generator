@@ -38,3 +38,14 @@ certificado que vence derruba a próxima partida.
 O canal é cifrado também no loopback, então o roteiro de [022](022-conferir-o-nucleo-publicado.md)
 usa `openssl s_client`, que não confere a cadeia de um autoassinado. Um pedido em claro à porta
 não recebe conteúdo, e toda resposta traz `Strict-Transport-Security` (suposição da decisão 0046).
+
+## Do servidor de banco
+
+A conexão do núcleo com o banco também é cifrada, e o certificado do servidor tem de valer para o
+nome ou endereço de `Database:Host` e vir de uma autoridade confiável.
+`Database:RootCertificateFile` leva o PEM dessa autoridade, sem a chave dela; sem essa chave de
+configuração, vale a confiança do sistema. O servidor lê o próprio par de `/etc/postgresql/tls`,
+com dono `postgres` e a chave em modo 600, e a imagem de `tools/database` recusa conexão em claro
+pela rede; o README mostra uma autoridade local para o banco de
+desenvolvimento. Servidor sem TLS ou certificado que não se verifica fazem a partida recusar,
+nomeando `Database:Host`.

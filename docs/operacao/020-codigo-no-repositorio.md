@@ -43,7 +43,7 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 | `python tools/verify-docs/verify.py` | A verificação de texto |
 | `dotnet test core/Core.slnx` | Os testes do núcleo, inclusive o `Core.Tests.Architecture`; na CI, `test_core` (sem banco), `--step test_core_database`, `test_architecture` e `--step test_build_canaries` rodam em pernas paralelas |
 | `uv run --directory language-service pytest` | Os testes do serviço |
-| `docker compose -f tools/database/compose.yml up` | O banco de desenvolvimento |
+| `DATABASE_TLS_DIR=<pasta> docker compose -f tools/database/compose.yml up` | O banco de desenvolvimento; a pasta tem o `server.crt` e o `server.key` que o README ensina a gerar |
 
 ## O que reprova
 

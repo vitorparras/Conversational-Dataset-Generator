@@ -82,7 +82,10 @@ internal static class ServerProbe
                 $"o servidor recusou a conexão da aplicação{SqlState(exception)}: confira o banco, o papel e a senha configurados",
                 KeyToCheck(refusal))
             : CheckResult.Failed(
-                name, "o servidor de banco não respondeu: confira o endereço configurado e se o servidor aceita conexões", DatabaseConfiguration.HostPath);
+                name,
+                "o servidor de banco não respondeu com canal cifrado verificado: confira o endereço configurado, se o servidor aceita conexões com TLS " +
+                $"e se a autoridade que assinou o certificado dele está em {DatabaseConfiguration.RootCertificatePath} ou na confiança do sistema",
+                DatabaseConfiguration.HostPath);
 
     private static string KeyToCheck(DbException refusal) =>
         refusal.SqlState == InvalidCatalogName ? DatabaseConfiguration.NamePath : DatabaseConfiguration.UsernamePath;

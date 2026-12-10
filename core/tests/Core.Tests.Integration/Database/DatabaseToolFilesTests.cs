@@ -56,6 +56,34 @@ public sealed class DatabaseToolFilesTests
     }
 
     [Fact]
+    public void DockerfileServesTlsWithTheCertificateAndKeyMountedForTheServer()
+    {
+        var dockerfile = DatabaseTool.ReadText("Dockerfile");
+
+        Assert.Contains("\"ssl = on\"", dockerfile, StringComparison.Ordinal);
+        Assert.Contains("\"ssl_cert_file = '/etc/postgresql/tls/server.crt'\"", dockerfile, StringComparison.Ordinal);
+        Assert.Contains("\"ssl_key_file = '/etc/postgresql/tls/server.key'\"", dockerfile, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ComposeGivesTheServerTheCertificateAndKeyReadOnly()
+    {
+        var compose = DatabaseTool.ReadText("compose.yml");
+
+        Assert.Contains("- database-tls:/etc/postgresql/tls:ro", compose, StringComparison.Ordinal);
+        Assert.Contains("install -o postgres -g postgres -m 0600 /source/server.key /tls/", compose, StringComparison.Ordinal);
+        Assert.Contains("condition: service_completed_successfully", compose, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InitScriptTurnsEveryHostLineIntoHostssl()
+    {
+        var script = DatabaseTool.ReadText("init/01-database.sh");
+
+        Assert.Contains("sed -i -E 's/^host([[:space:]])/hostssl\\1/' \"$PGDATA/pg_hba.conf\"", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ComposeKeepsTheServerLogOnAVolumeOfItsOwn()
     {
         var compose = DatabaseTool.ReadText("compose.yml");

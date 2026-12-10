@@ -51,10 +51,12 @@ sem perder o que submeteu espera a interface.
 
 Nas rotas JSON, toda recusa é um problema (tipo application/problem+json, escopo na issue #1116),
 inclusive o 400 de um corpo que não se lê e o 413 de um corpo que não anuncia o tamanho: o motivo
-vem em `detail`, e o que a rota diz além vai em extensão com nome próprio, como `signIn`. Três
+vem em `detail`, e o que a rota diz além vai em extensão com nome próprio, como `signIn`. Nenhum
+problema leva o traceId, que muda a cada pedido e distinguiria recusas que se leem iguais. Três
 respostas ficam sem corpo:
 
-- a 404 de quem não alcança a rota, igual à de uma rota que não existe;
+- a 404 de quem não alcança a rota, igual à de uma rota que não existe; um método que a rota não
+  aceita também cai nela, e o núcleo não responde 405;
 - o 500 de uma falha não prevista, que não diz nada da falha;
 - o 403 de um pedido que o navegador diz vir de outro site, antes de qualquer rota.
 

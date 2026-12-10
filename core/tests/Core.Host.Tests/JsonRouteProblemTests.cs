@@ -120,6 +120,20 @@ public sealed class JsonRouteProblemTests
         _ = await ProblemOfAsync(response, HttpStatusCode.RequestEntityTooLarge);
     }
 
+    /// <summary>The host answers no 405: a method the route does not take reaches the gate as a route nobody reaches.</summary>
+    [Fact]
+    public async Task AMethodTheRouteDoesNotTakeIsThe404WithNoBodyOfARouteThatDoesNotExist()
+    {
+        await using var host = await SessionedHost.StartAsync(services => services, routes => HostRoutes.Map((WebApplication)routes, RecognizerKind.Fake), Token);
+        using var request = new HttpRequestMessage(HttpMethod.Put, new Uri(SessionEndpoint.Route, UriKind.Relative));
+
+        using var response = await host.SendAsync(request, host.SeedSession(), encrypted: true, Token);
+
+        Assert.Equal(
+            (HttpStatusCode.NotFound, null, string.Empty),
+            (response.StatusCode, response.Content.Headers.ContentType?.MediaType, await response.Content.ReadAsStringAsync(Token)));
+    }
+
     [Fact]
     public async Task TheScreenThatConfirmsASealKeepsItsBare413()
     {

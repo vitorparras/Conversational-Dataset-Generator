@@ -1,0 +1,10 @@
+{
+  "formato": "cdg-conversa/1",
+  "mensagens": [
+    {"id": "m1", "remetente": "NOME_G", "instante": "2031-07-01T10:00:00+01:00", "texto": "o NOME_H SOBRENOME_A saiu da EMPRESA_B semana passada"},
+    {"id": "m2", "remetente": "NOME_I", "instante": "2031-07-01T10:04:00+01:00", "texto": "sério?? o NOME_H era o melhor de lá"},
+    {"id": "m3", "remetente": "NOME_G", "instante": "2031-07-01T10:05:00+01:00", "texto": "ele foi pra CIDADE_B, trabalhar na EMPRESA_C"},
+    {"id": "m4", "remetente": "NOME_I", "instante": "2031-07-01T10:20:00+01:00", "texto": "a EMPRESA_B vai sentir falta. paga 3 mil por mês e ninguém fica 😂"},
+    {"id": "m5", "remetente": "NOME_G", "instante": "2031-07-01T10:21:00+01:00", "texto": "kkkk verdade, NOME_I"}
+  ]
+}

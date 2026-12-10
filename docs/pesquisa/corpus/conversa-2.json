@@ -1,0 +1,11 @@
+{
+  "formato": "cdg-conversa/1",
+  "mensagens": [
+    {"id": "m1", "remetente": "NOME_D", "instante": "2031-05-10T21:00:00Z", "texto": "NOME_E, a senha do wifi da casa é ZQX-SENHA-1"},
+    {"id": "m2", "remetente": "NOME_E", "instante": "2031-05-10T21:01:00Z", "texto": "valeu!! manda tb o email do NOME_F, preciso falar com ele"},
+    {"id": "m3", "remetente": "NOME_D", "instante": "2031-05-10T21:03:00Z", "texto": "é pessoa.f@exemplo.invalid"},
+    {"id": "m4", "remetente": "NOME_E", "instante": "2031-05-10T21:05:00Z", "texto": "thanks! sorry, i was offline o dia todo lol"},
+    {"id": "m5", "remetente": "NOME_D", "instante": "2031-05-10T21:10:00Z", "texto": "de boa. ele mora na Rua LOGRADOURO_A, 0, se precisar"},
+    {"id": "m6", "remetente": "NOME_E", "instante": "2031-05-10T21:12:00Z", "texto": "anotado, NOME_D 🙏", "responde_a": "m5"}
+  ]
+}

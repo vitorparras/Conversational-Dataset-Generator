@@ -64,27 +64,28 @@ public sealed class SampleTextReader
             return appended;
         }
 
-        return await OpenedAsync(scope, request, (appended, answer), cancellationToken).ConfigureAwait(false);
+        return await OpenedAsync(scope, request, appended, answer, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<CustodyResult?> OpenedAsync(CustodyScope scope, SampleReading request, (CustodyResult Appended, StrongBox<ContentReadResult> Answer) read, CancellationToken cancellationToken)
+    private async Task<CustodyResult?> OpenedAsync(
+        CustodyScope scope, SampleReading request, CustodyResult appended, StrongBox<ContentReadResult> answer, CancellationToken cancellationToken)
     {
         var stored = await SampleTextStatements.SealedAsync(scope, request, cancellationToken).ConfigureAwait(false);
         if (stored is not { } held)
         {
-            read.Answer.Value = new ContentReadResult { Outcome = ContentReadOutcome.NotFound, RowId = request.ItemId };
+            answer.Value = new ContentReadResult { Outcome = ContentReadOutcome.NotFound, RowId = request.ItemId };
             return null;
         }
 
         if (await SealedValueRefusal.OfAsync((dataSource, protectedContent), (held.Sealed, held.Key), cancellationToken).ConfigureAwait(false) is { } refused)
         {
-            read.Answer.Value = refused with { RowId = request.ItemId };
+            answer.Value = refused with { RowId = request.ItemId };
             return null;
         }
 
         var text = protectedContent.Open(ContentColumns.PseudonymizedText, request.DomainId, held.Sealed, held.Key);
-        read.Answer.Value = new ContentReadResult { Outcome = ContentReadOutcome.Read, Text = text, RowId = request.ItemId };
-        return await CustodyAppend.CommitIfAppendedAsync(scope, read.Appended, cancellationToken).ConfigureAwait(false);
+        answer.Value = new ContentReadResult { Outcome = ContentReadOutcome.Read, Text = text, RowId = request.ItemId };
+        return await CustodyAppend.CommitIfAppendedAsync(scope, appended, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<ContentReadResult> ReadingAsync(SampleReading request, CancellationToken cancellationToken)

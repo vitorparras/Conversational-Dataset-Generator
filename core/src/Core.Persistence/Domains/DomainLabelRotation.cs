@@ -48,29 +48,30 @@ public sealed class DomainLabelRotation
     private async Task<DomainLabelResult> RotateOnceAsync(int domainId, DerivationLabels custody, CancellationToken cancellationToken)
     {
         var answer = new StrongBox<DomainLabelResult?>();
-        _ = await CustodyTransaction.RunAsync(dataSource, scope => RotateInScopeAsync(scope, (domainId, custody), answer, cancellationToken), cancellationToken).ConfigureAwait(false);
+        _ = await CustodyTransaction.RunAsync(dataSource, scope => RotateInScopeAsync(scope, domainId, custody, answer, cancellationToken), cancellationToken).ConfigureAwait(false);
         return answer.Value ?? new DomainLabelResult { Outcome = DomainLabelOutcome.Conflict };
     }
 
-    private async Task<CustodyResult?> RotateInScopeAsync(CustodyScope scope, (int Domain, DerivationLabels Custody) asked, StrongBox<DomainLabelResult?> answer, CancellationToken cancellationToken)
+    private async Task<CustodyResult?> RotateInScopeAsync(
+        CustodyScope scope, int domain, DerivationLabels custody, StrongBox<DomainLabelResult?> answer, CancellationToken cancellationToken)
     {
-        var newest = await DomainLabelQueries.NewestVersionAsync(scope, asked.Domain, cancellationToken).ConfigureAwait(false);
+        var newest = await DomainLabelQueries.NewestVersionAsync(scope, domain, cancellationToken).ConfigureAwait(false);
         if (newest == 0)
         {
-            answer.Value = new DomainLabelResult { Outcome = DomainLabelOutcome.DomainNotFound, DomainId = asked.Domain };
+            answer.Value = new DomainLabelResult { Outcome = DomainLabelOutcome.DomainNotFound, DomainId = domain };
             return null;
         }
 
         var next = newest + 1;
-        var labels = LabelsOf(asked.Domain, next);
-        var lacking = asked.Custody.Lacking(labels);
+        var labels = LabelsOf(domain, next);
+        var lacking = custody.Lacking(labels);
         if (lacking.Count > 0)
         {
-            answer.Value = new DomainLabelResult { Outcome = DomainLabelOutcome.LabelsMissing, DomainId = asked.Domain, Version = next, MissingLabels = lacking };
+            answer.Value = new DomainLabelResult { Outcome = DomainLabelOutcome.LabelsMissing, DomainId = domain, Version = next, MissingLabels = lacking };
             return null;
         }
 
-        var change = new Change(asked.Domain, next, labels, CustodyEvent.DomainLabelRotated(asked.Domain, next));
+        var change = new Change(domain, next, labels, CustodyEvent.DomainLabelRotated(domain, next));
         return await WriteAsync(scope, change, answer, cancellationToken).ConfigureAwait(false);
     }
 

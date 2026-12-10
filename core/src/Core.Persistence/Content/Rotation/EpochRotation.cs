@@ -91,7 +91,7 @@ public sealed class EpochRotation
             foreach (var (id, epoch, wrapped) in older)
             {
                 var again = keys.Rewrap(epoch, wrapped, keys.Newest);
-                rewrapped += await ReplaceAsync(transaction, table, (id, again), cancellationToken).ConfigureAwait(false);
+                rewrapped += await ReplaceAsync(transaction, table, id, again, cancellationToken).ConfigureAwait(false);
             }
         }
     }
@@ -146,14 +146,14 @@ public sealed class EpochRotation
         return older;
     }
 
-    private async Task<int> ReplaceAsync(ContentTransaction transaction, Table table, (long Id, byte[] Wrapped) row, CancellationToken cancellationToken)
+    private async Task<int> ReplaceAsync(ContentTransaction transaction, Table table, long id, byte[] wrapped, CancellationToken cancellationToken)
     {
         var command = transaction.CreateCommand(table.Replace);
         await using (command.ConfigureAwait(false))
         {
             _ = command.Parameters.Add(new NpgsqlParameter("epoch", NpgsqlDbType.Integer) { Value = keys.Newest });
-            _ = command.Parameters.Add(new NpgsqlParameter("wrapped", NpgsqlDbType.Bytea) { Value = row.Wrapped });
-            _ = command.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = row.Id });
+            _ = command.Parameters.Add(new NpgsqlParameter("wrapped", NpgsqlDbType.Bytea) { Value = wrapped });
+            _ = command.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = id });
             return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
     }

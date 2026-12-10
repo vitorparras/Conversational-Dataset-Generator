@@ -24,9 +24,10 @@ internal static class RerunMarkers
     /// of its map need no draw. What the domain gives no new map is not drawn, and the first map of an item holds no marker of another item, of its batch or not (option 2 of F3). The
     /// answer was prepared before the transaction, so that no draw asks the service again.
     /// </summary>
-    internal static async Task<RerunAnswer> DrawnAsync(CustodyScope scope, (RerunHold Hold, Func<RerunSource, RerunAnswer> Answer) work, RerunSource source, CancellationToken cancellationToken)
+    internal static async Task<RerunAnswer> DrawnAsync(
+        CustodyScope scope, RerunHold hold, Func<RerunSource, RerunAnswer> answerOf, RerunSource source, CancellationToken cancellationToken)
     {
-        var answer = work.Answer(source);
+        var answer = answerOf(source);
         if (answer.Produced is not { Map: not null } produced)
         {
             return answer;
@@ -38,13 +39,13 @@ internal static class RerunMarkers
             held.UnionWith(shared);
         }
 
-        var batch = await BatchOfAsync(scope, work.Hold.ItemId, cancellationToken).ConfigureAwait(false);
+        var batch = await BatchOfAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
         var taken = new HashSet<string>(StringComparer.Ordinal);
         var draw = 1;
-        while (await LostAsync(scope, (work.Hold.DomainId, batch), (held, produced.Map), cancellationToken).ConfigureAwait(false) is { Count: > 0 } lost)
+        while (await LostAsync(scope, (hold.DomainId, batch), (held, produced.Map), cancellationToken).ConfigureAwait(false) is { Count: > 0 } lost)
         {
             taken.UnionWith(lost);
-            var next = draw++ < Draws ? work.Answer(source with { Taken = taken.ToHashSet(StringComparer.Ordinal) }) : null;
+            var next = draw++ < Draws ? answerOf(source with { Taken = taken.ToHashSet(StringComparer.Ordinal) }) : null;
             if (next?.Produced is not { Map: not null } again)
             {
                 return next ?? throw new InvalidOperationException("Every draw of the rerun met a marker another batch holds.");
@@ -67,7 +68,7 @@ internal static class RerunMarkers
         using var first = map.Key is null ? of.Content.Begin(ContentColumns.MapKey, hold.DomainId) : null;
         var key = map.Key ?? first!.Stored;
         var batch = await BatchOfAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
-        await KeepAsync(scope, (hold, batch), HeldOf(map.Entries), cancellationToken).ConfigureAwait(false);
+        await KeepAsync(scope, hold, batch, HeldOf(map.Entries), cancellationToken).ConfigureAwait(false);
         Bound[] emptied = [new("id", NpgsqlDbType.Bigint, hold.ItemId)];
         _ = await ScalarAsync(scope, (ContentQueries.EmptyReversalMaps, emptied), cancellationToken).ConfigureAwait(false);
         var json = MapEntryJson.Write(map.Entries);
@@ -98,15 +99,15 @@ internal static class RerunMarkers
     /// <summary>
     /// The markers new to the item are held for its batch and given to it, the ones it held already are kept as they are, and the ones gone from its text leave it, held still.
     /// </summary>
-    private static async Task KeepAsync(CustodyScope scope, (RerunHold Hold, long Batch) of, IReadOnlyList<HeldMarker> markers, CancellationToken cancellationToken)
+    private static async Task KeepAsync(CustodyScope scope, RerunHold hold, long batch, IReadOnlyList<HeldMarker> markers, CancellationToken cancellationToken)
     {
         string[] names = [.. markers.Select(marker => marker.Marker)];
-        Bound[] held = [new("domain", NpgsqlDbType.Integer, of.Hold.DomainId), new("markers", TextArray, names)];
-        Bound[] inBatch = [.. held, new("batch", NpgsqlDbType.Bigint, of.Batch)];
+        Bound[] held = [new("domain", NpgsqlDbType.Integer, hold.DomainId), new("markers", TextArray, names)];
+        Bound[] inBatch = [.. held, new("batch", NpgsqlDbType.Bigint, batch)];
         _ = await ScalarAsync(scope, (ContentQueries.InsertMarkersInUse, inBatch), cancellationToken).ConfigureAwait(false);
-        Bound[] given = [.. held, new("item", NpgsqlDbType.Bigint, of.Hold.ItemId), new("authors", BooleanArray, markers.Select(marker => marker.Author).ToArray())];
+        Bound[] given = [.. held, new("item", NpgsqlDbType.Bigint, hold.ItemId), new("authors", BooleanArray, markers.Select(marker => marker.Author).ToArray())];
         _ = await ScalarAsync(scope, (ContentQueries.InsertItemMarkers, given), cancellationToken).ConfigureAwait(false);
-        Bound[] gone = [new("item", NpgsqlDbType.Bigint, of.Hold.ItemId), new("markers", TextArray, names)];
+        Bound[] gone = [new("item", NpgsqlDbType.Bigint, hold.ItemId), new("markers", TextArray, names)];
         _ = await ScalarAsync(scope, (ContentQueries.RemoveItemMarkersGone, gone), cancellationToken).ConfigureAwait(false);
     }
 

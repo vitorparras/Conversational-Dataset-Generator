@@ -87,18 +87,18 @@ public sealed class ReversalRequests
             return (new ReversalResult(ReversalOutcome.MarkerNotInItem), CustodyEvent.ReversalRequestRefused(by.Person, request.ItemId, request.Marker, CustodyReason.ReversalScope));
         }
 
-        var id = await InsertAsync(scope, by, request, cancellationToken).ConfigureAwait(false);
+        var id = await InsertAsync(scope, by.Domain, by.Person, request, cancellationToken).ConfigureAwait(false);
         return (new ReversalResult(ReversalOutcome.Recorded) { Id = id }, CustodyEvent.ReversalRequested(by.Person, id, request.Marker));
     }
 
-    private async Task<long> InsertAsync(CustodyScope scope, (int Domain, long Person) by, ReversalRequest request, CancellationToken cancellationToken)
+    private async Task<long> InsertAsync(CustodyScope scope, int domain, long person, ReversalRequest request, CancellationToken cancellationToken)
     {
-        using var sealing = protectedContent.Begin(ContentColumns.ReversalRequestKey, by.Domain);
+        using var sealing = protectedContent.Begin(ContentColumns.ReversalRequestKey, domain);
         var justification = sealing.Seal(ContentColumns.ReversalRequestText, ReversalStanding.Sealable(request));
         Bound[] row =
         [
-            new("domain", NpgsqlDbType.Integer, by.Domain), new("item", NpgsqlDbType.Bigint, request.ItemId), new("marker", NpgsqlDbType.Text, request.Marker),
-            new("person", NpgsqlDbType.Bigint, by.Person), new("term", NpgsqlDbType.Integer, request.TermDays),
+            new("domain", NpgsqlDbType.Integer, domain), new("item", NpgsqlDbType.Bigint, request.ItemId), new("marker", NpgsqlDbType.Text, request.Marker),
+            new("person", NpgsqlDbType.Bigint, person), new("term", NpgsqlDbType.Integer, request.TermDays),
             new("justification", NpgsqlDbType.Bytea, justification.Envelope.ToArray()), new("epoch", NpgsqlDbType.Integer, sealing.Stored.Epoch),
             new("wrapped", NpgsqlDbType.Bytea, sealing.Stored.Wrapped.ToArray()),
         ];

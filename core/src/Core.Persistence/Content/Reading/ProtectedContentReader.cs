@@ -71,9 +71,9 @@ public sealed class ProtectedContentReader
     }
 
     /// <summary>Reads the sanitized text, cleared or not, of the item while the hold given lasts by the clock, recorded as every reading of it. Only the rerun calls it, to compare.</summary>
-    internal Task<ContentReadResult> ReadHeldSanitizedAsync(int domainId, long itemId, (long Entry, DateTimeOffset Until, DateTimeOffset Now) hold, CancellationToken cancellationToken) =>
+    internal Task<ContentReadResult> ReadHeldSanitizedAsync(int domainId, long itemId, long entry, DateTimeOffset until, DateTimeOffset now, CancellationToken cancellationToken) =>
         ReadingAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, domainId, itemId), first: false, new Lookup(ContentQueries.ReadHeldSanitizedText, itemId, First: false, [
-            new NpgsqlParameter("entry", hold.Entry), new NpgsqlParameter("held", hold.Until), new NpgsqlParameter("now", hold.Now)]), cancellationToken);
+            new NpgsqlParameter("entry", entry), new NpgsqlParameter("held", until), new NpgsqlParameter("now", now)]), cancellationToken);
 
     private async Task<ContentReadResult> ReadingAsync(ContentRead request, bool first, Lookup? held, CancellationToken cancellationToken)
     {

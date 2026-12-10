@@ -29,15 +29,15 @@ internal static class DateShiftStatements
     }
 
     /// <summary>Writes the row of the shift sealed for the domain, unless the domain holds one already.</summary>
-    internal static async Task InsertAsync(ContentTransaction transaction, int domainId, (SealedContent Shift, ContentKey Key) row, CancellationToken cancellationToken)
+    internal static async Task InsertAsync(ContentTransaction transaction, int domainId, SealedContent shift, ContentKey key, CancellationToken cancellationToken)
     {
         var command = transaction.CreateCommand(ContentQueries.InsertDateShift);
         await using (command.ConfigureAwait(false))
         {
             _ = command.Parameters.Add(new NpgsqlParameter("domain", NpgsqlDbType.Integer) { Value = domainId });
-            _ = command.Parameters.Add(new NpgsqlParameter("shift", NpgsqlDbType.Bytea) { Value = row.Shift.Envelope.ToArray() });
-            _ = command.Parameters.Add(new NpgsqlParameter("epoch", NpgsqlDbType.Integer) { Value = row.Key.Epoch });
-            _ = command.Parameters.Add(new NpgsqlParameter("wrapped", NpgsqlDbType.Bytea) { Value = row.Key.Wrapped.ToArray() });
+            _ = command.Parameters.Add(new NpgsqlParameter("shift", NpgsqlDbType.Bytea) { Value = shift.Envelope.ToArray() });
+            _ = command.Parameters.Add(new NpgsqlParameter("epoch", NpgsqlDbType.Integer) { Value = key.Epoch });
+            _ = command.Parameters.Add(new NpgsqlParameter("wrapped", NpgsqlDbType.Bytea) { Value = key.Wrapped.ToArray() });
             _ = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
     }

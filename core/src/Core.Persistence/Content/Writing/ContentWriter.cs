@@ -137,10 +137,10 @@ public sealed partial class ContentWriter
             (domainId, insertion.Isolation),
             async transaction =>
             {
-                var id = (long)(await ScalarAsync(transaction, domainId, (insertion.Statement, insertion.Parameters()), cancellationToken).ConfigureAwait(false))!;
+                var id = (long)(await ScalarAsync(transaction, domainId, insertion.Statement, insertion.Parameters(), cancellationToken).ConfigureAwait(false))!;
                 if (insertion.ClearedFor is { } version)
                 {
-                    await ClearAsync(transaction, domainId, (id, version), cancellationToken).ConfigureAwait(false);
+                    await ClearAsync(transaction, domainId, id, version, cancellationToken).ConfigureAwait(false);
                 }
 
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -187,13 +187,14 @@ public sealed partial class ContentWriter
         }
     }
 
-    private static async Task<object?> ScalarAsync(ContentTransaction transaction, int domainId, (string Statement, NpgsqlParameter[] Parameters) query, CancellationToken cancellationToken)
+    private static async Task<object?> ScalarAsync(
+        ContentTransaction transaction, int domainId, string statement, NpgsqlParameter[] parameters, CancellationToken cancellationToken)
     {
-        var command = transaction.CreateCommand(query.Statement);
+        var command = transaction.CreateCommand(statement);
         await using (command.ConfigureAwait(false))
         {
             _ = command.Parameters.Add(new NpgsqlParameter("domain", NpgsqlDbType.Integer) { Value = domainId });
-            command.Parameters.AddRange(query.Parameters);
+            command.Parameters.AddRange(parameters);
             return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         }
     }
@@ -202,10 +203,10 @@ public sealed partial class ContentWriter
     /// Clears the item just written for the version it was written with, by its values, in the transaction that wrote it; an item with no version is never cleared, so it is not
     /// called for one.
     /// </summary>
-    private static async Task ClearAsync(ContentTransaction transaction, int domainId, (long Item, string Version) cleared, CancellationToken cancellationToken)
+    private static async Task ClearAsync(ContentTransaction transaction, int domainId, long item, string version, CancellationToken cancellationToken)
     {
-        _ = await ScalarAsync(transaction, domainId, (ContentQueries.InsertItemClearance, [ItemOf(cleared.Item), Text("version", cleared.Version)]), cancellationToken).ConfigureAwait(false);
-        _ = await CustodyAppend.AppendOrRefuseAsync(transaction.AsCustodyScope(), CustodyEvent.ItemCleared(cleared.Item), cancellationToken).ConfigureAwait(false);
+        _ = await ScalarAsync(transaction, domainId, ContentQueries.InsertItemClearance, [ItemOf(item), Text("version", version)], cancellationToken).ConfigureAwait(false);
+        _ = await CustodyAppend.AppendOrRefuseAsync(transaction.AsCustodyScope(), CustodyEvent.ItemCleared(item), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A row to write and, when given, the version the item written is cleared for in the same transaction.</summary>

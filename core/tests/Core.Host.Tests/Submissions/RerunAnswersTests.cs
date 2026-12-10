@@ -83,7 +83,8 @@ public sealed class RerunAnswersTests
         var answered = ItemRecognitionOutcome.Analyzed(new ItemAnalysisResponse([new GroupedOccurrence(1, 0, Place.Length, OccurrenceKinds.Location, "PROPN", "nsubj", 0)], [], "zqx-model-0102"));
 
         var held = Old(OccurrenceDestination.Pseudonymize) with { Layout = Layout(6, 7) };
-        var answer = (await new RerunAnswers(_ => Texts).PreparedAsync(Work(), () => new GroupsRecognizer(answered), held, TestContext.Current.CancellationToken))(held);
+        var (steps, swap) = Work();
+        var answer = (await new RerunAnswers(_ => Texts).PreparedAsync(steps, swap, () => new GroupsRecognizer(answered), held, TestContext.Current.CancellationToken))(held);
 
         Assert.StartsWith("LUGAR_", Assert.IsType<Resanitized>(answer.Produced).Pseudonymized, StringComparison.Ordinal);
     }
@@ -180,8 +181,11 @@ public sealed class RerunAnswersTests
         Assert.Equal(RerunAnswers.Remembered + 2, recognizer.AskedItems.Count);
     }
 
-    private static async Task<RerunAnswer> PreparedAsync(RerunAnswers answers, AnsweringRecognizer recognizer, RerunSource held) =>
-        (await answers.PreparedAsync(Work(), () => recognizer, held, TestContext.Current.CancellationToken))(held);
+    private static async Task<RerunAnswer> PreparedAsync(RerunAnswers answers, AnsweringRecognizer recognizer, RerunSource held)
+    {
+        var (steps, swap) = Work();
+        return (await answers.PreparedAsync(steps, swap, () => recognizer, held, TestContext.Current.CancellationToken))(held);
+    }
 
     /// <summary>An item of <see cref="Raw"/> stored with no map, its place held with the destination given, alone in its batch.</summary>
     private static RerunSource Old(OccurrenceDestination place) =>

@@ -15,13 +15,18 @@ internal sealed class SampleReviewDesk
     private readonly (PersonRegistry Registry, Func<CancellationToken, Task<SampleTextAccess>> Texts, int? Declared) around;
 
     internal SampleReviewDesk(
-        (BatchReviews Reviews, SampleMarks Marks, CopyClosing Closing, SampleRefusals Refusals) steps,
-        (PersonRegistry Registry, Func<CancellationToken, Task<SampleTextAccess>> Texts, int? Declared) around)
+        BatchReviews reviews,
+        SampleMarks marks,
+        CopyClosing closing,
+        SampleRefusals refusals,
+        PersonRegistry registry,
+        Func<CancellationToken, Task<SampleTextAccess>> texts,
+        int? declared)
     {
-        ArgumentNullException.ThrowIfNull(around.Registry);
-        ArgumentNullException.ThrowIfNull(around.Texts);
-        this.steps = steps;
-        this.around = around;
+        ArgumentNullException.ThrowIfNull(registry);
+        ArgumentNullException.ThrowIfNull(texts);
+        steps = (reviews, marks, closing, refusals);
+        around = (registry, texts, declared);
     }
 
     /// <summary>The size the installation declares for the sample; null when it declares none, and then no sample can be drawn.</summary>

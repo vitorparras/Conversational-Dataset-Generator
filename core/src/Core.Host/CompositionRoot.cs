@@ -144,6 +144,8 @@ internal static class CompositionRoot
         new(new(source, content, time), new(source, ReadingOf(source, content)), new(source, ReadingOf(source, content), time), reading);
     internal static ProtectedContentReader ReadingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, new CustodyChain(source));
     internal static CopyClosing ClosingOf(NpgsqlDataSource source, Persistence.Ingestion.IngestionBatches batches) => new(new Persistence.Ingestion.BatchApprovals(source), batches);
+    internal static SampleReviewDesk DeskOf(NpgsqlDataSource source, int? size, CopyClosing closing, Func<CancellationToken, Task<SampleTextAccess>> texts) =>
+        new(new(source, size), new(source), closing, new(source), new(source), texts, size);
     internal static SanitizationSteps StepsOf() =>
         new([new EncodingRepairStep(new TextBoundaries()), new FormatArtifactStep(new TextBoundaries()), new IdentifierStep(new TextBoundaries()), new DestinationsStep()]);
     internal static Ingestion.Pseudonymizing.PseudonymSwap SwapOf() => new(new TextBoundaries(), (elsewhere, known) => new(new Ingestion.Pseudonymizing.MarkerDraw(), elsewhere, known));

@@ -132,10 +132,10 @@ internal sealed class ConversationRerun : IAsyncDisposable
     internal Task<RerunResult> ResanitizeAsync(RerunHold hold, SanitizationSteps? steps = null)
     {
         var resanitizer = CompositionRoot.ResanitizerOf(World.Submissions.DataSource, World.Submissions.Content, World.Clock);
-        var work = (RerunOf(steps), CompositionRoot.SwapOf());
+        var (rerun, swap) = (RerunOf(steps), CompositionRoot.SwapOf());
         return resanitizer.ResanitizeAsync(
             hold,
-            (held, token) => answers.PreparedAsync(work, () => Recognizer, held, token),
+            (held, token) => answers.PreparedAsync(rerun, swap, () => Recognizer, held, token),
             Token);
     }
 
@@ -143,12 +143,12 @@ internal sealed class ConversationRerun : IAsyncDisposable
     internal Task<RerunResult> ResanitizeMeanwhileAsync(RerunHold hold, Func<Task> meanwhile, RerunAnswers? worker = null)
     {
         var resanitizer = CompositionRoot.ResanitizerOf(World.Submissions.DataSource, World.Submissions.Content, World.Clock);
-        var work = (RerunOf(null), CompositionRoot.SwapOf());
+        var (rerun, swap) = (RerunOf(null), CompositionRoot.SwapOf());
         return resanitizer.ResanitizeAsync(
             hold,
             async (held, token) =>
             {
-                var answer = await (worker ?? answers).PreparedAsync(work, () => Recognizer, held, token);
+                var answer = await (worker ?? answers).PreparedAsync(rerun, swap, () => Recognizer, held, token);
                 await meanwhile();
                 return answer;
             },

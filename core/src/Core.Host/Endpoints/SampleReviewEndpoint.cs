@@ -78,13 +78,13 @@ internal static class SampleReviewEndpoint
         GuardedAsync(context, (id, sources), async (found, reviewer) =>
         {
             var outcome = await sources.Desk!.ApproveAsync(found.Batch, reviewer, context.RequestAborted).ConfigureAwait(false);
-            return outcome == BatchReviewOutcome.AlreadyReceived ? await FirstOfAsync(context, id, found, sources).ConfigureAwait(false) : Answered(context, id, outcome);
+            return outcome == BatchReviewOutcome.AlreadyReceived ? await FirstOfAsync(context, id, found.Batch, sources).ConfigureAwait(false) : Answered(context, id, outcome);
         });
 
     /// <summary>The copy of a file already accepted was rejected as such, and the person is taken to the batch that holds the file, or to the copy when that one cannot be read.</summary>
-    private static async Task<IResult> FirstOfAsync(HttpContext context, long id, (BatchEntry Batch, string Domain) found, SampleReviewSources sources)
+    private static async Task<IResult> FirstOfAsync(HttpContext context, long id, BatchEntry batch, SampleReviewSources sources)
     {
-        var rejected = await sources.Register!.ReadAsync([found.Batch.DomainId], id, context.RequestAborted).ConfigureAwait(false);
+        var rejected = await sources.Register!.ReadAsync([batch.DomainId], id, context.RequestAborted).ConfigureAwait(false);
         return PageRedirect.Of(context, rejected?.PreviousBatch is { } first ? ScreenPaths.BatchOf(first) : ScreenPaths.BatchOf(id));
     }
 

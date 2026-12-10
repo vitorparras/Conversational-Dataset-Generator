@@ -17,18 +17,22 @@ internal static class BatchListing
     internal static int LastPage { get; } = BatchRegister.MostSkipped / BatchesScreen.Size;
 
     /// <summary>The rows of the page asked, whether any domain is granted, and whether a next page exists; one more batch than the page holds is read to know it.</summary>
-    /// <param name="sources">The register, the listing of the domains and the registry of the people.</param>
+    /// <param name="register">The register.</param>
+    /// <param name="listing">The listing of the domains.</param>
+    /// <param name="registry">The registry of the people.</param>
     /// <param name="granted">The names of the domains granted to the one who entered.</param>
     /// <param name="filter">The state, the period and the page, as the address asks for them; the page runs from one up to <see cref="LastPage"/>.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
     internal static async Task<(List<BatchesScreen.Row> Rows, bool Granted, bool HasNext)> PageAsync(
-        (BatchRegister Register, DomainListing Listing, PersonRegistry Registry) sources,
+        BatchRegister register,
+        DomainListing listing,
+        PersonRegistry registry,
         IEnumerable<string> granted,
         (BatchState? State, DateTimeOffset? From, DateTimeOffset? Until, int Page) filter,
         CancellationToken cancellationToken)
     {
         var rows = new List<BatchesScreen.Row>();
-        var domains = await GrantedDomains.OfAsync(sources.Listing, granted, cancellationToken).ConfigureAwait(false);
+        var domains = await GrantedDomains.OfAsync(listing, granted, cancellationToken).ConfigureAwait(false);
         if (domains.Count == 0)
         {
             return (rows, false, false);
@@ -43,8 +47,8 @@ internal static class BatchListing
             Skip = (filter.Page - 1) * BatchesScreen.Size,
             Take = BatchesScreen.Size + 1,
         };
-        var found = await sources.Register.ListAsync(asked, cancellationToken).ConfigureAwait(false);
-        var names = await sources.Registry.NamesOfAsync(found.Select(entry => entry.SubmittedBy), cancellationToken).ConfigureAwait(false);
+        var found = await register.ListAsync(asked, cancellationToken).ConfigureAwait(false);
+        var names = await registry.NamesOfAsync(found.Select(entry => entry.SubmittedBy), cancellationToken).ConfigureAwait(false);
         rows.AddRange(found.Take(BatchesScreen.Size).Select(entry => RowOf(entry, domains[entry.DomainId], names)));
         return (rows, true, found.Count > BatchesScreen.Size && filter.Page < LastPage);
     }

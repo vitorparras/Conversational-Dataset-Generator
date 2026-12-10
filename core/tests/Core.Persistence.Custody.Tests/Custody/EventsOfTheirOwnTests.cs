@@ -15,7 +15,7 @@ public sealed class EventsOfTheirOwnTests
         CustodyStep.ConfigurationInForce, CustodyStep.ConfigurationNotApplied, CustodyStep.BatchSampled, CustodyStep.BatchReviewed, CustodyStep.BatchSanitized,
         CustodyStep.SanitizationRerun, CustodyStep.ItemResanitized, CustodyStep.ItemCleared, CustodyStep.BatchPseudonymized, CustodyStep.ReversalRequested,
         CustodyStep.ReversalRequestRefused, CustodyStep.ReversalAuthorized, CustodyStep.ReversalAuthorizationRefused, CustodyStep.ReversalDeclined,
-        CustodyStep.ReversalRevealed, CustodyStep.ReversalDenied
+        CustodyStep.ReversalRevealed, CustodyStep.ReversalDenied, CustodyStep.DomainGranted, CustodyStep.DomainGrantRevoked
     ];
 
     public static TheoryData<CustodyStep> EveryStep => [.. Enum.GetValues<CustodyStep>()];

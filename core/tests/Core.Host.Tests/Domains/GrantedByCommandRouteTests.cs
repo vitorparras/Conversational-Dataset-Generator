@@ -114,7 +114,8 @@ public sealed class GrantedByCommandRouteTests
         using var output = new StringWriter();
         using var error = new StringWriter();
         var word = until is null ? "revoke-domain-grant" : "grant-domain";
-        var code = await DomainGrantMode.WriteAsync(owner, new DomainGrantMode.Request(word, Curator, Domain, until), new DomainGenerationMode.Words(output, error));
+        var terms = until is { } day ? new DomainGrantTerms(day, "zqx-finalidade", "zqx-termo-1") : null;
+        var code = await DomainGrantMode.WriteAsync(owner, new DomainGrantMode.Request(word, Curator, Domain, terms), new DomainGenerationMode.Words(output, error));
         return (code, $"{output}{error}");
     }
 

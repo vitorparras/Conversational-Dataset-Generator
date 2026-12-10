@@ -21,6 +21,7 @@ internal static class CustodyNames
         [CustodyItemKind.ReversalRequest] = "reversal_request",
         [CustodyItemKind.ReversalAuthorization] = "reversal_authorization",
         [CustodyItemKind.ReversalRevelation] = "reversal_revelation",
+        [CustodyItemKind.DomainGrant] = "domain_grant",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyStep, string> Steps = new Dictionary<CustodyStep, string>
@@ -79,6 +80,8 @@ internal static class CustodyNames
         [CustodyStep.ReversalDenied] = "reversal_denied",
         [CustodyStep.PseudonymizedTextRead] = "pseudonymized_text_read",
         [CustodyStep.ItemCleared] = "item_cleared",
+        [CustodyStep.DomainGranted] = "domain_granted",
+        [CustodyStep.DomainGrantRevoked] = "domain_grant_revoked",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyReason, string> Reasons = new Dictionary<CustodyReason, string>

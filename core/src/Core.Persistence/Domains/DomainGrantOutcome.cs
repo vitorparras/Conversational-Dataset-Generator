@@ -23,4 +23,10 @@ public enum DomainGrantOutcome
 
     /// <summary>The person holds no valid grant in the domain to revoke.</summary>
     NotGranted,
+
+    /// <summary>The purpose is blank or longer than the table takes, or the reference to the term is not in the shape of a protocol number.</summary>
+    TermsInvalid,
+
+    /// <summary>The chain of custody refused the event, or kept meeting another writer at the same link, so neither the event nor the grant was written.</summary>
+    ChainRefused,
 }

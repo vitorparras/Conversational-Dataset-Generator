@@ -38,13 +38,24 @@ internal static class GrantsDatabase
     {
         await using var connection = await Sql.OpenAsync((await database.ScratchAsync()).OwnerConnectionString);
         await using var command = new NpgsqlCommand(
-            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at) " +
-            "SELECT @person, id, now() - interval '2 days', now() - interval '1 day' FROM public.domain WHERE name = @domain",
+            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference) " +
+            "SELECT @person, id, now() - interval '2 days', now() - interval '1 day', @purpose, @term FROM public.domain WHERE name = @domain",
             connection);
         _ = command.Parameters.AddWithValue("person", personId);
         _ = command.Parameters.AddWithValue("domain", domain);
+        _ = command.Parameters.AddWithValue("purpose", Purpose);
+        _ = command.Parameters.AddWithValue("term", Term);
         Assert.Equal(1, await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
     }
+
+    /// <summary>The purpose every grant of the tests declares, synthetic.</summary>
+    internal const string Purpose = "zqx-finalidade: anotar o lote de teste";
+
+    /// <summary>The reference to the term every grant of the tests carries, synthetic.</summary>
+    internal const string Term = "zqx-termo/1";
+
+    /// <summary>A grant until the day so many days from today, with the purpose and the term of the tests.</summary>
+    internal static DomainGrantTerms Terms(int days) => new(Today(days), Purpose, Term);
 
     internal static DateOnly Today(int days = 0) => DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime).AddDays(days);
 

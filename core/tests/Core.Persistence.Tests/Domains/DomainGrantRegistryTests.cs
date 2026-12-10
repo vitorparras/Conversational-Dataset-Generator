@@ -25,7 +25,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     {
         var (writing, person, domain) = await SceneAsync();
 
-        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token);
+        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
 
         Assert.Equal(DomainGrantOutcome.Granted, outcome);
         Assert.Equal([domain], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
@@ -41,7 +41,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     {
         var (writing, person, domain) = await SceneAsync();
 
-        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(), Token);
+        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(0), Token);
 
         Assert.Equal(DomainGrantOutcome.Granted, outcome);
         Assert.Equal([domain], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
@@ -52,8 +52,8 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     {
         var (writing, person, first) = await SceneAsync();
         var second = await GrantsDatabase.NewDomainAsync(owner!);
-        _ = await writing.GrantAsync(person.Name, second, GrantsDatabase.Today(30), Token);
-        _ = await writing.GrantAsync(person.Name, first, GrantsDatabase.Today(30), Token);
+        _ = await writing.GrantAsync(person.Name, second, GrantsDatabase.Terms(30), Token);
+        _ = await writing.GrantAsync(person.Name, first, GrantsDatabase.Terms(30), Token);
 
         var granted = await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token);
 
@@ -64,7 +64,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     public async Task ARevokedGrantIsNoLongerReadAndKeepsWhoRevokedFromTheServer()
     {
         var (writing, person, domain) = await SceneAsync();
-        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token);
+        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
 
         var outcome = await writing.RevokeAsync(person.Name, domain, Token);
 
@@ -81,7 +81,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
         await database.ExpiredGrantAsync(person.Id, domain);
         var expired = await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token);
 
-        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token);
+        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
 
         Assert.Empty(expired);
         Assert.Equal(DomainGrantOutcome.Granted, outcome);
@@ -92,10 +92,10 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     public async Task GrantingAgainAfterARevocationAddsARowAndTheRevokedOneStaysAsItWas()
     {
         var (writing, person, domain) = await SceneAsync();
-        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token);
+        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
         _ = await writing.RevokeAsync(person.Name, domain, Token);
 
-        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(60), Token);
+        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(60), Token);
 
         Assert.Equal(DomainGrantOutcome.Granted, outcome);
         Assert.Equal([domain], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
@@ -107,10 +107,10 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     public async Task GrantingWhatIsAlreadyValidIsRefusedAndWritesNothing()
     {
         var (writing, person, domain) = await SceneAsync();
-        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token);
+        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
         var before = await database.TextAsync(Rows);
 
-        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(90), Token);
+        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(90), Token);
 
         Assert.Equal((DomainGrantOutcome.AlreadyGranted, before), (outcome, await database.TextAsync(Rows)));
     }
@@ -122,9 +122,9 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
         var before = await database.TextAsync(Rows);
 
         var refused = (
-            await writing.GrantAsync("zqx-pessoa-inexistente", domain, GrantsDatabase.Today(30), Token),
-            await writing.GrantAsync(person.Name, "zqx-dominio-inexistente", GrantsDatabase.Today(30), Token),
-            await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(-2), Token));
+            await writing.GrantAsync("zqx-pessoa-inexistente", domain, GrantsDatabase.Terms(30), Token),
+            await writing.GrantAsync(person.Name, "zqx-dominio-inexistente", GrantsDatabase.Terms(30), Token),
+            await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(-2), Token));
 
         Assert.Equal((DomainGrantOutcome.PersonUnknown, DomainGrantOutcome.DomainUnknown, DomainGrantOutcome.DayPast), refused);
         Assert.Equal(before, await database.TextAsync(Rows));
@@ -136,7 +136,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
         var (writing, person, domain) = await SceneAsync();
         _ = PeopleDatabase.Id(await (await database.RegistryAsync()).DeactivateAsync(person.Id, CustodyAuthor.System, Token));
 
-        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token);
+        var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
 
         Assert.Equal(DomainGrantOutcome.PersonUnknown, outcome);
     }
@@ -145,7 +145,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     public async Task TheGrantOfAPersonDeactivatedIsNoLongerRead()
     {
         var (writing, person, domain) = await SceneAsync();
-        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token);
+        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
         _ = PeopleDatabase.Id(await (await database.RegistryAsync()).DeactivateAsync(person.Id, CustodyAuthor.System, Token));
 
         var granted = await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token);
@@ -159,11 +159,13 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
         const int Attempts = 8;
         var (writing, person, domain) = await SceneAsync();
 
-        var outcomes = await Task.WhenAll(Enumerable.Range(0, Attempts).Select(_ => writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token)));
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, Attempts).Select(_ => writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token)));
 
         Assert.Equal(1, outcomes.Count(outcome => outcome == DomainGrantOutcome.Granted));
         Assert.Equal(Attempts - 1, outcomes.Count(outcome => outcome == DomainGrantOutcome.AlreadyGranted));
         Assert.Equal("1", await database.TextAsync($"SELECT count(*) FROM public.domain_grant WHERE person_id = {person.Id}"));
+        Assert.Equal("1", await database.TextAsync(
+            $"SELECT count(*) FROM public.custody_event e JOIN public.domain_grant g ON e.item_kind = 'domain_grant' AND e.item_id = g.id WHERE g.person_id = {person.Id}"));
     }
 
     [DatabaseFact]
@@ -182,7 +184,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     public async Task TheApplicationOnlyReadsTheGrants()
     {
         var (writing, person, domain) = await SceneAsync();
-        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token);
+        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
 
         var refused = new[]
         {
@@ -198,7 +200,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     public async Task TheOwnerNeitherRemovesNorEmptiesNorChangesAGrantNorRevokesItTwice()
     {
         var (writing, person, domain) = await SceneAsync();
-        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Today(30), Token);
+        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
         var changed = await database.RefusedToOwnerAsync($"UPDATE public.domain_grant SET expires_at = expires_at + interval '1 year' WHERE person_id = {person.Id}");
         _ = await writing.RevokeAsync(person.Name, domain, Token);
 
@@ -219,9 +221,10 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
         var (_, person, domain) = await SceneAsync();
 
         var refusal = await database.RefusedToOwnerAsync(
-            $"INSERT INTO public.domain_grant (person_id, domain_id, expires_at) SELECT {person.Id}, id, now() - interval '1 second' FROM public.domain WHERE name = '{domain}'");
+            $"INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference) SELECT {person.Id}, id, now() - interval '1 second', "
+            + $"'{GrantsDatabase.Purpose}', '{GrantsDatabase.Term}' FROM public.domain WHERE name = '{domain}'");
 
-        Assert.Equal(PostgresErrorCodes.CheckViolation, refusal.SqlState);
+        Assert.Equal(("domain_grant_expires_after_granted", PostgresErrorCodes.CheckViolation), (refusal.ConstraintName, refusal.SqlState));
     }
 
     public async ValueTask DisposeAsync()

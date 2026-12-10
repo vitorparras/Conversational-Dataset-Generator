@@ -1,5 +1,6 @@
-"""Tests for the core built once: `build` packs it; the test legs, `dotnet`, `properties` and
-`browser` only run it. `dotnet` measures the coverage the legs wrote and fails if one failed."""
+"""Tests for the core built once: `build` packs it; the test legs, `tools`, `properties` and
+`browser` only run it. `dotnet` measures the coverage the legs and `tools` wrote and fails if one
+failed."""
 
 from __future__ import annotations
 
@@ -12,14 +13,14 @@ CACHE = "cache-dependency-path: core/**/packages.lock.json"
 DOTNET_JOBS = (
     "build",
     "core_tests",
-    "dotnet",
+    "tools",
     "properties",
     "browser",
     "package",
     "offline_start",
     "dependencies",
 )
-CONSUMERS = ("properties", "browser", "core_tests", "dotnet")
+CONSUMERS = ("properties", "browser", "core_tests", "tools")
 LEGS = {
     "sem banco": "test_core",
     "com banco": "test_core_database",
@@ -130,7 +131,25 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
 
         self.assertIn("RESULT: ${{ needs.core_tests.result }}", text)
         self.assertIn('[ "$RESULT" = success ]', text)
+        self.assertIn("TOOLS: ${{ needs.tools.result }}", text)
+        self.assertIn('[ "$TOOLS" = success ]', text)
         self.assertIn("pattern: testes-nucleo-*", text)
         self.assertNotIn("--step build_core", text)
         self.assertNotIn("format_core", text)
         self.assertLess(text.index("testes-nucleo-*"), text.index(" coverage floors"))
+
+    def test_dotnet_waits_for_the_reports_but_not_for_the_build_it_does_not_run(self) -> None:
+        text = job("dotnet")
+
+        self.assertIn("    needs: [changes, core_tests, tools]\n", text)
+        self.assertNotIn("build-nucleo", text)
+        self.assertNotIn("actions/setup-dotnet@", text)
+
+    def test_tools_keeps_its_reports_where_the_pattern_of_dotnet_finds_them(self) -> None:
+        text = job("tools")
+
+        self.assertIn("--step test_real_service lint_tools test_tools\n", text)
+        for results in ("real-service", "tools"):
+            with self.subTest(results=results):
+                upload = text[text.index(f"name: testes-nucleo-{results}\n") :]
+                self.assertIn(f"path: .verify-code/{results}\n", upload)

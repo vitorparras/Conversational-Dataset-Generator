@@ -23,6 +23,7 @@ DOCS = WORKFLOWS / "verify-docs.yml"
 CODEQL = WORKFLOWS / "codeql.yml"
 DISPENSED = (
     "dotnet",
+    "tools",
     "python",
     "properties",
     "package",
@@ -38,7 +39,8 @@ WAITS_FOR_THE_BUILD = {
     "properties": "[changes, build]",
     "browser": "[changes, build]",
     "core_tests": "[changes, build]",
-    "dotnet": "[changes, build, core_tests]",
+    "tools": "[changes, build]",
+    "dotnet": "[changes, core_tests, tools]",
 }
 ALWAYS = (
     "dependencies",
@@ -57,6 +59,7 @@ GATE = (
     "changes",
     "build",
     "core_tests",
+    "tools",
     "dotnet",
     "python",
     "properties",
@@ -66,7 +69,7 @@ GATE = (
     "pr_size",
     "ai_attribution",
 )
-DISPENSABLE = ("build", "core_tests", "dotnet", "python", "properties", "browser")
+DISPENSABLE = ("build", "core_tests", "tools", "dotnet", "python", "properties", "browser")
 REQUIRED = ("secrets", "static_analysis", "pr_size", "ai_attribution")
 BASH = shutil.which("bash")
 
@@ -483,10 +486,6 @@ class GateTests(unittest.TestCase):
                 self.assertEqual(gate("success", "false", **{name: "skipped"}), 1)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 REQUIRED_CHECKS = (
     "Portão do pull request",
     "Verificações de documentação",
@@ -572,3 +571,7 @@ class RequiredChecksTests(unittest.TestCase):
                     for name in DISPENSABLE
                 }
                 self.assertEqual(gate("success", battery, **ran), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

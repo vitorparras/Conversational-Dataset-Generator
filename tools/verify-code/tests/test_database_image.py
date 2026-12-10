@@ -19,7 +19,7 @@ GITHUB = support.VERIFY_CODE.parents[1] / ".github"
 ACTION = GITHUB / "actions" / "build-database-image" / "action.yml"
 USES_ACTION = "./.github/actions/build-database-image"
 DATABASE_JOBS = (
-    "dotnet",
+    "tools",
     "core_tests",
     "properties",
     "browser",

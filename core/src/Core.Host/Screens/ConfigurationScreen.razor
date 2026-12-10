@@ -41,7 +41,7 @@
 
     private static readonly string[] Columns = { "Chave", "Valor", "Origem", "Onde se altera" };
 
-    /// <summary>Every key in force, as the route of the configuration returns it: a secret already redacted, so its value never reaches the page.</summary>
+    /// <summary>Every key in force, as the configuration in force holds it: a secret already redacted, so its value never reaches the page.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<EffectiveEntry> Entries { get; set; } = Array.Empty<EffectiveEntry>();
 

@@ -1,6 +1,7 @@
 using System.Net;
 using Core.Boundary.Text;
 using Core.Host.Endpoints;
+using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Pseudonymizing;
 using Core.Persistence.Content;
@@ -94,14 +95,14 @@ public sealed class ReadSweepTests
         var batch = Assert.Single(await world.Submissions.StoredAsync("SELECT max(id)::text FROM content.ingestion_batch"));
         List<(string Name, Reply Reply)> read =
         [
-            ("POST /ingestion/submissions", submitted),
-            .. await ReadsAsync(world, [$"/ingestion/batches/{batch}", $"/lotes/{batch}", Planted]),
+            ("POST /lotes/novo", submitted),
+            .. await ReadsAsync(world, [$"/lotes/{batch}", Planted]),
         ];
 
         Assert.Empty(Leaks(read));
         Assert.Equal(HttpStatusCode.ServiceUnavailable, submitted.Status);
-        Assert.Contains("write_failed", submitted.Page, StringComparison.Ordinal);
-        Assert.Contains("write_failed", Answer(read, $"GET /ingestion/batches/{batch} (interface)").Page, StringComparison.Ordinal);
+        Assert.Contains(SubmissionTexts.NotKept, submitted.Page, StringComparison.Ordinal);
+        Assert.Contains("write_failed", Answer(read, $"GET /lotes/{batch} (page)").Page, StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.InternalServerError, HttpStatusCode.InternalServerError), (Answer(read, $"GET {Planted} (page)").Status, Answer(read, $"GET {Planted} (interface)").Status));
     }
 

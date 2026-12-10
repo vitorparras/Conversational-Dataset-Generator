@@ -40,7 +40,7 @@ e por quem ela roda.
 | [026](026-rotacao-da-epoca.md) | Rotação mensal da época das chaves de item |
 | [027](027-criar-dominio.md) | Criar domínio: rótulos no arquivo de custódia, depois o banco |
 | [028](028-criar-primeira-pessoa.md) | Criar a primeira pessoa: pela tela, com o código do servidor, ou pelo comando |
-| [029](029-pessoas-pela-rota.md) | Pessoas seguintes: criar, desativar e repor a senha pelas rotas com sessão |
+| [029](029-pessoas-pela-rota.md) | Pessoas seguintes: criar pela tela, desativar e repor a senha pelas rotas com sessão |
 | [030](030-selo-manual.md) | O selo na instalação com selo manual: emitir, guardar fora da base e confirmar |
 | [031](031-recifrar-dominio.md) | Recifrar um domínio: reembrulhar as chaves sob a geração nova, em lotes |
 | [032](032-conta-do-nucleo.md) | A conta do núcleo: não é root, lê o registro do servidor pelo grupo e não o grava |

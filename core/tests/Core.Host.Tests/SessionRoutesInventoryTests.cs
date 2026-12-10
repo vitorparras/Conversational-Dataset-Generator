@@ -33,10 +33,10 @@ public sealed class SessionRoutesInventoryTests
         var gated = MappedRoutes.Read().Where(route => !route.Open).Select(route => route.ToString()).Order(StringComparer.Ordinal).ToList();
         string[] expected =
         [
-            "DELETE /account/sessions/{id}", "DELETE /session", "GET /", "GET /account/sessions", "GET /audit/server", "GET /avisos", "GET /configuracao",
-            "GET /configuracao/alteracoes", "GET /configuration",
+            "DELETE /session", "GET /", "GET /audit/server", "GET /avisos", "GET /configuracao",
+            "GET /configuracao/alteracoes",
             "GET /custodia", "GET /custodia/selo", "GET /custodia/verificar", "GET /custody/verification", "GET /dominios", "GET /estado-do-sistema", "GET /esvaziamento",
-            "GET /esvaziamento/confirmar", "GET /ingestion/batches", "GET /ingestion/batches/{id:long}", "GET /ingestion/gate", "GET /lotes", "GET /lotes/novo",
+            "GET /esvaziamento/confirmar", "GET /lotes", "GET /lotes/novo",
             "GET /lotes/{id:long}", "GET /lotes/{id:long}/revisao", "GET /lotes/{id:long}/revisao/itens/{place:int}/achado",
             "GET /lotes/{id:long}/revisao/itens/{place:int}/retido", "GET /lotes/{id:long}/revisao/itens/{place:int}/sem-pseudonimizado",
             "GET /minha-conta", "GET /minha-conta/email", "GET /minha-conta/senha",
@@ -44,12 +44,10 @@ public sealed class SessionRoutesInventoryTests
             "GET /reversao/autorizar", "GET /reversao/autorizar/{id:long}", "GET /reversao/meus-pedidos", "GET /reversao/meus-pedidos/{id:long}",
             "GET /reversao/meus-pedidos/{id:long}/revelar", "GET /reversao/pedir",
             "GET /sanitizacao", "GET /sanitizacao/reexecucoes/{id:long}", "GET /sanitizacao/reexecutar", "GET /session",
-            "GET /versions",
         ];
         Assert.Equal(
             [
                 .. expected,
-                "POST /account/password",
                 "POST /analysis",
                 "POST /avisos/{id}/lido",
                 "POST /configuracao/alteracoes",
@@ -59,7 +57,6 @@ public sealed class SessionRoutesInventoryTests
                 "POST /custodia/verificar",
                 "POST /custody/verification",
                 "POST /esvaziamento/confirmar",
-                "POST /ingestion/submissions",
                 "POST /lotes/novo",
                 "POST /lotes/{id:long}/amostra",
                 "POST /lotes/{id:long}/revisao/aprovar",
@@ -71,7 +68,6 @@ public sealed class SessionRoutesInventoryTests
                 "POST /minha-conta/senha",
                 "POST /minha-conta/sessoes/encerrar",
                 "POST /minha-conta/sessoes/encerrar-outras",
-                "POST /people",
                 "POST /people/{id}/deactivate",
                 "POST /pessoas/nova",
                 "POST /pessoas/{id}/email",

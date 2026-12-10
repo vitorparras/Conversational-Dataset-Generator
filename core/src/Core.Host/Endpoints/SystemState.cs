@@ -5,9 +5,9 @@ using Core.Platform.Versions;
 namespace Core.Host.Endpoints;
 
 /// <summary>
-/// What the host says about itself, read once for every way of showing it: the routes <c>/status</c> and <c>/versions</c> and the screen of the state of the system answer with
+/// What the host says about itself, read once for every way of showing it: the route <c>/status</c> and the screen of the state of the system answer with
 /// what these two calls return, so that no rule of what is alive, ready or in force is written twice. The configuration in force is the singleton
-/// <c>Core.Platform.Configuration.EffectiveConfiguration</c> (every key, its origin, a sensitive value redacted), which the route <c>/configuration</c> returns as it is.
+/// <c>Core.Platform.Configuration.EffectiveConfiguration</c> (every key, its origin, a sensitive value redacted), which the screen of the configuration shows.
 /// </summary>
 internal static class SystemState
 {

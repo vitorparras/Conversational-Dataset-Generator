@@ -1,4 +1,3 @@
-using Core.Boundary.Fake;
 using Core.Host.Supervision;
 using Core.Host.Tests.Logging;
 using Core.Platform;
@@ -8,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Core.Host.Tests;
 
-/// <summary>A demonstration is told apart from a real installation by its name, on the screen (status and versions) and in the log; a real one is not marked.</summary>
+/// <summary>A demonstration is told apart from a real installation by its name, on the status and in the log; a real one is not marked.</summary>
 [Collection("console")]
 public sealed class InstallationVisibilityTests
 {
@@ -41,20 +40,6 @@ public sealed class InstallationVisibilityTests
         var installation = status.RootElement.GetProperty("installation");
         Assert.Equal("real", installation.GetProperty("kind").GetString());
         Assert.DoesNotContain(Mark, installation.GetProperty("name").GetString(), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task VersionsOfADemonstrationShowItsKindAndItsMarkedName()
-    {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await VersionsHost.StartAsync(
-            new NoServiceVersionReader(), cancellationToken, installation: new Installation(InstallationKind.Demonstration));
-
-        using var versions = await host.VersionsAsync(cancellationToken);
-
-        var installation = versions.RootElement.GetProperty("installation");
-        Assert.Equal("demonstracao", installation.GetProperty("kind").GetString());
-        Assert.Contains(Mark, installation.GetProperty("name").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

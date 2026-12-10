@@ -1,6 +1,6 @@
 namespace Core.Host.Operators;
 
-/// <summary>The words of the refusals of the change of the own password, written once: the screen and the route of JSON say the same thing in the same words.</summary>
+/// <summary>The words of the refusals of the change of the own password, written once: the screen and the first registration say the same thing in the same words.</summary>
 internal static class PasswordChangeWords
 {
     /// <summary>The current password is not the one the person has, or the try had to wait: one text, so that it never tells which.</summary>

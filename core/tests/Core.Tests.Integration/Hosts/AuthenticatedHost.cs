@@ -35,6 +35,7 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
     private readonly Process process;
     private readonly Task<string[]> streams;
     private readonly HttpClient client;
+    private readonly HttpClient forms;
     private readonly DirectoryInfo? copy;
 
     private AuthenticatedHost(ScratchDatabase database, NpgsqlDataSource application, HostSetup setup, Uri address)
@@ -60,6 +61,10 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
         var handler = SharedTlsMaterial.PinnedHandler();
         handler.UseCookies = false;
         client = new HttpClient(handler) { BaseAddress = address };
+        var unfollowed = SharedTlsMaterial.PinnedHandler();
+        unfollowed.UseCookies = false;
+        unfollowed.AllowAutoRedirect = false;
+        forms = new HttpClient(unfollowed) { BaseAddress = address };
     }
 
     public Uri Address { get; }
@@ -170,6 +175,7 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         client.Dispose();
+        forms.Dispose();
         if (!process.HasExited)
         {
             process.Kill(entireProcessTree: true);
@@ -292,6 +298,21 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative)) { Content = content };
         request.Headers.Add("Cookie", $"{Cookie}={Identifier}");
         return await client.SendAsync(request, cancellationToken);
+    }
+
+    /// <summary>
+    /// A form posted with the session identifier given, or none when it is null, by a client that asks for no page: the answer comes as the host gives it, a redirect not followed,
+    /// so its address and the notice it leaves in a cookie can be read.
+    /// </summary>
+    public async Task<HttpResponseMessage> PostFormAsAsync(string route, IReadOnlyDictionary<string, string> fields, string? session, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative)) { Content = new FormUrlEncodedContent(fields) };
+        if (session is not null)
+        {
+            request.Headers.Add("Cookie", $"{Cookie}={session}");
+        }
+
+        return await forms.SendAsync(request, cancellationToken);
     }
 
     /// <summary>A request carrying the session identifier given, or none when it is null.</summary>

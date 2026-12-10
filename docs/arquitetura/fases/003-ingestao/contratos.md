@@ -8,8 +8,8 @@ pessoa sem Curadoria, recusada sem gravar nada.
 
 ## Fatia A
 
-**Tela → submissão.** A rota usa o portão de `SubmissionsEndpoint` (linhas 34 a 42, que chamam
-`IntakeDoor.StatusAsync`) e `SubmissionService.SubmitAsync` (linha 50) com RequestAborted. Aceito
+**Tela → submissão.** A rota usa o portão de `SubmissionService.GateAsync` (linha 45, que chama
+`IntakeDoor.StatusAsync`) e `SubmissionService.SubmitAsync` (linha 53) com RequestAborted. Aceito
 ou com nome descartado, 303 para `/lotes/{id}`; recusado, a tela com o código fixo; porta
 fechada, a tela com 503.
 

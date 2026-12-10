@@ -112,7 +112,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
     /// <param name="pattern">The pattern of a read the sweep calls.</param>
     internal IEnumerable<string> AddressesOf(string pattern) => pattern switch
     {
-        _ when pattern.StartsWith("/lotes/{id:long}", StringComparison.Ordinal) || pattern.StartsWith("/ingestion/batches/", StringComparison.Ordinal) =>
+        _ when pattern.StartsWith("/lotes/{id:long}", StringComparison.Ordinal) =>
             [Filled(pattern, Accepted), Filled(pattern, Open), .. Refusable.Select(batch => Filled(pattern, batch))],
         "/reversao/autorizar/{id:long}" => [Filled(pattern, Reversal), Filled(pattern, OthersReversal)],
         _ when pattern.StartsWith("/reversao/", StringComparison.Ordinal) => [Filled(pattern, Reversal)],
@@ -150,7 +150,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
         return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
     }
 
-    /// <summary>A conversation file submitted by the curator through the route of the interface, and the body of its answer.</summary>
+    /// <summary>A conversation file submitted by the curator through the form of the screen, and the page of its answer.</summary>
     /// <param name="conversation">The file.</param>
     [SuppressMessage("Reliability", "CA2000", Justification = "The form takes the parts it is given and lets go of them with itself.")]
     internal async Task<Reply> SubmitAsync(string conversation)
@@ -160,12 +160,13 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
             { new StringContent(SubmissionWorld.Domain.ToString(CultureInfo.InvariantCulture)), "domain" },
             { new StringContent("conversation"), "declaredForm" },
             { new StringContent(SubmissionWorld.Format), "sourceFormat" },
+            { new StringContent(SubmissionWorld.Loosest), "condition" },
             { new StringContent("true"), "originUnknown" },
             { new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(conversation)), "file", "conversa.json" },
         };
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/ingestion/submissions", UriKind.Relative)) { Content = form };
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(ScreenPaths.BatchNew, UriKind.Relative)) { Content = form };
         using var response = await Host.SendAsync(request, Host.Sessions.Open(Curator), encrypted: true, Token);
-        return new Reply(response.StatusCode, null, await response.Content.ReadAsStringAsync(Token));
+        return new Reply(response.StatusCode, null, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
     }
 
     public async ValueTask DisposeAsync()
@@ -202,7 +203,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new SweepKeySource()).BuildServiceProvider())
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
-                .AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held)).AddSingleton(new IntakeDoor(held))
+                .AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held))
                 .AddSingleton(provider => SampleReviewParts.DeskOf(provider, new Dictionary<string, string>
                 {
                     ["Ingestion:Conditions"] = string.Join(',', SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest),
@@ -216,7 +217,6 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
                 ScreenGate.Use((IApplicationBuilder)routes);
                 BatchRoutes.Map(routes);
                 EmptyingScreensEndpoint.Map(routes);
-                SubmissionsEndpoint.Map(routes);
                 planted?.Invoke(routes);
             },
             Token);

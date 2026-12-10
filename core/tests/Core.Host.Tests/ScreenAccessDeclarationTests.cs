@@ -26,7 +26,7 @@ public sealed class ScreenAccessDeclarationTests
     {
         var beforeChange = MappedRoutes.Read().Where(route => route.Access?.AnswersBeforeChange == true).Select(route => route.ToString()).Order(StringComparer.Ordinal);
 
-        Assert.Equal(["DELETE /session", "GET /minha-conta/senha", "POST /account/password", "POST /minha-conta/senha", "POST /saida"], beforeChange);
+        Assert.Equal(["DELETE /session", "GET /minha-conta/senha", "POST /minha-conta/senha", "POST /saida"], beforeChange);
     }
 
     [Fact]
@@ -59,27 +59,6 @@ public sealed class ScreenAccessDeclarationTests
     }
 
     [Fact]
-    public async Task ConfigurationAndVersionsRoutesRequireAdministrationOrAuditAsTheirScreensDo()
-    {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var configuration = Assert.Single(MappedRoutes.Read(), route => route.Pattern == ConfigurationEndpoint.Route);
-        var versions = Assert.Single(MappedRoutes.Read(), route => route.Pattern == VersionsEndpoint.Route);
-        await using var host = await StartAsync(routes =>
-        {
-            ConfigurationEndpoint.Map(routes);
-            VersionsEndpoint.Map(routes);
-        }, cancellationToken);
-        var identifier = host.SeedSession();
-
-        using var inForce = await host.GetAsync(ConfigurationEndpoint.Route, identifier, encrypted: true, cancellationToken);
-        using var reported = await host.GetAsync(VersionsEndpoint.Route, identifier, encrypted: true, cancellationToken);
-
-        Assert.Equal(FunctionsOfScreen(ScreenPaths.Configuration), FunctionsOf(configuration));
-        Assert.Equal(FunctionsOfScreen(ScreenPaths.State), FunctionsOf(versions));
-        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (inForce.StatusCode, reported.StatusCode));
-    }
-
-    [Fact]
     public async Task AnalysisRouteRequiresAdministrationBecauseItReadsTheContentOfAText()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -100,7 +79,6 @@ public sealed class ScreenAccessDeclarationTests
         await using var host = await StartAsync(OperatorsEndpoint.Map, cancellationToken);
         var identifier = host.SeedSession();
 
-        using var made = await host.PostAsync(OperatorsEndpoint.Route, "{}", identifier, cancellationToken);
         using var deactivated = await host.PostAsync($"{OperatorsEndpoint.Route}/1/deactivate", "{}", identifier, cancellationToken);
         var request = new HttpRequestMessage(HttpMethod.Put, new Uri($"{OperatorsEndpoint.Route}/1/password", UriKind.Relative))
         {
@@ -108,9 +86,9 @@ public sealed class ScreenAccessDeclarationTests
         };
         using var reset = await host.SendAsync(request, identifier, encrypted: true, cancellationToken);
 
-        Assert.Equal(3, declared.Count);
+        Assert.Equal(2, declared.Count);
         Assert.All(declared, route => Assert.Equal(FunctionsOfScreen(ScreenPaths.Operators), FunctionsOf(route)));
-        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (made.StatusCode, deactivated.StatusCode, reset.StatusCode));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (deactivated.StatusCode, reset.StatusCode));
     }
 
     private static string[] FunctionsOf(MappedRoute route) => [.. (route.Access?.Functions ?? []).Order(StringComparer.Ordinal)];

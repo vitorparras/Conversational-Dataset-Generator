@@ -1,14 +1,12 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using Core.Boundary.Contracts;
 using Core.Host.Endpoints;
+using Core.Host.Screens;
 using Core.Host.Submissions;
 using Core.Host.Tests.Analysis;
 using Core.Ingestion;
-using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
@@ -100,88 +98,67 @@ public sealed class SubmissionPathTests
     }
 
     [DatabaseTheory]
-    [InlineData(MasterKeyFailureKind.Absent, "absent")]
-    [InlineData(MasterKeyFailureKind.Unreadable, "unreadable")]
-    [InlineData(MasterKeyFailureKind.WrongSize, "wrong_size")]
-    public async Task KeyThatSealsTheContentNotThereMakesTheRouteSay503AndRegistersTheSubmissionRejectedWithNoItemAndNoMaterial(MasterKeyFailureKind kind, string told)
+    [InlineData(MasterKeyFailureKind.Absent)]
+    [InlineData(MasterKeyFailureKind.Unreadable)]
+    [InlineData(MasterKeyFailureKind.WrongSize)]
+    public async Task KeyThatSealsTheContentNotThereMakesTheScreenSay503AndRegistersTheSubmissionRejectedWithNoItemAndNoMaterial(MasterKeyFailureKind kind)
     {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var world = await SubmissionWorld.CreateAsync();
-        await using var startup = new ServiceCollection().AddSingleton(world.DataSource).AddSingleton<IMasterKeySource>(new FailingKeySource(kind)).BuildServiceProvider();
-        await using var host = await NoKeyHostAsync(startup, cancellationToken);
+        await using var world = await SubmissionScreensRouteTests.World.StartAsync(replaced: (services, source) => NoKey(services, source, kind));
+        var fields = SubmissionScreensRouteTests.Fields(origin: null);
+        fields["originUnknown"] = "true";
         var bytes = Encoding.UTF8.GetBytes(SubmissionWorld.Conversation);
 
-        using var response = await host.SendAsync(Form(), host.SeedSession(), encrypted: true, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        using var json = JsonDocument.Parse(body);
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], json.RootElement.GetProperty("batch").GetInt64(), cancellationToken);
+        var (status, _, page) = await world.PostAsync(fields);
+        var entry = Assert.Single(await world.BatchesAsync());
 
-        Assert.Equal(
-            (HttpStatusCode.ServiceUnavailable, "content_key_unavailable", told),
-            (response.StatusCode, json.RootElement.GetProperty("code").GetString(), json.RootElement.GetProperty("reason").GetString()));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
+        Assert.Contains(SubmissionTexts.NotKept, page, StringComparison.Ordinal);
         Assert.Equal(
             (BatchState.Rejected, "content_key_unavailable", SubmissionWorld.Person, bytes.Length, Convert.ToHexStringLower(SHA256.HashData(bytes))),
-            (entry!.State, entry.Reason, entry.SubmittedBy, entry.Receipt!.Bytes, entry.Receipt.Digest));
-        Assert.Equal((1L, 0L, 0L), (await world.BatchCountAsync(), await world.ItemRowsAsync(), await world.OriginRowsAsync()));
-        Assert.DoesNotContain("ZQXPRIMEIRO", body, StringComparison.Ordinal);
+            (entry.State, entry.Reason, entry.SubmittedBy, entry.Receipt!.Bytes, entry.Receipt.Digest));
+        Assert.Equal((1L, 0L, 0L), (await world.Inner.BatchCountAsync(), await world.Inner.ItemRowsAsync(), await world.Inner.OriginRowsAsync()));
+        Assert.DoesNotContain("ZQXPRIMEIRO", page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
     public async Task OriginDeclaredWithNoKeyToSealItStaysDeclaredAndItsTextIsKeptNowhere()
     {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var world = await SubmissionWorld.CreateAsync();
-        await using var startup = new ServiceCollection().AddSingleton(world.DataSource).AddSingleton<IMasterKeySource>(new FailingKeySource(MasterKeyFailureKind.Absent)).BuildServiceProvider();
-        await using var host = await NoKeyHostAsync(startup, cancellationToken);
+        await using var world = await SubmissionScreensRouteTests.World.StartAsync(replaced: (services, source) => NoKey(services, source, MasterKeyFailureKind.Absent));
 
-        using var response = await host.SendAsync(Form(originUnknown: false), host.SeedSession(), encrypted: true, cancellationToken);
-        var body = await response.Content.ReadAsStringAsync(cancellationToken);
-        using var json = JsonDocument.Parse(body);
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], json.RootElement.GetProperty("batch").GetInt64(), cancellationToken);
+        var (status, _, _) = await world.PostAsync(SubmissionScreensRouteTests.Fields());
+        var entry = Assert.Single(await world.BatchesAsync());
 
-        Assert.Equal((HttpStatusCode.ServiceUnavailable, "declared", 0L), (response.StatusCode, entry!.OriginState, await world.OriginRowsAsync()));
-        Assert.DoesNotContain(SubmissionWorld.Origin, await world.Database.DumpAsync(), StringComparison.Ordinal);
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "declared", 0L), (status, entry.OriginState, await world.Inner.OriginRowsAsync()));
+        Assert.DoesNotContain(SubmissionWorld.Origin, await world.Inner.Database.DumpAsync(), StringComparison.Ordinal);
     }
 
     [DatabaseFact]
-    public async Task HolderReadsTheKeyAgainAtEveryUseAndKeepsNeitherTheKeyNorTheFailure()
+    public async Task KeyThatCannotBeReadStillOffersTheFormOfTheSubmission()
     {
-        await using var world = await SubmissionWorld.CreateAsync();
-        var attempts = 0;
-        var holder = new SubmissionServiceHolder(1, _ =>
-        {
-            attempts++;
-            return Task.FromResult<SubmissionServiceHolder.Loaded?>(new SubmissionServiceHolder.Loaded(world.Service, null, MasterKeyFailureKind.Absent));
-        });
+        await using var world = await SubmissionScreensRouteTests.World.StartAsync(replaced: (services, source) => NoKey(services, source, MasterKeyFailureKind.Absent));
 
-        var first = await holder.GetAsync(TestContext.Current.CancellationToken);
-        var second = await holder.GetAsync(TestContext.Current.CancellationToken);
+        var page = await world.PageAsync(ScreenPaths.BatchNew);
 
-        Assert.Equal((2, MasterKeyFailureKind.Absent, MasterKeyFailureKind.Absent), (attempts, first!.Unsealed, second!.Unsealed));
+        Assert.Contains("type=\"file\"", page, StringComparison.Ordinal);
     }
 
-    private static Task<SessionedHost> NoKeyHostAsync(ServiceProvider startup, CancellationToken cancellationToken) =>
-        SessionedHost.StartAsync(
-            services => services.AddSingleton(startup)
-                .AddSingleton<IRecognizer>(AnsweringRecognizer.Finding())
-                .AddSingleton(provider => SubmissionParts.BatchesOf(provider, Values))
-                .AddSingleton(provider => SubmissionParts.ServicesOf(provider, Values))
-                .AddSingleton<DomainGrants>(new GrantsByName(SubmissionWorld.NameOf(SubmissionWorld.Domain)))
-                .AddSingleton(new DomainListing(startup.GetRequiredService<NpgsqlDataSource>())),
-            SubmissionsEndpoint.Map,
-            cancellationToken);
-
-    [SuppressMessage("Reliability", "CA2000:Dispose objects before losing scope", Justification = "The contents belong to the multipart form, which the request disposes.")]
-    private static HttpRequestMessage Form(bool originUnknown = true)
+    [DatabaseFact]
+    public async Task KeyThatCannotBeReadLeavesTheListAndTheDetailOfTheBatchesAnswered()
     {
-        var form = new MultipartFormDataContent
-        {
-            { new StringContent("1"), "domain" },
-            { new StringContent("conversation"), "declaredForm" },
-            { new StringContent(SubmissionWorld.Format), "sourceFormat" },
-            { new StringContent(originUnknown ? "true" : SubmissionWorld.Origin), originUnknown ? "originUnknown" : "origin" },
-            { new ByteArrayContent(Encoding.UTF8.GetBytes(SubmissionWorld.Conversation)), "file", "conversa.json" },
-        };
-        return new HttpRequestMessage(HttpMethod.Post, new Uri(SubmissionsEndpoint.SubmissionsRoute, UriKind.Relative)) { Content = form };
+        await using var world = await SubmissionScreensRouteTests.World.StartAsync(replaced: (services, source) => NoKey(services, source, MasterKeyFailureKind.Absent));
+        var batch = (await world.Inner.SubmitAsync(SubmissionWorld.Request())).Batch!.Value;
+
+        var listed = await world.PageAsync(ScreenPaths.Batches);
+        var detail = await world.PageAsync(ScreenPaths.BatchOf(batch));
+
+        Assert.Contains(ScreenPaths.BatchOf(batch), listed, StringComparison.Ordinal);
+        Assert.Contains(BatchTexts.StateOf(BatchState.Open), detail, StringComparison.Ordinal);
     }
+
+    /// <summary>The service as the host composes it, over a key that cannot be read for the reason given.</summary>
+    private static void NoKey(IServiceCollection services, NpgsqlDataSource source, MasterKeyFailureKind kind) =>
+        _ = services.AddSingleton(_ => new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new FailingKeySource(kind)).BuildServiceProvider())
+            .AddSingleton<IRecognizer>(AnsweringRecognizer.Finding())
+            .AddSingleton(provider => SubmissionParts.BatchesOf(provider, Values))
+            .AddSingleton(provider => SubmissionParts.ServicesOf(provider, Values));
 }

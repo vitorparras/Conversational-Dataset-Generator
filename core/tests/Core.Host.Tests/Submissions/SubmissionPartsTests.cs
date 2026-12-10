@@ -144,23 +144,9 @@ public sealed class SubmissionPartsTests
 
         Assert.NotNull(absent);
         Assert.Null(absent.Key);
-        Assert.True(absent.Unsealed.HasValue);
         Assert.NotNull(present);
         Assert.NotNull(present.Key);
-        Assert.Null(present.Unsealed);
         Assert.Equal(2, source.Reads);
-    }
-
-    [DatabaseFact]
-    public async Task TheDoorAnswersFromTheDatabaseAloneWhateverTheKey()
-    {
-        await using var world = await SubmissionWorld.CreateAsync();
-        await using var startup = new ServiceCollection().AddSingleton(world.DataSource).AddSingleton<IMasterKeySource>(new FixedKeySource(present: false)).BuildServiceProvider();
-        await using var host = Hosted(startup);
-
-        var status = await host.GetRequiredService<IntakeDoor>().StatusAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(new SubmissionGateStatus(true, null), status);
     }
 
     private static ServiceProvider Hosted(ServiceProvider startup) =>
@@ -170,7 +156,6 @@ public sealed class SubmissionPartsTests
             .AddSingleton<IRecognizer>(AnsweringRecognizer.Finding())
             .AddSingleton(provider => SubmissionParts.BatchesOf(provider, Values))
             .AddSingleton(SubmissionParts.RegisterOf)
-            .AddSingleton(SubmissionParts.DoorOf)
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, Values))
             .BuildServiceProvider();
 

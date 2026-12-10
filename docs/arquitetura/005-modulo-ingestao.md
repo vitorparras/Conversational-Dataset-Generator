@@ -2,8 +2,8 @@
 
 > Descrição. 2026-10-04.
 > Estado no código: o módulo está em `core/src/Core.Ingestion/` e
-> `core/src/Core.Ingestion.Contracts/`; as rotas do envio, em
-> `core/src/Core.Host/Endpoints/SubmissionsEndpoint.cs`. Ver a
+> `core/src/Core.Ingestion.Contracts/`; as telas do envio e dos lotes, em
+> `core/src/Core.Host/Endpoints/BatchScreensEndpoint.cs`. Ver a
 > [ingestão](../roadmap/003-ingestao.md).
 
 A ingestão transforma arquivo em material do acervo, ou recusa o arquivo. Não há terceiro resultado,

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 
@@ -21,11 +20,12 @@ public sealed class PeopleInitialPasswordProcessTests
         await using var host = await AuthenticatedHost.StartAsync(new HostSetup { Function = PersonFunctions.Administration, WithLogFile = true }, cancellationToken);
         var name = $"zqx-nova-{Guid.NewGuid():N}";
 
-        using var made = await host.PostAsync("/people", JsonSerializer.Serialize(new { name, function = "Auditoria", password = Initial }), cancellationToken);
-        var answer = await made.Content.ReadAsStringAsync(cancellationToken);
+        var form = new Dictionary<string, string>(StringComparer.Ordinal) { ["nome"] = name, ["função"] = "Auditoria", ["senha"] = Initial };
+        using var made = await host.PostFormAsAsync("/pessoas/nova", form, host.Identifier, cancellationToken);
+        var answer = $"{made.Headers}{await made.Content.ReadAsStringAsync(cancellationToken)}";
         var entered = await host.EnterAsync(name, Initial, cancellationToken);
 
-        Assert.Equal(HttpStatusCode.Created, made.StatusCode);
+        Assert.Equal(HttpStatusCode.SeeOther, made.StatusCode);
         Assert.DoesNotContain(Initial, answer, StringComparison.Ordinal);
         Assert.NotNull(entered);
         foreach (var table in new[] { "person", "person_change", "person_credential", "custody_event" })

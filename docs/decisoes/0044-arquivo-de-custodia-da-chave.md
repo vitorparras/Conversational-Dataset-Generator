@@ -45,7 +45,7 @@ O arquivo é um segredo no disco da máquina que serve. A permissão do dono é 
 e o sistema não vê onde fica o disco do banco. A custódia segue sem verificação automática: a
 declaração é auditável, não provada. Os caminhos só aparecem na recusa da partida, que não serve
 rota alguma, e o conferido que passa nomeia as chaves de configuração, não os caminhos. Nem os
-caminhos nem o responsável aparecem em `/configuration` ou em `/status`.
+caminhos nem o responsável aparecem em `/configuracao` ou em `/status`.
 
 ## O que reabre esta decisão
 

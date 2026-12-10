@@ -202,7 +202,6 @@ internal static class CompositionRoot
             .AddSingleton(VerificationConfiguration.Schedule(loaded.Values))
             .AddSingleton(SealConfiguration.Declaration(loaded.Values))
             .AddSingleton(SubmissionParts.RegisterOf)
-            .AddSingleton(SubmissionParts.DoorOf)
             .AddSingleton(SubmissionParts.CountsOf)
             .AddSingleton(provider => SubmissionParts.BatchesOf(provider, loaded.Values))
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))

@@ -22,7 +22,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V3.4.4 | nosniff em toda resposta | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader` |
 | V3.4.5 | Referrer-Policy em toda resposta | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader` |
 | V3.4.6 | frame-ancestors em toda resposta | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader` |
-| V5.2.1 | Arquivo acima do limite é recusado | `AContentPastTheLimitIsRefusedAtTheFirstByteExceedingAndNothingMoreIsRead`; `FileOverTheLimitIsAnswered413WithTheBodyOfARejectionAndIsRegistered` |
+| V5.2.1 | Arquivo acima do limite é recusado | `AContentPastTheLimitIsRefusedAtTheFirstByteExceedingAndNothingMoreIsRead`; `FileFarPastTheLimitIsRecordedAsTooLargeAndAnsweredByTheScreen` |
 | V5.2.2 | O conteúdo confirma o formato | `AFormatTheContentDoesNotConfirmIsRefusedWhateverTheNameSays` |
 | V5.3.2 | Nome do arquivo não vira caminho | Exemplos da regra em `tools/verify-code/tests/semgrep/path.cs` e `tools/verify-code/tests/semgrep/path.py` |
 | V6.2.1 | Senha de pelo menos 15 caracteres | `FifteenCharactersOutsideTheListAreAdmitted`; `FourteenCharactersAreRefusedAsWeak` |
@@ -39,7 +39,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V7.4.2 | Pessoa desativada perde as sessões | `Ca4ThePersonDeactivatedLosesTheSessionAndTheEntryAndKeepsWhatTheySignedWithTheChainVerifying` |
 | V7.4.3 | Troca de senha encerra as outras sessões | `Ca2AChangeAcceptedEndsTheOtherSessionsAtOnceKeepsTheCurrentOneAndTellsHowManyEndedWithNoPasswordAnywhere` |
 | V8.2.1 | Rota exige a função | `DrawingWithoutCurationIsRefused`; `SubmissionWithoutCurationIsRefusedAndWritesNothing`; `ASessionOfAnotherFunctionGetsTheAnswerOfARouteThatDoesNotExist` |
-| V8.2.2 | Dado só de quem tem o domínio ou é dono | `SessionThatDeclaresADomainSeesItsRowsAndNoneOfTheOther`; `AnotherPersonsListingIdentifierAndASessionIdentifierEndNothingAndAreNotFound` |
+| V8.2.2 | Dado só de quem tem o domínio ou é dono | `SessionThatDeclaresADomainSeesItsRowsAndNoneOfTheOther`; `TheActRefusesASessionOfAnotherPersonAndAnIdentifierThatIsNoListingAndEndsNothing` |
 | V8.3.1 | Recusa no servidor | `APageRequestWithNoSessionGoesToTheEntryWith303WhetherTheRouteExistsOrNot`; `MarkingWithoutCurationIsRefused` |
 | V8.4.1 | Um domínio não alcança outro | `SessionThatDeclaresADomainSeesItsRowsAndNoneOfTheOther`; `WritingARowOfAnotherDomainIsRefusedByTheDatabase` |
 | V11.3.2 | AES-GCM | `ContentSealedWithTheRightKeyAndTheHeaderAsAssociatedDataIsOpened`; `EnvelopeHasTheSizeOfItsHeaderNonceContentAndTag` |

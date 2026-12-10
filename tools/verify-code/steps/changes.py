@@ -1,9 +1,10 @@
 """Decides if a pull request needs the heavy jobs of the code, from the files it changes.
 
 Only a diff of Markdown documents (under ``docs/`` or at the root) that no code, test or tool reads,
-and of ``tools/verify-docs`` (its own workflow lints and tests it), skips them; anything else, an error, an empty diff or a missing base runs everything. A document is
-read when ``git grep`` finds its path, a folder or its name in ``core/``, ``language-service/``
-or ``tools/`` (less ``verify-docs`` and ``verify-code/tests``, which build their own repositories).
+and of ``tools/verify-docs`` (its own workflow lints and tests it), skips them; anything else, an
+error, an empty diff or a missing base runs everything. A document is read when ``git grep`` finds
+its path, a folder or its name in ``core/``, ``language-service/`` or ``tools/`` (less
+``verify-docs`` and ``verify-code/tests``, which build their own repositories).
 """
 
 from __future__ import annotations

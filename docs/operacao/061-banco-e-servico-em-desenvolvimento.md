@@ -39,9 +39,9 @@ O pgaudit, o TLS e os papéis só entram quando o volume nasce vazio. Um volume 
 anterior fica como estava, e se recria com `docker compose -f tools/database/compose.yml down -v`,
 que apaga os dados; o compose exige as quatro variáveis do `up` também aqui, com qualquer valor.
 
-O `up -d` volta antes de o servidor aceitar conexão: na primeira subida, ele cria os papéis num
-servidor só local e reinicia. Por isso o comando do README espera o servidor responder pela
-rede antes do `migrate`, que, sem essa espera, falha.
+Sem `--wait`, o `up -d` volta antes de o servidor aceitar conexão: na primeira subida, ele cria os
+papéis num servidor só local e reinicia, e o `migrate` falha. Com `--wait`, o comando do README
+espera a verificação de saúde da imagem responder pela rede e desiste quando ela esgota.
 
 O esquema é aplicado pelo modo `migrate` do mesmo executável, com a credencial de dono, descrito em
 [016](016-migracao-do-esquema.md); a partida normal só confere a versão.

@@ -61,8 +61,7 @@ TLSDB="$(mktemp -d)"; ( cd "$TLSDB" && export MSYS_NO_PATHCONV=1 \
   && openssl x509 -req -in server.csr -CA root.crt -CAkey root.key -CAcreateserial -days 30 \
     -extfile san.ext -out server.crt && rm root.key root.srl server.csr san.ext ) 2> /dev/null
 POSTGRES_PASSWORD="$POSTGRES_PASSWORD" DATABASE_OWNER_PASSWORD="$DATABASE_OWNER_PASSWORD" \
-  DATABASE_APP_PASSWORD="$DATABASE_APP_PASSWORD" DATABASE_TLS_DIR="$TLSDB" docker compose -f tools/database/compose.yml up -d
-until docker exec cdg-database-database-1 pg_isready -q -h 127.0.0.1; do sleep 1; done
+  DATABASE_APP_PASSWORD="$DATABASE_APP_PASSWORD" DATABASE_TLS_DIR="$TLSDB" docker compose -f tools/database/compose.yml up -d --wait
 ```
 
 The schema, with the owner credential ([016](docs/operacao/016-migracao-do-esquema.md)):

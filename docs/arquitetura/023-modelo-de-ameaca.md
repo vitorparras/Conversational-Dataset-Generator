@@ -17,12 +17,12 @@ própria operação, quando duas pessoas agem juntas, a requisição cai ou um p
 | Ameaça | Defesa | Teste |
 |---|---|---|
 | Escuta ou impostor entre o núcleo e o banco | `DatabaseConfiguration` exige canal cifrado com o servidor verificado pelo nome (VerifyFull) | `ConnectionStringAsksForAnEncryptedChannelWithTheServerVerifiedByName` |
-| Script injetado, página enquadrada ou tipo adivinhado | `TransportSecurity` põe CSP com `default-src 'none'` e `frame-ancestors 'none'`, nosniff, no-referrer e HSTS em toda resposta, inclusive na recusa do portão | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader` |
+| Script injetado, página enquadrada ou tipo adivinhado | `TransportSecurity` põe CSP com `default-src 'none'` e `frame-ancestors 'none'`, nosniff, no-referrer e HSTS em toda resposta, inclusive na recusa por falta de sessão | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader` |
 | Outro site faz o navegador de quem opera escrever | `CrossSiteGate` recusa com 403, antes da rota, todo método além do GET cujo Sec-Fetch-Site não seja da mesma origem, inclusive a entrada | `AnActFromAnotherSiteIsRefusedWith403AndNeverReachesTheRoute`; `EveryMethodButGetFromAnotherSiteIsRefused`; `TheEntryFromAnotherSiteIsRefusedBeforeAnySessionExists` |
 | Cookie de sessão lido por script ou mandado em claro | Secure, HttpOnly e Strict; a tentativa em claro morre na negociação | `CookieOfTheEntryIsSecureHttpOnlyStrictForTheWholeHostWithNoDomainAndNoExpiry`; `AttemptInClearThatPresentsTheCookieDiesAtTheNegotiationWithNoAnswer` |
-| Senha adivinhável | `PasswordRule`: pelo menos 15 pontos de código, fora da lista de senhas comuns | `FourteenCharactersAreRefusedAsWeak`; `FourteenCodePointsAreRefusedEvenWhenTheyTakeMoreUnits`; `FifteenCharactersOutsideTheListAreAdmitted` |
+| Senha adivinhável | `PasswordRule`: pelo menos 15 pontos de código, fora da lista de senhas comuns | `FourteenCharactersAreRefusedAsWeak`; `FourteenCodePointsAreRefusedEvenWhenTheyTakeMoreUnits`; `FifteenCharactersOutsideTheListAreAdmitted`; `PasswordOfTheListIsRefusedAsWeak` |
 | Quem deu a senha a outra pessoa entra como ela | Senha dada por outra pessoa nasce vencida e só abre as rotas de antes da troca | `APasswordSetByAnotherPersonIsExpired`; `APasswordAnotherSetOpensNothingButTheRoutesMarkedForBeforeTheChangeWhateverTheFunctionAndTheDomains`; `APersonTheAdministrationMakesEntersWithThePasswordExpiredUntilTheyChangeIt` |
-| Conta sem Curadoria posta direto numa rota | O portão de telas recusa antes do serviço, e nada é gravado | `SubmissionWithoutCurationIsRefusedAndWritesNothing`; `DrawingWithoutCurationIsRefused` |
+| Conta sem Curadoria posta direto numa rota | O portão de telas recusa antes do serviço, e nada é gravado | `SubmissionWithoutCurationIsRefusedAndWritesNothing`; `DrawingWithoutCurationIsRefused`; `MarkingWithoutCurationIsRefused`; `ApprovalWithoutCurationIsRefused`; `FindingWithoutCurationIsRefused` |
 
 ## Cópia do banco, tela, log e cache
 
@@ -46,12 +46,12 @@ própria operação, quando duas pessoas agem juntas, a requisição cai ou um p
 | Marcador revela tamanho, letra, ordem ou parte do original | Número sorteado sem relação com o nome; o marcador do removido traz só o tipo | `MarkerCarriesNoInitialLengthNorAlphabeticalPosition`; `MarkerDoesNotRevealTheOrderOfAppearance`; `RemovedValueLeavesATypedMarkerWithNoCharacterOfIt` |
 | Mesmo marcador em duas conversas liga pessoas | Escopo na conversa ([0057](../decisoes/0057-escopo-do-marcador-e-a-conversa.md)) e unicidade na instalação, com novo sorteio ao perder no índice | `NoMarkerAppearsInTwoConversations`; `MarkerIsUniqueInTheInstallation`; `RedrawnMarkerNeverRepeatsOneInUse`; `DrawLosingToAnotherDomainDrawsAgainWithoutReadingIt` |
 | Homônimos numa conversa dividem o marcador | Limite declarado da regra por nome ([0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.md)); vale só dentro da conversa | `HomonymsInOneConversationShareTheMarker` |
-| Senha ou outro trecho removido vai para o mapa | O gravador não sela a entrada, e o lote é rejeitado por isso | `RemovedSpanNeverBecomesAMapEntry`; `RemovedSpanNeverReachesTheMapAndTheBatchIsRejectedForIt` |
+| Senha ou outro trecho removido vai para o mapa | O gravador não sela a entrada, e o lote é rejeitado por isso | `RemovedSpanNeverBecomesAMapEntry`; `RemovedSpanNeverReachesTheMapAndTheBatchIsRejectedForIt`; `OccurrenceOfAnotherDestinationRejectsTheBatchAsPseudonymOfRemoved` |
 | Nome de lugar fica no pseudonimizado | `DestinationPolicy` o pseudonimiza; o `Preserve` de lugar de item antigo vira marcador ([0056](../decisoes/0056-toponimo-vira-marcador.md)) | `ProperNameOfAPlaceIsPseudonymized`; `PreservedPlaceOfAnOldItemBecomesAMarker` |
 | Item antigo ganha ocorrência que a resposta de agora não traz | Sem par de texto, posição e tipo, o item é recusado com o motivo e fica fora da anotação | `OldItemWithAnOccurrenceWithoutPairIsRefusedWithTheReason` |
 | Duas autorizações do mesmo pedido, ou duas revelações | O banco recusa a segunda autorização em vigor; a revelação é única por autorização | `SecondAuthorizationWhileOneIsValidIsRefused`; `TwoRevealPostsAtOnceRevealOnce` |
 | Revelação sem rastro, ou com autorização vencida | A identidade só é lida depois de o evento confirmar; o prazo é conferido na transação, e a negativa é gravada | `FailureToRecordTheEventRevealsNothingAndLeavesTheRequestOpen`; `ExpiredAuthorizationDeniesAsIfItNeverExistedAndIsRecorded` |
-| Reversão autorizada com a cadeia quebrada | Com a cadeia quebrada nenhuma gravação passa, e a tela diz por quê | `BrokenChainRefusesNewAuthorizations` |
+| Reversão autorizada com a cadeia quebrada | Com a cadeia quebrada nenhuma autorização nova é gravada | `BrokenChainRefusesNewAuthorizations` |
 
 ## Concorrência, queda e falha no meio
 

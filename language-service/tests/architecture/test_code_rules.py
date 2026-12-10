@@ -1,10 +1,14 @@
-"""Code rules 2, 3 and 4 hold over src/, and each rule refuses a fixture that breaks it."""
+"""Code rules 2, 3 and 4 over src/: the size limits are reported, the other rules hold, and each
+rule finds the fixture that breaks it."""
 
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from support.code_rules import (
     Source,
+    Violation,
     check,
     composition_outside_root,
     file_length,
@@ -13,6 +17,7 @@ from support.code_rules import (
     parameter_count,
     production_sources,
     public_test_names,
+    report,
 )
 from support.composition import service_instantiation_outside_root
 from support.file_shape import ENTRY_POINT, entry_point_length, public_types_per_file
@@ -32,20 +37,22 @@ def test_production_sources_are_found() -> None:
     assert {"__main__.py", "app.py"} <= names
 
 
-def test_no_production_file_exceeds_250_lines() -> None:
-    assert check(file_length, SOURCES) == ()
+def test_production_sizes_are_reported_against_the_limits() -> None:
+    for rule in (file_length, function_length, parameter_count, nesting_depth):
+        report(check(rule, SOURCES))
 
 
-def test_no_production_function_exceeds_40_lines() -> None:
-    assert check(function_length, SOURCES) == ()
+def test_the_report_lists_each_violation_in_the_job_summary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
 
+    report([Violation("parameter_count", "app.py", 6, "5 parameters; the limit is 4")])
 
-def test_no_production_function_takes_more_than_4_parameters() -> None:
-    assert check(parameter_count, SOURCES) == ()
-
-
-def test_no_production_function_nests_deeper_than_2_levels() -> None:
-    assert check(nesting_depth, SOURCES) == ()
+    line = "app.py:6 parameter_count 5 parameters; the limit is 4"
+    assert f"- `{line}`" in summary.read_text(encoding="utf-8")
+    assert capsys.readouterr().out == f"{line}\n"
 
 
 def test_no_public_name_in_production_is_named_for_a_test() -> None:

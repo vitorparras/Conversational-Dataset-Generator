@@ -15,6 +15,7 @@ internal static class CrossSiteGate
                 return next(context);
             }
 
+            AccessLogMessages.Refused(context, AccessRefusal.CrossSite);
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
         });

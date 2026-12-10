@@ -1,6 +1,8 @@
 using System.Net;
 using Core.Host.Endpoints;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Core.Host.Tests;
 
@@ -41,6 +43,17 @@ public sealed class CrossSiteGateTests
         using var answer = await host.SendAsync(From(new HttpMethod(method), Act, "cross-site"), host.SeedSession(), encrypted: true, Token);
 
         Assert.Equal(HttpStatusCode.Forbidden, answer.StatusCode);
+    }
+
+    [Fact]
+    public async Task AnActFromAnotherSiteRefusedIsWrittenToTheLogWithTheMethodAndTheTemplateOfTheRoute()
+    {
+        using var log = new RecordedLog();
+        await using var host = await StartAsync(log);
+
+        using var answer = await host.SendAsync(From(HttpMethod.Post, Act, "cross-site"), host.SeedSession(), encrypted: true, Token);
+
+        Assert.Equal([$"Warning: Acesso negado: CrossSite, POST {Act}"], log.Lines.Where(line => line.Contains("Acesso negado", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -90,9 +103,9 @@ public sealed class CrossSiteGateTests
         return request;
     }
 
-    private static Task<SessionedHost> StartAsync() =>
+    private static Task<SessionedHost> StartAsync(ILoggerProvider? log = null) =>
         SessionedHost.StartAsync(
-            services => services,
+            services => log is null ? services : services.AddSingleton(log),
             routes =>
             {
                 _ = routes.MapMethods(Act, ["GET", "POST", "PUT", "DELETE", "PATCH"], () => Reached);

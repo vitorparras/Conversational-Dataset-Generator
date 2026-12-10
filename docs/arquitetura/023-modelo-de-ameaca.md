@@ -101,4 +101,7 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
   de adulteração, como manda a [verificação](../privacidade/005-verificacao-da-custodia.md),
   ainda não existe no código.
 
-Ver [custódia](012-modulo-custodia.md) e [privacidade](../privacidade/README.md).
+Ver [custódia](012-modulo-custodia.md), [privacidade](../privacidade/README.md), a
+[lista ASVS](024-lista-asvs-nivel-2.md) e a
+[revisão de segurança da fase](../operacao/063-revisao-de-seguranca-da-fase.md), que acrescenta
+aqui as ameaças de cada fase.

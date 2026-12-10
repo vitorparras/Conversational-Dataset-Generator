@@ -44,6 +44,7 @@ Comece pela visão geral; os três seguintes dão o desenho inteiro, e os módul
 | [021](021-telas-auditoria.md) | Telas de auditoria |
 | [022](022-revisao-manual-de-acessibilidade.md) | Revisão manual de acessibilidade |
 | [023](023-modelo-de-ameaca.md) | Modelo de ameaça: o que se protege, de quem, e o teste de cada defesa |
+| [024](024-lista-asvs-nivel-2.md) | Lista ASVS nível 2: cada item coberto com o teste que o prova |
 
 Como se escreve cada tipo de peça, com exemplar real e o que é proibido, está em
 [padrões de peça](padroes/README.md), que vincula ao contrário do resto da pasta. O pacote de

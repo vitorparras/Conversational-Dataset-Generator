@@ -142,17 +142,25 @@ def _core(nuget: Path) -> list[Package]:
     return notices
 
 
-def _service(site_packages: Path) -> list[Package]:
-    """Raises when the environment lacks a locked package, or has it in another version."""
-    installed = {_canonical(d.name): d.metadata for d in distributions(path=[str(site_packages)])}
-    lock = tomllib.loads((ROOT / SERVICE_LOCK).read_text(encoding="utf-8"))
+def python_notices(
+    packages: Sequence[Package], installed: Sequence[PackageMetadata]
+) -> list[Package]:
+    """Each package with the licence installed for it; raises when one is absent or in another
+    version, since the licence of another version is not the one carried."""
+    by_name = {_canonical(metadata["Name"]): metadata for metadata in installed}
     notices: list[Package] = []
-    for package in service_packages(lock):
-        found = installed.get(_canonical(package.name))
+    for package in packages:
+        found = by_name.get(_canonical(package.name))
         if found is None or found["Version"] != package.version:
-            raise LookupError(f"{package.name} {package.version} fora de {site_packages}")
+            raise LookupError(f"{package.name} {package.version} não está instalado")
         notices.append(replace(package, licence=python_licence(found)))
     return notices
+
+
+def _service(site_packages: Path) -> list[Package]:
+    lock = tomllib.loads((ROOT / SERVICE_LOCK).read_text(encoding="utf-8"))
+    installed = [d.metadata for d in distributions(path=[str(site_packages)])]
+    return python_notices(service_packages(lock), installed)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

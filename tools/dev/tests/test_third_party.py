@@ -28,9 +28,11 @@ def project(dependencies: list[dict[str, object]], groups: dict[str, object]) ->
     }
 
 
-def metadata(**fields: str | list[str]) -> PackageMetadata:
+def metadata(
+    name: str = "sample", version: str = "1.0", **fields: str | list[str]
+) -> PackageMetadata:
     """The metadata of an installed distribution whose METADATA file carries the fields."""
-    lines = ["Metadata-Version: 2.4", "Name: sample", "Version: 1.0"]
+    lines = ["Metadata-Version: 2.4", f"Name: {name}", f"Version: {version}"]
     for field, value in fields.items():
         for item in value if isinstance(value, list) else [value]:
             lines.append(f"{field.replace('_', '-')}: " + item.replace("\n", "\n        "))
@@ -63,6 +65,19 @@ class CorePackagesTests(unittest.TestCase):
 
 
 class ServicePackagesTests(unittest.TestCase):
+    def test_a_package_reached_by_two_paths_is_listed_once(self) -> None:
+        lock = {
+            "package": [
+                project([{"name": "web"}, {"name": "wire"}], {"pt-core-news-md": []}),
+                {"name": "web", "version": "1.0", "dependencies": [{"name": "wire"}]},
+                {"name": "wire", "version": "2.0"},
+            ]
+        }
+
+        found = third_party.service_packages(lock)
+
+        self.assertEqual([Package("web", "1.0"), Package("wire", "2.0")], found)
+
     def test_the_closure_follows_the_dependencies_and_the_carried_group(self) -> None:
         lock = {
             "package": [
@@ -122,7 +137,7 @@ class NugetLicenceTests(unittest.TestCase):
         self.assertEqual("https://example.invalid/terms", third_party.nuget_licence(nuspec))
 
     def test_a_nuspec_that_declares_nothing_says_so(self) -> None:
-        self.assertEqual(third_party.UNDECLARED, third_party.nuget_licence("<package/>"))
+        self.assertEqual("não declarada", third_party.nuget_licence("<package/>"))
 
 
 class PythonLicenceTests(unittest.TestCase):
@@ -151,7 +166,26 @@ class PythonLicenceTests(unittest.TestCase):
         self.assertEqual("MIT License", third_party.python_licence(declared))
 
     def test_metadata_that_declares_nothing_says_so(self) -> None:
-        self.assertEqual(third_party.UNDECLARED, third_party.python_licence(metadata()))
+        self.assertEqual("não declarada", third_party.python_licence(metadata()))
+
+
+class PythonNoticesTests(unittest.TestCase):
+    def test_the_installed_name_matches_the_locked_one_whatever_its_separator(self) -> None:
+        installed = [metadata("typing_extensions", "4.16.0", License_Expression="PSF-2.0")]
+
+        found = third_party.python_notices([Package("typing-extensions", "4.16.0")], installed)
+
+        self.assertEqual([Package("typing-extensions", "4.16.0", "PSF-2.0")], found)
+
+    def test_a_package_installed_in_another_version_is_refused(self) -> None:
+        installed = [metadata("spacy", "3.8.6", License="MIT")]
+
+        with self.assertRaisesRegex(LookupError, "spacy 3.8.7"):
+            third_party.python_notices([Package("spacy", "3.8.7")], installed)
+
+    def test_a_package_not_installed_is_refused(self) -> None:
+        with self.assertRaisesRegex(LookupError, "spacy 3.8.7"):
+            third_party.python_notices([Package("spacy", "3.8.7")], [])
 
 
 class RenderTests(unittest.TestCase):

@@ -37,9 +37,9 @@ internal sealed class SampleReviewDesk
             ?? (await steps.Marks.MarkAsync(new BatchMarking(batch.DomainId, batch.Id, place), cancellationToken).ConfigureAwait(false)).Outcome;
 
     /// <summary>Rejects the whole batch for the kind of personal data found at the place, which must be one already marked or the next item of the sample.</summary>
-    internal async Task<BatchReviewOutcome> RejectAsync(BatchEntry batch, (int Place, string Kind, long Reviewer) found, CancellationToken cancellationToken) =>
-        await TurnedBackAsync(batch, progress => progress.Find(found.Place), cancellationToken).ConfigureAwait(false)
-            ?? (await steps.Reviews.ReviewAsync(new BatchReviewing(batch.DomainId, batch.Id, found.Reviewer, found.Kind, found.Place), cancellationToken).ConfigureAwait(false)).Outcome;
+    internal async Task<BatchReviewOutcome> RejectAsync(BatchEntry batch, int place, string kind, long reviewer, CancellationToken cancellationToken) =>
+        await TurnedBackAsync(batch, progress => progress.Find(place), cancellationToken).ConfigureAwait(false)
+            ?? (await steps.Reviews.ReviewAsync(new BatchReviewing(batch.DomainId, batch.Id, reviewer, kind, place), cancellationToken).ConfigureAwait(false)).Outcome;
 
     /// <summary>Refuses the whole batch at the item without the pseudonymized text at the place, which the database takes only at the first such item of the sample.</summary>
     internal async Task<BatchReviewOutcome> RefuseAsync(BatchEntry batch, (int Place, long Reviewer) refused, CancellationToken cancellationToken) =>
@@ -52,9 +52,9 @@ internal sealed class SampleReviewDesk
             ?? (await steps.Refusals.RefuseWithheldAsync(new BatchRefusing(batch.DomainId, batch.Id, refused.Reviewer, refused.Place), cancellationToken).ConfigureAwait(false)).Outcome;
 
     /// <summary>Why the refusal at the place would go back to the review, or null when its confirmation can be shown: the same answer the refusal gives, with nothing written.</summary>
-    internal async Task<BatchReviewOutcome?> BarredAsync(BatchEntry batch, (int Place, long Reviewer) refused, bool withheld, CancellationToken cancellationToken) =>
-        await TurnedBackAsync(batch, progress => progress.Find(refused.Place), cancellationToken).ConfigureAwait(false)
-            ?? await steps.Refusals.BarredAsync(new BatchRefusing(batch.DomainId, batch.Id, refused.Reviewer, refused.Place), withheld, cancellationToken).ConfigureAwait(false);
+    internal async Task<BatchReviewOutcome?> BarredAsync(BatchEntry batch, int place, long reviewer, bool withheld, CancellationToken cancellationToken) =>
+        await TurnedBackAsync(batch, progress => progress.Find(place), cancellationToken).ConfigureAwait(false)
+            ?? await steps.Refusals.BarredAsync(new BatchRefusing(batch.DomainId, batch.Id, reviewer, place), withheld, cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Approves the batch, only when every item of the sample was reviewed. A copy of a file the domain already accepted is not approved: the database turns the approval back,
@@ -81,14 +81,16 @@ internal sealed class SampleReviewDesk
         if (held.State == BatchState.Open)
         {
             using var access = await around.Texts(cancellationToken).ConfigureAwait(false);
-            items = access.Reader is { } reader ? await SampleItems.OpenAsync(reader, (batch.Id, batch.DomainId, reviewer), held, cancellationToken).ConfigureAwait(false) : null;
+            items = access.Reader is { } reader ? await SampleItems.OpenAsync(reader, batch.Id, batch.DomainId, reviewer, held, cancellationToken).ConfigureAwait(false) : null;
         }
         else
         {
             items = SampleItems.Closed(held);
         }
 
-        return items is null ? (BatchReviewOutcome.NotRecorded, null) : (BatchReviewOutcome.Drawn, await ScreenAsync(batch.Id, (domain, held, items), cancellationToken).ConfigureAwait(false));
+        return items is null
+            ? (BatchReviewOutcome.NotRecorded, null)
+            : (BatchReviewOutcome.Drawn, await ScreenAsync(batch.Id, domain, held, items, cancellationToken).ConfigureAwait(false));
     }
 
     private static BatchReviewOutcome Refused(SampleDecision decision) =>
@@ -112,9 +114,9 @@ internal sealed class SampleReviewDesk
         return decision == SampleDecision.Allowed ? null : Refused(decision);
     }
 
-    private async Task<SampleReviewScreen.Drawn> ScreenAsync(long batch, (string Domain, BatchReview Held, List<SampleReviewScreen.Item> Items) shown, CancellationToken cancellationToken)
+    private async Task<SampleReviewScreen.Drawn> ScreenAsync(
+        long batch, string domain, BatchReview held, IReadOnlyList<SampleReviewScreen.Item> items, CancellationToken cancellationToken)
     {
-        var held = shown.Held;
         var names = await around.Registry.NamesOfAsync(held.ReviewerId is { } reviewer ? [reviewer] : [], cancellationToken).ConfigureAwait(false);
         var by = held.ReviewerId is { } id && names.TryGetValue(id, out var name) ? name : Removed;
         var draw = "dos itens " + string.Join(", ", held.Sample!.Select(item => item.ToString(CultureInfo.InvariantCulture)));
@@ -122,6 +124,6 @@ internal sealed class SampleReviewDesk
         var rejection = held.Finding is { } kind && held.ReviewedAt is { } rejectedAt
             ? new SampleReviewScreen.Rejection(by, rejectedAt, held.FindingPosition ?? 0, kind) { Refused = IsRefusal(kind) }
             : null;
-        return new SampleReviewScreen.Drawn(batch, shown.Domain, around.Declared ?? held.Sample!.Count, shown.Items, approval) { Rejected = rejection };
+        return new SampleReviewScreen.Drawn(batch, domain, around.Declared ?? held.Sample!.Count, items, approval) { Rejected = rejection };
     }
 }

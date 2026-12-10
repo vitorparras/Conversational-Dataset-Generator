@@ -102,16 +102,16 @@ internal sealed class SubmissionService
     internal Task<BatchEntry?> DetailAsync(IEnumerable<int> granted, long batchId, CancellationToken cancellationToken) =>
         register.ReadAsync(granted, batchId, cancellationToken);
 
-    private static SubmissionOutcome Answer(SubmissionResult received, long batch, (SubmissionReason? Reason, string? Warning) judged, string origin) => new()
+    private static SubmissionOutcome Answer(SubmissionResult received, long batch, SubmissionReason? reason, string? warning, string origin) => new()
     {
         Kind = SubmissionKind.Done,
         Submission = received.Id.ToString(),
         Batch = batch,
-        State = judged.Reason is null ? SubmissionState.Accepted : SubmissionState.Rejected,
-        Reason = judged.Reason,
+        State = reason is null ? SubmissionState.Accepted : SubmissionState.Rejected,
+        Reason = reason,
         Size = received.BytesRead,
         Sha256 = received.Digest,
-        Warning = judged.Warning,
+        Warning = warning,
         Origin = origin,
     };
 
@@ -172,13 +172,13 @@ internal sealed class SubmissionService
     {
         var place = SubmissionJudgement.KeptOf(request, opened.Received, opened.Batch, judged);
         var kept = await keeper.KeepAsync(place, cancellationToken).ConfigureAwait(false);
-        return SubmissionStoring.Failure(kept, opened.Batch) ?? Answer(opened.Received, opened.Batch, (null, opened.Warning), opened.Origin);
+        return SubmissionStoring.Failure(kept, opened.Batch) ?? Answer(opened.Received, opened.Batch, null, opened.Warning, opened.Origin);
     }
 
     /// <summary>What there is to say of a submission that was registered as rejected: the key that was missing is a failure of the service, not a defect of the file.</summary>
     private static SubmissionOutcome Turned(Opened opened, SubmissionReason reason) => reason.Code == SubmissionStoring.KeyUnavailable
         ? new SubmissionOutcome { Kind = SubmissionKind.Unavailable, Code = reason.Code, Batch = opened.Batch }
-        : Answer(opened.Received, opened.Batch, (reason, opened.Warning), opened.Origin);
+        : Answer(opened.Received, opened.Batch, reason, opened.Warning, opened.Origin);
 
     private sealed record Opened(SubmissionResult Received, long Batch, string? Warning, string Origin);
 }

@@ -42,10 +42,10 @@ internal static class DomainRewrapMode
 
         await using var dataSource = NpgsqlDataSource.Create(database.ConnectionString!);
         using var reading = await MasterKeyConfiguration.SourceOf(loaded.Values).ReadAsync(CancellationToken.None).ConfigureAwait(false);
-        return HostLaunch.Ended(await RewrapAsync(dataSource, reading, (value, rest.Contains(StatusFlag)), new DomainGenerationMode.Words(output, error)).ConfigureAwait(false));
+        return HostLaunch.Ended(await RewrapAsync(dataSource, reading, value, rest.Contains(StatusFlag), new DomainGenerationMode.Words(output, error)).ConfigureAwait(false));
     }
 
-    internal static async Task<ExitCode> RewrapAsync(NpgsqlDataSource dataSource, MasterKeyReading reading, (string Domain, bool Status) request, DomainGenerationMode.Words words)
+    internal static async Task<ExitCode> RewrapAsync(NpgsqlDataSource dataSource, MasterKeyReading reading, string domain, bool status, DomainGenerationMode.Words words)
     {
         if (reading.Failure is not null)
         {
@@ -53,7 +53,7 @@ internal static class DomainRewrapMode
             return ExitCode.DomainRewrapRefused;
         }
 
-        if (!int.TryParse(request.Domain, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id < 1)
+        if (!int.TryParse(domain, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id < 1)
         {
             await words.Error.WriteLineAsync($"{RewrapWord} recusado: o id do domínio é um inteiro positivo").ConfigureAwait(false);
             return ExitCode.DomainRewrapRefused;
@@ -61,7 +61,7 @@ internal static class DomainRewrapMode
 
         try
         {
-            await words.Output.WriteLineAsync(await RunOnceAsync(dataSource, reading, (id, request.Status)).ConfigureAwait(false)).ConfigureAwait(false);
+            await words.Output.WriteLineAsync(await RunOnceAsync(dataSource, reading, (id, status)).ConfigureAwait(false)).ConfigureAwait(false);
             return ExitCode.Success;
         }
         catch (Exception problem) when (problem is EnvelopeRefusedException or InvalidOperationException or NpgsqlException)

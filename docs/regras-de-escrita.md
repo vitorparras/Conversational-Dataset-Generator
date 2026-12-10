@@ -40,10 +40,10 @@ real. É a regra sem margem de discussão.
 Arquivo, caminho, classe ou identificador citado em `código inline` precisa existir; a verificação
 confere caminho e nome composto, o resto fica com quem revisa. O que não existe se cita em prosa.
 
-## 6. Nada de fora do repositório
+## 6. De fora, só o que se confere pela citação
 
-Não cite documento, projeto ou contexto que quem clona não possa consultar. Um argumento que precisa
-de referência externa para se sustentar não se sustenta.
+Lei, por número e artigo, com link oficial; norma, por número e ano; obra, por autores, ano e DOI
+quando houver ([0068](decisoes/0068-referencia-externa-conferivel.md)). Fica fora o que quem clona não consulta e o que não se conferiu.
 
 ## 7. Formatação
 

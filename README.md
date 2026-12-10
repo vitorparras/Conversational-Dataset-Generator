@@ -28,7 +28,7 @@ What holds on `main` today:
   A password that an administrator sets for someone else is born expired: it only reaches the
   password change and the sign-out.
 - Every response carries a content security policy, and a browser request that writes from
-  another site is refused.
+  another origin is refused.
 - A pull request runs the fast gate; mutation, reproducible packaging and the heavier checks run
   every night and before a phase closes ([0065](docs/decisoes/0065-portao-rapido-e-regua-noturna.md)).
 
@@ -52,7 +52,6 @@ From the repository root, the database, with a local certificate authority and t
 
 ```
 read -rs POSTGRES_PASSWORD; read -rs DATABASE_OWNER_PASSWORD; read -rs DATABASE_APP_PASSWORD
-export POSTGRES_PASSWORD DATABASE_OWNER_PASSWORD DATABASE_APP_PASSWORD
 TLSDB="$(mktemp -d)"; ( cd "$TLSDB" && export MSYS_NO_PATHCONV=1 \
   && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 \
     -subj /CN=cdg-autoridade-local -keyout root.key -out root.crt \
@@ -61,8 +60,8 @@ TLSDB="$(mktemp -d)"; ( cd "$TLSDB" && export MSYS_NO_PATHCONV=1 \
   && echo subjectAltName=DNS:localhost,IP:127.0.0.1 > san.ext \
   && openssl x509 -req -in server.csr -CA root.crt -CAkey root.key -CAcreateserial -days 30 \
     -extfile san.ext -out server.crt && rm root.key root.srl server.csr san.ext ) 2> /dev/null
-export DATABASE_TLS_DIR="$TLSDB"
-docker compose -f tools/database/compose.yml up -d
+POSTGRES_PASSWORD="$POSTGRES_PASSWORD" DATABASE_OWNER_PASSWORD="$DATABASE_OWNER_PASSWORD" \
+  DATABASE_APP_PASSWORD="$DATABASE_APP_PASSWORD" DATABASE_TLS_DIR="$TLSDB" docker compose -f tools/database/compose.yml up -d
 ```
 
 The schema, with the owner credential ([016](docs/operacao/016-migracao-do-esquema.md)):
@@ -117,4 +116,4 @@ licensed:** access is granted case by case, by a contract that restricts use to 
 research purposes.
 
 No real data comes with this repository: examples use synthetic identifiers, and the automatic
-checks refuse a pull request that carries a name, raw sample text, key or credential.
+checks refuse a pull request with a document number, phone, e-mail, machine path, token or key.

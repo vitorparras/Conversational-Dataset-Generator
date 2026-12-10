@@ -27,7 +27,7 @@ O que vale no `main` hoje:
 - A senha tem ao menos 15 caracteres e é recusada se estiver na lista de senhas comuns. A senha
   que quem administra põe para outra pessoa nasce vencida: só alcança a troca da senha e a saída.
 - Toda resposta leva uma política de conteúdo, e o pedido do navegador que escreve a partir de
-  outro site é recusado.
+  outra origem é recusado.
 - O pull request roda o portão rápido; a mutação, o empacotamento reproduzível e as verificações
   mais pesadas rodam toda noite e antes de fechar uma fase ([0065](docs/decisoes/0065-portao-rapido-e-regua-noturna.md)).
 
@@ -51,7 +51,6 @@ do repositório, o banco, com uma autoridade certificadora local e três senhas:
 
 ```
 read -rs POSTGRES_PASSWORD; read -rs DATABASE_OWNER_PASSWORD; read -rs DATABASE_APP_PASSWORD
-export POSTGRES_PASSWORD DATABASE_OWNER_PASSWORD DATABASE_APP_PASSWORD
 TLSDB="$(mktemp -d)"; ( cd "$TLSDB" && export MSYS_NO_PATHCONV=1 \
   && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 \
     -subj /CN=cdg-autoridade-local -keyout root.key -out root.crt \
@@ -60,8 +59,8 @@ TLSDB="$(mktemp -d)"; ( cd "$TLSDB" && export MSYS_NO_PATHCONV=1 \
   && echo subjectAltName=DNS:localhost,IP:127.0.0.1 > san.ext \
   && openssl x509 -req -in server.csr -CA root.crt -CAkey root.key -CAcreateserial -days 30 \
     -extfile san.ext -out server.crt && rm root.key root.srl server.csr san.ext ) 2> /dev/null
-export DATABASE_TLS_DIR="$TLSDB"
-docker compose -f tools/database/compose.yml up -d
+POSTGRES_PASSWORD="$POSTGRES_PASSWORD" DATABASE_OWNER_PASSWORD="$DATABASE_OWNER_PASSWORD" \
+  DATABASE_APP_PASSWORD="$DATABASE_APP_PASSWORD" DATABASE_TLS_DIR="$TLSDB" docker compose -f tools/database/compose.yml up -d
 ```
 
 O esquema, com a credencial de dono ([016](docs/operacao/016-migracao-do-esquema.md)):
@@ -116,5 +115,5 @@ licenciam:** o acesso é concedido caso a caso, por contrato que restringe o uso
 acadêmica ou de pesquisa.
 
 Nenhum dado real acompanha este repositório: os exemplos usam identificadores sintéticos, e a
-verificação automática reprova o pull request que traga nome, texto bruto de amostra, chave ou
-credencial.
+verificação automática reprova o pull request com número de documento, telefone, e-mail, caminho
+de máquina, token ou chave.

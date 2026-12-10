@@ -5,6 +5,17 @@
 Os comandos que sobem os dois estão no [README](../../README_PT-BR.md); aqui, o que eles fazem e o
 que exigem. As chaves do núcleo estão em [060](060-configuracao-do-nucleo.md).
 
+## Núcleo
+
+O núcleo é uma solução .NET em `core/Core.slnx`. A versão exata do SDK está em `global.json`, e a
+única fonte de pacotes, em `core/nuget.config`. A partir da raiz, nesta ordem:
+
+```
+dotnet restore --locked-mode core/Core.slnx
+dotnet build core/Core.slnx
+dotnet test core/Core.slnx
+```
+
 ## Banco de dados de desenvolvimento
 
 A imagem de `tools/database/Dockerfile` é PostgreSQL 17, fixado por digest, com a extensão pgaudit
@@ -26,7 +37,7 @@ partida do núcleo recusa um servidor que registre de outro modo.
 
 O pgaudit, o TLS e os papéis só entram quando o volume nasce vazio. Um volume criado por imagem
 anterior fica como estava, e se recria com `docker compose -f tools/database/compose.yml down -v`,
-que apaga os dados.
+que apaga os dados; o compose exige as quatro variáveis do `up` também aqui, com qualquer valor.
 
 O esquema é aplicado pelo modo `migrate` do mesmo executável, com a credencial de dono, descrito em
 [016](016-migracao-do-esquema.md); a partida normal só confere a versão.
@@ -38,6 +49,11 @@ O serviço é um projeto Python 3.12 em `language-service/`, com dependências f
 raiz. Ele escuta só em `127.0.0.1` e lê o segredo de inicialização da entrada padrão.
 O `uv sync` e o `uv run` instalam os grupos padrão de `language-service/pyproject.toml`:
 `dev` e `pt-core-news-md`, o modelo de português do spaCy, sem opção a mais.
+
+```
+uv sync --locked --directory language-service
+uv run --directory language-service pytest
+```
 
 A pasta `language-service/` que o núcleo publicado confere dentro da pasta do executável é
 montada por `tools/build-service`, como descreve [018](018-pasta-do-servico.md).

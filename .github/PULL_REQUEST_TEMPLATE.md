@@ -18,23 +18,19 @@ Use — quando não aplicável, e diga por quê.
 
 ---
 
+## Comportamento
+
+- [ ] Muda o resultado de detecção, pseudonimização ou custódia
+
+Se marcado, o que muda para quem usa:
+
 ## Verificação
 
-- [ ] A verificação automática de documentação passa
+- [ ] `python tools/dev/check.py` passa
 - [ ] Nenhum dado pessoal, segredo ou caminho absoluto de máquina em nenhum arquivo
 - [ ] Toda afirmação sobre código ou documento é rastreável a arquivo aberto, citado por caminho
 - [ ] Não contraria decisão vigente
 - [ ] Nenhum fato duplicado de outro documento — referência em vez de cópia
 - [ ] Todo arquivo, caminho e identificador citado existe
 - [ ] Se promete proteção de privacidade, o teste que a prova está citado
-
-## Geração por agente de IA
-
-- [ ] Este pull request foi gerado total ou parcialmente por agente de IA
-
-Se marcado, quem revisou: <!-- nome ou papel -->
-
-<!--
-Código gerado sem revisão humana competente degrada a arquitetura em silêncio. Declarar o uso de
-agente não desqualifica a contribuição — omiti-lo, sim.
--->
+- [ ] Revisei cada linha, entendo o que ela faz e a testei, mesmo a escrita com ajuda de ferramenta

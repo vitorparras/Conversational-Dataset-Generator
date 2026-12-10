@@ -1,0 +1,35 @@
+name: Defeito
+description: Algo não funciona como a documentação descreve
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Vulnerabilidade ou exposição de dado não vem aqui: veja o SECURITY.md.
+        Use identificadores sintéticos em vez de dado real.
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      description: Os passos, a partir de uma instalação limpa.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava e o que aconteceu
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão ou commit, e sistema operacional
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacidade
+    attributes:
+      label: Privacidade
+      options:
+        - label: Não há dado pessoal, segredo nem caminho de máquina no que escrevi aqui
+          required: true

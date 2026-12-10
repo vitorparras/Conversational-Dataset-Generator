@@ -1,19 +1,20 @@
 using Core.Host.Domains;
+using Core.Persistence.Domains;
 using Core.Platform.Startup;
 using Npgsql;
 
 namespace Core.Host.Tests.Domains;
 
 /// <summary>
-/// The grant-domain and revoke-domain-grant modes (#1091) are asked for by the first argument alone, take each option once and the day as AAAA-MM-DD, refuse without touching the database
-/// when an option does not hold, fail with a code of their own when the database does not answer, and never print the credential.
+/// The grant-domain and revoke-domain-grant modes (#1091) are asked for by the first argument alone, take each option once, the day as AAAA-MM-DD and, to grant, the purpose
+/// and the term, refuse without touching the database when an option does not hold, fail with a code of their own when the database does not answer, and never print the credential.
 /// </summary>
 public sealed class DomainGrantModeTests
 {
     private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-7731;Database=d;Timeout=2;Pooling=false";
 
     [Theory]
-    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until 2099-01-01", true)]
+    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until 2099-01-01 --purpose zqx-finalidade --term zqx-termo-1", true)]
     [InlineData("revoke-domain-grant --person zqx-pessoa --domain zqx-dominio", true)]
     [InlineData("grant-domain", true)]
     [InlineData("revoke-domain-label --label texto-bruto/1/v1", false)]
@@ -27,13 +28,17 @@ public sealed class DomainGrantModeTests
     }
 
     [Theory]
-    [InlineData("grant-domain --domain zqx-dominio --until 2099-01-01")]
-    [InlineData("grant-domain --person zqx-pessoa --until 2099-01-01")]
-    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio")]
-    [InlineData("grant-domain --person zqx-pessoa --person zqx-outra --domain zqx-dominio --until 2099-01-01")]
-    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until 31/12/2099")]
-    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until 2099-02-30")]
-    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until=2099-1-1")]
+    [InlineData("grant-domain --domain zqx-dominio --until 2099-01-01 --purpose zqx-finalidade --term zqx-termo-1")]
+    [InlineData("grant-domain --person zqx-pessoa --until 2099-01-01 --purpose zqx-finalidade --term zqx-termo-1")]
+    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --purpose zqx-finalidade --term zqx-termo-1")]
+    [InlineData("grant-domain --person zqx-pessoa --person zqx-outra --domain zqx-dominio --until 2099-01-01 --purpose zqx-finalidade --term zqx-termo-1")]
+    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until 31/12/2099 --purpose zqx-finalidade --term zqx-termo-1")]
+    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until 2099-02-30 --purpose zqx-finalidade --term zqx-termo-1")]
+    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until=2099-1-1 --purpose zqx-finalidade --term zqx-termo-1")]
+    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until 2099-01-01 --term zqx-termo-1")]
+    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until 2099-01-01 --purpose zqx-finalidade")]
+    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until 2099-01-01 --purpose zqx-finalidade --term zqx-termo-1 --term zqx-termo-2")]
+    [InlineData("grant-domain --person zqx-pessoa --domain zqx-dominio --until 2099-01-01 --purpose zqx-finalidade --purpose zqx-outra --term zqx-termo-1")]
     [InlineData("revoke-domain-grant --domain zqx-dominio")]
     [InlineData("revoke-domain-grant --person zqx-pessoa --domain zqx-dominio --domain zqx-outro")]
     public Task AnOptionMissingOrRepeatedOrADayInAnotherFormRefusesBeforeTheDatabase(string line)
@@ -50,7 +55,8 @@ public sealed class DomainGrantModeTests
         await using var dataSource = NpgsqlDataSource.Create(Unreachable);
         using var output = new StringWriter();
         using var error = new StringWriter();
-        var request = new DomainGrantMode.Request(word, "zqx-pessoa", "zqx-dominio", word == "grant-domain" ? new DateOnly(2099, 1, 1) : null);
+        var terms = word == "grant-domain" ? new DomainGrantTerms(new DateOnly(2099, 1, 1), "zqx-finalidade", "zqx-termo-1") : null;
+        var request = new DomainGrantMode.Request(word, "zqx-pessoa", "zqx-dominio", terms);
 
         var exit = await DomainGrantMode.WriteAsync(dataSource, request, new DomainGenerationMode.Words(output, error));
 

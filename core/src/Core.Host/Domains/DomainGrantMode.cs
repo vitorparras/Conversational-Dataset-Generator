@@ -7,9 +7,10 @@ using Npgsql;
 namespace Core.Host.Domains;
 
 /// <summary>
-/// The modes asked for with <c>grant-domain --person &lt;nome&gt; --domain &lt;nome&gt; --until AAAA-MM-DD</c> and <c>revoke-domain-grant --person &lt;nome&gt; --domain &lt;nome&gt;</c> (#1091):
-/// run once with the owner credential, they grant a domain to a person until the end of a day and revoke it. Renewing is granting again after the end or the revocation.
-/// The words name neither the person nor the domain.
+/// The modes asked for with <c>grant-domain --person &lt;nome&gt; --domain &lt;nome&gt; --until AAAA-MM-DD --purpose &lt;texto&gt; --term &lt;referência&gt;</c> and
+/// <c>revoke-domain-grant --person &lt;nome&gt; --domain &lt;nome&gt;</c> (#1091, #1134): run once with the owner credential, they grant a domain to a person until the end of a day,
+/// for the purpose and under the term given, and revoke it, each with its event in the chain of custody. Renewing is granting again after the end or the revocation.
+/// The words name neither the person nor the domain, and never repeat the purpose.
 /// </summary>
 internal static class DomainGrantMode
 {
@@ -18,6 +19,8 @@ internal static class DomainGrantMode
     private const string GranteeOption = "--person";
     private const string DomainOption = "--domain";
     private const string UntilOption = "--until";
+    private const string PurposeOption = "--purpose";
+    private const string TermOption = "--term";
     private const string DayFormat = "yyyy-MM-dd";
 
     internal static bool Requested(string[] args) => args is [GrantWord or RevokeWord, ..];
@@ -27,7 +30,7 @@ internal static class DomainGrantMode
         var (request, rest) = Parsed(args);
         if (request is null)
         {
-            var until = args[0] == GrantWord ? $" e {UntilOption} AAAA-MM-DD" : string.Empty;
+            var until = args[0] == GrantWord ? $", e {UntilOption} AAAA-MM-DD, {PurposeOption} e {TermOption}" : string.Empty;
             await error.WriteLineAsync($"{args[0]} recusado: informe {GranteeOption} e {DomainOption} uma vez, com o valor{until}").ConfigureAwait(false);
             return HostLaunch.Ended(ExitCode.ConfigurationRefused);
         }
@@ -49,8 +52,8 @@ internal static class DomainGrantMode
         try
         {
             var registry = new DomainGrantRegistry(dataSource);
-            var outcome = request.Until is { } until
-                ? await registry.GrantAsync(request.Grantee, request.Domain, until, CancellationToken.None).ConfigureAwait(false)
+            var outcome = request.Terms is { } terms
+                ? await registry.GrantAsync(request.Grantee, request.Domain, terms, CancellationToken.None).ConfigureAwait(false)
                 : await registry.RevokeAsync(request.Grantee, request.Domain, CancellationToken.None).ConfigureAwait(false);
             return await ReportAsync(request, outcome, words).ConfigureAwait(false);
         }
@@ -68,19 +71,26 @@ internal static class DomainGrantMode
         var (domain, afterDomain) = DomainCreationMode.Split([word, .. afterPerson], DomainOption);
         if (word == RevokeWord)
         {
-            return (person is null || domain is null ? null : new Request(word, person, domain, Until: null), afterDomain);
+            return (person is null || domain is null ? null : new Request(word, person, domain, Terms: null), afterDomain);
         }
 
-        var (text, rest) = DomainCreationMode.Split([word, .. afterDomain], UntilOption);
+        var (text, afterUntil) = DomainCreationMode.Split([word, .. afterDomain], UntilOption);
+        var (purpose, afterPurpose) = DomainCreationMode.Split([word, .. afterUntil], PurposeOption);
+        var (term, rest) = DomainCreationMode.Split([word, .. afterPurpose], TermOption);
         var day = DateOnly.TryParseExact(text, DayFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var until);
-        return (person is null || domain is null || !day ? null : new Request(word, person, domain, until), rest);
+        if (person is null || domain is null || !day)
+        {
+            return (null, rest);
+        }
+
+        return (purpose is null || term is null ? null : new Request(word, person, domain, new DomainGrantTerms(until, purpose, term)), rest);
     }
 
     private static async Task<ExitCode> ReportAsync(Request request, DomainGrantOutcome outcome, DomainGenerationMode.Words words)
     {
         if (outcome is DomainGrantOutcome.Granted or DomainGrantOutcome.Revoked)
         {
-            var done = request.Until is { } until ? $"concessão gravada, válida até o fim de {until.ToString("O", CultureInfo.InvariantCulture)}" : "concessão revogada";
+            var done = request.Terms is { } terms ? $"concessão gravada, válida até o fim de {terms.Until.ToString("O", CultureInfo.InvariantCulture)}" : "concessão revogada";
             await words.Output.WriteLineAsync($"{request.Word}: {done}").ConfigureAwait(false);
             return ExitCode.Success;
         }
@@ -103,11 +113,19 @@ internal static class DomainGrantMode
         {
             return $"o dia de {UntilOption} já passou, e a concessão nasceria vencida";
         }
+        if (outcome == DomainGrantOutcome.TermsInvalid)
+        {
+            return $"{PurposeOption} não pode ficar em branco nem passar de 500 caracteres, e {TermOption} leva até 64 letras, dígitos e os sinais . _ / -";
+        }
+        if (outcome == DomainGrantOutcome.ChainRefused)
+        {
+            return "a gravação não se completou: outra chegou antes, ou a cadeia recusou o evento; repita o comando";
+        }
         return outcome == DomainGrantOutcome.AlreadyGranted
             ? $"a pessoa já tem concessão vigente no domínio; para renovar, revogue com {RevokeWord} e conceda de novo"
             : "a pessoa não tem concessão vigente no domínio";
     }
 
-    /// <summary>What the command asks: the mode word, the person and the domain by name, and the last day of the grant, none to revoke.</summary>
-    internal sealed record Request(string Word, string Grantee, string Domain, DateOnly? Until);
+    /// <summary>What the command asks: the mode word, the person and the domain by name, and what the grant declares, none to revoke.</summary>
+    internal sealed record Request(string Word, string Grantee, string Domain, DomainGrantTerms? Terms);
 }

@@ -8,7 +8,7 @@ namespace Core.Persistence.Tests.Custody;
 [Trait("Category", "Database")]
 public sealed class PersonChangesChainTests : IClassFixture<CustodyDatabase>
 {
-    private const string Password = "ZQX-SENHA-5810";
+    private const string Password = "ZQX-SENHA-5810-A";
     private const int Factor = 2;
 
     private static readonly string Annotation = PersonFunctions.Accepted[0];

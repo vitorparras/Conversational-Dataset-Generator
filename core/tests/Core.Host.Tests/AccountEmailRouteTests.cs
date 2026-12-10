@@ -93,6 +93,7 @@ public sealed class AccountEmailRouteTests
         Assert.DoesNotContain("field__hint", page, StringComparison.Ordinal);
         ScreenPattern.IsFolded(page, "A pessoa nasce com a função que você declarar e sem nenhuma concessão de domínio.");
         ScreenPattern.IsFolded(page, "O nome não pode repetir o de outra pessoa.");
+        ScreenPattern.IsFolded(page, "A senha inicial precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns.");
         ScreenPattern.IsFolded(page, "Passe a senha inicial à pessoa por um canal seu.");
         ScreenPattern.IsFolded(page, "Só a pessoa e a administração técnica veem o e-mail.");
     }

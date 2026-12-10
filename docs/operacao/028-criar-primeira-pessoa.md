@@ -49,8 +49,8 @@ administrativo como motivo. O nome e a senha nunca entram na cadeia nem na saíd
 - **0**: pessoa criada, com a senha definida; a saída diz o id.
 - **21**: o cadastro já tem alguém. Nada foi gravado.
 - **22**: recusa sem gravar: nome vazio ou com espaço nas pontas, função fora da lista, senha
-  vazia, credencial de dono, banco sem o cadastro (rode a migração), cadeia ou servidor que
-  recusou a gravação.
+  com menos de 15 caracteres ou da lista de senhas comuns, credencial de dono, banco sem o
+  cadastro (rode a migração), cadeia ou servidor que recusou a gravação.
 - **23**: o banco não respondeu. Pessoa e senha são uma transação só: repita o comando; se ela
   tinha sido gravada, a saída é 21.
 - **78**: faltou o nome ou a função, a senha veio por argumento, o fator de trabalho falta ou não

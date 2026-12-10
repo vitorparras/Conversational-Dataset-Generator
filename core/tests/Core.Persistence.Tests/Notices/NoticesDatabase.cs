@@ -14,7 +14,7 @@ internal static class NoticesDatabase
     internal static async Task<PersonNotices> NoticesAsync(this PeopleDatabase database) => new(await database.ApplicationAsync());
 
     internal static async Task TellPasswordResetAsync(this PeopleDatabase database, long personId, int sessionsEnded) =>
-        await (await database.ApplicationAsync()).TellPasswordResetAsync(personId, sessionsEnded, "ZQX-SENHA-0713");
+        await (await database.ApplicationAsync()).TellPasswordResetAsync(personId, sessionsEnded, "ZQX-SENHA-0713-A");
 
     internal static async Task<long> NewPersonAsync(this PeopleDatabase database)
     {

@@ -12,7 +12,7 @@ namespace Core.Persistence.Tests.People;
 /// </summary>
 public sealed class PersonCredentialsFailureLogTests
 {
-    private const string Password = "ZQX-SENHA-5914";
+    private const string Password = "ZQX-SENHA-5914-A";
     private const int LowFactor = 2;
     private const int HighFactor = 5;
 

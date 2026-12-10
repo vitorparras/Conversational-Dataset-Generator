@@ -35,6 +35,11 @@ internal sealed class PasswordChange
             return new PasswordChangeResult(PasswordChangeOutcome.EmptyReplacement);
         }
 
+        if (PasswordRule.Judge(replacement) is not null)
+        {
+            return new PasswordChangeResult(PasswordChangeOutcome.WeakReplacement);
+        }
+
         var counted = string.Create(CultureInfo.InvariantCulture, $"account:{who.Account}");
         using var admission = delay.Admit(who.Origin);
         if (admission is null)

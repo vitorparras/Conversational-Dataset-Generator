@@ -12,6 +12,9 @@ internal enum PasswordChangeOutcome
     /// <summary>The new password is empty; nothing was checked and nothing was counted.</summary>
     EmptyReplacement,
 
+    /// <summary>The new password is shorter than the rule asks or one of the common ones; nothing was checked and nothing was counted.</summary>
+    WeakReplacement,
+
     /// <summary>The current password was right but the change was not written, and the registry says why.</summary>
     NotWritten,
 }

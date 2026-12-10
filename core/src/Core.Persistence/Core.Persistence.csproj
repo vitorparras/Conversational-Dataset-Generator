@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Migrations\Sql\*.sql" LogicalName="Sql/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="People\common-passwords.txt" LogicalName="People/common-passwords.txt" />
   </ItemGroup>
 
   <ItemGroup>

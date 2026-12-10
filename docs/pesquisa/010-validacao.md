@@ -1,0 +1,44 @@
+# 010 — Validação
+
+> Descrição. 2026-12-10.
+
+O que já se mediu da qualidade da ferramenta, o que cada dado prova e o que ninguém validou. Esta
+página não mede nada: cada número vem do registro que ela cita.
+
+## O que o dado prova
+
+**Correferência.** O Stanza udcoref, medido pelo [053](../operacao/053-medicao-da-correferencia.md)
+em 20 conversas sintéticas, ficou abaixo do limiar de 0,95 na precisão geral e na das mensagens que
+misturam línguas ([registro](../historico/005-medicao-da-correferencia.md)), e não entrou. A pior
+conta foi a ligação de uma menção ao nome do autor: o modelo acertou 0,243 das ligações que fez.
+Por isso a [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.md) liga a menção ao
+autor pela regra por nome, e o apelido de um autor recebe marcador próprio, distinto do dele. A
+medição conta essa ligação à parte (teste MeasurementReportsTheLinkToAuthorsApart), e a regra está
+nos testes MentionLinkedToAnAuthorGetsTheAuthorMarker e NicknameOfAnAuthorGetsItsOwnMarker.
+
+O dado vale para um modelo que não foi treinado em pt, numa máquina, num dia. Não diz quanto
+acertaria um modelo treinado em pt, nem quanto acerta a regra por nome.
+
+## O que não foi validado
+
+- **Reconhecimento de nome.** O serviço acha pessoa, lugar e organização pelo spaCy pt, e a medição
+  dele ([003](../historico/003-medicao-do-modelo.md)) é de disco, memória e tempo, não de acerto.
+  Quantos nomes ele acha em pt-BR ninguém mediu.
+- **A regra por nome.** Os testes fixam o comportamento caso a caso; a regra não foi medida contra
+  o corpus ouro da correferência, e a ferramenta da medição só carrega o Stanza
+  (`language-service/tools/measure_coreference.py`, linha 29).
+- **Senha e segredo.** O contrato tem os tipos (`OccurrenceKinds`), mas o reconhecedor do serviço
+  devolve só pessoa, lugar e organização
+  (`language-service/src/language_service/recognizers/spacy_recognizer.py`, linhas 14 a 16).
+- **Endereço.** A remoção pela forma (`IdentifierStep`) alcança documento, conta, placa, aparelho,
+  telefone e endereço eletrônico, não o endereço de rua que a
+  [política 001](../privacidade/001-dado-pessoal.md) manda remover.
+- **Singularização e citação longa.** Nenhum detector as alcança; é lacuna declarada da
+  [política 002](../privacidade/002-o-que-se-preserva.md), e só a revisão humana do lote as vê.
+- **Material real.** Nada foi medido em conversa real.
+
+## Resultado por versão
+
+Nenhuma versão foi publicada. O resultado de cada uma entra aqui quando ela existir.
+
+Ver [regras de escrita](../regras-de-escrita.md).

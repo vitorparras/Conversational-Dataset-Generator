@@ -21,5 +21,6 @@ para outra pessoa repetir o procedimento e comparar resultados.
 | [007](007-reprodutibilidade.md) | Reprodutibilidade |
 | [008](008-glossario-do-dominio.md) | O glossário do domínio |
 | [009](009-registro-das-decisoes-de-criterio.md) | O registro das decisões de critério |
+| [010](010-validacao.md) | O que foi validado e o que não foi |
 
 Ver [regras de escrita](../regras-de-escrita.md).

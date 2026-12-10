@@ -142,6 +142,12 @@ internal static class RealBackgroundContrast
         + "text-decoration-color: transparent !important; caret-color: transparent !important; } "
         + "::-webkit-calendar-picker-indicator { opacity: 0 !important; }";
 
+    /// <summary>The style that hides the text goes in as a sheet the document adopts, which the content policy of the pages lets in, where a style element would be refused.</summary>
+    private const string Hide = "css => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); window.hidingSheet = sheet; "
+        + "document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]; }";
+
+    private const string Show = "() => { document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== window.hidingSheet); }";
+
     /// <summary>
     /// Fails with the list of the texts under the ratio they need, and first, with the same list, when a text moved between the reading and the photograph, telling the step it moved in,
     /// its font in each moment and the fonts that draw it after the photograph. On a failure of the contrast the output of the test gets what was measured of each text and where the
@@ -152,7 +158,7 @@ internal static class RealBackgroundContrast
         _ = await page.EvaluateAsync<object>(Settled);
         var count = await page.EvaluateAsync<int>(Collect);
         Assert.True(count > 0, "The page shows no text to measure.");
-        var hide = await page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = HideText });
+        _ = await page.EvaluateAsync<object>(Hide, HideText);
         try
         {
             _ = await page.EvaluateAsync<object>(Hidden);
@@ -175,7 +181,7 @@ internal static class RealBackgroundContrast
         }
         finally
         {
-            _ = await hide.EvaluateAsync<object>("element => element.remove()");
+            _ = await page.EvaluateAsync<object>(Show);
         }
     }
 

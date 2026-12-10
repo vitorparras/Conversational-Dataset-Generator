@@ -37,7 +37,7 @@ public sealed class ExpiredPasswordTests(BrowserFixture browser, SoundNoticeHost
             await Expect(person.Page).ToHaveURLAsync(new Regex($"{ChangeRoute}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         }
 
-        var json = await person.Page.Context.APIRequest.GetAsync(new Uri(new Uri(person.Page.Url), "/account/sessions").AbsoluteUri);
+        var json = await person.Page.Context.APIRequest.GetAsync(new Uri(new Uri(person.Page.Url), List).AbsoluteUri);
         Assert.Equal(StatusForbidden, json.Status);
     }
 

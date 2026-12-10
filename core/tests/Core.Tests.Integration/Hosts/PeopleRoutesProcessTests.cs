@@ -20,6 +20,7 @@ public sealed class PeopleRoutesProcessTests
 {
     private const string Secret = "ZQX-route-secret-8841";
     private const string Another = "ZQX-another-secret-3307";
+    private const string Own = "ZQX-OWN-SECRET-1133";
     private const string Auditing = "Auditoria";
 
     [DatabaseFact]
@@ -100,7 +101,7 @@ public sealed class PeopleRoutesProcessTests
         var second = await IdFromAsync(made);
 
         using var allowed = await host.PostAsync($"/people/{first}/deactivate", "{}", Token);
-        var session = await host.EnterAsync("zqx-second-admin", Secret, Token);
+        var session = await EnterChangedAsync(host, "zqx-second-admin");
         using var kept = await host.SendAsAsync(HttpMethod.Post, $"/people/{second}/deactivate", "{}", session, Token);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Conflict), (allowed.StatusCode, kept.StatusCode));
@@ -113,7 +114,7 @@ public sealed class PeopleRoutesProcessTests
         await using var host = await AdministratorAsync();
         using var made = await host.PostAsync("/people", Person("zqx-leaving", Auditing, Secret), Token);
         var id = await IdFromAsync(made);
-        var session = await host.EnterAsync("zqx-leaving", Secret, Token);
+        var session = await EnterChangedAsync(host, "zqx-leaving");
         await using var source = NpgsqlDataSource.Create(host.ApplicationConnectionString);
         _ = await new CustodyChain(source).AppendAsync(
             CustodyEvent.Of(CustodyAuthor.Person(id), new CustodyItem(CustodyItemKind.ItemText, 7), CustodyStep.RawTextRead, CustodyReason.ContentRead), Token);
@@ -121,7 +122,7 @@ public sealed class PeopleRoutesProcessTests
 
         using var deactivated = await host.PostAsync($"/people/{id}/deactivate", "{}", Token);
         using var after = await host.SendAsAsync(HttpMethod.Get, "/session", json: null, session, Token);
-        var entry = await host.EnterAsync("zqx-leaving", Secret, Token);
+        var entry = await host.EnterAsync("zqx-leaving", Own, Token);
         var verification = await new CustodyVerifier(source, TimeProvider.System).VerifyAsync(Token);
 
         Assert.NotNull(session);
@@ -243,6 +244,15 @@ public sealed class PeopleRoutesProcessTests
 
     private static async Task<long> IdFromAsync(HttpResponseMessage made) =>
         JsonDocument.Parse(await made.Content.ReadAsStringAsync(Token)).RootElement.GetProperty("id").GetInt64();
+
+    /// <summary>The session of a person the administration registered, who entered with the password it set and changed it, as the entry asks first.</summary>
+    private static async Task<string?> EnterChangedAsync(AuthenticatedHost host, string name)
+    {
+        var session = await host.EnterAsync(name, Secret, Token);
+        using var changed = await host.SendAsAsync(HttpMethod.Post, "/account/password", JsonSerializer.Serialize(new { current = Secret, replacement = Own }), session, Token);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        return session;
+    }
 
     private static async Task<long> IdOfAsync(AuthenticatedHost host, string name) =>
         (long)(await ScalarAsync(host, $"SELECT id FROM public.person WHERE name = '{name}'"))!;

@@ -1,4 +1,4 @@
-"""Code rules 2, 3 and 4 of docs/regras-de-codigo.md over Python sources, by the ``ast`` module.
+"""Code rules 2, 3 and 4 of the code rules document, over Python sources, by the ``ast`` module.
 
 Every rule takes one ``Source`` and returns the violations found in it, so the same rule runs over
 the production tree and over a fixture that breaks it on purpose.

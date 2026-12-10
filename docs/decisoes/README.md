@@ -81,6 +81,7 @@ deliberada e justificada.
 | [0065](0065-portao-rapido-e-regua-noturna.md) | Portão rápido no pull request e régua pesada à noite | Decisão vigente |
 | [0066](0066-limites-viram-relatorio.md) | Limites de tamanho viram relatório | Decisão vigente |
 | [0067](0067-readme-em-ingles.md) | README em inglês, com uma versão por idioma | Decisão vigente |
+| [0068](0068-referencia-externa-conferivel.md) | Referência externa entra quando se confere pela citação | Decisão vigente |
 
 ## Formato
 

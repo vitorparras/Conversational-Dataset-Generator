@@ -4,7 +4,7 @@
 
 [![Verifica código](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/workflows/verify-code.yml/badge.svg?branch=main)](.github/workflows/verify-code.yml)
 [![CodeQL](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/workflows/codeql.yml/badge.svg?branch=main)](.github/workflows/codeql.yml)
-[![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue.svg)](LICENSE)
+[![Licença: AGPL-3.0-or-later](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0--or--later-blue.svg)](LICENSE)
 
 Ferramenta para construir **bases conversacionais anotadas em português brasileiro** a partir de
 material sensível: ingestão, sanitização, pseudonimização que preserva contexto, anotação humana
@@ -113,7 +113,7 @@ entram com a primeira versão publicada.
 
 ## Licença e privacidade
 
-O software é [AGPL-3.0](LICENSE): qualquer um pode usar, estudar, modificar e redistribuir,
+O software é [AGPL-3.0-or-later](LICENSE): qualquer um pode usar, estudar, modificar e redistribuir,
 inclusive comercialmente, e quem modificar, ou oferecer o sistema como serviço pela rede, publica
 as alterações sob a mesma licença. **O material e os datasets não acompanham o software e não se
 licenciam:** o acesso é concedido caso a caso, por contrato que restringe o uso a finalidade

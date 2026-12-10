@@ -4,7 +4,7 @@
 
 [![Verifica código](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/workflows/verify-code.yml/badge.svg?branch=main)](.github/workflows/verify-code.yml)
 [![CodeQL](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/workflows/codeql.yml/badge.svg?branch=main)](.github/workflows/codeql.yml)
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 
 A tool for building **annotated conversational datasets in Brazilian Portuguese** from sensitive
 material: ingestion, sanitization, context-preserving pseudonymization, assisted human annotation,
@@ -114,7 +114,7 @@ and DOI are added with the first release.
 
 ## License and privacy
 
-The software is [AGPL-3.0](LICENSE): anyone may use, study, modify and redistribute it, also
+The software is [AGPL-3.0-or-later](LICENSE): anyone may use, study, modify and redistribute it, also
 commercially, and whoever modifies it, or offers it as a network service, publishes the changes
 under the same license. **The material and the datasets do not come with the software and are not
 licensed:** access is granted case by case, by a contract that restricts use to academic or

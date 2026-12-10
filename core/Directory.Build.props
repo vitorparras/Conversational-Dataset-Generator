@@ -13,6 +13,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <!-- IDE0005 (unnecessary using) only runs in the build when documentation is generated. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(CI)' == 'true'">

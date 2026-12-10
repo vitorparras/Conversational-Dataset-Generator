@@ -3,7 +3,7 @@ name = "language-service"
 version = "0.1.0"
 description = "Local language service of the Conversational Dataset Generator: returns pointers, never transformed text."
 requires-python = "==3.12.*"
-license = "AGPL-3.0-only"
+license = "AGPL-3.0-or-later"
 dependencies = [
     "fastapi==0.151.0",
     "pydantic==2.14.1",

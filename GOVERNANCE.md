@@ -24,7 +24,7 @@ substitui a do dono, que continua sendo quem faz o merge.
 
 ## De quem é o código
 
-O código é do projeto e é AGPL-3.0, pela [decisão 0009](docs/decisoes/0009-licenca-do-software-e-dos-dados.md);
+O código é do projeto e é AGPL-3.0-or-later, pelas decisões [0009](docs/decisoes/0009-licenca-do-software-e-dos-dados.md) e [0069](docs/decisoes/0069-agpl-ou-versao-posterior.md);
 a licença das contribuições está no [CONTRIBUTING.md](CONTRIBUTING.md), e não há termo de cessão
 de direitos. O material e os datasets não são do repositório: o acesso é por contrato, na mesma
 decisão.

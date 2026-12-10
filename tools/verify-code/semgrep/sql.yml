@@ -5,7 +5,7 @@ rules:
     message: >-
       Consulta SQL montada por concatenação ou interpolação: passe os valores como parâmetros da
       consulta (`?` ou `%s` com a tupla de valores), nunca dentro do texto.
-    metadata: {license: AGPL-3.0, family: sql}
+    metadata: {license: AGPL-3.0-or-later, family: sql}
     mode: taint
     pattern-sources:
       - patterns:
@@ -30,7 +30,7 @@ rules:
     message: >-
       Consulta SQL montada por concatenação ou interpolação: use parâmetros do comando
       (`Parameters.AddWithValue`), nunca o valor dentro do texto.
-    metadata: {license: AGPL-3.0, family: sql}
+    metadata: {license: AGPL-3.0-or-later, family: sql}
     mode: taint
     pattern-sources:
       - patterns:

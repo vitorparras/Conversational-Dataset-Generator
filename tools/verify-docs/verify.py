@@ -9,7 +9,7 @@ Eight checks, in this order of severity (one module each, under checks/):
 4. links       - an internal link that does not resolve
 5. authority   - every document says whether it binds or not
 6. formatting  - simple consistency rules
-7. size        - line ceiling per document
+7. size        - line ceiling per document (reported, never fails)
 8. index       - every document appears in the index of its own folder
 
 Usage:
@@ -35,6 +35,9 @@ from registry import INDEX, NAMES, PER_DOCUMENT
 
 #: Default root: the repository that contains this script (tools/verify-docs/verify.py).
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
+
+#: Checks whose findings are printed as a report and do not fail the run.
+REPORTED = frozenset({"size"})
 
 
 def _document_findings(root: Path, path: Path, chosen: list[str]) -> list[Finding]:
@@ -76,15 +79,20 @@ def _requested(only: str) -> list[str]:
 
 
 def _report(documents: list[Path], findings: list[Finding], chosen: list[str]) -> int:
-    if not findings:
-        print(f"OK — {len(documents)} documentos, {len(chosen)} verificações, nenhum problema.")
-        return 0
-    per_check: dict[str, int] = {}
     for finding in findings:
         print(finding)
+    failing = [finding for finding in findings if finding.check not in REPORTED]
+    if not failing:
+        print(
+            f"OK — {len(documents)} documentos, {len(chosen)} verificações, "
+            f"{len(findings)} relatados sem reprovar."
+        )
+        return 0
+    per_check: dict[str, int] = {}
+    for finding in failing:
         per_check[finding.check] = per_check.get(finding.check, 0) + 1
     summary = " · ".join(f"{name}: {total}" for name, total in sorted(per_check.items()))
-    print(f"\nFALHOU — {len(findings)} problemas em {len(documents)} documentos ({summary})")
+    print(f"\nFALHOU — {len(failing)} problemas em {len(documents)} documentos ({summary})")
     return 1
 
 

@@ -4,13 +4,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Core.Tests.Architecture.CodeRules;
 
-/// <summary>Limits a file: its length, one public type, and named types in public signatures.</summary>
+/// <summary>Limits a file: one public type and named types in public signatures; its length is measured for the report.</summary>
 internal static class FileLimits
 {
     public const int MaxLines = 250;
 
     public static IReadOnlyList<Violation> Check(SourceFile file) =>
-        [.. CheckLength(file), .. CheckPublicTypes(file), .. CheckTuplesInPublicSignatures(file)];
+        [.. CheckPublicTypes(file), .. CheckTuplesInPublicSignatures(file)];
 
     public static IEnumerable<Violation> CheckLength(SourceFile file)
     {

@@ -1,8 +1,13 @@
-"""Measures the size limits of the code rules (file, function, parameters, nesting) with ``ast``."""
+"""Measures the size limits of the code rules (file, function, parameters, nesting) with ``ast``.
+
+The limits are reported, not enforced: ``report`` prints what exceeds them and, in CI, appends it
+to the job summary.
+"""
 
 from __future__ import annotations
 
 import ast
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -140,3 +145,15 @@ def scan(tools: Path) -> list[Violation]:
             violations(path.relative_to(tools).as_posix(), path.read_text(encoding="utf-8"))
         )
     return found
+
+
+def report(found: list[Violation]) -> None:
+    """Prints each violation and, when ``GITHUB_STEP_SUMMARY`` is set, appends them to it."""
+    lines = [f"{v.path}:{v.line} {v.rule} {v.detail}" for v in found]
+    for line in lines:
+        print(line)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary and lines:
+        with open(summary, "a", encoding="utf-8") as out:
+            out.write("### Limites de tamanho em tools/ (relatório, não reprova)\n\n")
+            out.writelines(f"- `{line}`\n" for line in lines)

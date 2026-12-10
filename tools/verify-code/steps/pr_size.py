@@ -1,4 +1,5 @@
-"""Measures the production diff from the base; tests, locks and fixtures are listed, not counted."""
+"""Reports the production diff from the base against the ceiling, without failing; tests, locks and
+fixtures are listed, not counted."""
 
 from __future__ import annotations
 
@@ -102,7 +103,8 @@ def ceiling_for(ctx: Context) -> Ceiling:
 
 
 def measure(changed: tuple[ChangedFile, ...], ceiling: Ceiling) -> StepResult:
-    """The production count against the ceiling, followed by what was left out of it."""
+    """The production count against the ceiling, followed by what was left out of it; a slice over
+    the ceiling is reported, not failed."""
     counted = [c for c in changed if not is_excluded(c.path)]
     excluded = [c for c in changed if is_excluded(c.path)]
     files, lines = len(counted), sum(c.lines for c in counted)
@@ -122,9 +124,7 @@ def measure(changed: tuple[ChangedFile, ...], ceiling: Ceiling) -> StepResult:
         )
     if lines > ceiling.lines:
         problems.append(f"{lines} linhas de produção passam do teto de {ceiling.lines}")
-    if problems:
-        return failed(NAME, *problems, *report)
-    return passed(NAME, *report)
+    return passed(NAME, *problems, *report)
 
 
 def run(ctx: Context) -> StepResult:

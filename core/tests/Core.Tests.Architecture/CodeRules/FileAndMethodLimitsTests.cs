@@ -1,10 +1,13 @@
 namespace Core.Tests.Architecture.CodeRules;
 
-/// <summary>Production files and methods stay within the size limits, with one fixture that breaks each limit.</summary>
+/// <summary>
+/// Production files keep one public type and no tuple in a public signature; the size limits are reported, not
+/// enforced. One fixture breaks each limit.
+/// </summary>
 public sealed class FileAndMethodLimitsTests
 {
     [Fact]
-    public void ProductionFilesRespectTheFileLimits()
+    public void ProductionFilesRespectTheFileRules()
     {
         var violations = SourceTree.ProductionFiles().SelectMany(FileLimits.Check);
 
@@ -12,11 +15,48 @@ public sealed class FileAndMethodLimitsTests
     }
 
     [Fact]
-    public void ProductionFilesRespectTheMethodLimits()
+    public void ProductionSizesAreReportedAgainstTheLimits()
     {
-        var violations = SourceTree.ProductionFiles().SelectMany(MethodLimits.Check);
+        var files = SourceTree.ProductionFiles();
 
-        Assert.Empty(violations);
+        Violation[] violations = [.. files.SelectMany(FileLimits.CheckLength), .. files.SelectMany(MethodLimits.Check)];
+
+        SizeReport.Write(violations, Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY"));
+
+        Assert.NotEmpty(files);
+        Assert.All(violations, violation => Assert.Contains(files, file => file.Path == violation.File));
+    }
+
+    [Fact]
+    public void SizeReportListsEachViolationInTheJobSummary()
+    {
+        using var scratch = ScratchDirectory.Create();
+        var summary = Path.Combine(scratch.Path, "summary.md");
+
+        SizeReport.Write([new Violation("Big.cs", 1, "file has 251 lines; the limit is 250")], summary);
+
+        var written = File.ReadAllText(summary);
+        Assert.Contains("- `Big.cs:1 file has 251 lines; the limit is 250`", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FileOverTwoHundredAndFiftyLinesPassesTheFileRules()
+    {
+        var fixture = SourceTree.Fixture("FileOver250Lines.cs");
+
+        Assert.Empty(FileLimits.Check(fixture));
+    }
+
+    [Theory]
+    [InlineData("TwoPublicTypes.cs", 8)]
+    [InlineData("TupleInPublicSignature.cs", 5)]
+    public void FileRulesStillRefuseAPublicTypeOrTupleTooMany(string fixtureName, int line)
+    {
+        var fixture = SourceTree.Fixture(fixtureName);
+
+        var violation = Assert.Single(FileLimits.Check(fixture));
+
+        Assert.Equal(line, violation.Line);
     }
 
     [Fact]

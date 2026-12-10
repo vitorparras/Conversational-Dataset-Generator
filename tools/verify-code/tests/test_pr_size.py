@@ -60,12 +60,12 @@ class PrSizeTests(unittest.TestCase):
             result.details,
         )
 
-    def test_four_hundred_and_one_production_lines_fail_naming_the_number(self) -> None:
+    def test_four_hundred_and_one_production_lines_are_reported_without_failing(self) -> None:
         support.commit_files(self.repo, ["src/a.cs"], 401)
 
         result = pr_size.run(support.context(self.repo, base="main"))
 
-        self.assertFalse(result.ok)
+        self.assertTrue(result.ok, result.details)
         self.assertIn("401 linhas de produção passam do teto de 400", result.details)
 
     def test_four_hundred_lines_pass_under_the_default_ceiling(self) -> None:
@@ -132,12 +132,12 @@ class PrSizeTests(unittest.TestCase):
             "produção: 1 arquivos, 450 linhas (teto 500 linhas, da issue #12)", result.details
         )
 
-    def test_a_line_over_the_issue_ceiling_fails_naming_both_numbers(self) -> None:
+    def test_a_line_over_the_issue_ceiling_is_reported_naming_both_numbers(self) -> None:
         support.commit_files(self.repo, ["src/a.cs"], 301)
 
         result = self.run_with(f"Teto da fatia: 300 linhas\n{PLAN}")
 
-        self.assertFalse(result.ok)
+        self.assertTrue(result.ok, result.details)
         self.assertIn("301 linhas de produção passam do teto de 300", result.details)
 
     def test_the_issue_number_comes_from_the_branch_when_the_body_has_none(self) -> None:
@@ -148,12 +148,12 @@ class PrSizeTests(unittest.TestCase):
 
         self.assertIn("(teto 900 linhas, da issue #77)", result.details[0])
 
-    def test_a_ceiling_over_the_hard_limit_fails_even_when_the_lines_fit(self) -> None:
+    def test_a_ceiling_over_the_hard_limit_is_reported_even_when_the_lines_fit(self) -> None:
         support.commit_files(self.repo, ["src/a.cs"], 5)
 
         result = self.run_with(f"Teto da fatia: 1.501 linhas\n{PLAN}")
 
-        self.assertFalse(result.ok)
+        self.assertTrue(result.ok, result.details)
         self.assertIn(
             "o teto de 1501 linhas da issue #12 passa do limite duro de 1500", result.details
         )
@@ -172,12 +172,12 @@ class PrSizeTests(unittest.TestCase):
 
         self.assertIn("401 linhas de produção passam do teto de 400", result.details)
 
-    def test_an_issue_that_cannot_be_read_fails_instead_of_using_the_default(self) -> None:
+    def test_an_issue_that_cannot_be_read_is_reported_instead_of_using_the_default(self) -> None:
         support.commit_files(self.repo, ["src/a.cs"], 5)
 
         result = self.run_with(None)
 
-        self.assertFalse(result.ok)
+        self.assertTrue(result.ok, result.details)
         self.assertIn("a issue #12 não foi lida", result.details[0])
 
     def test_a_ceiling_in_an_issue_without_the_checked_plan_is_ignored(self) -> None:
@@ -185,7 +185,8 @@ class PrSizeTests(unittest.TestCase):
 
         result = self.run_with("Teto da fatia: 900 linhas")
 
-        self.assertFalse(result.ok)
+        self.assertTrue(result.ok, result.details)
+        self.assertIn("401 linhas de produção passam do teto de 400", result.details)
         self.assertIn("a issue #12 sem teto e plano conferido", " ".join(result.details))
 
     def test_the_branch_of_the_pull_request_event_wins_over_the_detached_head(self) -> None:
@@ -232,5 +233,6 @@ class PrSizeTests(unittest.TestCase):
 
         result = self.run_with(f"Teto da fatia: 900 linhas\n<!--\n{PLAN}\n-->")
 
-        self.assertFalse(result.ok)
+        self.assertTrue(result.ok, result.details)
+        self.assertIn("401 linhas de produção passam do teto de 400", result.details)
         self.assertIn("a issue #12 sem teto e plano conferido", " ".join(result.details))

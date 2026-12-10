@@ -1,8 +1,8 @@
 # Regras de código
 
-> Operacional. Vale para todo código fora de `docs/`; autorizada pela [decisão 0040](decisoes/0040-principios-de-codigo.md).
+> Operacional. Vale para todo código fora de `docs/`; autorizada pela [decisão 0040](decisoes/0040-principios-de-codigo.md) e pela [0066](decisoes/0066-limites-viram-relatorio.md).
 
-**Imposta** reprova o build; **lista de revisão** o revisor responde por escrito antes do PR.
+**Imposta** reprova; **relatada** sai no log ou resumo do job, sem reprovar; **revisão**, escrita.
 
 ## 1. Princípios (lista de revisão)
 
@@ -12,13 +12,13 @@ diz o quê; função faz uma coisa, num só nível de abstração. DRY a partir 
 não antes. YAGNI: nada para necessidade sem requisito ou issue. Composição sobre herança: herança
 só para contrato sem estado. DDD entra na Fase 2, quando houver domínio a modelar.
 
-## 2. Limites (impostos: `Core.Tests.Architecture`, testes Python, `ruff`; dois itens em revisão)
+## 2. Limites (relatados: tamanho; impostos: `Core.Tests.Architecture`, testes Python, `ruff`)
 
-Arquivo até 250 linhas; método até 40; até 4 parâmetros, senão objeto de parâmetros, mas método que
-implementa explicitamente interface alheia herda a assinatura dela; aninhamento até 2 níveis; uma
-classe pública por arquivo; tipo nomeado em vez de tupla em assinatura pública. Os testes Python são
-`language-service/tests/architecture/` e `tools/tests/architecture/`. Em revisão: a tupla em Python
-e a classe pública única em `tools/`.
+Relatados: arquivo até 250 linhas; método até 40; até 4 parâmetros, senão objeto de parâmetros
+(interface alheia implementada explicitamente dita a assinatura); aninhamento até 2 níveis.
+Impostos: uma classe pública por arquivo; tipo nomeado, não tupla, em assinatura pública. Testes
+Python: `language-service/tests/architecture/` e `tools/tests/architecture/`. Em revisão: a tupla
+em Python e a classe pública única em `tools/`.
 
 ## 3. Composição (imposta: `CompositionRootTests`, teste do serviço; interface, revisão)
 
@@ -54,7 +54,7 @@ Arrange-Act-Assert; um comportamento por teste, nomeado por ele; sem condicional
 Documentação de API só na fronteira pública entre módulos; nos outros métodos, no máximo um sumário
 de uma frase. Comentário no corpo é raro, curto, diz o porquê e nunca cita regra ou issue.
 
-## 9. Pull request (impostos: `pr_size`, `migration_order`; task única e descrição, em revisão)
+## 9. Pull request (relatado: `pr_size`; imposto: `migration_order`; task e descrição, em revisão)
 
-Até 400 linhas de produção ou o "Teto da fatia: N linhas" da issue do PR (no máximo 1.500); sem
-limite de arquivos; teste, lockfile e fixture só listados. Migração só se cria: `AAAAMMDDHHMM-nome`.
+Relatado: até 400 linhas de produção ou o "Teto da fatia: N linhas" da issue (no máximo 1.500);
+teste, lockfile e fixture só listados. Imposto: migração só se cria, `AAAAMMDDHHMM-nome`.

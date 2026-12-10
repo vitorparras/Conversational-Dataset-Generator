@@ -20,9 +20,9 @@ falta saber. Decisão que vale e deixou consequência para depois é vigente, co
 
 ## 2. Documento curto
 
-Até **60 linhas**. Decisão, requisito ou política que passa disso está se justificando demais, e se
-a vigésima linha ainda não disse o que foi decidido, o documento falhou. Documento histórico é
-exceção: não se divide nem se resume, porque isso falsificaria o registro.
+Até **60 linhas**, relatado sem reprovar. Decisão, requisito ou política que passa disso está se
+justificando demais, e se a vigésima linha ainda não disse o que foi decidido, o documento falhou.
+Documento histórico é exceção: não se divide nem se resume, porque isso falsificaria o registro.
 
 ## 3. Um fato, um lugar
 

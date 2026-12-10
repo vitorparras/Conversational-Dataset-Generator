@@ -25,7 +25,7 @@ feat/37-comando-unico. [Conventional Commits](https://www.conventionalcommits.or
 `tipo(escopo): descrição`, imperativo, minúscula, sem ponto final, até 72 caracteres. Um assunto
 por commit; corpo só quando acrescenta o que o título não diz. **Nenhuma linha de atribuição a
 ferramenta ou agente de IA** — quem assina responde; a declaração de uso vai no gabarito de PR.
-Um pull request resolve uma task, dentro do teto das regras de código; o merge é do dono.
+Um pull request resolve uma task; o teto das regras de código é relatado; o merge é do dono.
 
 ## Se você discorda de uma decisão
 

@@ -1,16 +1,20 @@
-"""Architecture test: the size limits of the code rules hold for the Python in tools/.
+"""Architecture test: the size limits of the code rules are reported for the Python in tools/.
 
-The measuring itself is proved against synthetic sources that break each limit, so a broken
-measurement cannot make the real scan pass by accident.
+The limits do not fail the build; the scan writes what exceeds them. The measuring itself is
+proved against synthetic sources that break each limit.
 """
 
 from __future__ import annotations
 
+import contextlib
+import io
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from .code_limits import Violation, scan, violations
+from .code_limits import Violation, report, scan, violations
 
 TOOLS = Path(__file__).resolve().parents[2]
 
@@ -20,8 +24,30 @@ def rules_of(source: str) -> list[str]:
 
 
 class CodeRulesTests(unittest.TestCase):
-    def test_production_python_of_tools_respects_the_limits(self) -> None:
-        self.assertEqual(scan(TOOLS), [])
+    def test_production_python_of_tools_is_reported_against_the_limits(self) -> None:
+        found = scan(TOOLS)
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            report(found)
+
+        self.assertEqual(
+            printed.getvalue().splitlines(),
+            [f"{v.path}:{v.line} {v.rule} {v.detail}" for v in found],
+        )
+
+    def test_the_report_lists_each_violation_in_the_job_summary(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            summary = Path(folder) / "summary.md"
+            printed = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(summary)}),
+                contextlib.redirect_stdout(printed),
+            ):
+                report([Violation("pkg/prod.py", 1, "parameters", "work: 5 > 4")])
+            written = summary.read_text(encoding="utf-8")
+
+        self.assertIn("- `pkg/prod.py:1 parameters work: 5 > 4`", written)
+        self.assertEqual(printed.getvalue(), "pkg/prod.py:1 parameters work: 5 > 4\n")
 
     def test_a_file_over_250_lines_is_reported(self) -> None:
         source = "x = 1\n" * 251

@@ -37,9 +37,16 @@ def test_production_sources_are_found() -> None:
     assert {"__main__.py", "app.py"} <= names
 
 
-def test_production_sizes_are_reported_against_the_limits() -> None:
-    for rule in (file_length, function_length, parameter_count, nesting_depth):
-        report(check(rule, SOURCES))
+def test_production_sizes_are_reported_against_the_limits(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    rules = (file_length, function_length, parameter_count, nesting_depth)
+    found = [violation for rule in rules for violation in check(rule, SOURCES)]
+
+    report(found)
+
+    printed = capsys.readouterr().out.splitlines()
+    assert printed == [f"{v.source}:{v.line} {v.rule} {v.detail}" for v in found]
 
 
 def test_the_report_lists_each_violation_in_the_job_summary(

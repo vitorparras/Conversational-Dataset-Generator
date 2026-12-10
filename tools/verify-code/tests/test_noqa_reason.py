@@ -127,11 +127,12 @@ class RuffConfigurationTests(unittest.TestCase):
 
         self.assertEqual(GLOBAL_IGNORES & lint.keys(), set())
 
-    def test_a_function_of_five_parameters_passes_the_lint(self) -> None:
-        source = "def five(a, b, c, d, e):\n    return a + b + c + d + e\n"
+    def test_a_function_of_six_parameters_passes_the_lint(self) -> None:
+        # Six: ruff's own default lets five through, so only the ignore lets six through.
+        source = "def six(a, b, c, d, e, f):\n    return a + b + c + d + e + f\n"
         ruff = [sys.executable, "-m", "ruff", "check", "--config", "ruff.toml"]
 
-        for place in ("tools/zqx.py", "language-service/language_service/zqx.py"):
+        for place in ("tools/zqx.py", "language-service/src/language_service/zqx.py"):
             linted = subprocess.run(  # the real ruff over the repository's configuration
                 [*ruff, "--stdin-filename", place, "-"],
                 input=source,

@@ -19,11 +19,12 @@ public sealed class FileAndMethodLimitsTests
     {
         var files = SourceTree.ProductionFiles();
 
-        SizeReport.Write(
-            [.. files.SelectMany(FileLimits.CheckLength), .. files.SelectMany(MethodLimits.Check)],
-            Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY"));
+        Violation[] violations = [.. files.SelectMany(FileLimits.CheckLength), .. files.SelectMany(MethodLimits.Check)];
+
+        SizeReport.Write(violations, Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY"));
 
         Assert.NotEmpty(files);
+        Assert.All(violations, violation => Assert.Contains(files, file => file.Path == violation.File));
     }
 
     [Fact]

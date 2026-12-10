@@ -25,7 +25,15 @@ def rules_of(source: str) -> list[str]:
 
 class CodeRulesTests(unittest.TestCase):
     def test_production_python_of_tools_is_reported_against_the_limits(self) -> None:
-        report(scan(TOOLS))
+        found = scan(TOOLS)
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed):
+            report(found)
+
+        self.assertEqual(
+            printed.getvalue().splitlines(),
+            [f"{v.path}:{v.line} {v.rule} {v.detail}" for v in found],
+        )
 
     def test_the_report_lists_each_violation_in_the_job_summary(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

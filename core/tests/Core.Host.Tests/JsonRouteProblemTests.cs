@@ -161,13 +161,16 @@ public sealed class JsonRouteProblemTests
             (response.StatusCode, response.Content.Headers.ContentType?.MediaType, await response.Content.ReadAsStringAsync(Token)));
     }
 
-    /// <summary>Checks the answer is a problem of the status and returns its body, where the test reads what it carries besides.</summary>
+    /// <summary>
+    /// Checks the answer is a problem of the status with no identifier of the request, which would tell apart refusals meant to read the same, and returns its body,
+    /// where the test reads what it carries besides.
+    /// </summary>
     internal static async Task<JsonElement> ProblemOfAsync(HttpResponseMessage response, HttpStatusCode status)
     {
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
         Assert.Equal(
-            (status, ProblemMediaType, (int)status),
-            (response.StatusCode, response.Content.Headers.ContentType?.MediaType, body.RootElement.GetProperty("status").GetInt32()));
+            (status, ProblemMediaType, (int)status, false),
+            (response.StatusCode, response.Content.Headers.ContentType?.MediaType, body.RootElement.GetProperty("status").GetInt32(), body.RootElement.TryGetProperty("traceId", out _)));
         return body.RootElement.Clone();
     }
 

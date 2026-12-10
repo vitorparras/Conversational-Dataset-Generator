@@ -91,7 +91,10 @@ internal static class CompositionRoot
             .AddSingleton(ItemEmptyingServices.DeskOf)
             .AddSingleton(RerunDesk.Of)
             .AddSingleton(ReversalDesk.Of);
-        _ = builder.Services.ConfigureHttpJsonOptions(HostJson.Strict).AddProblemDetails().AddRazorComponents();
+        // The trace id changes with each request and would tell apart refusals meant to read the same; no log names it.
+        _ = builder.Services.ConfigureHttpJsonOptions(HostJson.Strict)
+            .AddProblemDetails(options => options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions.Remove("traceId"))
+            .AddRazorComponents();
     }
 
     /// <summary>The analysis and the recognizer the configuration chose: the fake by name, otherwise one per use, with the port and secret the supervisor has then.</summary>

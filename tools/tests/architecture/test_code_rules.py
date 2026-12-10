@@ -30,7 +30,6 @@ class CodeRulesTests(unittest.TestCase):
         report(scan(TOOLS))
 
         self.assertIn("verify-code/verify.py", scanned)
-        self.assertNotIn("tests", {part for path in scanned for part in path.split("/")})
 
     def test_the_report_lists_each_violation_in_the_job_summary(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

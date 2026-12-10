@@ -215,13 +215,15 @@ class NightlyWorkflowTests(unittest.TestCase):
 
         self.assertEqual(triggers["schedule"], [{"cron": "17 4 * * *"}])
 
-    def test_the_matrix_mutates_the_diff_with_the_base_of_the_list(self) -> None:
+    def test_the_matrix_mutates_the_whole_module_without_a_base(self) -> None:
         matrix = job("mutation_module")
 
-        self.assertIn("BASE: ${{ needs.mutation_modules.outputs.base }}", matrix)
-        self.assertIn('--step mutation --module "$MODULE" ${BASE:+--base "$BASE"}', matrix)
+        self.assertIn('--step mutation --module "$MODULE" |', matrix)
         self.assertIn("fetch-depth: 0", matrix)
-        self.assertIn("base: ${{ steps.list.outputs.base }}", job("mutation_modules"))
+        for name in ("mutation_module", "mutation_modules"):
+            with self.subTest(job=name):
+                self.assertNotIn("BASE", job(name))
+                self.assertNotIn("--base", job(name))
 
     def test_only_the_schedule_and_the_manual_run_mutate(self) -> None:
         lines = job("mutation_modules").splitlines()

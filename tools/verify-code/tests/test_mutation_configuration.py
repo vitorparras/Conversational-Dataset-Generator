@@ -19,7 +19,7 @@ ROOT = support.VERIFY_CODE.parents[1]
 TIMEOUT = re.compile(r"^    timeout-minutes: (\d+)$", re.MULTILINE)
 AGGREGATE_NAME = "name: Mutação nos módulos críticos\n"
 MATRIX = "module: ${{ fromJSON(needs.mutation_modules.outputs.modules) }}"
-LISTING = 'verify.py --mutation-modules ${BASE:+--base "$BASE"}'
+LISTING = 'verify.py --mutation-modules 2> "$RUNNER_TEMP/alcance.md"'
 
 
 def text() -> str:

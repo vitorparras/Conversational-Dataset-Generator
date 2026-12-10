@@ -44,8 +44,11 @@ remover. O dono do projeto aprovou esta troca.
 ## Consequências
 
 O defeito que só a régua pesada pega aparece no dia seguinte ao merge, já no main. A mutação
-reprovada à noite abre issue, como na 0059; as outras reprovações deixam a execução agendada
-vermelha. Antes de fechar uma fase, a execução manual tem de passar.
+reprovada à noite abre a issue do módulo, como na 0059, e qualquer reprovação da noturna ou da
+execução manual no main abre ou comenta a issue "main vermelho na régua noturna". Antes de fechar
+uma fase, a execução manual tem de passar.
+A execução manual ocupa as máquinas com centenas de frações de mutação e atrasa em cerca de 20
+minutos o pull request aberto no mesmo período.
 
 ## O que reabre
 

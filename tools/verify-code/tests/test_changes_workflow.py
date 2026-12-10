@@ -229,16 +229,8 @@ class ChangesWorkflowTests(unittest.TestCase):
     def test_the_schedule_and_the_manual_run_mutate_every_module(self) -> None:
         self.assertIn("workflow_dispatch:", WORKFLOW.read_text(encoding="utf-8"))
         lister = job("mutation_modules")
-        self.assertIn("github.event_name == 'pull_request' && needs.changes.result", lister)
-        self.assertIn("== 'success' && format('origin/{0}'", lister)
-        self.assertIn("fetch-depth: 0", lister)
-
-    def test_a_failed_classification_makes_the_list_read_every_module(self) -> None:
-        step = job("mutation_modules")
-        base = step[step.index("BASE:") : step.index("run: |")]
-
-        self.assertLess(base.index("needs.changes.result == 'success'"), base.index("format("))
-        self.assertTrue(base.rstrip().endswith("|| '' }}"))
+        self.assertIn("verify.py --mutation-modules 2>", lister)
+        self.assertNotIn("--base", lister)
 
     def test_leaving_the_draft_does_not_repeat_the_gate_on_the_same_head(self) -> None:
         document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))

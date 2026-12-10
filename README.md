@@ -100,8 +100,9 @@ se o diff não alcança arquivo que o build lê: projeto, .props, .targets, .rsp
 .globalconfig, `core/BannedSymbols.txt`, `global.json`, nuget.config, o próprio
 `Core.Tests.Architecture` e as fixtures de `core/tests/fixtures/code-rules`, o próprio passo e o
 `.github/workflows/verify-code.yml`. Um push no main que reprova abre uma issue com o rótulo `bug`,
-citando o commit e a execução; o token do job "Issue do main vermelho" só escreve issues deste
-repositório (`issues: write`).
+citando o commit e a execução; a noturna e a execução manual no main que reprovam abrem uma só,
+"main vermelho na régua noturna", e comentam nela enquanto segue aberta. O token do job "Issue do
+main vermelho" só escreve issues deste repositório (`issues: write`).
 
 O passo `coverage` publica a cobertura por área de `docs/operacao/areas/`
 a partir dos relatórios presentes em `.verify-code/`; `test_tools` só mede com o `coverage` do

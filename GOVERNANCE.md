@@ -19,8 +19,8 @@ substitua ([README das decisões](docs/decisoes/README.md)).
 Quem teve pull requests aceitos numa área e já revisou outros nela, com achados que se sustentaram,
 pode ser convidado pelo dono. O convite entra por pull request que acrescenta a pessoa ao
 `CODEOWNERS` daquela área, ao lado do dono, e sai do mesmo jeito, a pedido ou por inatividade.
-Para o GitHub, a aprovação de quem revisa já satisfaz a revisão da área; por combinado, não por
-mecanismo, ela não substitui a do dono, que continua sendo quem faz o merge.
+Quem revisa é chamado a cada pull request da área; por combinado, a aprovação dessa pessoa não
+substitui a do dono, que continua sendo quem faz o merge.
 
 ## De quem é o código
 

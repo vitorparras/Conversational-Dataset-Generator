@@ -15,6 +15,10 @@ public sealed class PasswordRuleTests
         Assert.Null(PasswordRule.Judge("zqx-senha-15-cp"));
 
     [Fact]
+    public void AVeryLongPasswordOutsideTheListIsAdmitted() =>
+        Assert.Null(PasswordRule.Judge(string.Concat(Enumerable.Repeat("zqx-senha-longa-", 64))));
+
+    [Fact]
     public void FourteenCharactersAreRefusedAsWeak() =>
         AssertWeak(PasswordRule.Judge("zqx-senha-14cp"));
 

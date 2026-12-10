@@ -1,21 +1,29 @@
 # Como contribuir
 
-Leia [`AGENTS.md`](AGENTS.md) primeiro — ele define a hierarquia de autoridade entre os documentos
-e as regras que valem para qualquer contribuição, de pessoa ou de agente.
+Obrigado pelo interesse. As regras de qualquer contribuição estão no [AGENTS.md](AGENTS.md).
 
-## Antes de abrir o pull request
+## Antes de escrever
 
-Texto: [regras de escrita](docs/regras-de-escrita.md), conferidas por `python tools/verify-docs/verify.py`.
-Código: [regras de código](docs/regras-de-codigo.md), conferidas por `python tools/verify-code/verify.py`;
-árvore e passos em [020](docs/operacao/020-codigo-no-repositorio.md).
+Dúvida, defeito ou ideia começam por uma issue, no formulário de cada um. Além de correção
+trivial, **espere o alinhamento na issue antes de escrever**: trabalho descartado desmotiva mais
+que espera. Vulnerabilidade ou exposição de dado vai pelo [SECURITY.md](SECURITY.md), nunca em issue.
 
-## O fluxo
+## Na sua máquina
 
-Toda mudança passa por pull request com aprovação do dono do repositório, e a verificação
-automática precisa passar. Sem exceção, inclusive para quem mantém.
+Como subir o projeto: [README](README_PT-BR.md); a árvore e os comandos: [020](docs/operacao/020-codigo-no-repositorio.md).
+Antes de enviar, rode da raiz:
 
-Para qualquer coisa que não seja correção trivial, **abra a issue e espere alinhamento antes de
-escrever**. Trabalho descartado desmotiva mais que espera.
+```
+python tools/dev/check.py
+```
+
+É o portão do pull request na sua máquina: os mesmos passos, na mesma ordem, lidos da lista que a
+verificação contínua usa. Build, testes e formato rodam só nos projetos que a mudança alcança, um
+de cada vez. O que pesa demais para cada push (banco, serviço de linguagem, ferramentas fixadas,
+suítes inteiras) aparece como "na CI", com o motivo, e o navegador roda só lá. Depois vêm a
+documentação e o título dos commits. Não há build remoto antes do push: em seguida, só a CI do PR.
+
+Texto segue as [regras de escrita](docs/regras-de-escrita.md); código, as [regras de código](docs/regras-de-codigo.md).
 
 ## Commits e branches
 
@@ -23,38 +31,31 @@ Branch `<tipo>/<slug>`, com o mesmo tipo do commit (`feat`, `fix`, `docs`, `chor
 `build`, `refactor`); slug curto, minúsculas, hífens, sem acento; issue única vai na frente, como em
 feat/37-comando-unico. [Conventional Commits](https://www.conventionalcommits.org) no commit:
 `tipo(escopo): descrição`, imperativo, minúscula, sem ponto final, até 72 caracteres. Um assunto
-por commit; corpo só quando acrescenta o que o título não diz. **Nenhuma linha de atribuição a
-ferramenta ou agente de IA** — quem assina responde; a declaração de uso vai no gabarito de PR.
-Um pull request resolve uma task; o teto das regras de código é relatado; o merge é do dono.
+por commit; corpo só quando acrescenta o que o título não diz.
+
+## O pull request
+
+Um pull request resolve uma issue e segue o modelo que o GitHub abre. Toda mudança, inclusive de
+quem mantém, passa por pull request com a verificação verde; a aprovação e o merge são do dono.
+
+## Ferramentas de IA
+
+Pode usar. Quem abre o pull request responde por ele: revisou cada linha, entende o que ela faz e
+a testou. Nenhuma linha de atribuição a ferramenta ou agente de IA no commit nem no pull request.
 
 ## Se você discorda de uma decisão
 
-Cada decisão em `docs/decisoes/` tem uma seção dizendo o que a reabre. Discordar é bem-vindo: abra
-issue apontando a decisão e diga qual condição de revisão você considera realizada, ou qual
-argumento não foi considerado.
+Discordar é bem-vindo: abra uma issue apontando a decisão de `docs/decisoes/` e diga qual condição
+de revisão dela se realizou, ou que argumento faltou. **Não contorne decisão vigente em silêncio:**
+substitua-a por outra decisão, ou siga-a.
 
-**Não contorne decisão vigente em silêncio.** Mude a decisão — escrevendo outra que a substitua — ou
-siga-a.
+## Dado pessoal
 
-## O que reprova uma contribuição
-
-A lista está em `AGENTS.md`. A que não admite discussão: **dado pessoal, segredo ou caminho absoluto
-de máquina em qualquer arquivo**, inclusive exemplo e teste.
-
-Exemplos usam identificadores sintéticos. Nunca nomes plausíveis de pessoa, mesmo inventados — um
-nome inventado pode coincidir com pessoa real, e neste domínio a coincidência tem consequência.
-
-## Contribuição de agentes de IA
-
-São bem-vindos, e o repositório é desenhado para eles. Duas exigências: o pull request **declara**
-que foi gerado por agente e quem revisou; e nenhuma afirmação entra sem o arquivo ter sido aberto na
-mesma execução.
+**Nenhum dado pessoal, segredo ou caminho de máquina em arquivo algum**, nem em exemplo ou teste.
+Use identificadores sintéticos, nunca nomes plausíveis: um nome inventado pode coincidir com pessoa
+real, e neste domínio a coincidência tem consequência.
 
 ## Licença
 
 O código é AGPL-3.0: contribuições entram sob a mesma licença. Material e datasets não acompanham o
 repositório e têm regime próprio, descrito em `docs/privacidade/`.
-
-## Segurança
-
-Vulnerabilidade não vai para issue pública. Veja [`SECURITY.md`](SECURITY.md).

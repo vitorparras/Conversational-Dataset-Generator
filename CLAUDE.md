@@ -1,6 +1,5 @@
 # CLAUDE.md
 
-**Leia [`AGENTS.md`](AGENTS.md) na raiz. Ele é o ponto de entrada único.**
+As instruções vivem no [AGENTS.md](AGENTS.md), importado abaixo, para não existirem duas cópias.
 
-Este arquivo apenas redireciona. As instruções vivem em `AGENTS.md`, que é padrão aberto e não
-específico de fornecedor, para que não existam duas cópias divergindo.
+@AGENTS.md

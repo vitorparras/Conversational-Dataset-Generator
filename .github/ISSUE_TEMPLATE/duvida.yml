@@ -1,0 +1,22 @@
+name: Dúvida
+description: Uma pergunta sobre como usar ou como o projeto funciona
+labels: ["question"]
+body:
+  - type: textarea
+    id: pergunta
+    attributes:
+      label: A pergunta
+    validations:
+      required: true
+  - type: textarea
+    id: lido
+    attributes:
+      label: O que você já leu ou tentou
+      description: Documento, comando ou tela.
+  - type: checkboxes
+    id: privacidade
+    attributes:
+      label: Privacidade
+      options:
+        - label: Não há dado pessoal, segredo nem caminho de máquina no que escrevi aqui
+          required: true

@@ -89,6 +89,38 @@ class VerdictTests(unittest.TestCase):
                 self.assertTrue(self.verdict().heavy)
                 support.git(self.repo, "reset", "-q", "--hard", "main")
 
+    def test_the_docs_verifier_alone_or_with_documents_skips_the_heavy_jobs(self) -> None:
+        commit(
+            self.repo,
+            {
+                "tools/verify-docs/checks/x.py": "X = 1\n",
+                "tools/verify-docs/tests/test_x.py": "Y = 2\n",
+                "docs/roadmap/001-x.md": "x\n",
+            },
+        )
+
+        decision = self.verdict()
+
+        self.assertFalse(decision.heavy, decision.reasons)
+
+    def test_the_docs_verifier_beside_code_runs_everything(self) -> None:
+        commit(self.repo, {"tools/verify-docs/verify.py": "x\n", "tools/dev/check.py": "y\n"})
+
+        decision = self.verdict()
+
+        self.assertTrue(decision.heavy)
+        self.assertEqual(
+            decision.reasons, ("tools/dev/check.py: não é documento Markdown de docs/ nem da raiz",)
+        )
+
+    def test_a_folder_that_only_starts_like_the_docs_verifier_runs_everything(self) -> None:
+        for name in ("tools/verify-docs-x/a.py", "tools/verify-docs.py", "verify-docs/a.py"):
+            with self.subTest(name=name):
+                commit(self.repo, {name: "x\n"})
+
+                self.assertTrue(self.verdict().heavy)
+                support.git(self.repo, "reset", "-q", "--hard", "main")
+
     def test_moving_a_code_file_into_docs_runs_everything(self) -> None:
         commit(self.repo, {"core/src/A.cs": "class A {}\n"})
         support.git(self.repo, "branch", "-f", "main", "HEAD")

@@ -25,7 +25,8 @@ internal static class SealVerificationEndpoint
         var reading = ChainSeal.Read(asked.Seal);
         if (reading.Seal is not { } seal)
         {
-            return Results.BadRequest(new SealRefused("seal", reading.Problem.ToString()!, reading.Refusal!));
+            return Results.Problem(
+                reading.Refusal, statusCode: StatusCodes.Status400BadRequest, extensions: new Dictionary<string, object?> { ["field"] = "seal", ["problem"] = reading.Problem.ToString() });
         }
 
         var outcome = await ChainState.VerifyAsync(sources, SessionCookie.Read(context.Request), seal, cancellationToken);
@@ -36,7 +37,7 @@ internal static class SealVerificationEndpoint
 
         if (outcome.Done is not { Seal: { } standing } done)
         {
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
         try
@@ -47,7 +48,7 @@ internal static class SealVerificationEndpoint
         catch (Exception unreadable) when (unreadable is NpgsqlException or InvalidOperationException or TimeoutException)
         {
             loggers.CreateLogger(nameof(SealVerificationEndpoint)).SealDateUnreadable(unreadable.GetType().Name);
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
         }
     }
 
@@ -55,6 +56,6 @@ internal static class SealVerificationEndpoint
     {
         context.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
         var reason = $"Uma verificação contra o selo por sessão a cada {(int)VerificationLimit.Window.TotalSeconds} segundos; a cadeia não foi lida. Tente de novo em {seconds} segundos.";
-        return Results.Json(new VerificationLimited(reason, seconds), statusCode: StatusCodes.Status429TooManyRequests);
+        return Results.Problem(reason, statusCode: StatusCodes.Status429TooManyRequests, extensions: new Dictionary<string, object?> { ["retryAfterSeconds"] = seconds });
     }
 }

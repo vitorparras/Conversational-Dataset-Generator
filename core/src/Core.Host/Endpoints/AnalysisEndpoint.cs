@@ -21,8 +21,12 @@ internal static class AnalysisEndpoint
         [FromBody] AnalysisAsked asked, [FromServices] MaterialAnalysis analysis, CancellationToken cancellationToken)
     {
         var result = await analysis.AnalyzeAsync(asked, cancellationToken);
-        return result.Concluded is { } concluded
-            ? Results.Ok(concluded)
-            : Results.Json(result.Refused, statusCode: StatusCodes.Status503ServiceUnavailable);
+        return result.Concluded is { } concluded ? Results.Ok(concluded) : Refused(result.Refused!);
     }
+
+    private static IResult Refused(RefusedAnalysis refusal) =>
+        Results.Problem(
+            refusal.Cause,
+            statusCode: StatusCodes.Status503ServiceUnavailable,
+            extensions: new Dictionary<string, object?> { ["reference"] = refusal.Reference, ["reason"] = refusal.Reason.ToString() });
 }

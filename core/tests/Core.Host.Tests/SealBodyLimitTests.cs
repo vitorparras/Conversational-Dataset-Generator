@@ -49,7 +49,8 @@ public sealed class SealBodyLimitTests
 
     private static async Task<(HttpContext Context, bool Reached)> RunAsync(string method, string path, long? length)
     {
-        var builder = new ApplicationBuilder(new ServiceCollection().BuildServiceProvider());
+        var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+        var builder = new ApplicationBuilder(services);
         var reached = false;
         SealBodyLimit.Use(builder);
         builder.Run(_ =>
@@ -57,7 +58,7 @@ public sealed class SealBodyLimitTests
             reached = true;
             return Task.CompletedTask;
         });
-        var context = new DefaultHttpContext();
+        var context = new DefaultHttpContext { RequestServices = services };
         context.Features.Set<IHttpMaxRequestBodySizeFeature>(new Limit());
         context.Request.Method = method;
         context.Request.Path = path;

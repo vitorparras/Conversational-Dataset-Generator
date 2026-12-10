@@ -25,23 +25,27 @@ internal static class SessionEndpoint
     {
         if (signIn is null)
         {
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
         var entry = await signIn.OpenAsync(new SignInRequest(asked.Name, asked.Password, context.Connection.RemoteIpAddress, context.Request.Headers.UserAgent.ToString()), cancellationToken);
         if (entry.ChainBusy)
         {
-            return Results.Json(new SessionUnavailable(Unavailable), statusCode: StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem(Unavailable, statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
         if (entry.Identifier is not { } identifier)
         {
-            return Results.Json(new SessionRefused(Route), statusCode: StatusCodes.Status401Unauthorized);
+            return Refused();
         }
 
         SessionCookie.Issue(context.Response, identifier);
         return Results.NoContent();
     }
+
+    /// <summary>The refusal of a request with no live session or whose entry was refused, the same for every cause: 401 with the route where the entry is made.</summary>
+    internal static IResult Refused() =>
+        Results.Problem(statusCode: StatusCodes.Status401Unauthorized, extensions: new Dictionary<string, object?> { ["signIn"] = Route });
 
     private static IResult Leave(HttpContext context, [FromServices] SessionStore sessions)
     {

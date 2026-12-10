@@ -77,7 +77,7 @@ public sealed class SealVerificationHostTests
         using var body = JsonDocument.Parse(await refused.Content.ReadAsStringAsync(cancellationToken));
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Equal("seal", body.RootElement.GetProperty("field").GetString());
-        Assert.False(string.IsNullOrWhiteSpace(body.RootElement.GetProperty("reason").GetString()));
+        Assert.False(string.IsNullOrWhiteSpace(body.RootElement.GetProperty("detail").GetString()));
         Assert.Equal(before, await host.NumberAsSuperuserAsync("SELECT count(*) FROM public.custody_event", cancellationToken));
     }
 

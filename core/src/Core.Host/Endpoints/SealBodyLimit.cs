@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Http.Features;
 namespace Core.Host.Endpoints;
 
 /// <summary>
-/// The size of the body the two routes that receive a seal accept: the text of a seal is a hundred and some characters, so a body above the limit is refused with 413 before it is read, by the
-/// size it announces or, when it announces none, as soon as it reads past the limit.
+/// The size of the body the two routes that receive a seal accept: the text of a seal is a hundred and some characters, so a body above the limit is refused with a problem of 413
+/// before it is read, by the size it announces or, when it announces none, as soon as it reads past the limit.
 /// </summary>
 internal static class SealBodyLimit
 {
@@ -19,7 +19,7 @@ internal static class SealBodyLimit
             }
             else if (context.Request.ContentLength > Bytes)
             {
-                context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+                await Results.Problem(statusCode: StatusCodes.Status413PayloadTooLarge).ExecuteAsync(context).ConfigureAwait(false);
             }
             else
             {

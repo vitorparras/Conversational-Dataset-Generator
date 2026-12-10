@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Core.Host.Endpoints;
 using Core.Persistence.Custody.Verification;
@@ -38,7 +37,7 @@ public sealed class SealVerificationLimitTests
 
         using var first = await host.PostAsync(Route, Body, session, token);
         using var second = await host.PostAsync(Route, Body, session, token);
-        var refused = await second.Content.ReadFromJsonAsync<VerificationLimited>(token);
+        using var refused = JsonDocument.Parse(await second.Content.ReadAsStringAsync(token));
         using var other = await host.PostAsync(Route, Body, host.SeedSession(), token);
         var readAfterTheSecond = log.Lines.Count(line => line.Contains(ChainRead, StringComparison.Ordinal));
         clock.Advance(Window - TimeSpan.FromSeconds(1));
@@ -51,8 +50,8 @@ public sealed class SealVerificationLimitTests
             (first.StatusCode, second.StatusCode, other.StatusCode, early.StatusCode, after.StatusCode));
         Assert.Equal((2, 3), (readAfterTheSecond, log.Lines.Count(line => line.Contains(ChainRead, StringComparison.Ordinal))));
         Assert.Equal((60, 1), (WaitAdvised(second), WaitAdvised(early)));
-        Assert.Equal(60, refused!.RetryAfterSeconds);
-        Assert.Contains("a cadeia não foi lida", refused.Reason, StringComparison.Ordinal);
+        Assert.Equal(("application/problem+json", 429, 60), (second.Content.Headers.ContentType?.MediaType, Number(refused, "status"), Number(refused, "retryAfterSeconds")));
+        Assert.Contains("a cadeia não foi lida", refused.RootElement.GetProperty("detail").GetString(), StringComparison.Ordinal);
         Assert.Null(after.Headers.RetryAfter);
     }
 
@@ -74,6 +73,8 @@ public sealed class SealVerificationLimitTests
 
         Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.ServiceUnavailable), (notASeal.StatusCode, asked.StatusCode));
     }
+
+    private static int Number(JsonDocument body, string name) => body.RootElement.GetProperty(name).GetInt32();
 
     private static int WaitAdvised(HttpResponseMessage response) => (int)response.Headers.RetryAfter!.Delta!.Value.TotalSeconds;
 

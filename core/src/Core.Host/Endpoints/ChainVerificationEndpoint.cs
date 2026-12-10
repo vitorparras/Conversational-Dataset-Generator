@@ -19,5 +19,5 @@ internal static class ChainVerificationEndpoint
 
     /// <summary>With no database declared there is no chain to read, and one that cannot be read answers 503, with the type of the failure in the host's log.</summary>
     private static async Task<IResult> ShowAsync([AsParameters] ChainSources sources, CancellationToken cancellationToken) =>
-        await ChainState.ReadAsync(sources, cancellationToken) is { } shown ? Results.Ok(shown) : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        await ChainState.ReadAsync(sources, cancellationToken) is { } shown ? Results.Ok(shown) : Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
 }

@@ -45,7 +45,7 @@ internal static class AuditEndpoint
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             loggers.CreateLogger(nameof(AuditEndpoint)).Unreadable(unreadable.Data[ServerAuditLog.FileKey] as string ?? "(desconhecido)", unreadable.GetType().Name);
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
         }
     }
 
@@ -63,5 +63,5 @@ internal static class AuditEndpoint
     /// <summary>The two ends of the interval as the query carries them, still text.</summary>
     private readonly record struct Asked([FromQuery] string? From, [FromQuery] string? To);
 
-    private static IResult Refused(string accepted) => Results.Json(new AuditRefused(accepted), statusCode: StatusCodes.Status400BadRequest);
+    private static IResult Refused(string accepted) => Results.Problem(accepted, statusCode: StatusCodes.Status400BadRequest);
 }

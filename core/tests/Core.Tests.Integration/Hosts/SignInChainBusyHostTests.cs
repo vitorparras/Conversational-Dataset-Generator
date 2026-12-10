@@ -43,7 +43,7 @@ public sealed class SignInChainBusyHostTests
         using var next = await EnterAsync(host, cancellationToken);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, busy.StatusCode);
-        Assert.Contains("nada foi recusado", body.RootElement.GetProperty("reason").GetString(), StringComparison.Ordinal);
+        Assert.Contains("nada foi recusado", body.RootElement.GetProperty("detail").GetString(), StringComparison.Ordinal);
         Assert.False(busy.Headers.Contains("Set-Cookie"));
         Assert.Equal(attemptsBefore, await host.NumberAsSuperuserAsync("SELECT count(*) FROM public.sign_in_attempt", cancellationToken) - 1);
         Assert.Equal(HttpStatusCode.NoContent, next.StatusCode);

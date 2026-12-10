@@ -37,7 +37,7 @@ internal static class OperatorsEndpoint
             catch (InvalidOperationException)
             {
                 // The server refused the write, the notice included; both share one transaction and the sessions end only after it, so nothing changed.
-                return Results.Json(new OperatorRefused(null, NotWritten), statusCode: StatusCodes.Status500InternalServerError);
+                return Results.Problem(NotWritten, statusCode: StatusCodes.Status500InternalServerError);
             }
         });
 
@@ -46,7 +46,7 @@ internal static class OperatorsEndpoint
     {
         if (staff is null)
         {
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            return Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable);
         }
 
         return RequestReader.SessionOf(context) is { } author && await staff.IsAdministratorAsync(author, context.RequestAborted)

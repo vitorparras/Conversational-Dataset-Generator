@@ -240,7 +240,7 @@ public sealed class PeopleRoutesProcessTests
 
         using var refused = await host.SendAsAsync(HttpMethod.Put, $"/people/{id}/password", PasswordBody(Another), host.Identifier, Token);
 
-        var reason = JsonDocument.Parse(await refused.Content.ReadAsStringAsync(Token)).RootElement.GetProperty("reason").GetString();
+        var reason = JsonDocument.Parse(await refused.Content.ReadAsStringAsync(Token)).RootElement.GetProperty("detail").GetString();
         Assert.Equal(HttpStatusCode.InternalServerError, refused.StatusCode);
         Assert.Contains("a senha e as sessões continuam como estavam", reason, StringComparison.Ordinal);
         Assert.NotNull(await host.EnterAsync("zqx-unnoticed", Secret, Token));

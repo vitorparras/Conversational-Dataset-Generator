@@ -29,19 +29,19 @@ public sealed class AnalysisRouteTests
     }
 
     [Fact]
-    public async Task RefusalAnswersServiceUnavailableWithTheReasonTheCauseAndNoAnalysis()
+    public async Task RefusalAnswersAProblemOf503WithTheReasonTheCauseAndNoAnalysis()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await SessionedHost.StartWithAnalysisAsync(cancellationToken);
 
         using var response = await host.PostAsync(Route, Body(Marker), host.SeedSession(), cancellationToken);
         using var body = await ReadAsync(response, cancellationToken);
-
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "application/problem+json"), (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.Equal("ConnectionRefused", body.RootElement.GetProperty("reason").GetString());
         Assert.Equal(
             "Material não analisado e nada gravado: o serviço de linguagem não pôde ser alcançado.",
-            body.RootElement.GetProperty("cause").GetString());
+            body.RootElement.GetProperty("detail").GetString());
         Assert.False(body.RootElement.TryGetProperty("occurrences", out _));
         Assert.False(body.RootElement.TryGetProperty("kinds", out _));
     }

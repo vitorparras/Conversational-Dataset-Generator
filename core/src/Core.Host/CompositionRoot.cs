@@ -91,7 +91,7 @@ internal static class CompositionRoot
             .AddSingleton(ItemEmptyingServices.DeskOf)
             .AddSingleton(RerunDesk.Of)
             .AddSingleton(ReversalDesk.Of);
-        _ = builder.Services.ConfigureHttpJsonOptions(HostJson.Strict).AddRazorComponents();
+        _ = builder.Services.ConfigureHttpJsonOptions(HostJson.Strict).AddProblemDetails().AddRazorComponents();
     }
 
     /// <summary>The analysis and the recognizer the configuration chose: the fake by name, otherwise one per use, with the port and secret the supervisor has then.</summary>

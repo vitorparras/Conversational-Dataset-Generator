@@ -1,0 +1,110 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Core.Host.Endpoints;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace Core.Host.Tests;
+
+/// <summary>
+/// An error of a route of JSON is a problem of RFC 9457 (#1116): the media type application/problem+json, the status of the answer repeated in the body, and what the
+/// answer said before, the route of the entry, the field and the reason, kept in it. These are the errors a host with no database reaches.
+/// </summary>
+public sealed class JsonRouteProblemTests
+{
+    private const string ProblemMediaType = "application/problem+json";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task ARequestWithNoSessionIsAProblemOf401WithTheRouteOfTheEntry()
+    {
+        await using var host = await SessionedHost.StartWithAnalysisAsync(Token);
+
+        using var response = await host.PostAsync(AnalysisEndpoint.Route, /*lang=json,strict*/ """{"text":"zqx","language":"pt","resumes":null}""", identifier: null, Token);
+
+        var problem = await ProblemOfAsync(response, HttpStatusCode.Unauthorized);
+        Assert.Equal(SessionEndpoint.Route, problem.GetProperty("signIn").GetString());
+    }
+
+    [Fact]
+    public async Task AnEntryWithNoDatabaseIsAProblemOf503()
+    {
+        await using var host = await SessionedHost.StartAsync(services => services, SessionEndpoint.Map, Token);
+
+        using var response = await host.PostAsync(SessionEndpoint.Route, /*lang=json,strict*/ """{"name":"zqx","password":"zqx"}""", identifier: null, Token);
+
+        _ = await ProblemOfAsync(response, HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact]
+    public async Task AnActOverAPersonWithNoDatabaseIsAProblemOf503()
+    {
+        await using var host = await SessionedHost.StartAsync(services => services, OperatorsEndpoint.Map, Token);
+
+        using var response = await host.PostAsync(OperatorsEndpoint.Route + "/1/deactivate", "{}", host.SeedSession(), Token);
+
+        _ = await ProblemOfAsync(response, HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact]
+    public async Task TheReadingOfTheChainWithNoDatabaseIsAProblemOf503()
+    {
+        await using var host = await ChainHostAsync(ChainVerificationEndpoint.Map);
+
+        using var response = await host.GetAsync(ChainVerificationEndpoint.Route, host.SeedSession(), encrypted: true, Token);
+
+        _ = await ProblemOfAsync(response, HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact]
+    public async Task ATextThatIsNotASealIsAProblemOf400WithTheFieldTheProblemAndTheReason()
+    {
+        await using var host = await ChainHostAsync(SealVerificationEndpoint.Map);
+
+        using var response = await host.PostAsync(ChainVerificationEndpoint.Route, /*lang=json,strict*/ """{"seal":"zqx"}""", host.SeedSession(), Token);
+
+        var problem = await ProblemOfAsync(response, HttpStatusCode.BadRequest);
+        Assert.Equal(
+            ("seal", "UnknownForm", "O texto não é um selo da forma que esta versão lê."),
+            (problem.GetProperty("field").GetString(), problem.GetProperty("problem").GetString(), problem.GetProperty("detail").GetString()));
+    }
+
+    [Fact]
+    public async Task ABodyThatAnnouncesMoreThanTheLimitOfASealIsAProblemOf413()
+    {
+        await using var host = await ChainHostAsync(routes =>
+        {
+            SealBodyLimit.Use((IApplicationBuilder)routes);
+            SealVerificationEndpoint.Map(routes);
+        });
+
+        using var response = await host.PostAsync(ChainVerificationEndpoint.Route, Oversized(), host.SeedSession(), Token);
+
+        _ = await ProblemOfAsync(response, HttpStatusCode.RequestEntityTooLarge);
+    }
+
+    /// <summary>Checks the answer is a problem of the status and returns its body, where the test reads what it carries besides.</summary>
+    internal static async Task<JsonElement> ProblemOfAsync(HttpResponseMessage response, HttpStatusCode status)
+    {
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+        Assert.Equal(
+            (status, ProblemMediaType, (int)status),
+            (response.StatusCode, response.Content.Headers.ContentType?.MediaType, body.RootElement.GetProperty("status").GetInt32()));
+        return body.RootElement.Clone();
+    }
+
+    private static string Oversized() => JsonSerializer.Serialize(new SealAsked(new StringBuilder().Append('z', (int)SealBodyLimit.Bytes).ToString()));
+
+    /// <summary>The host of the routes of the chain with no database: the verification has nothing to read.</summary>
+    private static Task<SessionedHost> ChainHostAsync(Action<IEndpointRouteBuilder> routes) =>
+        SessionedHost.StartAsync(
+            services => services
+                .AddSingleton(provider => new ChainVerificationService(null, new VerificationSchedule(TimeSpan.FromHours(1)), TimeProvider.System, provider.GetRequiredService<ILoggerFactory>()))
+                .AddSingleton(new SealDeclaration(SealSituation.External, null)),
+            routes,
+            Token);
+}

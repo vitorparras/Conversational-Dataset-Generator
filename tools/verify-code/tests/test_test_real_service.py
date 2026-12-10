@@ -141,7 +141,7 @@ class TestRealServiceTests(unittest.TestCase):
 class RealServiceWorkflowTests(unittest.TestCase):
     INSTALLS_UV = "pip install -r tools/verify-code/service-requirements.txt"
 
-    def core_job(self, name: str = "dotnet") -> str:
+    def core_job(self, name: str = "tools") -> str:
         return support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), name)
 
     def position(self, marker: str) -> int:
@@ -162,6 +162,8 @@ class RealServiceWorkflowTests(unittest.TestCase):
         self.assertLess(self.position(self.INSTALLS_UV), self.position("--step test_real_service "))
 
     def test_the_coverage_of_both_suites_is_measured_and_judged_after_both_ran(self) -> None:
-        self.assertLess(
-            self.position("--step test_real_service "), self.position(" coverage floors")
-        )
+        coverage = self.core_job("dotnet")
+
+        self.assertIn("--step test_real_service ", self.core_job())
+        self.assertIn(" coverage floors", coverage)
+        self.assertIn("needs: [changes, core_tests, tools]", coverage)

@@ -23,7 +23,8 @@ sessão, nunca o sistema.
   desativa, porque a instalação ficaria sem quem cria ou repõe pessoas.
 
 Na tela, uma recusa volta ao formulário com o erro no campo (nome fora da regra ou repetido, função
-ou senha). Se a pessoa foi criada e a senha não, o aviso diz o id, e a senha se define pela rota `PUT`.
+ou senha). Se a pessoa foi criada e a senha não, o aviso diz o id, e a senha se define pela rota
+`PUT`.
 
 ## O que fica garantido
 

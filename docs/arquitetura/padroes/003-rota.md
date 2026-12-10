@@ -41,6 +41,7 @@ alcançado por omissão (`core/src/Core.Host/Endpoints/ScreenAccess.cs`, linhas 
   `Resolve(SessionCookie.Read(...))` na rota; o leitor é o único caminho, e `RequestReaderTests`
   reprova o resto. Exceção: o ato sobre as sessões da pessoa (`ListOf`, `CloseOthersOf`, a troca de
   senha) precisa também do identificador do cookie; ele guarda o identificador numa variável, e a
-  pessoa vem do leitor sempre que o ato não precisa do identificador (`AccountEndpoint.EndSession`).
+  pessoa vem do leitor sempre que o ato não precisa do identificador
+  (`AccountScreensEndpoint.EndAsync`).
 - Proteção contra envio forjado é o `SameSite=Strict` do cookie (`SessionCookie`, linha 8); rota
   que mude estado por GET quebra essa defesa.

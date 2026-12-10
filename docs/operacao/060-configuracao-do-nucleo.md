@@ -27,9 +27,9 @@ certificado autoassinado serve à instalação local. O `migrate` não os exige.
 
 `Installation:Kind` é obrigatória, sem valor padrão, e só aceita `real` ou `demonstracao`, escritos
 assim. A demonstração roda sem cópia de guarda da chave e sem recuperação testada, e diz isso no
-nome da instalação (`(DEMONSTRAÇÃO)`), na tela `/estado-do-sistema`, no detalhe de `/status` (só com sessão de
-Administração técnica ou Auditoria; sem sessão, só `alive` e `ready`) e numa linha de aviso na
-partida.
+nome da instalação (`(DEMONSTRAÇÃO)`), na tela `/estado-do-sistema`, no detalhe de `/status` (só com
+sessão de Administração técnica ou Auditoria; sem sessão, só `alive` e `ready`) e numa linha de
+aviso na partida.
 A instalação real também declara `Custody:LastRecoveryTest` (data ISO) e `Custody:Holder`, e sem os
 dois a partida recusa.
 

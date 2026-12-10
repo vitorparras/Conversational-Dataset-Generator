@@ -56,5 +56,5 @@ com `reason` e `cause`. Nenhuma tabela recebe análise: "nada gravado" se lê no
 
 ## O que parece erro e não é
 
-O "texto de teste" dá `occurrences` 0: não tem nome. O Modelo, na página de `/estado-do-sistema`, é o que a
-pasta leva, `pt_core_news_md-3.8.0`; "Não obtida" só vem de um serviço antigo, sem modelo.
+O "texto de teste" dá `occurrences` 0: não tem nome. O Modelo, na página de `/estado-do-sistema`,
+é o que a pasta leva, `pt_core_news_md-3.8.0`; "Não obtida" só vem de um serviço antigo, sem modelo.

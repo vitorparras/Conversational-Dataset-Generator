@@ -12,6 +12,7 @@ import tempfile
 import unittest
 from collections.abc import Sequence
 from pathlib import Path
+from unittest import mock
 
 from steps import changes
 from steps.common import CommandOutcome, Context, RunCommand, run_process
@@ -83,6 +84,59 @@ class VerdictTests(unittest.TestCase):
 
     def test_the_workflows_and_the_tools_run_everything(self) -> None:
         for name in (".github/workflows/verify-code.yml", "tools/verify-code/verify.py"):
+            with self.subTest(name=name):
+                commit(self.repo, {name: "x\n"})
+
+                self.assertTrue(self.verdict().heavy)
+                support.git(self.repo, "reset", "-q", "--hard", "main")
+
+    def test_the_docs_verifier_alone_or_with_documents_skips_the_heavy_jobs(self) -> None:
+        commit(self.repo, {"tools/dev/check.py": 'RUN = "tools/verify-docs/verify.py"\n'})
+        support.git(self.repo, "branch", "-f", "main", "HEAD")
+        commit(
+            self.repo,
+            {
+                "tools/verify-docs/verify.py": "X = 1\n",
+                "tools/verify-docs/tests/test_x.py": "Y = 2\n",
+                "docs/roadmap/001-x.md": "x\n",
+            },
+        )
+
+        decision = self.verdict()
+
+        self.assertFalse(decision.heavy, decision.reasons)
+
+    def test_for_the_analysis_the_docs_verifier_is_code_and_documents_still_skip(self) -> None:
+        commit(self.repo, {"tools/verify-docs/verify.py": "x\n", "docs/roadmap/001-x.md": "x\n"})
+
+        decision = changes.verdict(
+            support.context(self.repo, None, "main"), dispense_verifier=False
+        )
+
+        self.assertTrue(decision.heavy)
+        self.assertEqual(
+            decision.reasons,
+            ("tools/verify-docs/verify.py: não é documento Markdown de docs/ nem da raiz",),
+        )
+        support.git(self.repo, "reset", "-q", "--hard", "main")
+        commit(self.repo, {"docs/roadmap/001-x.md": "y\n"})
+        documents = changes.verdict(
+            support.context(self.repo, None, "main"), dispense_verifier=False
+        )
+        self.assertFalse(documents.heavy, documents.reasons)
+
+    def test_the_docs_verifier_beside_code_runs_everything(self) -> None:
+        commit(self.repo, {"tools/verify-docs/verify.py": "x\n", "tools/dev/check.py": "y\n"})
+
+        decision = self.verdict()
+
+        self.assertTrue(decision.heavy)
+        self.assertEqual(
+            decision.reasons, ("tools/dev/check.py: não é documento Markdown de docs/ nem da raiz",)
+        )
+
+    def test_a_folder_that_only_starts_like_the_docs_verifier_runs_everything(self) -> None:
+        for name in ("tools/verify-docs-x/a.py", "tools/verify-docs.py", "verify-docs/a.py"):
             with self.subTest(name=name):
                 commit(self.repo, {name: "x\n"})
 
@@ -251,6 +305,23 @@ class CommandLineTests(unittest.TestCase):
 
         self.assertEqual(out.getvalue().strip(), "heavy=true")
         self.assertIn("falhou", err.getvalue())
+
+    def test_only_the_flag_of_the_analysis_counts_the_docs_verifier_as_code(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = support.git_repository(Path(tmp))
+            commit(repo, {"tools/verify-docs/verify.py": "x\n"})
+            printed: dict[str, str] = {}
+            for label, flags in (("bateria", []), ("codeql", ["--codeql"])):
+                out = io.StringIO()
+                with (
+                    mock.patch.object(verify, "ROOT", repo),
+                    contextlib.redirect_stdout(out),
+                    contextlib.redirect_stderr(io.StringIO()),
+                ):
+                    verify.main(["--changes", *flags, "--base", "main"])
+                printed[label] = out.getvalue().strip()
+
+        self.assertEqual(printed, {"bateria": "heavy=false", "codeql": "heavy=true"})
 
 
 class PathTests(unittest.TestCase):

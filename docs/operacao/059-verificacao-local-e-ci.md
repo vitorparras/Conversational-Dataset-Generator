@@ -32,13 +32,18 @@ rodam também a mutação, o `package`, o `offline_start`, a pasta do serviço, 
 `dependencies` e o `trivy`; antes de fechar uma fase, a execução manual tem de passar.
 
 Num pull request que só muda Markdown de `docs/` ou da raiz que nenhum código, teste ou ferramenta
-lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e `tools/`), o job
-`changes` dá `heavy=false` e o `if:` dispensa os jobs do build e dos testes; o portão só aceita
-`skipped` nesse caso. Outro arquivo, diff vazio ou erro dá `heavy=true`; a execução agendada não
-classifica. No push do main, `--changes --tested-sha <commit> --repository
-<dono/nome>` pergunta à API se uma execução de PR registrou a árvore do commit com os obrigatórios
-verdes: se sim, só rodam o CodeQL, os jobs leves e a promoção da cobertura; se não, também o build
-e os testes.
+lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e `tools/`), e em
+`tools/verify-docs`, o job `changes` dá `heavy=false` e o `if:` dispensa os jobs do build e dos
+testes; o portão só aceita `skipped` nesse caso. O `verify-docs` é o único código dispensado:
+"Verificações de documentação" roda os testes dele e o `ruff` e o `pyright` sobre ele, nas versões
+de `tools/verify-code/lint-requirements.txt`. O `.github/workflows/codeql.yml` usa a mesma
+classificação com `--codeql`, só no pull request, e nela o `verify-docs` é código: a análise só é
+dispensada quando o diff é só documento, e então o job `dispensed` responde verde pelos nomes
+obrigatórios "Análise CodeQL (csharp)" e "(python)"; o push do main e o agendamento sempre
+analisam. Outro arquivo, workflow, action, diff vazio ou erro dá `heavy=true`; a execução agendada
+não classifica. No push do main, `--changes --tested-sha <commit> --repository <dono/nome>`
+pergunta à API se uma execução de PR registrou a árvore do commit com os obrigatórios verdes: se
+sim, só rodam o CodeQL, os jobs leves e a promoção da cobertura; se não, também o build e os testes.
 O motivo sai no `stderr`: `verify.py --changes --base origin/main`.
 
 Com `--base`, como no Build remoto, a mutação roda só nos módulos críticos que o diff alcança

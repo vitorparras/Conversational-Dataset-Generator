@@ -29,6 +29,17 @@ jobs:
       - name: Executar verificações
         run: python tools/verify-docs/verify.py
 
+      # verify-code.yml dispenses its battery for a diff of only tools/verify-docs (steps/changes.py),
+      # so this job lints the verifier with the versions the battery pins.
+      - name: Verificar o estilo e os tipos do verificador
+        run: |
+          python tools/verify-code/retry.py -- pip install -r tools/verify-code/lint-requirements.txt
+          # The first pyright run downloads its npm package: under retry, the network does not fail it.
+          python tools/verify-code/retry.py -- python -m pyright --version
+          python -m ruff format --check --config ruff.toml tools/verify-docs
+          python -m ruff check --config ruff.toml tools/verify-docs
+          python -m pyright tools/verify-docs
+
       - name: Executar testes do verificador
         run: python -m unittest discover -s tools/verify-docs -p "test_*.py"
 

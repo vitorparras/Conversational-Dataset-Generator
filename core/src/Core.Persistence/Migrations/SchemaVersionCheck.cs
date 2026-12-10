@@ -38,7 +38,7 @@ public sealed class SchemaVersionCheck : IStartupCheck
         ConfirmedVersion = VersionValue.Absent;
         return ServerProbe.RunAsync(
             dataSource,
-            new Guarantee(Name, $"o papel da aplicação precisa ler {SchemaRegistry.Table}, que a migração concede a PUBLIC", ReadAsync, ReadsCatalog: false),
+            new Guarantee(Name, $"o papel da aplicação precisa ler {SchemaRegistry.Table}, que a migração concede ao papel app", ReadAsync, ReadsCatalog: false),
             cancellationToken);
     }
 

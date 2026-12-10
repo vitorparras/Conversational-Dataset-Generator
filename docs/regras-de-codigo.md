@@ -70,7 +70,8 @@ Rota nova nasce negada: declara o acesso da tela e fica atrás do portão
 (`EveryMappedRouteDeclaresScreenAccess`; `EveryOtherRouteTheHostMapsIsBehindTheGate`). O domínio
 vem da concessão da sessão, nunca de parâmetro, e o banco recusa a linha de outro
 (`WritingARowOfAnotherDomainIsRefusedByTheDatabase`). O banco é aberto com o menor privilégio,
-conferido na partida (`StartWithTheOwnerRoleIsRefusedByThePrivilegeCheck`). O serviço de
+conferido na partida (`StartWithTheOwnerRoleIsRefusedByThePrivilegeCheck`); a migração concede
+ao papel `app`, nunca a `PUBLIC` (revisão). O serviço de
 linguagem recusa quem não traz o segredo (`test_request_without_secret_is_refused_with_401`), e o
 núcleo exige dele a prova (`EveryConnectionAsksForTheProofOfANonceOfItsOwn`).
 

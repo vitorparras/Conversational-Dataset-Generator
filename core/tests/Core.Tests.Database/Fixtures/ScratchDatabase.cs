@@ -110,9 +110,9 @@ internal sealed class ScratchDatabase : IAsyncDisposable
     [SuppressMessage("Security", "CA2100", Justification = "The queries are literals of the calling tests, never input.")]
     public Task<IReadOnlyList<string>> FirstColumnAsOwnerAsync(string query) => ReadFirstColumnAsync(new NpgsqlCommand(query));
 
-    /// <summary>Takes back the read the migration gave PUBLIC on the registry, as the role owner.</summary>
+    /// <summary>Takes back the read the migration gave the role app on the registry, as the role owner.</summary>
     public Task RevokeRegistryReadAsync() =>
-        ExecuteAsync(OwnerConnectionString, "REVOKE SELECT ON public.schema_version FROM PUBLIC");
+        ExecuteAsync(OwnerConnectionString, "REVOKE SELECT ON public.schema_version FROM app");
 
     /// <summary>Records the labels as already used, as the role owner, the only one that writes the table until the steps that encrypt grant it to another.</summary>
     public async Task RecordLabelsAsync(IEnumerable<string> labels)

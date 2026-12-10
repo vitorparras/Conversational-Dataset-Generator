@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Core.Host.Tests;
 
 /// <summary>
-/// What the route of the seal and the screen of the seal share (#736), with no database: the seal is operated by hand only when the installation declared Manual and has a chain to read, and
+/// What the screen of the seal does (#736), with no database: the seal is operated by hand only when the installation declared Manual and has a chain to read, and
 /// the record of a seal says a text that is not a seal, and a session that is gone, before anything is read from the chain.
 /// </summary>
 public sealed class SealStateTests

@@ -25,6 +25,7 @@ public sealed class ManualSealHostTests
     private const string Verify = "/custody/verification";
     private const string Count = "SELECT count(*) FROM public.custody_event";
     private const string Recorded = "SELECT count(*) FROM public.custody_event WHERE step = 'seal_recorded'";
+    private const string NotOfTheChain = "O selo não é desta cadeia";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
     private static readonly Regex IssuedText = new("<textarea id=\"selo-texto\"[^>]*>([^<]*)</textarea>", RegexOptions.None, TimeSpan.FromSeconds(1));
     private static readonly Regex RefusalBesideTheField = new("<p id=\"selo-guardado-erro\"[^>]*>([^<]*)</p>", RegexOptions.None, TimeSpan.FromSeconds(1));
@@ -127,7 +128,7 @@ public sealed class ManualSealHostTests
 
         using var refused = await ConfirmAsync(host, altered, cancellationToken);
 
-        Assert.NotEmpty((await RefusalAsync(refused, cancellationToken)).Trim());
+        Assert.StartsWith(NotOfTheChain, await RefusalAsync(refused, cancellationToken), StringComparison.Ordinal);
         Assert.Equal(before, await host.NumberAsSuperuserAsync(Count, cancellationToken));
     }
 
@@ -141,14 +142,14 @@ public sealed class ManualSealHostTests
 
         using var refused = await ConfirmAsync(host, ChainSeal.Of(DateTimeOffset.UtcNow, last + 500, new byte[32]).ToText(), cancellationToken);
 
-        Assert.NotEmpty((await RefusalAsync(refused, cancellationToken)).Trim());
+        Assert.StartsWith(NotOfTheChain, await RefusalAsync(refused, cancellationToken), StringComparison.Ordinal);
         Assert.Equal(before, await host.NumberAsSuperuserAsync(Count, cancellationToken));
     }
 
     [DatabaseTheory]
-    [InlineData("")]
-    [InlineData("zqx")]
-    public async Task ATextThatIsNotASealIsRefusedBesideTheFieldWithTheReasonAndNothingIsWritten(string text)
+    [InlineData("", "O texto do selo está vazio")]
+    [InlineData("zqx", "O texto não é um selo")]
+    public async Task ATextThatIsNotASealIsRefusedBesideTheFieldWithTheReasonAndNothingIsWritten(string text, string words)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
@@ -156,8 +157,21 @@ public sealed class ManualSealHostTests
 
         using var refused = await ConfirmAsync(host, text, cancellationToken);
 
-        Assert.NotEmpty((await RefusalAsync(refused, cancellationToken)).Trim());
+        Assert.StartsWith(words, await RefusalAsync(refused, cancellationToken), StringComparison.Ordinal);
         Assert.Equal(before, await host.NumberAsSuperuserAsync(Count, cancellationToken));
+    }
+
+    [DatabaseFact]
+    public async Task TheRetiredRoutesOfTheSealAre404ForASessionThatReachesTheScreenOfTheSeal()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
+
+        using var screen = await host.GetAsync("/custodia/selo", cancellationToken);
+        using var issue = await host.GetAsync("/custody/seal", cancellationToken);
+        using var confirm = await host.PostAsync("/custody/seal/confirmation", Body(ChainSeal.Of(DateTimeOffset.UtcNow, 1, new byte[32]).ToText()), cancellationToken);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (screen.StatusCode, issue.StatusCode, confirm.StatusCode));
     }
 
     [DatabaseTheory]

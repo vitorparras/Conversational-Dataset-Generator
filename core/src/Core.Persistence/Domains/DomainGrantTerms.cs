@@ -10,6 +10,9 @@ public sealed record DomainGrantTerms(DateOnly Until, string Purpose, string Ter
 {
     private const int MaxPurpose = 500;
 
-    /// <summary>Whether the purpose and the reference hold the shape the table takes.</summary>
+    /// <summary>
+    /// Whether the purpose and the reference hold the shape the table takes. It is stricter than the table where they differ: it counts UTF-16 units, not code points, and any white
+    /// space is blank, not only the space; what it refuses never reaches the table.
+    /// </summary>
     internal bool Hold => !string.IsNullOrWhiteSpace(Purpose) && Purpose.Length <= MaxPurpose && ProtocolReference.IsValid(TermReference);
 }

@@ -111,11 +111,8 @@ public sealed class DomainGrantCustodyTests(PeopleDatabase database) : IClassFix
     {
         var (_, person, domain) = await SceneAsync();
 
-        await using var insert = owner!.CreateCommand(
-            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at) " +
-            $"SELECT {person.Id}, id, '2026-12-01T00:00:00Z', now() + interval '30 days' FROM public.domain WHERE name = '{domain}'");
 
-        var taken = await insert.ExecuteNonQueryAsync(Token);
+        var taken = await OldGrantAsync(person.Id, domain);
 
         Assert.Equal(1, taken);
         Assert.Equal([domain], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
@@ -125,10 +122,7 @@ public sealed class DomainGrantCustodyTests(PeopleDatabase database) : IClassFix
     public async Task AGrantFromBeforeTheRequirementHasNoEventUntilItsRevocationWhichHasOne()
     {
         var (writing, person, domain) = await SceneAsync();
-        await using var insert = owner!.CreateCommand(
-            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at) " +
-            $"SELECT {person.Id}, id, '2026-12-01T00:00:00Z', now() + interval '30 days' FROM public.domain WHERE name = '{domain}'");
-        _ = await insert.ExecuteNonQueryAsync(Token);
+        _ = await OldGrantAsync(person.Id, domain);
         var before = await database.TextAsync(EventsOf(person.Id));
 
         var revoked = await writing.RevokeAsync(person.Name, domain, Token);
@@ -161,6 +155,17 @@ public sealed class DomainGrantCustodyTests(PeopleDatabase database) : IClassFix
         $"SELECT string_agg(concat_ws(',', CASE WHEN e.actor_system THEN 'system' END, e.step, e.reason, e.reference), ';' ORDER BY e.sequence) " +
         "FROM public.custody_event e JOIN public.domain_grant g ON e.item_kind = 'domain_grant' AND e.item_id = g.id " +
         $"WHERE g.person_id = {personId}";
+
+    // A grant written as before the requirement: granted on a day before the migration, without purpose nor term.
+    private async Task<int> OldGrantAsync(long personId, string domain)
+    {
+        await using var insert = owner!.CreateCommand(
+            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at) "
+            + "SELECT @person, id, '2026-12-01T00:00:00Z', now() + interval '30 days' FROM public.domain WHERE name = @domain");
+        _ = insert.Parameters.AddWithValue("person", personId);
+        _ = insert.Parameters.AddWithValue("domain", domain);
+        return await insert.ExecuteNonQueryAsync(Token);
+    }
 
     private async Task<(DomainGrantRegistry Writing, (long Id, string Name) Person, string Domain)> SceneAsync()
     {

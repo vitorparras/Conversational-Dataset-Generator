@@ -9,6 +9,7 @@ namespace Core.Persistence.Tests.Domains;
 /// </summary>
 public sealed class DomainGrantTermsTests
 {
+    // nosemgrep: secret-literal-csharp a synthetic password of a server that does not exist; the test never reaches it.
     private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d;Timeout=2;Pooling=false";
 
     [Theory]

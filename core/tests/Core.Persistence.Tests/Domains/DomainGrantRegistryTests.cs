@@ -164,6 +164,8 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
         Assert.Equal(1, outcomes.Count(outcome => outcome == DomainGrantOutcome.Granted));
         Assert.Equal(Attempts - 1, outcomes.Count(outcome => outcome == DomainGrantOutcome.AlreadyGranted));
         Assert.Equal("1", await database.TextAsync($"SELECT count(*) FROM public.domain_grant WHERE person_id = {person.Id}"));
+        Assert.Equal("1", await database.TextAsync(
+            $"SELECT count(*) FROM public.custody_event e JOIN public.domain_grant g ON e.item_kind = 'domain_grant' AND e.item_id = g.id WHERE g.person_id = {person.Id}"));
     }
 
     [DatabaseFact]

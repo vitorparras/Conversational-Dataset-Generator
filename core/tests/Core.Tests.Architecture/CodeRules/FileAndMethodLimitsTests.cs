@@ -39,6 +39,26 @@ public sealed class FileAndMethodLimitsTests
     }
 
     [Fact]
+    public void FileOverTwoHundredAndFiftyLinesPassesTheFileRules()
+    {
+        var fixture = SourceTree.Fixture("FileOver250Lines.cs");
+
+        Assert.Empty(FileLimits.Check(fixture));
+    }
+
+    [Theory]
+    [InlineData("TwoPublicTypes.cs", 8)]
+    [InlineData("TupleInPublicSignature.cs", 5)]
+    public void FileRulesStillRefuseAPublicTypeOrTupleTooMany(string fixtureName, int line)
+    {
+        var fixture = SourceTree.Fixture(fixtureName);
+
+        var violation = Assert.Single(FileLimits.Check(fixture));
+
+        Assert.Equal(line, violation.Line);
+    }
+
+    [Fact]
     public void FileOverTwoHundredAndFiftyLinesIsRefused()
     {
         var fixture = SourceTree.Fixture("FileOver250Lines.cs");

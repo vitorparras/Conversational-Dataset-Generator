@@ -2,7 +2,7 @@
 
 > Operacional. Vale para todo código fora de `docs/`; autorizada pela [decisão 0040](decisoes/0040-principios-de-codigo.md) e pela [0065](decisoes/0065-limites-viram-relatorio.md).
 
-**Imposta** reprova; **relatada** sai no resumo do job sem reprovar; **revisão**, por escrito.
+**Imposta** reprova; **relatada** sai no log ou resumo do job, sem reprovar; **revisão**, escrita.
 
 ## 1. Princípios (lista de revisão)
 

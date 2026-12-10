@@ -20,6 +20,7 @@ public sealed class PasswordScreenTests(BrowserFixture browser, AccountHostFixtu
     private const string Route = "/minha-conta/senha";
     private const string Account = "/minha-conta";
     private const string EntryRefusal = "Nome ou senha não conferem";
+    private const string ShortReplacement = "zqx-senha-14cp";
     private const string Overflow = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
     private const string FocusedId = "() => document.activeElement.id || document.activeElement.textContent.trim()";
     private const string FocusIsSeen =
@@ -105,7 +106,7 @@ public sealed class PasswordScreenTests(BrowserFixture browser, AccountHostFixtu
         var person = await account.Case.AddPersonAsync();
         await using var tab = await OpenAsync(person);
 
-        await FillAsync(tab.Page, host.Password, "zqx-senha-14cp");
+        await FillAsync(tab.Page, host.Password, ShortReplacement);
         await tab.Page.Locator("#trocar-senha").ClickAsync();
 
         await Expect(tab.Page.Locator("#senha-nova-erro")).ToContainTextAsync("A nova senha precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns.");

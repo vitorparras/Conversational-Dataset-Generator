@@ -18,6 +18,12 @@ internal sealed class ScreenAccess
     /// <summary>The mark of a page or a route everyone who entered may open, whatever the function; it has no entry in the menu.</summary>
     internal static ScreenAccess Everyone { get; } = new(functions: null, caption: null, place: 0);
 
+    /// <summary>
+    /// The mark of a route of everyone that answers too a person whose password another person set, before they change it: the change of the password and the exit.
+    /// Every other route sends that person to the change first.
+    /// </summary>
+    internal static ScreenAccess BeforeChange { get; } = new(functions: null, caption: null, place: 0) { AnswersBeforeChange = true };
+
     /// <summary>The functions that reach the screen; none for a page of everyone.</summary>
     internal IEnumerable<string>? Functions { get; }
 
@@ -29,6 +35,9 @@ internal sealed class ScreenAccess
 
     /// <summary>Whether the route answers its functions with no domain granted, as a list that is then empty and says why; the menu still lists it only with a domain granted.</summary>
     internal bool WithoutGrant { get; }
+
+    /// <summary>Whether the route answers a person whose password another person set, before they change it (<see cref="BeforeChange"/>).</summary>
+    internal bool AnswersBeforeChange { get; private init; }
 
     /// <summary>The screen of the functions given and no entry in the menu, such as the page that confirms an act, which one reaches from the screen that asks for it.</summary>
     internal static ScreenAccess WithoutEntry(params string[] functions) => new(functions, caption: null, place: 0);

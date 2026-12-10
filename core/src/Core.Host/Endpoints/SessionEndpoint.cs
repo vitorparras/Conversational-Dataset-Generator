@@ -15,7 +15,7 @@ internal static class SessionEndpoint
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
         _ = endpoints.MapPost(Route, EnterAsync).WithMetadata(new SessionOpen());
-        _ = endpoints.MapDelete(Route, Leave).WithMetadata(ScreenAccess.Everyone);
+        _ = endpoints.MapDelete(Route, Leave).WithMetadata(ScreenAccess.BeforeChange);
         _ = endpoints.MapGet(Route, () => Results.NoContent()).WithMetadata(ScreenAccess.Everyone);
     }
 

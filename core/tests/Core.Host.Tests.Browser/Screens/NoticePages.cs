@@ -1,10 +1,14 @@
+using System.Text.RegularExpressions;
 using Core.Host.Tests.Browser.Fixtures;
 using Microsoft.Playwright;
 using static Microsoft.Playwright.Assertions;
 
 namespace Core.Host.Tests.Browser.Screens;
 
-/// <summary>What the tests of the notices (issue 595) share: the ways into the list and the screen of the domains, the act that sets a password again, and the words the screens say.</summary>
+/// <summary>
+/// What the tests of the notices (issue 595) share: the ways into the list and the screen of the domains, the act that sets a password again, the change of the own password it asks
+/// for first, and the words the screens say.
+/// </summary>
 internal static class NoticePages
 {
     public const string List = "/avisos";
@@ -56,6 +60,15 @@ internal static class NoticePages
         var address = new Uri(new Uri(administrator.Page.Url), $"/people/{personId}/password").AbsoluteUri;
         var answer = await administrator.Page.Context.APIRequest.PutAsync(address, new() { DataObject = new { password } });
         Assert.Equal(200, answer.Status);
+    }
+
+    /// <summary>The change of the password another person set, on the page the entry leads to, which then leads to the own account.</summary>
+    public static async Task ChangeFirstAsync(BrowserTab tab, string current, string replacement)
+    {
+        await Expect(tab.Page).ToHaveURLAsync(new Regex("/minha-conta/senha$", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        await PasswordScreenTests.FillAsync(tab.Page, current, replacement);
+        await tab.Page.Locator("#trocar-senha").ClickAsync();
+        await Expect(tab.Page).ToHaveURLAsync(new Regex("/minha-conta$", RegexOptions.None, TimeSpan.FromSeconds(1)));
     }
 
     /// <summary>The words a row of the list says of its notice, without the button.</summary>

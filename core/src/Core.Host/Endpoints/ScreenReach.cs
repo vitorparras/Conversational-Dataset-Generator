@@ -31,9 +31,17 @@ internal sealed class ScreenReach
     /// <summary>How many notices of the person were not read, which the header and the start say.</summary>
     internal int Unread { get; init; }
 
-    /// <summary>Whether the screen of the mark given is reached; a route with no mark is not.</summary>
+    /// <summary>Whether the password in force was set by another person, which leaves the person only the routes marked <see cref="ScreenAccess.BeforeChange"/> until they change it.</summary>
+    internal bool PasswordExpired { get; init; }
+
+    /// <summary>Whether the screen of the mark given is reached; a route with no mark is not, and nothing but the change and the exit is while the password is expired.</summary>
     internal bool Reaches(ScreenAccess? access)
     {
+        if (PasswordExpired)
+        {
+            return access is { AnswersBeforeChange: true };
+        }
+
         if (access?.Functions is null)
         {
             return access is not null;
@@ -43,7 +51,7 @@ internal sealed class ScreenReach
     }
 
     /// <summary>Whether the route of the mark given answers: what <see cref="Reaches"/> says, or, for a screen that answers its functions with no domain granted, the function alone.</summary>
-    internal bool Opens(ScreenAccess? access) => Reaches(access) || (access is { WithoutGrant: true, Functions: { } functions } && Holds(functions));
+    internal bool Opens(ScreenAccess? access) => Reaches(access) || (!PasswordExpired && access is { WithoutGrant: true, Functions: { } functions } && Holds(functions));
 
     [MemberNotNullWhen(true, nameof(function))]
     private bool Holds(IEnumerable<string> functions) => function is not null && functions.Contains(function, StringComparer.Ordinal);

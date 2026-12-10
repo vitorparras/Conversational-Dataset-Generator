@@ -17,7 +17,7 @@ internal static class AccountEndpoint
     {
         _ = endpoints.MapGet(Route + "/sessions", ListSessions).WithMetadata(ScreenAccess.Everyone);
         _ = endpoints.MapDelete(Route + "/sessions/{id}", EndSession).WithMetadata(ScreenAccess.Everyone);
-        _ = endpoints.MapPost(Route + "/password", ChangeAsync).WithMetadata(ScreenAccess.Everyone);
+        _ = endpoints.MapPost(Route + "/password", ChangeAsync).WithMetadata(ScreenAccess.BeforeChange);
     }
 
     private static IResult ListSessions(HttpContext context, [FromServices] SessionStore sessions)

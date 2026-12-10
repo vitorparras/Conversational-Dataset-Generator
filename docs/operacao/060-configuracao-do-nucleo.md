@@ -131,10 +131,9 @@ escrita fica bloqueada até a restauração de uma cópia ([009](009-incidente-c
 selo de outra instalação, não autêntico, sem identificador ou de antes da restauração registrada
 só avisa. O `GET /custody/verification`
 traz a situação, o mesmo texto e a data do último selo registrado (`lastSeal`, nula quando não há
-nenhum). Na situação `Manual`, `GET /custody/seal` emite o selo do topo, sem gravar nada, e
-`POST /custody/seal/confirmation` grava o selo que quem opera guardou, em nome da pessoa da sessão,
-se a cadeia tiver aquele evento com aquele resumo; senão, 409 com o motivo e nada gravado. Nos dois
-`POST` com selo, corpo acima de 1 KiB recebe 413 sem ser lido. A verificação traz `warning` quando
+nenhum). Na situação `Manual`, quem opera emite e confirma o selo pela tela Custódia, em Selo
+([030](030-selo-manual.md)). No `POST /custody/verification` e na confirmação da tela, corpo acima
+de 1 KiB recebe 413 sem ser lido. A verificação traz `warning` quando
 não há selo ou o último tem mais de 7 dias, e o `/status` traz só esse aviso (`sealWarning`), sem a
 data nem o selo, e só com sessão de Administração técnica ou Auditoria; sem sessão, só `alive` e
 `ready`.

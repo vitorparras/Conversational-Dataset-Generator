@@ -5,7 +5,7 @@ using Npgsql;
 namespace Core.Host.Endpoints;
 
 /// <summary>
-/// What the route of the seal and, next, the screen of the seal share (#736): whether the seal of the manual situation can be issued and recorded now, the seal as the chain stands and the record of
+/// What the screen of the seal does (#736): whether the seal of the manual situation can be issued and recorded now, the seal as the chain stands and the record of
 /// the one the person kept, as an act of the person of the session. Nothing here writes a path of its own: a seal is recorded only by <see cref="ChainSealer" />.
 /// </summary>
 internal static class SealState
@@ -53,7 +53,7 @@ internal static class SealState
     /// <summary>
     /// Records the seal the text carries in the name of the person of the session, only if the chain has that event with that digest. A text that is not a seal, a seal the chain does not
     /// have or of another origin, which the log warns of as the verification does, and a session that ended meanwhile are told apart from a chain that cannot be read, and in none of
-    /// them is anything written. The same seal confirmed again answers with its record (#1049).
+    /// them is anything written. The same seal confirmed again is done, with the one record (#1049).
     /// </summary>
     /// <param name="sources">The services of the host.</param>
     /// <param name="session">The identifier of the session, as the cookie carries it.</param>
@@ -64,12 +64,12 @@ internal static class SealState
         var reading = ChainSeal.Read(text);
         if (reading.Seal is not { } seal)
         {
-            return SealConfirmation.Refused(SealConfirmationOutcome.NotASeal, reading.Problem.ToString()!, reading.Refusal!);
+            return SealConfirmation.Refused(SealConfirmationOutcome.NotASeal, reading.Refusal!);
         }
 
         if (sources.Sessions.Resolve(session) is not { } person)
         {
-            return SealConfirmation.Refused(SealConfirmationOutcome.NoSession, string.Empty, string.Empty);
+            return SealConfirmation.Refused(SealConfirmationOutcome.NoSession, string.Empty);
         }
 
         try
@@ -82,16 +82,16 @@ internal static class SealState
 
             if (recording.Seal is null)
             {
-                return SealConfirmation.Refused(SealConfirmationOutcome.NotRecorded, recording.Recorded.Outcome.ToString(), recording.Recorded.Refusal!);
+                return SealConfirmation.Refused(SealConfirmationOutcome.NotRecorded, recording.Recorded.Refusal!);
             }
 
             await sources.Verification.RefreshSealWarningAsync(cancellationToken);
-            return SealConfirmation.Done(new SealConfirmed(recording.Recorded.Sequence!.Value, seal.Events, seal.SealedAt));
+            return SealConfirmation.Done;
         }
         catch (Exception unreadable) when (unreadable is NpgsqlException or InvalidOperationException or TimeoutException)
         {
             Unavailable(sources.Loggers, unreadable);
-            return SealConfirmation.Refused(SealConfirmationOutcome.Unreadable, string.Empty, string.Empty);
+            return SealConfirmation.Refused(SealConfirmationOutcome.Unreadable, string.Empty);
         }
     }
 

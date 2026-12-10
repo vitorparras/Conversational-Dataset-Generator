@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace Core.Host.Tests;
 
 /// <summary>
-/// What the route of the seal and the screen of the seal share (#736), with no database: the seal is operated by hand only when the installation declared Manual and has a chain to read, and
+/// What the screen of the seal does (#736), with no database: the seal is operated by hand only when the installation declared Manual and has a chain to read, and
 /// the record of a seal says a text that is not a seal, and a session that is gone, before anything is read from the chain.
 /// </summary>
 public sealed class SealStateTests
@@ -41,7 +41,6 @@ public sealed class SealStateTests
 
         Assert.Equal(SealConfirmationOutcome.NotASeal, confirmation.Outcome);
         Assert.NotEmpty(confirmation.Reason);
-        Assert.Null(confirmation.Recorded);
     }
 
     [Fact]
@@ -53,7 +52,7 @@ public sealed class SealStateTests
 
         var confirmation = await SealState.ConfirmAsync(Sources(service, SealSituation.Manual, loggers), "no-session", text, TestContext.Current.CancellationToken);
 
-        Assert.Equal((SealConfirmationOutcome.NoSession, null), (confirmation.Outcome, confirmation.Recorded));
+        Assert.Equal(SealConfirmationOutcome.NoSession, confirmation.Outcome);
     }
 
     private static ChainSources Sources(ChainVerificationService service, SealSituation situation, ILoggerFactory loggers)

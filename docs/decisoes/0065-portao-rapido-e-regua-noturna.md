@@ -5,10 +5,13 @@
 
 ## Contexto
 
-Um pull request esperava cerca de 19 minutos pela verificação do código: a mutação dos módulos
-alcançados, a construção reproduzível, a partida sem rota de rede, a pasta do serviço reproduzível
-e a prova de que a régua reprova rodavam junto com o build e os testes. Uma dependência com
-vulnerabilidade recém-publicada reprovava um pull request que não tocava nela.
+Um pull request rodava, além do build e dos testes, a mutação dos módulos alcançados, a construção
+reproduzível, a partida sem rota de rede, a pasta do serviço reproduzível e a prova de que a régua
+reprova. Esses jobs rodavam em paralelo e não alongavam a espera, de cerca de 20 minutos: ela vem
+da cadeia build, testes do núcleo e núcleo .NET, que roda depois dos testes. Eles ocupavam
+máquinas, e a mutação reprovava o pull request por um defeito que a noturna também pega. Uma
+dependência com vulnerabilidade recém-publicada reprovava um pull request que não tocava nela.
+Encurtar a espera exige mexer nessa cadeia, o que fica fora desta decisão.
 
 ## Decisão
 
@@ -34,7 +37,7 @@ remover. O dono do projeto aprovou esta troca.
 
 | Opção | Por quê |
 |---|---|
-| Mutação do diff no pull request | Domina a espera do pull request |
+| Mutação do diff no pull request | Ocupa máquinas e reprova o que a noturna pega |
 | Reescrever os passos pesados mais rápidos | Muda a régua; o gatilho resolve sem tocar nela |
 | Uma regra de branch por job | Cada job que muda de nome exige editar a regra junto |
 

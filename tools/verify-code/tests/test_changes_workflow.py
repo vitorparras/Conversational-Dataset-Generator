@@ -240,14 +240,11 @@ class ChangesWorkflowTests(unittest.TestCase):
         self.assertLess(base.index("needs.changes.result == 'success'"), base.index("format("))
         self.assertTrue(base.rstrip().endswith("|| '' }}"))
 
-    def test_the_pull_request_run_starts_when_it_leaves_the_draft_too(self) -> None:
+    def test_leaving_the_draft_does_not_repeat_the_gate_on_the_same_head(self) -> None:
         document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
         triggers = document[True]  # PyYAML reads the key `on` as True.
 
-        self.assertEqual(
-            triggers["pull_request"]["types"],
-            ["opened", "synchronize", "reopened", "ready_for_review"],
-        )
+        self.assertEqual(triggers["pull_request"]["types"], ["opened", "synchronize", "reopened"])
 
     def test_push_schedule_and_the_manual_run_keep_their_triggers(self) -> None:
         document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
@@ -292,13 +289,20 @@ class ChangesWorkflowTests(unittest.TestCase):
         self.assertIn("CLASSIFICATION: ${{ needs.changes.result }}", text)
 
     def test_every_job_outside_the_gate_stays_out_of_the_pull_request(self) -> None:
-        outside = ("github.event_name == 'push'", "github.event_name != 'pull_request'", NIGHT)
-        for name in (*NIGHTLY, "dependencies", "trivy", "promote_coverage", "database_image"):
+        outside = (
+            "github.event_name == 'push'",
+            "github.event_name != 'pull_request'",
+            NIGHT,
+            "&& github.event_name == 'schedule' &&",
+            "needs.mutation_modules.result == 'success'",
+        )
+        jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+        for name, body in jobs.items():
+            if name in (*GATE, "gate"):
+                continue
             with self.subTest(job=name):
-                condition = next(
-                    line for line in job(name).splitlines() if line.startswith("    if:")
-                )
-                self.assertTrue(any(clause in condition for clause in outside))
+                self.assertTrue(any(clause in body.get("if", "") for clause in outside))
+        self.assertIn(NIGHT, jobs["mutation_modules"]["if"])
 
     def test_no_workflow_filters_by_path_because_that_leaves_the_required_check_pending(
         self,

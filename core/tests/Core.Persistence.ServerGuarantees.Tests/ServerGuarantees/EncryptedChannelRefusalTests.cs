@@ -60,7 +60,7 @@ public sealed class EncryptedChannelRefusalTests
 
     private static async Task<(CheckResult Result, int WentOn)> ProbeTrustingAsync(ServerCertificates pair)
     {
-        var authority = Path.GetTempFileName();
+        var authority = Path.Combine(Path.GetTempPath(), "cdg-test-channel-" + Path.GetRandomFileName() + ".crt");
         try
         {
             await File.WriteAllTextAsync(authority, pair.AuthorityPem, TestContext.Current.CancellationToken);

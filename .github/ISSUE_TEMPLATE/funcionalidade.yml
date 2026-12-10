@@ -1,0 +1,24 @@
+name: Pedido de funcionalidade
+description: Algo que a ferramenta ainda não faz
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: O problema
+      description: O que você tenta fazer e onde a ferramenta não ajuda hoje.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: O que resolveria
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacidade
+    attributes:
+      label: Privacidade
+      options:
+        - label: Não há dado pessoal, segredo nem caminho de máquina no que escrevi aqui
+          required: true

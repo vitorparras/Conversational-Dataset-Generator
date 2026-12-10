@@ -107,6 +107,11 @@ installation: [021](docs/operacao/021-subir-o-nucleo-publicado.md).
 `docs/` is the source of truth; issues are the work to get there. Read [CONTRIBUTING.md](CONTRIBUTING.md)
 and [AGENTS.md](AGENTS.md); before a push, `python tools/dev/check.py`. Each CI step: [059](docs/operacao/059-verificacao-local-e-ci.md).
 
+## How to cite
+
+GitHub's "Cite this repository" button reads [CITATION.cff](CITATION.cff). Version, release date
+and DOI are added with the first release.
+
 ## License and privacy
 
 The software is [AGPL-3.0](LICENSE): anyone may use, study, modify and redistribute it, also
@@ -116,4 +121,5 @@ licensed:** access is granted case by case, by a contract that restricts use to 
 research purposes.
 
 No real data comes with this repository: examples use synthetic identifiers, and the automatic
-checks refuse a pull request with a document number, phone, e-mail, machine path, token or key.
+checks refuse a pull request with a document number, phone, e-mail other than the project
+contact, machine path, token or key. Whoever operates an installation: [PRIVACY.md](PRIVACY.md).

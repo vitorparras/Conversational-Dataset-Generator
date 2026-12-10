@@ -7,7 +7,8 @@ investigações. A superfície de risco não é só o software: é o dado.
 
 **Não abra issue pública.** Use
 [Security Advisories](https://github.com/vitorparras/Conversational-Dataset-Generator/security/advisories/new),
-que permite discussão privada.
+que permite discussão privada. Se não puder usar esse recurso, escreva para
+[cdg@vitorparras.com](mailto:cdg@vitorparras.com).
 
 Inclua o que observou, como reproduzir, o impacto que enxerga e a versão. Se houver suspeita de
 exposição de dado pessoal, diga isso na primeira linha — muda a prioridade.
@@ -50,8 +51,8 @@ As políticas estão em [`docs/privacidade/`](docs/privacidade/).
 ## Se você encontrou dado sensível no repositório
 
 Trate como incidente: **não abra issue, não comente em pull request, não cite o conteúdo** em lugar
-público. Avise por Security Advisory, dizendo onde está sem reproduzir o dado, e aguarde
-confirmação antes de qualquer divulgação.
+público. Avise por Security Advisory ou pelo e-mail acima, dizendo onde está sem reproduzir o
+dado, e aguarde confirmação antes de qualquer divulgação.
 
 Dado exposto em Git permanece no histórico mesmo após remoção do arquivo — a correção exige
 reescrita de histórico e precisa ser coordenada.

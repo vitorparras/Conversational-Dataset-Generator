@@ -23,6 +23,14 @@ SENSITIVE_PATTERNS: tuple[tuple[str, str], ...] = (
 )
 
 
+#: The project's public contact (CODE_OF_CONDUCT.md, SECURITY.md): the one address allowed.
+PROJECT_CONTACT = "cdg@vitorparras.com"
+
+
+def _found(pattern: str, line: str) -> bool:
+    return any(match.group() != PROJECT_CONTACT for match in re.finditer(pattern, line))
+
+
 def check_data(root: Path, path: Path, lines: list[str]) -> list[Finding]:
     """Looks for personal data, contact, key and machine path patterns.
 
@@ -33,5 +41,5 @@ def check_data(root: Path, path: Path, lines: list[str]) -> list[Finding]:
         Finding.at(Location(root, path, number), "data", f"{description} nesta linha")
         for number, line in enumerate(lines, start=1)
         for pattern, description in SENSITIVE_PATTERNS
-        if re.search(pattern, line)
+        if _found(pattern, line)
     ]

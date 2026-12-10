@@ -13,6 +13,8 @@ COMMUNITY_FILES = {
     "CONTRIBUTING.md",
     "SECURITY.md",
     "CODE_OF_CONDUCT.md",
+    "PRIVACY.md",
+    "GOVERNANCE.md",
     "CLAUDE.md",
     "AGENTS.md",
 }

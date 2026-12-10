@@ -29,8 +29,9 @@ ainda que o exemplo em discussão seja sintético.
 
 ## Aplicação
 
-Comportamento inaceitável pode ser relatado ao mantenedor pelos canais do repositório. Relatos são
-tratados com confidencialidade. O mantenedor pode remover, editar ou rejeitar contribuições e
+Comportamento inaceitável se relata em particular, pelo e-mail
+[cdg@vitorparras.com](mailto:cdg@vitorparras.com), nunca em issue. Relatos são tratados com
+confidencialidade. O mantenedor pode remover, editar ou rejeitar contribuições e
 comentários, e bloquear participação, conforme o caso.
 
 ## Atribuição

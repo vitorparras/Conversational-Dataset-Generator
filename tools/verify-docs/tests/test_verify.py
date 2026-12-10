@@ -67,6 +67,12 @@ class VerifyDocsTests(unittest.TestCase):
         code, output = run_verifier(self.root)
         self.assertEqual(code, 0, output)
 
+    def test_privacy_and_governance_files_need_no_authority_line(self) -> None:
+        self.write("PRIVACY.md", "# Privacidade\n\nTexto.\n")
+        self.write("GOVERNANCE.md", "# Governança\n\nTexto.\n")
+        code, output = run_verifier(self.root)
+        self.assertEqual(code, 0, output)
+
     def test_secret_pattern_fails(self) -> None:
         # nosemgrep: secret-literal-python a fake token built to prove the secret pattern fails
         token = "ghp_" + "a1B2c3D4e5F6g7H8i9J0"
@@ -148,6 +154,27 @@ class VerifyDocsTests(unittest.TestCase):
         self.write("docs/001-email.md", VALID_DOC + "\nContato: pessoa@exemplo.invalido\n")
         code, output = run_verifier(self.root, "--only", "data")
         self.assertEqual(code, 0, output)
+
+    def test_project_contact_email_passes(self) -> None:
+        contact = "[cdg@vitorparras.com](mailto:cdg@vitorparras.com)"
+        self.write("docs/001-email.md", VALID_DOC + f"\nContato: {contact}\n")
+        code, output = run_verifier(self.root, "--only", "data")
+        self.assertEqual(code, 0, output)
+
+    def test_address_that_only_contains_the_project_contact_fails(self) -> None:
+        for address in ("cdg@vitorparras.com.invalid", "xcdg@vitorparras.com"):
+            with self.subTest(address=address):
+                self.write("docs/001-email.md", VALID_DOC + f"\nContato: {address}\n")
+                code, output = run_verifier(self.root, "--only", "data")
+                self.assertEqual(code, 1, output)
+                self.assertIn("e-mail", output)
+
+    def test_other_address_beside_the_project_contact_fails(self) -> None:
+        line = "cdg@vitorparras.com ou pessoa@dominio-sintetico.invalid"
+        self.write("docs/001-email.md", VALID_DOC + f"\nContato: {line}\n")
+        code, output = run_verifier(self.root, "--only", "data")
+        self.assertEqual(code, 1, output)
+        self.assertIn("e-mail", output)
 
     def test_windows_machine_path_fails(self) -> None:
         path = "C:" + BACKSLASH + "Users" + BACKSLASH + "USUARIO_X"

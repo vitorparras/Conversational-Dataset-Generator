@@ -23,7 +23,7 @@ Um servidor PostgreSQL onde as garantias sejam do servidor, e não da aplicaçã
 
 O papel que a aplicação usa não é dono de tabela nem superusuário: com esse privilégio o gatilho de
 imutabilidade se desabilita, e a [cadeia de custódia](../privacidade/004-cadeia-de-custodia.md)
-aponta isso como seu elo mais fraco. A credencial de dono tem guarda própria, em [010](010-credencial-de-dono-do-banco.md).
+aponta isso como seu elo mais fraco. A credencial de dono tem guarda própria, em [010](010-credencial-de-dono-do-banco.md); o servidor serve TLS, como diz [025](025-certificado-do-canal-cifrado.md).
 
 ## A chave
 

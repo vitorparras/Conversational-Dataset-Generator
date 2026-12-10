@@ -216,7 +216,7 @@ CDG_DATABASE__PASSWORD="$SENHA_APP" dotnet run --project core/src/Core.Host -- -
   --Custody:SealSituation=Manual --Custody:InstallationId="$(cat "$KEYS/instalacao")" \
   --MasterKey:File="$KEYS/chave" --MasterKey:LabelsFile="$KEYS/rotulos" --MasterKey:EpochsFile="$KEYS/epocas" \
   --Tls:CertificateFile="$KEYS/tls.crt" --Tls:KeyFile="$KEYS/tls.key" \
-  --Database:Host=127.0.0.1:5432 --Database:Name=cdg --Database:Username=app \
+  --Database:Host=127.0.0.1:5432 --Database:Name=cdg --Database:Username=app --Database:RootCertificateFile="$TLSDB/root.crt" \
   --Audit:ServerLogDirectory="$SERVERLOG" --Audit:CompareInterval=01:00:00 --LanguageService:Executable="$PY"
 ```
 
@@ -474,6 +474,12 @@ garantias do banco com o papel `app` antes do serviço de linguagem e recusa ini
 78, se faltar alguma, nomeando as que faltam. A porta vai junto, em `Database:Host`
 (`servidor:5432`).
 
+A conexão com o banco é sempre cifrada, e o certificado do servidor tem de valer para o nome ou
+endereço de `Database:Host` e vir de uma autoridade confiável. `Database:RootCertificateFile`,
+opcional, leva o caminho do PEM dessa autoridade; sem ela, vale a confiança do sistema. Arquivo
+ausente ou sem certificado recusa a configuração, e um servidor sem TLS ou com certificado que não
+se verifica faz a partida recusar. O `$TLSDB` do comando acima vem da seção seguinte.
+
 ## Banco de dados de desenvolvimento
 
 A imagem de `tools/database/Dockerfile` é PostgreSQL 17, fixado por digest, com a extensão pgaudit
@@ -483,6 +489,22 @@ a porta só em `127.0.0.1` e exige três senhas no ambiente, sem valor em arquiv
 `POSTGRES_PASSWORD` (superusuário), `DATABASE_OWNER_PASSWORD` e `DATABASE_APP_PASSWORD`, fora do
 prefixo `CDG_`, que o núcleo lê do ambiente e recusa quando não reconhece.
 
+O servidor só sobe com TLS: `DATABASE_TLS_DIR` nomeia a pasta com `server.crt` e `server.key`, que
+o compose copia para um volume com o dono e o modo que o PostgreSQL exige. Uma autoridade local e o
+certificado do servidor para `localhost` e `127.0.0.1` saem assim, e a chave da autoridade se apaga:
+
+```
+TLSDB="$(mktemp -d)"; ( cd "$TLSDB" && export MSYS_NO_PATHCONV=1 \
+  && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 \
+    -subj /CN=cdg-autoridade-local -keyout root.key -out root.crt \
+  && openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=localhost \
+    -keyout server.key -out server.csr \
+  && echo subjectAltName=DNS:localhost,IP:127.0.0.1 > san.ext \
+  && openssl x509 -req -in server.csr -CA root.crt -CAkey root.key -CAcreateserial -days 30 \
+    -extfile san.ext -out server.crt && rm root.key root.srl server.csr san.ext ) 2> /dev/null
+export DATABASE_TLS_DIR="$TLSDB"
+```
+
 O servidor registra em `csvlog`, no volume `database-log` (`/var/log/postgresql`, fora do volume
 de dados), o que o papel `app` lê e escreve, sem parâmetro de comando nem detalhe de erro. A
 partida do núcleo recusa um servidor que registre de outro modo.
@@ -491,9 +513,9 @@ partida do núcleo recusa um servidor que registre de outro modo.
 docker compose -f tools/database/compose.yml up
 ```
 
-O pgaudit e os papéis só entram quando o volume nasce vazio. Um volume criado por imagem anterior
-fica como estava, e se recria com `docker compose -f tools/database/compose.yml down -v`, que apaga
-os dados.
+O pgaudit, o TLS e os papéis só entram quando o volume nasce vazio. Um volume criado por imagem
+anterior fica como estava, e se recria com `docker compose -f tools/database/compose.yml down -v`,
+que apaga os dados.
 
 O esquema é aplicado pelo modo `migrate` do mesmo executável, com a credencial de dono, descrito em
 [016](docs/operacao/016-migracao-do-esquema.md); a partida normal só confere a versão.

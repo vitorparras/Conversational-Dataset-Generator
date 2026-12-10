@@ -54,7 +54,7 @@ Na demonstração, registre quem migrou, quando e a saída.
 
 ```
 ( export CDG_Database__Password="$(cat /tmp/senha-owner)"; cd /opt/cdg/nucleo \
-  && ./Core.Host migrate --Database:Host=db:5432 --Database:Name=cdg --Database:Username=owner; \
+  && ./Core.Host migrate --Database:Host=db:5432 --Database:Name=cdg --Database:Username=owner --Database:RootCertificateFile=/etc/cdg/tls/banco-autoridade.pem; \
   echo "saída=$?" )
 rm -f /tmp/senha-owner
 ```

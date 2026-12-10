@@ -24,7 +24,7 @@ id da pessoa:
 cd /opt/cdg/nucleo
 CDG_Database__Password="$(cat /tmp/senha-app)" ./Core.Host create-person --name zqx_admin \
   --function "Administração técnica" --Installation:Kind=demonstracao --Passwords:WorkFactor=100000 \
-  --Database:Host=db:5432 --Database:Name=cdg --Database:Username=app < /tmp/senha-pessoa
+  --Database:Host=db:5432 --Database:Name=cdg --Database:Username=app --Database:RootCertificateFile=/etc/cdg/tls/banco-autoridade.pem < /tmp/senha-pessoa
 echo "saída=$?"
 ```
 

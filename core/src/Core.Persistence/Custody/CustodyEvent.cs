@@ -1,10 +1,16 @@
+using System.Globalization;
+using Core.Ingestion.Contracts.Reversal;
+using Core.Persistence.Custody.Verification;
+
 namespace Core.Persistence.Custody;
 
 /// <summary>One event to add to the chain: who, about which item, which step and which reason, and the earlier event it corrects when it is a correction.</summary>
-public sealed partial record CustodyEvent
+public sealed record CustodyEvent
 {
     private const int FirstRotation = 2;
     private const long RehearsalMask = 255;
+    private const int MaxMotive = 63;
+    private const int VersionLength = 64;
 
     private CustodyEvent(CustodyAuthor author, CustodyItem item, CustodyStep step, CustodyReason reason)
     {
@@ -117,6 +123,23 @@ public sealed partial record CustodyEvent
         var reason = firstInconsistent is null ? CustodyReason.VerificationPassed : CustodyReason.VerificationFailed;
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.CustodyChain, eventsRead), CustodyStep.VerifyChain, reason) { Corrects = firstInconsistent };
     }
+
+    /// <summary>
+    /// The event of a verification of the chain that someone asked for: the same verdict as <see cref="Verification(long, long?)" />, still written by the system as the chain requires of the step,
+    /// with the id of whoever asked in the reference, so that the history of the verifications says who asked.
+    /// </summary>
+    /// <param name="eventsRead">How many events the verification read.</param>
+    /// <param name="firstInconsistent">The sequence of the first inconsistent event; null when the chain held.</param>
+    /// <param name="requestedBy">The id of whoever asked.</param>
+    public static CustodyEvent Verification(long eventsRead, long? firstInconsistent, long requestedBy) =>
+        Verification(eventsRead, firstInconsistent) with { Reference = RequesterReference.Of(requestedBy) };
+
+    /// <summary>The event of a verification whose links held and whose seal, of this installation, did not: a failure that points at no event, with the motive after who asked.</summary>
+    internal static CustodyEvent SealFailed(long eventsRead, SealOutcome motive, long? requestedBy) =>
+        new(CustodyAuthor.System, new CustodyItem(CustodyItemKind.CustodyChain, eventsRead), CustodyStep.VerifyChain, CustodyReason.VerificationFailed)
+        {
+            Reference = SealFailureReference.Of(RequesterReference.Of(requestedBy), motive),
+        };
 
     /// <summary>The event of a rotation of the epoch, written by the system: the keys of the content were wrapped again under the epoch given.</summary>
     /// <param name="epoch">The number of the epoch the keys are wrapped under now.</param>
@@ -246,5 +269,263 @@ public sealed partial record CustodyEvent
         ArgumentNullException.ThrowIfNull(item);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(corrected);
         return new CustodyEvent(author, item, CustodyStep.Correction, CustodyReason.CorrectionOfRecord) { Corrects = corrected };
+    }
+
+    /// <summary>The event of a batch of ingestion opened by a person, who must be active; the item is the batch, and nothing of what it will hold travels in the event.</summary>
+    /// <param name="personId">The person who opened the batch.</param>
+    /// <param name="batchId">The identifier the batch took.</param>
+    public static CustodyEvent BatchOpened(long personId, long batchId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
+        return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.IngestionBatch, batchId), CustodyStep.BatchOpened, CustodyReason.AdministrativeAct);
+    }
+
+    /// <summary>The event of a batch accepted, by a person or by the system; the item is the batch, and the event has no reference.</summary>
+    /// <param name="author">Who accepted the batch.</param>
+    /// <param name="batchId">The batch.</param>
+    public static CustodyEvent BatchAccepted(CustodyAuthor author, long batchId)
+    {
+        ArgumentNullException.ThrowIfNull(author);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
+        return new CustodyEvent(author, new CustodyItem(CustodyItemKind.IngestionBatch, batchId), CustodyStep.BatchClosed, CustodyReason.BatchAccepted);
+    }
+
+    /// <summary>The event of a batch rejected, by a person or by the system; the item is the batch and the reference is the motive, a name in snake_case and never free text.</summary>
+    /// <param name="author">Who rejected the batch.</param>
+    /// <param name="batchId">The batch.</param>
+    /// <param name="motive">The motive of the rejection; see <see cref="IsBatchMotive" />.</param>
+    public static CustodyEvent BatchRejected(CustodyAuthor author, long batchId, string motive)
+    {
+        ArgumentNullException.ThrowIfNull(author);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
+        return IsBatchMotive(motive)
+            ? new CustodyEvent(author, new CustodyItem(CustodyItemKind.IngestionBatch, batchId), CustodyStep.BatchClosed, CustodyReason.BatchRejected) { Reference = motive }
+            : throw new ArgumentException("The motive of a rejection is a name of lowercase letters, digits and underscores, starting with a letter, up to 63 characters.", nameof(motive));
+    }
+
+    /// <summary>The event of the draw of the sample of a batch, by the person who asks for the review; the item is the batch, and the event has no reference.</summary>
+    /// <param name="personId">The person who asks for the review.</param>
+    /// <param name="batchId">The batch.</param>
+    public static CustodyEvent BatchSampled(long personId, long batchId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(personId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
+        return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.IngestionBatch, batchId), CustodyStep.BatchSampled, CustodyReason.AdministrativeAct);
+    }
+
+    /// <summary>The event of the review of the sample of a batch, by the person who reviewed it; the item is the batch,
+    /// the reason says whether personal data not treated was found, and the event has no reference.</summary>
+    /// <param name="personId">The person who reviewed the sample.</param>
+    /// <param name="batchId">The batch.</param>
+    /// <param name="found">Whether the review found personal data not treated.</param>
+    public static CustodyEvent BatchReviewed(long personId, long batchId, bool found)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(personId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
+        var reason = found ? CustodyReason.ReviewFound : CustodyReason.ReviewClean;
+        return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.IngestionBatch, batchId), CustodyStep.BatchReviewed, reason);
+    }
+
+    /// <summary>The event of the review of the sample of a batch that stopped at an item without the pseudonymized text, by the person who reviewed it; the item is the batch, and the
+    /// event has no reference. It tells no personal data found.</summary>
+    /// <param name="personId">The person who reviewed the sample.</param>
+    /// <param name="batchId">The batch.</param>
+    public static CustodyEvent BatchReviewRefused(long personId, long batchId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(personId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
+        return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.IngestionBatch, batchId), CustodyStep.BatchReviewed, CustodyReason.ReviewRefused);
+    }
+
+    /// <summary>The event of the review of the sample of a batch that stopped at a withheld item, by the person who reviewed it; the item is the batch, and the event has no reference. It
+    /// tells neither personal data found nor an item without the text.</summary>
+    /// <param name="personId">The person who reviewed the sample.</param>
+    /// <param name="batchId">The batch.</param>
+    public static CustodyEvent BatchReviewWithheld(long personId, long batchId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(personId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
+        return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.IngestionBatch, batchId), CustodyStep.BatchReviewed, CustodyReason.ReviewWithheld);
+    }
+
+    /// <summary>The event of the sanitization of the items of a batch, by whoever submitted them; the item is the batch and the reference the version of the list of steps.</summary>
+    /// <param name="author">Who submitted the items.</param>
+    /// <param name="batchId">The batch.</param>
+    /// <param name="version">The version of the list of steps: 64 lowercase hexadecimal digits.</param>
+    public static CustodyEvent BatchSanitized(CustodyAuthor author, long batchId, string version)
+    {
+        ArgumentNullException.ThrowIfNull(author);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
+        return version is { Length: VersionLength } && version.All(char.IsAsciiHexDigitLower)
+            ? new CustodyEvent(author, new CustodyItem(CustodyItemKind.IngestionBatch, batchId), CustodyStep.BatchSanitized, CustodyReason.AdministrativeAct) { Reference = version }
+            : throw new ArgumentException("The version of the steps is 64 lowercase hexadecimal digits.", nameof(version));
+    }
+
+    /// <summary>The event of the pseudonymization of the items of a batch, written in the transaction that accepts it, by who accepts it; the item is the batch, with no reference.</summary>
+    /// <param name="author">Who accepts the batch.</param>
+    /// <param name="batchId">The batch.</param>
+    public static CustodyEvent BatchPseudonymized(CustodyAuthor author, long batchId)
+    {
+        ArgumentNullException.ThrowIfNull(author);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
+        return new CustodyEvent(author, new CustodyItem(CustodyItemKind.IngestionBatch, batchId), CustodyStep.BatchPseudonymized, CustodyReason.AdministrativeAct);
+    }
+
+    /// <summary>Whether the text is a motive the database takes: a lowercase letter, then lowercase letters, digits and underscores, up to 63 characters in all.</summary>
+    /// <param name="motive">The text to judge.</param>
+    public static bool IsBatchMotive(string? motive) =>
+        motive is { Length: > 0 and <= MaxMotive } && char.IsAsciiLetterLower(motive[0])
+        && motive.All(character => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character) || character == '_');
+
+    /// <summary>The event of a change of configuration submitted by a person; the item is the submission, and neither the key nor the value travels in the event.</summary>
+    /// <param name="personId">The person who submitted the change.</param>
+    /// <param name="changeId">The identifier the submission took.</param>
+    public static CustodyEvent ConfigurationSubmitted(long personId, long changeId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(changeId);
+        return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ConfigurationChange, changeId), CustodyStep.ConfigurationSubmitted, CustodyReason.AdministrativeAct);
+    }
+
+    /// <summary>The event of the decision on a change of configuration, by a person other than the one who submitted; the item is the submission and the reference the sequence of its event.</summary>
+    /// <param name="personId">The person who decided.</param>
+    /// <param name="changeId">The submission decided.</param>
+    /// <param name="submissionSequence">The sequence of the event of the submission.</param>
+    /// <param name="approved">Whether the change was approved; refused otherwise.</param>
+    public static CustodyEvent ConfigurationDecided(long personId, long changeId, long submissionSequence, bool approved)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(changeId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(submissionSequence);
+        var step = approved ? CustodyStep.ConfigurationApproved : CustodyStep.ConfigurationRefused;
+        return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ConfigurationChange, changeId), step, CustodyReason.AdministrativeAct)
+        {
+            Reference = submissionSequence.ToString(CultureInfo.InvariantCulture),
+        };
+    }
+
+    /// <summary>The event of the core having started with the value an approved change asked for: by the system, on the submission, with the sequence of the approval.</summary>
+    /// <param name="changeId">The submission in force.</param>
+    /// <param name="approvalSequence">The sequence of the event that approved it.</param>
+    public static CustodyEvent ConfigurationInForce(long changeId, long approvalSequence)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(changeId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(approvalSequence);
+        var item = new CustodyItem(CustodyItemKind.ConfigurationChange, changeId);
+        return new CustodyEvent(CustodyAuthor.System, item, CustodyStep.ConfigurationInForce, CustodyReason.AdministrativeAct)
+        {
+            Reference = approvalSequence.ToString(CultureInfo.InvariantCulture),
+        };
+    }
+
+    /// <summary>The event of an approved change that will never be applied: by the system, on the submission, with the code of the reason and the sequence of the approval.</summary>
+    /// <param name="changeId">The submission refused.</param>
+    /// <param name="reasonCode">The code of the reason, in lower case and underscores.</param>
+    /// <param name="approvalSequence">The sequence of the event that approved it.</param>
+    public static CustodyEvent ConfigurationNotApplied(long changeId, string reasonCode, long approvalSequence)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(changeId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reasonCode);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(approvalSequence);
+        var item = new CustodyItem(CustodyItemKind.ConfigurationChange, changeId);
+        return new CustodyEvent(CustodyAuthor.System, item, CustodyStep.ConfigurationNotApplied, CustodyReason.AdministrativeAct)
+        {
+            Reference = reasonCode + "/" + approvalSequence.ToString(CultureInfo.InvariantCulture),
+        };
+    }
+
+    /// <summary>
+    /// The event of a person who changed their own password: they are the author and the item, and the reference is how many of their other sessions the change ended, in digits.
+    /// It holds the act and never any value of a password.
+    /// </summary>
+    /// <param name="personId">The person who changed their password.</param>
+    /// <param name="sessionsEnded">How many other sessions of theirs the change ended; none is zero.</param>
+    public static CustodyEvent PasswordChanged(long personId, int sessionsEnded)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(personId);
+        ArgumentOutOfRangeException.ThrowIfNegative(sessionsEnded);
+        return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Person, personId), CustodyStep.PasswordChanged, CustodyReason.AdministrativeAct)
+        {
+            Reference = sessionsEnded.ToString(CultureInfo.InvariantCulture),
+        };
+    }
+
+    /// <summary>The event of a request of the rerun of the sanitization, by the person who asked; the item is the request and the reference the version it reruns to.</summary>
+    internal static CustodyEvent SanitizationRerun(long personId, long rerunId, string version) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.SanitizationRerun, rerunId), CustodyStep.SanitizationRerun, CustodyReason.AdministrativeAct)
+        {
+            Reference = version,
+        };
+
+    /// <summary>The event of the conclusion of the rerun of an item, by the system; the reason is the result and the reference the version the request reruns to.</summary>
+    internal static CustodyEvent ItemResanitized(long itemId, CustodyReason result, string version) =>
+        new(CustodyAuthor.System, new CustodyItem(CustodyItemKind.ItemText, itemId), CustodyStep.ItemResanitized, result) { Reference = version };
+
+    /// <summary>The event of the access of the clearance to the item it clears, by the system, in the transaction that writes the item and clears it; there is no reference.</summary>
+    internal static CustodyEvent ItemCleared(long itemId) =>
+        new(CustodyAuthor.System, new CustodyItem(CustodyItemKind.ItemText, itemId), CustodyStep.ItemCleared, CustodyReason.ContentRead);
+
+    /// <summary>The event of a request to reverse a marker, by who asked; the item is the request and the reference the marker. Why and for what never go in the event.</summary>
+    internal static CustodyEvent ReversalRequested(long personId, long requestId, string marker) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ReversalRequest, requestId), CustodyStep.ReversalRequested, CustodyReason.AdministrativeAct)
+        {
+            Reference = marker,
+        };
+
+    /// <summary>
+    /// The refusal of a request to reverse one marker in one item, by who asked; the item is the item and the reference the marker. The reason is
+    /// <see cref="CustodyReason.ReversalFunction"/> when who asked holds no function of the curation, <see cref="CustodyReason.ReversalScope"/> when the item holds no such marker.
+    /// </summary>
+    internal static CustodyEvent ReversalRequestRefused(long personId, long itemId, string marker, CustodyReason reason) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ItemText, itemId), CustodyStep.ReversalRequestRefused, reason)
+        {
+            Reference = marker,
+        };
+
+    /// <summary>The refusal of a request that reached more than one marker in one item, by who asked; the item is the domain and the reference names the scope, never a marker.</summary>
+    internal static CustodyEvent ReversalRequestRefusedByScope(long personId, int domainId, ReversalScope scope) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.ReversalRequestRefused, CustodyReason.ReversalScope)
+        {
+            Reference = scope switch
+            {
+                ReversalScope.Domain => "dominio",
+                ReversalScope.ManyItems => "varios-itens",
+                ReversalScope.ManyMarkers => "varios-marcadores",
+                _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "The scope of a refusal is the domain, many items or many markers."),
+            },
+        };
+
+    /// <summary>The event of an authorization, by who authorized; the item is the authorization and the reference the identifier of the request.</summary>
+    internal static CustodyEvent ReversalAuthorized(long personId, long authorizationId, long requestId) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ReversalAuthorization, authorizationId), CustodyStep.ReversalAuthorized, CustodyReason.AdministrativeAct)
+        {
+            Reference = requestId.ToString(CultureInfo.InvariantCulture),
+        };
+
+    /// <summary>The refusal of an authorization, by who meant to authorize; the reason is <see cref="CustodyReason.ReversalSelf"/> or <see cref="CustodyReason.ReversalFunction"/>.</summary>
+    internal static CustodyEvent ReversalAuthorizationRefused(long personId, long requestId, CustodyReason reason) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ReversalRequest, requestId), CustodyStep.ReversalAuthorizationRefused, reason);
+
+    /// <summary>The decline of a request, by who declined it; the request is never authorized after.</summary>
+    internal static CustodyEvent ReversalDeclined(long personId, long requestId) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ReversalRequest, requestId), CustodyStep.ReversalDeclined, CustodyReason.AdministrativeAct);
+
+    /// <summary>The event of a revelation, by who asked; the item is the revelation and the reference the identifier of the authorization it used. Never the identity revealed.</summary>
+    internal static CustodyEvent ReversalRevealed(long personId, long revelationId, long authorizationId) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ReversalRevelation, revelationId), CustodyStep.ReversalRevealed, CustodyReason.AdministrativeAct)
+        {
+            Reference = authorizationId.ToString(CultureInfo.InvariantCulture),
+        };
+
+    /// <summary>
+    /// The denial of a revelation, by who asked; the item is the authorization, and the reason <see cref="CustodyReason.ReversalExpired"/>, <see cref="CustodyReason.ReversalUsed"/>
+    /// or <see cref="CustodyReason.ReversalEmptied"/>.
+    /// </summary>
+    internal static CustodyEvent ReversalDenied(long personId, long authorizationId, CustodyReason reason) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ReversalAuthorization, authorizationId), CustodyStep.ReversalDenied, reason);
+
+    /// <summary>The event of a batch of keys of a domain wrapped again, by the system; the item is the domain, and the event has no reference.</summary>
+    public static CustodyEvent DomainRewrapped(int domainId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.DomainRewrapped, CustodyReason.AdministrativeAct);
     }
 }

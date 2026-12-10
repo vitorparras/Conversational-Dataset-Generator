@@ -10,21 +10,24 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Tests.Integration.Hosts;
 
 /// <summary>
-/// The seal of the manual situation at the built host over a real database (issue #62, part B2b): the route that issues the seal writes nothing, the route that confirms it records the event
-/// in the name of the person of the session and only for a seal the chain has, a seal altered or of a sequence the chain does not have is 409 with the reason and nothing written, the two
-/// routes refuse the situations that send the seal themselves, a body above the limit is 413 on both routes that receive a seal, and the status carries the warning of the manual situation
-/// only (the ages of 8 and 6 days are in SealAgeTests and SealWarningTests).
+/// The seal of the manual situation at the built host over a real database (issue #62, part B2b), through the screen of the seal: issuing the seal writes nothing, confirming it records the
+/// event in the name of the person of the session and only for a seal the chain has, a seal altered or of a sequence the chain does not have comes back beside the field with the reason and
+/// nothing written, the screen offers neither in the situations that send the seal themselves, a body above the limit is 413 on both routes that receive a seal, and the status carries the
+/// warning of the manual situation only (the ages of 8 and 6 days are in SealAgeTests and SealWarningTests).
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class ManualSealHostTests
 {
     private const string Installation = "11111111-1111-4111-8111-111111111111";
-    private const string Issue = "/custody/seal";
-    private const string Confirm = "/custody/seal/confirmation";
+    private const string Issue = "/custodia/selo/emitir";
+    private const string Confirm = "/custodia/selo/confirmar";
+    private const string ConfirmedPage = "/custodia/selo?registrado";
     private const string Verify = "/custody/verification";
     private const string Count = "SELECT count(*) FROM public.custody_event";
     private const string Recorded = "SELECT count(*) FROM public.custody_event WHERE step = 'seal_recorded'";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
+    private static readonly Regex IssuedText = new("<textarea id=\"selo-texto\"[^>]*>([^<]*)</textarea>", RegexOptions.None, TimeSpan.FromSeconds(1));
+    private static readonly Regex RefusalBesideTheField = new("<p id=\"selo-guardado-erro\"[^>]*>([^<]*)</p>", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     [DatabaseFact]
     public async Task TheSealIssuedThenConfirmedRecordsTheEventInTheNameOfThePersonAndTheChainVerifiesAndTheSealHolds()
@@ -35,10 +38,10 @@ public sealed class ManualSealHostTests
 
         var issued = await IssueAsync(host, cancellationToken);
         var afterIssue = await host.NumberAsSuperuserAsync(Count, cancellationToken);
-        using var confirmed = await host.PostAsync(Confirm, Body(issued), cancellationToken);
+        using var confirmed = await ConfirmAsync(host, issued, cancellationToken);
 
         Assert.Equal(before, afterIssue);
-        Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        AssertConfirmed(confirmed);
         Assert.Equal(1L, await host.NumberAsSuperuserAsync(Recorded, cancellationToken));
         Assert.Equal(
             1L,
@@ -67,7 +70,7 @@ public sealed class ManualSealHostTests
     [DatabaseTheory]
     [InlineData(1, "22222222-2222-4222-8222-222222222222", "OtherInstallation", "O selo é de outra instalação")]
     [InlineData(5, "00000000", "NotAuthentic", "O selo não é autêntico")]
-    public async Task ASealOfAnotherOriginIsRefusedWith409AndTheWordsAndTheWarningOfTheVerificationAndNothingIsWritten(int field, string value, string outcome, string words)
+    public async Task ASealOfAnotherOriginIsRefusedBesideTheFieldWithTheWordsAndTheWarningOfTheVerificationAndNothingIsWritten(int field, string value, string outcome, string words)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration, WithLogFile = true }, cancellationToken);
@@ -76,11 +79,9 @@ public sealed class ManualSealHostTests
         var body = string.Join('|', parts[..^1]);
         var before = await host.NumberAsSuperuserAsync(Count, cancellationToken);
 
-        using var refused = await host.PostAsync(Confirm, Body($"{body}|{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(body)).AsSpan(0, 4))}"), cancellationToken);
+        using var refused = await ConfirmAsync(host, $"{body}|{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(body)).AsSpan(0, 4))}", cancellationToken);
 
-        await AssertRefusedAsync(refused, cancellationToken);
-        using var shown = JsonDocument.Parse(await refused.Content.ReadAsStringAsync(cancellationToken));
-        Assert.StartsWith(words, shown.RootElement.GetProperty("reason").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith(words, await RefusalAsync(refused, cancellationToken), StringComparison.Ordinal);
         Assert.Equal(before, await host.NumberAsSuperuserAsync(Count, cancellationToken));
         Assert.Matches(new Regex($@"WARN  \S+\[338\] .*selo não comparado \({outcome}\)", RegexOptions.None, TimeSpan.FromSeconds(1)), host.LogText);
     }
@@ -92,11 +93,11 @@ public sealed class ManualSealHostTests
         await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
         var issued = await IssueAsync(host, cancellationToken);
 
-        using var first = await host.PostAsync(Confirm, Body(issued), cancellationToken);
-        using var again = await host.PostAsync(Confirm, Body(issued), cancellationToken);
+        using var first = await ConfirmAsync(host, issued, cancellationToken);
+        using var again = await ConfirmAsync(host, issued, cancellationToken);
 
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (first.StatusCode, again.StatusCode));
-        Assert.Equal(await first.Content.ReadAsStringAsync(cancellationToken), await again.Content.ReadAsStringAsync(cancellationToken));
+        AssertConfirmed(first);
+        AssertConfirmed(again);
         Assert.Equal(1L, await host.NumberAsSuperuserAsync(Recorded, cancellationToken));
     }
 
@@ -107,72 +108,79 @@ public sealed class ManualSealHostTests
         await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
         var issued = await IssueAsync(host, cancellationToken);
 
-        var both = await Task.WhenAll(host.PostAsync(Confirm, Body(issued), cancellationToken), host.PostAsync(Confirm, Body(issued), cancellationToken));
+        var both = await Task.WhenAll(ConfirmAsync(host, issued, cancellationToken), ConfirmAsync(host, issued, cancellationToken));
 
         using var first = both[0];
         using var second = both[1];
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (first.StatusCode, second.StatusCode));
-        Assert.Equal(await first.Content.ReadAsStringAsync(cancellationToken), await second.Content.ReadAsStringAsync(cancellationToken));
+        AssertConfirmed(first);
+        AssertConfirmed(second);
         Assert.Equal(1L, await host.NumberAsSuperuserAsync(Recorded, cancellationToken));
     }
 
     [DatabaseFact]
-    public async Task ASealAlteredIsRefusedWith409AndTheReasonAndNothingIsWritten()
+    public async Task ASealAlteredIsRefusedBesideTheFieldWithTheReasonAndNothingIsWritten()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
         var altered = ChainSeal.Of(DateTimeOffset.UtcNow, ChainSealCount(await IssueAsync(host, cancellationToken)), new byte[32]).ToText();
         var before = await host.NumberAsSuperuserAsync(Count, cancellationToken);
 
-        using var refused = await host.PostAsync(Confirm, Body(altered), cancellationToken);
+        using var refused = await ConfirmAsync(host, altered, cancellationToken);
 
-        await AssertRefusedAsync(refused, cancellationToken);
+        Assert.NotEmpty((await RefusalAsync(refused, cancellationToken)).Trim());
         Assert.Equal(before, await host.NumberAsSuperuserAsync(Count, cancellationToken));
     }
 
     [DatabaseFact]
-    public async Task ASealOfASequenceTheChainDoesNotHaveIsRefusedWith409AndTheReasonAndNothingIsWritten()
+    public async Task ASealOfASequenceTheChainDoesNotHaveIsRefusedBesideTheFieldWithTheReasonAndNothingIsWritten()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
         var last = await host.NumberAsSuperuserAsync("SELECT max(sequence) FROM public.custody_event", cancellationToken);
         var before = await host.NumberAsSuperuserAsync(Count, cancellationToken);
 
-        using var refused = await host.PostAsync(Confirm, Body(ChainSeal.Of(DateTimeOffset.UtcNow, last + 500, new byte[32]).ToText()), cancellationToken);
+        using var refused = await ConfirmAsync(host, ChainSeal.Of(DateTimeOffset.UtcNow, last + 500, new byte[32]).ToText(), cancellationToken);
 
-        await AssertRefusedAsync(refused, cancellationToken);
+        Assert.NotEmpty((await RefusalAsync(refused, cancellationToken)).Trim());
         Assert.Equal(before, await host.NumberAsSuperuserAsync(Count, cancellationToken));
     }
 
     [DatabaseTheory]
     [InlineData("")]
     [InlineData("zqx")]
-    public async Task ATextThatIsNotASealIsRefusedWith400AndNothingIsWritten(string text)
+    public async Task ATextThatIsNotASealIsRefusedBesideTheFieldWithTheReasonAndNothingIsWritten(string text)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
         var before = await host.NumberAsSuperuserAsync(Count, cancellationToken);
 
-        using var refused = await host.PostAsync(Confirm, Body(text), cancellationToken);
+        using var refused = await ConfirmAsync(host, text, cancellationToken);
 
-        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.NotEmpty((await RefusalAsync(refused, cancellationToken)).Trim());
         Assert.Equal(before, await host.NumberAsSuperuserAsync(Count, cancellationToken));
     }
 
     [DatabaseTheory]
     [InlineData("External")]
     [InlineData("Internal")]
-    public async Task TheSituationsThatSendTheSealThemselvesRefuseBothRoutesWith409AndWriteNothing(string situation)
+    public async Task TheSituationsThatSendTheSealThemselvesNeitherIssueNorConfirmAndWriteNothing(string situation)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var setup = new HostSetup { Function = PersonFunctions.Administration, Arguments = [$"--Custody:SealSituation={situation}", "--Custody:SealDestination=https://zqx-vault.example.test/selos"] };
         await using var host = await StartedAsync(setup, cancellationToken);
         var before = await host.NumberAsSuperuserAsync(Count, cancellationToken);
 
-        using var issue = await host.GetAsync(Issue, cancellationToken);
-        using var confirm = await host.PostAsync(Confirm, Body(ChainSeal.Of(DateTimeOffset.UtcNow, 1, new byte[32]).ToText()), cancellationToken);
+        using var issue = await IssuePageAsync(host, cancellationToken);
+        using var confirm = await ConfirmAsync(host, ChainSeal.Of(DateTimeOffset.UtcNow, 1, new byte[32]).ToText(), cancellationToken);
 
-        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.Conflict), (issue.StatusCode, confirm.StatusCode));
+        foreach (var answer in new[] { issue, confirm })
+        {
+            var page = await answer.Content.ReadAsStringAsync(cancellationToken);
+            Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
+            Assert.Contains("o núcleo envia o selo sozinho", page, StringComparison.Ordinal);
+            Assert.DoesNotContain("CDG-SELO", page, StringComparison.Ordinal);
+        }
+
         Assert.Equal(before, await host.NumberAsSuperuserAsync(Count, cancellationToken));
     }
 
@@ -197,11 +205,11 @@ public sealed class ManualSealHostTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
         var none = await ReadAsync(host, cancellationToken);
-        using var confirmed = await host.PostAsync(Confirm, Body(await IssueAsync(host, cancellationToken)), cancellationToken);
+        using var confirmed = await ConfirmAsync(host, await IssueAsync(host, cancellationToken), cancellationToken);
         var recent = await ReadAsync(host, cancellationToken);
 
         Assert.Contains("Nenhum selo", none.GetProperty("warning").GetString(), StringComparison.Ordinal);
-        Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        AssertConfirmed(confirmed);
         Assert.Equal(JsonValueKind.Null, recent.GetProperty("warning").ValueKind);
     }
 
@@ -231,10 +239,10 @@ public sealed class ManualSealHostTests
         await using var host = await StartedAsync(new HostSetup { Function = PersonFunctions.Administration }, cancellationToken);
         var before = await StatusAsync(host, cancellationToken);
 
-        using var confirmed = await host.PostAsync(Confirm, Body(await IssueAsync(host, cancellationToken)), cancellationToken);
+        using var confirmed = await ConfirmAsync(host, await IssueAsync(host, cancellationToken), cancellationToken);
         var after = await StatusAsync(host, cancellationToken);
 
-        Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        AssertConfirmed(confirmed);
         Assert.Equal((JsonValueKind.String, JsonValueKind.Null), (before.GetProperty("sealWarning").ValueKind, after.GetProperty("sealWarning").ValueKind));
     }
 
@@ -247,20 +255,37 @@ public sealed class ManualSealHostTests
 
     private static string Body(string seal) => JsonSerializer.Serialize(new { seal });
 
-    private static async Task AssertRefusedAsync(HttpResponseMessage refused, CancellationToken cancellationToken)
+    /// <summary>The seal kept, posted as the form of the screen sends it; a record done is followed to the screen that says so.</summary>
+    private static async Task<HttpResponseMessage> ConfirmAsync(AuthenticatedHost host, string seal, CancellationToken cancellationToken)
     {
-        using var body = JsonDocument.Parse(await refused.Content.ReadAsStringAsync(cancellationToken));
-        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
-        Assert.Equal("seal", body.RootElement.GetProperty("field").GetString());
-        Assert.False(string.IsNullOrWhiteSpace(body.RootElement.GetProperty("reason").GetString()));
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["selo-guardado"] = seal });
+        return await host.PostContentAsync(Confirm, form, cancellationToken);
+    }
+
+    private static void AssertConfirmed(HttpResponseMessage confirmed) =>
+        Assert.Equal((HttpStatusCode.OK, ConfirmedPage), (confirmed.StatusCode, confirmed.RequestMessage!.RequestUri!.PathAndQuery));
+
+    /// <summary>The reason the screen writes beside the field of the seal kept, on the page that refused it and did not leave the screen.</summary>
+    private static async Task<string> RefusalAsync(HttpResponseMessage refused, CancellationToken cancellationToken)
+    {
+        var page = await refused.Content.ReadAsStringAsync(cancellationToken);
+        var reason = RefusalBesideTheField.Match(page);
+        Assert.Equal((HttpStatusCode.OK, Confirm, true), (refused.StatusCode, refused.RequestMessage!.RequestUri!.PathAndQuery, reason.Success));
+        return WebUtility.HtmlDecode(reason.Groups[1].Value);
+    }
+
+    private static async Task<HttpResponseMessage> IssuePageAsync(AuthenticatedHost host, CancellationToken cancellationToken)
+    {
+        using var empty = new FormUrlEncodedContent([]);
+        return await host.PostContentAsync(Issue, empty, cancellationToken);
     }
 
     private static async Task<string> IssueAsync(AuthenticatedHost host, CancellationToken cancellationToken)
     {
-        using var response = await host.GetAsync(Issue, cancellationToken);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-        return body.RootElement.GetProperty("seal").GetString()!;
+        using var response = await IssuePageAsync(host, cancellationToken);
+        var issued = IssuedText.Match(await response.Content.ReadAsStringAsync(cancellationToken));
+        Assert.Equal((HttpStatusCode.OK, true), (response.StatusCode, issued.Success));
+        return WebUtility.HtmlDecode(issued.Groups[1].Value);
     }
 
     private static async Task<JsonElement> VerifyAsync(AuthenticatedHost host, string seal, CancellationToken cancellationToken)

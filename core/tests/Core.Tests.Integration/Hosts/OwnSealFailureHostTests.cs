@@ -20,6 +20,7 @@ public sealed class OwnSealFailureHostTests
     private const string Trusted = "; ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed";
     private const string OneSecond = "--Custody:VerificationInterval=00:00:01";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
+    private static readonly Regex IssuedText = new("<textarea id=\"selo-texto\"[^>]*>([^<]*)</textarea>", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     [DatabaseFact]
     public async Task OwnSealOfAChainThatLostItsEndRecordsTheFailureWithTheMotiveAndSaysSo()
@@ -96,10 +97,11 @@ public sealed class OwnSealFailureHostTests
 
     private static async Task<string> IssueAsync(AuthenticatedHost host, CancellationToken cancellationToken)
     {
-        using var response = await host.GetAsync("/custody/seal", cancellationToken);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-        return body.RootElement.GetProperty("seal").GetString()!;
+        using var empty = new FormUrlEncodedContent([]);
+        using var response = await host.PostContentAsync("/custodia/selo/emitir", empty, cancellationToken);
+        var issued = IssuedText.Match(await response.Content.ReadAsStringAsync(cancellationToken));
+        Assert.Equal((HttpStatusCode.OK, true), (response.StatusCode, issued.Success));
+        return WebUtility.HtmlDecode(issued.Groups[1].Value);
     }
 
     private static async Task<JsonElement> VerifyAsync(AuthenticatedHost host, string seal, CancellationToken cancellationToken)

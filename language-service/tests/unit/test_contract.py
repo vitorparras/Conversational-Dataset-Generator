@@ -75,8 +75,11 @@ def test_response_refuses_a_kind_outside_the_list(kind: str) -> None:
         )
 
 
-def test_item_occurrence_refuses_a_kind_outside_the_list() -> None:
-    occurrence = {**OCCURRENCE_JSON, "kind": "person", "text_index": 0, "group": 0}
+@pytest.mark.parametrize(
+    "kind", ["person", "CREDENTIAL", "SECRET", "PASSWORD", "TOKEN", "API_KEY", "PRIVATE_KEY"]
+)
+def test_item_occurrence_refuses_a_kind_outside_the_list(kind: str) -> None:
+    occurrence = {**OCCURRENCE_JSON, "kind": kind, "text_index": 0, "group": 0}
 
     with pytest.raises(ValidationError, match="kind"):
         GroupedOccurrence.model_validate_json(json.dumps(occurrence))

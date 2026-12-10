@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -23,6 +24,7 @@ namespace Core.Host.Tests.Submissions;
 /// <summary>
 /// The screen of the submission and the detail of a batch over the host (#607, #609): the form posts the file, the service judges it, and the answer is the open batch, the verdict that says
 /// why it was refused, the field marked, or the gate that says why it is closed. Nothing of the material, of the origin as written or of the name of the file comes back in a page.
+/// With no session the answer is 401; a domain not granted or a function that does not hold the screen is an address that does not exist; and nothing is recorded for any of them.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class SubmissionScreensRouteTests
@@ -326,6 +328,95 @@ public sealed class SubmissionScreensRouteTests
         Assert.Equal((HttpStatusCode.NotFound, 0L), (status, await world.Inner.BatchCountAsync()));
     }
 
+    [DatabaseFact]
+    public async Task OriginDeclaredUnknownIsAcceptedAsUnknownAndSealsNothing()
+    {
+        await using var world = await World.StartAsync();
+        var fields = Fields(origin: null);
+        fields["originUnknown"] = "true";
+
+        var (status, _, _) = await world.PostAsync(fields);
+
+        var batch = Assert.Single(await world.BatchesAsync());
+        Assert.Equal((HttpStatusCode.SeeOther, "unknown", 0L), (status, batch.OriginState, await world.Inner.OriginRowsAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task FieldsMissingAndNoFileAreEachNamedAndNothingIsRecorded()
+    {
+        await using var world = await World.StartAsync();
+
+        var (status, _, page) = await world.PostAsync(new(StringComparer.Ordinal) { ["declaredForm"] = "conversation" }, content: string.Empty, name: string.Empty);
+
+        Assert.Equal((HttpStatusCode.BadRequest, 0L), (status, await world.Inner.BatchCountAsync()));
+        Assert.Contains(SubmissionTexts.FieldErrorOf("domain", "missing"), page, StringComparison.Ordinal);
+        Assert.Contains(SubmissionTexts.FieldErrorOf("source_format", "missing"), page, StringComparison.Ordinal);
+        Assert.Contains(SubmissionTexts.FieldErrorOf(SubmissionTexts.FileField, "missing"), page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task WithNoSessionTheSubmissionAndTheListAnswer401AndNothingIsRecorded()
+    {
+        await using var world = await World.StartAsync();
+
+        var (submitted, _, _) = await world.PostAsync(Fields(), person: null);
+        using var listed = await world.Host.GetAsync(ScreenPaths.Batches, identifier: null, encrypted: true, Token);
+
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, 0L), (submitted, listed.StatusCode, await world.Inner.BatchCountAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task DomainNotGrantedIsADomainThatDoesNotExistAndNothingIsRecorded()
+    {
+        await using var world = await World.StartAsync();
+        var fields = Fields();
+        fields["domain"] = SubmissionWorld.OtherDomain.ToString(CultureInfo.InvariantCulture);
+
+        var (status, _, _) = await world.PostAsync(fields);
+
+        Assert.Equal((HttpStatusCode.NotFound, 0L), (status, await world.Inner.BatchCountAsync()));
+    }
+
+    [DatabaseTheory]
+    [InlineData("GET", ScreenPaths.BatchNew)]
+    [InlineData("GET", ScreenPaths.Batches)]
+    [InlineData("POST", ScreenPaths.BatchNew)]
+    public async Task WhoseFunctionDoesNotHoldTheRouteGetsTheAnswerOfARouteThatDoesNotExist(string method, string route)
+    {
+        await using var world = await World.StartAsync();
+        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(route, UriKind.Relative));
+
+        using var response = await world.Host.SendAsync(request, world.Host.Sessions.Open(World.Annotator), encrypted: true, Token);
+
+        Assert.Equal((HttpStatusCode.NotFound, 0L, 0L), (response.StatusCode, (await response.Content.ReadAsByteArrayAsync(Token)).LongLength, await world.Inner.BatchCountAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task KeyThatCannotBeReadIsA503OnTheSubmissionAndNothingIsRecorded()
+    {
+        var noKey = new SubmissionServiceHolder(1_000_000, _ => Task.FromResult<SubmissionServiceHolder.Loaded?>(null));
+        await using var world = await World.StartAsync(replaced: (services, _) => services.AddSingleton(noKey));
+
+        var (status, _, _) = await world.PostAsync(Fields());
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, 0L), (status, await world.Inner.BatchCountAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task BodyWithMoreFieldsThanTheFormHasBeforeTheFileIsNotReadPastThemAndRecordsNothing()
+    {
+        await using var world = await World.StartAsync();
+        var fields = Fields();
+        foreach (var extra in Enumerable.Range(0, 40))
+        {
+            fields[$"zqx{extra}"] = "x";
+        }
+
+        var (status, _, _) = await world.PostAsync(fields);
+
+        Assert.Equal((HttpStatusCode.BadRequest, 0L), (status, await world.Inner.BatchCountAsync()));
+    }
+
     internal static Dictionary<string, string?> Fields(string? origin = SubmissionWorld.Origin, string? condition = SubmissionWorld.Loosest, string format = SubmissionWorld.Format) =>
         new(StringComparer.Ordinal)
         {
@@ -355,7 +446,12 @@ public sealed class SubmissionScreensRouteTests
         internal SessionedHost Host { get; }
 
         internal static async Task<World> StartAsync(
-            long maxBytes = 1_000_000, bool gateOpen = true, ReplicationRule? replication = null, bool lostWhileWriting = false, IRecognizer? recognizer = null)
+            long maxBytes = 1_000_000,
+            bool gateOpen = true,
+            ReplicationRule? replication = null,
+            bool lostWhileWriting = false,
+            IRecognizer? recognizer = null,
+            Action<IServiceCollection, NpgsqlDataSource>? replaced = null)
         {
             var inner = await SubmissionWorld.CreateAsync(maxBytes, gateOpen, replication: replication, recognizer: recognizer);
             await inner.Database.RunAsOwnerAsync(
@@ -370,9 +466,14 @@ public sealed class SubmissionScreensRouteTests
                 new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System),
                 new PersonNotices(source));
             var host = await SessionedHost.StartAsync(
-                services => services.AddSingleton(staff).AddSingleton(SubmissionServiceHolder.Of(service, maxBytes)).AddSingleton(new BatchRegister(source))
-                    .AddSingleton(new IntakeDoor(source)).AddSingleton(new DomainListing(source)).AddSingleton(new BatchCounts(source))
-                    .AddSingleton<DomainGrants>(new GrantsByName(SubmissionWorld.NameOf(SubmissionWorld.Domain))),
+                services =>
+                {
+                    _ = services.AddSingleton(staff).AddSingleton(SubmissionServiceHolder.Of(service, maxBytes)).AddSingleton(new BatchRegister(source))
+                        .AddSingleton(new DomainListing(source)).AddSingleton(new BatchCounts(source))
+                        .AddSingleton<DomainGrants>(new GrantsByName(SubmissionWorld.NameOf(SubmissionWorld.Domain)));
+                    replaced?.Invoke(services, source);
+                    return services;
+                },
                 routes =>
                 {
                     ScreenGate.Use((IApplicationBuilder)routes);
@@ -384,7 +485,7 @@ public sealed class SubmissionScreensRouteTests
 
         [SuppressMessage("Reliability", "CA2000", Justification = "The message and its content are disposed with the response, by the host that sends them.")]
         internal async Task<(HttpStatusCode Status, string? Location, string Page)> PostAsync(
-            Dictionary<string, string?> fields, string content = SubmissionWorld.Conversation, string name = "conversa.json", long person = SubmissionWorld.Person)
+            Dictionary<string, string?> fields, string content = SubmissionWorld.Conversation, string name = "conversa.json", long? person = SubmissionWorld.Person)
         {
             var form = new MultipartFormDataContent();
             foreach (var field in fields.Where(field => field.Value is not null))
@@ -403,7 +504,7 @@ public sealed class SubmissionScreensRouteTests
                 form.Add(file, "file", name);
             }
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(ScreenPaths.BatchNew, UriKind.Relative)) { Content = form };
-            using var response = await Host.SendAsync(request, Host.Sessions.Open(person), encrypted: true, Token);
+            using var response = await Host.SendAsync(request, person is { } who ? Host.Sessions.Open(who) : null, encrypted: true, Token);
             return (response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
         }
 

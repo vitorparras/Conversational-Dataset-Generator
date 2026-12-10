@@ -17,7 +17,7 @@ namespace Core.Tests.Integration.Privacy;
 internal sealed partial class LoggedHost : IAsyncDisposable
 {
     private const string Route = "/analysis";
-    private const string SubmissionsRoute = "/ingestion/submissions";
+    private const string SubmissionsRoute = "/lotes/novo";
     private const string SourceFormat = "cdg-conversa/1";
     private static readonly TimeSpan RefusalLimit = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);

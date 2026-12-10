@@ -28,7 +28,6 @@ internal static class HostRoutes
         BatchRoutes.Map(app);
         AuditEndpoint.Map(app);
         OperatorsEndpoint.Map(app);
-        SubmissionsEndpoint.Map(app);
         AccountScreensEndpoint.Map(app);
         ChainVerificationEndpoint.Map(app);
         SealVerificationEndpoint.Map(app);

@@ -70,14 +70,6 @@ internal sealed class SubmissionService
     internal Task<SubmissionOutcome> SubmitRecoverySampleAsync(int domainId, long authorId, CancellationToken cancellationToken) =>
         ReceivingAsync(SubmissionRequest.OfRecoverySample(domainId, authorId), cancellationToken);
 
-    /// <summary>The fields of the request that are missing or invalid, by name and by code; none when the request can be taken in.</summary>
-    /// <param name="request">The request, whose file is not read.</param>
-    internal IReadOnlyList<FieldProblem> Check(SubmissionRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        return SubmissionFields.Of(intake, request);
-    }
-
     /// <summary>The fields at fault of a request whose condition must be chosen, as the form of the screen asks; a condition left out is missing there, not the most restrictive.</summary>
     /// <param name="request">The request, whose file is not read.</param>
     internal IReadOnlyList<FieldProblem> CheckChosen(SubmissionRequest request)

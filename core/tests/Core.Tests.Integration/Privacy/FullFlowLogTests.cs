@@ -14,7 +14,7 @@ namespace Core.Tests.Integration.Privacy;
 [Trait("Category", "Database")]
 public sealed class FullFlowLogTests
 {
-    private static readonly string[] Reads = ["/lotes", "/lotes/novo", "/lotes/1", "/lotes/1/revisao", "/ingestion/batches", "/ingestion/batches/1"];
+    private static readonly string[] Reads = ["/lotes", "/lotes/novo", "/lotes/1", "/lotes/1/revisao"];
 
     [Trait("Category", "RealService")]
     [DatabaseFact]

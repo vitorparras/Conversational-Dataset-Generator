@@ -31,10 +31,6 @@ internal static class SubmissionParts
     internal static BatchCounts CountsOf(IServiceProvider provider) =>
         provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new BatchCounts(source) : null!;
 
-    /// <summary>The door of the ingestion over the database the startup container holds; none when no database is declared.</summary>
-    internal static IntakeDoor DoorOf(IServiceProvider provider) =>
-        provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new IntakeDoor(source) : null!;
-
     /// <summary>
     /// The holder of the service, which reads the master key and the labels at each submission and lets the reading go at its end;
     /// none when no database is declared.
@@ -65,13 +61,13 @@ internal static class SubmissionParts
             var admission = (AdmissionConfiguration.Conditions(values), AdmissionConfiguration.MaxBytes(values), ReplicationConfiguration.Rule(values));
             var settings = new SubmissionSettings(batches, admission.Item1, admission.Item2, registered, revoked, admission.Item3, recognizer);
             var service = ServiceOf(source, reading, settings, logger);
-            if (reading.Failure is not { } failure)
+            if (reading.Failure is null)
             {
                 return new SubmissionServiceHolder.Loaded(service, reading);
             }
 
             reading.Dispose();
-            return new SubmissionServiceHolder.Loaded(service, null, failure.Kind);
+            return new SubmissionServiceHolder.Loaded(service, null);
         }
         catch
         {

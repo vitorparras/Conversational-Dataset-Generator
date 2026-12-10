@@ -13,11 +13,11 @@ namespace Core.Host.Tests;
 public sealed class SealBodyLimitTests
 {
     [Fact]
-    public async Task ABodyThatAnnouncesMoreThanTheLimitIs413AndNeverReachesTheRoute()
+    public async Task ABodyThatAnnouncesMoreThanTheLimitIs413WithNoBodyOnTheScreenAndNeverReachesTheRoute()
     {
         var (context, reached) = await RunAsync("POST", "/custodia/selo/confirmar", SealBodyLimit.Bytes + 1);
 
-        Assert.Equal((StatusCodes.Status413PayloadTooLarge, false), (context.Response.StatusCode, reached));
+        Assert.Equal((StatusCodes.Status413PayloadTooLarge, false, null), (context.Response.StatusCode, reached, context.Response.ContentType));
     }
 
     [Theory]

@@ -1,6 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Verification;
@@ -11,9 +13,9 @@ using Npgsql;
 namespace Core.Tests.Integration.Hosts;
 
 /// <summary>
-/// The routes of a session that make a person, deactivate one and set a password again (issue 65, part 2), on the built host over a database of its own: the author of each event is the
-/// person of the session, only the administration function acts, the last administrator stays, the person deactivated loses the session and keeps what they signed, a password set again
-/// is the one that opens, and a field not accepted is named. Only the status, the body and the rows are looked at.
+/// The form that makes a person and the routes of a session that deactivate one and set a password again (issue 65, part 2), on the built host over a database of its own:
+/// the author of each event is the person of the session, only the administration function acts, the last administrator stays, the person deactivated loses the session and
+/// keeps what they signed, a password set again is the one that opens, and a field not accepted is named. Only the status, the body and the rows are looked at.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class PeopleRoutesProcessTests
@@ -22,6 +24,8 @@ public sealed class PeopleRoutesProcessTests
     private const string Another = "ZQX-another-secret-3307";
     private const string Own = "ZQX-OWN-SECRET-1133";
     private const string Auditing = "Auditoria";
+    private const string Make = "/pessoas/nova";
+    private const string Registered = "__Host-cadastrada=";
 
     [DatabaseFact]
     public async Task Ca1TheThreeRoutesWriteTheirEventsWithTheAuthorTheSessionPerson()
@@ -29,12 +33,12 @@ public sealed class PeopleRoutesProcessTests
         await using var host = await AdministratorAsync();
         var admin = await IdOfAsync(host, host.Name);
 
-        using var made = await host.PostAsync("/people", Person("zqx-made", Auditing, Secret), Token);
-        var id = await IdFromAsync(made);
+        using var made = await host.PostFormAsAsync(Make, Person("zqx-made", Auditing, Secret), host.Identifier, Token);
+        var id = IdFrom(made);
         using var reset = await host.SendAsAsync(HttpMethod.Put, $"/people/{id}/password", PasswordBody(Another), host.Identifier, Token);
         using var deactivated = await host.PostAsync($"/people/{id}/deactivate", "{}", Token);
 
-        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.OK, HttpStatusCode.OK), (made.StatusCode, reset.StatusCode, deactivated.StatusCode));
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.OK, HttpStatusCode.OK), (made.StatusCode, reset.StatusCode, deactivated.StatusCode));
         Assert.Equal(
             (1L, 2L, 1L),
             (await EventsAsync(host, "person_created", id, admin), await EventsAsync(host, "person_password_set", id, admin), await EventsAsync(host, "person_deactivated", id, admin)));
@@ -52,7 +56,7 @@ public sealed class PeopleRoutesProcessTests
 
         var answers = new[]
         {
-            await StatusAsync(host.PostAsync("/people", Person("zqx-new", Auditing, Secret), Token)),
+            await StatusAsync(host.PostFormAsAsync(Make, Person("zqx-new", Auditing, Secret), host.Identifier, Token)),
             await StatusAsync(host.PostAsync($"/people/{other}/deactivate", "{}", Token)),
             await StatusAsync(host.SendAsAsync(HttpMethod.Put, $"/people/{other}/password", PasswordBody(Another), host.Identifier, Token)),
         };
@@ -69,7 +73,7 @@ public sealed class PeopleRoutesProcessTests
 
         var answers = new[]
         {
-            await StatusAsync(host.SendAsAsync(HttpMethod.Post, "/people", Person("zqx-new", Auditing, Secret), session: null, Token)),
+            await StatusAsync(host.PostFormAsAsync(Make, Person("zqx-new", Auditing, Secret), session: null, Token)),
             await StatusAsync(host.SendAsAsync(HttpMethod.Post, "/people/1/deactivate", "{}", session: null, Token)),
             await StatusAsync(host.SendAsAsync(HttpMethod.Put, "/people/1/password", PasswordBody(Another), session: null, Token)),
         };
@@ -96,7 +100,7 @@ public sealed class PeopleRoutesProcessTests
     public async Task APersonTheAdministrationMakesEntersWithThePasswordExpiredUntilTheyChangeIt()
     {
         await using var host = await AdministratorAsync();
-        using var made = await host.PostAsync("/people", Person("zqx-born-expired", Auditing, Secret), Token);
+        using var made = await host.PostFormAsAsync(Make, Person("zqx-born-expired", Auditing, Secret), host.Identifier, Token);
         var session = await host.EnterAsync("zqx-born-expired", Secret, Token);
 
         using var before = await host.SendAsAsync(HttpMethod.Get, "/session", json: null, session, Token);
@@ -104,7 +108,7 @@ public sealed class PeopleRoutesProcessTests
         using var after = await host.SendAsAsync(HttpMethod.Get, "/session", json: null, session, Token);
 
         Assert.Equal(
-            (HttpStatusCode.Created, HttpStatusCode.Forbidden, HttpStatusCode.SeeOther, HttpStatusCode.NoContent),
+            (HttpStatusCode.SeeOther, HttpStatusCode.Forbidden, HttpStatusCode.SeeOther, HttpStatusCode.NoContent),
             (made.StatusCode, before.StatusCode, changed.StatusCode, after.StatusCode));
     }
 
@@ -113,8 +117,8 @@ public sealed class PeopleRoutesProcessTests
     {
         await using var host = await AdministratorAsync();
         var first = await IdOfAsync(host, host.Name);
-        using var made = await host.PostAsync("/people", Person("zqx-second-admin", PersonFunctions.Administration, Secret), Token);
-        var second = await IdFromAsync(made);
+        using var made = await host.PostFormAsAsync(Make, Person("zqx-second-admin", PersonFunctions.Administration, Secret), host.Identifier, Token);
+        var second = IdFrom(made);
 
         using var allowed = await host.PostAsync($"/people/{first}/deactivate", "{}", Token);
         var session = await EnterChangedAsync(host, "zqx-second-admin");
@@ -128,8 +132,8 @@ public sealed class PeopleRoutesProcessTests
     public async Task Ca4ThePersonDeactivatedLosesTheSessionAndTheEntryAndKeepsWhatTheySignedWithTheChainVerifying()
     {
         await using var host = await AdministratorAsync();
-        using var made = await host.PostAsync("/people", Person("zqx-leaving", Auditing, Secret), Token);
-        var id = await IdFromAsync(made);
+        using var made = await host.PostFormAsAsync(Make, Person("zqx-leaving", Auditing, Secret), host.Identifier, Token);
+        var id = IdFrom(made);
         var session = await EnterChangedAsync(host, "zqx-leaving");
         await using var source = NpgsqlDataSource.Create(host.ApplicationConnectionString);
         _ = await new CustodyChain(source).AppendAsync(
@@ -152,8 +156,8 @@ public sealed class PeopleRoutesProcessTests
     public async Task Ca5ThePasswordSetAgainOpensOnTheNextEntryAndTheOldOneNoLonger()
     {
         await using var host = await AdministratorAsync();
-        using var made = await host.PostAsync("/people", Person("zqx-resetting", Auditing, Secret), Token);
-        var id = await IdFromAsync(made);
+        using var made = await host.PostFormAsAsync(Make, Person("zqx-resetting", Auditing, Secret), host.Identifier, Token);
+        var id = IdFrom(made);
         var oldSession = await host.EnterAsync("zqx-resetting", Secret, Token);
 
         using var reset = await host.SendAsAsync(HttpMethod.Put, $"/people/{id}/password", PasswordBody(Another), host.Identifier, Token);
@@ -168,21 +172,21 @@ public sealed class PeopleRoutesProcessTests
     }
 
     [DatabaseTheory]
-    [InlineData("zqx-field", "Cozinheiro", Secret, 400, "função")]
-    [InlineData("", Auditing, Secret, 400, "nome")]
-    [InlineData("zqx-field", Auditing, "", 400, "senha")]
-    [InlineData("zqx-admin-name", Auditing, Secret, 409, "nome")]
+    [InlineData("zqx-field", "Cozinheiro", Secret, 400, "pessoa-funcao")]
+    [InlineData("", Auditing, Secret, 400, "pessoa-nome")]
+    [InlineData("zqx-field", Auditing, "", 400, "pessoa-senha")]
+    [InlineData("zqx-admin-name", Auditing, Secret, 409, "pessoa-nome")]
     public async Task Ca6AFieldNotAcceptedIsRefusedNamingItAndNothingIsWritten(string name, string function, string password, int status, string field)
     {
         await using var host = await AdministratorAsync();
         var theName = name == "zqx-admin-name" ? host.Name : name;
         var before = (await CountAsync(host, "public.person"), await CountAsync(host, "public.custody_event"));
 
-        using var refused = await host.PostAsync("/people", Person(theName, function, password), Token);
+        using var refused = await host.PostFormAsAsync(Make, Person(theName, function, password), host.Identifier, Token);
 
-        var body = await refused.Content.ReadAsStringAsync(Token);
+        var page = await refused.Content.ReadAsStringAsync(Token);
         Assert.Equal(status, (int)refused.StatusCode);
-        Assert.Equal(field, JsonDocument.Parse(body).RootElement.GetProperty("field").GetString());
+        Assert.Equal([field], FieldsInError(page));
         Assert.Equal(before, (await CountAsync(host, "public.person"), await CountAsync(host, "public.custody_event")));
     }
 
@@ -190,12 +194,12 @@ public sealed class PeopleRoutesProcessTests
     public async Task Ca6AnEmptyPasswordSetAgainIsRefusedNamingTheFieldAndThePasswordIsNeverAnswered()
     {
         await using var host = await AdministratorAsync();
-        using var made = await host.PostAsync("/people", Person("zqx-quiet", Auditing, Secret), Token);
-        var id = await IdFromAsync(made);
+        using var made = await host.PostFormAsAsync(Make, Person("zqx-quiet", Auditing, Secret), host.Identifier, Token);
+        var id = IdFrom(made);
 
         using var refused = await host.SendAsAsync(HttpMethod.Put, $"/people/{id}/password", PasswordBody(string.Empty), host.Identifier, Token);
 
-        var body = await refused.Content.ReadAsStringAsync(Token) + await made.Content.ReadAsStringAsync(Token);
+        var body = $"{await refused.Content.ReadAsStringAsync(Token)}{made.Headers}{await made.Content.ReadAsStringAsync(Token)}";
         Assert.Equal((HttpStatusCode.BadRequest, "senha"), (refused.StatusCode, JsonDocument.Parse(await refused.Content.ReadAsStringAsync(Token)).RootElement.GetProperty("field").GetString()));
         Assert.DoesNotContain(Secret, body, StringComparison.Ordinal);
     }
@@ -211,9 +215,9 @@ public sealed class PeopleRoutesProcessTests
             CREATE TRIGGER zqx_skip BEFORE INSERT ON public.person_credential FOR EACH ROW EXECUTE FUNCTION public.zqx_skip_credential();
             """);
 
-        using var unfinished = await host.PostAsync("/people", Person("zqx-unfinished", Auditing, Secret), Token);
+        using var unfinished = await host.PostFormAsAsync(Make, Person("zqx-unfinished", Auditing, Secret), host.Identifier, Token);
 
-        var body = await unfinished.Content.ReadAsStringAsync(Token);
+        var body = WebUtility.HtmlDecode(await unfinished.Content.ReadAsStringAsync(Token));
         var id = await IdOfAsync(host, "zqx-unfinished");
         Assert.Equal(HttpStatusCode.InternalServerError, unfinished.StatusCode);
         Assert.Contains($"id {id} e a senha não foi definida; defina-a pela rota PUT /people/{id}/password", body, StringComparison.Ordinal);
@@ -230,8 +234,8 @@ public sealed class PeopleRoutesProcessTests
     public async Task ANoticeTheServerRefusesAnswers500WithTheReasonInJsonAndThePasswordStays()
     {
         await using var host = await AdministratorAsync();
-        using var made = await host.PostAsync("/people", Person("zqx-unnoticed", Auditing, Secret), Token);
-        var id = await IdFromAsync(made);
+        using var made = await host.PostFormAsAsync(Make, Person("zqx-unnoticed", Auditing, Secret), host.Identifier, Token);
+        var id = IdFrom(made);
         _ = await ScalarAsync(host, "ALTER TABLE public.person_notice ADD CONSTRAINT zqx_no_notice CHECK (false) NOT VALID");
 
         using var refused = await host.SendAsAsync(HttpMethod.Put, $"/people/{id}/password", PasswordBody(Another), host.Identifier, Token);
@@ -247,8 +251,9 @@ public sealed class PeopleRoutesProcessTests
     private static Task<AuthenticatedHost> AdministratorAsync() =>
         AuthenticatedHost.StartAsync(new HostSetup { Function = PersonFunctions.Administration }, Token);
 
-    private static string Person(string name, string function, string password) =>
-        JsonSerializer.Serialize(new { name, function, password });
+    /// <summary>The form of the registration of a person, by the names the screen gives its fields.</summary>
+    private static Dictionary<string, string> Person(string name, string function, string password) =>
+        new(StringComparer.Ordinal) { ["nome"] = name, ["função"] = function, ["senha"] = password };
 
     private static string PasswordBody(string secret) => JsonSerializer.Serialize(new { password = secret });
 
@@ -258,8 +263,16 @@ public sealed class PeopleRoutesProcessTests
         return response.StatusCode;
     }
 
-    private static async Task<long> IdFromAsync(HttpResponseMessage made) =>
-        JsonDocument.Parse(await made.Content.ReadAsStringAsync(Token)).RootElement.GetProperty("id").GetInt64();
+    /// <summary>The identifier the registration gave, which the answer leaves in the notice the list of the people shows next.</summary>
+    private static long IdFrom(HttpResponseMessage made)
+    {
+        var line = Assert.Single(made.Headers.GetValues("Set-Cookie"), cookie => cookie.StartsWith(Registered, StringComparison.Ordinal));
+        return long.Parse(line[Registered.Length..line.IndexOf(';', StringComparison.Ordinal)], CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The fields the form marks as refused, by the identifier of their error.</summary>
+    private static string[] FieldsInError(string page) =>
+        [.. Regex.Matches(page, "id=\"(?<field>[^\"]+)-erro\"", RegexOptions.None, TimeSpan.FromSeconds(1)).Select(match => match.Groups["field"].Value)];
 
     /// <summary>The form of the change of the own password, from the password the administration set to the person's own.</summary>
     private static Dictionary<string, string> OwnChange => new(StringComparer.Ordinal) { ["senha-atual"] = Secret, ["senha-nova"] = Own, ["senha-repetida"] = Own };

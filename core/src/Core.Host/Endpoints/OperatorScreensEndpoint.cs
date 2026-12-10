@@ -9,7 +9,7 @@ namespace Core.Host.Endpoints;
 
 /// <summary>
 /// The screens of the people who operate (#599), for the technical administration alone: the list, filtered and paged by the server with both in the address, and the form that
-/// registers one, which calls what the route of JSON calls. A refusal is the same form again with the error bound to its field and what was typed, never the password;
+/// registers one. A refusal is the same form again with the error bound to its field and what was typed, never the password;
 /// a registration takes the browser to the list filtered by the name just registered.
 /// </summary>
 internal static class OperatorScreensEndpoint

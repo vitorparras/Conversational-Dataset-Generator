@@ -38,7 +38,7 @@ do acervo, Avaliação, Auditoria ou Administração técnica (em geral, a de qu
 ## O que o comando faz
 
 Só cria quando o cadastro **não tem ninguém**, numa instrução em transação serializável: de dois
-comandos ao mesmo tempo um é recusado, e as pessoas seguintes entram pelas rotas com sessão
+comandos ao mesmo tempo um é recusado, e as pessoas seguintes entram pela tela `/pessoas/nova`
 ([029](029-pessoas-pela-rota.md)). Grava a pessoa, ativa, com o registro da mudança e o evento
 `PersonCreated` na cadeia; define a senha e grava `PersonPasswordSet`, tudo numa transação só: ou
 fica a pessoa com a senha, ou nada. Os dois eventos têm o **sistema** como autor e o ato

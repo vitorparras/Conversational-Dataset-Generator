@@ -88,7 +88,6 @@ public sealed class ScreenAccessDeclarationTests
         await using var host = await StartAsync(OperatorsEndpoint.Map, cancellationToken);
         var identifier = host.SeedSession();
 
-        using var made = await host.PostAsync(OperatorsEndpoint.Route, "{}", identifier, cancellationToken);
         using var deactivated = await host.PostAsync($"{OperatorsEndpoint.Route}/1/deactivate", "{}", identifier, cancellationToken);
         var request = new HttpRequestMessage(HttpMethod.Put, new Uri($"{OperatorsEndpoint.Route}/1/password", UriKind.Relative))
         {
@@ -96,9 +95,9 @@ public sealed class ScreenAccessDeclarationTests
         };
         using var reset = await host.SendAsync(request, identifier, encrypted: true, cancellationToken);
 
-        Assert.Equal(3, declared.Count);
+        Assert.Equal(2, declared.Count);
         Assert.All(declared, route => Assert.Equal(FunctionsOfScreen(ScreenPaths.Operators), FunctionsOf(route)));
-        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (made.StatusCode, deactivated.StatusCode, reset.StatusCode));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (deactivated.StatusCode, reset.StatusCode));
     }
 
     private static string[] FunctionsOf(MappedRoute route) => [.. (route.Access?.Functions ?? []).Order(StringComparer.Ordinal)];

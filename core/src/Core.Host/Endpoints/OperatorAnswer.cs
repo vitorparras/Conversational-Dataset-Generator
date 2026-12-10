@@ -35,7 +35,7 @@ internal static class OperatorAnswer
         (new OperatorRefused(FieldOf(refused.Outcome), refused.Refusal ?? refused.Outcome.ToString()), Statuses.GetValueOrDefault(refused.Outcome, StatusCodes.Status409Conflict));
 
     /// <summary>
-    /// How a registration is answered, by the route and by the screen alike: 201 with the identifier when the person was made with the password; the refusal at its field when the person
+    /// How a registration by the screen is answered: 201 with the identifier when the person was made with the password; the refusal at its field when the person
     /// was not made; and 500 with the identifier when the person was made and the password not set, so that it can be set again.
     /// </summary>
     /// <param name="made">The answer of the registry to making the person.</param>

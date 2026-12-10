@@ -32,7 +32,7 @@
     /// <summary>The title of the page; the form has no entry in the menu, the list leads to it.</summary>
     internal const string Title = "Cadastrar pessoa";
 
-    /// <summary>The names the form sends, the ones the route of JSON takes; the password goes in the body of the post alone and is never written back.</summary>
+    /// <summary>The names the form sends; the password goes in the body of the post alone and is never written back.</summary>
     internal const string NameField = "nome";
 
     internal const string FunctionField = "função";
@@ -53,7 +53,7 @@
     [Parameter]
     public string? Email { get; set; }
 
-    /// <summary>The field the server refused, by the name the form and the route of JSON give it; null when the refusal is about no field, and it is said at the top.</summary>
+    /// <summary>The field the server refused, by the name the form gives it; null when the refusal is about no field, and it is said at the top.</summary>
     [Parameter]
     public string? ErrorField { get; set; }
 

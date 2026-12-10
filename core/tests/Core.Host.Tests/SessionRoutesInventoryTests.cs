@@ -70,7 +70,6 @@ public sealed class SessionRoutesInventoryTests
                 "POST /minha-conta/senha",
                 "POST /minha-conta/sessoes/encerrar",
                 "POST /minha-conta/sessoes/encerrar-outras",
-                "POST /people",
                 "POST /people/{id}/deactivate",
                 "POST /pessoas/nova",
                 "POST /pessoas/{id}/email",

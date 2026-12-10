@@ -32,6 +32,7 @@ nomeado é intenção, não garantia.
 
 Aqui ficam a regra e a razão dela, inclusive o que vale para pessoas e processos. A garantia
 observável que corresponde a cada regra, com critérios de aceitação, vive na pasta de requisitos e
-cita a política de origem sem repetir a justificativa.
+cita a política de origem sem repetir a justificativa. Os dispositivos de lei que tratam dos mesmos
+assuntos estão no [enquadramento legal](../pesquisa/012-enquadramento-legal.md).
 
 Ver [regras de escrita](../regras-de-escrita.md).

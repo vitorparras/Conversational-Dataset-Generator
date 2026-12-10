@@ -11,7 +11,7 @@ namespace Core.Host.Tests;
 /// <summary>
 /// A failure no route handled (#671, CA-4), in process behind the real gates: a request for a page gets 500 on the base page, with the frame and a way back, and nothing
 /// of the failure, neither its message nor its kind, and with every header the host asks of the browser; the log names the kind and not the message.
-/// Any other request keeps the 500 of the server, with no body.
+/// Any other request gets 500 with no body and the same headers, and the log names the kind alone as well.
 /// </summary>
 public sealed class ScreenFailureTests
 {
@@ -42,7 +42,7 @@ public sealed class ScreenFailureTests
     }
 
     [Fact]
-    public async Task ARequestThatDoesNotAskForAPageKeepsThe500OfTheServerWithNoBody()
+    public async Task ARequestThatDoesNotAskForAPageIsA500WithNoBodyAndEveryHeader()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         using var log = new RecordedLog();
@@ -51,6 +51,9 @@ public sealed class ScreenFailureTests
         using var response = await host.GetAsync(Failing, host.SeedSession(), encrypted: true, cancellationToken);
 
         Assert.Equal((HttpStatusCode.InternalServerError, 0L), (response.StatusCode, (await response.Content.ReadAsByteArrayAsync(cancellationToken)).LongLength));
+        ResponseHeadersTests.AssertHeaders(response);
+        Assert.Contains(log.Lines, line => line.Contains(typeof(InvalidOperationException).FullName!, StringComparison.Ordinal));
+        Assert.DoesNotContain(log.Lines, line => line.Contains(InternalDetail, StringComparison.Ordinal));
     }
 
     private static Task<SessionedHost> StartAsync(ILoggerProvider log, CancellationToken cancellationToken) =>

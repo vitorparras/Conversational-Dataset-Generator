@@ -7,7 +7,7 @@ namespace Core.Host.Tests;
 /// <summary>
 /// A request that changes something is answered only when the browser says it came from the host itself (issue #1133): with any method but GET, a
 /// <c>Sec-Fetch-Site</c> other than <c>same-origin</c> gets 403 and never reaches the route, the entry included; a GET, a request of the host itself and a client that
-/// is no browser and so sends no such header go on.
+/// is no browser and so sends no such header go on. The host is stood through <see cref="TransportSecurity.Map"/>, the layer every host puts first.
 /// </summary>
 public sealed class CrossSiteGateTests
 {
@@ -99,5 +99,5 @@ public sealed class CrossSiteGateTests
                 _ = routes.MapPost(Entry, () => Reached).WithMetadata(new SessionOpen());
             },
             Token,
-            CrossSiteGate.Use);
+            TransportSecurity.Map);
 }

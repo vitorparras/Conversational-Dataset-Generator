@@ -15,7 +15,10 @@ internal sealed record ServerCertificates(string AuthorityPem, string Certificat
     // A container the mutation step reuses outlives the test server that started it, so the certificates outlive the run by far.
     private static readonly TimeSpan Validity = TimeSpan.FromDays(7);
 
-    public static ServerCertificates Issue()
+    public static ServerCertificates Issue() => Issue("localhost", IPAddress.Loopback, IPAddress.IPv6Loopback);
+
+    /// <summary>The same pair, with the server certificate valid only for the name and addresses given.</summary>
+    public static ServerCertificates Issue(string name, params IPAddress[] addresses)
     {
         var from = DateTimeOffset.UtcNow.AddMinutes(-5);
         using var authorityKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -26,11 +29,14 @@ internal sealed record ServerCertificates(string AuthorityPem, string Certificat
         using var authority = authorityRequest.CreateSelfSigned(from, from + Validity);
 
         using var serverKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var serverRequest = new CertificateRequest("CN=localhost", serverKey, HashAlgorithmName.SHA256);
+        var serverRequest = new CertificateRequest("CN=" + name, serverKey, HashAlgorithmName.SHA256);
         var names = new SubjectAlternativeNameBuilder();
-        names.AddDnsName("localhost");
-        names.AddIpAddress(IPAddress.Loopback);
-        names.AddIpAddress(IPAddress.IPv6Loopback);
+        names.AddDnsName(name);
+        foreach (var address in addresses)
+        {
+            names.AddIpAddress(address);
+        }
+
         serverRequest.CertificateExtensions.Add(names.Build());
         serverRequest.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid(ServerAuthentication)], critical: false));
         serverRequest.CertificateExtensions.Add(X509AuthorityKeyIdentifierExtension.CreateFromCertificate(authority, includeKeyIdentifier: true, includeIssuerAndSerial: false));

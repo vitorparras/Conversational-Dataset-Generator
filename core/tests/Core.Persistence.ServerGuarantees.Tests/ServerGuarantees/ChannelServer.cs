@@ -11,8 +11,8 @@ namespace Core.Persistence.Tests.ServerGuarantees;
 
 /// <summary>
 /// A loopback listener that answers every request for an encrypted channel: with a refusal when it has no certificate, or with a
-/// handshake under a certificate no authority the client trusts signed. It counts the clients that went on to send anything after
-/// that answer, or that never asked for the channel. The data source is the configured one.
+/// handshake under the certificate it is given. It counts the clients that went on to send anything after that answer, or that never
+/// asked for the channel. The data source is the configured one, trusting the authority in the file given, if any.
 /// </summary>
 internal sealed class ChannelServer : IAsyncDisposable
 {
@@ -26,7 +26,7 @@ internal sealed class ChannelServer : IAsyncDisposable
     private readonly Task serving;
     private int clientsThatWentOn;
 
-    public ChannelServer(X509Certificate2? certificate)
+    public ChannelServer(X509Certificate2? certificate, string? rootCertificateFile = null)
     {
         this.certificate = certificate;
         listener.Start();
@@ -38,6 +38,11 @@ internal sealed class ChannelServer : IAsyncDisposable
             ["Database:Username"] = "zqx_app",
             ["Database:Password"] = UnreachableServer.Password,
         };
+        if (rootCertificateFile is not null)
+        {
+            values["Database:RootCertificateFile"] = rootCertificateFile;
+        }
+
         DataSource = NpgsqlDataSource.Create(DatabaseConfiguration.Read(values).ConnectionString!);
     }
 

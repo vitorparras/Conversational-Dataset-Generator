@@ -86,6 +86,7 @@ internal sealed class PostgresFixture
         // A reused container keeps the authority of the run that created it, so the one the clients trust is read back from the server.
         var authority = Path.Combine(Path.GetTempPath(), "cdg-test-database-" + Path.GetRandomFileName() + ".crt");
         await File.WriteAllBytesAsync(authority, await container.ReadFileAsync(TlsDirectory + "root.crt"));
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => File.Delete(authority);
         var fixture = new PostgresFixture(
             container,
             ConnectionString(container, "app", appPassword, authority),

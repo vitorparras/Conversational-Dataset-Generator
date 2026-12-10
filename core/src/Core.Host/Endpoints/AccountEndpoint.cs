@@ -55,6 +55,7 @@ internal static class AccountEndpoint
     {
         PasswordChangeOutcome.Changed => Results.Ok(new PasswordChanged(result.SessionsEnded)),
         PasswordChangeOutcome.EmptyReplacement => OperatorAnswer.AtField("senha-nova", PasswordChangeWords.BlankReplacement),
+        PasswordChangeOutcome.WeakReplacement => OperatorAnswer.AtField("senha-nova", PasswordChangeWords.WeakReplacement),
         PasswordChangeOutcome.NotWritten => OperatorAnswer.Of(result.Failure!),
         PasswordChangeOutcome.Refused => OperatorAnswer.AtField("senha-atual", PasswordChangeWords.WrongCurrent),
         _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, "The change ended in a way the route does not answer."),

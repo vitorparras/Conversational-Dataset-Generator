@@ -138,6 +138,19 @@ public sealed class AccountProcessTests
         Assert.NotNull(await host.EnterAsync(host.Name, host.Password, Token));
     }
 
+    [DatabaseFact]
+    public async Task ACommonNewPasswordIsRefusedNamingTheFieldAndTheRule()
+    {
+        await using var host = await AuthenticatedHost.StartAsync(new HostSetup(), Token);
+
+        using var refused = await host.PostAsync("/account/password", ChangeBody(host.Password, "senhasenhasenha"), Token);
+
+        var answer = JsonDocument.Parse(await refused.Content.ReadAsStringAsync(Token)).RootElement;
+        Assert.Equal((HttpStatusCode.BadRequest, "senha-nova"), (refused.StatusCode, answer.GetProperty("field").GetString()));
+        Assert.Equal("A nova senha precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns.", answer.GetProperty("reason").GetString());
+        Assert.NotNull(await host.EnterAsync(host.Name, host.Password, Token));
+    }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static string ChangeBody(string current, string replacement) => JsonSerializer.Serialize(new { current, replacement });

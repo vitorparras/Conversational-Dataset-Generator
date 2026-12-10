@@ -99,6 +99,22 @@ public sealed class PasswordScreenTests(BrowserFixture browser, AccountHostFixtu
     }
 
     [Fact]
+    public async Task AShortNewPasswordIsRefusedWithTheTextThatSaysSoAndNothingChanges()
+    {
+        var host = account.Host;
+        var person = await account.Case.AddPersonAsync();
+        await using var tab = await OpenAsync(person);
+
+        await FillAsync(tab.Page, host.Password, "zqx-senha-14cp");
+        await tab.Page.Locator("#trocar-senha").ClickAsync();
+
+        await Expect(tab.Page.Locator("#senha-nova-erro")).ToContainTextAsync("A nova senha precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns.");
+        await Expect(tab.Page.Locator("#senha-nova")).ToHaveAttributeAsync("aria-invalid", "true");
+        await AssertNoPasswordAsync(tab.Page, account.Case.Log, host.Password);
+        await AssertCanEnterAsync(host, person, host.Password);
+    }
+
+    [Fact]
     public async Task Ca2AChangeAcceptedEndsTheOtherSessionsAtOnceKeepsTheCurrentOneAndTellsHowManyEndedWithNoPasswordAnywhere()
     {
         var host = account.Host;

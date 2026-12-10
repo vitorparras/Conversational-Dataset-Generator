@@ -71,6 +71,7 @@ internal static class AccountScreensEndpoint
     {
         PasswordChangeOutcome.Changed => Back(context, AccountScreen.ChangeDone, result.SessionsEnded),
         PasswordChangeOutcome.EmptyReplacement => PasswordPage(context, PasswordScreen.Problem.EmptyReplacement),
+        PasswordChangeOutcome.WeakReplacement => PasswordPage(context, PasswordScreen.Problem.WeakReplacement),
         PasswordChangeOutcome.Refused => PasswordPage(context, PasswordScreen.Problem.Refused),
         PasswordChangeOutcome.NotWritten => PasswordPage(context, PasswordScreen.Problem.NotWritten),
         _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, "The change ended in a way the page does not answer."),

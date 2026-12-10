@@ -9,7 +9,7 @@ using static Core.Persistence.Tests.Reversal.ReversalAsks;
 namespace Core.Persistence.Tests.Reversal;
 
 /// <summary>
-/// The refusals of the storage of the reversal (issues 103 and 104, eventos-da-reversao.md): each one an event of its own, by who acted, pointing to the item and the marker, to the
+/// The refusals of the storage of the reversal (issues 103 and 104): each one an event of its own, by who acted, pointing to the item and the marker, to the
 /// domain and the class of the scope, or to the request, and none leaving a row; the scope is judged before the function and the function before the markers of the item, and who
 /// authorizes before whose request it is. A request declined is never authorized, and its text opens only once the chain recorded the reading.
 /// </summary>

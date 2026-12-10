@@ -4,7 +4,7 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The rejection of a batch in the pattern of decision 0058 (issue 888): what it does in one line of state and not in a notice, its rules folded, no section in a box, and the danger kept,
-/// since the rejection removes the items of the batch and is not undone (phase 3, contratos.md, "Reprovação → remoção").
+/// since the rejection removes the items of the batch and is not undone.
 /// </summary>
 public sealed class SampleRejectScreenPatternTests
 {

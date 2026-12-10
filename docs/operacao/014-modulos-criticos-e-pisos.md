@@ -39,8 +39,7 @@ Projeto/pacote vale como **namespace e pasta**: o passo `floors` reprova o arqui
 que cai numa área pelo namespace e noutra pela pasta, nomeando as duas. No serviço, módulo e arquivo
 coincidem. Código fora de toda área listada conta na do projeto ou pacote que o contém, pelo prefixo
 mais longo. O Motivo da área "demais" lista após `Absorve:`, até o `;`, as pastas de primeiro nível
-(módulos, no serviço) que ela cobre. O julgamento do `floors` está na
-[019](019-leitura-da-tabela-pelo-floors.md). Área ainda sem projeto entra pelo nome, por exceção
+(módulos, no serviço) que ela cobre. Área ainda sem projeto entra pelo nome, por exceção
 declarada à [regra 5](../regras-de-escrita.md).
 
 A visão de conjunto não é escrita à mão: o `floors` grava a tabela de todas as áreas, com projeto ou

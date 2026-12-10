@@ -14,7 +14,7 @@ O passo corta cada arquivo C# entre os membros dos seus tipos e passa os trechos
 `arquivo.cs{a..b}`. O Stryker 5.0.0 só conta o mutante cujo nó cabe inteiro na faixa, e o corte
 nunca cai num membro: cada nó está em uma só faixa e a soma das partes é a da área. Os trechos vão
 dos mais pesados aos mais leves, cada um à parte de menos peso, e a divisão só depende dos arquivos
-(#585: por contagem, uma parte teve 40 mutantes). Exceção: [054](054-mutacao-sem-cobertura.md).
+(#585: por contagem, uma parte teve 40 mutantes).
 
 O peso mede o custo de testar o trecho, não só o tamanho. É o número de tokens, sem comentário,
 **mais o peso de um mutante de suíte (`SUITE_MUTANT`, 200) por mutante de um inicializador
@@ -25,7 +25,6 @@ qualquer teste, e roda a suíte inteira para cada mutante dele. Um método por o
 da área, ou que um inicializador estático chama (#857), é declarado pela assinatura em `SUITE_WIDE`
 (`tools/verify-code/steps/mutation_cost.py`), porque nada no texto o diz; cada token dele pesa um
 mutante de suíte, e ele fica sozinho numa parte. O tempo de uma parte segue os mutantes de suíte.
-As medições que fixaram o peso estão na [056](056-medicoes-do-peso-da-mutacao.md).
 
 ## O corte dentro da lista
 

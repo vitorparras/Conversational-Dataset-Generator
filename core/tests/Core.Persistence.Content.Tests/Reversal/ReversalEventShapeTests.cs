@@ -9,7 +9,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Reversal;
 
 /// <summary>
-/// What each event of the reversal points to (issue 103, eventos-da-reversao.md): the kind and the identifier of its item, its reason and a reference that carries a marker, a scope or
+/// What each event of the reversal points to (issue 103): the kind and the identifier of its item, its reason and a reference that carries a marker, a scope or
 /// an identifier and never text; a request and its authorization that never change, and a refusal that is an event of its own and leaves no row.
 /// </summary>
 [Trait("Category", "Database")]

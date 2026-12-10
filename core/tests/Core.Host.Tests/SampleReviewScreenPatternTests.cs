@@ -6,7 +6,7 @@ namespace Core.Host.Tests;
 /// <summary>
 /// The review of a sample in the pattern of decision 0058 (issue 889): a title of up to five words, no explaining paragraph, the state of a decided batch as a mark and who decided and when
 /// folded, no section in a box, one action in front, and no danger on the page: the links of each item only open the confirmation, and the rejection there is what is not undone, since it
-/// removes the items of the batch (phase 3, contratos.md, "Reprovação → remoção").
+/// removes the items of the batch.
 /// </summary>
 public sealed class SampleReviewScreenPatternTests
 {

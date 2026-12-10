@@ -88,12 +88,21 @@ class VerifyDocsTests(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn("[links]", output)
 
-    def test_document_over_line_limit_fails(self) -> None:
+    def test_document_over_line_limit_is_reported_without_failing(self) -> None:
         body = "".join(f"Linha {n}.\n" for n in range(size.LINE_LIMIT + 5))
         self.write("docs/001-long.md", VALID_DOC + "\n" + body)
         code, output = run_verifier(self.root)
+        self.assertEqual(code, 0, output)
+        self.assertIn("docs/001-long.md", output)
+        self.assertIn("[size]", output)
+
+    def test_a_failing_check_still_fails_beside_a_reported_size(self) -> None:
+        body = "".join(f"Linha {n}.\n" for n in range(size.LINE_LIMIT + 5))
+        self.write("docs/001-long.md", VALID_DOC + "\n" + body + "\n[x](missing.md)\n")
+        code, output = run_verifier(self.root)
         self.assertEqual(code, 1, output)
         self.assertIn("[size]", output)
+        self.assertIn("[links]", output)
 
     def test_only_restricts_the_checks(self) -> None:
         self.write("docs/001-no-authority.md", "# Sem autoridade\n\nTexto.\n")

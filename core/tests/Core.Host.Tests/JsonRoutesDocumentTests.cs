@@ -1,0 +1,93 @@
+using Core.Host.Endpoints;
+using Core.Platform.Configuration;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.OpenApi;
+
+namespace Core.Host.Tests;
+
+/// <summary>
+/// The description in OpenAPI of the JSON routes (escopo na issue #1116), made in the process from the composition of the host as it maps them and compared with the file kept in the
+/// documentation. The host serves no description: only this test makes it, with the package of OpenAPI that only this project carries.
+/// </summary>
+public sealed class JsonRoutesDocumentTests
+{
+    private const string DocumentName = "v1";
+
+    private const string Kept = "docs/arquitetura/rotas-json.openapi.json";
+
+    private static readonly HashSet<string> Documented =
+    [
+        "GET status",
+        "POST analysis",
+        "GET audit/server",
+        "POST people/{id}/deactivate",
+        "PUT people/{id}/password",
+        "POST session",
+        "DELETE session",
+        "GET session",
+        "GET custody/verification",
+        "POST custody/verification",
+    ];
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task TheDescriptionOfTheJsonRoutesIsTheOneKeptInTheDocumentation()
+    {
+        var made = await DescribedAsync();
+        var written = Path.Combine(AppContext.BaseDirectory, Path.GetFileName(Kept));
+        await File.WriteAllTextAsync(written, made, Token);
+
+        var kept = (await File.ReadAllTextAsync(KeptPath(), Token)).ReplaceLineEndings("\n");
+
+        Assert.True(
+            string.Equals(kept, made, StringComparison.Ordinal),
+            $"A descrição das rotas JSON mudou e {Kept} não a acompanha. Se a mudança é a pretendida, copie {written} para {Kept}.");
+    }
+
+    /// <summary>
+    /// The description of the routes in <see cref="Documented"/>, from the real composition of the host, with no address of a server, which changes from one run to the next.
+    /// The host is started because its routes reach the description only when the pipeline is built.
+    /// </summary>
+    private static async Task<string> DescribedAsync()
+    {
+        var builder = CompositionRoot.ClosedBuilder(HostProcess.FreePlainAddress().GetLeftPart(UriPartial.Authority));
+        CompositionRoot.Compose(builder, ClosedConfiguration.Load(new ConfigurationSchema([HostConfiguration.Section])).View, fileLog: null);
+        _ = builder.Services.AddOpenApi(DocumentName, options =>
+        {
+            options.ShouldInclude = description => Documented.Contains($"{description.HttpMethod} {description.RelativePath}");
+            _ = options.AddDocumentTransformer((document, _, _) =>
+            {
+                document.Info = new OpenApiInfo { Title = "Rotas JSON do host", Version = DocumentName };
+                document.Servers = [];
+                return Task.CompletedTask;
+            });
+
+            // The host refuses an unknown member of what it reads, which the schemas follow; a problem still carries the members of its extensions.
+            _ = options.AddSchemaTransformer((schema, context, _) =>
+            {
+                schema.AdditionalPropertiesAllowed |= context.JsonTypeInfo.Type == typeof(ProblemDetails);
+                return Task.CompletedTask;
+            });
+        });
+        await using var app = builder.Build();
+        HostRoutes.Map(app, RecognizerKind.Fake);
+        await app.StartAsync(Token);
+
+        var document = await app.Services.GetRequiredKeyedService<IOpenApiDocumentProvider>(DocumentName).GetOpenApiDocumentAsync(Token);
+        return (await document.SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_1, Token)).ReplaceLineEndings("\n") + "\n";
+    }
+
+    private static string KeptPath()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, Kept)))
+        {
+            directory = directory.Parent;
+        }
+
+        return Path.Combine((directory ?? throw new InvalidOperationException($"{Kept} was not found above the test binaries.")).FullName, Kept);
+    }
+}

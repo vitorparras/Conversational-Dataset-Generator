@@ -14,7 +14,15 @@ internal static class AnalysisEndpoint
 
     private static readonly ScreenAccess Access = ScreenAccess.Unlisted(PersonFunctions.Administration);
 
-    internal static void Map(IEndpointRouteBuilder endpoints) => _ = endpoints.MapPost(Route, AnalyzeAsync).WithMetadata(Access);
+    internal static void Map(IEndpointRouteBuilder endpoints) =>
+        _ = endpoints.MapPost(Route, AnalyzeAsync).WithMetadata(Access)
+            .WithName("Analyze")
+            .WithTags("Análise")
+            .WithSummary("Analisa um texto: a análise concluída, ou a recusa com a causa e a referência que a retoma.")
+            .Produces<ConcludedAnalysis>()
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .Produces(StatusCodes.Status404NotFound)
+            .Gated();
 
     /// <summary>A refusal answers 503, since what failed is the service the analysis depends on.</summary>
     private static async Task<IResult> AnalyzeAsync(

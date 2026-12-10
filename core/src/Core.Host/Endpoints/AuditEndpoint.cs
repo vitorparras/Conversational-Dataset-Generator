@@ -22,7 +22,16 @@ internal static class AuditEndpoint
 
     private const string TooMany = "o intervalo tem mais de 10000 linhas de auditoria: peça um intervalo menor, de no máximo 7 dias";
 
-    internal static void Map(IEndpointRouteBuilder endpoints) => _ = endpoints.MapGet(Route, ListAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Administration, PersonFunctions.Audit));
+    internal static void Map(IEndpointRouteBuilder endpoints) =>
+        _ = endpoints.MapGet(Route, ListAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Administration, PersonFunctions.Audit))
+            .WithName("ListServerAudit")
+            .WithTags("Auditoria")
+            .WithSummary("Lista o que o log de auditoria do servidor de banco diz ter visto num intervalo de no máximo 7 dias.")
+            .Produces<AuditListed>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .Produces(StatusCodes.Status404NotFound)
+            .Gated();
 
     /// <summary>
     /// An interval that is not two instants in order, or is wider than a week, or holds more lines than an answer carries, is a request refused

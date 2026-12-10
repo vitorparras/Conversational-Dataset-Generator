@@ -16,7 +16,17 @@ internal static class SealVerificationEndpoint
 
     internal static void Map(IEndpointRouteBuilder endpoints) =>
         _ = endpoints.MapPost(ChainVerificationEndpoint.Route, VerifyAsync)
-            .WithMetadata(new RequestSizeLimitAttribute(BodyLimitInBytes), ChainVerificationEndpoint.Access);
+            .WithMetadata(new RequestSizeLimitAttribute(BodyLimitInBytes), ChainVerificationEndpoint.Access)
+            .WithName("VerifySeal")
+            .WithTags("Custódia")
+            .WithSummary("Verifica a cadeia de custódia contra o selo trazido em texto e diz o que essa verificação protege.")
+            .Produces<SealVerificationShown>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .Produces(StatusCodes.Status404NotFound)
+            .Gated();
 
     /// <summary>With no database declared, or one that cannot be read, the answer is 503: the chain was not compared with anything.</summary>
     private static async Task<IResult> VerifyAsync([FromBody] SealAsked asked, HttpContext context, [AsParameters] ChainSources sources, CancellationToken cancellationToken)

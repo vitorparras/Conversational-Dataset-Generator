@@ -14,9 +14,25 @@ internal static class SessionEndpoint
 
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
-        _ = endpoints.MapPost(Route, EnterAsync).WithMetadata(new SessionOpen());
-        _ = endpoints.MapDelete(Route, Leave).WithMetadata(ScreenAccess.BeforeChange);
-        _ = endpoints.MapGet(Route, () => Results.NoContent()).WithMetadata(ScreenAccess.Everyone);
+        _ = endpoints.MapPost(Route, EnterAsync).WithMetadata(new SessionOpen())
+            .WithName("Enter")
+            .WithTags("Sessão")
+            .WithSummary("Abre uma sessão com o nome e a senha; o identificador vai no cookie.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+        _ = endpoints.MapDelete(Route, Leave).WithMetadata(ScreenAccess.BeforeChange)
+            .WithName("Leave")
+            .WithTags("Sessão")
+            .WithSummary("Encerra a sessão.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+        _ = endpoints.MapGet(Route, () => Results.NoContent()).WithMetadata(ScreenAccess.Everyone)
+            .WithName("ProbeSession")
+            .WithTags("Sessão")
+            .WithSummary("Diz se a sessão do cookie está viva.")
+            .Produces(StatusCodes.Status204NoContent)
+            .Gated();
     }
 
     /// <summary>A refusal says the same whatever its cause; with no database declared there is nobody to enter, and the answer says it is the host that cannot.</summary>

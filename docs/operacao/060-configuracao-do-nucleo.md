@@ -9,8 +9,8 @@ banco e o serviço de linguagem de desenvolvimento, em
 
 A partida pede o banco de desenvolvimento ([061](061-banco-e-servico-em-desenvolvimento.md))
 de pé e o esquema já aplicado pelo `migrate` ([016](016-migracao-do-esquema.md)).
-No comando do README, a senha do papel `app` (a `DATABASE_APP_PASSWORD` do banco) vem primeiro,
-sozinha, pelo `read`, que não a mostra; sem `export`, ela só chega ao `dotnet run`.
+No comando do README, a senha do papel `app` é a `DATABASE_APP_PASSWORD` que o banco recebeu,
+lida pelo `read`, que não a mostra, e chega ao núcleo pela `CDG_DATABASE__PASSWORD`.
 
 No Git Bash, o `MSYS_NO_PATHCONV=1` impede que o `-subj /CN=localhost` vire caminho do Windows;
 como ele desliga a conversão de todos os argumentos, o `openssl` roda dentro de `$KEYS`, com nomes

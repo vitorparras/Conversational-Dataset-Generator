@@ -15,6 +15,34 @@ exposição de dado pessoal, diga isso na primeira linha — muda a prioridade.
 
 Resposta esperada em até sete dias.
 
+## Prazos e triagem
+
+A correção chega ao `main` no prazo da gravidade, contado da triagem que confirma a vulnerabilidade:
+
+| Gravidade | Prazo |
+|---|---|
+| Crítica | 7 dias |
+| Alta | 30 dias |
+| Média | 90 dias |
+
+A gravidade é a do alerta que aponta a vulnerabilidade; no relato privado, a que o projeto atribui
+na triagem, na escala do Security Advisory. Baixa entra na fila comum, sem prazo próprio. Suspeita
+de exposição de dado pessoal não espera prazo: é incidente.
+
+Toda semana o dono do repositório tria os alertas abertos do CodeQL, do SonarCloud e do
+Dependabot. Cada um vira correção, com o prazo da gravidade, ou é dispensado no próprio alerta com
+o motivo; dependência vulnerável sem correção segue
+[dependências e análise estática](docs/operacao/012-dependencias-e-analise-estatica.md).
+
+O que o projeto faz diante de um incidente está em
+[incidente no projeto](docs/operacao/062-incidente-no-projeto.md); o que cada fase revisa ao
+fechar, em [revisão de segurança da fase](docs/operacao/063-revisao-de-seguranca-da-fase.md).
+
+## Versões suportadas
+
+Ainda não há versão publicada: a correção vai para o `main`. A partir da primeira versão, recebem
+correção o `main` e a última versão publicada.
+
 ## O que conta como vulnerabilidade aqui
 
 Além das classes usuais, e com prioridade mais alta:

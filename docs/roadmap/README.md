@@ -13,7 +13,9 @@ publicar — e só então a demonstrar que o método não era específico de um 
 Cada fase termina quando os requisitos que ela fecha estão verificados. É por isso que os critérios
 de término apontam para [`requisitos/`](../requisitos/) em vez de repetir o que está escrito lá.
 Antes de fechar uma fase, a execução manual da régua pesada tem de passar
-([0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)); "no código" é a fase sem issue aberta
+([0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)) e a
+[revisão de segurança](../operacao/063-revisao-de-seguranca-da-fase.md) tem de estar feita;
+"no código" é a fase sem issue aberta
 que ainda não foi declarada concluída.
 
 ## A sequência

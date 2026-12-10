@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import subprocess
+import sys
 import tempfile
 import tomllib
 import unittest
@@ -124,6 +126,23 @@ class RuffConfigurationTests(unittest.TestCase):
         lint = tomllib.loads(self.text)["lint"]
 
         self.assertEqual(GLOBAL_IGNORES & lint.keys(), set())
+
+    def test_a_function_of_six_parameters_passes_the_lint(self) -> None:
+        # Six: ruff's own default lets five through, so only the ignore lets six through.
+        source = "def six(a, b, c, d, e, f):\n    return a + b + c + d + e + f\n"
+        ruff = [sys.executable, "-m", "ruff", "check", "--config", "ruff.toml"]
+
+        for place in ("tools/zqx.py", "language-service/src/language_service/zqx.py"):
+            linted = subprocess.run(  # the real ruff over the repository's configuration
+                [*ruff, "--stdin-filename", place, "-"],
+                input=source,
+                capture_output=True,
+                text=True,
+                cwd=ROOT,
+                check=False,
+            )
+
+            self.assertEqual(linted.returncode, 0, linted.stdout + linted.stderr)
 
 
 if __name__ == "__main__":

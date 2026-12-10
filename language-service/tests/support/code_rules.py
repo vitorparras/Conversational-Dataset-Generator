@@ -7,6 +7,7 @@ the production tree and over a fixture that breaks it on purpose.
 from __future__ import annotations
 
 import ast
+import os
 import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
@@ -83,6 +84,19 @@ def production_sources(root: Path) -> tuple[Source, ...]:
 def check(rule: Rule, sources: Iterable[Source]) -> tuple[Violation, ...]:
     """The violations of one rule over many sources."""
     return tuple(violation for source in sources for violation in rule(source))
+
+
+def report(found: Iterable[Violation]) -> None:
+    """Prints the size violations, reported rather than enforced, and in CI appends them to the
+    job summary that ``GITHUB_STEP_SUMMARY`` names."""
+    lines = [f"{v.source}:{v.line} {v.rule} {v.detail}" for v in found]
+    for line in lines:
+        print(line)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary and lines:
+        with Path(summary).open("a", encoding="utf-8") as out:
+            out.write("### Limites de tamanho no serviço (relatório, não reprova)\n\n")
+            out.writelines(f"- `{line}`\n" for line in lines)
 
 
 def file_length(source: Source) -> tuple[Violation, ...]:

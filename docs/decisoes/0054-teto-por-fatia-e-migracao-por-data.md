@@ -1,6 +1,7 @@
 # 0054 — Teto do PR por fatia e migração nomeada por data e hora
 
-> Decisão vigente. 2026-11-16.
+> Decisão substituída por [0066](0066-limites-viram-relatorio.md) quanto a reprovar pelo teto.
+> 2026-11-16.
 
 ## Contexto
 

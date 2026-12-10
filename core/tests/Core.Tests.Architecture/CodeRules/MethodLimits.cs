@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Core.Tests.Architecture.CodeRules;
 
-/// <summary>Limits a method: its length, parameter count and nesting depth.</summary>
+/// <summary>Measures a method against the size limits, for the report: its length, parameter count and nesting depth.</summary>
 internal static class MethodLimits
 {
     private static readonly HashSet<SyntaxKind> NestingKinds =

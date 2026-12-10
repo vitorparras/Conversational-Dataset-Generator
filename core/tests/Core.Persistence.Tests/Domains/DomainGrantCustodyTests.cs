@@ -64,8 +64,9 @@ public sealed class DomainGrantCustodyTests(PeopleDatabase database) : IClassFix
         var (writing, person, domain) = await SceneAsync();
         _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
         _ = await writing.RevokeAsync(person.Name, domain, Token);
+        var seal = await new ChainSealer(owner!, TimeProvider.System).MakeAsync(Token);
 
-        var verified = await new CustodyVerifier(owner!, TimeProvider.System).VerifyAsync(Token);
+        var verified = await new CustodyVerifier(owner!, TimeProvider.System).VerifyAsync(seal, Token);
 
         Assert.True(verified.Passed);
     }
@@ -118,6 +119,21 @@ public sealed class DomainGrantCustodyTests(PeopleDatabase database) : IClassFix
 
         Assert.Equal(1, taken);
         Assert.Equal([domain], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
+    }
+
+    [DatabaseFact]
+    public async Task AGrantFromBeforeTheRequirementHasNoEventUntilItsRevocationWhichHasOne()
+    {
+        var (writing, person, domain) = await SceneAsync();
+        await using var insert = owner!.CreateCommand(
+            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at) " +
+            $"SELECT {person.Id}, id, '2026-12-01T00:00:00Z', now() + interval '30 days' FROM public.domain WHERE name = '{domain}'");
+        _ = await insert.ExecuteNonQueryAsync(Token);
+        var before = await database.TextAsync(EventsOf(person.Id));
+
+        var revoked = await writing.RevokeAsync(person.Name, domain, Token);
+
+        Assert.Equal((DomainGrantOutcome.Revoked, string.Empty, "system,domain_grant_revoked,administrative_act"), (revoked, before, await database.TextAsync(EventsOf(person.Id))));
     }
 
     [DatabaseTheory]

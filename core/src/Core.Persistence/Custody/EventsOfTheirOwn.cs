@@ -8,7 +8,7 @@ internal static class EventsOfTheirOwn
         + "a conference of the guarantees, a window of the owner, a restore, a rehearsal of it, a revocation of a label, a rewrap of a domain, "
         + "the opening, the sample, the review, the sanitization, the pseudonymization and the closing of a batch, the request of a rerun, the rerun of an item "
         + "and the access of the clearance to an item, "
-        + "the request of a reversal, its refusal, its authorization, the refusal of it, its decline, its revelation and the denial of it "
+        + "the request of a reversal, its refusal, its authorization, the refusal of it, its decline, its revelation and the denial of it, "
         + "the submission of a change of configuration, the decision on it and its being in force and its never being applied, "
         + "and the grant of a domain and its revocation have an event of their own; "
         + "use Correction, Verification, Emptied, EmptyingRefused, EpochRotated, DomainCreated, DomainLabelRotated, DomainLabelRevoked, DomainRewrapped, SealRecorded, SignInAccepted, "

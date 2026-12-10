@@ -14,10 +14,12 @@ há tela de concessão (#112), ela nasce de um comando rodado uma vez, com a cre
 ```
 
 A concessão vale até o fim do dia de `--until`, no fuso do servidor, e é obrigatória. Só se concede
-a pessoa ativa. `--purpose` é a finalidade em palavras, até 500 caracteres, e `--term` é a referência
-ao termo que a pessoa assumiu ([006 de privacidade](../privacidade/006-acesso.md)): até 64 letras,
-dígitos e os sinais `. _ / -`, para que não caiba nome. Os dois são obrigatórios. A tela lê as concessões a cada pedido: a revogação, o fim do prazo e a desativação
-da pessoa cortam o acesso no pedido seguinte, sem reiniciar o núcleo. Dois `grant-domain` iguais ao
+a pessoa ativa. `--purpose` é a finalidade em palavras, até 500 caracteres, e `--term` é a
+referência ao termo que a pessoa assumiu ([006 de privacidade](../privacidade/006-acesso.md)): até
+64 letras, dígitos e os sinais `. _ / -`, para que não caiba nome. Os dois são obrigatórios.
+
+A tela lê as concessões a cada pedido: a revogação, o fim do prazo e a desativação da pessoa cortam
+o acesso no pedido seguinte, sem reiniciar o núcleo. Dois `grant-domain` iguais ao
 mesmo tempo gravam um só.
 
 ## Renovar

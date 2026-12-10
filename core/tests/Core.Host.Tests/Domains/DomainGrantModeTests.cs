@@ -65,6 +65,23 @@ public sealed class DomainGrantModeTests
         Assert.DoesNotContain("ZQX-never-printed-7731", error.ToString(), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(" ", "zqx-termo-1")]
+    [InlineData("zqx-finalidade", "zqx termo")]
+    public async Task TermsOutOfShapeAreRefusedBeforeTheDatabaseWithTheGrantCodeAndNeverEchoThePurpose(string purpose, string term)
+    {
+        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var request = new DomainGrantMode.Request("grant-domain", "zqx-pessoa", "zqx-dominio", new DomainGrantTerms(new DateOnly(2099, 1, 1), purpose, term));
+
+        var exit = await DomainGrantMode.WriteAsync(dataSource, request, new DomainGenerationMode.Words(output, error));
+
+        Assert.Equal((ExitCode.DomainGrantRefused, string.Empty), (exit, output.ToString()));
+        Assert.Contains("--purpose não pode ficar em branco", error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx-finalidade", error.ToString(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheExitCodesOfTheGrantAreFortyFourAndFortyFiveAndDistinctFromTheOthers() =>
         Assert.Equal(

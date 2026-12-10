@@ -74,50 +74,32 @@ jobs:
 
   # Runs over the build of `build` what the legs of `core_tests` do not, and measures the coverage with
   # the reports they kept. A skipped job counts as green for the ruleset, so it fails unless every leg passed.
+  # The coverage of the core and of the tools, judged over the reports of `core_tests` and `tools`,
+  # which run side by side after the build; this job only reads them and needs no build.
   dotnet:
     name: Núcleo (.NET) e ferramentas
-    needs: [changes, build, core_tests]
+    needs: [changes, core_tests, tools]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      packages: read
     steps:
-      - name: Exigir todas as pernas dos testes do núcleo verdes
+      - name: Exigir verdes todas as pernas dos testes do núcleo e o job `tools`
         env:
           RESULT: ${{ needs.core_tests.result }}
-        run: '[ "$RESULT" = success ] || { echo "testes do núcleo: $RESULT"; exit 1; }'
+          TOOLS: ${{ needs.tools.result }}
+        run: '[ "$RESULT" = success ] && [ "$TOOLS" = success ] || { echo "testes do núcleo: $RESULT, serviço real e ferramentas: $TOOLS"; exit 1; }'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: core/**/packages.lock.json
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: ./.github/actions/install-gitleaks
-      - name: Instalar ruff, pyright e coverage nas versões fixadas (ainda sem uv no PATH)
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/lint-requirements.txt
-      - uses: ./.github/actions/build-database-image
-      - name: Baixar o núcleo construído pelo job `build`
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: build-nucleo
-          path: ${{ runner.temp }}/build-nucleo
-      - name: Desempacotar bin e obj no lugar
-        run: zstd -d -q -c "$RUNNER_TEMP/build-nucleo/build-nucleo.tar.zst" | tar -xf -
-      - name: Baixar os relatórios das pernas dos testes do núcleo
+      - name: Baixar os relatórios das pernas dos testes do núcleo e do job `tools`
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: testes-nucleo-*
           path: .verify-code
-      - name: Pôr os relatórios de cada perna na pasta que o passo coverage lê
+      - name: Pôr os relatórios de cada job na pasta que o passo coverage lê
         run: for d in .verify-code/testes-nucleo-*; do mv "$d" ".verify-code/${d#.verify-code/testes-nucleo-}"; done
-      - name: Instalar uv na versão fixada (test_real_service chama `uv run --frozen`)
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt
-      - name: Sincronizar o ambiente do serviço (o modelo do spaCy vem do GitHub; só baixar repete, nunca o pytest)
-        run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
       - name: 'Restaurar a cobertura por área que o main guardou (cache vazio: o passo compara sem ela)'
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -125,13 +107,13 @@ jobs:
           path: ${{ runner.temp }}/cobertura-main
           key: cobertura-dotnet-${{ github.sha }}
           restore-keys: cobertura-dotnet-
-      - name: Testar com o serviço real, verificar as ferramentas e medir a cobertura das duas suítes juntas
+      - name: Medir a cobertura das duas suítes juntas e julgar os pisos
         run: |
           previous=()
           if [ -f "$RUNNER_TEMP/cobertura-main/by-area.md" ]; then
             previous=(--previous "$RUNNER_TEMP/cobertura-main/by-area.md")
           fi
-          python tools/verify-code/verify.py "${previous[@]}" --step test_real_service lint_tools test_tools coverage floors
+          python tools/verify-code/verify.py "${previous[@]}" --step coverage floors
       - name: Guardar o by-area.md do pull request, que o main promove sem medir de novo
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -358,6 +340,63 @@ jobs:
         with:
           name: testes-nucleo-${{ matrix.results }}
           path: .verify-code/${{ matrix.results }}
+          include-hidden-files: true
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+
+  # The core tests against the real service and the checks of tools/, beside the legs of
+  # `core_tests` instead of after them. Each report goes to `dotnet`, which measures the coverage.
+  tools:
+    name: Núcleo com o serviço real e ferramentas
+    needs: [changes, build]
+    if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: core/**/packages.lock.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: ./.github/actions/install-gitleaks
+      - name: Instalar ruff, pyright e coverage nas versões fixadas (ainda sem uv no PATH)
+        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/lint-requirements.txt
+      - uses: ./.github/actions/build-database-image
+      - name: Baixar o núcleo construído pelo job `build`
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-nucleo
+          path: ${{ runner.temp }}/build-nucleo
+      - name: Desempacotar bin e obj no lugar
+        run: zstd -d -q -c "$RUNNER_TEMP/build-nucleo/build-nucleo.tar.zst" | tar -xf -
+      - name: Instalar uv na versão fixada (test_real_service chama `uv run --frozen`)
+        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt
+      - name: Sincronizar o ambiente do serviço (o modelo do spaCy vem do GitHub; só baixar repete, nunca o pytest)
+        run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
+      - name: Testar com o serviço real e verificar as ferramentas
+        run: python tools/verify-code/verify.py --step test_real_service lint_tools test_tools
+      - name: Guardar os relatórios do serviço real para o job `dotnet`
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testes-nucleo-real-service
+          path: .verify-code/real-service
+          retention-days: 7
+          overwrite: true
+          if-no-files-found: error
+      - name: Guardar a cobertura das ferramentas para o job `dotnet`
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testes-nucleo-tools
+          path: .verify-code/tools
           include-hidden-files: true
           retention-days: 7
           overwrite: true
@@ -661,7 +700,7 @@ jobs:
   # ruleset, so this fails unless each job of the gate passed, or was dispensed by the classification.
   gate:
     name: Portão do pull request
-    needs: [changes, build, core_tests, dotnet, python, properties, browser, secrets, static_analysis, pr_size, ai_attribution]
+    needs: [changes, build, core_tests, tools, dotnet, python, properties, browser, secrets, static_analysis, pr_size, ai_attribution]
     if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
@@ -671,7 +710,7 @@ jobs:
           HEAVY: ${{ needs.changes.outputs.heavy }}
           DISPENSABLE: >-
             build=${{ needs.build.result }} core_tests=${{ needs.core_tests.result }}
-            dotnet=${{ needs.dotnet.result }} python=${{ needs.python.result }}
+            tools=${{ needs.tools.result }} dotnet=${{ needs.dotnet.result }} python=${{ needs.python.result }}
             properties=${{ needs.properties.result }} browser=${{ needs.browser.result }}
           REQUIRED: >-
             secrets=${{ needs.secrets.result }} static_analysis=${{ needs.static_analysis.result }}
@@ -819,7 +858,7 @@ jobs:
   # opening another each night. Its token only writes the issues of this repository; no checkout.
   main_failure:
     name: Issue do main vermelho
-    needs: [changes, dotnet, python, promote_coverage, build, core_tests, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, ruler_proof, dependencies, secrets, trivy, static_analysis, pr_size, ai_attribution]
+    needs: [changes, dotnet, python, promote_coverage, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, ruler_proof, dependencies, secrets, trivy, static_analysis, pr_size, ai_attribution]
     if: ${{ failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:

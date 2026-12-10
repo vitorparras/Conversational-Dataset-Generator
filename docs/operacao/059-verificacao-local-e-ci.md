@@ -74,7 +74,8 @@ O `test_core` também deixa de fora os testes de banco (trait `Category=Database
 O `test_architecture` deixa os canários (traits `Category=BuildCanary` e
 `Category=ProductionCanary`) para `--step test_build_canaries`. Na CI, o job "Testes do núcleo" roda
 os quatro em pernas paralelas sobre o pacote do job `build`, e a perna da arquitetura roda também o
-`format_core`; o `dotnet` mede a cobertura com os relatórios delas e reprova se uma falhou. Com
+`format_core`; ao lado delas, o job `tools` roda `test_real_service`, `lint_tools` e `test_tools`,
+e o `dotnet` mede a cobertura com os relatórios de todos e reprova se um falhou. Com
 `--base`, `--step test_build_canaries` dispensa os canários de build (os de produção sempre rodam)
 se o diff não alcança arquivo que o build lê: projeto, .props, .targets, .rsp, .editorconfig,
 .globalconfig, `core/BannedSymbols.txt`, `global.json`, nuget.config, o próprio

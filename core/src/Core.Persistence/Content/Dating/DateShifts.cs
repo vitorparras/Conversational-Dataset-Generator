@@ -75,7 +75,7 @@ public sealed class DateShifts
 
         try
         {
-            return await SealedValueRefusal.OfAsync((dataSource, protectedContent), (row.Envelope, row.Key), cancellationToken).ConfigureAwait(false) is null
+            return await SealedValueRefusal.OfAsync(dataSource, protectedContent, row.Envelope, row.Key, cancellationToken).ConfigureAwait(false) is null
                 ? StoredDateShift.Opened(protectedContent.Open(ContentColumns.DateShift, domainId, row.Envelope, row.Key))
                 : StoredDateShift.Unopened;
         }

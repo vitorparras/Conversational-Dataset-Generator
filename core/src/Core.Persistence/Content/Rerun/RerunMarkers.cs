@@ -42,7 +42,7 @@ internal static class RerunMarkers
         var batch = await BatchOfAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
         var taken = new HashSet<string>(StringComparer.Ordinal);
         var draw = 1;
-        while (await LostAsync(scope, (hold.DomainId, batch), (held, produced.Map), cancellationToken).ConfigureAwait(false) is { Count: > 0 } lost)
+        while (await LostAsync(scope, hold.DomainId, batch, (held, produced.Map), cancellationToken).ConfigureAwait(false) is { Count: > 0 } lost)
         {
             taken.UnionWith(lost);
             var next = draw++ < Draws ? answerOf(source with { Taken = taken.ToHashSet(StringComparer.Ordinal) }) : null;
@@ -62,17 +62,16 @@ internal static class RerunMarkers
     /// key of its own when it is the first map of the item.
     /// </summary>
     internal static async Task RemapAsync(
-        CustodyScope scope, (ProtectedContent Content, RerunHold Hold) of, (IReadOnlyList<NewMapEntry> Entries, ContentKey? Key) map, CancellationToken cancellationToken)
+        CustodyScope scope, ProtectedContent content, RerunHold hold, IReadOnlyList<NewMapEntry> mapEntries, ContentKey? mapKey, CancellationToken cancellationToken)
     {
-        var hold = of.Hold;
-        using var first = map.Key is null ? of.Content.Begin(ContentColumns.MapKey, hold.DomainId) : null;
-        var key = map.Key ?? first!.Stored;
+        using var first = mapKey is null ? content.Begin(ContentColumns.MapKey, hold.DomainId) : null;
+        var key = mapKey ?? first!.Stored;
         var batch = await BatchOfAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
-        await KeepAsync(scope, hold, batch, HeldOf(map.Entries), cancellationToken).ConfigureAwait(false);
+        await KeepAsync(scope, hold, batch, HeldOf(mapEntries), cancellationToken).ConfigureAwait(false);
         Bound[] emptied = [new("id", NpgsqlDbType.Bigint, hold.ItemId)];
         _ = await ScalarAsync(scope, (ContentQueries.EmptyReversalMaps, emptied), cancellationToken).ConfigureAwait(false);
-        var json = MapEntryJson.Write(map.Entries);
-        var entries = (first?.Seal(ContentColumns.Entries, json) ?? of.Content.Reseal(ContentColumns.Entries, hold.DomainId, key, json)).Envelope.ToArray();
+        var json = MapEntryJson.Write(mapEntries);
+        var entries = (first?.Seal(ContentColumns.Entries, json) ?? content.Reseal(ContentColumns.Entries, hold.DomainId, key, json)).Envelope.ToArray();
         Bound[] written =
         [
             new("domain", NpgsqlDbType.Integer, hold.DomainId), new("batch", NpgsqlDbType.Bigint, batch), new("item", NpgsqlDbType.Bigint, hold.ItemId),
@@ -83,7 +82,7 @@ internal static class RerunMarkers
 
     /// <summary>The markers new to the map that the batch did not win now, held by another; the ones it won join the ones held.</summary>
     private static async Task<List<string>> LostAsync(
-        CustodyScope scope, (int DomainId, long Batch) of, (HashSet<string> Held, IReadOnlyList<NewMapEntry> Map) markers, CancellationToken cancellationToken)
+        CustodyScope scope, int domainId, long batch, (HashSet<string> Held, IReadOnlyList<NewMapEntry> Map) markers, CancellationToken cancellationToken)
     {
         string[] fresh = [.. markers.Map.Select(entry => entry.Marker).Where(marker => !markers.Held.Contains(marker)).Distinct(StringComparer.Ordinal)];
         if (fresh.Length == 0)
@@ -91,8 +90,8 @@ internal static class RerunMarkers
             return [];
         }
 
-        Bound[] values = [new("domain", NpgsqlDbType.Integer, of.DomainId), new("batch", NpgsqlDbType.Bigint, of.Batch), new("markers", TextArray, fresh)];
-        markers.Held.UnionWith(await RowsAsync(scope, (ContentQueries.InsertMarkersWon, values), row => row.GetString(0), cancellationToken).ConfigureAwait(false));
+        Bound[] values = [new("domain", NpgsqlDbType.Integer, domainId), new("batch", NpgsqlDbType.Bigint, batch), new("markers", TextArray, fresh)];
+        markers.Held.UnionWith(await RowsAsync(scope, ContentQueries.InsertMarkersWon, values, row => row.GetString(0), cancellationToken).ConfigureAwait(false));
         return [.. fresh.Where(marker => !markers.Held.Contains(marker))];
     }
 

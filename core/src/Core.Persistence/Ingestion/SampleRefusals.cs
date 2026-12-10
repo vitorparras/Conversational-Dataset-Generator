@@ -107,16 +107,15 @@ public sealed class SampleRefusals
     }
 
     private static async Task<CustodyResult?> RefuseInAsync(
-        CustodyScope scope, (BatchRefusing Request, Refusing Refusal) step, StrongBox<BatchReviewOutcome?> early, CancellationToken cancellationToken)
+        CustodyScope scope, BatchRefusing request, Refusing refusal, StrongBox<BatchReviewOutcome?> early, CancellationToken cancellationToken)
     {
-        var (request, refusal) = step;
-        early.Value = await EarlyAsync(scope, step, cancellationToken).ConfigureAwait(false);
+        early.Value = await EarlyAsync(scope, (request, refusal), cancellationToken).ConfigureAwait(false);
         if (early.Value is not null)
         {
             return null;
         }
 
-        var appended = await AppendAsync(scope, step, cancellationToken).ConfigureAwait(false);
+        var appended = await AppendAsync(scope, (request, refusal), cancellationToken).ConfigureAwait(false);
         if (appended.Outcome != CustodyOutcome.Appended)
         {
             return appended;
@@ -146,7 +145,8 @@ public sealed class SampleRefusals
     private async Task<BatchReviewResult> RefusingAsync((BatchRefusing Request, Refusing Refusal) step, CancellationToken cancellationToken)
     {
         var early = new StrongBox<BatchReviewOutcome?>(null);
-        var recorded = await CustodyTransaction.RunAsync(dataSource, scope => RefuseInAsync(scope, step, early, cancellationToken), cancellationToken).ConfigureAwait(false);
+        var recorded = await CustodyTransaction.RunAsync(
+            dataSource, scope => RefuseInAsync(scope, step.Request, step.Refusal, early, cancellationToken), cancellationToken).ConfigureAwait(false);
         return early.Value is { } outcome ? new BatchReviewResult { Outcome = outcome } : BatchReviews.Answered(recorded, BatchReviewOutcome.Rejected, null);
     }
 

@@ -45,7 +45,7 @@ public sealed class ReversalRequestReader
         return InDomainAsync(listing.DomainId, async scope =>
         {
             var rows = await RowsAsync(
-                scope, (ContentQueries.ReadReversalRequests, narrowed), row => (Listed: ReversalStanding.Listed(row), Total: row.GetInt64(row.FieldCount - 1)), cancellationToken)
+                scope, ContentQueries.ReadReversalRequests, narrowed, row => (Listed: ReversalStanding.Listed(row), Total: row.GetInt64(row.FieldCount - 1)), cancellationToken)
                 .ConfigureAwait(false);
             return new ReversalPage([.. rows.Select(row => row.Listed)], rows.Count == 0 ? 0 : (int)rows[0].Total);
         }, cancellationToken);

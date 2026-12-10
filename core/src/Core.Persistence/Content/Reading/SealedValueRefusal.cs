@@ -12,17 +12,17 @@ internal static class SealedValueRefusal
 {
     /// <summary>The refusal for the value, or none when it can be opened.</summary>
     internal static async Task<ContentReadResult?> OfAsync(
-        (NpgsqlDataSource DataSource, ProtectedContent Protected) around, (byte[] Envelope, ContentKey Key) sealedValue, CancellationToken cancellationToken)
+        NpgsqlDataSource dataSource, ProtectedContent protectedContent, byte[] envelope, ContentKey key, CancellationToken cancellationToken)
     {
-        var lost = await DeclaredKeyLoss.ScopesAsync(around.DataSource, cancellationToken).ConfigureAwait(false);
-        var carried = ProtectedContent.LabelsCarried(sealedValue.Envelope, sealedValue.Key);
+        var lost = await DeclaredKeyLoss.ScopesAsync(dataSource, cancellationToken).ConfigureAwait(false);
+        var carried = ProtectedContent.LabelsCarried(envelope, key);
         var scope = lost.Contains(KeyLossScope.MasterText) ? KeyLossScope.MasterText : carried.FirstOrDefault(lost.Contains);
         if (scope is not null)
         {
             return new ContentReadResult { Outcome = ContentReadOutcome.KeyLossDeclared, Label = scope };
         }
 
-        var missing = carried.FirstOrDefault(label => !around.Protected.IsLoaded(label));
+        var missing = carried.FirstOrDefault(label => !protectedContent.IsLoaded(label));
         return missing is null ? null : new ContentReadResult { Outcome = ContentReadOutcome.LabelMissing, Label = missing };
     }
 }

@@ -71,7 +71,7 @@ public sealed class ConversationDecisionTests
             new(1, [], new HashSet<MarkerKind>(), false) { Author = new AuthorFacts(group, "PESSOA_1", MessageFacts.NameDigest(author, new TextBoundaries())) },
             new(2, [], new HashSet<MarkerKind>(), false) { Author = new AuthorFacts(8, "PESSOA_2", MessageFacts.NameDigest("ZQXBETO", new TextBoundaries())) },
         ];
-        return ConversationDecision.Decided((Own, all), answer, (NamingConversation.Steps, Swap), ([Joao], new Dictionary<OriginalOfKind, string>()));
+        return ConversationDecision.Decided(Own, all, answer, NamingConversation.Steps, Swap, [Joao], new Dictionary<OriginalOfKind, string>());
     }
 
     /// <summary>The decision for the name of the second message, in group 1, with no author nor marker in the conversation, beside the facts of the first message given.</summary>
@@ -79,6 +79,6 @@ public sealed class ConversationDecisionTests
     {
         var answer = new ItemAnalysisResponse([new GroupedOccurrence(1, 11, 18, OccurrenceKinds.Person, "PROPN", "nsubj", 1)], [], ModelVersion: null);
         MessageFacts[] all = [first, new(2, [], new HashSet<MarkerKind>(), false)];
-        return ConversationDecision.Decided((Own, all), answer, (NamingConversation.Steps, Swap), ([Joao], new Dictionary<OriginalOfKind, string>()));
+        return ConversationDecision.Decided(Own, all, answer, NamingConversation.Steps, Swap, [Joao], new Dictionary<OriginalOfKind, string>());
     }
 }

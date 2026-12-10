@@ -45,4 +45,8 @@ contradigam são defeito, não hierarquia a interpretar**: uma delas tem de ser 
 o [README das decisões](decisoes/README.md) já manda — arquivo novo, nunca edição do antigo. Até
 que isso aconteça, nenhuma das duas está resolvida por ser mais recente.
 
+**Numa decisão vigente pode-se trocar o alvo de um link** cuja rota ou arquivo apontado saiu, sem
+mudar uma palavra da norma; o PR diz que foi só troca de link. Qualquer outra edição da norma
+continua exigindo decisão nova.
+
 **Divergência não se resolve sozinha.** Abra uma issue de divergência citando os dois arquivos.

@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Core.Platform.Configuration;
 using Npgsql;
 
@@ -13,6 +15,8 @@ public static class DatabaseConfiguration
 
     internal const string NamePath = SectionName + ":" + NameKey;
 
+    internal const string RootCertificatePath = SectionName + ":" + RootCertificateKey;
+
     private const string PasswordPath = SectionName + ":" + PasswordKey;
 
     private const string SectionName = "Database";
@@ -20,6 +24,7 @@ public static class DatabaseConfiguration
     private const string NameKey = "Name";
     private const string UsernameKey = "Username";
     private const string PasswordKey = "Password";
+    private const string RootCertificateKey = "RootCertificateFile";
     private const int HighestPort = 65535;
 
     private static readonly string[] Paths = [HostPath, NamePath, UsernamePath, PasswordPath];
@@ -28,6 +33,7 @@ public static class DatabaseConfiguration
     /// The section the composition root adds to the schema: the server (a name or address, optionally followed by
     /// <c>:port</c>), the database, and the application's role and password, the password never shown. Every mode runs against
     /// the database, so all four keys are required and a refusal for any other key also names the ones of this section that are missing.
+    /// The PEM file of the authority that signed the server's certificate is optional: without it the driver's own trust decides.
     /// </summary>
     public static ConfigurationSection Section { get; } =
         new(
@@ -37,11 +43,13 @@ public static class DatabaseConfiguration
                 ConfigurationKey.Required(NameKey),
                 ConfigurationKey.Required(UsernameKey),
                 ConfigurationKey.Required(PasswordKey).AsSensitive(),
+                ConfigurationKey.Optional(RootCertificateKey),
             ]);
 
     /// <summary>
     /// The settings the approved values make: refused, naming every key at fault, when a key of the section is missing (all four when
-    /// none is declared) or when the host is not one server with an optional port of 1 to 65535; otherwise the connection string.
+    /// none is declared), when the host is not one server with an optional port of 1 to 65535 or when the authority's file holds no readable
+    /// certificate; otherwise the connection string, which always asks for an encrypted channel to a server verified by name.
     /// </summary>
     public static DatabaseSettings Read(IReadOnlyDictionary<string, string> values)
     {
@@ -52,6 +60,7 @@ public static class DatabaseConfiguration
         [
             .. missing.Select(path => new ConfigurationProblem(ConfigurationProblemKind.MissingKey, path, Found: null, Accepted: null)),
             .. values.TryGetValue(HostPath, out var host) && !IsOneServer(host) ? [HostRefused(host)] : Array.Empty<ConfigurationProblem>(),
+            .. values.TryGetValue(RootCertificatePath, out var root) && !HoldsCertificate(root) ? [RootCertificateRefused(root)] : Array.Empty<ConfigurationProblem>(),
         ];
         return problems.Length > 0 ? DatabaseSettings.Refused(problems) : DatabaseSettings.Configured(ConnectionString(host!, values));
     }
@@ -70,6 +79,22 @@ public static class DatabaseConfiguration
     private static ConfigurationProblem HostRefused(string host) =>
         new(ConfigurationProblemKind.ValueNotAccepted, HostPath, host, ["um servidor, ou servidor:porta com porta de 1 a 65535; sem lista nem IPv6 literal"]);
 
+    private static bool HoldsCertificate(string path)
+    {
+        try
+        {
+            using var certificate = X509Certificate2.CreateFromPem(File.ReadAllText(path));
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CryptographicException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static ConfigurationProblem RootCertificateRefused(string path) =>
+        new(ConfigurationProblemKind.ValueNotAccepted, RootCertificatePath, path, ["arquivo PEM legível com o certificado da autoridade que assinou o do servidor"]);
+
     private static string ConnectionString(string host, IReadOnlyDictionary<string, string> values) =>
         new NpgsqlConnectionStringBuilder
         {
@@ -77,7 +102,7 @@ public static class DatabaseConfiguration
             Database = values[NamePath],
             Username = values[UsernamePath],
             Password = values[PasswordPath],
-            // Written out so that a driver whose default moves does not change the channel unseen; Prefer is what it was.
-            SslMode = SslMode.Prefer,
+            SslMode = SslMode.VerifyFull,
+            RootCertificate = values.TryGetValue(RootCertificatePath, out var root) ? Path.GetFullPath(root) : null,
         }.ConnectionString;
 }

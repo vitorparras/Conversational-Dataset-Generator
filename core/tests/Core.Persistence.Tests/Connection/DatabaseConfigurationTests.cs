@@ -2,12 +2,14 @@ using System.Data.Common;
 using Core.Persistence.Connection;
 using Core.Platform.Configuration;
 using Core.Platform.Configuration.Sources;
+using Core.Tests.Support.Net;
 using Npgsql;
 
 namespace Core.Persistence.Tests.Connection;
 
 /// <summary>
 /// The application's credential comes from the closed configuration: all four keys are required, and the port of the host must be a number; the password is never shown.
+/// The channel is always encrypted with the server verified by name, against the authority of an optional PEM file.
 /// </summary>
 public sealed class DatabaseConfigurationTests
 {
@@ -28,14 +30,76 @@ public sealed class DatabaseConfigurationTests
     }
 
     [Fact]
-    public void ConnectionStringWritesTheSslModeTheDriverUsedByDefault()
+    public void ConnectionStringAsksForAnEncryptedChannelWithTheServerVerifiedByName()
     {
         var settings = DatabaseConfiguration.Read(Declared(Complete()));
 
-        // A generic parser keeps only what the string says, so an omitted mode would not read back as the driver default.
+        // A generic parser keeps only what the string says, so an omitted mode would not read back as the one asked for.
         var written = new DbConnectionStringBuilder { ConnectionString = settings.ConnectionString };
 
-        Assert.Equal("Prefer", written["SSL Mode"]);
+        Assert.Equal("VerifyFull", written["SSL Mode"]);
+    }
+
+    [Fact]
+    public void WithoutARootCertificateFileTheStringNamesNoAuthority()
+    {
+        var settings = DatabaseConfiguration.Read(Declared(Complete()));
+
+        var written = new DbConnectionStringBuilder { ConnectionString = settings.ConnectionString };
+
+        Assert.Equal(DatabaseSettingsState.Configured, settings.State);
+        Assert.False(written.ContainsKey("Root Certificate"));
+    }
+
+    [Fact]
+    public void RootCertificateFileIsCarriedByItsFullPath()
+    {
+        var variables = Complete();
+        variables["CDG_Database__RootCertificateFile"] = SharedTlsMaterial.CertificatePath;
+
+        var settings = DatabaseConfiguration.Read(Declared(variables));
+
+        var connection = new NpgsqlConnectionStringBuilder(settings.ConnectionString);
+        Assert.Equal(DatabaseSettingsState.Configured, settings.State);
+        Assert.Equal(Path.GetFullPath(SharedTlsMaterial.CertificatePath), connection.RootCertificate);
+    }
+
+    [Fact]
+    public void RootCertificateFileIsAKeyTheSectionTakes()
+    {
+        var variables = Complete();
+        variables["CDG_Database__RootCertificateFile"] = SharedTlsMaterial.CertificatePath;
+
+        var loaded = Load(variables);
+
+        Assert.False(loaded.Refused);
+    }
+
+    [Fact]
+    public void RootCertificateFileThatIsAbsentIsRefusedNamingTheKey()
+    {
+        var absent = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), "ca.pem");
+        var variables = Complete();
+        variables["CDG_Database__RootCertificateFile"] = absent;
+
+        var settings = DatabaseConfiguration.Read(Declared(variables));
+
+        Assert.Equal(DatabaseSettingsState.Refused, settings.State);
+        var problem = Assert.Single(settings.Problems);
+        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:RootCertificateFile", absent), (problem.Kind, problem.Key, problem.Found));
+    }
+
+    [Fact]
+    public void RootCertificateFileThatHoldsNoCertificateIsRefusedNamingTheKey()
+    {
+        var variables = Complete();
+        variables["CDG_Database__RootCertificateFile"] = SharedTlsMaterial.KeyPath;
+
+        var settings = DatabaseConfiguration.Read(Declared(variables));
+
+        var problem = Assert.Single(settings.Problems);
+        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:RootCertificateFile", SharedTlsMaterial.KeyPath), (problem.Kind, problem.Key, problem.Found));
+        Assert.Null(settings.ConnectionString);
     }
 
     [Fact]

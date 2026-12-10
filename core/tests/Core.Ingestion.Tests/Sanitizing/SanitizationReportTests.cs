@@ -11,11 +11,11 @@ public sealed class SanitizationReportTests
     {
         const string raw = "ab QXZ7 cd KWP9 ef";
 
-        var sanitized = Sanitized(Sanitizer(FixedStep.Nothing("vazio"), new DestinationsStep()), raw, Credential(3, 7), Data(11, 15));
+        var sanitized = Sanitized(Sanitizer(FixedStep.Nothing("vazio"), new DestinationsStep()), raw, Data(3, 7), Data(11, 15));
 
         Assert.Equal([("vazio", 1, 0), ("destinos", 1, 2)], sanitized.Report.Select(step => (step.Name, step.Version, step.Count)));
         Assert.Equal(
-            [new SanitizationEdit(3, 7, SanitizationMarker.Credential), new SanitizationEdit(11, 15, SanitizationMarker.Data)],
+            [new SanitizationEdit(3, 7, SanitizationMarker.Data), new SanitizationEdit(11, 15, SanitizationMarker.Data)],
             sanitized.Report[1].Edits);
     }
 
@@ -24,7 +24,7 @@ public sealed class SanitizationReportTests
     {
         const string raw = "ab QXZ7 cd KWP9 ef";
 
-        var sanitized = Sanitized(raw, Credential(3, 7), Data(11, 15));
+        var sanitized = Sanitized(raw, Data(3, 7), Data(11, 15));
 
         var shown = string.Join(" ", sanitized.Report.Select(step => step.ToString()).Append(sanitized.ToString()));
         Assert.DoesNotContain("QXZ7", shown, StringComparison.Ordinal);

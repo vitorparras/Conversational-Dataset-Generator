@@ -19,14 +19,4 @@ def test_the_service_lists_the_kinds_the_core_knows() -> None:
 
 
 def test_the_core_list_is_read_whole() -> None:
-    assert kinds_of_the_core() == {
-        "PERSON",
-        "LOCATION",
-        "ORGANIZATION",
-        "CREDENTIAL",
-        "SECRET",
-        "PASSWORD",
-        "TOKEN",
-        "API_KEY",
-        "PRIVATE_KEY",
-    }
+    assert kinds_of_the_core() == {"PERSON", "LOCATION", "ORGANIZATION"}

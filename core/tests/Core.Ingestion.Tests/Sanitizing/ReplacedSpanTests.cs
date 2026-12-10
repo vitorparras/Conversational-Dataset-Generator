@@ -25,8 +25,8 @@ public sealed class ReplacedSpanTests
     {
         const string raw = "\U0001F600 QXZ7KW cd";
 
-        var sanitized = Sanitized(raw, Data(2, 5), Credential(5, 8));
+        var sanitized = Sanitized(raw, Data(2, 5), Data(5, 8));
 
-        Assert.Equal("\U0001F600 [dado][credencial] cd", sanitized.Text);
+        Assert.Equal("\U0001F600 [dado][dado] cd", sanitized.Text);
     }
 }

@@ -19,7 +19,7 @@ public sealed class SanitizationRerunTests
     {
         var raw = string.Concat(pieces);
         var length = raw.EnumerateRunes().Count();
-        var occurrence = Gen.Int[0, length].SelectMany(start => Gen.Int[start, length].SelectMany(end => Gen.Bool.Select(secret => secret ? Credential(start, end) : Pseudonymized(start, end))));
+        var occurrence = Gen.Int[0, length].SelectMany(start => Gen.Int[start, length].SelectMany(end => Gen.Bool.Select(removed => removed ? Data(start, end) : Pseudonymized(start, end))));
         return occurrence.Array[0, 4].Select(decided => (raw, decided));
     });
 
@@ -41,7 +41,7 @@ public sealed class SanitizationRerunTests
     public void RerunStartsFromTheRawTextAndNotFromTheTextHeld()
     {
         const string raw = "token Kq7Zx9 do Wvkt fim";
-        var decided = new[] { Credential(6, 12), Pseudonymized(16, 20) };
+        var decided = new[] { Data(6, 12), Pseudonymized(16, 20) };
 
         var rerun = new SanitizationRerun(InForce()).Rerun(raw, decided, "zqx texto guardado de outra lista");
 
@@ -53,7 +53,7 @@ public sealed class SanitizationRerunTests
     public void ATextThatDiffersOnlyInCaseIsNotIdentical()
     {
         const string raw = "token Kq7Zx9 do Wvkt fim";
-        var decided = new[] { Credential(6, 12) };
+        var decided = new[] { Data(6, 12) };
         var held = Sanitized(InForce(), raw, decided).Text.ToUpperInvariant();
 
         var rerun = new SanitizationRerun(InForce()).Rerun(raw, decided, held);
@@ -67,7 +67,7 @@ public sealed class SanitizationRerunTests
     {
         const string raw = "token Kq7Zx9 do Wvkt fim";
 
-        var shown = new SanitizationRerun(InForce()).Rerun(raw, [Credential(6, 12)], "zqx guardado").ToString();
+        var shown = new SanitizationRerun(InForce()).Rerun(raw, [Data(6, 12)], "zqx guardado").ToString();
 
         Assert.DoesNotContain("Wvkt", shown, StringComparison.Ordinal);
         Assert.DoesNotContain("token", shown, StringComparison.Ordinal);

@@ -15,7 +15,7 @@ public sealed class SanitizationTrailTests
     {
         var raw = string.Concat(families.Select((family, index) => char.ConvertFromUtf32(Families[family] + index)));
         var span = Gen.Int[0, families.Length].SelectMany(start => Gen.Int[start, families.Length].Select(end => (start, end)));
-        var removed = Gen.Select(span, Gen.Bool, (cut, secret) => secret ? Credential(cut.start, cut.end) : Data(cut.start, cut.end));
+        var removed = span.Select(cut => Data(cut.start, cut.end));
         return Gen.Select(removed.Array[0, 4], span, (decided, query) => (raw, decided, query.start, query.end));
     });
 
@@ -61,15 +61,15 @@ public sealed class SanitizationTrailTests
     {
         const string raw = "a [dado] b QXZ7 c";
         var first = new FixedStep("primeiro", _ => [new SanitizationEdit(2, 8, SanitizationMarker.Data)]);
-        var second = new FixedStep("segundo", _ => [new SanitizationEdit(11, 15, SanitizationMarker.Credential)]);
+        var second = new FixedStep("segundo", _ => [new SanitizationEdit(11, 15, SanitizationMarker.Document)]);
 
         var sanitized = Sanitized(Sanitizer(first, second), raw);
 
-        Assert.Equal("a [dado] b [credencial] c", sanitized.Text);
+        Assert.Equal("a [dado] b [documento] c", sanitized.Text);
         Assert.Equal([first.Returned.Single(), second.Returned.Single()], sanitized.Trail.Steps);
         Assert.False(sanitized.Trail.Forward(2, 8).Exists);
         Assert.False(sanitized.Trail.Forward(11, 15).Exists);
-        Assert.Equal((true, 24, 25), Resolved(sanitized.Trail.Forward(16, 17)));
+        Assert.Equal((true, 23, 24), Resolved(sanitized.Trail.Forward(16, 17)));
     }
 
     [Fact]
@@ -97,13 +97,13 @@ public sealed class SanitizationTrailTests
     {
         const string raw = "chave QXZ7 de Wvkt";
 
-        var sanitized = Sanitized(raw, Credential(6, 10), Pseudonymized(14, 18));
+        var sanitized = Sanitized(raw, Data(6, 10), Pseudonymized(14, 18));
 
         var pseudonym = Assert.Single(sanitized.Pseudonyms).Occurrence;
         var back = sanitized.Trail.Back(pseudonym.Start, pseudonym.End);
         Assert.Equal((true, 14, 18), Resolved(back));
         Assert.Equal("Wvkt", Cut(raw, back.Start, back.End));
-        Assert.False(sanitized.Trail.Back(6, 18).Exists);
+        Assert.False(sanitized.Trail.Back(6, 12).Exists);
         Assert.False(sanitized.Trail.Back(10, 11).Exists);
     }
 

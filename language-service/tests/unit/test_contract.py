@@ -64,7 +64,10 @@ def test_response_accepts_the_same_json_with_a_numeric_offset() -> None:
     assert response.occurrences == (OCCURRENCE,)
 
 
-@pytest.mark.parametrize("kind", ["person", "PLACE", ""])
+@pytest.mark.parametrize(
+    "kind",
+    ["person", "PLACE", "", "CREDENTIAL", "SECRET", "PASSWORD", "TOKEN", "API_KEY", "PRIVATE_KEY"],
+)
 def test_response_refuses_a_kind_outside_the_list(kind: str) -> None:
     with pytest.raises(ValidationError, match="kind"):
         AnalyzeResponse.model_validate_json(
@@ -79,7 +82,7 @@ def test_item_occurrence_refuses_a_kind_outside_the_list() -> None:
         GroupedOccurrence.model_validate_json(json.dumps(occurrence))
 
 
-@pytest.mark.parametrize("kind", ["LOCATION", "ORGANIZATION", "API_KEY"])
+@pytest.mark.parametrize("kind", ["LOCATION", "ORGANIZATION"])
 def test_item_occurrence_accepts_a_kind_of_the_list(kind: str) -> None:
     occurrence = {**OCCURRENCE_JSON, "kind": kind, "text_index": 0, "group": 0}
 

@@ -9,7 +9,7 @@ namespace Core.Host.Tests.Browser.Screens;
 
 /// <summary>
 /// The review by sample of a batch whose texts were sanitized (issue 98, CA-3) in a real Chromium, over the real host and the real service of the submissions: each item shows its sanitized
-/// text, with the typed marker where the credential was, and the screen has no violation of WCAG 2.1 A and AA in the light and in the dark, at 1280 px and on a phone.
+/// text, with the typed marker where the removed occurrence was, and the screen has no violation of WCAG 2.1 A and AA in the light and in the dark, at 1280 px and on a phone.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class SampleReviewSanitizedBrowserTests(BrowserFixture browser, SampleReviewSanitizedHostFixture sanitized) : IClassFixture<SampleReviewSanitizedHostFixture>
@@ -32,7 +32,7 @@ public sealed class SampleReviewSanitizedBrowserTests(BrowserFixture browser, Sa
         await Expect(texts).ToHaveCountAsync(SampleReviewRealCase.Items);
         foreach (var text in await texts.AllInnerTextsAsync())
         {
-            Assert.StartsWith("[credencial]QXTEXTO" + tag + "ITEM", text, StringComparison.Ordinal);
+            Assert.StartsWith("[dado]QXTEXTO" + tag + "ITEM", text, StringComparison.Ordinal);
         }
 
         Assert.DoesNotContain("ZQXTEXTO", await tab.Page.ContentAsync(), StringComparison.Ordinal);

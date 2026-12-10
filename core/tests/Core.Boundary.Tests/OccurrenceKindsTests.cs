@@ -12,31 +12,7 @@ public sealed class OccurrenceKindsTests
     [InlineData("PERSON")]
     [InlineData("LOCATION")]
     [InlineData("ORGANIZATION")]
-    [InlineData("CREDENTIAL")]
-    [InlineData("SECRET")]
-    [InlineData("PASSWORD")]
-    [InlineData("TOKEN")]
-    [InlineData("API_KEY")]
-    [InlineData("PRIVATE_KEY")]
     public void EveryKindOfTheListIsKnown(string kind) => Assert.True(OccurrenceKinds.IsKnown(kind));
-
-    [Theory]
-    [InlineData("CREDENTIAL")]
-    [InlineData("SECRET")]
-    [InlineData("PASSWORD")]
-    [InlineData("TOKEN")]
-    [InlineData("API_KEY")]
-    [InlineData("PRIVATE_KEY")]
-    public void EverySecretOfTheListIsASecret(string kind) => Assert.True(OccurrenceKinds.IsSecret(kind));
-
-    [Theory]
-    [InlineData("PERSON")]
-    [InlineData("LOCATION")]
-    [InlineData("ORGANIZATION")]
-    [InlineData("person")]
-    [InlineData("CPF")]
-    [InlineData("")]
-    public void NoNameAndNothingOutsideTheListIsASecret(string kind) => Assert.False(OccurrenceKinds.IsSecret(kind));
 
     [Theory]
     [InlineData("person")]
@@ -47,19 +23,15 @@ public sealed class OccurrenceKindsTests
     [InlineData("")]
     public void ACaseOrANameOutsideTheListIsUnknown(string kind) => Assert.False(OccurrenceKinds.IsKnown(kind));
 
+    /// <summary>No recognizer produces a secret kind, so none is in the list (issue 1118).</summary>
     [Theory]
-    [InlineData("CREDENTIAL", true, true)]
-    [InlineData("SECRET", true, true)]
-    [InlineData("PASSWORD", true, true)]
-    [InlineData("TOKEN", true, true)]
-    [InlineData("API_KEY", true, true)]
-    [InlineData("PRIVATE_KEY", true, true)]
-    [InlineData("PERSON", true, false)]
-    [InlineData("LOCATION", true, false)]
-    [InlineData("ORGANIZATION", true, false)]
-    [InlineData("", false, false)]
-    public void EachKindIsKnownAndIsASecretExactlyAsTheListSaysIt(string kind, bool known, bool secret) =>
-        Assert.Equal((known, secret), (OccurrenceKinds.IsKnown(kind), OccurrenceKinds.IsSecret(kind)));
+    [InlineData("CREDENTIAL")]
+    [InlineData("SECRET")]
+    [InlineData("PASSWORD")]
+    [InlineData("TOKEN")]
+    [InlineData("API_KEY")]
+    [InlineData("PRIVATE_KEY")]
+    public void NoSecretKindIsKnown(string kind) => Assert.False(OccurrenceKinds.IsKnown(kind));
 
     [Fact]
     public void TheNamesTheCoreUsesAreTheOnesTheListHas() =>

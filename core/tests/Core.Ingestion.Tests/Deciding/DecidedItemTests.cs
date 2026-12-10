@@ -13,7 +13,7 @@ public sealed class DecidedItemTests
         [
             new GroupedOccurrence(0, 0, 4, OccurrenceKinds.Person, "PROPN", "nsubj", 1),
             new GroupedOccurrence(1, 5, 9, OccurrenceKinds.Person, "PROPN", "obj", 1),
-            new GroupedOccurrence(1, 10, 18, "SECRET", "NOUN", "obj", 2),
+            new GroupedOccurrence(1, 10, 18, OccurrenceKinds.Person, "NOUN", "obj", 2),
         ],
         [new AuthorGroup("ZQXUM", 1), new AuthorGroup("ZQXDOIS", 3)],
         ModelVersion: null);
@@ -29,7 +29,7 @@ public sealed class DecidedItemTests
         Assert.Equal(
             [
                 new DecidedOccurrence(new Occurrence(5, 9, OccurrenceKinds.Person, "PROPN", "obj"), Destination.Pseudonymize) { Group = 1 },
-                new DecidedOccurrence(new Occurrence(10, 18, "SECRET", "NOUN", "obj"), Destination.Remove) { Group = 2 },
+                new DecidedOccurrence(new Occurrence(10, 18, OccurrenceKinds.Person, "NOUN", "obj"), Destination.Remove) { Group = 2 },
             ],
             decided.Of(1));
     }

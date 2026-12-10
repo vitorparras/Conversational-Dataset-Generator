@@ -16,13 +16,13 @@ public sealed class SignalPreservationTests
     private const string Identifier = "QZX7KW";
 
     /// <summary>Signal, an identifier marked for removal, and signal again.</summary>
-    private static readonly Gen<(SignalSample SignalSample, DecidedOccurrence Removed)> AroundARemoval = Gen.Select(Of([.. Kinds]), Of([.. Kinds]), Gen.Bool, (before, after, secret) =>
+    private static readonly Gen<(SignalSample SignalSample, DecidedOccurrence Removed)> AroundARemoval = Gen.Select(Of([.. Kinds]), Of([.. Kinds]), (before, after) =>
     {
         var start = before.Marks[^1].End + 1;
         var end = start + Identifier.Length;
         var shifted = after.Marks.Select(mark => mark with { Start = mark.Start + end + 1, End = mark.End + end + 1 });
         var sample = new SignalSample($"{before.Text} {Identifier} {after.Text}", [.. before.Marks, .. shifted]);
-        return (sample, secret ? Credential(start, end) : Data(start, end));
+        return (sample, Data(start, end));
     });
 
     private static Sanitizer EveryStep(params ISanitizationStep[] more) => Sanitizer([.. StepConformance.Registered(), .. more]);

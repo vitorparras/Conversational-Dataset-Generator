@@ -6,7 +6,6 @@ internal static class SanitizationMarkers
     /// <summary>The bracketed type written in place of the removed span.</summary>
     internal static string Text(SanitizationMarker marker) => marker switch
     {
-        SanitizationMarker.Credential => "[credencial]",
         SanitizationMarker.Data => "[dado]",
         SanitizationMarker.Document => "[documento]",
         SanitizationMarker.Contact => "[contato]",

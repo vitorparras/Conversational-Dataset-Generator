@@ -17,7 +17,7 @@ public sealed class SanitizationDeterminismTests
     {
         var raw = string.Concat(pieces);
         var length = raw.EnumerateRunes().Count();
-        var occurrence = Gen.Int[0, length].SelectMany(start => Gen.Int[start, length].SelectMany(end => Gen.Int[0, 3].Select(kind => Of(kind, start, end))));
+        var occurrence = Gen.Int[0, length].SelectMany(start => Gen.Int[start, length].SelectMany(end => Gen.Int[0, 2].Select(kind => Of(kind, start, end))));
         return occurrence.Array[0, 4].Select(decided => (raw, decided));
     });
 
@@ -39,9 +39,9 @@ public sealed class SanitizationDeterminismTests
     {
         const string raw = "token Kq7Zx9 do Wvkt é \U0001F600 fim";
 
-        var sanitized = Sanitized(OfDestinations(), raw, Credential(6, 12), Data(10, 15), Pseudonymized(16, 20), Preserved(21, 23), Data(24, 25));
+        var sanitized = Sanitized(OfDestinations(), raw, Data(6, 12), Data(10, 15), Pseudonymized(16, 20), Preserved(21, 23), Data(24, 25));
 
-        Assert.Equal((DestinationsOnly, "token [credencial] Wvkt é [dado] fim"), (sanitized.Version, sanitized.Text));
+        Assert.Equal((DestinationsOnly, "token [dado] Wvkt é [dado] fim"), (sanitized.Version, sanitized.Text));
     }
 
     [Fact]
@@ -50,9 +50,8 @@ public sealed class SanitizationDeterminismTests
 
     private static DecidedOccurrence Of(int kind, int start, int end) => kind switch
     {
-        0 => Credential(start, end),
-        1 => Data(start, end),
-        2 => Pseudonymized(start, end),
+        0 => Data(start, end),
+        1 => Pseudonymized(start, end),
         _ => Preserved(start, end),
     };
 }

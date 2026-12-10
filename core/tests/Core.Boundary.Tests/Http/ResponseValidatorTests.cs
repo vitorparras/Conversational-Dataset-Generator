@@ -152,12 +152,6 @@ public sealed class ResponseValidatorTests
     [InlineData("PERSON")]
     [InlineData("LOCATION")]
     [InlineData("ORGANIZATION")]
-    [InlineData("CREDENTIAL")]
-    [InlineData("SECRET")]
-    [InlineData("PASSWORD")]
-    [InlineData("TOKEN")]
-    [InlineData("API_KEY")]
-    [InlineData("PRIVATE_KEY")]
     public void EveryKindOfTheClosedListIsAccepted(string kind)
     {
         var validation = Validate(Answer.WithKind(kind));
@@ -175,6 +169,26 @@ public sealed class ResponseValidatorTests
     public void AKindOutsideTheClosedListRefusesTheWholeAnswer(string kind)
     {
         var validation = Validate(Answer.WithKind(kind));
+
+        Assert.Equal((null, ValidationProblem.KindOutsideVocabulary), (validation.Response, validation.Problem));
+    }
+
+    /// <summary>No recognizer produces a secret kind, so the contract has none: an answer carrying one is refused whole, its person included (issue 1118).</summary>
+    [Theory]
+    [InlineData("CREDENTIAL")]
+    [InlineData("SECRET")]
+    [InlineData("PASSWORD")]
+    [InlineData("TOKEN")]
+    [InlineData("API_KEY")]
+    [InlineData("PRIVATE_KEY")]
+    public void ASecretKindRefusesTheWholeAnswer(string kind)
+    {
+        var body = Answer.Body($$"""
+            {"occurrences":[{"start":0,"end":1,"kind":"PERSON","part_of_speech":"PROPN","syntactic_role":"obl"},
+                            {"start":2,"end":3,"kind":"{{kind}}","part_of_speech":"PROPN","syntactic_role":"obl"}],"model_version":null}
+            """);
+
+        var validation = Validate(body);
 
         Assert.Equal((null, ValidationProblem.KindOutsideVocabulary), (validation.Response, validation.Problem));
     }

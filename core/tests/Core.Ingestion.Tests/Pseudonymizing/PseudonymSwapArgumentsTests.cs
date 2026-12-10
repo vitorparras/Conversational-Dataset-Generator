@@ -88,8 +88,8 @@ public sealed class PseudonymSwapArgumentsTests
     [Fact]
     public void OccurrenceNoMarkerStandsForIsRefusedByName()
     {
-        var secret = new ReferredOccurrence(new DecidedOccurrence(new Occurrence(3, 7, "CREDENTIAL", "PROPN", "obj"), Destination.Pseudonymize), Referent.Group(1));
-        var request = new SwapRequest { Sanitized = Text, Occurrences = [secret] };
+        var outsideTheList = new ReferredOccurrence(new DecidedOccurrence(new Occurrence(3, 7, "CREDENTIAL", "PROPN", "obj"), Destination.Pseudonymize), Referent.Group(1));
+        var request = new SwapRequest { Sanitized = Text, Occurrences = [outsideTheList] };
 
         var refused = Assert.Throws<ArgumentException>(() => SwapOf(Draws.Of(1)).Swap(request, _ => false));
 

@@ -61,6 +61,12 @@ class VerifyDocsTests(unittest.TestCase):
         self.assertIn("[authority]", output)
         self.assertIn("docs/001-no-authority.md", output)
 
+    def test_readme_of_each_language_needs_no_authority_line(self) -> None:
+        self.write("README.md", "# Projeto\n\nTexto.\n")
+        self.write("README_PT-BR.md", "# Projeto\n\nTexto.\n")
+        code, output = run_verifier(self.root)
+        self.assertEqual(code, 0, output)
+
     def test_secret_pattern_fails(self) -> None:
         # nosemgrep: secret-literal-python a fake token built to prove the secret pattern fails
         token = "ghp_" + "a1B2c3D4e5F6g7H8i9J0"

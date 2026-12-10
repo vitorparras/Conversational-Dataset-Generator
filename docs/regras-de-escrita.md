@@ -57,4 +57,4 @@ Documento substituído mantém o número e muda a linha de autoridade.
 
 ## 9. Idioma
 
-Português, com acentuação correta, no que a pessoa lê; inglês, fora de `docs/`, no que a ferramenta resolve — ver [decisão 0039](decisoes/0039-idioma-do-codigo-e-do-texto.md).
+Português, com acentuação correta, no que a pessoa lê; inglês, fora de `docs/`, no que a ferramenta resolve — ver [decisão 0039](decisoes/0039-idioma-do-codigo-e-do-texto.md). O README da raiz é a exceção, em inglês, com uma versão por idioma ([decisão 0067](decisoes/0067-readme-em-ingles.md)).

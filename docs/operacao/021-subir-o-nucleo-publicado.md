@@ -3,7 +3,9 @@
 > Operacional. 2026-10-30.
 
 Para quem tem o executável, a pasta do serviço de [018](018-pasta-do-servico.md), um banco com o esquema de [016](016-migracao-do-esquema.md) e o que [001](001-ambiente.md) lista. Usa só o que o Linux traz
-(bash, `/proc`) e o `openssl`: `ps` e cliente SQL não são dependência do artefato. A ordem:
+(bash, `/proc`) e o `openssl`: `ps` e cliente SQL não são dependência do artefato. O executável
+`win-x64` que o `.github/workflows/package.yml` publica não é testado: os testes e a CI rodam o
+núcleo só em Linux. A ordem:
 
 1. 021 (este): pasta do serviço, senhas e `migrate`.
 2. [024](024-arquivos-de-custodia-da-chave.md) e [025](025-certificado-do-canal-cifrado.md), em qualquer ordem: a custódia da chave e o certificado.
@@ -30,7 +32,7 @@ cp -a /opt/cdg/language-service /opt/cdg/nucleo/language-service
 
 ## Configurar
 
-As chaves vão por argumento, `--Seção:Chave=valor` (porta e caixa: README). A senha vai por variável
+As chaves vão por argumento, `--Seção:Chave=valor` (porta e caixa: [060](060-configuracao-do-nucleo.md)). A senha vai por variável
 de ambiente, nunca por argumento, lida de um arquivo de modo 600 por papel (`/tmp/senha-owner`,
 `/tmp/senha-app`). O `sed` serve à ficha do exemplo (`Papel dono ...: Credencial: <senha>`); com
 outro cofre, grave a senha no mesmo arquivo e modo:

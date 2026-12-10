@@ -9,6 +9,7 @@ from finding import Finding, Location
 #: Community files whose authority is obvious from the name.
 COMMUNITY_FILES = {
     "README.md",
+    "README_PT-BR.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
     "CODE_OF_CONDUCT.md",

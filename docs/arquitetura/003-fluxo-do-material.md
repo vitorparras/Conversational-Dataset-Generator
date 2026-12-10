@@ -1,7 +1,10 @@
 # 003 — O fluxo do material
 
 > Descrição. 2026-10-04.
-> Estado no código: nenhuma etapa existe; só a rota de análise (`core/src/Core.Host/Analysis`). Ver a [ingestão](../roadmap/003-ingestao.md) em diante.
+> Estado no código: a ingestão, a sanitização e a pseudonimização estão em
+> `core/src/Core.Ingestion/` e a reversão, em `core/src/Core.Persistence/Content/Reversal/`;
+> anotação, validação e exportação não existem. Ver a [anotação](../roadmap/007-anotacao.md) em
+> diante.
 
 Do arquivo bruto ao dataset exportado há oito etapas. Cada uma tem um antes e um depois
 verificáveis, e nenhuma delas descarta o que a anterior produziu.

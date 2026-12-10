@@ -70,5 +70,8 @@ e por quem ela roda.
 | [056](056-medicoes-do-peso-da-mutacao.md) | As medições que fixaram o peso da mutação |
 | [057](057-abrir-o-envio-numa-instalacao-nova.md) | Abrir o envio numa instalação nova: a amostra sintética, o ensaio e o registro |
 | [058](058-conceder-dominio.md) | Conceder domínio a uma pessoa, até um dia, e revogar |
+| [059](059-verificacao-local-e-ci.md) | Verificação local e CI: o que cada passo confere |
+| [060](060-configuracao-do-nucleo.md) | Configuração do núcleo: cada chave e o que ela recusa |
+| [061](061-banco-e-servico-em-desenvolvimento.md) | Banco e serviço de linguagem em desenvolvimento |
 
 Ver [regras de escrita](../regras-de-escrita.md).

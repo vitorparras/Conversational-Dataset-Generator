@@ -1,0 +1,119 @@
+# Conversational Dataset Generator
+
+[English](README.md) · **Português**
+
+[![Verifica código](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/workflows/verify-code.yml/badge.svg?branch=main)](.github/workflows/verify-code.yml)
+[![CodeQL](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/workflows/codeql.yml/badge.svg?branch=main)](.github/workflows/codeql.yml)
+[![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue.svg)](LICENSE)
+
+Ferramenta para construir **bases conversacionais anotadas em português brasileiro** a partir de
+material sensível: ingestão, sanitização, pseudonimização que preserva contexto, anotação humana
+assistida, métricas de concordância e exportação rastreável. O material forense é o caso mais
+exigente para o qual ela foi feita, não o seu único domínio.
+
+**Para quem:** equipes de pesquisa que transformam conversas reais em dataset sem expor as pessoas
+que estão nelas, e quem opera essa instalação, anota e audita.
+
+## Estado
+
+O [roadmap](docs/roadmap/README.md) tem dez fases. As fases 1 e 2 estão concluídas: o núcleo em
+.NET, o serviço de linguagem em Python, a cifra feita pela aplicação e a cadeia de custódia
+imutável. Ingestão, sanitização e pseudonimização (fases 3 a 5) estão no código. O controle de
+acesso (fase 6) está em andamento. Anotação, concordância e exportação (7 a 9) ainda não existem.
+
+O que vale no `main` hoje:
+- O núcleo só serve por HTTPS, e a conexão dele com o banco é cifrada, com o certificado do
+  servidor verificado contra o `Database:RootCertificateFile` ou a confiança do sistema.
+- A senha tem ao menos 15 caracteres e é recusada se estiver na lista de senhas comuns. A senha
+  que quem administra põe para outra pessoa nasce vencida: só alcança a troca da senha e a saída.
+- Toda resposta leva uma política de conteúdo, e o pedido do navegador que escreve a partir de
+  outra origem é recusado.
+- O pull request roda o portão rápido; a mutação, o empacotamento reproduzível e as verificações
+  mais pesadas rodam toda noite e antes de fechar uma fase ([0065](docs/decisoes/0065-portao-rapido-e-regua-noturna.md)).
+
+## Limites
+
+Este README diz só o que o código e `docs/` provam hoje; o resto é plano.
+
+- **Ainda não sai dataset.** Sem anotação e exportação, a ferramenta recebe, limpa e pseudonimiza o
+  material, e para aí.
+- **A máquina sugere, a pessoa decide.** O reconhecimento automático pode deixar passar ou errar um
+  nome, e a sugestão nunca conta como decisão de pessoa
+  ([requisito 010](docs/requisitos/010-sugestao-nao-e-anotacao.md)).
+- **O pacote `win-x64` não é testado.** O `.github/workflows/package.yml` o publica, mas os
+  testes e a CI rodam o núcleo só em Linux.
+- **Nenhuma versão foi publicada.** A documentação em `docs/` é em português.
+
+## Como rodar (desenvolvimento)
+
+Precisa do SDK .NET de `global.json`, `uv`, Docker, `openssl` e bash (Git Bash no Windows). Da raiz
+do repositório, o banco, com uma autoridade certificadora local e três senhas:
+
+```
+read -rs POSTGRES_PASSWORD; read -rs DATABASE_OWNER_PASSWORD; read -rs DATABASE_APP_PASSWORD
+TLSDB="$(mktemp -d)"; ( cd "$TLSDB" && export MSYS_NO_PATHCONV=1 \
+  && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 \
+    -subj /CN=cdg-autoridade-local -keyout root.key -out root.crt \
+  && openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=localhost \
+    -keyout server.key -out server.csr \
+  && echo subjectAltName=DNS:localhost,IP:127.0.0.1 > san.ext \
+  && openssl x509 -req -in server.csr -CA root.crt -CAkey root.key -CAcreateserial -days 30 \
+    -extfile san.ext -out server.crt && rm root.key root.srl server.csr san.ext ) 2> /dev/null
+POSTGRES_PASSWORD="$POSTGRES_PASSWORD" DATABASE_OWNER_PASSWORD="$DATABASE_OWNER_PASSWORD" \
+  DATABASE_APP_PASSWORD="$DATABASE_APP_PASSWORD" DATABASE_TLS_DIR="$TLSDB" docker compose -f tools/database/compose.yml up -d --wait
+```
+
+O esquema, com a credencial de dono ([016](docs/operacao/016-migracao-do-esquema.md)):
+
+```
+CDG_DATABASE__PASSWORD="$DATABASE_OWNER_PASSWORD" dotnet run --project core/src/Core.Host -- migrate \
+  --Database:Host=127.0.0.1:5432 --Database:Name=cdg --Database:Username=owner \
+  --Database:RootCertificateFile="$TLSDB/root.crt"
+```
+
+Depois o núcleo, em demonstração, com chaves descartáveis, certificado próprio e o serviço de
+linguagem, cujo ambiente o `uv` monta a partir de `uv.lock` com o modelo de português do spaCy:
+
+```
+PY="$(uv run --frozen --project language-service python -c 'import sys; print(sys.executable)')"
+KEYS="$(mktemp -d)"; ( umask 077; head -c 32 /dev/urandom | base64 > "$KEYS/chave"; : > "$KEYS/rotulos"
+  printf '1:%s\n' "$(head -c 32 /dev/urandom | base64)" > "$KEYS/epocas"
+  "$PY" -c 'import uuid; print(uuid.uuid4())' > "$KEYS/instalacao" )
+SERVERLOG="$(mktemp -d)"; : > "$SERVERLOG/postgresql.csv"
+( cd "$KEYS" && MSYS_NO_PATHCONV=1 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+  -subj /CN=localhost -days 30 -keyout tls.key -out tls.crt 2> /dev/null )
+export DOTNET_ENVIRONMENT=Development
+CDG_DATABASE__PASSWORD="$DATABASE_APP_PASSWORD" dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
+  --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Session:IdleTimeout=00:30:00 \
+  --Session:AbsoluteTimeout=08:00:00 --Ingestion:Conditions=restrita,intermediaria,permissiva --Custody:VerificationInterval=00:05:00 \
+  --Custody:SealSituation=Manual --Custody:InstallationId="$(cat "$KEYS/instalacao")" \
+  --MasterKey:File="$KEYS/chave" --MasterKey:LabelsFile="$KEYS/rotulos" --MasterKey:EpochsFile="$KEYS/epocas" \
+  --Tls:CertificateFile="$KEYS/tls.crt" --Tls:KeyFile="$KEYS/tls.key" \
+  --Database:Host=127.0.0.1:5432 --Database:Name=cdg --Database:Username=app --Database:RootCertificateFile="$TLSDB/root.crt" \
+  --Audit:ServerLogDirectory="$SERVERLOG" --Audit:CompareInterval=01:00:00 --LanguageService:Executable="$PY"
+```
+
+`ITERACOES` é marcador do fator de trabalho das senhas
+([0047](docs/decisoes/0047-fator-de-trabalho-das-senhas.md)). Em seguida vêm a primeira pessoa
+([028](docs/operacao/028-criar-primeira-pessoa.md)), as telas em `https://127.0.0.1:5080/` e a
+abertura do envio ([057](docs/operacao/057-abrir-o-envio-numa-instalacao-nova.md)). O que cada chave
+aceita e recusa: [060](docs/operacao/060-configuracao-do-nucleo.md); o banco e o serviço de
+linguagem: [061](docs/operacao/061-banco-e-servico-em-desenvolvimento.md); uma instalação
+publicada: [021](docs/operacao/021-subir-o-nucleo-publicado.md).
+
+## Como contribuir
+
+`docs/` é a fonte da verdade; as issues são o trabalho para chegar lá. Leia o [CONTRIBUTING.md](CONTRIBUTING.md)
+e o [AGENTS.md](AGENTS.md); antes do push, `python tools/dev/check.py`. Cada passo da CI: [059](docs/operacao/059-verificacao-local-e-ci.md).
+
+## Licença e privacidade
+
+O software é [AGPL-3.0](LICENSE): qualquer um pode usar, estudar, modificar e redistribuir,
+inclusive comercialmente, e quem modificar, ou oferecer o sistema como serviço pela rede, publica
+as alterações sob a mesma licença. **O material e os datasets não acompanham o software e não se
+licenciam:** o acesso é concedido caso a caso, por contrato que restringe o uso a finalidade
+acadêmica ou de pesquisa.
+
+Nenhum dado real acompanha este repositório: os exemplos usam identificadores sintéticos, e a
+verificação automática reprova o pull request com número de documento, telefone, e-mail, caminho
+de máquina, token ou chave.

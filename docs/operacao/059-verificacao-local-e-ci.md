@@ -1,0 +1,167 @@
+# 059 — Verificação local e CI
+
+> Operacional. 2026-12-10.
+
+Os comandos e o que cada passo do `verify-code` confere. A árvore e a tabela de comandos estão em
+[020](020-codigo-no-repositorio.md).
+
+## Comandos
+
+```
+python tools/verify-docs/verify.py
+python tools/verify-docs/verify.py --only data,links
+python tools/verify-docs/verify.py --list
+```
+
+O código passa pelo mesmo comando que a verificação contínua executa, na mesma ordem:
+
+```
+python tools/verify-code/verify.py
+python tools/verify-code/verify.py --list
+python tools/verify-code/verify.py --step pr_size migration_order --base origin/main
+```
+
+A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)). O
+pull request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de
+`.github/workflows/verify-code.yml`. O agendamento diário e a execução manual (`gh workflow run`)
+rodam também a mutação, o `package`, o `offline_start`, a pasta do serviço, o `ruler_proof`, o
+`dependencies` e o `trivy`; antes de fechar uma fase, a execução manual tem de passar.
+
+Num pull request que só muda Markdown de `docs/` ou da raiz que nenhum código, teste ou ferramenta
+lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e `tools/`), o job
+`changes` dá `heavy=false` e o `if:` dispensa os jobs do build e dos testes; o portão só aceita
+`skipped` nesse caso. Outro arquivo, diff vazio ou erro dá `heavy=true`; a execução agendada não
+classifica. No push do main, `--changes --tested-sha <commit> --repository
+<dono/nome>` pergunta à API se uma execução de PR registrou a árvore do commit com os obrigatórios
+verdes: se sim, só rodam o CodeQL, os jobs leves e a promoção da cobertura; se não, também o build
+e os testes.
+O motivo sai no `stderr`: `verify.py --changes --base origin/main`.
+
+Com `--base`, como no Build remoto, a mutação roda só nos módulos críticos que o diff alcança
+(`tools/verify-code/steps/reach.py`): o projeto do módulo, um projeto que ele referencia (o grafo
+vem dos projetos .NET), o projeto de teste dele, a área dele em `docs/operacao/areas` e, no serviço,
+um pacote que ele importa ou um teste que o importa, no head ou na base; teste apagado roda todos.
+`Directory.Build.*`, `global.json`, o lock dos pacotes, `uv.lock`, o workflow, `tools/verify-code`,
+`core/Core.slnx`, um caminho fora do grafo, o diff vazio e qualquer dúvida rodam todos; a agendada
+e a manual, sem `--base`, também. `verify.py --mutation-modules --base origin/main` lista os jobs,
+com o motivo de cada módulo no `stderr`, e o job o copia para o resumo da execução. Sem módulo
+alcançado a matriz fica vazia e o agregado aceita `skipped`, desde
+que o `changes` tenha passado; a lista falhar reprova.
+
+A ordem é única: `--step test_core` sozinho, em árvore limpa, falha porque testa com `--no-build`;
+`build_core` vem antes, e a execução sem argumento segue essa ordem. Os passos `lint_tools` e
+`test_tools` exigem `ruff`, `pyright`, `coverage` e `pyyaml` nas versões de
+`tools/verify-code/lint-requirements.txt` (`pip install -r`).
+
+O passo `test_core` deixa de fora os testes que sobem o serviço real (trait `Category=RealService`)
+e passa sem `uv`; o passo `test_real_service` roda só esses, com `uv` instalado, lista os testes
+pulados com o motivo e escreve a cobertura que o `coverage` soma à do `test_core` antes do
+`floors`. O passo `ai_attribution` lê as mensagens dos commits entre a base e o HEAD
+(`--base origin/main`) e reprova o trailer `Co-authored-by` de assistente de IA e a linha "Generated
+with", nomeando o hash e a linha; co-autoria humana e `dependabot[bot]` passam.
+
+O `test_core` também deixa de fora os testes de banco (trait `Category=Database`), que
+`--step test_core_database` roda; cada um exige teste só dos projetos que têm testes da sua parte.
+O `test_architecture` deixa os canários (traits `Category=BuildCanary` e
+`Category=ProductionCanary`) para `--step test_build_canaries`. Na CI, o job "Testes do núcleo" roda
+os quatro em pernas paralelas sobre o pacote do job `build`, e a perna da arquitetura roda também o
+`format_core`; o `dotnet` mede a cobertura com os relatórios delas e reprova se uma falhou. Com
+`--base`, `--step test_build_canaries` dispensa os canários de build (os de produção sempre rodam)
+se o diff não alcança arquivo que o build lê: projeto, .props, .targets, .rsp, .editorconfig,
+.globalconfig, `core/BannedSymbols.txt`, `global.json`, nuget.config, o próprio
+`Core.Tests.Architecture` e as fixtures de `core/tests/fixtures/code-rules`, o próprio passo e o
+`.github/workflows/verify-code.yml`. Um push no main que reprova abre uma issue com o rótulo `bug`,
+citando o commit e a execução; a noturna e a execução manual no main que reprovam abrem uma só,
+"main vermelho na régua noturna", e comentam nela enquanto segue aberta. O token do job "Issue do
+main vermelho" só escreve issues deste repositório (`issues: write`).
+
+O passo `coverage` publica a cobertura por área de `docs/operacao/areas/`
+a partir dos relatórios presentes em `.verify-code/`; `test_tools` só mede com o `coverage` do
+mesmo arquivo de requisitos instalado. O passo `floors` reprova a área abaixo do piso, o código
+medido sem área e o projeto ou pacote sem arquivo de área ou que nenhum relatório leu, como em
+`python tools/verify-code/verify.py --step build_service test_service coverage floors`; com
+`--previous` apontando para uma cópia do by-area.md de outra execução, avisa a queda que não cruza
+o piso.
+
+Na CI, o push no `main` guarda o by-area.md dos jobs `dotnet` e `python` em cache
+(`cobertura-<job>-<sha>`) e como artefato (`cobertura-<job>-<sha>`, 90 dias), que é o registro do
+número medido. No pull request, cada job restaura o cache mais recente do `main` e roda o `floors`
+com `--previous`: a queda por área que não cruza o piso aparece no resumo do job e como aviso do
+pull request, sem reprovar. Sem cache (o `main` ainda não guardou, ou o cache expirou depois de 7
+dias sem uso), o `floors` roda sem `--previous`, diz no resumo que não há medição para comparar e
+não reprova; o artefato permanece, e a comparação volta no próximo push no `main`.
+
+O passo `secrets` roda o `gitleaks` na versão fixada em `tools/verify-code/steps/gitleaks_binary.py`
+e recusa um binário cuja soma SHA-256 não confira; sem `--base` varre o histórico inteiro. Os testes
+de `tools/` o usam. A única permissão são os marcadores sintéticos `ZQX-…`, em `.gitleaks.toml`.
+
+O passo `trivy`, também de binário fixado, varre lockfiles, segredos e Dockerfile; HIGH e CRITICAL
+reprovam, a menos que `tools/verify-code/accepted-risks.toml` os aceite com prazo e motivo.
+Nenhum código sai da máquina: ele só baixa o banco de vulnerabilidades e as regras de
+configuração, com telemetria e checagem de versão desligadas. Não analisa workflows.
+
+O passo `static_analysis` roda o `semgrep` de `tools/verify-code/static-analysis-requirements.txt`
+(`pip install -r`) com as regras próprias de `tools/verify-code/semgrep`, lidas do disco e com
+métricas desligadas, sobre `core`, `language-service` e `tools`, testes inclusive. Antes da
+varredura, o `semgrep --test` confere cada regra contra os exemplos marcados em
+`tools/verify-code/tests/semgrep`. Achado que não é defeito se dispensa no ponto, com
+`nosemgrep: <regra> <motivo>` num comentário na linha ou na anterior; em `core/src`, nunca.
+
+O passo `package` clona o commit de HEAD duas vezes numa pasta temporária, nunca a árvore de
+trabalho, e publica em cada cópia o executável único de `linux-x64` e o de `win-x64`, com
+restauração travada e a propriedade ContinuousIntegrationBuild, que troca o caminho da cópia por
+um fixo. Reprova se um arquivo publicado diferir entre as duas, nomeado pelo caminho relativo; se a
+pasta de um alvo tiver algo além do executável e do arquivo de configuração
+`core/src/Core.Host/appsettings.json`; se o executável não declarar o commit, a árvore limpa e o
+alvo, ou não carregar a plataforma de execução; ou se o núcleo construído para um alvo diferente da
+máquina, e rodado nela, não recusar subir com o código 69. Fora do passo,
+`core/Directory.Build.props` só liga essa propriedade na CI, e a depuração local vê os caminhos
+reais.
+Na CI, o mesmo job repete o passo sem rede, com o cache HTTP do NuGet vazio: a construção só usa
+pacotes já baixados. Por isso `core/Directory.Packages.props` deixa a auditoria do NuGet desligada:
+ela consulta a fonte quando o cache de vulnerabilidades vence, em cerca de 30 minutos.
+
+O passo `mutation` roda o teste de mutação sobre exatamente as áreas que o campo Crítica de
+`docs/operacao/areas/` marca `sim` e julga, pelos números de
+`docs/operacao/017-teste-de-mutacao.md`, a parcela de sobreviventes por módulo e o tempo por
+linguagem. Cada sobrevivente sai com arquivo, linha e alteração. A suíte que conta em cada módulo é
+a do projeto dele; no serviço, só os arquivos de teste que o importam. No núcleo roda o
+Stryker.NET fixado em `core/dotnet-tools.json`; no serviço,
+o mutmut de `language-service/uv.lock`, que exige o `uv` de
+`tools/verify-code/service-requirements.txt` e **só roda no Linux**: em outra plataforma o passo
+pula o serviço com aviso. A configuração das duas ferramentas é gerada a cada execução na pasta de
+saída do verificador, a partir da tabela; uma seção `[tool.mutmut]` em
+`language-service/pyproject.toml`, ou noutro arquivo igual do serviço, reprova, porque o mutmut a
+leria no lugar dela. Cada linguagem é cortada no teto. Com a máquina livre, o passo soma cerca de
+4 minutos à execução sem argumento.
+
+O passo `format_core` roda `dotnet format core/Core.slnx --verify-no-changes`: qualquer mudança que
+o `.editorconfig` exija reprova. O passo `properties` roda as propriedades das duas linguagens (no
+núcleo, a trait `Kind=Property`; no serviço, a marca `property`) e reprova o lado que não executou
+nenhuma. O passo `offline_start` sobe o núcleo publicado em contêineres, só com o loopback, sob
+`strace`, e reprova a conexão externa, a consulta de DNS e a partida que não chega à linha de
+pronto. O passo `ruler_proof` planta, numa cópia descartável, uma propriedade falsa, um defeito em
+módulo crítico, código sem teste e testes fracos, e exige que a régua recuse cada um.
+
+O passo `dependencies` audita a árvore completa das duas partes, transitivas inclusive, com a
+auditoria do NuGet e o `pip-audit` de `tools/verify-code/audit-requirements.txt`. Lock ausente ou
+base de vulnerabilidades fora de alcance reprovam: sem rede e sem base recente em cache, o passo
+nunca passa. Achado sem correção só passa com risco aceito naquele mesmo arquivo; no núcleo, também
+com o item NuGetAuditSuppress do mesmo aviso em `core/Directory.Packages.props`.
+
+O teste de arquitetura em `core/tests/Core.Tests.Architecture` impõe as regras de código a cada
+construção; as fixtures que ele reprova de propósito ficam em `core/tests/fixtures/code-rules`, fora
+de qualquer projeto.
+
+Os testes de banco dos projetos `Core.Persistence*.Tests` de `core/tests`, um por área mais o da
+área-mãe, e de `core/tests/Core.Tests.Integration` constroem a mesma imagem com Testcontainers e
+senhas aleatórias. Sem Docker, os testes de banco saltam com o aviso "Docker indisponível: teste de
+banco saltado", e `--step test_core_database` lista o projeto e o motivo, passe ou não; com
+`CI=true`, como na verificação contínua, eles rodam sempre, e a falta de Docker reprova.
+
+## Serviço de linguagem
+
+No comando único, são os passos `build_service`, `test_service` e `lint_service`: exigem `uv` na
+versão de `tools/verify-code/service-requirements.txt`; o segundo grava o relatório de testes e a
+cobertura dentro da pasta de saída do verificador; o terceiro vem depois do primeiro, que cria o
+ambiente que o `pyright` lê.

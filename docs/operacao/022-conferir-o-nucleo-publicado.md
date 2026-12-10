@@ -32,7 +32,7 @@ rota POST /analysis '{"text":"texto de teste","language":"pt"}'
 
 `GET /session` responde 204 com sessão viva, e `/tmp/cookie` vazio é entrada que falhou. Sem
 `Content-Type: application/json`, a análise dá 415. O `${#3}` conta caracteres, e com acento o
-`Content-Length` pede bytes. Pedido e recusas com 400: README.
+`Content-Length` pede bytes. Pedido e recusas com 400: [060](060-configuracao-do-nucleo.md).
 
 ## Derrubar o serviço e ler a recusa
 

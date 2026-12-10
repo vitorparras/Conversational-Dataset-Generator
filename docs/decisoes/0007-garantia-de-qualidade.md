@@ -1,7 +1,8 @@
 # 0007 — A garantia de qualidade dos testes
 
 > Decisão substituída por [0059](0059-mutacao-do-diff-e-noturna.md) quanto a onde a mutação roda
-> sobre o módulo inteiro. 2026-10-04.
+> sobre o módulo inteiro e por [0065](0065-portao-rapido-e-regua-noturna.md) quanto ao bloqueio pela
+> mutação. 2026-10-04.
 
 ## Decisão
 

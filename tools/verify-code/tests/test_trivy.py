@@ -225,8 +225,12 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("uses: ./.github/actions/install-trivy", self.job)
         self.assertIn("verify.py --step trivy", self.job)
 
-    def test_the_job_runs_on_every_event_including_the_weekly_schedule(self) -> None:
-        self.assertNotIn("if:", self.job)
+    def test_the_job_runs_only_on_the_schedule_and_the_manual_run(self) -> None:
+        self.assertIn(
+            "    if: ${{ github.event_name == 'schedule' || "
+            "github.event_name == 'workflow_dispatch' }}\n",
+            self.job,
+        )
         self.assertIn("schedule:\n    - cron:", self.text)
 
     def test_the_vulnerability_database_is_cached_and_restored_from_an_older_run(self) -> None:

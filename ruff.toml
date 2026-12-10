@@ -13,7 +13,7 @@ select = ["E", "F", "I", "B", "N", "UP", "RUF", "PL", "SIM", "S", "PGH004"]
 "tools/**" = ["S"]
 # A pytest test checks with `assert`; S101 is about asserts stripped from optimized production code.
 "language-service/tests/**" = ["S101"]
-# The parameter count is reported by the architecture tests, never enforced (decision 0065).
+# The parameter count is reported by the architecture tests, never enforced (decision 0066).
 "**" = ["PLR0913", "PLR0917"]
 
 [lint.isort]

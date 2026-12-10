@@ -1,4 +1,4 @@
-# 0065 — Limites de tamanho viram relatório
+# 0066 — Limites de tamanho viram relatório
 
 > Decisão vigente. 2026-12-09. Substitui a [0040](0040-principios-de-codigo.md) e a
 > [0054](0054-teto-por-fatia-e-migracao-por-data.md) quanto a reprovar por tamanho.

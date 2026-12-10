@@ -497,11 +497,10 @@ class OfflineStartWorkflowTests(unittest.TestCase):
         self.assertIn("runs-on: ubuntu-latest", self.job)
         self.assertIn(f"verify.py --step {offline_start.NAME}", self.job)
 
-    def test_the_job_also_runs_in_the_scheduled_execution(self) -> None:
-        self.assertNotIn("schedule", self.job)
+    def test_the_job_runs_only_on_the_schedule_and_the_manual_run(self) -> None:
         self.assertIn(
-            "if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' "
-            "&& github.event.pull_request.draft != true }}",
+            "if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && "
+            "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}",
             self.job,
         )
 

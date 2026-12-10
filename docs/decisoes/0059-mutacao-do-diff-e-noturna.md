@@ -1,7 +1,8 @@
 # 0059 — Mutação do diff no pull request e do módulo inteiro à noite
 
 > Decisão substituída por [0062](0062-partes-da-mutacao-de-content.md) quanto ao número
-> de partes do módulo. 2026-11-23. Substitui a [0007](0007-garantia-de-qualidade.md) quanto a onde
+> de partes do módulo e por [0065](0065-portao-rapido-e-regua-noturna.md) quanto à mutação no pull
+> request. 2026-11-23. Substitui a [0007](0007-garantia-de-qualidade.md) quanto a onde
 > a mutação roda sobre o módulo inteiro.
 
 ## Contexto

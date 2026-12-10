@@ -48,7 +48,7 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 ## O que reprova
 
 - A régua de código, pelo `Core.Tests.Architecture` e pelo `ruff`, salvo o tamanho, só relatado
-  ([0065](../decisoes/0065-limites-viram-relatorio.md)); formatação por `dotnet format` e `ruff`.
+  ([0066](../decisoes/0066-limites-viram-relatorio.md)); formatação por `dotnet format` e `ruff`.
 - A cobertura abaixo do piso da [014](014-modulos-criticos-e-pisos.md), lida pelo passo `floors`.
 - A mutação de módulo crítico acima do teto de sobreviventes ou de tempo, da
   [017](017-teste-de-mutacao.md).

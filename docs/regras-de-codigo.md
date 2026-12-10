@@ -1,6 +1,6 @@
 # Regras de código
 
-> Operacional. Vale para todo código fora de `docs/`; autorizada pela [decisão 0040](decisoes/0040-principios-de-codigo.md) e pela [0065](decisoes/0065-limites-viram-relatorio.md).
+> Operacional. Vale para todo código fora de `docs/`; autorizada pela [decisão 0040](decisoes/0040-principios-de-codigo.md) e pela [0066](decisoes/0066-limites-viram-relatorio.md).
 
 **Imposta** reprova; **relatada** sai no log ou resumo do job, sem reprovar; **revisão**, escrita.
 

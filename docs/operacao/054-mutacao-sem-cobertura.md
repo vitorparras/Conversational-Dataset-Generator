@@ -53,6 +53,6 @@ estimada da parte mais pesada caiu de 586 + 4 × 157 = 1214 s para 251 + 4 × 15
 
 ## A parte do diff sem código
 
-No pull request, a parte do diff sem código a mutar sai da lista de jobs. Se for pedida, passa
+Na mutação do diff (`--base`), a parte sem código a mutar sai da lista de jobs. Se for pedida, passa
 com essa nota, sem restaurar ferramentas nem rodar o Stryker. A mutação noturna mantém todas as
 partes e nenhum mutante deixa de ser julgado.

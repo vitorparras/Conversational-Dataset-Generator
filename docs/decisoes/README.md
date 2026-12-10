@@ -20,7 +20,7 @@ deliberada e justificada.
 | [0004](0004-taxonomia-configuravel.md) | A taxonomia é configuração, não código | Decisão vigente |
 | [0005](0005-unidades-de-analise.md) | As unidades de análise | Decisão vigente |
 | [0006](0006-dominios-coexistem.md) | Domínios coexistem; a exportação é que recorta | Decisão vigente |
-| [0007](0007-garantia-de-qualidade.md) | A garantia de qualidade dos testes | Substituída por 0059 em onde a mutação roda sobre o módulo inteiro |
+| [0007](0007-garantia-de-qualidade.md) | A garantia de qualidade dos testes | Substituída por 0059 em onde a mutação roda sobre o módulo inteiro e por 0065 no bloqueio pela mutação |
 | [0008](0008-requisito-no-repositorio-tarefa-na-issue.md) | Requisito no repositório, tarefa na issue | Decisão vigente |
 | [0009](0009-licenca-do-software-e-dos-dados.md) | Licença do software e licença dos dados | Decisão vigente |
 | [0010](0010-tecnologia-da-interface.md) | A tecnologia da interface | Decisão vigente |
@@ -53,7 +53,7 @@ deliberada e justificada.
 | [0037](0037-limite-do-recorte-pequeno.md) | Onde se declara o limite do recorte pequeno | Decisão vigente |
 | [0038](0038-marca-da-entrega-no-manifesto.md) | A marca da entrega fica no manifesto | Decisão vigente |
 | [0039](0039-idioma-do-codigo-e-do-texto.md) | Idioma: código em inglês, texto em português | Decisão vigente |
-| [0040](0040-principios-de-codigo.md) | Princípios de código antes do código | Substituída por 0065 quanto a reprovar por tamanho |
+| [0040](0040-principios-de-codigo.md) | Princípios de código antes do código | Substituída por 0066 quanto a reprovar por tamanho |
 | [0041](0041-distribuicao-do-servico-de-linguagem.md) | Distribuição do serviço de linguagem | Decisão vigente |
 | [0042](0042-supressao-de-analisador.md) | Nenhum analisador se suprime em `core/src` | Decisão vigente |
 | [0043](0043-quem-escuta-na-porta-prova-o-segredo.md) | Quem escuta na porta prova ter o segredo | Decisão vigente |
@@ -67,18 +67,19 @@ deliberada e justificada.
 | [0051](0051-navegacao-gestao-e-relatorio.md) | Navegação, gestão e relatório: padrões comuns, acessibilidade e teste de navegador | Decisão vigente |
 | [0052](0052-montagem-das-telas.md) | Montagem das telas e base do sistema de design | Decisão vigente |
 | [0053](0053-configuracao-alterada-pela-tela.md) | Configuração alterada pela tela, com aprovação de outra pessoa | Decisão vigente |
-| [0054](0054-teto-por-fatia-e-migracao-por-data.md) | Teto do PR por fatia e migração nomeada por data e hora | Substituída por 0065 quanto a reprovar pelo teto |
+| [0054](0054-teto-por-fatia-e-migracao-por-data.md) | Teto do PR por fatia e migração nomeada por data e hora | Substituída por 0066 quanto a reprovar pelo teto |
 | [0055](0055-recusas-da-revisao-em-contrato-da-ingestao.md) | Recusas da revisão por amostra em `Core.Ingestion.Contracts` | Decisão vigente |
 | [0056](0056-toponimo-vira-marcador.md) | O nome de lugar vira marcador | Substituída por 0063 no que separa pessoa de lugar |
 | [0057](0057-escopo-do-marcador-e-a-conversa.md) | O escopo do marcador é a conversa | Decisão vigente, completada por 0061 na reexecução numa conversa |
 | [0058](0058-padrao-de-usabilidade-e-visual.md) | Padrão de usabilidade e visual das telas | Decisão vigente |
-| [0059](0059-mutacao-do-diff-e-noturna.md) | Mutação do diff no pull request e do módulo inteiro à noite | Substituída por 0062 no número de partes do módulo |
+| [0059](0059-mutacao-do-diff-e-noturna.md) | Mutação do diff no pull request e do módulo inteiro à noite | Substituída por 0062 no número de partes do módulo e por 0065 na mutação no pull request |
 | [0060](0060-correferencia-na-resposta-da-fronteira.md) | A resposta da fronteira carrega o grupo de correferência | Decisão vigente |
 | [0061](0061-reexecucao-numa-conversa.md) | A reexecução numa conversa segue a regra da entrada | Decisão vigente |
 | [0062](0062-partes-da-mutacao-de-content.md) | As partes da mutação de Content e da escrita | Decisão vigente |
 | [0063](0063-tipo-separa-pessoa-de-lugar.md) | O tipo dado pelo reconhecedor separa pessoa de lugar | Decisão vigente |
 | [0064](0064-ensaio-le-no-escopo-do-sistema.md) | O ensaio de recuperação lê as amostras no escopo do sistema | Decisão vigente |
-| [0065](0065-limites-viram-relatorio.md) | Limites de tamanho viram relatório | Decisão vigente |
+| [0065](0065-portao-rapido-e-regua-noturna.md) | Portão rápido no pull request e régua pesada à noite | Decisão vigente |
+| [0066](0066-limites-viram-relatorio.md) | Limites de tamanho viram relatório | Decisão vigente |
 
 ## Formato
 

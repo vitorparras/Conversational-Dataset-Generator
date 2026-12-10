@@ -17,7 +17,7 @@ internal static class PeoplePages
     public const int PhoneWidth = 390;
     public const int PhoneHeight = 844;
     public const int StatusNotFound = 404;
-    public const string ChangedPassword = "ZQX-SENHA-PROPRIA-1133";
+    public const string ChangedSecret = "ZQX-SENHA-PROPRIA-1133";
 
     private const string ReadRows =
         "(rows) => rows.map((row) => [row.querySelector('strong').textContent.trim(), row.children[1].textContent.trim(), row.querySelector('.mark').lastChild.textContent.trim()])";
@@ -54,7 +54,7 @@ internal static class PeoplePages
         var tab = await ScreenSession.SignedInAsync(browser, host, person);
         try
         {
-            await NoticePages.ChangeFirstAsync(tab, host.Password, ChangedPassword);
+            await NoticePages.ChangeFirstAsync(tab, host.Password, ChangedSecret);
             _ = await tab.Page.GotoAsync(route);
             await Expect(tab.Page.Locator("h1")).ToBeVisibleAsync();
             return tab;

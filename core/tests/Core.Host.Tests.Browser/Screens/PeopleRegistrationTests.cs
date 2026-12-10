@@ -62,7 +62,7 @@ public sealed class PeopleRegistrationTests(BrowserFixture browser, PeopleHostFi
         await entered.Page.Locator("#entrada-senha").FillAsync(password);
         await entered.Page.Locator("#entrar").ClickAsync();
 
-        await NoticePages.ChangeFirstAsync(entered, password, ChangedPassword);
+        await NoticePages.ChangeFirstAsync(entered, password, ChangedSecret);
         _ = await entered.Page.GotoAsync("/");
         await Expect(entered.Page.Locator("#sair")).ToBeVisibleAsync();
         await Expect(entered.Page.Locator(".empty-state")).ToContainTextAsync("Nenhum domínio foi concedido a você");

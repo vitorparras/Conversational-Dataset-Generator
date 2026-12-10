@@ -44,7 +44,8 @@ internal static class RerunItemSource
 
             var layout = await LayoutAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
             var reading = new ConversationReading(store.Reader.ReadAsync, hold.DomainId);
-            Task<ContentReadResult> HeldAsync(CancellationToken token) => store.Reader.ReadHeldSanitizedAsync(hold.DomainId, hold.ItemId, (hold.Entry, hold.Until, time.GetUtcNow()), token);
+            Task<ContentReadResult> HeldAsync(CancellationToken token) =>
+                store.Reader.ReadHeldSanitizedAsync(hold.DomainId, hold.ItemId, hold.Entry, hold.Until, time.GetUtcNow(), token);
             return await OpenedAsync(reading, HeldAsync, (hold.ItemId, stored, layout), cancellationToken).ConfigureAwait(false);
         }
     }

@@ -56,7 +56,8 @@ public sealed class DateShifts
         using var sealing = protectedContent.Begin(ContentColumns.DateShiftKey, domainId);
         try
         {
-            await DateShiftStatements.InsertAsync(transaction, domainId, (sealing.Seal(ContentColumns.DateShift, drawn.Stored), sealing.Stored), cancellationToken).ConfigureAwait(false);
+            await DateShiftStatements.InsertAsync(transaction, domainId, sealing.Seal(ContentColumns.DateShift, drawn.Stored), sealing.Stored, cancellationToken)
+                .ConfigureAwait(false);
         }
         catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)
         {

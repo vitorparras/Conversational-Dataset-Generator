@@ -24,7 +24,7 @@ public sealed class SampleReviewDeskTests
         var answers = new[]
         {
             await world.Desk.MarkAsync(missing, 1, Token),
-            await world.Desk.RejectAsync(missing, (1, Kind, world.Curator), Token),
+            await world.Desk.RejectAsync(missing, 1, Kind, world.Curator, Token),
             await world.Desk.ApproveAsync(missing, world.Curator, Token),
             (await world.Desk.ViewAsync(missing, "dominio", world.Curator, Token)).Outcome,
         };
@@ -41,7 +41,7 @@ public sealed class SampleReviewDeskTests
         var answers = new[]
         {
             await world.Desk.MarkAsync(open, 1, Token),
-            await world.Desk.RejectAsync(open, (1, Kind, world.Curator), Token),
+            await world.Desk.RejectAsync(open, 1, Kind, world.Curator, Token),
             await world.Desk.ApproveAsync(open, world.Curator, Token),
             (await world.Desk.ViewAsync(open, "dominio", world.Curator, Token)).Outcome,
         };
@@ -55,12 +55,12 @@ public sealed class SampleReviewDeskTests
         await using var world = await SampleReviewWorld.StartAsync();
         await world.DrawAndReviewAsync(reviewed: 1);
         var batch = Entry(world.Batch);
-        Assert.Equal(BatchReviewOutcome.Rejected, await world.Desk.RejectAsync(batch, (1, Kind, world.Curator), Token));
+        Assert.Equal(BatchReviewOutcome.Rejected, await world.Desk.RejectAsync(batch, 1, Kind, world.Curator, Token));
 
         var steps = new[]
         {
             await world.Desk.MarkAsync(batch, 2, Token),
-            await world.Desk.RejectAsync(batch, (1, Kind, world.Curator), Token),
+            await world.Desk.RejectAsync(batch, 1, Kind, world.Curator, Token),
             await world.Desk.ApproveAsync(batch, world.Curator, Token),
         };
         var (outcome, screen) = await world.Desk.ViewAsync(batch, "dominio", world.Curator, Token);

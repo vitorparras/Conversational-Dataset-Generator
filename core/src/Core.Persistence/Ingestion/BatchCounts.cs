@@ -48,10 +48,10 @@ public sealed class BatchCounts
         var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            var rows = await RowsAsync(transaction, (BatchCountStatements.Read, domainId, batchId), Count, cancellationToken).ConfigureAwait(false);
-            var steps = await RowsAsync(transaction, (BatchCountStatements.Steps, domainId, batchId), Step, cancellationToken).ConfigureAwait(false);
-            var markers = await RowsAsync(transaction, (BatchCountStatements.Markers, domainId, batchId), Marker, cancellationToken).ConfigureAwait(false);
-            var withheld = await RowsAsync(transaction, (BatchCountStatements.Withheld, domainId, batchId), Withheld, cancellationToken).ConfigureAwait(false);
+            var rows = await RowsAsync(transaction, BatchCountStatements.Read, domainId, batchId, Count, cancellationToken).ConfigureAwait(false);
+            var steps = await RowsAsync(transaction, BatchCountStatements.Steps, domainId, batchId, Step, cancellationToken).ConfigureAwait(false);
+            var markers = await RowsAsync(transaction, BatchCountStatements.Markers, domainId, batchId, Marker, cancellationToken).ConfigureAwait(false);
+            var withheld = await RowsAsync(transaction, BatchCountStatements.Withheld, domainId, batchId, Withheld, cancellationToken).ConfigureAwait(false);
             var newest = steps[0];
             var numbers = Counted(rows) with { SanitizationVersion = newest.Version, SanitizedItems = newest.Sanitized, Items = newest.Items, WithheldItems = withheld[0], Markers = markers };
             return numbers with { Steps = [.. steps.Where(step => step.Version is not null && step.Version == newest.Version).Select(step => step.Numbers!)] };
@@ -59,12 +59,13 @@ public sealed class BatchCounts
     }
 
     /// <summary>The rows a statement answers about the batch of the domain, each read by the function given.</summary>
-    private static async Task<List<T>> RowsAsync<T>(ContentTransaction transaction, (string Statement, int Domain, long Batch) query, Func<IDataRecord, T> read, CancellationToken cancellationToken)
+    private static async Task<List<T>> RowsAsync<T>(
+        ContentTransaction transaction, string statement, int domain, long batch, Func<IDataRecord, T> read, CancellationToken cancellationToken)
     {
-        var command = transaction.CreateCommand(query.Statement);
+        var command = transaction.CreateCommand(statement);
         await using var commandScope = command.ConfigureAwait(false);
-        _ = command.Parameters.Add(new NpgsqlParameter("batch", NpgsqlDbType.Bigint) { Value = query.Batch });
-        _ = command.Parameters.Add(new NpgsqlParameter("domain", NpgsqlDbType.Integer) { Value = query.Domain });
+        _ = command.Parameters.Add(new NpgsqlParameter("batch", NpgsqlDbType.Bigint) { Value = batch });
+        _ = command.Parameters.Add(new NpgsqlParameter("domain", NpgsqlDbType.Integer) { Value = domain });
         var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         await using var readerScope = reader.ConfigureAwait(false);
         var rows = new List<T>();

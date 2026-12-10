@@ -51,14 +51,14 @@ public sealed class ConversationNaming
         var conversation = ConversationOf(items);
         var placed = items.Select((other, position) => (Item: other, Position: position)).ToList();
         var messages = new Dictionary<long, MessageText>();
-        foreach (var other in placed.Where(other => other.Item.ItemId != own.ItemId && !conversation.Holds(other.Item)))
+        foreach (var (item, position) in placed.Where(other => other.Item.ItemId != own.ItemId && !conversation.Holds(other.Item)))
         {
-            if (await MessageAsync(work.Reading, other, found, cancellationToken).ConfigureAwait(false) is not { } message)
+            if (await MessageAsync(work.Reading, item, position, found, cancellationToken).ConfigureAwait(false) is not { } message)
             {
                 return NamingOutcome.Unanswered;
             }
 
-            messages[other.Item.ItemId] = message;
+            messages[item.ItemId] = message;
         }
 
         messages[own.ItemId] = own;
@@ -92,9 +92,8 @@ public sealed class ConversationNaming
     }
 
     /// <summary>The other message opened: its map, opened already when it was, its raw text and its occurrences; none when the map or the text did not open.</summary>
-    private static async Task<MessageText?> MessageAsync(MessageReading reading, (ConversationItem Item, int Position) other, FoundNames found, CancellationToken cancellationToken)
+    private static async Task<MessageText?> MessageAsync(MessageReading reading, ConversationItem item, int position, FoundNames found, CancellationToken cancellationToken)
     {
-        var (item, position) = other;
         var entries = await found.EntriesAsync(reading, item.MapId, cancellationToken).ConfigureAwait(false);
         if (entries is null || await reading.Raw(item.ItemId, cancellationToken).ConfigureAwait(false) is not { } raw)
         {

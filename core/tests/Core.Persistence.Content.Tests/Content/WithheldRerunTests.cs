@@ -34,7 +34,7 @@ public sealed class WithheldRerunTests : IClassFixture<RerunDatabase>
         var item = await WithheldAsync(rerun);
         var hold = await rerun.TakenAsync();
 
-        var held = await rerun.Reader.ReadHeldSanitizedAsync(hold.DomainId, hold.ItemId, (hold.Entry, hold.Until, rerun.Clock.GetUtcNow()), Token);
+        var held = await rerun.Reader.ReadHeldSanitizedAsync(hold.DomainId, hold.ItemId, hold.Entry, hold.Until, rerun.Clock.GetUtcNow(), Token);
         var common = await CommonAsync(rerun, item);
 
         Assert.Equal((ContentReadOutcome.Read, Sanitized, item), (held.Outcome, held.Text, held.RowId));
@@ -49,7 +49,7 @@ public sealed class WithheldRerunTests : IClassFixture<RerunDatabase>
         var item = await WithheldAsync(rerun);
         var now = rerun.Clock.GetUtcNow();
 
-        var held = await rerun.Reader.ReadHeldSanitizedAsync(rerun.DomainId, item, (await rerun.EntryOfAsync(item), now + SanitizationReruns.Hold, now), Token);
+        var held = await rerun.Reader.ReadHeldSanitizedAsync(rerun.DomainId, item, await rerun.EntryOfAsync(item), now + SanitizationReruns.Hold, now, Token);
 
         Assert.Equal((ContentReadOutcome.NotFound, null, string.Empty), (held.Outcome, held.Text, await rerun.SanitizedReadingsOfAsync(item)));
     }
@@ -65,9 +65,9 @@ public sealed class WithheldRerunTests : IClassFixture<RerunDatabase>
         (long Entry, DateTimeOffset Until, DateTimeOffset Now)[] others = [(hold.Entry + 1, hold.Until, now), (hold.Entry, hold.Until.AddSeconds(1), now), (hold.Entry, hold.Until, hold.Until)];
 
         var reads = new List<ContentReadResult>();
-        foreach (var other in others)
+        foreach (var (entry, until, readAt) in others)
         {
-            reads.Add(await rerun.Reader.ReadHeldSanitizedAsync(hold.DomainId, hold.ItemId, other, Token));
+            reads.Add(await rerun.Reader.ReadHeldSanitizedAsync(hold.DomainId, hold.ItemId, entry, until, readAt, Token));
         }
 
         Assert.All(reads, read => Assert.Equal((ContentReadOutcome.NotFound, null), (read.Outcome, read.Text)));

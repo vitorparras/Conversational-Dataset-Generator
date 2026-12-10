@@ -32,15 +32,16 @@ internal static class DecidedItemTexts
     /// <param name="material">The material with the destination decided for every occurrence of every text.</param>
     /// <param name="text">The position of the text in the material.</param>
     /// <param name="raw">The text as it arrived.</param>
-    /// <param name="item">The sanitized text, and what the swap made of it.</param>
-    internal static NewItemText Swapped(DecidedMaterial material, int text, string raw, (SanitizedText Clean, Pseudonymized Swap) item)
+    /// <param name="clean">The sanitized text.</param>
+    /// <param name="swap">What the swap made of it.</param>
+    internal static NewItemText Swapped(DecidedMaterial material, int text, string raw, SanitizedText clean, Pseudonymized swap)
     {
-        ArgumentNullException.ThrowIfNull(item.Swap);
-        var plain = Of(material, text, raw, item.Clean);
-        return new NewItemText(raw, item.Swap.Text, plain.Occurrences!)
+        ArgumentNullException.ThrowIfNull(swap);
+        var plain = Of(material, text, raw, clean);
+        return new NewItemText(raw, swap.Text, plain.Occurrences!)
         {
             Sanitization = plain.Sanitization,
-            Map = [.. item.Swap.Entries.Select(Written)],
+            Map = [.. swap.Entries.Select(Written)],
         };
     }
 

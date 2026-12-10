@@ -35,9 +35,9 @@ internal static class BatchSubmissionReply
     /// <summary>What the service answered when the file did not open a batch for review: the verdict, the fields at fault, the gate, or the trouble of the host, each with its status.</summary>
     private static IResult Refused(HttpContext context, SubmissionFields.Choices offer, SubmissionRead read, SubmissionOutcome outcome) => outcome.Kind switch
     {
-        SubmissionKind.Done => Shown(context, offer, (read, nameof(SubmissionScreen.Answer), VerdictOf(outcome)), StatusCodes.Status200OK),
-        SubmissionKind.Invalid => Shown(context, offer, (read, nameof(SubmissionScreen.Errors), ErrorsOf(outcome.Fields!)), StatusCodes.Status400BadRequest),
-        SubmissionKind.Blocked => Shown(context, offer, (read, nameof(SubmissionScreen.BlockedBy), outcome.BlockedBy), StatusCodes.Status503ServiceUnavailable),
+        SubmissionKind.Done => Shown(context, offer, read, nameof(SubmissionScreen.Answer), VerdictOf(outcome), StatusCodes.Status200OK),
+        SubmissionKind.Invalid => Shown(context, offer, read, nameof(SubmissionScreen.Errors), ErrorsOf(outcome.Fields!), StatusCodes.Status400BadRequest),
+        SubmissionKind.Blocked => Shown(context, offer, read, nameof(SubmissionScreen.BlockedBy), outcome.BlockedBy, StatusCodes.Status503ServiceUnavailable),
         SubmissionKind.Unavailable => Troubled(context, offer, read, SubmissionScreen.Troubles.NotKept),
         SubmissionKind.NotRecorded when outcome.Failure == BatchOutcome.DomainUnknown => ScreenResult.NotFound(context),
         SubmissionKind.NotRecorded => Troubled(context, offer, read, SubmissionScreen.Troubles.NotRecorded),
@@ -46,10 +46,10 @@ internal static class BatchSubmissionReply
     };
 
     private static IResult Troubled(HttpContext context, SubmissionFields.Choices offer, SubmissionRead read, SubmissionScreen.Troubles trouble) =>
-        Shown(context, offer, (read, nameof(SubmissionScreen.Trouble), trouble), StatusCodes.Status503ServiceUnavailable);
+        Shown(context, offer, read, nameof(SubmissionScreen.Trouble), trouble, StatusCodes.Status503ServiceUnavailable);
 
-    private static IResult Shown(HttpContext context, SubmissionFields.Choices offer, (SubmissionRead Read, string Key, object? Value) answer, int status) =>
-        SubmissionPageView.Page(context, offer, SubmissionPageView.Answered(answer.Read, answer.Key, answer.Value), status);
+    private static IResult Shown(HttpContext context, SubmissionFields.Choices offer, SubmissionRead read, string key, object? value, int status) =>
+        SubmissionPageView.Page(context, offer, SubmissionPageView.Answered(read, key, value), status);
 
     /// <summary>The fields at fault before the file is read: the ones the service finds when the condition must be chosen, and a sending with no file.</summary>
     private static Dictionary<string, string> Problems(SubmissionService service, SubmissionRead read)

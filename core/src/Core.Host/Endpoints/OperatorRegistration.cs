@@ -22,36 +22,36 @@ internal static class OperatorRegistration
         }
 
         var form = await RequestReader.FormAsync(context);
-        var typed = (Name: ValueOf(form, OperatorFormScreen.NameField), Function: ValueOf(form, OperatorFormScreen.FunctionField), Email: AccountEmailEndpoint.Typed(form));
-        if (typed.Email is { } given && !PersonEmails.IsAddress(given))
+        var (name, function, email) = (ValueOf(form, OperatorFormScreen.NameField), ValueOf(form, OperatorFormScreen.FunctionField), AccountEmailEndpoint.Typed(form));
+        if (email is { } given && !PersonEmails.IsAddress(given))
         {
-            return Refused(context, typed, new OperatorRefused(AccountEmailScreen.EmailField, AccountEmailScreen.Invalid), StatusCodes.Status400BadRequest);
+            return Refused(context, name, function, email, new OperatorRefused(AccountEmailScreen.EmailField, AccountEmailScreen.Invalid), StatusCodes.Status400BadRequest);
         }
 
-        var (made, password) = await staff.RegisterAsync(author, new NewPerson(typed.Name, typed.Function), ValueOf(form, OperatorFormScreen.SecretField), context.RequestAborted);
+        var (made, password) = await staff.RegisterAsync(author, new NewPerson(name, function), ValueOf(form, OperatorFormScreen.SecretField), context.RequestAborted);
         var registered = OperatorAnswer.Registered(made, password);
         if (registered.Refusal is not { } refusal)
         {
             if (emails is not null)
             {
-                await emails.SetAsync(registered.Id!.Value, typed.Email, context.RequestAborted);
+                await emails.SetAsync(registered.Id!.Value, email, context.RequestAborted);
             }
 
             RegisteredNotice.Issue(context.Response, registered.Id!.Value);
-            return PageRedirect.Of(context, $"{ScreenPaths.Operators}?{OperatorsScreen.NameKey}={Uri.EscapeDataString(typed.Name)}");
+            return PageRedirect.Of(context, $"{ScreenPaths.Operators}?{OperatorsScreen.NameKey}={Uri.EscapeDataString(name)}");
         }
 
-        return Refused(context, typed, refusal, registered.Status);
+        return Refused(context, name, function, email, refusal, registered.Status);
     }
 
     /// <summary>The form again, with what was typed, never the password, and the refusal at its field.</summary>
-    private static RazorComponentResult<ScreenFrame> Refused(HttpContext context, (string Name, string Function, string? Email) typed, OperatorRefused refusal, int status)
+    private static RazorComponentResult<ScreenFrame> Refused(HttpContext context, string name, string function, string? email, OperatorRefused refusal, int status)
     {
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(OperatorFormScreen.Name)] = typed.Name,
-            [nameof(OperatorFormScreen.Function)] = typed.Function,
-            [nameof(OperatorFormScreen.Email)] = typed.Email,
+            [nameof(OperatorFormScreen.Name)] = name,
+            [nameof(OperatorFormScreen.Function)] = function,
+            [nameof(OperatorFormScreen.Email)] = email,
             [nameof(OperatorFormScreen.ErrorField)] = refusal.Field,
             [nameof(OperatorFormScreen.ErrorReason)] = refusal.Reason,
         };

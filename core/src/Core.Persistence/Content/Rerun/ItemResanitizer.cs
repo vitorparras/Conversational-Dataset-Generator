@@ -121,7 +121,7 @@ public sealed class ItemResanitizer
         CancellationToken cancellationToken)
     {
         var (hold, stored) = (work.Hold, item.Stored);
-        var answer = await RerunMarkers.DrawnAsync(scope, (hold, item.Answer), item.Source, cancellationToken).ConfigureAwait(false);
+        var answer = await RerunMarkers.DrawnAsync(scope, hold, item.Answer, item.Source, cancellationToken).ConfigureAwait(false);
         if (answer.Produced is not { } produced)
         {
             return answer.Refusal is { } refusal

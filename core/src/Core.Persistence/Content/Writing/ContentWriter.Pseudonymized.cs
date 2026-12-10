@@ -52,7 +52,7 @@ public sealed partial class ContentWriter
             (domainId, IsolationLevel.Serializable),
             async transaction =>
             {
-                var kept = await HeldAsync(transaction, (domainId, batchId), given, cancellationToken).ConfigureAwait(false);
+                var kept = await HeldAsync(transaction, domainId, batchId, given, cancellationToken).ConfigureAwait(false);
                 List<string> taken = [.. given.Where(marker => !kept.Contains(marker))];
                 if (taken.Count == 0)
                 {
@@ -83,40 +83,41 @@ public sealed partial class ContentWriter
     /// </summary>
     private static async Task<PseudonymizedWrite> WriteInAsync(ContentTransaction transaction, int domainId, PendingItem pending, CancellationToken cancellationToken)
     {
-        var itemId = (long)(await ScalarAsync(transaction, domainId, (ContentQueries.InsertItemText, pending.Item()), cancellationToken).ConfigureAwait(false))!;
+        var itemId = (long)(await ScalarAsync(transaction, domainId, ContentQueries.InsertItemText, pending.Item(), cancellationToken).ConfigureAwait(false))!;
         NpgsqlParameter[] map = [Batch(pending.BatchId), ItemOf(itemId), .. pending.Map()];
-        _ = await ScalarAsync(transaction, domainId, (ContentQueries.InsertReversalMap, map), cancellationToken).ConfigureAwait(false);
+        _ = await ScalarAsync(transaction, domainId, ContentQueries.InsertReversalMap, map, cancellationToken).ConfigureAwait(false);
         string[] markers = [.. pending.Held.Select(marker => marker.Marker)];
-        var kept = await HeldAsync(transaction, (domainId, pending.BatchId), markers, cancellationToken).ConfigureAwait(false);
+        var kept = await HeldAsync(transaction, domainId, pending.BatchId, markers, cancellationToken).ConfigureAwait(false);
         if (markers.Where(marker => !kept.Contains(marker)).ToList() is { Count: > 0 } taken)
         {
             return new PseudonymizedWrite(null, taken);
         }
 
-        await MarkAndClearAsync(transaction, (domainId, itemId, markers), pending, cancellationToken).ConfigureAwait(false);
+        await MarkAndClearAsync(transaction, domainId, itemId, markers, pending, cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         return new PseudonymizedWrite(itemId, []);
     }
 
     /// <summary>The markers of the item, then the clearance of the item for the version it was written with, when it has one.</summary>
-    private static async Task MarkAndClearAsync(ContentTransaction transaction, (int DomainId, long ItemId, string[] Markers) of, PendingItem pending, CancellationToken cancellationToken)
+    private static async Task MarkAndClearAsync(
+        ContentTransaction transaction, int domainId, long itemId, string[] markers, PendingItem pending, CancellationToken cancellationToken)
     {
-        NpgsqlParameter[] items = [ItemOf(of.ItemId), MarkersOf(of.Markers), new("authors", BooleanArray) { Value = pending.Held.Select(marker => marker.Author).ToArray() }];
-        _ = await ScalarAsync(transaction, of.DomainId, (ContentQueries.InsertItemMarkers, items), cancellationToken).ConfigureAwait(false);
+        NpgsqlParameter[] items = [ItemOf(itemId), MarkersOf(markers), new("authors", BooleanArray) { Value = pending.Held.Select(marker => marker.Author).ToArray() }];
+        _ = await ScalarAsync(transaction, domainId, ContentQueries.InsertItemMarkers, items, cancellationToken).ConfigureAwait(false);
         if (pending.ClearedFor is { } version)
         {
-            await ClearAsync(transaction, of.DomainId, (of.ItemId, version), cancellationToken).ConfigureAwait(false);
+            await ClearAsync(transaction, domainId, itemId, version, cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <summary>The markers the batch holds among the ones given, won now or before; the ones another batch holds are not among them.</summary>
-    private static async Task<HashSet<string>> HeldAsync(ContentTransaction transaction, (int DomainId, long BatchId) of, string[] markers, CancellationToken cancellationToken)
+    private static async Task<HashSet<string>> HeldAsync(ContentTransaction transaction, int domainId, long batchId, string[] markers, CancellationToken cancellationToken)
     {
         var command = transaction.CreateCommand(ContentQueries.InsertMarkersInUse);
         await using (command.ConfigureAwait(false))
         {
-            _ = command.Parameters.Add(new NpgsqlParameter("domain", NpgsqlDbType.Integer) { Value = of.DomainId });
-            _ = command.Parameters.Add(Batch(of.BatchId));
+            _ = command.Parameters.Add(new NpgsqlParameter("domain", NpgsqlDbType.Integer) { Value = domainId });
+            _ = command.Parameters.Add(Batch(batchId));
             _ = command.Parameters.Add(MarkersOf(markers));
             var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             await using (reader.ConfigureAwait(false))

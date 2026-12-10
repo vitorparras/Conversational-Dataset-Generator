@@ -33,7 +33,8 @@ internal static class RerunNaming
             return again => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Swap, again, StepsOf(again), null));
         }
 
-        var named = await naming.NamesAsync(WorkOf(work, item.Recognizer, (item.Reading, item.Layout)), OwnOf(item.Held, item.Layout), fresh, cancellationToken).ConfigureAwait(false);
+        var named = await naming.NamesAsync(
+            WorkOf(work.Steps, work.Swap, item.Recognizer, item.Reading, item.Layout), OwnOf(item.Held, item.Layout), fresh, cancellationToken).ConfigureAwait(false);
         if (named.Names is { } names)
         {
             return again => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Swap, again, StepsOf(again), names));
@@ -52,16 +53,15 @@ internal static class RerunNaming
         && string.Equals(again.StoredText, held.StoredText, StringComparison.Ordinal);
 
     /// <summary>The steps and the swap, the service asked as the submission asks it, and the items of the batch opened by the reading, each with its event.</summary>
-    private static NamingWork WorkOf((SanitizationRerun Steps, PseudonymSwap Swap) work, Func<IRecognizer> recognizer, (BatchReading Reading, RerunBatch Layout) batch)
+    private static NamingWork WorkOf(SanitizationRerun steps, PseudonymSwap swap, Func<IRecognizer> recognizer, BatchReading reading, RerunBatch layout)
     {
-        var (reading, layout) = batch;
         var opened = new MessageReading(
             [.. layout.Items.Select(other => new ConversationItem(other.ItemId, other.Emptied, other.MapId))],
             async (map, token) => (await reading.MapOf(map, token).ConfigureAwait(false))?.Select(EntryOf).ToList(),
             reading.Raw,
             async (item, token) => DecidedItemTexts.Held(await reading.Occurrences(item, token).ConfigureAwait(false)));
         return new NamingWork(
-            work.Steps, work.Swap, async (texts, token) => (await recognizer().RecognizeItemAsync(SubmissionAnalysis.RequestOf(texts), token).ConfigureAwait(false)).Response, opened);
+            steps, swap, async (texts, token) => (await recognizer().RecognizeItemAsync(SubmissionAnalysis.RequestOf(texts), token).ConfigureAwait(false)).Response, opened);
     }
 
     /// <summary>The item as it was read, at its position in its batch, with its occurrences as the steps read them and the entries of its map.</summary>

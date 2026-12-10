@@ -45,6 +45,6 @@ public sealed record SubmissionResult
     internal static SubmissionResult Read(SubmissionId id, (string Digest, long Bytes) received, ReadMaterial material) =>
         new(id, received.Digest, received.Bytes) { Material = material };
 
-    internal static SubmissionResult Refused(SubmissionId id, (string Digest, long Bytes) received, SubmissionRefusal refusal, UnreadableReason? cause = null) =>
-        new(id, received.Digest, received.Bytes) { Refusal = refusal, Cause = cause };
+    internal static SubmissionResult Refused(SubmissionId id, string digest, long bytes, SubmissionRefusal refusal, UnreadableReason? cause = null) =>
+        new(id, digest, bytes) { Refusal = refusal, Cause = cause };
 }

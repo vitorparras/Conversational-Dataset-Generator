@@ -40,7 +40,7 @@ public sealed class DomainRewrapModeTests
         using var output = new StringWriter();
         using var error = new StringWriter();
 
-        var exit = await DomainRewrapMode.RewrapAsync(dataSource, reading, (domain, status), new DomainGenerationMode.Words(output, error));
+        var exit = await DomainRewrapMode.RewrapAsync(dataSource, reading, domain, status, new DomainGenerationMode.Words(output, error));
 
         Assert.Equal((ExitCode.DomainRewrapRefused, string.Empty), (exit, output.ToString()));
         Assert.Contains("inteiro positivo", error.ToString(), StringComparison.Ordinal);
@@ -54,7 +54,7 @@ public sealed class DomainRewrapModeTests
         using var output = new StringWriter();
         using var error = new StringWriter();
 
-        var exit = await DomainRewrapMode.RewrapAsync(dataSource, reading, ("1", false), new DomainGenerationMode.Words(output, error));
+        var exit = await DomainRewrapMode.RewrapAsync(dataSource, reading, "1", false, new DomainGenerationMode.Words(output, error));
 
         Assert.Equal((ExitCode.DomainRewrapRefused, string.Empty), (exit, output.ToString()));
         Assert.Contains("o arquivo da chave não foi encontrado", error.ToString(), StringComparison.Ordinal);
@@ -70,7 +70,7 @@ public sealed class DomainRewrapModeTests
         using var output = new StringWriter();
         using var error = new StringWriter();
 
-        var exit = await DomainRewrapMode.RewrapAsync(dataSource, reading, ("1", status), new DomainGenerationMode.Words(output, error));
+        var exit = await DomainRewrapMode.RewrapAsync(dataSource, reading, "1", status, new DomainGenerationMode.Words(output, error));
 
         Assert.Equal(ExitCode.DomainRewrapFailed, exit);
         Assert.DoesNotContain("ZQX-never-printed-7731", error.ToString() + output, StringComparison.Ordinal);

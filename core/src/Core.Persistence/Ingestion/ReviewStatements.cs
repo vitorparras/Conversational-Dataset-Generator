@@ -80,11 +80,11 @@ internal static class ReviewStatements
 
     /// <summary>Whether every item of the sample of the batch, from the first place to the one given, has the pseudonymized text that the review reads.</summary>
     internal static Task<bool> PseudonymizedAsync(CustodyScope scope, long batchId, int upTo, CancellationToken cancellationToken) =>
-        AskAsync(scope, (ContentQueries.ReadSamplePseudonymized, batchId, upTo), cancellationToken);
+        AskAsync(scope, ContentQueries.ReadSamplePseudonymized, batchId, upTo, cancellationToken);
 
     /// <summary>Whether an item of the sample of the batch, from the first place to the one given, is withheld, which the review neither reads nor passes.</summary>
     internal static Task<bool> WithheldAsync(CustodyScope scope, long batchId, int upTo, CancellationToken cancellationToken) =>
-        AskAsync(scope, (ContentQueries.ReadSampleWithheld, batchId, upTo), cancellationToken);
+        AskAsync(scope, ContentQueries.ReadSampleWithheld, batchId, upTo, cancellationToken);
 
     /// <summary>The refusal of a review that reached a withheld item up to the place given, or null when none is withheld there.</summary>
     internal static async Task<BatchReviewOutcome?> WithheldOutcomeAsync(CustodyScope scope, long batchId, int upTo, CancellationToken cancellationToken) =>
@@ -92,7 +92,7 @@ internal static class ReviewStatements
 
     /// <summary>The refusal of a step at the item of the place given when it is withheld, or null when it is not.</summary>
     internal static async Task<BatchReviewOutcome?> ItemWithheldOutcomeAsync(CustodyScope scope, long batchId, int place, CancellationToken cancellationToken) =>
-        await AskAsync(scope, (ContentQueries.ReadSampleItemWithheld, batchId, place), cancellationToken).ConfigureAwait(false) ? BatchReviewOutcome.Withheld : null;
+        await AskAsync(scope, ContentQueries.ReadSampleItemWithheld, batchId, place, cancellationToken).ConfigureAwait(false) ? BatchReviewOutcome.Withheld : null;
 
     internal static async Task<BatchReview?> HeldAsync(CustodyScope scope, long batchId, CancellationToken cancellationToken)
     {
@@ -129,13 +129,13 @@ internal static class ReviewStatements
             : BatchOutcome.ReviewMissing;
     }
 
-    private static async Task<bool> AskAsync(CustodyScope scope, (string Statement, long BatchId, int UpTo) question, CancellationToken cancellationToken)
+    private static async Task<bool> AskAsync(CustodyScope scope, string statement, long batchId, int upTo, CancellationToken cancellationToken)
     {
-        var command = scope.CreateCommand(question.Statement);
+        var command = scope.CreateCommand(statement);
         await using (command.ConfigureAwait(false))
         {
-            _ = command.Parameters.Add(Id("id", question.BatchId));
-            _ = command.Parameters.Add(new NpgsqlParameter("upto", NpgsqlDbType.Integer) { Value = question.UpTo });
+            _ = command.Parameters.Add(Id("id", batchId));
+            _ = command.Parameters.Add(new NpgsqlParameter("upto", NpgsqlDbType.Integer) { Value = upTo });
             return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
         }
     }

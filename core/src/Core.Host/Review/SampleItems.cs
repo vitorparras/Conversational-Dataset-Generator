@@ -13,12 +13,13 @@ internal static class SampleItems
     /// The items of the open batch, one reading each, in the order of the draw, an item without the pseudonymized text or withheld with no text at all; null when any text could not be
     /// read, since a sample shown in part would be reviewed in part.
     /// </summary>
-    internal static async Task<List<SampleReviewScreen.Item>?> OpenAsync(SampleTextReader reader, (long Batch, int Domain, long Reader) at, BatchReview held, CancellationToken cancellationToken)
+    internal static async Task<List<SampleReviewScreen.Item>?> OpenAsync(
+        SampleTextReader reader, long batch, int domain, long readerId, BatchReview held, CancellationToken cancellationToken)
     {
         var items = new List<SampleReviewScreen.Item>();
         foreach (var (id, index) in held.Sample!.Select((id, index) => (id, index)))
         {
-            var read = await reader.ReadAsync(new SampleReading(at.Domain, at.Batch, id, at.Reader), cancellationToken).ConfigureAwait(false);
+            var read = await reader.ReadAsync(new SampleReading(domain, batch, id, readerId), cancellationToken).ConfigureAwait(false);
             if (read.Outcome is not (ContentReadOutcome.Read or ContentReadOutcome.Empty or ContentReadOutcome.Withheld))
             {
                 return null;

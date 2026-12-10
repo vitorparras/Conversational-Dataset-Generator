@@ -133,7 +133,7 @@ public sealed class DomainRewrap
         foreach (var (id, epoch, wrapped) in behind)
         {
             var again = context.Keys.Rewrap(epoch, wrapped, epoch, context.Plan.Target(wrapped));
-            changed += await ReplaceAsync(transaction, page.Table, (id, epoch, again), cancellationToken).ConfigureAwait(false);
+            changed += await ReplaceAsync(transaction, page.Table, id, epoch, again, cancellationToken).ConfigureAwait(false);
         }
 
         return changed;
@@ -173,14 +173,14 @@ public sealed class DomainRewrap
         }
     }
 
-    private static async Task<int> ReplaceAsync(ContentTransaction transaction, Table table, (long Id, int Epoch, byte[] Wrapped) row, CancellationToken cancellationToken)
+    private static async Task<int> ReplaceAsync(ContentTransaction transaction, Table table, long id, int epoch, byte[] wrapped, CancellationToken cancellationToken)
     {
         var command = transaction.CreateCommand(table.Replace);
         await using (command.ConfigureAwait(false))
         {
-            _ = command.Parameters.Add(new NpgsqlParameter("epoch", NpgsqlDbType.Integer) { Value = row.Epoch });
-            _ = command.Parameters.Add(new NpgsqlParameter("wrapped", NpgsqlDbType.Bytea) { Value = row.Wrapped });
-            _ = command.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = row.Id });
+            _ = command.Parameters.Add(new NpgsqlParameter("epoch", NpgsqlDbType.Integer) { Value = epoch });
+            _ = command.Parameters.Add(new NpgsqlParameter("wrapped", NpgsqlDbType.Bytea) { Value = wrapped });
+            _ = command.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = id });
             return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
     }

@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from .code_limits import Violation, report, scan, violations
+from .code_limits import Violation, production_files, report, scan, violations
 
 TOOLS = Path(__file__).resolve().parents[2]
 
@@ -25,15 +25,12 @@ def rules_of(source: str) -> list[str]:
 
 class CodeRulesTests(unittest.TestCase):
     def test_production_python_of_tools_is_reported_against_the_limits(self) -> None:
-        found = scan(TOOLS)
-        printed = io.StringIO()
-        with contextlib.redirect_stdout(printed):
-            report(found)
+        scanned = [path.relative_to(TOOLS).as_posix() for path in production_files(TOOLS)]
 
-        self.assertEqual(
-            printed.getvalue().splitlines(),
-            [f"{v.path}:{v.line} {v.rule} {v.detail}" for v in found],
-        )
+        report(scan(TOOLS))
+
+        self.assertIn("verify-code/verify.py", scanned)
+        self.assertNotIn("tests", {part for path in scanned for part in path.split("/")})
 
     def test_the_report_lists_each_violation_in_the_job_summary(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

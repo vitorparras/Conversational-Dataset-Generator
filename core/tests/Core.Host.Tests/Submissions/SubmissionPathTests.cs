@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Core.Boundary.Contracts;
+using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Submissions;
 using Core.Host.Tests.Analysis;
@@ -129,6 +130,29 @@ public sealed class SubmissionPathTests
 
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "declared", 0L), (status, entry.OriginState, await world.Inner.OriginRowsAsync()));
         Assert.DoesNotContain(SubmissionWorld.Origin, await world.Inner.Database.DumpAsync(), StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task KeyThatCannotBeReadStillOffersTheFormOfTheSubmission()
+    {
+        await using var world = await SubmissionScreensRouteTests.World.StartAsync(replaced: (services, source) => NoKey(services, source, MasterKeyFailureKind.Absent));
+
+        var page = await world.PageAsync(ScreenPaths.BatchNew);
+
+        Assert.Contains("type=\"file\"", page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task KeyThatCannotBeReadLeavesTheListAndTheDetailOfTheBatchesAnswered()
+    {
+        await using var world = await SubmissionScreensRouteTests.World.StartAsync(replaced: (services, source) => NoKey(services, source, MasterKeyFailureKind.Absent));
+        var batch = (await world.Inner.SubmitAsync(SubmissionWorld.Request())).Batch!.Value;
+
+        var listed = await world.PageAsync(ScreenPaths.Batches);
+        var detail = await world.PageAsync(ScreenPaths.BatchOf(batch));
+
+        Assert.Contains(ScreenPaths.BatchOf(batch), listed, StringComparison.Ordinal);
+        Assert.Contains(BatchTexts.StateOf(BatchState.Open), detail, StringComparison.Ordinal);
     }
 
     /// <summary>The service as the host composes it, over a key that cannot be read for the reason given.</summary>

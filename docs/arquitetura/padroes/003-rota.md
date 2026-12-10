@@ -35,7 +35,11 @@ alcançado por omissão (`core/src/Core.Host/Endpoints/ScreenAccess.cs`, linhas 
 - Rota sem `ScreenAccess`. A guarda responde 404 à rota que não declara acesso, página ou JSON, e
   `ScreenAccessDeclarationTests` reprova a rota mapeada sem a declaração.
 - `Results.StatusCode(503)` cru numa tela (`DomainScreensEndpoint`, linhas 24 a 26); use a página.
-  A rota de JSON responde o código cru (`ChainVerificationEndpoint`, linha 20).
+- Erro sem corpo numa rota de JSON. Ela responde o erro como ProblemDetails, por `Results.Problem`
+  (tipo application/problem+json; `ChainVerificationEndpoint`, linha 30): o texto para quem opera
+  vai em `detail` e o resto em extensão. Só o 404 da guarda fica sem corpo, igual ao de rota que
+  não existe. Cada resposta se declara nos metadados da rota (linhas 23 a 26), e a descrição em
+  [rotas-json.openapi.json](../rotas-json.openapi.json) acompanha.
 - Duas escritas sem transação na mesma rota (`OperatorRegistration`, linhas 32 e 38).
 - Ler o corpo do formulário (`Request.Form`) ou obter a pessoa da sessão com
   `Resolve(SessionCookie.Read(...))` na rota; o leitor é o único caminho, e `RequestReaderTests`

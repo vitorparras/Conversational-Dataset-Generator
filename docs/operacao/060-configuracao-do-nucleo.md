@@ -49,13 +49,21 @@ núcleo: reiniciar encerra todas. `POST /session` entra (`name` e `password`) e 
 confere. Pedido sem sessão viva recebe 401 com `signIn`, a rota da entrada; levar a pessoa até lá
 sem perder o que submeteu espera a interface.
 
+Nas rotas JSON, toda recusa com corpo é um problema (tipo application/problem+json, escopo na issue
+#1116): o motivo vem em `detail`, e o que a rota diz além vai em extensão com nome próprio, como
+`signIn`. A 404 de quem não alcança a rota vem sem corpo, igual à de uma rota que não existe, e o
+400 de um corpo que não se lê (campo ausente ou de tipo errado) também. As rotas, as respostas e os
+corpos estão em [rotas-json.openapi.json](../arquitetura/rotas-json.openapi.json); nenhuma rota do
+núcleo serve essa descrição.
+
 `Audit:ServerLogDirectory` é obrigatória ao servir, sem valor padrão, e leva o caminho absoluto da
 pasta onde o servidor de banco escreve o registro `csv` (o `/var/log/postgresql` da imagem de
 `tools/database`). A partida recusa pasta ausente, sem arquivo `.csv` ou ilegível ao processo, e o
 `migrate` não a exige. O núcleo só lê essa pasta. `GET /audit/server?from=...&to=...` (instantes
 com fuso, como `2026-11-01T12:00:00Z`, `from` antes de `to` e no máximo 7 dias) lista, de uma sessão
 viva, o que o servidor registrou no intervalo: hora, papel, banco, classe, comando e objeto, nunca o
-texto do comando; mais de 10000 linhas, ou um intervalo maior, é 400 com o que se aceita. Que a
+texto do comando; mais de 10000 linhas, ou um intervalo maior, é 400 com o que se aceita em
+`detail`. Que a
 sessão seja de quem tem a função Auditoria é decisão da fase 6.
 
 O servidor de banco precisa registrar `log_statement = mod`, `log_timezone = UTC` e
@@ -125,7 +133,8 @@ cadeia e a compara com o selo: devolve se os elos fecharam, como a cadeia está 
 (`Holds`, `CountBelowSealed`, contagem menor que a selada, `DigestDiffers`, resumo diferente,
 `OtherInstallation`, selo de outra instalação, ou `NotAuthentic`, código que a chave mestra daqui
 não dá) e o que essa verificação protege na situação declarada, nunca integridade sem qualificar.
-Texto que não é um selo recebe 400 com o motivo, sem verificar nada. Selo desta instalação, com
+Texto que não é um selo recebe 400 com o motivo em `detail` e o caso em `problem`, sem verificar
+nada. Selo desta instalação, com
 código que confere, que a cadeia não sustenta grava a verificação como falha, com o motivo, e a
 escrita fica bloqueada até a restauração de uma cópia ([009](009-incidente-cadeia-quebrada.md));
 selo de outra instalação, não autêntico, sem identificador ou de antes da restauração registrada
@@ -133,10 +142,10 @@ só avisa. O `GET /custody/verification`
 traz a situação, o mesmo texto e a data do último selo registrado (`lastSeal`, nula quando não há
 nenhum). Na situação `Manual`, quem opera emite e confirma o selo pela tela Custódia, em Selo
 ([030](030-selo-manual.md)). No `POST /custody/verification` e na confirmação da tela, corpo acima
-de 1 KiB recebe 413 sem ser lido. A verificação traz `warning` quando
-não há selo ou o último tem mais de 7 dias, e o `/status` traz só esse aviso (`sealWarning`), sem a
-data nem o selo, e só com sessão de Administração técnica ou Auditoria; sem sessão, só `alive` e
-`ready`.
+de 1 KiB recebe 413 sem ser lido (um problema na rota; na tela, sem corpo). A verificação traz
+`warning` quando não há selo ou o último tem mais de 7 dias, e o `/status` traz só esse aviso
+(`sealWarning`), sem a data nem o selo, e só com sessão de Administração técnica ou Auditoria; sem
+sessão, só `alive` e `ready`.
 
 No `External` e no `Internal`, o núcleo envia o selo ao destino uma vez por dia, por `https` com a
 validação padrão do certificado, sem seguir redirecionamento e com 30 s de limite, e só depois do
@@ -232,14 +241,13 @@ o serviço tem porta e segredo, sem esperar além do limite de leitura; ausentes
 
 `POST /analysis` recebe `text` e `language` e analisa o texto pelo reconhecedor em vigor. Análise
 concluída responde 200 com `reference`, `occurrences`, `kinds` (contagem por tipo, escrito como o
-reconhecedor o escreve) e `modelVersion`. Sem análise, responde 503 com `reference`, `reason` e
-`cause`, e nada é gravado. Retomar é pedir de novo com `resumes` igual à `reference` da recusa, e o
-registro liga as duas pela referência; `resumes` que não seja um GUID recusa com 400, sem corpo.
-Campo desconhecido, ou `text` e `language` ausentes ou nulos, recusam o pedido com 400. `language`
-aceita qualquer texto: o núcleo o repassa, e o reconhecedor da Fase 1 o ignora. Como subir e
-conferir o núcleo publicado sem cliente HTTP: [021](021-subir-o-nucleo-publicado.md),
-[023](023-iniciar-o-nucleo-publicado.md) e
-[022](022-conferir-o-nucleo-publicado.md).
+reconhecedor o escreve) e `modelVersion`. Sem análise, responde 503 com a causa em `detail`, mais
+`reference` e `reason`, e nada é gravado. Retomar é pedir de novo com `resumes` igual à `reference`
+da recusa, e o registro liga as duas pela referência; `resumes` que não seja um GUID recusa com 400,
+sem corpo. Campo desconhecido, ou `text` e `language` ausentes ou nulos, recusam o pedido com 400.
+`language` aceita qualquer texto: o núcleo o repassa, e o reconhecedor da Fase 1 o ignora. Como
+subir e conferir o núcleo publicado sem cliente HTTP: [021](021-subir-o-nucleo-publicado.md),
+[023](023-iniciar-o-nucleo-publicado.md) e [022](022-conferir-o-nucleo-publicado.md).
 
 Publicado para um alvo, o núcleo é um executável único, com a plataforma de execução dentro dele, e
 só o `core/src/Core.Host/appsettings.json` ao lado; o `.github/workflows/package.yml`, disparado à

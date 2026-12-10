@@ -62,10 +62,13 @@ internal static class SealVerificationEndpoint
         }
     }
 
+    /// <summary>The extension of the 429 that carries the seconds the header <c>Retry-After</c> carries, for a client that reads only the body.</summary>
+    private const string RetryAfterSeconds = "retryAfterSeconds";
+
     private static IResult TooSoon(HttpContext context, int seconds)
     {
         context.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
         var reason = $"Uma verificação contra o selo por sessão a cada {(int)VerificationLimit.Window.TotalSeconds} segundos; a cadeia não foi lida. Tente de novo em {seconds} segundos.";
-        return Results.Problem(reason, statusCode: StatusCodes.Status429TooManyRequests, extensions: new Dictionary<string, object?> { ["retryAfterSeconds"] = seconds });
+        return Results.Problem(reason, statusCode: StatusCodes.Status429TooManyRequests, extensions: new Dictionary<string, object?> { [RetryAfterSeconds] = seconds });
     }
 }

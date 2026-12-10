@@ -51,8 +51,9 @@ grep interrompida /tmp/nucleo.log | tail -3
 ```
 
 Então `/status` mostra `languageService` `Unavailable` e `ready` falso, e `/analysis` responde 503
-com `reason` e `cause`. Nenhuma tabela recebe análise: "nada gravado" se lê no corpo do
-503 e na linha `interrompida`, que chega um instante depois (daí a espera).
+com a causa em `detail`, mais `reason` e `reference`. Nenhuma tabela recebe análise: "nada
+gravado" se lê no corpo do 503 e na linha `interrompida`, que chega um instante depois (daí a
+espera).
 
 ## O que parece erro e não é
 

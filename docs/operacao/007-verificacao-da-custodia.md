@@ -57,4 +57,4 @@ conhecida: erro no verificador parece cadeia alterada, e a distância é grande 
 
 `POST /custody/verification` lê a cadeia inteira: cada sessão faz uma a cada 60 segundos, pelo
 relógio do núcleo e na memória dele (um reinício zera). A seguinte dentro dos 60 s recebe 429, com
-`Retry-After` e o motivo, e a cadeia não é lida. Com selo `Manual`: [030](030-selo-manual.md).
+`Retry-After`, o motivo em `detail` e os segundos em `retryAfterSeconds`, e a cadeia não é lida. Com selo `Manual`: [030](030-selo-manual.md).

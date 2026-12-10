@@ -6,6 +6,8 @@ namespace Core.Tests.Architecture.CodeRules;
 /// </summary>
 public sealed class FileAndMethodLimitsTests
 {
+    private static readonly char[] Separators = ['/', '\\'];
+
     [Fact]
     public void ProductionFilesRespectTheFileRules()
     {
@@ -23,7 +25,12 @@ public sealed class FileAndMethodLimitsTests
             [.. files.SelectMany(FileLimits.CheckLength), .. files.SelectMany(MethodLimits.Check)],
             Environment.GetEnvironmentVariable("GITHUB_STEP_SUMMARY"));
 
-        Assert.Contains(files, file => Path.GetFileName(file.Path) == "CompositionRoot.cs");
+        var scanned = files.Select(file => Path.GetFullPath(file.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var written = Directory.EnumerateFiles(Path.Combine(SourceTree.CoreRoot, "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(path => !Array.Exists(Path.GetRelativePath(SourceTree.CoreRoot, path).Split(Separators), part => part is "bin" or "obj"))
+            .ToList();
+        Assert.NotEmpty(written);
+        Assert.All(written, path => Assert.Contains(Path.GetFullPath(path), scanned));
     }
 
     [Fact]

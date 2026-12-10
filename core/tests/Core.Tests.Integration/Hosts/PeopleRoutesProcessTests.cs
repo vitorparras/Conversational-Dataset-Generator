@@ -93,6 +93,22 @@ public sealed class PeopleRoutesProcessTests
     }
 
     [DatabaseFact]
+    public async Task APersonTheAdministrationMakesEntersWithThePasswordExpiredUntilTheyChangeIt()
+    {
+        await using var host = await AdministratorAsync();
+        using var made = await host.PostAsync("/people", Person("zqx-born-expired", Auditing, Secret), Token);
+        var session = await host.EnterAsync("zqx-born-expired", Secret, Token);
+
+        using var before = await host.SendAsAsync(HttpMethod.Get, "/session", json: null, session, Token);
+        using var changed = await host.SendAsAsync(HttpMethod.Post, "/account/password", JsonSerializer.Serialize(new { current = Secret, replacement = Own }), session, Token);
+        using var after = await host.SendAsAsync(HttpMethod.Get, "/session", json: null, session, Token);
+
+        Assert.Equal(
+            (HttpStatusCode.Created, HttpStatusCode.Forbidden, HttpStatusCode.OK, HttpStatusCode.NoContent),
+            (made.StatusCode, before.StatusCode, changed.StatusCode, after.StatusCode));
+    }
+
+    [DatabaseFact]
     public async Task Ca3WithAnotherAdministratorTheFirstMayBeDeactivatedAndThenTheLastIsKept()
     {
         await using var host = await AdministratorAsync();

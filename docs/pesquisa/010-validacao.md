@@ -24,8 +24,8 @@ misturam línguas ([registro](../historico/005-medicao-da-correferencia.md)), e 
 conta foi a ligação de uma menção ao nome do autor: o modelo acertou 0,243 das ligações que fez.
 Por isso a [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.md) liga a menção ao
 autor pela regra por nome, e o apelido de um autor recebe marcador próprio, distinto do dele. A
-medição conta essa ligação à parte (teste MeasurementReportsTheLinkToAuthorsApart), e a regra está
-nos testes MentionLinkedToAnAuthorGetsTheAuthorMarker e NicknameOfAnAuthorGetsItsOwnMarker.
+medição conta essa ligação à parte (`test_measurement_reports_the_link_to_authors_apart`), e a
+regra está em `MentionLinkedToAnAuthorGetsTheAuthorMarker` e `NicknameOfAnAuthorGetsItsOwnMarker`.
 
 O dado vale para um modelo que não foi treinado em pt, numa máquina, num dia. Não diz quanto
 acertaria um modelo treinado em pt, nem quanto acerta a regra por nome.

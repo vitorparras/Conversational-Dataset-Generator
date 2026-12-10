@@ -108,10 +108,10 @@
                 @foreach (var (step, at) in Batch.Steps.Select((step, at) => (step, at + 1)))
                 {
                     <tr role="row">
-                        <th scope="row" role="rowheader">@($"{Number(at)}. {BatchDetailTexts.StepOf(step.Step)}")</th>
-                        <td role="cell">@Number(step.Edits)</td>
-                        <td role="cell">@Number(step.Items)</td>
-                        <td role="cell">@Number(step.Untreated)</td>
+                        <th data-header="@StepColumns[0]" scope="row" role="rowheader">@($"{Number(at)}. {BatchDetailTexts.StepOf(step.Step)}")</th>
+                        <td data-header="@StepColumns[1]" role="cell">@Number(step.Edits)</td>
+                        <td data-header="@StepColumns[2]" role="cell">@Number(step.Items)</td>
+                        <td data-header="@StepColumns[3]" role="cell">@Number(step.Untreated)</td>
                     </tr>
                 }
             </tbody>
@@ -131,9 +131,9 @@
                 @foreach (var count in Batch.Markers.OrderBy(count => BatchDetailTexts.MarkerOrderOf(count.Kind)))
                 {
                     <tr role="row">
-                        <th scope="row" role="rowheader">@BatchDetailTexts.MarkerKindOf(count.Kind)</th>
-                        <td role="cell">@Number(count.Markers)</td>
-                        <td role="cell">@Number(count.Items)</td>
+                        <th data-header="@MarkerColumns[0]" scope="row" role="rowheader">@BatchDetailTexts.MarkerKindOf(count.Kind)</th>
+                        <td data-header="@MarkerColumns[1]" role="cell">@Number(count.Markers)</td>
+                        <td data-header="@MarkerColumns[2]" role="cell">@Number(count.Items)</td>
                     </tr>
                 }
             </tbody>

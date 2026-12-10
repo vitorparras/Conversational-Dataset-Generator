@@ -24,6 +24,11 @@ internal static class CredentialStatements
 
     internal const string Read = "SELECT algorithm, work_factor, salt, derived FROM public.person_credential WHERE person_id = @id";
 
+    /// <summary>Whether the last password written for the person was set by another person; one the system set has no person as author.</summary>
+    internal const string Expired = """
+        SELECT coalesce((SELECT actor_id <> person_id FROM public.person_change WHERE person_id = @id AND kind = 'password_set' ORDER BY id DESC LIMIT 1), false)
+        """;
+
     /// <summary>Replaces the derivation only while it is the one that was read and a lower factor, so that a password set in the meantime is never overwritten by the old one.</summary>
     internal const string Recompute = """
         UPDATE public.person_credential

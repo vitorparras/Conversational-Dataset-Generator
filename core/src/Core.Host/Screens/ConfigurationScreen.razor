@@ -11,16 +11,16 @@
                 @foreach (var entry in section)
                 {
                     <tr role="row">
-                        <th scope="row" role="rowheader"><code>@entry.Key</code></th>
-                        <td role="cell">
+                        <th data-header="@Columns[0]" scope="row" role="rowheader"><code>@entry.Key</code></th>
+                        <td data-header="@Columns[1]" role="cell">
                             @Value(entry.Value)
                             @if (entry.Mark is { } mark)
                             {
                                 <span class="data-table__mark"><StateMark>@mark</StateMark></span>
                             }
                         </td>
-                        <td role="cell">@Origin(entry.Origin)</td>
-                        <td role="cell">No servidor</td>
+                        <td data-header="@Columns[2]" role="cell">@Origin(entry.Origin)</td>
+                        <td data-header="@Columns[3]" role="cell">No servidor</td>
                     </tr>
                 }
             </tbody>

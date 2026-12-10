@@ -58,6 +58,7 @@ public sealed partial class RerunScreenRowsTests
         return WebUtility.HtmlDecode(html);
     }
 
-    [GeneratedRegex("<th scope=\"row\" role=\"rowheader\" class=\"data-table__plain\">([^<]*)</th>\\s*<td role=\"cell\">([^<]*)</td>", RegexOptions.None, 1000)]
+    [GeneratedRegex("<th data-header=\"Versão\" scope=\"row\" role=\"rowheader\" class=\"data-table__plain\">([^<]*)</th>\\s*"
+        + "<td data-header=\"Itens\" role=\"cell\">([^<]*)</td>", RegexOptions.None, 1000)]
     private static partial Regex Row();
 }

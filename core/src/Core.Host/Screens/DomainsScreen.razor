@@ -19,10 +19,10 @@ else
                 @foreach (var domain in Domains)
                 {
                     <tr role="row">
-                        <th scope="row" role="rowheader">@domain.Name</th>
-                        <td role="cell"><Moment At="domain.CreatedAt" /></td>
-                        <td role="cell">@Version(domain.TaxonomyVersion)</td>
-                        <td role="cell">@Version(domain.DimensionsVersion)</td>
+                        <th data-header="@Columns[0]" scope="row" role="rowheader">@domain.Name</th>
+                        <td data-header="@Columns[1]" role="cell"><Moment At="domain.CreatedAt" /></td>
+                        <td data-header="@Columns[2]" role="cell">@Version(domain.TaxonomyVersion)</td>
+                        <td data-header="@Columns[3]" role="cell">@Version(domain.DimensionsVersion)</td>
                     </tr>
                 }
             </tbody>

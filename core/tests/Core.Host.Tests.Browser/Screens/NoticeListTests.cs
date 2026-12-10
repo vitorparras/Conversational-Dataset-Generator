@@ -37,6 +37,7 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
             await using var administrator = await ScreenSession.SignedInAsync(browser, host, host.Administrator);
             await ResetPasswordAsync(administrator, person.Id, NewPassword);
             await using var again = await EnterAsync(browser, host, person.Name, NewPassword);
+            await ChangeFirstAsync(again, NewPassword, PasswordScreenTests.Made("PROPRIA"));
 
             _ = await again.Page.GotoAsync(List);
 

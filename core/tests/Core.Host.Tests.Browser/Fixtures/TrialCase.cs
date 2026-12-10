@@ -37,6 +37,7 @@ internal sealed class TrialCase : IAsyncDisposable
                 Services = (services, _) => services.AddLogging(logging => logging.AddProvider(log)),
                 Pipeline = (started, _) =>
                 {
+                    ScreenHost.AsksOfTheBrowser(started);
                     ScreenFailure.Use(started);
                     ScreenAssets.Map(started);
                     TrialRoutes.Map(started);

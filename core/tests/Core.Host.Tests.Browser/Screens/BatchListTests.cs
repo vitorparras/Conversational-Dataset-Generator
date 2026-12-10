@@ -126,6 +126,30 @@ public sealed class BatchListTests(BrowserFixture browser, GrantedBatchesHostFix
         await ModeCapture.SaveAsync(tab.Page, width < 1280 ? "celular" : "1280", withGrant ? "lotes" : "lotes-sem-concessao");
     }
 
+    [Fact]
+    public async Task OnThePhoneEachBatchIsABlockWithTheHeaderOfEachCellAndStaysATableForAReaderOfScreens()
+    {
+        await using var tab = await OpenAsync(granted.Host);
+        await tab.Page.SetViewportSizeAsync(390, 844);
+        _ = await tab.Page.GotoAsync(Route);
+        var batches = await tab.Page.Locator(Rows).CountAsync();
+        var cdp = await tab.Page.Context.NewCDPSessionAsync(tab.Page);
+        _ = await cdp.SendAsync("Accessibility.enable");
+
+        var labels = await tab.Page.Locator(Rows).First.Locator(":scope > *").EvaluateAllAsync<string[]>("(cells) => cells.map((cell) => getComputedStyle(cell, '::before').content)");
+        var tree = await cdp.SendAsync("Accessibility.getFullAXTree");
+
+        Assert.Equal(["\"Lote\"", "\"Domínio\"", "\"Estado\"", "\"Enviado\u00a0por\"", "\"Quando\"", "\"Recibo do envio\""], labels);
+        Assert.Equal("block", await tab.Page.Locator(Rows).First.EvaluateAsync<string>("(row) => getComputedStyle(row).display"));
+        var roles = tree!.Value.GetProperty("nodes").EnumerateArray()
+            .Where(node => !node.TryGetProperty("ignored", out var ignored) || !ignored.GetBoolean())
+            .Select(node => node.TryGetProperty("role", out var role) ? role.GetProperty("value").GetString() : null)
+            .ToList();
+        Assert.True(batches > 0, "The host of the run has no batch to list.");
+        Assert.Equal((1, batches + 1, 6, batches, 5 * batches), (roles.Count(role => role == "table"), roles.Count(role => role == "row"),
+            roles.Count(role => role == "columnheader"), roles.Count(role => role == "rowheader"), roles.Count(role => role == "cell")));
+    }
+
     private async Task<BrowserTab> OpenAsync(ScreenHost host)
     {
         var tab = await ScreenSession.SignedInAsync(browser, host, host.Curator);

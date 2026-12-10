@@ -1,9 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Core.Host.Endpoints;
+using Core.Host.Operators;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using Core.Platform.Sessions;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -11,7 +13,8 @@ namespace Core.Host.Tests.Browser.Fixtures;
 
 /// <summary>
 /// The case of the notices (issue 595) with the real routes: the list of the notices, the screen of the domains, which says when the writing is suspended, and the route that sets a password
-/// again, so that the notice of a password reset is made by the act and not written by the test. Over the real verification of the chain, with the chain intact or with the second event
+/// again, so that the notice of a password reset is made by the act and not written by the test, and the change of the own password such a reset asks for first.
+/// Over the real verification of the chain, with the chain intact or with the second event
 /// changed outside the system, which the verification of the host finds and, failing, tells every active person. People made for one test, <see cref="AddPersonAsync"/>, keep each test
 /// away from the notices of another.
 /// </summary>
@@ -57,13 +60,19 @@ internal sealed class NoticeCase : IAsyncDisposable
                         .AddSingleton(new SealDeclaration(SealSituation.External, null))
                         .AddSingleton<SealWarningState>()
                         .AddSingleton(provider => new ChainVerificationService(provider))
-                        .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()));
+                        .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
+                        .AddSingleton(provider => new PasswordChange(
+                            provider.GetRequiredService<OperatorAdministration>().Credentials,
+                            provider.GetRequiredService<SessionStore>(),
+                            new SignInDelay(TimeProvider.System)));
                 },
                 Screens = routes =>
                 {
                     NoticeScreensEndpoint.Map(routes);
                     DomainScreensEndpoint.Map(routes);
                     OperatorsEndpoint.Map(routes);
+                    AccountScreensEndpoint.Map(routes);
+                    SessionEndpoint.Map(routes);
                 },
                 Prepare = database => database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Domains[0]}'), ('{Domains[1]}')"),
                 Finish = started => RecordAsync(started, broken, pool, cancellationToken),

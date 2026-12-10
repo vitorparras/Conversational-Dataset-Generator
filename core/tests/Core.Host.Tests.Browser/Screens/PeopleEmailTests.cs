@@ -46,8 +46,7 @@ public sealed class PeopleEmailTests(BrowserFixture browser, PeopleHostFixture p
 
         Assert.Equal(303, response.Status);
         await Expect(admin.Page.Locator(".notice--success")).ToContainTextAsync($"{name} foi cadastrada");
-        await using var own = await ScreenSession.SignedInAsync(browser, people.Host, name);
-        _ = await own.Page.GotoAsync(Own);
+        await using var own = await OpenChangedAsync(browser, people.Host, name, Own);
         await Expect(own.Page.Locator(OwnField)).ToHaveValueAsync(string.Empty);
         await Expect(own.Page.Locator("label[for=conta-email]")).ToContainTextAsync("(opcional)");
         await Expect(own.Page.Locator(".notice--success")).ToHaveCountAsync(0);
@@ -66,8 +65,7 @@ public sealed class PeopleEmailTests(BrowserFixture browser, PeopleHostFixture p
         Assert.Equal(303, response.Status);
         await Expect(admin.Page.Locator(".notice--success")).ToBeVisibleAsync();
         Assert.DoesNotContain(address, await admin.Page.ContentAsync(), StringComparison.Ordinal);
-        await using var own = await ScreenSession.SignedInAsync(browser, people.Host, name);
-        _ = await own.Page.GotoAsync(Own);
+        await using var own = await OpenChangedAsync(browser, people.Host, name, Own);
         await Expect(own.Page.Locator(OwnField)).ToHaveValueAsync(address);
     }
 

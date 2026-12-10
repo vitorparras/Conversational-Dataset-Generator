@@ -1,15 +1,19 @@
+using Core.Host.Endpoints;
 using Microsoft.AspNetCore.CookiePolicy;
 
 namespace Core.Host;
 
 /// <summary>
-/// What the host asks of the browser once the channel is encrypted: a cookie that travels only on it and, as an assumption no document
-/// requires yet, that the browser come back only on it. The session that will carry a cookie does not exist yet (#65 and #70).
+/// What the host asks of the browser: a cookie that travels only on the encrypted channel and, on every answer, that the browser come back only on it, load nothing
+/// from another origin, let no page frame this one, never guess the kind of a content and send no address onward.
 /// </summary>
 internal static class TransportSecurity
 {
     /// <summary>A year in seconds, which is what a browser keeps the rule for.</summary>
     private const string HstsValue = "max-age=31536000";
+
+    private const string ContentPolicy =
+        "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
     /// <summary>Every cookie the host issues is marked <c>Secure</c> and out of reach of scripts.</summary>
     internal static void CookiePolicy(CookiePolicyOptions options)
@@ -18,14 +22,27 @@ internal static class TransportSecurity
         options.HttpOnly = HttpOnlyPolicy.Always;
     }
 
-    /// <summary>The cookie policy and the header that tells the browser not to return in clear, before any route.</summary>
+    /// <summary>The cookie policy, the headers and the refusal of an act from another site, before any route.</summary>
     internal static void Map(IApplicationBuilder app)
     {
         _ = app.UseCookiePolicy();
-        _ = app.Use(async (context, next) =>
-        {
-            context.Response.Headers.StrictTransportSecurity = HstsValue;
-            await next(context).ConfigureAwait(false);
-        });
+        Headers(app);
+        CrossSiteGate.Use(app);
     }
+
+    /// <summary>The headers, written as the answer starts, so that an answer a later step cleared and wrote again carries them as well.</summary>
+    internal static void Headers(IApplicationBuilder app) =>
+        _ = app.Use((context, next) =>
+        {
+            context.Response.OnStarting(() =>
+            {
+                var headers = context.Response.Headers;
+                headers.StrictTransportSecurity = HstsValue;
+                headers.ContentSecurityPolicy = ContentPolicy;
+                headers.XContentTypeOptions = "nosniff";
+                headers["Referrer-Policy"] = "no-referrer";
+                return Task.CompletedTask;
+            });
+            return next(context);
+        });
 }

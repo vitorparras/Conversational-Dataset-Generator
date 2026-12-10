@@ -49,7 +49,7 @@ public sealed class PeopleRegistrationTests(BrowserFixture browser, PeopleHostFi
     }
 
     [Fact]
-    public async Task Ca1ThePersonRegisteredEntersWithTheInitialPasswordAndSeesTheStartEmptyWithNoMenuAndNoRouteOfTheAdministration()
+    public async Task Ca1ThePersonRegisteredEntersWithTheInitialPasswordChangesItFirstAndSeesTheStartEmptyWithNoMenuAndNoRouteOfTheAdministration()
     {
         var (name, password) = (Made("nova"), Made("senha-inicial").ToUpperInvariant());
         await using var admin = await OpenAsync(browser, people.Host, people.Host.Administrator, Form);
@@ -62,6 +62,8 @@ public sealed class PeopleRegistrationTests(BrowserFixture browser, PeopleHostFi
         await entered.Page.Locator("#entrada-senha").FillAsync(password);
         await entered.Page.Locator("#entrar").ClickAsync();
 
+        await NoticePages.ChangeFirstAsync(entered, password, PasswordScreenTests.Made("PROPRIA"));
+        _ = await entered.Page.GotoAsync("/");
         await Expect(entered.Page.Locator("#sair")).ToBeVisibleAsync();
         await Expect(entered.Page.Locator(".empty-state")).ToContainTextAsync("Nenhum domínio foi concedido a você");
         await Expect(entered.Page.Locator("nav")).ToHaveCountAsync(0);

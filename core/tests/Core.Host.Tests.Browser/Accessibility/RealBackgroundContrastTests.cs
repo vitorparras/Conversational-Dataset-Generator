@@ -29,11 +29,17 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
         + "background:linear-gradient(to right,#888 50%,#999 50%)\">Texto fraco de prova</p></body>";
     private const string FaintMoving = "<body style=\"margin:0;background:#888\"><p style=\"position:absolute;left:20px;top:30px;margin:0;color:#777\">Texto fraco que se move</p></body>";
 
-    /// <summary>The text goes 40 px down as soon as the style that hides it reaches the head, that is, after the reading and before the photograph.</summary>
-    private const string MoveOnHiding = "() => { new MutationObserver(() => { document.querySelector('p').style.top = '70px'; }).observe(document.head, { childList: true }); }";
+    /// <summary>Runs the step that follows right after the document adopts or drops a sheet, the moment the style that hides the text comes in and goes out.</summary>
+    private const string OnHiding = "const own = Object.getOwnPropertyDescriptor(Document.prototype, 'adoptedStyleSheets'); "
+        + "Object.defineProperty(document, 'adoptedStyleSheets', { get() { return own.get.call(this); }, set(sheets) { own.set.call(this, sheets); ";
 
-    /// <summary>The animation starts as soon as the style that hides the text reaches the head, so the text is still in place right before the photograph.</summary>
-    private const string AnimateOnHiding = "() => { new MutationObserver(() => { document.querySelector('p').classList.add('dropping'); }).observe(document.head, { childList: true }); }";
+    private const string Hooked = " } }); }";
+
+    /// <summary>The text goes 40 px down as soon as the style that hides it comes in, that is, after the reading and before the photograph.</summary>
+    private const string MoveOnHiding = "() => { " + OnHiding + "document.querySelector('p').style.top = '70px';" + Hooked;
+
+    /// <summary>The animation starts as soon as the style that hides the text comes in, so the text is still in place right before the photograph.</summary>
+    private const string AnimateOnHiding = "() => { " + OnHiding + "document.querySelector('p').classList.add('dropping');" + Hooked;
 
     /// <summary>The elements that moved become one the browser cannot find, so the reading of the fonts that draw it fails.</summary>
     private const string BreakMoved = "() => { Object.defineProperty(window, 'movedElements', { get: () => [{ text: 'Elemento inventado' }], set() {} }); }";
@@ -48,12 +54,11 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
 
     private const string ScrollDown = "() => { scrollTo(0, 1000); }";
 
-    /// <summary>The page scrolls 100 px further as soon as the style that hides the text reaches the head; the text sits on the page, not on the window, so its box stays.</summary>
-    private const string ScrollOnHiding = "() => { new MutationObserver(() => { scrollTo(0, 1100); }).observe(document.head, { childList: true }); }";
+    /// <summary>The page scrolls 100 px further as soon as the style that hides the text comes in; the text sits on the page, not on the window, so its box stays.</summary>
+    private const string ScrollOnHiding = "() => { " + OnHiding + "scrollTo(0, 1100);" + Hooked;
 
-    /// <summary>As soon as the style that hides the text reaches the head, the page scrolls to 1100 px and the text goes 40 px down on the page.</summary>
-    private const string ScrollAndMoveOnHiding = "() => { new MutationObserver(() => { scrollTo(0, 1100); document.querySelector('p').style.top = '1240px'; })"
-        + ".observe(document.head, { childList: true }); }";
+    /// <summary>As soon as the style that hides the text comes in, the page scrolls to 1100 px and the text goes 40 px down on the page.</summary>
+    private const string ScrollAndMoveOnHiding = "() => { " + OnHiding + "scrollTo(0, 1100); document.querySelector('p').style.top = '1240px';" + Hooked;
 
     private const string FaintFailure = "Texto fraco de prova (1.26 of 4.5)";
     private const string PhotographBytes = "iVBORw0KGgo";

@@ -81,6 +81,19 @@ public sealed class ScreenPolicyTests
         Assert.Equal((false, false), (reach.Opens(ScreenAccess.Of("Tela", 1, PersonFunctions.Curation)), ScreenReach.Nothing.Opens(ScreenAccess.OfFunction("Lotes", 1, PersonFunctions.Curation))));
     }
 
+    [Fact]
+    public void APasswordAnotherSetOpensNothingButTheRoutesMarkedForBeforeTheChangeWhateverTheFunctionAndTheDomains()
+    {
+        var expired = new ScreenReach(PersonFunctions.Curation, Enumerable.Repeat("zqx-dominio", 1)) { PasswordExpired = true };
+        var current = new ScreenReach(PersonFunctions.Curation, Enumerable.Repeat("zqx-dominio", 1));
+        ScreenAccess[] others = [ScreenAccess.Everyone, ScreenAccess.Of("Tela", 1, PersonFunctions.Curation), ScreenAccess.OfFunction("Lotes", 2, PersonFunctions.Curation)];
+
+        Assert.Equal((true, true), (expired.Opens(ScreenAccess.BeforeChange), current.Opens(ScreenAccess.BeforeChange)));
+        Assert.Equal([false, false, false], others.Select(expired.Opens));
+        Assert.Equal([true, true, true], others.Select(current.Opens));
+        Assert.False(expired.Reaches(null));
+    }
+
     private static DefaultHttpContext ContextWith(params Endpoint[] endpoints)
     {
         var services = new ServiceCollection().AddSingleton<EndpointDataSource>(new DefaultEndpointDataSource(endpoints)).BuildServiceProvider();

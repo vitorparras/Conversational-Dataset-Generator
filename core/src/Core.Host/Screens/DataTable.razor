@@ -1,4 +1,4 @@
-<div class="@Classes" role="region" aria-labelledby="@CaptionId" tabindex="0" style="@HeaderProperties">
+<div class="@Classes" role="region" aria-labelledby="@CaptionId" tabindex="0">
     <table role="@TableRole">
         <caption id="@CaptionId">@Caption</caption>
         <thead role="@GroupRole"><tr role="@RowRole">@foreach (var header in Headers) { <th scope="col" role="@HeaderRole">@header</th> }</tr></thead>
@@ -24,8 +24,9 @@
 
     /// <summary>
     /// Whether, in a box narrower than the columns need, each row becomes a block with each cell under the header of its column, instead of the table scrolling sideways,
-    /// so that no column is ever out of sight on a phone (#734). Every table of the screens stacks; up to six columns.
-    /// The table written out as such for a reader of screens (see the roles below): the bodies, rows and cells it holds must carry <c>rowgroup</c>, <c>row</c>, <c>rowheader</c> and <c>cell</c> too.
+    /// so that no column is ever out of sight on a phone (#734). Every table of the screens stacks.
+    /// The table written out as such for a reader of screens (see the roles below): the bodies, rows and cells it holds must carry <c>rowgroup</c>, <c>row</c>, <c>rowheader</c> and <c>cell</c> too,
+    /// and each cell the header of its column in <c>data-header</c>, which the style writes over it.
     /// </summary>
     [Parameter]
     public bool Stacks { get; set; } = true;
@@ -45,9 +46,4 @@
     private string? HeaderRole => Stacks ? "columnheader" : null;
 
     private string Classes => Stacks ? "data-table data-table--stacks" : "data-table";
-
-    /// <summary>The headers as the custom properties the style writes over each cell of a stacked row; nothing when the table does not stack.</summary>
-    private string? HeaderProperties => Stacks ? string.Join(' ', Headers.Select((header, column) => $"--data-table-header-{column + 1}: \"{Quoted(header)}\";")) : null;
-
-    private static string Quoted(string header) => header.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal);
 }

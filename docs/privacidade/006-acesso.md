@@ -42,6 +42,12 @@ pseudonimizado, cifrado com a chave do item ([0030](../decisoes/0030-qual-texto-
 Isso só continua verdade enquanto a guarda da chave e a credencial do banco estiverem em mãos
 diferentes. É separação de pessoas, não mecanismo, e é a condição que faz a cifra valer na prática.
 
+Quem administra põe a senha de outra pessoa ao criá-la e ao repor a dela, e essa senha nasce
+vencida: quem entra com ela só alcança a troca da própria senha e a saída até trocá-la. Vale também
+para a senha posta por outra pessoa antes desta regra. A senha que vale passa a ser uma que só a
+pessoa conhece. Quem administra e usa a senha que pôs precisa trocá-la para ir além da troca, e a
+pessoa, que na reposição recebe o aviso, deixa de entrar com a senha que tinha.
+
 ## Termo e finalidade
 
 Antes da primeira concessão, a pessoa assume por escrito que não copia material para fora, não

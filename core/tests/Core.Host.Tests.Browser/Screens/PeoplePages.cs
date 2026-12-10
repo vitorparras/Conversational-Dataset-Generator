@@ -47,6 +47,24 @@ internal static class PeoplePages
         }
     }
 
+    /// <summary>A page, in a context of its own, of a person the administration registered, who entered with the password it set, changed it first and opened the route given.</summary>
+    public static async Task<BrowserTab> OpenChangedAsync(BrowserFixture browser, ScreenHost host, string person, string route)
+    {
+        var tab = await ScreenSession.SignedInAsync(browser, host, person);
+        try
+        {
+            await NoticePages.ChangeFirstAsync(tab, host.Password, PasswordScreenTests.Made("PROPRIA"));
+            _ = await tab.Page.GotoAsync(route);
+            await Expect(tab.Page.Locator("h1")).ToBeVisibleAsync();
+            return tab;
+        }
+        catch
+        {
+            await tab.DisposeAsync();
+            throw;
+        }
+    }
+
     public static ILocator Pager(IPage page) => page.Locator("nav.pager [aria-current=page]");
 
     public static string Made(string kind) => $"zqx-{kind}-{Guid.NewGuid():N}";

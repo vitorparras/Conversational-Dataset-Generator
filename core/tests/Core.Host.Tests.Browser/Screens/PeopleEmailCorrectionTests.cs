@@ -45,7 +45,7 @@ public sealed partial class PeopleEmailCorrectionTests(BrowserFixture browser, P
         Assert.Matches(new Regex(@"^/pessoas/\d+/email\?guardado$", RegexOptions.None, TimeSpan.FromSeconds(1)), response.Headers["location"]);
         await Expect(admin.Page.Locator(".notice--success")).ToContainTextAsync($"Endereço de e-mail de {name} corrigido.");
         await Expect(admin.Page.Locator(Field)).ToHaveValueAsync(second);
-        await using var own = await OpenAsync(browser, people.Host, name, Own);
+        await using var own = await OpenChangedAsync(browser, people.Host, name, Own);
         await Expect(own.Page.Locator("#conta-email")).ToHaveValueAsync(second);
     }
 
@@ -59,7 +59,7 @@ public sealed partial class PeopleEmailCorrectionTests(BrowserFixture browser, P
 
         await Expect(admin.Page.Locator(".notice--success")).ToContainTextAsync($"{name} está sem endereço de e-mail.");
         await Expect(admin.Page.Locator(Field)).ToHaveValueAsync(string.Empty);
-        await using var own = await OpenAsync(browser, people.Host, name, Own);
+        await using var own = await OpenChangedAsync(browser, people.Host, name, Own);
         await Expect(own.Page.Locator("#conta-email")).ToHaveValueAsync(string.Empty);
     }
 

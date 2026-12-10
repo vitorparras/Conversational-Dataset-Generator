@@ -18,8 +18,8 @@ internal static class AccountScreensEndpoint
     {
         AccountEmailEndpoint.Map(endpoints);
         _ = endpoints.MapGet(ScreenPaths.Account, Show).WithMetadata(ScreenAccess.Everyone);
-        _ = endpoints.MapGet(ScreenPaths.AccountChange, AskPassword).WithMetadata(ScreenAccess.Everyone);
-        _ = endpoints.MapPost(ScreenPaths.AccountChange, ChangePasswordAsync).WithMetadata(ScreenAccess.Everyone);
+        _ = endpoints.MapGet(ScreenPaths.AccountChange, AskPassword).WithMetadata(ScreenAccess.BeforeChange);
+        _ = endpoints.MapPost(ScreenPaths.AccountChange, ChangePasswordAsync).WithMetadata(ScreenAccess.BeforeChange);
         _ = endpoints.MapGet(ScreenPaths.AccountEnd, ConfirmEnd).WithMetadata(ScreenAccess.Everyone);
         _ = endpoints.MapPost(ScreenPaths.AccountEnd, EndAsync).WithMetadata(ScreenAccess.Everyone);
         _ = endpoints.MapGet(ScreenPaths.AccountEndOthers, ConfirmEndOthers).WithMetadata(ScreenAccess.Everyone);
@@ -78,7 +78,11 @@ internal static class AccountScreensEndpoint
     };
 
     private static RazorComponentResult<ScreenFrame> PasswordPage(HttpContext context, PasswordScreen.Problem problem) =>
-        ScreenResult.Of(context, typeof(PasswordScreen), PasswordScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(PasswordScreen.Shown)] = problem });
+        ScreenResult.Of(context, typeof(PasswordScreen), PasswordScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [nameof(PasswordScreen.Shown)] = problem,
+            [nameof(PasswordScreen.Expired)] = context.Features.Get<ScreenReach>()?.PasswordExpired == true,
+        });
 
     /// <summary>The confirmation of ending one session, which names it by when it began and when it was last used; a session not offered by the list is an address that leads nowhere.</summary>
     private static RazorComponentResult<ScreenFrame> ConfirmEnd(HttpContext context, [FromServices] SessionStore sessions, [FromQuery(Name = SessionEndScreen.SessionField)] string? listed)

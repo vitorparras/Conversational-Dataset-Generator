@@ -79,6 +79,19 @@ public sealed class PersonCredentials
         return CheckAsync(personId, password, cancellationToken);
     }
 
+    /// <summary>Whether the password in force was set by another person, which the person must change before anything else; none is expired for a person without a password.</summary>
+    /// <param name="personId">The person who entered.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    public async Task<bool> PasswordExpiredAsync(long personId, CancellationToken cancellationToken)
+    {
+        var command = dataSource.CreateCommand(CredentialStatements.Expired);
+        await using (command.ConfigureAwait(false))
+        {
+            PersonQueries.Add(command, "id", NpgsqlDbType.Bigint, personId);
+            return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
+        }
+    }
+
     private static PasswordOutcome Judge(bool? active, Credential? stored, bool matches) => (active, stored, matches) switch
     {
         (null, _, _) => PasswordOutcome.Unknown,

@@ -63,10 +63,10 @@ else
                     @foreach (var past in History)
                     {
                         <tr role="row">
-                            <th scope="row" role="rowheader"><Moment At="past.RecordedAt" /></th>
-                            <td role="cell">@(past.Passed ? Mark(StateMark.Tone.Good, "Passou") : Mark(StateMark.Tone.Bad, PastFailure(past)))</td>
-                            <td role="cell">@past.EventsRead.ToString("N0", Format)</td>
-                            <td role="cell">@Asker(past)</td>
+                            <th data-header="@Columns[0]" scope="row" role="rowheader"><Moment At="past.RecordedAt" /></th>
+                            <td data-header="@Columns[1]" role="cell">@(past.Passed ? Mark(StateMark.Tone.Good, "Passou") : Mark(StateMark.Tone.Bad, PastFailure(past)))</td>
+                            <td data-header="@Columns[2]" role="cell">@past.EventsRead.ToString("N0", Format)</td>
+                            <td data-header="@Columns[3]" role="cell">@Asker(past)</td>
                         </tr>
                     }
                 </tbody>

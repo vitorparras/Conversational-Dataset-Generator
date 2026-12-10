@@ -74,6 +74,7 @@ internal sealed class EntryCase : IAsyncDisposable
 
     private static void Serve(WebApplication started, PostGate gate)
     {
+        ScreenHost.AsksOfTheBrowser(started);
         _ = started.Use(gate.ServeAsync);
         EntryRoutes.Use(started);
         SessionGate.Use(started);

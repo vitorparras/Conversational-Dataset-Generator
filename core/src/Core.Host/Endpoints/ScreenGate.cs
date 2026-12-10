@@ -24,8 +24,31 @@ internal static class ScreenGate
 
             var reach = await ReachOfAsync(context).ConfigureAwait(false);
             context.Features.Set(reach);
-            await (endpoint is not null && reach.Opens(access) ? next(context) : NotFoundAsync(context)).ConfigureAwait(false);
+            await (endpoint is not null && reach.Opens(access) ? next(context) : RefuseAsync(context, reach)).ConfigureAwait(false);
         });
+
+    /// <summary>
+    /// The answer of a route the one who entered does not reach, which is the one of <see cref="NotFoundAsync"/>; a person whose password another person set is sent to the
+    /// change of the password when a page is asked for, and answered 403 with no body otherwise.
+    /// </summary>
+    private static Task RefuseAsync(HttpContext context, ScreenReach reach)
+    {
+        if (!reach.PasswordExpired)
+        {
+            return NotFoundAsync(context);
+        }
+
+        if (SessionGate.AsksForPage(context.Request))
+        {
+            PageRedirect.To(context.Response, ScreenPaths.AccountChange);
+        }
+        else
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        }
+
+        return Task.CompletedTask;
+    }
 
     /// <summary>The one answer of an address that leads nowhere the one who entered may go.</summary>
     internal static Task NotFoundAsync(HttpContext context)
@@ -49,6 +72,11 @@ internal static class ScreenGate
         }
 
         var function = await administration.Registry.ActiveFunctionOfAsync(entered, context.RequestAborted).ConfigureAwait(false);
+        if (await administration.Credentials.PasswordExpiredAsync(entered, context.RequestAborted).ConfigureAwait(false))
+        {
+            return new ScreenReach(function, DomainGrants.None) { PasswordExpired = true };
+        }
+
         var grants = context.RequestServices.GetService<DomainGrants>();
         var granted = grants is null ? DomainGrants.None : await grants.GrantedToAsync(entered, context.RequestAborted).ConfigureAwait(false);
         var unread = await administration.Notices.UnreadCountAsync(entered, context.RequestAborted).ConfigureAwait(false);

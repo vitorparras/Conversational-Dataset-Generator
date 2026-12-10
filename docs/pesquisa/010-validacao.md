@@ -5,6 +5,17 @@
 O que já se mediu da qualidade da ferramenta, o que cada dado prova e o que ninguém validou. Esta
 página não mede nada: cada número vem do registro que ela cita.
 
+## O corpus de referência
+
+A pasta [corpus](corpus/) traz três conversas sintéticas no formato de entrada
+([cdg-conversa/1](../operacao/036-formato-cdg-conversa-1.md)), que se enviam como qualquer
+material, e `docs/pesquisa/corpus/esperado.json` dá o destino que a
+[política 001](../privacidade/001-dado-pessoal.md) e a [002](../privacidade/002-o-que-se-preserva.md)
+mandam dar a cada um dos 35 trechos: 16 a pseudonimizar, com o mesmo referente na conversa, 5 a
+remover e 14 a preservar. Nome é identificador (`NOME_A`), nunca nome plausível, e documento,
+contato e senha são literais impossíveis: com ele se confere a forma e o referente, não o
+reconhecimento de nome.
+
 ## O que o dado prova
 
 **Correferência.** O Stanza udcoref, medido pelo [053](../operacao/053-medicao-da-correferencia.md)
@@ -31,14 +42,14 @@ acertaria um modelo treinado em pt, nem quanto acerta a regra por nome.
   devolve só pessoa, lugar e organização
   (`language-service/src/language_service/recognizers/spacy_recognizer.py`, linhas 14 a 16).
 - **Endereço.** A remoção pela forma (`IdentifierStep`) alcança documento, conta, placa, aparelho,
-  telefone e endereço eletrônico, não o endereço de rua que a
-  [política 001](../privacidade/001-dado-pessoal.md) manda remover.
+  telefone e endereço eletrônico, não o endereço de rua que a política 001 manda remover.
 - **Singularização e citação longa.** Nenhum detector as alcança; é lacuna declarada da
   [política 002](../privacidade/002-o-que-se-preserva.md), e só a revisão humana do lote as vê.
 - **Material real.** Nada foi medido em conversa real.
 
 ## Resultado por versão
 
-Nenhuma versão foi publicada. O resultado de cada uma entra aqui quando ela existir.
+Nenhuma versão foi publicada, e nenhuma rodou o corpus. O resultado de cada uma entra aqui quando
+ela existir.
 
 Ver [regras de escrita](../regras-de-escrita.md).

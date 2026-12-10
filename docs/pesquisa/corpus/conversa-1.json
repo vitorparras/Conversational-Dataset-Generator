@@ -1,0 +1,11 @@
+{
+  "formato": "cdg-conversa/1",
+  "mensagens": [
+    {"id": "m1", "remetente": "NOME_A", "instante": "2031-03-04T08:00:00-03:00", "texto": "oi NOME_B, o NOME_C confirmou a entrega pra sexta?"},
+    {"id": "m2", "remetente": "NOME_B", "instante": "2031-03-04T08:02:00-03:00", "texto": "confirmou sim kkk, ele pediu R$ 150,00 adiantado 🙄"},
+    {"id": "m3", "remetente": "NOME_A", "instante": "2031-03-04T08:05:00-03:00", "texto": "manda o pix pro CPF 000.000.000-00 que ele passou"},
+    {"id": "m4", "remetente": "NOME_B", "instante": "2031-03-04T08:07:00-03:00", "texto": "blz. se der ruim liga no (00) 90000-0000", "responde_a": "m3"},
+    {"id": "m5", "remetente": "NOME_A", "instante": "2031-03-04T08:30:00-03:00", "texto": "o NOME_C disse q espera vcs na CIDADE_A, perto da EMPRESA_A, às 14h"},
+    {"id": "m6", "remetente": "NOME_B", "instante": "2031-03-04T08:31:00-03:00", "texto": "fechou, a gente se vê lá NOME_A 👍"}
+  ]
+}

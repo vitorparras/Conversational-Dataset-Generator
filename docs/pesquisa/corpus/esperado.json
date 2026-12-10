@@ -1,0 +1,58 @@
+{
+  "sobre": "O destino que a política 001 e a 002 mandam dar a cada trecho das conversas desta pasta, e não o que alguma versão deu. remover: o trecho sai; documento e contato saem sob o marcador [documento] ou [contato]. pseudonimizar: o trecho vira marcador, e o mesmo referente é o mesmo marcador na conversa; autores dá o referente de cada remetente, e a menção ao nome dele divide o marcador do autor. preservar: o trecho fica como está (requisito 005). Nomes são identificadores sintéticos, e documento, contato e senha, literais impossíveis.",
+  "conversas": [
+    {
+      "arquivo": "conversa-1.json",
+      "autores": {"NOME_A": "p1", "NOME_B": "p2"},
+      "trechos": [
+        {"mensagem": "m1", "texto": "NOME_B", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p2"},
+        {"mensagem": "m1", "texto": "NOME_C", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p3"},
+        {"mensagem": "m2", "texto": "kkk", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m2", "texto": "R$ 150,00", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m2", "texto": "🙄", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m3", "texto": "000.000.000-00", "tipo": "documento", "destino": "remover"},
+        {"mensagem": "m4", "texto": "blz", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m4", "texto": "(00) 90000-0000", "tipo": "contato", "destino": "remover"},
+        {"mensagem": "m5", "texto": "NOME_C", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p3"},
+        {"mensagem": "m5", "texto": "CIDADE_A", "tipo": "LOCATION", "destino": "pseudonimizar", "referente": "l1"},
+        {"mensagem": "m5", "texto": "EMPRESA_A", "tipo": "ORGANIZATION", "destino": "pseudonimizar", "referente": "o1"},
+        {"mensagem": "m5", "texto": "às 14h", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m6", "texto": "NOME_A", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p1"},
+        {"mensagem": "m6", "texto": "👍", "tipo": "sinal", "destino": "preservar"}
+      ]
+    },
+    {
+      "arquivo": "conversa-2.json",
+      "autores": {"NOME_D": "p1", "NOME_E": "p2"},
+      "trechos": [
+        {"mensagem": "m1", "texto": "NOME_E", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p2"},
+        {"mensagem": "m1", "texto": "ZQX-SENHA-1", "tipo": "PASSWORD", "destino": "remover"},
+        {"mensagem": "m2", "texto": "valeu!!", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m2", "texto": "NOME_F", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p3"},
+        {"mensagem": "m3", "texto": "pessoa.f@exemplo.invalid", "tipo": "contato", "destino": "remover"},
+        {"mensagem": "m4", "texto": "thanks! sorry, i was offline", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m4", "texto": "lol", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m5", "texto": "Rua LOGRADOURO_A, 0", "tipo": "endereço", "destino": "remover"},
+        {"mensagem": "m6", "texto": "NOME_D", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p1"},
+        {"mensagem": "m6", "texto": "🙏", "tipo": "sinal", "destino": "preservar"}
+      ]
+    },
+    {
+      "arquivo": "conversa-3.json",
+      "autores": {"NOME_G": "p1", "NOME_I": "p2"},
+      "trechos": [
+        {"mensagem": "m1", "texto": "NOME_H SOBRENOME_A", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p3"},
+        {"mensagem": "m1", "texto": "EMPRESA_B", "tipo": "ORGANIZATION", "destino": "pseudonimizar", "referente": "o1"},
+        {"mensagem": "m2", "texto": "sério??", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m2", "texto": "NOME_H", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p3"},
+        {"mensagem": "m3", "texto": "CIDADE_B", "tipo": "LOCATION", "destino": "pseudonimizar", "referente": "l1"},
+        {"mensagem": "m3", "texto": "EMPRESA_C", "tipo": "ORGANIZATION", "destino": "pseudonimizar", "referente": "o2"},
+        {"mensagem": "m4", "texto": "EMPRESA_B", "tipo": "ORGANIZATION", "destino": "pseudonimizar", "referente": "o1"},
+        {"mensagem": "m4", "texto": "3 mil por mês", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m4", "texto": "😂", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m5", "texto": "kkkk", "tipo": "sinal", "destino": "preservar"},
+        {"mensagem": "m5", "texto": "NOME_I", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p2"}
+      ]
+    }
+  ]
+}

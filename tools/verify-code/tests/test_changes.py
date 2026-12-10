@@ -90,10 +90,12 @@ class VerdictTests(unittest.TestCase):
                 support.git(self.repo, "reset", "-q", "--hard", "main")
 
     def test_the_docs_verifier_alone_or_with_documents_skips_the_heavy_jobs(self) -> None:
+        commit(self.repo, {"tools/dev/check.py": 'RUN = "tools/verify-docs/verify.py"\n'})
+        support.git(self.repo, "branch", "-f", "main", "HEAD")
         commit(
             self.repo,
             {
-                "tools/verify-docs/checks/x.py": "X = 1\n",
+                "tools/verify-docs/verify.py": "X = 1\n",
                 "tools/verify-docs/tests/test_x.py": "Y = 2\n",
                 "docs/roadmap/001-x.md": "x\n",
             },

@@ -53,7 +53,7 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 - A mutação de módulo crítico acima do teto de sobreviventes ou de tempo, da
   [017](017-teste-de-mutacao.md).
 - O teste que sobe o serviço real sem a marca `Category=RealService`.
-- O PR acima do teto da fatia (`pr_size`) ou com migração fora de ordem (`migration_order`).
+- O PR acima do teto da fatia (`pr_size`) ou migração fora de ordem ou alterada (`migration_order`).
 - O commit com `Co-authored-by` de assistente de IA ou a linha "Generated with" (`ai_attribution`).
 - Segredo (`secrets`), dependência vulnerável (`dependencies`) e achado do `trivy` ou do
   `static_analysis`, salvo risco aceito em `tools/verify-code/accepted-risks.toml`.

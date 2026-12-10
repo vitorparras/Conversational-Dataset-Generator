@@ -1,0 +1,5 @@
+# Mechanical mass changes that git blame skips: GitHub reads this file by itself; locally run
+# git config blame.ignoreRevsFile .git-blame-ignore-revs once. Add the squash commit on main.
+
+# chore: normaliza fim de linha para lf (#186)
+64519682311de4c1d7b052321b40e0e3c25bab2f

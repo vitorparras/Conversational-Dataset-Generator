@@ -1,4 +1,4 @@
-"""A migration a pull request adds is named by moment and sorts after every one the base has."""
+"""A pull request only adds migrations, named by moment and sorted after every one the base has."""
 
 from __future__ import annotations
 
@@ -35,14 +35,21 @@ def problems_of(added: list[str], published: list[str]) -> list[str]:
 def run(ctx: Context) -> StepResult:
     if ctx.base is None:
         return failed(NAME, "migration_order exige --base <ref> (por exemplo, --base origin/main)")
-    diff = ["git", "diff", "--name-only", "--diff-filter=A", f"{ctx.base}...HEAD", "--", FOLDER]
+    scope = [f"{ctx.base}...HEAD", "--", FOLDER]
+    diff = ["git", "diff", "--name-only", "--diff-filter=A", *scope]
     listing = ["git", "ls-tree", "-r", "--name-only", ctx.base, "--", f"{FOLDER}/"]
+    # Lowercase "a" keeps every change but an addition; without renames, a rename is a deletion.
+    touched = ["git", "diff", "--name-only", "--no-renames", "--diff-filter=a", *scope]
     added, published = ctx.run(diff, ctx.root), ctx.run(listing, ctx.root)
-    if not (added.ok and published.ok):
-        return failed(
-            NAME, "a leitura das migrações contra a base falhou", *tail(added.text + published.text)
-        )
-    found = problems_of(names_in(added.text), names_in(published.text))
+    changed = ctx.run(touched, ctx.root)
+    if not (added.ok and published.ok and changed.ok):
+        texts = added.text + published.text + changed.text
+        return failed(NAME, "a leitura das migrações contra a base falhou", *tail(texts))
+    found = [
+        f"{name}: migração publicada não se altera; a mudança vai numa migração nova"
+        for name in names_in(changed.text)
+    ]
+    found += problems_of(names_in(added.text), names_in(published.text))
     if found:
         return failed(NAME, *found)
     news, olds = len(names_in(added.text)), len(names_in(published.text))

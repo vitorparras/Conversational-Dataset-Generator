@@ -119,6 +119,7 @@ def gate_steps(text: str) -> tuple[StepSpec, ...]:
     names = {name for job in jobs for run in steps_per_run(job_text(text, job)) for name in run}
     return tuple(s for s in STEPS if s.name in names)
 
+
 def select(requested: list[str], has_base: bool) -> tuple[StepSpec, ...]:
     """The requested steps in CI order; with none requested, every step that needs no base."""
     if requested:

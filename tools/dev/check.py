@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""The check before the push: `python tools/dev/check.py [--base origin/main]`, over base..HEAD.
+"""The pull request gate on this machine, before the push: `python tools/dev/check.py [--base ref]`.
 
-Titles, PR size, docs, build, format and tests without a database, one build at a time on the
-machine. The report fits 40 lines (the rest in `.verify-code/check.log`); exit 0 if all pass."""
+The steps are the ones of the `gate` job of verify-code.yml, in its order (`verify.gate_steps`),
+then the docs, as the other workflow; the .NET ones over the projects the diff reaches, one at a
+time, under the machine lock. Steps that need what only the CI sets up are named, not run.
+The report fits 40 lines (the rest in `.verify-code/check.log`); exit 0 if all pass."""
 
 from __future__ import annotations
 
@@ -13,16 +15,58 @@ from collections.abc import Callable, Sequence
 from functools import partial
 
 import bootstrap
-import commit_titles
 import dotnet_steps
 import machine_lock
 import scope
-from steps import migration_order, pr_size
+import verify
+from steps import (
+    build_core,
+    build_service,
+    coverage_by_area,
+    floors,
+    format_core,
+    lint_service,
+    lint_tools,
+    properties,
+    static_analysis,
+    test_architecture,
+    test_core,
+    test_real_service,
+    test_service,
+    test_tools,
+)
 from steps.common import OUTPUT_DIRECTORY, Context, StepResult, failed, passed, run_process, tail
 
 ROOT = bootstrap.ROOT
 LOG = f"{OUTPUT_DIRECTORY}/check.log"
+WORKFLOW = ".github/workflows/verify-code.yml"
 REPORT_LINES = 40
+SCOPED = {
+    build_core.NAME: dotnet_steps.build,
+    test_core.NAME: dotnet_steps.tests,
+    format_core.NAME: dotnet_steps.format_check,
+}
+SERVICE = "pede o ambiente do serviço de linguagem"
+MSBUILD = "roda o msbuild várias vezes"
+PINNED = "pede as ferramentas que a CI instala nas versões fixadas"
+IN_CI = {
+    test_core.DATABASE_NAME: "precisa do banco",
+    test_architecture.NAME: MSBUILD,
+    test_architecture.CANARIES_NAME: MSBUILD,
+    test_tools.NAME: "a suíte inteira das ferramentas; rode só os módulos tocados",
+    **dict.fromkeys((lint_tools.NAME, lint_service.NAME, static_analysis.NAME), PINNED),
+    **dict.fromkeys(
+        (
+            test_real_service.NAME,
+            build_service.NAME,
+            test_service.NAME,
+            coverage_by_area.NAME,
+            floors.NAME,
+            properties.NAME,
+        ),
+        SERVICE,
+    ),
+}
 
 
 def docs(ctx: Context) -> StepResult:
@@ -38,23 +82,33 @@ def timed(step: Callable[..., StepResult], ctx: Context, *args: object) -> StepR
     return StepResult(result.name, result.ok, result.details, time.monotonic() - start)
 
 
-def dotnet_run(ctx: Context) -> list[StepResult]:
+def gate_text() -> str:
+    return (ROOT / WORKFLOW).read_text(encoding="utf-8")
+
+
+def gate_run(ctx: Context) -> tuple[list[StepResult], dict[str, list[str]]]:
+    """Each step of the gate in its order: run here, over the diff, or left to the CI by reason."""
     reach = scope.compute(ctx)
-    built = timed(dotnet_steps.build, ctx, reach)
-    after = {dotnet_steps.FORMAT: dotnet_steps.format_check, dotnet_steps.TESTS: dotnet_steps.tests}
-    rest = [
-        timed(step, ctx, reach) if built.ok else failed(name, "não rodou: o build falhou")
-        for name, step in after.items()
-    ]
-    return [built, *rest]
+    results: list[StepResult] = []
+    left: dict[str, list[str]] = {}
+    for spec in verify.gate_steps(gate_text()):
+        if why := IN_CI.get(spec.name):
+            left.setdefault(why, []).append(spec.name)
+        elif spec.name not in SCOPED:
+            results.append(timed(spec.run, ctx))
+        elif any(r.name == build_core.NAME and not r.ok for r in results):
+            results.append(failed(spec.name, "não rodou: o build falhou"))
+        else:
+            results.append(timed(SCOPED[spec.name], ctx, reach))
+    return results, left
 
 
-def render(results: Sequence[StepResult], seconds: float) -> list[str]:
-    lines: list[str] = []
+def render(results: Sequence[StepResult], left: dict[str, list[str]], seconds: float) -> list[str]:
+    lines = [f"na CI  {', '.join(names)}: {why}" for why, names in left.items()]
     for result in results:
         first, *rest = result.details or ("",)
         lines.append(
-            f"{'ok   ' if result.ok else 'FALHA'} {result.name:<8} {result.elapsed:5.1f}s  {first}"
+            f"{'ok   ' if result.ok else 'FALHA'} {result.name:<15} {result.elapsed:5.1f}s  {first}"
         )
         lines += [f"        {line}" for line in rest]
     bad = [r.name for r in results if not r.ok]
@@ -73,15 +127,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"a base {base} não existe: rode `git fetch origin main` ou passe --base <ref>")
         return 1
     start = time.monotonic()
-    results = [
-        timed(step, ctx) for step in (commit_titles.run, pr_size.run, migration_order.run, docs)
-    ]
+    left: dict[str, list[str]] = {}
     try:
         with machine_lock.machine_lock(machine_lock.lock_path(), partial(print, flush=True)):
-            results += dotnet_run(ctx)
+            results, left = gate_run(ctx)
     except TimeoutError as busy:
-        results.append(failed("trava", str(busy)))
-    lines = render(results, time.monotonic() - start)
+        results = [failed("trava", str(busy))]
+    results.append(timed(docs, ctx))
+    lines = render(results, left, time.monotonic() - start)
     (ROOT / LOG).write_text("\n".join(lines) + "\n", encoding="utf-8")
     if len(lines) > REPORT_LINES:
         lines = [*lines[: REPORT_LINES - 2], f"... (resto em {LOG})", lines[-1]]

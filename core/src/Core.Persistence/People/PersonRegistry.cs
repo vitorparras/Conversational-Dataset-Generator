@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Core.Persistence.Custody;
 using Npgsql;
 using NpgsqlTypes;
@@ -8,8 +9,11 @@ namespace Core.Persistence.People;
 /// The people who operate the system. Each operation writes the person, the record of what was done and the event of the chain of custody in one transaction, so that
 /// the history never lacks a change nor holds one that did not happen. A person is deactivated and never deleted; what they reach comes from grants.
 /// </summary>
-public sealed partial class PersonRegistry
+public sealed class PersonRegistry
 {
+    private const string NamesOfIds = "SELECT id, name FROM public.person WHERE id = ANY(@ids)";
+    private const string NameOfId = "SELECT name FROM public.person WHERE id = @id";
+
     private readonly NpgsqlDataSource dataSource;
 
     /// <summary>The registry writes through the data source built with the application's credential.</summary>
@@ -217,4 +221,148 @@ public sealed partial class PersonRegistry
             false => PersonRefusals.Deactivated(),
             true => PersonRefusals.FunctionUnchanged(),
         };
+
+    /// <summary>Whether the registry has nobody at all, active or not, which is the one state where the first person can be made. It does not authenticate.</summary>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<bool> IsEmptyAsync(CancellationToken cancellationToken)
+    {
+        var command = dataSource.CreateCommand(PersonStatements.NobodyRegistered);
+        await using (command.ConfigureAwait(false))
+        {
+            return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is true;
+        }
+    }
+
+    private const string Narrowing = """
+        WHERE (@name::text IS NULL OR position(lower(@name::text) in lower(name)) > 0)
+          AND (@function::text IS NULL OR function_name = @function::text)
+          AND (@active::boolean IS NULL OR active = @active::boolean)
+        """;
+
+    // One statement, so the total and the page are read from the same snapshot; the page is clamped there, and with nobody left the one row it answers has no person.
+    private const string PageMatching = """
+        WITH matching AS (
+            SELECT id, name, function_name, active, count(*) OVER () AS counted, row_number() OVER (ORDER BY lower(name), id) AS place
+            FROM public.person
+        """ + " " + Narrowing + """
+        ),
+        shown AS (
+            SELECT coalesce(max(counted), 0)::integer AS total,
+                   LEAST(GREATEST(@page, 1), GREATEST(1, (coalesce(max(counted), 0)::integer + @size - 1) / @size)) AS page
+            FROM matching
+        )
+        SELECT shown.total, shown.page, matching.id, matching.name, matching.function_name, matching.active
+        FROM shown LEFT JOIN matching ON matching.place > (shown.page - 1) * @size AND matching.place <= shown.page * @size
+        ORDER BY matching.place
+        """;
+
+    /// <summary>
+    /// One page of the people the filter leaves, by name, with how many it leaves; the page asked beyond the last is the last, and one below the first is the first.
+    /// It reads only the name, the function and the state, which are what the list shows.
+    /// </summary>
+    /// <param name="filter">What narrows the list.</param>
+    /// <param name="page">The page, counted from one.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public Task<PersonPage> ListAsync(PersonFilter filter, int page, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        return PageAsync(filter, page, cancellationToken);
+    }
+
+    private async Task<PersonPage> PageAsync(PersonFilter filter, int page, CancellationToken cancellationToken)
+    {
+        var command = dataSource.CreateCommand(PageMatching);
+        await using (command.ConfigureAwait(false))
+        {
+            Bind(command, filter);
+            _ = command.Parameters.AddWithValue("size", NpgsqlDbType.Integer, PersonPage.Size);
+            _ = command.Parameters.AddWithValue("page", NpgsqlDbType.Integer, page);
+            var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await using (reader.ConfigureAwait(false))
+            {
+                return await PageOfAsync(reader, cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static void Bind(NpgsqlCommand command, PersonFilter filter)
+    {
+        _ = command.Parameters.AddWithValue("name", NpgsqlDbType.Text, string.IsNullOrWhiteSpace(filter.Name) ? DBNull.Value : filter.Name.Trim());
+        _ = command.Parameters.AddWithValue("function", NpgsqlDbType.Text, (object?)filter.Function ?? DBNull.Value);
+        _ = command.Parameters.AddWithValue("active", NpgsqlDbType.Boolean, filter.Active.HasValue ? filter.Active.Value : DBNull.Value);
+    }
+
+    private static async Task<PersonPage> PageOfAsync(DbDataReader reader, CancellationToken cancellationToken)
+    {
+        var people = new List<ListedPerson>();
+        var (total, shown) = (0, 1);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            (total, shown) = ((int)reader["total"], (int)reader["page"]);
+            if (reader["id"] is long id)
+            {
+                people.Add(new ListedPerson(id, (string)reader["name"], (string)reader["function_name"], (bool)reader["active"]));
+            }
+        }
+
+        return new PersonPage(people, total, shown);
+    }
+
+    /// <summary>
+    /// The names of use of the people with the identifiers given, active or not, read in one query, so that a list says who did something without one reading for each line.
+    /// An identifier nobody has is left out, and the one who shows the list says so. It does not authenticate.
+    /// </summary>
+    /// <param name="ids">The identifiers, which may repeat.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public Task<IReadOnlyDictionary<long, string>> NamesOfAsync(IEnumerable<long> ids, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var distinct = new HashSet<long>(ids);
+        var given = new long[distinct.Count];
+        distinct.CopyTo(given);
+        return NamingAsync(given, cancellationToken);
+    }
+
+    private async Task<IReadOnlyDictionary<long, string>> NamingAsync(long[] ids, CancellationToken cancellationToken)
+    {
+        if (ids.Length == 0)
+        {
+            return new Dictionary<long, string>();
+        }
+
+        var command = dataSource.CreateCommand(NamesOfIds);
+        await using (command.ConfigureAwait(false))
+        {
+            _ = command.Parameters.Add(new NpgsqlParameter<long[]>("ids", ids));
+            return await ReadNamesAsync(command, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<Dictionary<long, string>> ReadNamesAsync(NpgsqlCommand command, CancellationToken cancellationToken)
+    {
+        var names = new Dictionary<long, string>();
+        var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        await using (reader.ConfigureAwait(false))
+        {
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+            {
+                names[reader.GetInt64(0)] = reader.GetString(1);
+            }
+        }
+
+        return names;
+    }
+
+    /// <summary>The name of use of the person, active or not; null when nobody has the identifier. It does not authenticate.</summary>
+    /// <param name="personId">The identifier the registry gave.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<string?> NameOfAsync(long personId, CancellationToken cancellationToken)
+    {
+        var command = dataSource.CreateCommand(NameOfId);
+        await using (command.ConfigureAwait(false))
+        {
+            Add(command, "id", NpgsqlDbType.Bigint, personId);
+            return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
+        }
+    }
 }

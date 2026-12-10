@@ -21,7 +21,7 @@ public sealed class SingleOffsetArithmeticTests
         var findings = SingleOffsetArithmeticRules.Find([.. SourceTree.ProductionFiles(), .. GlobalUsings()]).ToList();
 
         Assert.NotEmpty(findings);
-        Assert.All(findings, finding => Assert.True(SingleOffsetArithmeticRules.InConverterFolder(finding.File), finding.ToString()));
+        Assert.All(findings, finding => Assert.True(SingleOffsetArithmeticRules.Allowed(finding.File), finding.ToString()));
     }
 
     [Fact]
@@ -53,6 +53,28 @@ public sealed class SingleOffsetArithmeticTests
         var violations = SingleOffsetArithmeticRules.Check([inside, .. ContractSources(), .. GlobalUsings()]);
 
         Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void SameCodeInTheRuleOfThePasswordIsAccepted()
+    {
+        var fixture = SourceTree.Fixture(Path.Combine(Fixtures, "OffsetArithmeticOutsideConverter.cs"));
+        var rule = SourceFile.FromText(Path.Combine(SourceTree.CoreRoot, SingleOffsetArithmeticRules.PasswordRule), fixture.Text);
+
+        var violations = SingleOffsetArithmeticRules.Check([rule, .. ContractSources(), .. GlobalUsings()]);
+
+        Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void SameCodeBesideTheRuleOfThePasswordIsRefused()
+    {
+        var fixture = SourceTree.Fixture(Path.Combine(Fixtures, "OffsetArithmeticOutsideConverter.cs"));
+        var beside = SourceFile.FromText(Path.Combine(SourceTree.CoreRoot, "src", "Core.Persistence", "People", fixture.FileName), fixture.Text);
+
+        var violations = SingleOffsetArithmeticRules.Check([beside, .. ContractSources(), .. GlobalUsings()]);
+
+        Assert.NotEmpty(violations);
     }
 
     private static List<Violation> FindingsIn(SourceFile fixture) =>

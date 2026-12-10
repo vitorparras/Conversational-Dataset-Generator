@@ -33,6 +33,9 @@ internal static class PersonRefusals
     internal static PersonResult PasswordInvalid() =>
         PersonResult.Refused(PersonOutcome.PasswordInvalid, "A senha não pode ser vazia.");
 
+    internal static PersonResult PasswordWeak() =>
+        PersonResult.Refused(PersonOutcome.PasswordInvalid, "A senha precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns.");
+
     /// <summary>The answer for a change whose custody event was attempted: done when the event is in the chain, otherwise the reason it was not.</summary>
     internal static PersonResult Chained(CustodyResult custody, long personId) => custody switch
     {

@@ -64,31 +64,31 @@ public sealed class ReversalRequests
         var judged = ReversalRequestRule.Judge(draft);
         return judged.Verdict == ReversalRequestVerdict.Incomplete
             ? Task.FromResult(new ReversalResult(ReversalOutcome.Incomplete) { Missing = judged.Missing })
-            : ReversalAttempts.RetriedAsync(dataSource, scope => AskInAsync(scope, by, judged, cancellationToken), time, cancellationToken);
+            : ReversalAttempts.RetriedAsync(dataSource, scope => AskInAsync(scope, by.Domain, by.Person, judged, cancellationToken), time, cancellationToken);
     }
 
-    private async Task<(ReversalResult, CustodyEvent?)> AskInAsync(CustodyScope scope, (int Domain, long Person) by, ReversalRequestJudgment judged, CancellationToken cancellationToken)
+    private async Task<(ReversalResult, CustodyEvent?)> AskInAsync(CustodyScope scope, int domain, long person, ReversalRequestJudgment judged, CancellationToken cancellationToken)
     {
-        await DeclareAsync(scope, by.Domain, cancellationToken).ConfigureAwait(false);
+        await DeclareAsync(scope, domain, cancellationToken).ConfigureAwait(false);
         if (judged.Request is not { } request)
         {
             var wide = judged.Scope!.Value;
-            return (new ReversalResult(ReversalOutcome.TooWide) { Scope = wide }, CustodyEvent.ReversalRequestRefusedByScope(by.Person, by.Domain, wide));
+            return (new ReversalResult(ReversalOutcome.TooWide) { Scope = wide }, CustodyEvent.ReversalRequestRefusedByScope(person, domain, wide));
         }
 
-        if (!await ReversalStanding.IsCurationAsync(scope, by.Person, cancellationToken).ConfigureAwait(false))
+        if (!await ReversalStanding.IsCurationAsync(scope, person, cancellationToken).ConfigureAwait(false))
         {
-            return (new ReversalResult(ReversalOutcome.NotCuration), CustodyEvent.ReversalRequestRefused(by.Person, request.ItemId, request.Marker, CustodyReason.ReversalFunction));
+            return (new ReversalResult(ReversalOutcome.NotCuration), CustodyEvent.ReversalRequestRefused(person, request.ItemId, request.Marker, CustodyReason.ReversalFunction));
         }
 
         Bound[] marker = [new("item", NpgsqlDbType.Bigint, request.ItemId), new("marker", NpgsqlDbType.Text, request.Marker)];
         if (await ScalarAsync(scope, (ContentQueries.ReadReversalMarkerInItem, marker), cancellationToken).ConfigureAwait(false) is null)
         {
-            return (new ReversalResult(ReversalOutcome.MarkerNotInItem), CustodyEvent.ReversalRequestRefused(by.Person, request.ItemId, request.Marker, CustodyReason.ReversalScope));
+            return (new ReversalResult(ReversalOutcome.MarkerNotInItem), CustodyEvent.ReversalRequestRefused(person, request.ItemId, request.Marker, CustodyReason.ReversalScope));
         }
 
-        var id = await InsertAsync(scope, by.Domain, by.Person, request, cancellationToken).ConfigureAwait(false);
-        return (new ReversalResult(ReversalOutcome.Recorded) { Id = id }, CustodyEvent.ReversalRequested(by.Person, id, request.Marker));
+        var id = await InsertAsync(scope, domain, person, request, cancellationToken).ConfigureAwait(false);
+        return (new ReversalResult(ReversalOutcome.Recorded) { Id = id }, CustodyEvent.ReversalRequested(person, id, request.Marker));
     }
 
     private async Task<long> InsertAsync(CustodyScope scope, int domain, long person, ReversalRequest request, CancellationToken cancellationToken)

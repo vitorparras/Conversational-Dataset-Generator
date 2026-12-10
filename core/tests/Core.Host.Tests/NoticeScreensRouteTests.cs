@@ -138,7 +138,7 @@ public sealed class NoticeScreensRouteTests
             return new World(database, source, host);
         }
 
-        internal Task TellPasswordResetAsync(long personId, int sessionsEnded) => source.TellPasswordResetAsync(personId, sessionsEnded, "ZQX-SENHA-0713");
+        internal Task TellPasswordResetAsync(long personId, int sessionsEnded) => source.TellPasswordResetAsync(personId, sessionsEnded, "ZQX-SENHA-0713-A");
 
         internal async Task<long> NewPersonAsync()
         {

@@ -104,9 +104,9 @@ public sealed class PeopleRegistrationTests(BrowserFixture browser, PeopleHostFi
     }
 
     [Theory]
-    [InlineData("", "Anotação", "ZQX-x", "pessoa-nome", "O nome de uso não pode ser vazio nem ter espaço no começo ou no fim.")]
-    [InlineData("zqx-com-espaco-no-fim ", "Anotação", "ZQX-x", "pessoa-nome", "O nome de uso não pode ser vazio nem ter espaço no começo ou no fim.")]
-    [InlineData("zqx-sem-funcao", "", "ZQX-x", "pessoa-funcao", "não consta da política de acesso")]
+    [InlineData("", "Anotação", "ZQX-x-senha-longa", "pessoa-nome", "O nome de uso não pode ser vazio nem ter espaço no começo ou no fim.")]
+    [InlineData("zqx-com-espaco-no-fim ", "Anotação", "ZQX-x-senha-longa", "pessoa-nome", "O nome de uso não pode ser vazio nem ter espaço no começo ou no fim.")]
+    [InlineData("zqx-sem-funcao", "", "ZQX-x-senha-longa", "pessoa-funcao", "não consta da política de acesso")]
     [InlineData("zqx-sem-senha", "Anotação", "", "pessoa-senha", "A senha não pode ser vazia.")]
     public async Task ABlankNameAFunctionNotChosenOrABlankPasswordSendsTheFormBackWithThatFieldInErrorAndTheRestAsTyped(string name, string function, string password, string field, string reason)
     {

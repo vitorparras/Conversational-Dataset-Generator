@@ -10,8 +10,6 @@ namespace Core.Host.Operators;
 /// </summary>
 internal sealed class OperatorAdministration
 {
-    private const string BlankSecret = "A senha não pode ser vazia.";
-
     // Static, so it lives with the process and is never disposed: the host has one administration over one store of sessions.
     private static readonly SemaphoreSlim Resetting = new(1, 1);
 
@@ -44,15 +42,15 @@ internal sealed class OperatorAdministration
         await Registry.ActiveFunctionOfAsync(subject, cancellationToken).ConfigureAwait(false) == PersonFunctions.Administration;
 
     /// <summary>
-    /// Registers a person as the route and the screen do: a blank first password is refused as an invalid password before anything is asked of the registry; otherwise the person is made
+    /// Registers a person as the route and the screen do: a first password that <see cref="PasswordRule"/> refuses is refused before anything is asked of the registry; otherwise the person is made
     /// and the password set, both by the author. The answer of the password is null when the person was not made. Nothing here keeps or answers back the password.
     /// </summary>
     internal Task<(PersonResult Made, PersonResult? Password)> RegisterAsync(long author, NewPerson fresh, string password, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(fresh);
         ArgumentNullException.ThrowIfNull(password);
-        return password.Length == 0
-            ? Task.FromResult<(PersonResult Made, PersonResult? Password)>((new PersonResult { Outcome = PersonOutcome.PasswordInvalid, Refusal = BlankSecret }, null))
+        return PasswordRule.Judge(password) is { } weak
+            ? Task.FromResult<(PersonResult Made, PersonResult? Password)>((weak, null))
             : CreateAsync(author, fresh, password, cancellationToken);
     }
 

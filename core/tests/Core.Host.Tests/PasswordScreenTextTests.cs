@@ -4,7 +4,7 @@ using Core.Host.Screens;
 namespace Core.Host.Tests;
 
 /// <summary>
-/// The page of the own password in the pattern of decision 0058 (issue 883): nothing but the title and the fields in front, and what a change does to the other sessions and the only demand on the
+/// The page of the own password in the pattern of decision 0058 (issue 883): nothing but the title and the fields in front, and what a change does to the other sessions and the rule of the
 /// new password folded under "Como funciona".
 /// </summary>
 public sealed class PasswordScreenTextTests
@@ -19,6 +19,6 @@ public sealed class PasswordScreenTextTests
         Assert.Equal("Todos os campos são obrigatórios.", hint.Groups[1].Value);
         ScreenPattern.IsFolded(page, "Ao trocar, as suas outras sessões abertas são encerradas.");
         ScreenPattern.IsFolded(page, "Esta sessão continua aberta.");
-        ScreenPattern.IsFolded(page, "O sistema só exige que a senha nova não fique em branco.");
+        ScreenPattern.IsFolded(page, "A senha nova precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns.");
     }
 }

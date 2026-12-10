@@ -9,6 +9,9 @@ internal static class PasswordChangeWords
     /// <summary>The new password is empty.</summary>
     internal const string BlankReplacement = "Informe a nova senha.";
 
+    /// <summary>The new password is short or one of the common ones.</summary>
+    internal const string WeakReplacement = "A nova senha precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns.";
+
     /// <summary>The two new passwords typed are not the same, so none is written.</summary>
     internal const string Mismatch = "As duas senhas novas não são iguais. Digite de novo.";
 }

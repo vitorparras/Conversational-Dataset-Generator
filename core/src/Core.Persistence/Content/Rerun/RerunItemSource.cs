@@ -16,12 +16,12 @@ internal static class RerunItemSource
 {
     /// <summary>The item not emptied, sealed; none when it was emptied.</summary>
     internal static Task<List<StoredItem>> ReadAsync(CustodyScope scope, long itemId, CancellationToken cancellationToken) =>
-        RowsAsync(scope, (ContentQueries.ReadResanitizationSource, [new("id", NpgsqlDbType.Bigint, itemId)]), Stored, cancellationToken);
+        RowsAsync(scope, ContentQueries.ReadResanitizationSource, [new("id", NpgsqlDbType.Bigint, itemId)], Stored, cancellationToken);
 
     /// <summary>The items of the batch of the item, in the order they came in, each with its map; no text.</summary>
     internal static async Task<RerunBatch> LayoutAsync(CustodyScope scope, long itemId, CancellationToken cancellationToken)
     {
-        var rows = await RowsAsync(scope, (ContentQueries.ReadRerunBatch, [new("id", NpgsqlDbType.Bigint, itemId)]), row => (Item: new RerunBatchItem(
+        var rows = await RowsAsync(scope, ContentQueries.ReadRerunBatch, [new("id", NpgsqlDbType.Bigint, itemId)], row => (Item: new RerunBatchItem(
             row.GetInt64(0), row.GetBoolean(1), row.IsDBNull(2) ? null : row.GetInt64(2)), Conversation: row.GetBoolean(3)), cancellationToken).ConfigureAwait(false);
         return new RerunBatch(rows is [var first, ..] && first.Conversation, [.. rows.Select(row => row.Item)]);
     }
@@ -31,9 +31,9 @@ internal static class RerunItemSource
     /// emptied or does not open, and unrecorded when the chain did not record a reading, which writes nothing of the rerun.
     /// </summary>
     internal static async Task<(RerunSource? Source, bool Unrecorded)> BeforeAsync(
-        (NpgsqlDataSource DataSource, ProtectedContentReader Reader) store, RerunHold hold, TimeProvider time, CancellationToken cancellationToken)
+        NpgsqlDataSource dataSource, ProtectedContentReader reader, RerunHold hold, TimeProvider time, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(store.DataSource, hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var scope = transaction.AsCustodyScope();
@@ -43,26 +43,27 @@ internal static class RerunItemSource
             }
 
             var layout = await LayoutAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
-            var reading = new ConversationReading(store.Reader.ReadAsync, hold.DomainId);
+            var reading = new ConversationReading(reader.ReadAsync, hold.DomainId);
             Task<ContentReadResult> HeldAsync(CancellationToken token) =>
-                store.Reader.ReadHeldSanitizedAsync(hold.DomainId, hold.ItemId, hold.Entry, hold.Until, time.GetUtcNow(), token);
-            return await OpenedAsync(reading, HeldAsync, (hold.ItemId, stored, layout), cancellationToken).ConfigureAwait(false);
+                reader.ReadHeldSanitizedAsync(hold.DomainId, hold.ItemId, hold.Entry, hold.Until, time.GetUtcNow(), token);
+            return await OpenedAsync(reading, HeldAsync, hold.ItemId, stored, layout, cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <summary>What refuses the item before anything opens: the loss declared of the key of its raw text or of its map, or a label the installation does not hold.</summary>
     internal static async Task<ContentReadResult?> RefusalAsync((NpgsqlDataSource DataSource, ProtectedContent Content) store, StoredItem stored, CancellationToken cancellationToken) =>
-        await SealedValueRefusal.OfAsync(store, (stored.Raw, stored.Key), cancellationToken).ConfigureAwait(false)
-        ?? (stored.Entries is { } entries ? await SealedValueRefusal.OfAsync(store, (entries, stored.MapKey!), cancellationToken).ConfigureAwait(false) : null);
+        await SealedValueRefusal.OfAsync(store.DataSource, store.Content, stored.Raw, stored.Key, cancellationToken).ConfigureAwait(false)
+        ?? (stored.Entries is { } entries
+            ? await SealedValueRefusal.OfAsync(store.DataSource, store.Content, entries, stored.MapKey!, cancellationToken).ConfigureAwait(false)
+            : null);
 
     /// <summary>
     /// What the item holds, opened by the reader in the order raw text, occurrences, sanitized text and map, each with its event; none when one of them is no longer there or did not
     /// open, unrecorded when the chain did not record its reading. The sanitized text, cleared or not, is opened by the reading of the held item, apart from the batch, to compare.
     /// </summary>
     private static async Task<(RerunSource? Source, bool Unrecorded)> OpenedAsync(
-        ConversationReading reading, Func<CancellationToken, Task<ContentReadResult>> held, (long ItemId, StoredItem Stored, RerunBatch Layout) item, CancellationToken cancellationToken)
+        ConversationReading reading, Func<CancellationToken, Task<ContentReadResult>> held, long itemId, StoredItem stored, RerunBatch layout, CancellationToken cancellationToken)
     {
-        var (itemId, stored, layout) = item;
         List<(ProtectedColumn Column, long RowId)> columns = [(ContentColumns.RawText, itemId), (ContentColumns.Occurrences, itemId), (ContentColumns.SanitizedText, itemId)];
         if (stored.MapId is { } mapId)
         {

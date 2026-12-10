@@ -99,14 +99,14 @@ public sealed class DomainCreation
             return null;
         }
 
-        return await WriteAllAsync(scope, (id, name), answer, cancellationToken).ConfigureAwait(false);
+        return await WriteAllAsync(scope, id, name, answer, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<CustodyResult?> WriteAllAsync(CustodyScope scope, (int Id, string Name) domain, Answer answer, CancellationToken cancellationToken)
+    private async Task<CustodyResult?> WriteAllAsync(CustodyScope scope, int id, string name, Answer answer, CancellationToken cancellationToken)
     {
         try
         {
-            await WriteDomainAsync(scope, domain, cancellationToken).ConfigureAwait(false);
+            await WriteDomainAsync(scope, (id, name), cancellationToken).ConfigureAwait(false);
         }
         catch (PostgresException taken) when (taken.SqlState == PostgresErrorCodes.UniqueViolation)
         {
@@ -117,15 +117,15 @@ public sealed class DomainCreation
             return null;
         }
 
-        var chain = await append(scope, CustodyEvent.DomainCreated(domain.Id), cancellationToken).ConfigureAwait(false);
+        var chain = await append(scope, CustodyEvent.DomainCreated(id), cancellationToken).ConfigureAwait(false);
         if (chain.Outcome != CustodyOutcome.Appended)
         {
-            answer.Result = new DomainCreationResult { Outcome = ChainRefused(chain.Outcome), DomainId = domain.Id, ChainOutcome = chain.Outcome };
+            answer.Result = new DomainCreationResult { Outcome = ChainRefused(chain.Outcome), DomainId = id, ChainOutcome = chain.Outcome };
             return null;
         }
 
         await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
-        answer.Result = new DomainCreationResult { Outcome = DomainCreationOutcome.Created, DomainId = domain.Id, Sequence = chain.Sequence };
+        answer.Result = new DomainCreationResult { Outcome = DomainCreationOutcome.Created, DomainId = id, Sequence = chain.Sequence };
         return chain;
     }
 

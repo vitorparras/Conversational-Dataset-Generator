@@ -105,7 +105,7 @@ public sealed class ProtectedContentReader
 
     /// <summary>What a reading is told before anything is recorded: the loss of the key it is sealed under, which was declared, or a label the installation does not hold.</summary>
     private Task<ContentReadResult?> RefusedBeforeRecordingAsync(StoredValue stored, CancellationToken cancellationToken) =>
-        SealedValueRefusal.OfAsync((dataSource, protectedContent), (stored.Envelope!, stored.Key!), cancellationToken);
+        SealedValueRefusal.OfAsync(dataSource, protectedContent, stored.Envelope!, stored.Key!, cancellationToken);
 
     private async Task<StoredValue> FetchAsync(ContentRead request, Lookup lookup, CancellationToken cancellationToken)
     {

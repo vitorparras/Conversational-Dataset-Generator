@@ -61,28 +61,28 @@ public sealed class SubmissionGate
         var id = new SubmissionId(newId());
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var content = await TakeAsync(submission.Content, hash, cancellationToken).ConfigureAwait(false);
-        var received = (Digest: Convert.ToHexStringLower(hash.GetHashAndReset()), Bytes: content.Length);
+        var (digest, bytes) = (Convert.ToHexStringLower(hash.GetHashAndReset()), content.Length);
         if (content.Length > maxBytes)
         {
-            return SubmissionResult.Refused(id, received.Digest, received.Bytes, SubmissionRefusal.TooLarge);
+            return SubmissionResult.Refused(id, digest, bytes, SubmissionRefusal.TooLarge);
         }
 
         return readers.TryGet(submission.Format, out var reader)
-            ? Judge(id, received, reader, content)
-            : SubmissionResult.Refused(id, received.Digest, received.Bytes, SubmissionRefusal.UnknownFormat);
+            ? Judge(id, digest, bytes, reader, content)
+            : SubmissionResult.Refused(id, digest, bytes, SubmissionRefusal.UnknownFormat);
     }
 
-    private static SubmissionResult Judge(SubmissionId id, (string Digest, long Bytes) received, ISourceReader reader, byte[] content)
+    private static SubmissionResult Judge(SubmissionId id, string digest, long bytes, ISourceReader reader, byte[] content)
     {
         if (!reader.Recognizes(content.AsSpan(0, Math.Min(content.Length, reader.Limits.HeadBytes))))
         {
-            return SubmissionResult.Refused(id, received.Digest, received.Bytes, SubmissionRefusal.FormatNotConfirmed);
+            return SubmissionResult.Refused(id, digest, bytes, SubmissionRefusal.FormatNotConfirmed);
         }
 
         var outcome = reader.Read(content);
         return outcome.Material is { } material
-            ? SubmissionResult.Read(id, received, material)
-            : SubmissionResult.Refused(id, received.Digest, received.Bytes, SubmissionRefusal.Unreadable, outcome.Reason);
+            ? SubmissionResult.Read(id, (digest, bytes), material)
+            : SubmissionResult.Refused(id, digest, bytes, SubmissionRefusal.Unreadable, outcome.Reason);
     }
 
     /// <summary>Reads up to one byte past the limit and no more, hashing what it reads; a stream that gives more is left unread from the first byte past the limit.</summary>

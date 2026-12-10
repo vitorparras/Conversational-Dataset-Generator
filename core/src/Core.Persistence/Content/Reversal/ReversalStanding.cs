@@ -22,13 +22,13 @@ internal static class ReversalStanding
     internal static async Task<ListedReversal?> ReadAsync(CustodyScope scope, long requestId, CancellationToken cancellationToken)
     {
         Bound[] request = [new("id", NpgsqlDbType.Bigint, requestId)];
-        var rows = await RowsAsync(scope, (ContentQueries.ReadReversalRequest, request), Listed, cancellationToken).ConfigureAwait(false);
+        var rows = await RowsAsync(scope, ContentQueries.ReadReversalRequest, request, Listed, cancellationToken).ConfigureAwait(false);
         return rows.Count == 0 ? null : rows[0];
     }
 
     /// <summary>The moment of the database in the transaction of the scope, the only clock of the term.</summary>
     internal static async Task<DateTimeOffset> NowAsync(CustodyScope scope, CancellationToken cancellationToken) =>
-        (await RowsAsync(scope, (Now, NoValues), row => row.GetFieldValue<DateTimeOffset>(0), cancellationToken).ConfigureAwait(false))[0];
+        (await RowsAsync(scope, Now, NoValues, row => row.GetFieldValue<DateTimeOffset>(0), cancellationToken).ConfigureAwait(false))[0];
 
     internal static ListedReversal Listed(NpgsqlDataReader row)
     {

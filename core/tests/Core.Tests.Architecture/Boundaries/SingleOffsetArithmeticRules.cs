@@ -10,6 +10,9 @@ internal static class SingleOffsetArithmeticRules
     /// <summary>The folder, below <c>core/</c>, where the conversion lives.</summary>
     public const string ConverterFolder = "src/Core.Boundary/Text/";
 
+    /// <summary>The one file outside the converter that counts code points: the length of a new password, never the service's text.</summary>
+    public const string PasswordRule = "src/Core.Persistence/People/PasswordRule.cs";
+
     private const string EnumerateRunes = "EnumerateRunes";
 
     /// <summary>The code, below <c>core/</c>, that writes a replacement over a text: the sanitizer and the swap of the pseudonymization.</summary>
@@ -36,7 +39,7 @@ internal static class SingleOffsetArithmeticRules
 
     /// <summary>Every finding outside the converter's folder.</summary>
     public static IEnumerable<Violation> Check(IReadOnlyList<SourceFile> files) =>
-        Find(files).Where(violation => !InConverterFolder(violation.File));
+        Find(files).Where(violation => !Allowed(violation.File));
 
     /// <summary>Every finding, wherever it is; the files are bound together, so a name in one resolves to a type in another.</summary>
     public static IEnumerable<Violation> Find(IReadOnlyList<SourceFile> files)
@@ -47,6 +50,10 @@ internal static class SingleOffsetArithmeticRules
 
     public static bool InConverterFolder(string path) =>
         Path.GetRelativePath(SourceTree.CoreRoot, path).Replace('\\', '/').StartsWith(ConverterFolder, StringComparison.Ordinal);
+
+    /// <summary>Whether a finding in the file is allowed: the converter's folder, or the rule of the password.</summary>
+    public static bool Allowed(string path) =>
+        InConverterFolder(path) || string.Equals(Path.GetRelativePath(SourceTree.CoreRoot, path).Replace('\\', '/'), PasswordRule, StringComparison.Ordinal);
 
     /// <summary>
     /// Every cut of a text in the code that writes a replacement over it, whatever offset the cut takes: an offset carried through the trail is no longer the occurrence's, so

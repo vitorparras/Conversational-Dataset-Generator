@@ -8,8 +8,9 @@ using Npgsql;
 namespace Core.Host.Tests.Operators;
 
 /// <summary>
-/// What the change of the own password decides before the store of credentials answers (issue 597): an empty new password is refused and counts nothing, and a full limit of the entry refuses
-/// with the answer of any refusal, without the current password being checked, counting in the delay of the entry. The database here never answers: reaching it is seen from the outside.
+/// What the change of the own password decides before the store of credentials answers (issue 597): an empty new password, and one that is short or common, is refused and counts
+/// nothing, and a full limit of the entry refuses with the answer of any refusal, without the current password being checked, counting in the delay of the entry. The database here never
+/// answers: reaching it is seen from the outside.
 /// </summary>
 public sealed class PasswordChangeTests
 {
@@ -29,6 +30,32 @@ public sealed class PasswordChangeTests
     }
 
     [Fact]
+    public async Task AShortNewPasswordIsRefusedAsWeakBeforeAnythingIsCheckedOrCounted()
+    {
+        var delay = new SignInDelay(new ManualClock());
+        using var database = new SignInSaturationTests.SilentDatabase();
+        var change = Change(database.ConnectionString, delay);
+
+        var result = await change.ChangeAsync(new PasswordChangeRequest(7, "session", Here), "the current one", "zqx-senha-14cp", TestContext.Current.CancellationToken);
+
+        Assert.Equal((PasswordChangeOutcome.WeakReplacement, 0), (result.Outcome, database.Connections));
+        Assert.True(delay.RefusedAsync("someone", Here, TestContext.Current.CancellationToken).IsCompleted);
+    }
+
+    [Fact]
+    public async Task ACommonNewPasswordIsRefusedAsWeakBeforeAnythingIsCheckedOrCounted()
+    {
+        var delay = new SignInDelay(new ManualClock());
+        using var database = new SignInSaturationTests.SilentDatabase();
+        var change = Change(database.ConnectionString, delay);
+
+        var result = await change.ChangeAsync(new PasswordChangeRequest(7, "session", Here), "the current one", "senhasenhasenha", TestContext.Current.CancellationToken);
+
+        Assert.Equal((PasswordChangeOutcome.WeakReplacement, 0), (result.Outcome, database.Connections));
+        Assert.True(delay.RefusedAsync("someone", Here, TestContext.Current.CancellationToken).IsCompleted);
+    }
+
+    [Fact]
     public async Task WithNoPlaceLeftInTheLimitsOfTheEntryTheChangeIsRefusedWithoutCheckingThePasswordAndCountsInTheDelay()
     {
         var delay = new SignInDelay(new ManualClock());
@@ -36,10 +63,24 @@ public sealed class PasswordChangeTests
         using var database = new SignInSaturationTests.SilentDatabase();
         var change = Change(database.ConnectionString, delay);
 
-        var result = await change.ChangeAsync(new PasswordChangeRequest(7, "session", Here), "the current one", "the new one", TestContext.Current.CancellationToken);
+        var result = await change.ChangeAsync(new PasswordChangeRequest(7, "session", Here), "the current one", "the new one, long enough", TestContext.Current.CancellationToken);
 
         Assert.Equal((PasswordChangeOutcome.Refused, 0), (result.Outcome, database.Connections));
         Assert.False(delay.RefusedAsync("someone", Here, TestContext.Current.CancellationToken).IsCompleted);
+        places.ForEach(place => place!.Dispose());
+    }
+
+    [Fact]
+    public async Task ANewPasswordOfExactlyFifteenCharactersPassesTheRuleAndGoesOnToTheLimitsOfTheEntry()
+    {
+        var delay = new SignInDelay(new ManualClock());
+        var places = Enumerable.Range(0, SignInDelay.MaxWaitingPerOrigin).Select(_ => delay.Admit(Here)).ToList();
+        using var database = new SignInSaturationTests.SilentDatabase();
+        var change = Change(database.ConnectionString, delay);
+
+        var result = await change.ChangeAsync(new PasswordChangeRequest(7, "session", Here), "the current one", "zqx-senha-15-cp", TestContext.Current.CancellationToken);
+
+        Assert.Equal((PasswordChangeOutcome.Refused, 0), (result.Outcome, database.Connections));
         places.ForEach(place => place!.Dispose());
     }
 

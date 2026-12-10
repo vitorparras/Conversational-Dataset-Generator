@@ -12,25 +12,30 @@ namespace Core.Ingestion.Pseudonymizing;
 internal static class ConversationDecision
 {
     /// <summary>The markers of the names new to the message and the groups of those that take a new one; none when the message is refused.</summary>
-    /// <param name="messages">The message rerun, and what every message of the conversation holds, in the order they came in.</param>
+    /// <param name="own">The message rerun.</param>
+    /// <param name="all">What every message of the conversation holds, in the order they came in.</param>
     /// <param name="answer">The answer of the service for the texts of the conversation.</param>
-    /// <param name="work">The rerun of the steps in force, and the swap, which slices the originals.</param>
-    /// <param name="found">The names new to the message and the markers the maps gave already.</param>
+    /// <param name="steps">The rerun of the steps in force.</param>
+    /// <param name="swap">The swap, which slices the originals.</param>
+    /// <param name="freshNames">The names new to the message.</param>
+    /// <param name="sharedMarkers">The markers the maps gave already.</param>
     internal static ConversationNames? Decided(
-        (MessageText Own, IReadOnlyList<MessageFacts> All) messages,
+        MessageText own,
+        IReadOnlyList<MessageFacts> all,
         ItemAnalysisResponse answer,
-        (SanitizationRerun Steps, PseudonymSwap Swap) work,
-        (IReadOnlyList<OriginalOfKind> Fresh, IReadOnlyDictionary<OriginalOfKind, string> Shared) found)
+        SanitizationRerun steps,
+        PseudonymSwap swap,
+        IEnumerable<OriginalOfKind> freshNames,
+        IReadOnlyDictionary<OriginalOfKind, string> sharedMarkers)
     {
-        var (own, all) = messages;
-        if (MessageFacts.GroupsOf(own, answer, work) is not { } groups)
+        if (MessageFacts.GroupsOf(own, answer, (steps, swap)) is not { } groups)
         {
             return null;
         }
 
-        var shared = new Dictionary<OriginalOfKind, string>(found.Shared);
+        var shared = new Dictionary<OriginalOfKind, string>(sharedMarkers);
         var fresh = new Dictionary<OriginalOfKind, int>();
-        foreach (var name in found.Fresh.Where(name => !shared.ContainsKey(name)))
+        foreach (var name in freshNames.Where(name => !shared.ContainsKey(name)))
         {
             if (!groups.TryGetValue(name, out var group))
             {
@@ -43,7 +48,7 @@ internal static class ConversationDecision
             {
                 shared[name] = marker;
             }
-            else if (MayHold(name, all, work.Swap.Boundaries))
+            else if (MayHold(name, all, swap.Boundaries))
             {
                 return null;
             }

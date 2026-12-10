@@ -53,7 +53,7 @@ public sealed class PersonChangeTransactionTests : IClassFixture<CustodyDatabase
     public async Task PasswordAndItsEventAreWrittenByTheSameTransaction()
     {
         var id = await CreateAsync();
-        _ = await (await database.CredentialsAsync(2)).SetPasswordAsync(id, "ZQX-SENHA-5811", CustodyAuthor.System, TestContext.Current.CancellationToken);
+        _ = await (await database.CredentialsAsync(2)).SetPasswordAsync(id, "ZQX-SENHA-5811-A", CustodyAuthor.System, TestContext.Current.CancellationToken);
 
         Assert.True(await database.FlagAsOwnerAsync(
             "SELECT c.xmin::text = e.xmin::text FROM public.person_credential c JOIN public.custody_event e ON e.item_id = c.person_id AND e.step = 'person_password_set' WHERE c.person_id = @id",
@@ -103,7 +103,7 @@ public sealed class PersonChangeTransactionTests : IClassFixture<CustodyDatabase
         var id = await CreateAsync();
         var credentials = await database.CredentialsAsync(2);
 
-        var result = await WhileTheLinkIsHeldAsync(() => credentials.SetPasswordAsync(id, "ZQX-SENHA-5812", CustodyAuthor.System, TestContext.Current.CancellationToken));
+        var result = await WhileTheLinkIsHeldAsync(() => credentials.SetPasswordAsync(id, "ZQX-SENHA-5812-A", CustodyAuthor.System, TestContext.Current.CancellationToken));
 
         Assert.Equal(PersonOutcome.ChainBusy, result.Outcome);
         Assert.Equal(0L, await database.CountAsOwnerAsync("SELECT count(*) FROM public.person_credential WHERE person_id = @id", ("id", id)));

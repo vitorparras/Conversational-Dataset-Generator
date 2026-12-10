@@ -56,22 +56,22 @@ internal sealed class ReversalDeciding
             TermDays = request.TermDays,
             Now = now,
         };
-        return await AnswerAsync(scope, act, (ReversalAuthorizationRule.Judge(ask), until, request.State), cancellationToken).ConfigureAwait(false);
+        return await AnswerAsync(scope, act, ReversalAuthorizationRule.Judge(ask), until, request.State, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>What the verdict becomes: a refusal recorded, a term refused with nothing written, a request already closed, or the authorization written.</summary>
     private static async Task<(ReversalResult, CustodyEvent?)> AnswerAsync(
-        CustodyScope scope, ReversalAct act, (ReversalAuthorizationVerdict Verdict, DateTimeOffset? Until, ReversalState State) judged, CancellationToken cancellationToken)
+        CustodyScope scope, ReversalAct act, ReversalAuthorizationVerdict verdict, DateTimeOffset? until, ReversalState state, CancellationToken cancellationToken)
     {
-        return judged.Verdict switch
+        return verdict switch
         {
             ReversalAuthorizationVerdict.NotCuration => Refused(ReversalOutcome.NotCuration, CustodyReason.ReversalFunction),
             ReversalAuthorizationVerdict.OwnRequest => Refused(ReversalOutcome.OwnRequest, CustodyReason.ReversalSelf),
             ReversalAuthorizationVerdict.TermInThePast => (new ReversalResult(ReversalOutcome.TermInThePast), null),
             ReversalAuthorizationVerdict.LongerThanAsked => (new ReversalResult(ReversalOutcome.LongerThanAsked), null),
-            ReversalAuthorizationVerdict.Authorized when judged.State is ReversalState.Declined or ReversalState.Authorized or ReversalState.Revealed =>
+            ReversalAuthorizationVerdict.Authorized when state is ReversalState.Declined or ReversalState.Authorized or ReversalState.Revealed =>
                 (new ReversalResult(ReversalOutcome.Closed), null),
-            ReversalAuthorizationVerdict.Authorized => await WriteAsync(scope, act, judged.Until, cancellationToken).ConfigureAwait(false),
+            ReversalAuthorizationVerdict.Authorized => await WriteAsync(scope, act, until, cancellationToken).ConfigureAwait(false),
             _ => throw new UnreachableException(),
         };
 

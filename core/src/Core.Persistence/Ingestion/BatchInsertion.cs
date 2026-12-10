@@ -13,7 +13,7 @@ internal static class BatchInsertion
         var batch = await InsertBatchAsync(scope, opening, cancellationToken).ConfigureAwait(false);
         if (opening.Origin is { Content: { } content, Key: { } key })
         {
-            await InsertOriginAsync(scope, opening.DomainId, (batch, content.Envelope, key), cancellationToken).ConfigureAwait(false);
+            await InsertOriginAsync(scope, opening.DomainId, batch, content.Envelope, key, cancellationToken).ConfigureAwait(false);
         }
 
         return batch;
@@ -39,16 +39,16 @@ internal static class BatchInsertion
     }
 
     private static async Task InsertOriginAsync(
-        CustodyScope scope, int domainId, (long Batch, ReadOnlyMemory<byte> Envelope, ContentKey Key) origin, CancellationToken cancellationToken)
+        CustodyScope scope, int domainId, long batch, ReadOnlyMemory<byte> envelope, ContentKey key, CancellationToken cancellationToken)
     {
         var command = scope.CreateCommand(ContentQueries.InsertBatchOrigin);
         await using (command.ConfigureAwait(false))
         {
             _ = command.Parameters.Add(new NpgsqlParameter("domain", NpgsqlDbType.Integer) { Value = domainId });
-            _ = command.Parameters.Add(new NpgsqlParameter("batch", NpgsqlDbType.Bigint) { Value = origin.Batch });
-            _ = command.Parameters.Add(new NpgsqlParameter("origin", NpgsqlDbType.Bytea) { Value = origin.Envelope.ToArray() });
-            _ = command.Parameters.Add(new NpgsqlParameter("epoch", NpgsqlDbType.Integer) { Value = origin.Key.Epoch });
-            _ = command.Parameters.Add(new NpgsqlParameter("wrapped", NpgsqlDbType.Bytea) { Value = origin.Key.Wrapped.ToArray() });
+            _ = command.Parameters.Add(new NpgsqlParameter("batch", NpgsqlDbType.Bigint) { Value = batch });
+            _ = command.Parameters.Add(new NpgsqlParameter("origin", NpgsqlDbType.Bytea) { Value = envelope.ToArray() });
+            _ = command.Parameters.Add(new NpgsqlParameter("epoch", NpgsqlDbType.Integer) { Value = key.Epoch });
+            _ = command.Parameters.Add(new NpgsqlParameter("wrapped", NpgsqlDbType.Bytea) { Value = key.Wrapped.ToArray() });
             _ = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         }
     }

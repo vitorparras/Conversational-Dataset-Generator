@@ -95,7 +95,7 @@ public sealed class DomainRewrap
         var (rewrapped, after) = (0, 0L);
         while (true)
         {
-            var (last, read, changed) = await RewrapBatchAsync(plan, keys, (table, after), cancellationToken).ConfigureAwait(false);
+            var (last, read, changed) = await RewrapBatchAsync(plan, keys, table, after, cancellationToken).ConfigureAwait(false);
             rewrapped += changed;
             if (read < batch)
             {
@@ -106,34 +106,34 @@ public sealed class DomainRewrap
         }
     }
 
-    private async Task<(long Last, int Read, int Changed)> RewrapBatchAsync(Plan plan, ItemKeys keys, (Table Table, long After) page, CancellationToken cancellationToken)
+    private async Task<(long Last, int Read, int Changed)> RewrapBatchAsync(Plan plan, ItemKeys keys, Table table, long after, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginSystemAsync(dataSource, plan.DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            var rows = await ReadAsync(transaction, page, cancellationToken).ConfigureAwait(false);
-            var changed = await ChangeAsync(transaction, (plan, keys), (page.Table, rows), cancellationToken).ConfigureAwait(false);
+            var rows = await ReadAsync(transaction, (table, after), cancellationToken).ConfigureAwait(false);
+            var changed = await ChangeAsync(transaction, plan, keys, table, rows, cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            return (rows.Count == 0 ? page.After : rows[^1].Id, rows.Count, changed);
+            return (rows.Count == 0 ? after : rows[^1].Id, rows.Count, changed);
         }
     }
 
     private static async Task<int> ChangeAsync(
-        ContentTransaction transaction, (Plan Plan, ItemKeys Keys) context, (Table Table, List<(long Id, int Epoch, byte[] Wrapped)> Rows) page, CancellationToken cancellationToken)
+        ContentTransaction transaction, Plan plan, ItemKeys keys, Table table, List<(long Id, int Epoch, byte[] Wrapped)> rows, CancellationToken cancellationToken)
     {
-        var behind = page.Rows.Where(row => context.Plan.IsBehind(row.Wrapped)).ToList();
+        var behind = rows.Where(row => plan.IsBehind(row.Wrapped)).ToList();
         if (behind.Count == 0)
         {
             return 0;
         }
 
-        var result = await CustodyAppend.AppendAsync(transaction.AsCustodyScope(), CustodyEvent.DomainRewrapped(context.Plan.DomainId), cancellationToken).ConfigureAwait(false);
+        var result = await CustodyAppend.AppendAsync(transaction.AsCustodyScope(), CustodyEvent.DomainRewrapped(plan.DomainId), cancellationToken).ConfigureAwait(false);
         _ = result.Outcome == CustodyOutcome.Appended ? 0 : throw new InvalidOperationException($"The custody chain did not take the event of the rewrap: {result.Outcome}.");
         var changed = 0;
         foreach (var (id, epoch, wrapped) in behind)
         {
-            var again = context.Keys.Rewrap(epoch, wrapped, epoch, context.Plan.Target(wrapped));
-            changed += await ReplaceAsync(transaction, page.Table, id, epoch, again, cancellationToken).ConfigureAwait(false);
+            var again = keys.Rewrap(epoch, wrapped, epoch, plan.Target(wrapped));
+            changed += await ReplaceAsync(transaction, table, id, epoch, again, cancellationToken).ConfigureAwait(false);
         }
 
         return changed;

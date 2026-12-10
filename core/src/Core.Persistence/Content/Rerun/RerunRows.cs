@@ -57,9 +57,9 @@ internal static class RerunRows
     }
 
     /// <summary>Every row the statement answers, each read by the function given, read whole before anything else runs on the connection.</summary>
-    internal static async Task<List<T>> RowsAsync<T>(CustodyScope scope, (string Statement, Bound[] Values) query, Func<NpgsqlDataReader, T> read, CancellationToken cancellationToken)
+    internal static async Task<List<T>> RowsAsync<T>(CustodyScope scope, string statement, Bound[] values, Func<NpgsqlDataReader, T> read, CancellationToken cancellationToken)
     {
-        var command = Command(scope, query);
+        var command = Command(scope, (statement, values));
         await using var commandScope = command.ConfigureAwait(false);
         var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         await using var readerScope = reader.ConfigureAwait(false);
@@ -90,13 +90,13 @@ internal static class RerunRows
 
     /// <summary>Gives the held item back, or spends a try of it, by the statement given; at the last try it is refused, with its event.</summary>
     internal static async Task<RerunOutcome> SpendAsync(
-        NpgsqlDataSource dataSource, RerunHold hold, (string Statement, RerunOutcome Back, DateTimeOffset Now) spent, CancellationToken cancellationToken)
+        NpgsqlDataSource dataSource, RerunHold hold, string statement, RerunOutcome back, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var scope = transaction.AsCustodyScope();
-            var state = await ScalarAsync(scope, (spent.Statement, Of(hold, spent.Now)), cancellationToken).ConfigureAwait(false) as string;
+            var state = await ScalarAsync(scope, (statement, Of(hold, now)), cancellationToken).ConfigureAwait(false) as string;
             var refused = state is "done";
             if (state is null || (refused && await RecordEachAsync(scope, [(hold.ItemId, hold.Version)], CustodyReason.SanitizationRefused, cancellationToken).ConfigureAwait(false)
                 is { Outcome: not CustodyOutcome.Appended }))
@@ -105,7 +105,7 @@ internal static class RerunRows
             }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            return refused ? RerunOutcome.Refused : spent.Back;
+            return refused ? RerunOutcome.Refused : back;
         }
     }
 

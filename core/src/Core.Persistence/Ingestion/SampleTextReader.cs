@@ -77,7 +77,7 @@ public sealed class SampleTextReader
             return null;
         }
 
-        if (await SealedValueRefusal.OfAsync((dataSource, protectedContent), (held.Sealed, held.Key), cancellationToken).ConfigureAwait(false) is { } refused)
+        if (await SealedValueRefusal.OfAsync(dataSource, protectedContent, held.Sealed, held.Key, cancellationToken).ConfigureAwait(false) is { } refused)
         {
             answer.Value = refused with { RowId = request.ItemId };
             return null;

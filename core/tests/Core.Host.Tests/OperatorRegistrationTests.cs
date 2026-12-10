@@ -40,6 +40,21 @@ public sealed class OperatorRegistrationTests
     }
 
     [Fact]
+    public async Task AShortFirstPasswordIsAnswered400AtThePasswordFieldWithTheRule()
+    {
+        await using var source = NpgsqlDataSource.Create(UnreachableDatabase.ConnectionString);
+        var sessions = new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System);
+        var administration = new OperatorAdministration(new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(2)), sessions, new PersonNotices(source));
+        var (made, password) = await administration.RegisterAsync(1, new NewPerson("zqx-nome", "Auditoria"), "zqx-senha-14cp", TestContext.Current.CancellationToken);
+
+        var registered = OperatorAnswer.Registered(made, password);
+
+        Assert.Equal(
+            (null, 400, "senha", "A senha precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns."),
+            (registered.Id, registered.Status, registered.Refusal!.Field, registered.Refusal.Reason));
+    }
+
+    [Fact]
     public void ABlankFirstPasswordIsAnswered400AtThePasswordField()
     {
         var registered = OperatorAnswer.Registered(new PersonResult { Outcome = PersonOutcome.PasswordInvalid, Refusal = "A senha não pode ser vazia." }, null);

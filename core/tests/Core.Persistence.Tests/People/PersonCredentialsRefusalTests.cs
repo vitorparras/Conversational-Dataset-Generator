@@ -24,8 +24,7 @@ public sealed class PersonCredentialsRefusalTests
 
         var result = await Store(server).SetPasswordAsync(1, string.Empty, CustodyAuthor.System, TestContext.Current.CancellationToken);
 
-        Assert.Equal(PersonOutcome.PasswordInvalid, result.Outcome);
-        Assert.NotNull(result.Refusal);
+        Assert.Equal((PersonOutcome.PasswordInvalid, "A senha não pode ser vazia."), (result.Outcome, result.Refusal));
         Assert.Null(result.PersonId);
     }
 

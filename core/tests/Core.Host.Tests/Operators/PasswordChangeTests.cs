@@ -70,6 +70,20 @@ public sealed class PasswordChangeTests
         places.ForEach(place => place!.Dispose());
     }
 
+    [Fact]
+    public async Task ANewPasswordOfExactlyFifteenCharactersPassesTheRuleAndGoesOnToTheLimitsOfTheEntry()
+    {
+        var delay = new SignInDelay(new ManualClock());
+        var places = Enumerable.Range(0, SignInDelay.MaxWaitingPerOrigin).Select(_ => delay.Admit(Here)).ToList();
+        using var database = new SignInSaturationTests.SilentDatabase();
+        var change = Change(database.ConnectionString, delay);
+
+        var result = await change.ChangeAsync(new PasswordChangeRequest(7, "session", Here), "the current one", "zqx-senha-15-cp", TestContext.Current.CancellationToken);
+
+        Assert.Equal((PasswordChangeOutcome.Refused, 0), (result.Outcome, database.Connections));
+        places.ForEach(place => place!.Dispose());
+    }
+
     [SuppressMessage("Reliability", "CA2000", Justification = "The data source never connects to anything real, so it holds nothing to release.")]
     private static PasswordChange Change(string connectionString, SignInDelay delay)
     {

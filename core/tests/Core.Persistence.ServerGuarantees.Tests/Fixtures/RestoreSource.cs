@@ -52,7 +52,8 @@ public sealed class RestoreSource : IAsyncLifetime
             "INSERT INTO public.person_credential (person_id, algorithm, work_factor, salt, derived) VALUES (1, 'zqx-algorithm', 1, decode('00112233445566778899aabbccddeeff', 'hex'), '\x0102')",
             "INSERT INTO public.person_change (person_id, kind, new_function, actor_id) VALUES (1, 'created', 'Anotação', NULL)",
             "INSERT INTO public.person_change (person_id, kind, actor_id) VALUES (2, 'deactivated', 1)",
-            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at) VALUES (1, 1, now() + interval '30 days'), (2, 1, now() + interval '30 days')",
+            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference) VALUES (1, 1, now() + interval '30 days', 'zqx-finalidade', 'zqx-termo/1'), "
+            + "(2, 1, now() + interval '30 days', 'zqx-finalidade', 'zqx-termo/1')",
             "UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = 2");
         await world.RunAsOwnerAsync(
             "INSERT INTO public.sign_in_attempt (network) VALUES ('203.0.113.0/24')",

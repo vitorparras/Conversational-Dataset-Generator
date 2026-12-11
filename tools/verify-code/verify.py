@@ -4,8 +4,8 @@
 The workflow .github/workflows/verify-code.yml calls this script with the steps of each job; a test
 in tools/verify-code/tests reads that file and fails if its order drifts from the one printed here.
 The steps of the pull request gate are the ones of the jobs its `gate` job needs (`gate_steps`).
-Standard library only; the steps run `dotnet`, `uv`, `git`, `trivy`, `ruff`,
-`pyright` and `pip-audit`. Exit code 0 only if every step that ran passed; 2 for a usage error.
+Standard library only; the steps run `dotnet`, `uv`, `git`, `ruff` and
+`pyright`. Exit code 0 only if every step that ran passed; 2 for a usage error.
 """
 
 from __future__ import annotations
@@ -26,7 +26,6 @@ from steps import (
     build_service,
     changes,
     coverage_by_area,
-    dependencies,
     floors,
     format_core,
     lint_service,
@@ -43,7 +42,6 @@ from steps import (
     test_service,
     test_tools,
     tested_tree,
-    trivy,
 )
 from steps.common import OUTPUT_DIRECTORY, Context, StepResult, run_process
 from steps.downloads import retrying, retrying_for
@@ -80,8 +78,6 @@ STEPS: tuple[StepSpec, ...] = (
     StepSpec(offline_start.NAME, offline_start.run),
     StepSpec(mutation.NAME, mutation.run),
     StepSpec(ruler_proof.NAME, ruler_proof.run),
-    StepSpec(dependencies.NAME, dependencies.run),
-    StepSpec(trivy.NAME, trivy.run),
 )
 
 

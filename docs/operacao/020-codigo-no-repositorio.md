@@ -56,6 +56,7 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 - O teste que sobe o serviço real sem a marca `Category=RealService`.
 - A migração fora de ordem ou alterada (`tools/ci/migration_order.sh`).
 - O commit que credita um assistente de IA (`tools/ci/ai_attribution.sh`).
-- Segredo (`tools/ci/secrets.sh`), dependência vulnerável (`dependencies`) e achado do `trivy` ou
-  de `tools/ci/static_analysis.py`, salvo risco aceito em `tools/verify-code/accepted-risks.toml`.
+- Segredo (`tools/ci/secrets.sh`) e achado de `tools/ci/static_analysis.py`.
+- Dependência vulnerável, segredo ou configuração achados por `tools/ci/trivy.sh`, salvo risco
+  aceito em `.trivyignore.yaml`, e aviso do `pip-audit` (`tools/ci/pip_audit.sh`).
 - Uma régua que aceita o defeito semeado: o passo `ruler_proof` planta o defeito e exige a recusa.

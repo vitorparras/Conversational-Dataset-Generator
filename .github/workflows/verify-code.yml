@@ -751,25 +751,6 @@ jobs:
       - name: Semear numa cópia descartável uma propriedade falsa, um defeito em módulo crítico, código sem teste e testes fracos, e exigir a recusa de cada um
         run: python tools/verify-code/verify.py --step ruler_proof
 
-  dependencies:
-    name: Dependências vulneráveis nas duas árvores
-    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: core/**/packages.lock.json
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Instalar uv e pip-audit nas versões fixadas
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt -r tools/verify-code/audit-requirements.txt
-      - name: Auditar a árvore completa do núcleo e do serviço, também na execução semanal
-        run: python tools/verify-code/verify.py --step dependencies
-
   secrets:
     name: Segredos no histórico (gitleaks)
     runs-on: ubuntu-latest
@@ -799,8 +780,14 @@ jobs:
           path: ~/.cache/trivy
           key: trivy-db-${{ github.run_id }}
           restore-keys: trivy-db-
-      - name: Varrer o repositório e reprovar HIGH e CRITICAL sem risco aceito
-        run: python tools/verify-code/verify.py --step trivy
+      - name: Varrer o repositório; reprovar o que .trivyignore.yaml não aceita no prazo
+        run: bash tools/ci/trivy.sh
+      - name: Instalar uv e pip-audit nas versões fixadas
+        if: ${{ !cancelled() }}
+        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt -r tools/verify-code/audit-requirements.txt
+      - name: Auditar a árvore do serviço também pelo pip-audit, a segunda fonte de avisos
+        if: ${{ !cancelled() }}
+        run: bash tools/ci/pip_audit.sh
 
   static_analysis:
     name: Análise estática de segurança (semgrep)
@@ -834,7 +821,7 @@ jobs:
   # opening another each night. Its token only writes the issues of this repository; no checkout.
   main_failure:
     name: Issue do main vermelho
-    needs: [changes, dotnet, python, promote_coverage, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, ruler_proof, dependencies, secrets, trivy, static_analysis, commits]
+    needs: [changes, dotnet, python, promote_coverage, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, ruler_proof, secrets, trivy, static_analysis, commits]
     if: ${{ failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:

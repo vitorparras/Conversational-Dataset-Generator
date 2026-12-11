@@ -41,8 +41,6 @@ WITHOUT_BASE = [
     "offline_start",
     "mutation",
     "ruler_proof",
-    "dependencies",
-    "trivy",
 ]
 
 
@@ -126,7 +124,7 @@ class VerifyTests(unittest.TestCase):
             "jobs:\n"
             "  late:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step dependencies --base x\n"
+            "      - run: python tools/verify-code/verify.py --step ruler_proof --base x\n"
             "  early:\n"
             "    steps:\n"
             "      - run: python tools/verify-code/verify.py --step format_core build_core\n"
@@ -141,7 +139,7 @@ class VerifyTests(unittest.TestCase):
 
         gate = verify.gate_steps(text)
 
-        self.assertEqual(names(gate), ["build_core", "format_core", "dependencies"])
+        self.assertEqual(names(gate), ["build_core", "format_core", "ruler_proof"])
 
     def test_a_job_with_a_hyphen_ends_the_job_before_it(self) -> None:
         text = (

@@ -51,7 +51,7 @@ public sealed class ReaderFuzzTests
     [Fact]
     [Trait("Kind", "Fuzz")]
     public void BrokenFilesAreAlwaysOneOfTheTwoOutcomesInEveryReader() =>
-        Fuzz(Installed(), Budget(Environment.GetEnvironmentVariable(CasesVariable)), Environment.GetEnvironmentVariable(FolderVariable));
+        Fuzz(Installed(), Files, Budget(Environment.GetEnvironmentVariable(CasesVariable)), Environment.GetEnvironmentVariable(FolderVariable));
 
     [Fact]
     public void AReaderThatThrowsLeavesTheFileThatBrokeItAndTheSeed()
@@ -59,7 +59,7 @@ public sealed class ReaderFuzzTests
         var folder = Directory.CreateTempSubdirectory("cdg-fuzz-");
         try
         {
-            Assert.ThrowsAny<Exception>(() => Fuzz([new ThrowingReader()], PropertyBudget.Declared, folder.FullName));
+            Assert.ThrowsAny<Exception>(() => Fuzz([new ThrowingReader()], Gen.Int[0, 100].Select(length => new byte[length]), PropertyBudget.Declared, folder.FullName));
 
             var kept = File.ReadAllBytes(Path.Combine(folder.FullName, BrokenFile));
             Assert.Throws<InvalidOperationException>(() => new ThrowingReader().Read(kept));
@@ -71,12 +71,12 @@ public sealed class ReaderFuzzTests
         }
     }
 
-    private static void Fuzz(IReadOnlyList<ISourceReader> readers, PropertyBudget budget, string? folder)
+    private static void Fuzz(IReadOnlyList<ISourceReader> readers, Gen<byte[]> files, PropertyBudget budget, string? folder)
     {
         var smallest = new Smallest();
         try
         {
-            new PropertyRunner(Environment.GetEnvironmentVariable, budget, TestContext.Current.SendDiagnosticMessage).Check(Files, bytes =>
+            new PropertyRunner(Environment.GetEnvironmentVariable, budget, TestContext.Current.SendDiagnosticMessage).Check(files, bytes =>
             {
                 var passed = false;
                 try
@@ -178,9 +178,11 @@ public sealed class ReaderFuzzTests
         }
     }
 
-    /// <summary>A reader with a defect: a content of odd length makes it throw instead of answering, so an empty or even file never breaks it.</summary>
+    /// <summary>A reader with a defect: past <see cref="MostBytes" /> it throws instead of answering, so the shortest files never break it.</summary>
     private sealed class ThrowingReader : ISourceReader
     {
+        public const int MostBytes = 50;
+
         public string Format => "fuzz-defeito/1";
 
         public MaterialForm Form => MaterialForm.Conversation;
@@ -188,7 +190,7 @@ public sealed class ReaderFuzzTests
         public ReadLimits Limits { get; } = new(MaxDepth: 1, MaxUnits: 1, MaxTextBytes: 1, HeadBytes: 1);
 
         public ReadOutcome Read(ReadOnlyMemory<byte> content) =>
-            content.Length % 2 == 1 ? throw new InvalidOperationException("Defect planted by the test.") : ReadOutcome.Unreadable(UnreadableReason.Corrupted);
+            content.Length > MostBytes ? throw new InvalidOperationException("Defect planted by the test.") : ReadOutcome.Unreadable(UnreadableReason.Corrupted);
 
         public bool Recognizes(ReadOnlySpan<byte> head) => false;
     }

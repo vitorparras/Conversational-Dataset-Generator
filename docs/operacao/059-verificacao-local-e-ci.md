@@ -45,7 +45,7 @@ classificação com `--codeql`, só no pull request, e nela o `verify-docs` é c
 dispensada quando o diff é só documento, e então o job `dispensed` responde verde pelos nomes
 obrigatórios "Análise CodeQL (csharp)" e "(python)"; o push do main e o agendamento sempre
 analisam, e só eles leem também `actions` e `javascript-typescript`. Toda análise usa
-`.github/codeql/codeql-config.yml`: consultas `security-extended`, sem os exemplos das regras do
+`security-extended` e `.github/codeql/codeql-config.yml`, que tira os exemplos das regras do
 semgrep em `tools/ci/tests/semgrep`. Outro arquivo, workflow, action, diff vazio ou erro dá
 `heavy=true`; a execução agendada não classifica. No push do main, `tools/ci/changes.py
 --tested-sha <commit> --repository <dono/nome>` pergunta à API se uma execução de PR registrou

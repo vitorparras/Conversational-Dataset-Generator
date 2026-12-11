@@ -69,7 +69,10 @@ class CodeqlConfigurationTests(unittest.TestCase):
         self.assertEqual(init["config-file"], "./.github/codeql/codeql-config.yml")
 
     def test_the_extended_security_queries_run(self) -> None:
-        self.assertEqual(self.config["queries"], [{"uses": "security-extended"}])
+        init = step("github/codeql-action/init@")["with"]
+
+        self.assertEqual(init["queries"], "security-extended")
+        self.assertNotIn("queries", self.config)
 
     def test_the_examples_of_the_semgrep_rules_are_left_out(self) -> None:
         examples = {path.parent for path in (ROOT / "tools").rglob("*.*") if marks_a_rule(path)}

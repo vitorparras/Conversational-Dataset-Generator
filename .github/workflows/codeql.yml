@@ -73,6 +73,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.language == 'csharp' && 'manual' || 'none' }}
+          queries: security-extended
           config-file: ./.github/codeql/codeql-config.yml
       # Same restore as the `build` job of verify-code.yml (locked), so the analysis sees the build the project ships.
       - name: Construir o núcleo para a extração do CodeQL

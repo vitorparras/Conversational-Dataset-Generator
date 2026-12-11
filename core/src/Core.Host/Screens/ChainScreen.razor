@@ -5,7 +5,7 @@
 <h1>@Title</h1>
 @if (Unreadable)
 {
-    <Notice Kind="Notice.Tone.Error">Não foi possível ler a cadeia agora: tente de novo em instantes.</Notice>
+    <Notice Kind="Notice.Tone.Error">@CouldNotRead</Notice>
     <div class="actions">
         <Button Id="cadeia-tentar-de-novo" Href="" Kind="Button.Look.Primary">Tentar de novo</Button>
     </div>
@@ -14,7 +14,7 @@ else
 {
     if (Asked)
     {
-        <Notice Kind="Notice.Tone.Success">A verificação que você pediu terminou e está no histórico com o seu nome.</Notice>
+        <Notice Kind="Notice.Tone.Success">@Finished</Notice>
     }
     if (Overdue)
     {
@@ -130,6 +130,12 @@ else
 
     /// <summary>When the last seal was recorded; shown with a verification and without one.</summary>
     private RenderFragment SealFact => @<Fact Term="@LastSealTerm">@if (LastSeal is { } seal) { <Moment At="seal" /> } else if (SealBlocked) { <StateMark Kind="StateMark.Tone.Bad">@BlockedBySeal</StateMark> } else { <StateMark>@NoSeal</StateMark> }</Fact>;
+
+    /// <summary>What the page says when the chain could not be read now.</summary>
+    internal const string CouldNotRead = "Não foi possível ler a cadeia agora: tente de novo em instantes.";
+
+    /// <summary>What the page says after the verification the one who entered asked for.</summary>
+    internal const string Finished = "A verificação que você pediu terminou e está no histórico com o seu nome.";
 
     /// <summary>The term of the fact of the last seal.</summary>
     internal const string LastSealTerm = "Último selo";

@@ -15,8 +15,11 @@ public sealed class ChainScreenTextTests
 {
     private const string History = "section[aria-labelledby=historico-titulo]";
     private const string Notices = "[role=status], [role=alert]";
+    // The name every screen gives the folded rule of the business, which is what the reader looks for.
+    private const string Folded = "Como funciona";
     private const string Protection = "Que a cadeia não foi refeita até o último selo guardado fora da base.";
     private static readonly DateTimeOffset At = new(2026, 12, 1, 14, 30, 0, TimeSpan.Zero);
+    private static readonly TimeSpan Interval = TimeSpan.FromHours(24);
     private static readonly RecordedVerification Broken = new(At, false, 18_432, 9_120, 7, "zqx-pessoa");
 
     [Fact]
@@ -29,7 +32,9 @@ public sealed class ChainScreenTextTests
         var primary = Assert.Single(page.QuerySelectorAll(".button--primary"));
         Assert.Equal("cadeia-verificar", primary.Id);
         Assert.Equal(ScreenPaths.ChainCheck, primary.GetAttribute("href"));
-        Assert.Equal("selo-emitir", primary.NextElementSibling?.Id);
+        var seal = primary.NextElementSibling!;
+        Assert.Equal("selo-emitir", seal.Id);
+        Assert.Contains("button--secondary", seal.ClassList);
     }
 
     [Fact]
@@ -37,15 +42,18 @@ public sealed class ChainScreenTextTests
     {
         using var page = await ShownAsync(asked: false);
         var history = page.QuerySelector(History)!;
-        var folded = page.QuerySelector("details")!;
+        var folded = page.QuerySelectorAll("details").Single(part => part.QuerySelector("summary")?.TextContent == Folded);
+        var rules = folded.QuerySelectorAll("p");
+        var asker = Broken.RequestedByName!;
 
         Assert.Equal("H2", page.GetElementById("historico-titulo")?.TagName);
-        Assert.Contains("zqx-pessoa", history.TextContent, StringComparison.Ordinal);
-        Assert.Equal(1, Occurrences(page.Body!.TextContent, "zqx-pessoa"));
+        Assert.Contains(asker, history.TextContent, StringComparison.Ordinal);
+        Assert.Equal(1, Occurrences(page.Body!.TextContent, asker));
         Assert.True(history.CompareDocumentPosition(folded).HasFlag(DocumentPositions.Following));
         Assert.DoesNotContain(page.QuerySelectorAll("p"), paragraph => paragraph.Closest($"details, {Notices}") is null);
-        Assert.Equal(1, Occurrences(page.Body.TextContent, Protection));
-        Assert.Contains(Protection, folded.TextContent, StringComparison.Ordinal);
+        Assert.Equal(3, rules.Length);
+        Assert.All(rules, rule => Assert.Equal(1, Occurrences(page.Body.TextContent, rule.TextContent)));
+        Assert.Contains(Protection, rules[^1].TextContent, StringComparison.Ordinal);
 
         // What the incident must say: the domain it affects only accepts reading.
         Assert.Contains(page.QuerySelectorAll("dd"), fact => fact.TextContent.Contains("só aceita leitura", StringComparison.Ordinal));
@@ -61,9 +69,11 @@ public sealed class ChainScreenTextTests
 
         var told = asked.QuerySelectorAll("[role=status]");
         Assert.Equal(2, told.Length);
-        Assert.Contains(told, notice => notice.TextContent.Contains("24", StringComparison.Ordinal));
+        Assert.Contains(told, notice => notice.TextContent.Contains(ChainScreen.Finished, StringComparison.Ordinal));
+        Assert.Contains(told, notice => notice.TextContent.Contains($" {Interval.TotalHours.ToString(CultureInfo.InvariantCulture)} ", StringComparison.Ordinal));
         var failed = Assert.Single(unreadable.QuerySelectorAll(Notices));
         Assert.Equal("alert", failed.GetAttribute("role"));
+        Assert.Contains(ChainScreen.CouldNotRead, failed.TextContent, StringComparison.Ordinal);
         Assert.All(told.Append(failed), notice => ScreenPattern.SaysOneSentence(notice.TextContent));
         Assert.Equal("cadeia-tentar-de-novo", Assert.Single(unreadable.QuerySelectorAll(".button--primary")).Id);
     }
@@ -86,7 +96,7 @@ public sealed class ChainScreenTextTests
         using var whole = await SealedAsync(new RecordedVerification(At, true, 18_432, null));
         using var broken = await SealedAsync(Broken);
 
-        Assert.Contains(ChainScreen.BlockedBySeal, LastSealOf(blocked), StringComparison.Ordinal);
+        Assert.Contains(ChainScreen.BlockedBySeal, Assert.Single(FactOf(blocked, ChainScreen.LastSealTerm).QuerySelectorAll(".mark--bad")).TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain(ChainScreen.NoSeal, blocked.Body!.TextContent, StringComparison.Ordinal);
         Assert.Contains(ChainScreen.NoSeal, LastSealOf(whole), StringComparison.Ordinal);
         Assert.DoesNotContain(ChainScreen.BlockedBySeal, whole.Body!.TextContent, StringComparison.Ordinal);
@@ -108,7 +118,7 @@ public sealed class ChainScreenTextTests
     {
         ["Last"] = Broken,
         ["History"] = new[] { Broken },
-        ["Interval"] = TimeSpan.FromHours(24),
+        ["Interval"] = Interval,
         ["Overdue"] = asked,
         ["Protection"] = Protection,
         ["LastSeal"] = At,

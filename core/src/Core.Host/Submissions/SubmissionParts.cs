@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Core.Boundary.Contracts;
+using Core.Boundary.Http;
 using Core.Ingestion;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
@@ -39,7 +40,8 @@ internal static class SubmissionParts
         provider.GetRequiredService<ServiceProvider>() is var startup && startup.GetService<NpgsqlDataSource>() is not null
             ? new SubmissionServiceHolder(
                 AdmissionConfiguration.MaxBytes(values),
-                token => LoadAsync(startup, provider.GetRequiredService<IngestionBatches>(), LoggerOf(provider), provider.GetRequiredService<IRecognizer>(), values, token))
+                token => LoadAsync(startup, provider.GetRequiredService<IngestionBatches>(), LoggerOf(provider), provider.GetRequiredService<IRecognizer>(),
+                    provider.GetRequiredService<IServiceVersionReader>(), values, token))
             : null!;
 
     private static ILogger LoggerOf(IServiceProvider provider) => provider.GetRequiredService<ILogger<SubmissionService>>();
@@ -49,7 +51,8 @@ internal static class SubmissionParts
         new(CompositionRoot.IntakeOf(source, reading, settings), settings.Batches, source, logger);
 
     private static async Task<SubmissionServiceHolder.Loaded?> LoadAsync(
-        IServiceProvider startup, IngestionBatches batches, ILogger logger, IRecognizer recognizer, IReadOnlyDictionary<string, string> values, CancellationToken cancellationToken)
+        IServiceProvider startup, IngestionBatches batches, ILogger logger, IRecognizer recognizer, IServiceVersionReader versions, IReadOnlyDictionary<string, string> values,
+        CancellationToken cancellationToken)
     {
         var source = startup.GetRequiredService<NpgsqlDataSource>();
         var reading = await startup.GetRequiredService<IMasterKeySource>().ReadAsync(cancellationToken).ConfigureAwait(false);
@@ -59,7 +62,7 @@ internal static class SubmissionParts
             var registered = failed ? ImmutableHashSet<string>.Empty : await RegisteredLabels.ReadAsync(source, cancellationToken).ConfigureAwait(false);
             var revoked = failed ? ImmutableHashSet<string>.Empty : await LabelRevocations.ReadAsync(source, cancellationToken).ConfigureAwait(false);
             var admission = (AdmissionConfiguration.Conditions(values), AdmissionConfiguration.MaxBytes(values), ReplicationConfiguration.Rule(values));
-            var settings = new SubmissionSettings(batches, admission.Item1, admission.Item2, registered, revoked, admission.Item3, recognizer);
+            var settings = new SubmissionSettings(batches, admission.Item1, admission.Item2, registered, revoked, admission.Item3, recognizer, versions);
             var service = ServiceOf(source, reading, settings, logger);
             if (reading.Failure is null)
             {

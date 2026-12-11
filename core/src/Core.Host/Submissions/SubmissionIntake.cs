@@ -1,4 +1,5 @@
 using Core.Boundary.Contracts;
+using Core.Boundary.Http;
 using Core.Ingestion;
 using Core.Ingestion.Entrance;
 using Core.Ingestion.Pseudonymizing;
@@ -22,6 +23,7 @@ namespace Core.Host.Submissions;
 /// <param name="Recognizer">Analyzes each text of the material before its items are written, which decides the destination of each occurrence found.</param>
 /// <param name="Cleaner">Runs the declared steps over each text once its destinations are decided, before its item is written.</param>
 /// <param name="Swap">Writes a marker in place of each mention to pseudonymize of the sanitized texts, one draw for each conversation, before the items are written.</param>
+/// <param name="Versions">Asks the language service which versions of the model and of the contract it declares, kept with a batch that opens for the analysis.</param>
 internal sealed record SubmissionIntake(
     SubmissionGate Gate, FormConference Conference, OriginConditions Conditions, ProtectedContent? Sealing, ContentWriter? Writer, ReplicationMarking? Marking, IRecognizer Recognizer,
-    Sanitizer Cleaner, PseudonymSwap Swap);
+    Sanitizer Cleaner, PseudonymSwap Swap, IServiceVersionReader Versions);

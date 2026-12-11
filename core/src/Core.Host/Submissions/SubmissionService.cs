@@ -1,5 +1,6 @@
 using Core.Ingestion.Entrance;
 using Core.Persistence.Ingestion;
+using Core.Platform.Versions;
 using Npgsql;
 
 namespace Core.Host.Submissions;
@@ -125,7 +126,7 @@ internal sealed class SubmissionService
         return await OpeningAsync(request, received, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Judges what was received and opens the batch that keeps it, rejected with the reason when it was turned back.</summary>
+    /// <summary>Judges what was received and opens the batch that keeps it, rejected with the reason when it was turned back, or with the versions the service declares when it goes to the analysis.</summary>
     private async Task<SubmissionOutcome> OpeningAsync(SubmissionRequest request, SubmissionResult received, CancellationToken cancellationToken)
     {
         var judged = SubmissionJudgement.Turned(intake, request, received);
@@ -137,7 +138,9 @@ internal sealed class SubmissionService
             return new SubmissionOutcome { Kind = SubmissionKind.NotRecorded, Failure = BatchOutcome.DomainUnknown };
         }
 
-        var opened = await batches.OpenAsync(opening with { RejectedFor = reason?.Code }, cancellationToken).ConfigureAwait(false);
+        var versions = reason is null ? await intake.Versions.ReadAsync(cancellationToken).ConfigureAwait(false) : ServiceVersions.Absent;
+        var opened = await batches.OpenAsync(
+            opening with { RejectedFor = reason?.Code, ModelVersion = TextOf(versions.Model), ContractVersion = TextOf(versions.Contract) }, cancellationToken).ConfigureAwait(false);
         if (Unrecorded(opened, reason is not null) is { } unrecorded)
         {
             return unrecorded;
@@ -146,6 +149,9 @@ internal sealed class SubmissionService
         var kept = new Opened(received, opened.BatchId!.Value, warning, opening.Origin!.State);
         return reason is null ? await StoringAsync(request, kept, judged, cancellationToken).ConfigureAwait(false) : Turned(kept, reason);
     }
+
+    /// <summary>The text of a version the service declared; none when it declared none.</summary>
+    private static string? TextOf(VersionValue version) => version == VersionValue.Absent ? null : version.ToString();
 
     /// <summary>What there is to say when the opening did not do what was asked: a collision that the batches gave up on, or the outcome that kept it; none when it did.</summary>
     private static SubmissionOutcome? Unrecorded(BatchResult opened, bool turnedBack)

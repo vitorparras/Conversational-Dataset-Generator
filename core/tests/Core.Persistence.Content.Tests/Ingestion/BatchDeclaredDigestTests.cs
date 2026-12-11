@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
@@ -79,7 +78,7 @@ public sealed class BatchDeclaredDigestTests
         const string Change = "UPDATE content.ingestion_batch SET declared_digest_algorithm = 'sha1', declared_digest = '" + Hex40 + "' WHERE id = @id";
 
         var byOwner = await Assert.ThrowsAsync<PostgresException>(() => world.OwnerInDomainAsync(1, Change, ("id", opened.BatchId!.Value)));
-        var asReplica = await Assert.ThrowsAsync<PostgresException>(() => AsReplicaAsync(world, Change, opened.BatchId!.Value));
+        var asReplica = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync("SET session_replication_role = replica; " + Change, ("id", opened.BatchId!.Value)));
 
         Assert.Equal(("CE006", "CE006"), (byOwner.SqlState, asReplica.SqlState));
     }
@@ -90,16 +89,5 @@ public sealed class BatchDeclaredDigestTests
         await using var world = await IngestionWorld.CreateAsync();
 
         Assert.Equal("A", await world.ScalarAsync("SELECT tgenabled::text FROM pg_trigger WHERE tgname = 'batch_declared_digest_is_never_changed'") as string);
-    }
-
-    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the tests, never input.")]
-    private static async Task<object?> AsReplicaAsync(ContentWorld world, string statement, long id)
-    {
-        await using var connection = await Sql.OpenAsync(world.Database.SuperuserConnectionString);
-        await using var replica = new NpgsqlCommand("SET session_replication_role = replica", connection);
-        _ = await replica.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
-        await using var command = new NpgsqlCommand(statement, connection);
-        _ = command.Parameters.AddWithValue("id", id);
-        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
     }
 }

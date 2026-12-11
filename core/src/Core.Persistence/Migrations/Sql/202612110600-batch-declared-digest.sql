@@ -6,9 +6,9 @@ ALTER TABLE content.ingestion_batch
     ADD COLUMN declared_digest_algorithm text,
     ADD COLUMN declared_digest text,
     ADD CONSTRAINT ingestion_batch_declared_digest CHECK (
-        (declared_digest_algorithm IS NULL AND declared_digest IS NULL)
-        OR (submission IS NOT NULL AND ((declared_digest_algorithm = 'md5' AND declared_digest ~ '^[0-9a-f]{32}$')
-            OR (declared_digest_algorithm = 'sha1' AND declared_digest ~ '^[0-9a-f]{40}$'))));
+        (declared_digest_algorithm IS NULL) = (declared_digest IS NULL)
+        AND (declared_digest_algorithm IS NULL OR (submission IS NOT NULL AND ((declared_digest_algorithm = 'md5' AND declared_digest ~ '^[0-9a-f]{32}$')
+            OR (declared_digest_algorithm = 'sha1' AND declared_digest ~ '^[0-9a-f]{40}$')))));
 
 GRANT INSERT (declared_digest_algorithm, declared_digest) ON content.ingestion_batch TO app;
 

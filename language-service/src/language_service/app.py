@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 
 from language_service import __version__
 from language_service.auth import SecretVerifier
+from language_service.body_limit import BodyLimit
 from language_service.contract import (
     AnalyzeItemResponse,
     AnalyzeResponse,
@@ -72,6 +73,7 @@ def create_app(secret: bytes, recognizer: Recognizer) -> FastAPI:
         methods=["POST"],
         response_model=AnalyzeItemResponse,
     )
+    app.add_middleware(BodyLimit)
     app.add_middleware(
         SecretGate, verifier=SecretVerifier.from_secret(secret), prover=SecretProver(secret)
     )

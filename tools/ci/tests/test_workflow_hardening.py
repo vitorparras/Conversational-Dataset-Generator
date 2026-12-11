@@ -40,7 +40,9 @@ def steps() -> Iterator[tuple[str, dict[str, Any]]]:
 
 
 def checkouts() -> Iterator[tuple[str, dict[str, Any]]]:
-    return ((where, step) for where, step in steps() if "actions/checkout@" in str(step.get("uses")))
+    return (
+        (where, step) for where, step in steps() if "actions/checkout@" in str(step.get("uses"))
+    )
 
 
 class WorkflowHardeningTests(unittest.TestCase):

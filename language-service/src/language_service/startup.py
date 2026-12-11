@@ -9,8 +9,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import BinaryIO, Final, TextIO
 
-MIN_SECRET_BYTES: Final = 16
-MAX_SECRET_BYTES: Final = 1024
+MIN_STARTUP_LINE_BYTES: Final = 16
+MAX_STARTUP_LINE_BYTES: Final = 1024
 MIN_PORT: Final = 0
 MAX_PORT: Final = 65535
 PORT_OPTION: Final = "--port"
@@ -29,7 +29,7 @@ MODEL_MISSING_MESSAGE: Final = (
 )
 STARTUP_LINE_MISSING_MESSAGE: Final = (
     "a entrada padrão não trouxe o segredo de inicialização "
-    f"(uma linha de {MIN_SECRET_BYTES} a {MAX_SECRET_BYTES} bytes)"
+    f"(uma linha de {MIN_STARTUP_LINE_BYTES} a {MAX_STARTUP_LINE_BYTES} bytes)"
 )
 
 
@@ -53,8 +53,8 @@ def parse_port(argv: Sequence[str]) -> int | None:
 
 def read_secret(stream: BinaryIO) -> bytes | None:
     """The first line of ``stream`` without its line break; None when it is not a usable secret."""
-    line = stream.readline(MAX_SECRET_BYTES + 2).rstrip(b"\r\n")
-    if MIN_SECRET_BYTES <= len(line) <= MAX_SECRET_BYTES:
+    line = stream.readline(MAX_STARTUP_LINE_BYTES + 2).rstrip(b"\r\n")
+    if MIN_STARTUP_LINE_BYTES <= len(line) <= MAX_STARTUP_LINE_BYTES:
         return line
     return None
 

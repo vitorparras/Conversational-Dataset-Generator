@@ -13,7 +13,6 @@ from fnmatch import fnmatch
 from pathlib import Path, PurePosixPath
 
 from steps.areas_doc import FOLDER, Area, area_of, within
-from steps.build_service import REQUIREMENTS, SERVICE, UV
 from steps.common import Context, reset_directory, tail
 from steps.mutant import Mutant, MutantStatus
 from steps.mutation_judge import LanguageRun, ModuleResult, each
@@ -21,6 +20,9 @@ from steps.mutation_scope import Round, mutated_notes
 from steps.mutmut_report import Entry, entries, status_of, survivor
 
 SIDE = "serviço (Python)"
+SERVICE = "language-service"
+UV = ("uv",)
+REQUIREMENTS = "tools/verify-code/service-requirements.txt"
 ROOT = "language_service"
 RESULTS = "mutation/service"
 SOURCES = "src"

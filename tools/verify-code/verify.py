@@ -22,20 +22,14 @@ from itertools import takewhile
 from pathlib import Path
 
 from steps import (
-    build_service,
     changes,
     coverage_by_area,
     floors,
-    lint_service,
-    lint_tools,
     mutation,
     mutation_diff,
     offline_start,
     package,
-    properties,
-    ruler_proof,
     test_architecture,
-    test_service,
     test_tools,
     tested_tree,
 )
@@ -56,18 +50,12 @@ class StepSpec:
 
 STEPS: tuple[StepSpec, ...] = (
     StepSpec(test_architecture.CANARIES_NAME, test_architecture.run_canaries),
-    StepSpec(lint_tools.NAME, lint_tools.run),
     StepSpec(test_tools.NAME, test_tools.run),
-    StepSpec(build_service.NAME, build_service.run),
-    StepSpec(test_service.NAME, test_service.run),
     StepSpec(coverage_by_area.NAME, coverage_by_area.run),
     StepSpec(floors.NAME, floors.run),
-    StepSpec(lint_service.NAME, lint_service.run),
-    StepSpec(properties.NAME, properties.run),
     StepSpec(package.NAME, package.run),
     StepSpec(offline_start.NAME, offline_start.run),
     StepSpec(mutation.NAME, mutation.run),
-    StepSpec(ruler_proof.NAME, ruler_proof.run),
 )
 
 

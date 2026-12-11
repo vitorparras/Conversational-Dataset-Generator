@@ -13,7 +13,7 @@ from functools import partial
 from pathlib import Path
 from xml.etree import ElementTree
 
-from steps import test_architecture, test_service, test_tools
+from steps import test_architecture, test_tools
 from steps.areas_doc import EXEMPT, NO, YES, Area, area_of, read_areas, within
 from steps.common import OUTPUT_DIRECTORY, Context, StepResult, failed, passed
 from steps.coverage_report import MeasuredLine, cobertura, coverage_py
@@ -28,7 +28,7 @@ HEADER = (
     "|---|---|---|---|---|---|",
 )
 NONE = "—"
-EMPTY = "rode antes os testes do núcleo, test_service ou test_tools; o passo não passa vazio"
+EMPTY = "rode antes os testes do núcleo, do serviço ou test_tools; o passo não passa vazio"
 
 
 @dataclass(frozen=True)
@@ -90,7 +90,7 @@ REPORTS: tuple[Report, ...] = (
     Report(
         "serviço (Python)",
         "language_service",
-        (f"{test_service.RESULTS}/{test_service.REPORT}",),
+        ("service/coverage.xml",),
         partial(coverage_py, segment="language_service"),
     ),
     Report(

@@ -25,17 +25,7 @@ import dotnet_steps
 import machine_lock
 import scope
 import verify
-from steps import (
-    build_service,
-    coverage_by_area,
-    floors,
-    lint_service,
-    lint_tools,
-    properties,
-    test_architecture,
-    test_service,
-    test_tools,
-)
+from steps import coverage_by_area, floors, test_architecture, test_tools
 from steps.common import OUTPUT_DIRECTORY, Context, StepResult, failed, passed, run_process, tail
 
 ROOT = bootstrap.ROOT
@@ -54,7 +44,9 @@ CI_JOBS = {
     "browser": "o navegador não passa pelo verify.py",
     "static_analysis": PINNED,
     "core_tests": f"as pernas com banco e de arquitetura: precisam do banco ou {MSBUILD}",
-    "tools": f"os testes com o serviço real: {SERVICE}",
+    "tools": f"os testes com o serviço real, o lint das ferramentas: {SERVICE}",
+    "python": f"testes, noqa, ruff e pyright do serviço: {SERVICE}",
+    "properties": f"as propriedades: {SERVICE}",
 }
 CI_SCRIPT = re.compile(r"\bbash (tools/ci/[\w./-]+\.sh)\b")
 # the core tests and their reports, which need the CI
@@ -62,17 +54,7 @@ CI_ONLY_SCRIPTS = ("tools/ci/core_tests_by_trait.sh", "tools/ci/core_test_report
 IN_CI = {
     test_architecture.CANARIES_NAME: MSBUILD,
     test_tools.NAME: "a suíte inteira das ferramentas; rode só os módulos tocados",
-    **dict.fromkeys((lint_tools.NAME, lint_service.NAME), PINNED),
-    **dict.fromkeys(
-        (
-            build_service.NAME,
-            test_service.NAME,
-            coverage_by_area.NAME,
-            floors.NAME,
-            properties.NAME,
-        ),
-        SERVICE,
-    ),
+    **dict.fromkeys((coverage_by_area.NAME, floors.NAME), SERVICE),
 }
 
 

@@ -52,6 +52,13 @@ class Chunks:
         )
 
 
+def answer(exchange: Exchange) -> object:
+    """The JSON of the answer the exchange was sent."""
+    return json.loads(
+        b"".join(m.get("body", b"") for m in exchange.sent if m["type"] == "http.response.body")
+    )
+
+
 def test_the_most_bytes_hold_the_most_characters_as_json_escapes() -> None:
     assert MOST_BODY_BYTES >= 12 * MOST_CHARACTERS
 
@@ -119,7 +126,20 @@ def test_analyze_route_refuses_a_declared_length_past_the_most_before_reading_it
 
     asyncio.run(create_app(SECRET, NOTHING)(scope, exchange.receive, exchange.send))
 
-    assert (exchange.status, exchange.body_reads) == (HTTPStatus.BAD_REQUEST, 0)
+    assert (exchange.status, exchange.body_reads, answer(exchange)) == (
+        HTTPStatus.BAD_REQUEST,
+        0,
+        {"error": "invalid_request"},
+    )
+
+
+def test_analyze_route_checks_the_secret_before_counting_a_body_in_chunks() -> None:
+    exchange = Exchange()
+    scope = {**Exchange.scope(), "path": "/analyze", "query_string": b""}
+
+    asyncio.run(create_app(SECRET, NOTHING)(scope, exchange.receive, exchange.send))
+
+    assert (exchange.status, exchange.body_reads) == (HTTPStatus.UNAUTHORIZED, 0)
 
 
 def test_analyze_route_refuses_a_text_past_the_most_characters(client: TestClient) -> None:

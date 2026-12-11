@@ -37,7 +37,7 @@ mkdir "$work/tls-banco" "$work/nucleo"
   openssl x509 -req -in server.csr -CA root.crt -CAkey root.key -CAcreateserial -days 1 -extfile san.ext -out server.crt 2> /dev/null
   rm root.key root.srl server.csr san.ext
   cd "$work/nucleo"
-  key -x509 -days 1 -subj /CN=localhost -keyout tls.key -out tls.crt
+  key -x509 -days 1 -subj /CN=localhost -addext subjectAltName=IP:127.0.0.1 -keyout tls.key -out tls.crt
   head -c 32 /dev/urandom | base64 > chave
   : > rotulos
   printf '1:%s\n' "$(head -c 32 /dev/urandom | base64)" > epocas
@@ -52,7 +52,7 @@ printf 'SECRETS_DIR=%s\nDATABASE_TLS_DIR=%s\nCORE_FILES_DIR=%s\nINSTALLATION_ID=
 "${compose[@]}" up --detach --wait --build || report "o compose não subiu a instalação"
 
 for _ in $(seq "$READY_SECONDS"); do
-  if curl --silent --insecure https://127.0.0.1:5000/status | grep -qF '"ready":true'; then
+  if curl --silent --cacert "$work/nucleo/tls.crt" https://127.0.0.1:5000/status | grep -qF '"ready":true'; then
     echo "a instalação subiu pelo compose da raiz e o núcleo responde pronto"
     exit 0
   fi

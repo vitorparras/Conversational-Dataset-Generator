@@ -91,7 +91,7 @@ public sealed partial class ComposeFileTests
     {
         var mounted = Services.ToDictionary(
             name => name,
-            name => Entries(ComposeEntries.Service(Lines, name), "volumes").Where(volume => volume.Contains("/run/secrets", StringComparison.Ordinal)).ToList());
+            name => Entries(ComposeEntries.Service(Lines, name), "volumes").Where(volume => volume.Contains("secrets", StringComparison.Ordinal)).ToList());
 
         Assert.Equal(
             [
@@ -105,7 +105,6 @@ public sealed partial class ComposeFileTests
         Assert.Equal(["database-secrets:/run/secrets:ro"], mounted["database"]);
         Assert.Equal(["migrate-secrets:/run/secrets:ro"], mounted["migrate"]);
         Assert.Equal(["core-secrets:/run/secrets:ro"], mounted["core"]);
-        Assert.Empty(mounted[Tls]);
         Assert.Empty(mounted["language-service"]);
     }
 
@@ -122,8 +121,20 @@ public sealed partial class ComposeFileTests
                 "put /source/core/chave 1654:1654 0600 /core/chave",
                 "put /source/core/rotulos 1654:1654 0600 /core/rotulos",
                 "put /source/core/epocas 1654:1654 0600 /core/epocas",
+                "put /source/database/root.crt 1654:1654 0644 /secrets/migrate/root.crt",
             ],
             Puts.Where(line => !line.StartsWith("put /source/secrets/", StringComparison.Ordinal)));
+        Assert.Contains("put() { rm -f \"$$4\"; cp \"$$1\" \"$$4\"; chmod \"$$3\" \"$$4\"; chown \"$$2\" \"$$4\"; }", Lines.Select(line => line.Trim()));
+    }
+
+    /// <summary>The migration connects as the owner and checks the server against the authority; the key of the custody is not its.</summary>
+    [Fact]
+    public void TheMigrationReadsOnlyTheAuthorityAndItsPassword()
+    {
+        var migrate = ComposeEntries.Service(Lines, "migrate");
+
+        Assert.Equal(["migrate-secrets:/run/secrets:ro"], Entries(migrate, "volumes"));
+        Assert.Contains("CDG_Database__RootCertificateFile: /run/secrets/root.crt", migrate.Select(line => line.Trim()));
     }
 
     /// <summary>The tls, language-service and migrate services copy or apply and end; a restart policy would run them again.</summary>
@@ -213,9 +224,12 @@ public sealed partial class ComposeFileTests
     [Fact]
     public void TheToolMakesEachPasswordOfMoreThanFifteenCharactersClosedToOthers()
     {
-        var script = DatabaseTool.ReadRepositoryLines("tools/database/new_secrets.sh");
+        var script = DatabaseTool.ReadRepositoryLines("tools/database/new_secrets.sh").ToList();
 
         Assert.Contains("umask 077", script);
+        Assert.True(
+            script.IndexOf("umask 077") < script.FindIndex(line => line.Contains("openssl rand", StringComparison.Ordinal)),
+            "a máscara só fecha o arquivo que vem depois dela");
         Assert.Contains("for name in postgres_password owner_password app_password; do", script);
         Assert.Contains("  [ -e \"$folder/$name\" ] || openssl rand -hex 16 > \"$folder/$name\"", script);
     }

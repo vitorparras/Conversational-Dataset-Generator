@@ -37,6 +37,7 @@ services:
         put /source/core/chave 1654:1654 0600 /core/chave
         put /source/core/rotulos 1654:1654 0600 /core/rotulos
         put /source/core/epocas 1654:1654 0600 /core/epocas
+        put /source/database/root.crt 1654:1654 0644 /secrets/migrate/root.crt
         put /source/secrets/postgres_password 999:999 0400 /secrets/database/postgres_password
         put /source/secrets/owner_password 999:999 0400 /secrets/database/owner_password
         put /source/secrets/app_password 999:999 0400 /secrets/database/app_password
@@ -124,8 +125,9 @@ services:
     environment:
       <<: *database-environment
       CDG_Database__Username: owner
+      # Only the authority of the server, beside its password: the keys of the custody are the core's.
+      CDG_Database__RootCertificateFile: /run/secrets/root.crt
     volumes:
-      - core-files:/custody:ro
       - migrate-secrets:/run/secrets:ro
     tmpfs:
       - /app:exec,uid=1654,gid=1654,mode=0700

@@ -111,10 +111,11 @@ nada. Os testes de `tools/` usam o mesmo binário. A única permissão são os m
 
 O job `trivy` roda `tools/ci/trivy.sh` com o `trivy` que a action `install-trivy` baixa na versão
 fixada, recusando o pacote cuja soma SHA-256 não confira. Ele varre a árvore inteira em duas
-passadas: os lockfiles das duas partes, transitivas inclusive, em toda severidade; segredos e
-Dockerfile em HIGH e CRITICAL. Achado sem correção só passa com risco aceito em
-`.trivyignore.yaml`, com prazo e motivo escritos; vencido o prazo, o achado
-volta a reprovar, e os aceitos aparecem no relatório. O segredo sai mascarado. Nenhum código sai
+passadas: os lockfiles das duas partes, transitivas e de desenvolvimento inclusive, em toda
+severidade; segredos e Dockerfile em HIGH e CRITICAL. Achado sem correção só passa com risco
+aceito em `.trivyignore.yaml`, num caminho, com prazo e motivo; o script recusa o risco a que
+falte um deles e lista cada risco aceito antes da varredura. Vencido o prazo, o achado volta a
+reprovar. O segredo sai mascarado. Nenhum código sai
 da máquina: ele só baixa o banco de vulnerabilidades e as regras de configuração, com telemetria e
 checagem de versão desligadas. Não analisa workflows. No mesmo job, `tools/ci/pip_audit.sh` audita a
 árvore travada do serviço com o `pip-audit` de `tools/verify-code/audit-requirements.txt`, a

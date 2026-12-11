@@ -49,12 +49,20 @@ class CommitsJobTests(unittest.TestCase):
 class TrivyJobTests(unittest.TestCase):
     """The scan of the whole tree: trivy, then pip-audit, on the schedule and the manual run."""
 
-    def test_the_job_runs_both_scripts_and_pip_audit_even_after_a_trivy_finding(self) -> None:
+    def test_the_job_runs_both_scripts_and_their_exit_code_decides(self) -> None:
         text = job("trivy")
-        audit = text[: text.index("pip_audit.sh")].rsplit("- name:", 1)[1]
 
-        self.assertIn("run: bash tools/ci/trivy.sh", text)
-        self.assertIn("if: ${{ !cancelled() }}", audit)
+        self.assertRegex(text, r"(?m)^        run: bash tools/ci/trivy\.sh$")
+        self.assertRegex(text, r"(?m)^        run: bash tools/ci/pip_audit\.sh$")
+
+    def test_pip_audit_is_installed_and_runs_even_after_a_trivy_finding(self) -> None:
+        steps = job("trivy").split("      - ")
+        after = steps[next(i for i, s in enumerate(steps) if "tools/ci/trivy.sh" in s) + 1 :]
+
+        self.assertEqual(len(after), 2)
+        for step in after:
+            with self.subTest(step=step.splitlines()[0]):
+                self.assertIn("        if: ${{ !cancelled() }}\n", step)
 
     def test_the_action_checks_the_package_sum_before_extracting_it(self) -> None:
         action = support.CI.parents[1] / ".github" / "actions" / "install-trivy" / "action.yml"
@@ -65,6 +73,7 @@ class TrivyJobTests(unittest.TestCase):
         )
 
         self.assertIn("uses: ./.github/actions/install-trivy", job("trivy"))
+        self.assertRegex(text, rf"(?m)^ +{re.escape(check)}$")
         self.assertLess(text.index("curl"), text.index(check))
         self.assertLess(text.index(check), text.index("tar -xz"))
 

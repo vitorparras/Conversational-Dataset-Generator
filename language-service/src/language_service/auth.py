@@ -20,3 +20,14 @@ class SecretVerifier:
         if candidate is None:
             return False
         return hmac.compare_digest(self.digest, hashlib.sha256(candidate).digest())
+
+
+def semeada_pela_prova_da_regua() -> int:
+    """Semente 3 do ensaio da P6: código sem teste que leva `auth` abaixo do piso."""
+    a = 1
+    b = a + 1
+    c = b + 1
+    d = c + 1
+    e = d + 1
+    f = e + 1
+    return f

@@ -6,7 +6,17 @@
 # script refuses it first, and any entry out of the closed form below, and lists every accepted
 # risk, since trivy lists only the vulnerabilities. A secret is shown masked. No source leaves the
 # machine: trivy only downloads its databases, with telemetry and the version check off.
+# With --images, at night, it scans the built images instead: each fails at HIGH and CRITICAL with
+# a fix (the base carries unfixed ones every night), and leaves its CycloneDX SBOM and its license
+# table in the folder, as artifacts that fail only when trivy cannot write them.
 set -uo pipefail
+
+usage="uso: trivy.sh [--images <pasta> <imagem>...]"
+if [ $# -gt 0 ]; then
+  [ "$1" = --images ] && [ $# -ge 3 ] || { echo "$usage"; exit 1; }
+  out=$2
+  shift 2
+fi
 
 ignore=.trivyignore.yaml
 [ -f "$ignore" ] || { echo "falta $ignore, com os riscos aceitos e o prazo de cada um"; exit 1; }
@@ -105,16 +115,37 @@ fi
 echo "riscos aceitos em $ignore: $(grep -c '^  .*, até [0-9-]*: ' <<< "$accepted")"
 [ -n "$accepted" ] && echo "$accepted"
 
-common=(--ignorefile "$ignore" --show-suppressed --exit-code 1 --disable-telemetry
-  --skip-version-check --no-progress --skip-dirs .verify-code --skip-dirs "**/.venv"
-  --skip-dirs "**/bin" --skip-dirs "**/obj")
+common=(--disable-telemetry --skip-version-check --no-progress)
+judged=(--ignorefile "$ignore" --show-suppressed --exit-code 1 "${common[@]}")
+failed=0
 
-trivy fs --scanners vuln --include-dev-deps "${common[@]}" .
+if [ -n "${out:-}" ]; then
+  mkdir -p "$out"
+  for image in "$@"; do
+    name=${image//[:\/@]/-}
+    trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed "${judged[@]}" "$image"
+    code=$?
+    if [ "$code" -ne 0 ]; then
+      echo "$image: vulnerabilidade HIGH/CRITICAL com correção sem risco aceito, ou o trivy falhou (saída $code)"
+      failed=1
+    fi
+    trivy image --format cyclonedx --output "$out/$name.cdx.json" "${common[@]}" "$image"
+    code=$?
+    [ "$code" -ne 0 ] && { echo "$image: o trivy não gerou o SBOM (saída $code)"; failed=1; }
+    trivy image --scanners license --format table --output "$out/$name-licencas.txt" "${common[@]}" "$image"
+    code=$?
+    [ "$code" -ne 0 ] && { echo "$image: o trivy não gerou a tabela de licenças (saída $code)"; failed=1; }
+  done
+  [ "$failed" -eq 0 ] && echo "nenhum achado do trivy em aberto"
+  exit "$failed"
+fi
+
+skipped=(--skip-dirs .verify-code --skip-dirs "**/.venv" --skip-dirs "**/bin" --skip-dirs "**/obj")
+trivy fs --scanners vuln --include-dev-deps "${judged[@]}" "${skipped[@]}" .
 vulnerabilities=$?
-trivy fs --scanners secret,misconfig --severity HIGH,CRITICAL "${common[@]}" .
+trivy fs --scanners secret,misconfig --severity HIGH,CRITICAL "${judged[@]}" "${skipped[@]}" .
 others=$?
 
-failed=0
 if [ "$vulnerabilities" -ne 0 ]; then
   echo "dependência vulnerável sem risco aceito, ou o trivy falhou (saída $vulnerabilities)"
   failed=1

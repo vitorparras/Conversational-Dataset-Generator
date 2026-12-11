@@ -27,7 +27,6 @@ internal static class ScreenAssets
     {
         context.Response.ContentType = $"{contentType}; charset=utf-8";
         context.Response.Headers.XContentTypeOptions = "nosniff";
-        context.Response.Headers.CacheControl = "no-cache";
         foreach (var resource in resources)
         {
             await using var content = typeof(ScreenAssets).Assembly.GetManifestResourceStream(resource)!;

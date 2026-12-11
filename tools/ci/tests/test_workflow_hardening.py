@@ -17,7 +17,7 @@ GITHUB = fakes.CI.parents[1] / ".github"
 WORKFLOWS = sorted(GITHUB.glob("workflows/*.yml"))
 ACTIONS = sorted(GITHUB.glob("actions/*/action.yml"))
 MOVING_IMAGE = re.compile(r"\b(ubuntu|windows|macos)-latest\b")
-EXPRESSION = re.compile(r"\$\{\{\s*([^}]*?)\s*\}\}")
+EXPRESSION = re.compile(r"\$\{\{\s*(.*?)\s*\}\}", re.DOTALL)
 
 
 def load(path: Path) -> dict[str, Any]:

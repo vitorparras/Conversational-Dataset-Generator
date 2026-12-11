@@ -42,7 +42,7 @@ RunFor = Callable[[Sequence[str], Path, float], CommandOutcome]
 @dataclass(frozen=True)
 class Context:
     """Where a step runs: the repository root, the output directory and how it runs commands;
-    ``module`` narrows the mutation step to one critical module."""
+    ``module`` narrows the mutation (tools/ci/mutate.py) to one job of its matrix."""
 
     root: Path
     out_dir: Path

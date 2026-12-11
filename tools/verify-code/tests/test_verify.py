@@ -111,7 +111,7 @@ class VerifyTests(unittest.TestCase):
             "      - run: python tools/verify-code/verify.py --step test_tools package\n"
             "  night:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step mutation\n"
+            "      - run: python tools/verify-code/verify.py --step test_build_canaries\n"
             "  gate:\n"
             "    needs: [late, early]\n"
             "    steps:\n"
@@ -130,7 +130,7 @@ class VerifyTests(unittest.TestCase):
             "      - run: python tools/verify-code/verify.py --step test_build_canaries\n"
             "  night-run:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step mutation\n"
+            "      - run: python tools/verify-code/verify.py --step package\n"
             "  gate:\n"
             "    needs: [early]\n"
         )

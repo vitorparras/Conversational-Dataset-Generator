@@ -48,7 +48,7 @@ class ModulesTests(unittest.TestCase):
             code, out, err = run("--modules", "--base", "origin/main")
 
         self.assertEqual((code, json.loads(out)), (0, ["Core.Boundary.Text"]))
-        self.assertIn("o diff muda T.cs", err)
+        self.assertEqual(err.strip(), reached[1][0])
         self.assertEqual(select.call_args.args[0].base, "origin/main")
 
 

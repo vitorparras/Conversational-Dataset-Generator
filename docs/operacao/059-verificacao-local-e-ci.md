@@ -113,13 +113,14 @@ O job `trivy` roda `tools/ci/trivy.sh` com o `trivy` que a action `install-trivy
 fixada, recusando o pacote cuja soma SHA-256 não confira. Ele varre a árvore inteira em duas
 passadas: os lockfiles das duas partes, transitivas e de desenvolvimento inclusive, em toda
 severidade; segredos e Dockerfile em HIGH e CRITICAL. Achado sem correção só passa com risco
-aceito em `.trivyignore.yaml`, num caminho, com prazo e motivo; o script recusa o risco a que
-falte um deles e lista cada risco aceito antes da varredura. Vencido o prazo, o achado volta a
-reprovar. O segredo sai mascarado. Nenhum código sai
-da máquina: ele só baixa o banco de vulnerabilidades e as regras de configuração, com telemetria e
-checagem de versão desligadas. Não analisa workflows. No mesmo job, `tools/ci/pip_audit.sh` audita a
-árvore travada do serviço com o `pip-audit` de `tools/verify-code/audit-requirements.txt`, a
-segunda fonte de avisos; ele não lê risco aceito, e o aviso que só ele vê se corrige no lock.
+aceito em `.trivyignore.yaml`, num caminho exato, com prazo e motivo; o script só lê o YAML em
+bloco, recusa o risco a que falte um deles ou que venha em outra forma, e lista cada risco aceito
+antes da varredura. Vencido o prazo, o achado volta a reprovar. O segredo sai mascarado. Nenhum
+código sai da máquina: ele só baixa o banco de vulnerabilidades e as regras de configuração, com
+telemetria e checagem de versão desligadas. Não analisa workflows. No mesmo job,
+`tools/ci/pip_audit.sh` audita a árvore travada do serviço com o `pip-audit` de
+`tools/verify-code/audit-requirements.txt`, a segunda fonte de avisos; ele não lê risco aceito, e o
+aviso que só ele vê se corrige no lock.
 
 O job `static_analysis` roda `tools/ci/static_analysis.py`, que chama o `semgrep` de
 `tools/verify-code/static-analysis-requirements.txt` (`pip install -r`) com as regras próprias de

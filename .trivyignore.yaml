@@ -1,7 +1,8 @@
 # Accepted risks: findings of tools/ci/trivy.sh accepted on purpose, each with a deadline.
-# Every entry has id, paths, expired_at and statement, and nothing else: trivy.sh refuses any other
-# and lists them all before the scan. Past `expired_at` the entry stops applying and the finding
-# fails again. pip-audit (tools/ci/pip_audit.sh) reads no accepted risk.
+# Every entry is in block form, as below, with id, exact paths, expired_at (YYYY-MM-DD) and
+# statement, and nothing else: trivy.sh refuses any other and lists them all before the scan.
+# Past `expired_at` the entry stops applying and the finding fails again.
+# pip-audit (tools/ci/pip_audit.sh) reads no accepted risk.
 # The format is the .trivyignore.yaml of trivy (`--ignorefile`), in the version the action pins.
 #
 # vulnerabilities:

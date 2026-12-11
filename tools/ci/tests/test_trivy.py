@@ -147,7 +147,8 @@ secrets:
 
 
 class AcceptedRisksTests(ScanCase):
-    """Trivy takes an entry without deadline, reason or path; the script refuses it first."""
+    """Trivy takes an entry without deadline, reason or path, in any YAML form; the script
+    accepts only the block form with all four fields and refuses any other first."""
 
     def accept(self, text: str) -> tuple[int, list[str], list[list[str]]]:
         (self.repo / IGNORE).write_text(text, encoding="utf-8", newline="\n")
@@ -159,7 +160,7 @@ class AcceptedRisksTests(ScanCase):
         self.assertEqual(code, 0, lines)
         self.assertIn(f"riscos aceitos em {IGNORE}: 2", lines)
         self.assertIn(
-            '  CVE-0000-00001 em ["core/src/Zqx/packages.lock.json"], até 2099-01-01:'
+            "  CVE-0000-00001 em core/src/Zqx/packages.lock.json, até 2099-01-01:"
             " marcador sintético do teste",
             lines,
         )
@@ -221,6 +222,63 @@ class AcceptedRisksTests(ScanCase):
                     ),
                     lines,
                 )
+
+    def refused(self, cases: dict[str, str]) -> None:
+        for name, text in cases.items():
+            with self.subTest(case=name):
+                self.record.unlink(missing_ok=True)
+
+                code, lines, calls = self.accept(text)
+
+                self.assertEqual(code, 1, lines)
+                self.assertEqual(calls, [])
+
+    def test_only_the_block_form_is_accepted(self) -> None:
+        """Trivy reads flow YAML and quoted keys too; the script would not see their fields."""
+        self.refused(
+            {
+                "flow entry": "misconfigurations:\n  - {id: DS-0002}\n",
+                "flow section": "misconfigurations: [{id: DS-0002}]\n",
+                "quoted key": 'misconfigurations:\n  - "id": DS-0002\n',
+                "item outside paths": ENTRY.replace(
+                    "    statement: marcador sintético do teste\n",
+                    "    statement: marcador sintético do teste\n      - zqx/c.txt\n",
+                ),
+                "entry before a section": "  - id: DS-0002\n" + ENTRY,
+            }
+        )
+
+    def test_a_null_or_empty_value_counts_as_missing(self) -> None:
+        cases = {
+            f"statement {value}": ENTRY.replace("marcador sintético do teste", value)
+            for value in ('""', "''", "~", "null")
+        }
+        cases["expired_at null"] = ENTRY.replace("2099-01-01", "null")
+        cases["paths []"] = ENTRY.replace('["core/src/Zqx/packages.lock.json"]', "[]")
+        cases["paths without items"] = ENTRY.replace("      - zqx/a.txt\n      - zqx/b.txt\n", "")
+        cases["empty item"] = ENTRY.replace("      - zqx/b.txt", '      - ""')
+        self.refused(cases)
+
+    def test_the_deadline_is_a_date_and_the_path_is_exact(self) -> None:
+        self.refused(
+            {
+                "deadline": ENTRY.replace("2099-01-01", "amanhã"),
+                "wildcard": ENTRY.replace("core/src/Zqx/packages.lock.json", "**"),
+            }
+        )
+
+    def test_an_expired_risk_is_listed_as_expired_and_not_counted(self) -> None:
+        code, lines, _ = self.accept(ENTRY.replace("2099-01-01", "2000-01-01"))
+
+        self.assertEqual(code, 0, lines)
+        self.assertIn(f"riscos aceitos em {IGNORE}: 1", lines)
+        self.assertTrue(
+            any(
+                line.startswith("  CVE-0000-00001") and "venceu em 2000-01-01" in line
+                for line in lines
+            ),
+            lines,
+        )
 
     def test_the_file_of_the_repository_is_valid(self) -> None:
         text = (support.CI.parents[1] / IGNORE).read_text(encoding="utf-8")

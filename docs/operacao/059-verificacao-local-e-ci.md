@@ -26,11 +26,11 @@ O portão do pull request tem uma lista só: os passos dos jobs de que o job `ga
 `tools/ci` que esses jobs chamam ([020](020-codigo-no-repositorio.md)).
 O job do navegador não chama `tools/verify-code/verify.py` e roda só na CI.
 
-A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)). O
-pull request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de
+A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)). O pull
+request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de
 `.github/workflows/verify-code.yml`. O agendamento diário e a execução manual (`gh workflow run`)
-rodam também a mutação, o `package`, o `offline_start`, a pasta do serviço, o `ruler_proof` e o
-`trivy`; antes de fechar uma fase, a execução manual tem de passar.
+rodam também a mutação, o `package`, o `offline_start`, a pasta do serviço e o `trivy`; antes de
+fechar uma fase, a execução manual tem de passar.
 
 Num pull request que só muda Markdown de `docs/` ou da raiz que nenhum código, teste ou ferramenta
 lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e `tools/`), e em
@@ -58,8 +58,9 @@ com o motivo de cada módulo no `stderr`, e o job o copia para o resumo da execu
 alcançado a matriz fica vazia e o agregado aceita `skipped`, desde
 que o `changes` tenha passado; a lista falhar reprova.
 
-Os passos `lint_tools` e `test_tools` exigem `ruff`, `pyright`, `coverage` e `pyyaml` nas versões de
-`tools/verify-code/lint-requirements.txt` (`pip install -r`).
+O passo `test_tools` e o lint das ferramentas, que a CI chama direto (`ruff format --check`, `ruff
+check` e `pyright` estrito sobre `tools`), exigem `ruff`, `pyright`, `coverage` e `pyyaml` nas
+versões de `tools/verify-code/lint-requirements.txt` (`pip install -r`).
 
 Na CI, o núcleo é restaurado travado e construído com aviso como erro (`dotnet build -warnaserror`),
 e os testes rodam com `dotnet test --zero-tests-policy strict`: projeto cujos testes foram todos
@@ -78,13 +79,13 @@ mensagens dos commits entre a base e o HEAD e reprova o trailer `Co-authored-by`
 e a linha "Generated with", nomeando o hash e a linha; co-autoria humana e `dependabot[bot]` passam.
 
 A perna da arquitetura deixa os canários (traits `Category=BuildCanary` e
-`Category=ProductionCanary`) para `--step test_build_canaries` e verifica o formato com
-`dotnet format core/Core.slnx --verify-no-changes`: qualquer mudança que o `.editorconfig` exija
-reprova. O job "Testes do núcleo" roda as quatro pernas em paralelo sobre o pacote do job `build`;
-ao lado delas, o job `tools` roda os testes com o serviço real, `lint_tools` e `test_tools`, e o
-`dotnet` mede a cobertura com os relatórios de todos e reprova se um falhou. Com `--base`,
-`--step test_build_canaries` dispensa os canários de build (os de produção sempre rodam) se o diff
-não alcança arquivo que o build lê: projeto, .props, .targets, .rsp, .editorconfig, .globalconfig,
+`Category=ProductionCanary`) para `--step test_build_canaries` e verifica o formato com `dotnet
+format core/Core.slnx --verify-no-changes`: qualquer mudança que o `.editorconfig` exija reprova. O
+job "Testes do núcleo" roda as quatro pernas em paralelo sobre o pacote do job `build`; ao lado
+delas, o job `tools` roda os testes com o serviço real, o lint das ferramentas e `test_tools`, e o
+`dotnet` mede a cobertura com os relatórios de todos e reprova se um falhou. Com `--base`, `--step
+test_build_canaries` dispensa os canários de build (os de produção sempre rodam) se o diff não
+alcança arquivo que o build lê: projeto, .props, .targets, .rsp, .editorconfig, .globalconfig,
 `core/BannedSymbols.txt`, `global.json`, nuget.config, o próprio `Core.Tests.Architecture` e as
 fixtures de `core/tests/fixtures/code-rules`, o próprio passo e o
 `.github/workflows/verify-code.yml`. Um push no main que reprova abre uma issue com o rótulo `bug`,
@@ -96,8 +97,8 @@ O passo `coverage` publica a cobertura por área de `docs/operacao/areas/`
 a partir dos relatórios presentes em `.verify-code/`; `test_tools` só mede com o `coverage` do
 mesmo arquivo de requisitos instalado. O passo `floors` reprova a área abaixo do piso, o código
 medido sem área e o projeto ou pacote sem arquivo de área ou que nenhum relatório leu, como em
-`python tools/verify-code/verify.py --step build_service test_service coverage floors`; com
-`--previous` apontando para uma cópia do by-area.md de outra execução, avisa a queda que não cruza
+`python tools/verify-code/verify.py --step coverage floors` depois dos testes; com `--previous`
+apontando para uma cópia do by-area.md de outra execução, avisa a queda que não cruza
 o piso.
 
 Na CI, o push no `main` guarda o by-area.md dos jobs `dotnet` e `python` em cache
@@ -166,12 +167,11 @@ saída do verificador, a partir da tabela; uma seção `[tool.mutmut]` em
 leria no lugar dela. Cada linguagem é cortada no teto. Com a máquina livre, o passo soma cerca de
 4 minutos à execução sem argumento.
 
-O passo `properties` roda as propriedades das duas linguagens (no
-núcleo, a trait `Kind=Property`; no serviço, a marca `property`) e reprova o lado que não executou
-nenhuma. O passo `offline_start` sobe o núcleo publicado em contêineres, só com o loopback, sob
-`strace`, e reprova a conexão externa, a consulta de DNS e a partida que não chega à linha de
-pronto. O passo `ruler_proof` planta, numa cópia descartável, uma propriedade falsa, um defeito em
-módulo crítico, código sem teste e testes fracos, e exige que a régua recuse cada um.
+O job `properties` roda as propriedades das duas linguagens (no núcleo, `dotnet test` com a trait
+`Kind=Property`; no serviço, `pytest -m property`), e `tools/ci/tests_ran.py` reprova o lado que não
+executou nenhuma. O passo `offline_start` sobe o núcleo publicado em contêineres, só com o loopback,
+sob `strace`, e reprova a conexão externa, a consulta de DNS e a partida que não chega à linha de
+pronto.
 
 O teste de arquitetura em `core/tests/Core.Tests.Architecture` impõe as regras de código a cada
 construção; as fixtures que ele reprova de propósito ficam em `core/tests/fixtures/code-rules`, fora
@@ -185,7 +185,10 @@ Docker reprova.
 
 ## Serviço de linguagem
 
-No comando único, são os passos `build_service`, `test_service` e `lint_service`: exigem `uv` na
-versão de `tools/verify-code/service-requirements.txt`; o segundo grava o relatório de testes e a
-cobertura dentro da pasta de saída do verificador; o terceiro vem depois do primeiro, que cria o
-ambiente que o `pyright` lê.
+Na CI, o job `python` chama as ferramentas direto: `uv sync --locked` cria o ambiente a partir do
+`uv.lock`, sem alterá-lo; o `pytest` roda sob o `coverage` e grava o relatório de testes e a
+cobertura em `.verify-code/`, na pasta `service`, onde o passo `coverage` os lê;
+`tools/ci/tests_ran.py` reprova a execução em que todo teste saltou. Depois, mesmo que um reprove,
+rodam `tools/ci/noqa_reason.py` (o `# noqa` de regra S sem motivo), `ruff format --check`, `ruff
+check` e o `pyright` estrito, que lê o ambiente criado pelo `uv sync`. Exigem `uv` na versão de
+`tools/verify-code/service-requirements.txt`.

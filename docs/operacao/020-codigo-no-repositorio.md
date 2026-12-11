@@ -44,6 +44,7 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 | `python tools/verify-docs/verify.py` | A verificação de texto |
 | `dotnet test core/Core.slnx` | Os testes do núcleo, inclusive o `Core.Tests.Architecture`; na CI, as pernas sem banco, com banco, da arquitetura e dos canários (`--step test_build_canaries`) rodam em paralelo |
 | `uv run --directory language-service pytest` | Os testes do serviço |
+| `python -m ruff check --config ruff.toml tools language-service` e `python -m pyright tools language-service` | O lint e os tipos das ferramentas e do serviço; o formato, com `python -m ruff format --check --config ruff.toml` |
 | `docker compose up -d --wait` | A instalação inteira pelo `compose.yml` da raiz, com o `.env` copiado do `.env.example`; `database` no fim sobe só o banco, como no [README](../../README_PT-BR.md) |
 
 ## O que reprova
@@ -59,4 +60,3 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 - Segredo (`tools/ci/secrets.sh`) e achado de `tools/ci/static_analysis.py`.
 - Dependência vulnerável, segredo ou configuração achados por `tools/ci/trivy.sh`, salvo risco
   aceito em `.trivyignore.yaml`, e aviso do `pip-audit` (`tools/ci/pip_audit.sh`).
-- Uma régua que aceita o defeito semeado: o passo `ruler_proof` planta o defeito e exige a recusa.

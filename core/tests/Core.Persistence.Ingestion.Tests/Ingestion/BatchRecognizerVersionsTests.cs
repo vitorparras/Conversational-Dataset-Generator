@@ -11,7 +11,7 @@ namespace Core.Persistence.Tests.Ingestion;
 public sealed class BatchRecognizerVersionsTests
 {
     private const string MoreThanTheMost =
-        "zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789";
+        "zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx012345678";
 
     private const string Versions = "SELECT coalesce(model_version, '-') || '|' || coalesce(contract_version, '-') FROM content.ingestion_batch WHERE id = @id";
 

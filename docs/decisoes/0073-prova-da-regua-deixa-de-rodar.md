@@ -11,7 +11,7 @@ repositório, uma propriedade falsa, a comparação do segredo invertida, códig
 vazios, e reprovava se a régua aceitasse algum. Ele chamava os passos do executor próprio,
 `tools/verify-code`, que dá lugar a ferramentas prontas e scripts curtos
 ([#1106](https://github.com/vitorparras/Conversational-Dataset-Generator/issues/1106)). A mesma 0065
-congela a régua "salvo simplificar ou remover" (linha 33).
+congela a régua "salvo simplificar ou remover" (linha 34).
 
 ## Decisão
 

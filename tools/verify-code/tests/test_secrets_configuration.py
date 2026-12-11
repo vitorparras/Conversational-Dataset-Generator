@@ -12,6 +12,8 @@ ROOT = support.VERIFY_CODE.parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "verify-code.yml"
 ACTION = ROOT / ".github" / "actions" / "install-gitleaks" / "action.yml"
 VERSION = "8.30.1"
+# The archive line of gitleaks_8.30.1_checksums.txt, published with the release.
+ARCHIVE_SHA256 = "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
 REPO_CONFIG = (ROOT / ".gitleaks.toml").read_text(encoding="utf-8")
 IGNORE_FILE = ROOT / ".gitleaksignore"
 ACCEPTED_FINGERPRINTS = [
@@ -110,12 +112,10 @@ class InstallActionTests(unittest.TestCase):
         self.assertIn(f"/download/v{VERSION}/gitleaks_{VERSION}_linux_x64.tar.gz", self.text)
 
     def test_the_archive_is_checked_against_its_sha256_before_it_is_extracted(self) -> None:
-        check = re.search(r'echo "([0-9a-f]{64})  \$archive" \| sha256sum -c --strict -', self.text)
+        check = self.text.index(f'echo "{ARCHIVE_SHA256}  $archive" | sha256sum -c --strict -')
 
-        self.assertIsNotNone(check)
-        assert check is not None
-        self.assertLess(check.start(), self.text.index("tar -xz"))
-        self.assertLess(self.text.index("curl"), check.start())
+        self.assertLess(check, self.text.index("tar -xz"))
+        self.assertLess(self.text.index("curl"), check)
 
 
 class JobOfTests(unittest.TestCase):

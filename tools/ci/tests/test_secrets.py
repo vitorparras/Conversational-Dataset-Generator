@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import tempfile
 import unittest
@@ -56,6 +57,15 @@ class SecretsTests(unittest.TestCase):
         _, lines = self.check("main")
 
         self.assertNotIn(TOKEN, "\n".join(lines))
+        self.assertNotIn(TOKEN[:12], "\n".join(lines))
+
+    def test_the_author_never_reaches_the_output(self) -> None:
+        self.commit("src/a.py", TOKEN_LINE)
+
+        _, lines = self.check("main")
+
+        self.assertNotIn("zqx@example.invalid", "\n".join(lines))
+        self.assertFalse(any(line.startswith("ZQX-MARKER-7731") for line in lines), lines)
 
     def test_a_clean_pull_request_passes_naming_what_it_read(self) -> None:
         self.commit("src/a.py", "x = 1\n")
@@ -188,3 +198,37 @@ class SecretsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(support.BASH is None, "bash is needed to run the script as the runner does")
+class ArgumentsTests(unittest.TestCase):
+    """What the script asks of gitleaks, read from a fake one that records its arguments."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        root = Path(self._tmp.name)
+        self.repo = root / "repo"
+        self.repo.mkdir()
+        (self.repo / CONFIG).write_text(PLAIN_CONFIG, encoding="utf-8")
+        tools = root / "bin"
+        tools.mkdir()
+        self.record = root / "arguments"
+        fake = tools / "gitleaks"
+        fake.write_text(
+            f'#!/usr/bin/env bash\nprintf "%s\\n" "$@" > "{self.record.as_posix()}"\n',
+            encoding="utf-8",
+            newline="\n",
+        )
+        fake.chmod(0o755)
+        env = {**os.environ, "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}"}
+        code, lines = support.run(SCRIPT, self.repo, env=env)
+        self.assertEqual(code, 0, lines)
+        self.arguments = self.record.read_text(encoding="utf-8").splitlines()
+
+    def test_the_secret_is_always_redacted(self) -> None:
+        self.assertIn("--redact", self.arguments)
+
+    def test_the_tool_never_runs_verbose(self) -> None:
+        self.assertNotIn("-v", self.arguments)
+        self.assertNotIn("--verbose", self.arguments)

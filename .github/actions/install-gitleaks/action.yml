@@ -10,6 +10,7 @@ runs:
         mkdir -p "$RUNNER_TEMP/gitleaks"
         archive="$RUNNER_TEMP/gitleaks.tar.gz"
         python3 tools/verify-code/retry.py -- curl -sSfL -o "$archive" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
-        echo "88f91962aa2f93ac6ab281d553b9e125f5197bbbce38f9f2437f7299c32e5509  $archive" | sha256sum -c --strict -
+        # A soma do pacote em gitleaks_8.30.1_checksums.txt, publicado no mesmo release.
+        echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $archive" | sha256sum -c --strict -
         tar -xz -C "$RUNNER_TEMP/gitleaks" -f "$archive" gitleaks
         echo "$RUNNER_TEMP/gitleaks" >> "$GITHUB_PATH"

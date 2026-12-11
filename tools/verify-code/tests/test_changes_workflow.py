@@ -47,8 +47,7 @@ ALWAYS = (
     "secrets",
     "trivy",
     "static_analysis",
-    "pr_size",
-    "ai_attribution",
+    "commits",
     "changes",
 )
 HEAVY_ONLY = "needs.changes.outputs.heavy != 'false'"
@@ -66,11 +65,10 @@ GATE = (
     "browser",
     "secrets",
     "static_analysis",
-    "pr_size",
-    "ai_attribution",
+    "commits",
 )
 DISPENSABLE = ("build", "core_tests", "tools", "dotnet", "python", "properties", "browser")
-REQUIRED = ("secrets", "static_analysis", "pr_size", "ai_attribution")
+REQUIRED = ("secrets", "static_analysis", "commits")
 BASH = shutil.which("bash")
 
 

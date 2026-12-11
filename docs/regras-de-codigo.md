@@ -54,10 +54,10 @@ Arrange-Act-Assert; um comportamento por teste, nomeado por ele; sem condicional
 Documentação de API só na fronteira pública entre módulos; nos outros métodos, no máximo um sumário
 de uma frase. Comentário no corpo é raro, curto, diz o porquê e nunca cita regra ou issue.
 
-## 9. Pull request (relatado: `pr_size`; imposto: `migration_order`; task e descrição, em revisão)
+## 9. Pull request (imposto: `tools/ci/migration_order.sh`; tamanho, task e descrição, em revisão)
 
-Relatado: até 400 linhas de produção ou o "Teto da fatia: N linhas" da issue (no máximo 1.500);
-teste, lockfile e fixture só listados. Imposto: migração só se cria, `AAAAMMDDHHMM-nome`.
+O tamanho não é medido ([0070](decisoes/0070-tamanho-do-pr-deixa-de-ser-medido.md)); cada pull
+request cabe numa revisão. Imposto: migração só se cria, `AAAAMMDDHHMM-nome`.
 
 ## 10. Código seguro (impostos: `static_analysis`, `secrets` e os testes citados; o resto, revisão)
 

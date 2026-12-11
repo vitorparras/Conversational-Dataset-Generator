@@ -699,7 +699,7 @@ jobs:
   # ruleset, so this fails unless each job of the gate passed, or was dispensed by the classification.
   gate:
     name: Portão do pull request
-    needs: [changes, build, core_tests, tools, dotnet, python, properties, browser, secrets, static_analysis, pr_size, ai_attribution]
+    needs: [changes, build, core_tests, tools, dotnet, python, properties, browser, secrets, static_analysis, commits]
     if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
@@ -713,7 +713,7 @@ jobs:
             properties=${{ needs.properties.result }} browser=${{ needs.browser.result }}
           REQUIRED: >-
             secrets=${{ needs.secrets.result }} static_analysis=${{ needs.static_analysis.result }}
-            pr_size=${{ needs.pr_size.result }} ai_attribution=${{ needs.ai_attribution.result }}
+            commits=${{ needs.commits.result }}
         run: |
           echo "classificação: $CLASSIFICATION, heavy=$HEAVY, $DISPENSABLE $REQUIRED"
           dispensed=false
@@ -818,46 +818,26 @@ jobs:
       - name: Reprovar o que as regras próprias acusarem no núcleo, no serviço e nas ferramentas
         run: python tools/verify-code/verify.py --step static_analysis
 
-  pr_size:
-    name: Teto do pull request
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      issues: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Medir o diff de produção contra a base do pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CDG_PR_BODY: ${{ github.event.pull_request.body }}
-        run: python tools/verify-code/verify.py --step pr_size migration_order --base origin/${{ github.base_ref }}
-
-  ai_attribution:
-    name: Commits sem atribuição a IA
+  commits:
+    name: Commits e migrações do pull request
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
       - name: Reprovar commit do pull request que credita um assistente de IA
-        run: python tools/verify-code/verify.py --step ai_attribution --base origin/${{ github.base_ref }}
+        run: bash tools/ci/ai_attribution.sh origin/${{ github.base_ref }}
+      - name: Reprovar migração publicada alterada, fora do nome AAAAMMDDHHMM ou antes da última da base
+        if: ${{ !cancelled() }}
+        run: bash tools/ci/migration_order.sh origin/${{ github.base_ref }}
 
   # A run of main that fails (push, schedule or manual run) opens one issue labelled bug, citing the
   # commit and the run; the schedule and the manual run comment on the one still open instead of
   # opening another each night. Its token only writes the issues of this repository; no checkout.
   main_failure:
     name: Issue do main vermelho
-    needs: [changes, dotnet, python, promote_coverage, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, ruler_proof, dependencies, secrets, trivy, static_analysis, pr_size, ai_attribution]
+    needs: [changes, dotnet, python, promote_coverage, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, ruler_proof, dependencies, secrets, trivy, static_analysis, commits]
     if: ${{ failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:

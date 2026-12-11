@@ -12,7 +12,7 @@ Onde cada parte do código vive, os comandos que a verificam e o que reprova. Os
 |---|---|
 | `core/` | O núcleo .NET: a solução `core/Core.slnx`, `core/src` e `core/tests` |
 | `language-service/` | O serviço de linguagem Python: `language-service/src/language_service` |
-| `tools/` | `verify-code`, `verify-docs`, `build-service`, `database` e os testes deles |
+| `tools/` | `verify-code`, `verify-docs`, `ci`, `build-service`, `database` e os testes deles |
 
 O núcleo tem projetos em `core/src`: `Core.Platform` (registro, configuração, partida),
 `Core.Boundary.Contracts` e `Core.Boundary` (a fronteira com o serviço), `Core.Ingestion` e
@@ -34,11 +34,11 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 
 | Comando | O que faz |
 |---|---|
-| `python tools/dev/check.py` | Antes do push: os passos do portão do pull request, lidos do job `gate` de `.github/workflows/verify-code.yml` e na mesma ordem, depois a documentação e o título dos commits novos (Conventional Commits, até 72); build, testes e formato só nos projetos que o diff alcança, um por vez, pela trava `maquina.lock` da pasta temporária, que `CDG_MACHINE_LOCK` desloca para dividi-la com outra ferramenta; o passo que pede banco, o serviço ou ferramenta fixada da CI sai nomeado como "na CI" |
+| `python tools/dev/check.py` | Antes do push: os passos do portão do pull request, lidos do job `gate` de `.github/workflows/verify-code.yml` e na mesma ordem, depois os scripts de `tools/ci` que esses jobs chamam, a documentação e o título dos commits novos (Conventional Commits, até 72); build, testes e formato só nos projetos que o diff alcança, um por vez, pela trava `maquina.lock` da pasta temporária, que `CDG_MACHINE_LOCK` desloca para dividi-la com outra ferramenta; o passo que pede banco, o serviço ou ferramenta fixada da CI sai nomeado como "na CI" |
 | `python tools/verify-code/verify.py` | Todos os passos que não pedem `--base`, na ordem da CI |
 | `python tools/verify-code/verify.py --list` | Lista os passos |
 | `python tools/verify-code/verify.py --step <nome>` | Um passo; veja a ordem em `--list` |
-| `python tools/verify-code/verify.py --step pr_size migration_order ai_attribution --base origin/main` | Tamanho, migração e atribuição; o teto vem da issue do `CDG_PR_BODY` (`gh` autenticado), e editar a issue ou o corpo do PR não roda o job de novo: refaça-o ou empurre outro commit |
+| `bash tools/ci/ai_attribution.sh origin/main` e `bash tools/ci/migration_order.sh origin/main` | A atribuição a IA nos commits e a ordem das migrações, contra a base |
 | `python tools/verify-code/verify.py --changes --base origin/main` | Se o diff pede os jobs pesados da CI |
 | `python tools/verify-code/verify.py --mutation-modules --base origin/main` | Os módulos de mutação que o diff alcança |
 | `python tools/verify-docs/verify.py` | A verificação de texto |
@@ -54,8 +54,8 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 - A mutação de módulo crítico acima do teto de sobreviventes ou de tempo, da
   [017](017-teste-de-mutacao.md).
 - O teste que sobe o serviço real sem a marca `Category=RealService`.
-- A migração fora de ordem ou alterada (`migration_order`); o teto da fatia (`pr_size`) é relatado.
-- O commit com `Co-authored-by` de assistente de IA ou a linha "Generated with" (`ai_attribution`).
+- A migração fora de ordem ou alterada (`tools/ci/migration_order.sh`).
+- O commit que credita um assistente de IA (`tools/ci/ai_attribution.sh`).
 - Segredo (`secrets`), dependência vulnerável (`dependencies`) e achado do `trivy` ou do
   `static_analysis`, salvo risco aceito em `tools/verify-code/accepted-risks.toml`.
 - Uma régua que aceita o defeito semeado: o passo `ruler_proof` planta o defeito e exige a recusa.

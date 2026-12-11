@@ -18,11 +18,12 @@ O código passa pelo mesmo comando que a verificação contínua executa, na mes
 ```
 python tools/verify-code/verify.py
 python tools/verify-code/verify.py --list
-python tools/verify-code/verify.py --step pr_size migration_order --base origin/main
+bash tools/ci/migration_order.sh origin/main
 ```
 
 O portão do pull request tem uma lista só: os passos dos jobs de que o job `gate` depende.
-`python tools/dev/check.py` lê essa lista e roda os passos na mesma ordem ([020](020-codigo-no-repositorio.md)).
+`python tools/dev/check.py` lê essa lista e roda os passos na mesma ordem, e depois os scripts de
+`tools/ci` que esses jobs chamam ([020](020-codigo-no-repositorio.md)).
 O job do navegador não chama `tools/verify-code/verify.py` e roda só na CI.
 
 A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)). O
@@ -65,9 +66,9 @@ A ordem é única: `--step test_core` sozinho, em árvore limpa, falha porque te
 O passo `test_core` deixa de fora os testes que sobem o serviço real (trait `Category=RealService`)
 e passa sem `uv`; o passo `test_real_service` roda só esses, com `uv` instalado, lista os testes
 pulados com o motivo e escreve a cobertura que o `coverage` soma à do `test_core` antes do
-`floors`. O passo `ai_attribution` lê as mensagens dos commits entre a base e o HEAD
-(`--base origin/main`) e reprova o trailer `Co-authored-by` de assistente de IA e a linha "Generated
-with", nomeando o hash e a linha; co-autoria humana e `dependabot[bot]` passam.
+`floors`. O `tools/ci/ai_attribution.sh` lê as mensagens dos commits entre a base e o HEAD e
+reprova o trailer `Co-authored-by` de assistente de IA e a linha "Generated with", nomeando o
+hash e a linha; co-autoria humana e `dependabot[bot]` passam.
 
 O `test_core` também deixa de fora os testes de banco (trait `Category=Database`), que
 `--step test_core_database` roda; cada um exige teste só dos projetos que têm testes da sua parte.

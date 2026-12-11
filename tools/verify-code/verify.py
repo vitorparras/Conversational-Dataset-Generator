@@ -22,7 +22,6 @@ from itertools import takewhile
 from pathlib import Path
 
 from steps import (
-    ai_attribution,
     build_core,
     build_service,
     changes,
@@ -32,12 +31,10 @@ from steps import (
     format_core,
     lint_service,
     lint_tools,
-    migration_order,
     mutation,
     mutation_diff,
     offline_start,
     package,
-    pr_size,
     properties,
     ruler_proof,
     secrets,
@@ -89,9 +86,6 @@ STEPS: tuple[StepSpec, ...] = (
     StepSpec(secrets.NAME, secrets.run),
     StepSpec(trivy.NAME, trivy.run),
     StepSpec(static_analysis.NAME, static_analysis.run),
-    StepSpec(pr_size.NAME, pr_size.run, needs_base=True),
-    StepSpec(migration_order.NAME, migration_order.run, needs_base=True),
-    StepSpec(ai_attribution.NAME, ai_attribution.run, needs_base=True),
 )
 
 
@@ -242,7 +236,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--tested-sha", help="com --changes: um PR verde testou a árvore do commit?"
     )
     parser.add_argument("--repository", help="com --tested-sha: dono/nome do repositório")
-    parser.add_argument("--base", help="ref de comparação para pr_size (ex.: origin/main)")
+    parser.add_argument("--base", help="ref de comparação (ex.: origin/main)")
     parser.add_argument("--previous", type=Path, help="by-area.md anterior: floors avisa queda")
     parser.add_argument(
         "--head-only",

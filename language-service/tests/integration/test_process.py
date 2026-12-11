@@ -10,7 +10,7 @@ from language_service.startup import (
     BIND_FAILED_MESSAGE,
     EXIT_BIND,
     EXIT_USAGE,
-    MISSING_SECRET_MESSAGE,
+    STARTUP_LINE_MISSING_MESSAGE,
     USAGE,
 )
 from support import process
@@ -56,7 +56,7 @@ def test_service_without_port_exits_with_usage() -> None:
 def test_service_without_secret_exits_with_usage() -> None:
     exit = process.run("--port", str(process.free_port()))
 
-    assert (exit.code, exit.stderr.strip()) == (EXIT_USAGE, MISSING_SECRET_MESSAGE)
+    assert (exit.code, exit.stderr.strip()) == (EXIT_USAGE, STARTUP_LINE_MISSING_MESSAGE)
 
 
 def test_service_started_on_port_zero_announces_the_port_it_holds() -> None:

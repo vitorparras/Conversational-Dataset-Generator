@@ -30,7 +30,8 @@ jobs:
   # is documents no code reads, or a green PR run recorded the tree of the push. Any error runs them.
   changes:
     name: Classificar o diff (jobs pesados do código)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: read
       actions: read
@@ -40,6 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -75,7 +77,8 @@ jobs:
     name: Núcleo (.NET) e ferramentas
     needs: [changes, core_tests, tools]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -85,6 +88,8 @@ jobs:
           TOOLS: ${{ needs.tools.result }}
         run: '[ "$RESULT" = success ] && [ "$TOOLS" = success ] || { echo "testes do núcleo: $RESULT, serviço real e ferramentas: $TOOLS"; exit 1; }'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -115,9 +120,12 @@ jobs:
     name: Serviço de linguagem (Python)
     needs: changes
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -174,9 +182,12 @@ jobs:
     name: Construir o núcleo uma vez (artefato das propriedades e do navegador)
     needs: changes
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -212,7 +223,8 @@ jobs:
     name: Testes do núcleo (${{ matrix.part }})
     needs: [changes, build]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: read
@@ -235,6 +247,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: ${{ matrix.history }}
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -304,12 +317,15 @@ jobs:
     name: Núcleo com o serviço real e ferramentas
     needs: [changes, build]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
     permissions:
       contents: read
       packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -371,12 +387,15 @@ jobs:
     name: Propriedades nas duas linguagens
     needs: [changes, build]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -421,13 +440,15 @@ jobs:
     name: Navegador (Playwright)
     needs: [changes, build]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: read
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -455,9 +476,12 @@ jobs:
     name: Construção reproduzível (duas cópias limpas)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -502,12 +526,14 @@ jobs:
     name: Partida sem rota de rede (contêineres, strace)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # 30 minutes for the start without a network, 30 for the whole installation by the compose of the root (#1111),
     # 10 for trivy over the images it built (#1139) and 10 for the passive baseline of ZAP over the core (#1141).
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -563,10 +589,12 @@ jobs:
     name: Pasta do serviço reproduzível (linux-x64)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -579,12 +607,14 @@ jobs:
     name: Módulos críticos da mutação
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     outputs:
       modules: ${{ steps.list.outputs.modules }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -604,7 +634,8 @@ jobs:
     name: Imagem do banco de teste
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
     permissions:
       contents: read
       packages: write
@@ -620,7 +651,7 @@ jobs:
     name: Mutação (${{ matrix.module }})
     needs: [mutation_modules, database_image]
     if: ${{ !cancelled() && needs.mutation_modules.result == 'success' && needs.mutation_modules.outputs.modules != '[]' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: read
@@ -633,6 +664,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -659,7 +691,7 @@ jobs:
         if: ${{ failure() || github.event_name == 'schedule' }}
         env:
           MODULE: ${{ matrix.module }}
-        run: echo "name=log-da-mutacao-$(echo "$MODULE" | tr '/@' '--')-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+        run: echo "name=log-da-mutacao-$(echo "$MODULE" | tr '/@' '--')-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Guardar o log do Stryker e o do host de teste quando o passo reprova
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -686,7 +718,8 @@ jobs:
     name: Issue da mutação noturna
     needs: [mutation_modules, mutation_module]
     if: ${{ !cancelled() && github.event_name == 'schedule' && (needs.mutation_module.result == 'failure' || needs.mutation_module.result == 'cancelled' || needs.mutation_modules.result == 'failure') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: write
@@ -716,7 +749,8 @@ jobs:
     name: Mutação nos módulos críticos
     needs: [changes, mutation_modules, mutation_module]
     if: ${{ always() && github.event_name != 'pull_request' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - name: Exigir a lista e os módulos alcançados verdes, ou dispensados quando o alcance diz que não há
         env:
@@ -744,7 +778,8 @@ jobs:
     name: Portão do pull request
     needs: [changes, build, core_tests, tools, dotnet, python, properties, browser, secrets, static_analysis, commits]
     if: ${{ always() && github.event_name == 'pull_request' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - name: Exigir cada job do portão verde, ou dispensado quando a classificação dispensou os pesados
         env:
@@ -776,23 +811,30 @@ jobs:
 
   secrets:
     name: Segredos no histórico (gitleaks)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/install-gitleaks
       # The push to main answers for the main alone: the clone holds every branch, and an old one
       # with a finding (#722) must not turn the main red. The schedule still reads them all.
       - name: Varrer o diff do pull request, o histórico do main no push e o de todas as branches fora deles
-        run: bash tools/ci/secrets.sh ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event_name == 'push' && '--head-only' || '' }}
+        env:
+          SCOPE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event_name == 'push' && '--head-only' || '' }}
+        run: bash tools/ci/secrets.sh ${SCOPE:+"$SCOPE"}
 
   trivy:
     name: Dependências, segredos e configuração (trivy)
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -814,9 +856,12 @@ jobs:
 
   static_analysis:
     name: Análise estática de segurança (semgrep)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -828,16 +873,18 @@ jobs:
   commits:
     name: Commits e migrações do pull request
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - name: Reprovar commit do pull request que credita um assistente de IA
-        run: bash tools/ci/ai_attribution.sh origin/${{ github.base_ref }}
+        run: bash tools/ci/ai_attribution.sh origin/"$GITHUB_BASE_REF"
       - name: Reprovar migração publicada alterada, fora do nome AAAAMMDDHHMM ou antes da última da base
         if: ${{ !cancelled() }}
-        run: bash tools/ci/migration_order.sh origin/${{ github.base_ref }}
+        run: bash tools/ci/migration_order.sh origin/"$GITHUB_BASE_REF"
 
   # A run of main that fails (push, schedule or manual run) opens one issue labelled bug, citing the
   # commit and the run; the schedule and the manual run comment on the one still open instead of
@@ -846,7 +893,8 @@ jobs:
     name: Issue do main vermelho
     needs: [changes, dotnet, python, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, secrets, trivy, static_analysis, commits]
     if: ${{ failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
       issues: write
     steps:

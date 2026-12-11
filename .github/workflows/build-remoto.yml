@@ -43,7 +43,7 @@ env:
 jobs:
   build:
     name: Build, formato, arquitetura e testes da branch
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 40
     permissions:
       contents: read
@@ -180,7 +180,8 @@ jobs:
   mutation_modules:
     name: Módulos da mutação do diff
     if: ${{ inputs.mutation }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     outputs:
       modules: ${{ steps.list.outputs.modules }}
     steps:
@@ -202,7 +203,7 @@ jobs:
     name: Mutação do diff (${{ matrix.module }})
     needs: mutation_modules
     if: ${{ inputs.mutation && needs.mutation_modules.result == 'success' && needs.mutation_modules.outputs.modules != '[]' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: read

@@ -133,6 +133,14 @@ checagem de versão desligadas. Não analisa workflows. No mesmo job,
 `tools/verify-code/audit-requirements.txt`, a segunda fonte de avisos; ele não lê risco aceito, e o
 aviso que só ele vê se corrige no lock.
 
+À noite, depois que `tools/ci/compose_up.sh` sobe a instalação, o job `offline_start` roda
+`tools/ci/trivy.sh --images` nas imagens do compose da raiz. A imagem reprova só em
+vulnerabilidade HIGH ou CRITICAL que já tenha correção, porque a base traz toda noite achados sem
+correção; o risco aceito vem do mesmo `.trivyignore.yaml`. O pacote do sistema da imagem não tem
+caminho exato e não cabe ali: a correção é atualizar o digest da base. A licença não reprova,
+porque não há política de licenças. O SBOM CycloneDX e a tabela de licenças de cada imagem ficam
+no artefato `trivy-imagens` por 14 dias.
+
 O job `static_analysis` roda `tools/ci/static_analysis.py`, que chama o `semgrep` de
 `tools/verify-code/static-analysis-requirements.txt` (`pip install -r`) com as regras próprias de
 `tools/verify-code/semgrep`, lidas do disco e com métricas desligadas, sobre `core`,

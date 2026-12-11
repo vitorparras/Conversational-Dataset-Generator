@@ -214,3 +214,41 @@ class RulerProofTests(unittest.TestCase):
         text = WORKFLOW.read_text(encoding="utf-8")
 
         self.assertNotIn("ruler_proof", text)
+
+
+class ImagesScanTests(unittest.TestCase):
+    """At night, offline_start scans the images the compose of the root has just built (#1139)."""
+
+    def steps(self) -> list[str]:
+        return job("offline_start").split("      - ")[1:]
+
+    def test_the_images_of_the_compose_are_scanned_after_it_came_up(self) -> None:
+        steps = self.steps()
+        compose = next(i for i, s in enumerate(steps) if "tools/ci/compose_up.sh" in s)
+        scan = next(i for i, s in enumerate(steps) if "tools/ci/trivy.sh" in s)
+
+        self.assertIn("        id: compose\n", steps[compose])
+        self.assertLess(compose, scan)
+        self.assertIn("docker compose --env-file .env.example config --images", steps[scan])
+        self.assertIn('tools/ci/trivy.sh --images "$RUNNER_TEMP/trivy-imagens"', steps[scan])
+        self.assertIn("uses: ./.github/actions/install-trivy", job("offline_start"))
+
+    def test_trivy_runs_only_when_the_images_were_built(self) -> None:
+        after = self.steps()[
+            next(i for i, s in enumerate(self.steps()) if "compose_up.sh" in s) + 1 :
+        ]
+
+        self.assertEqual(len(after), 4)
+        for step in after:
+            with self.subTest(step=step.splitlines()[0]):
+                self.assertIn(
+                    "if: ${{ !cancelled() && steps.compose.outcome == 'success' }}\n", step
+                )
+
+    def test_the_sbom_and_the_licenses_are_kept_even_after_a_finding(self) -> None:
+        upload = self.steps()[-1]
+
+        self.assertIn("actions/upload-artifact@", upload)
+        self.assertIn("name: trivy-imagens-${{ github.run_attempt }}", upload)
+        self.assertIn("path: ${{ runner.temp }}/trivy-imagens", upload)
+        self.assertIn("if-no-files-found: error", upload)

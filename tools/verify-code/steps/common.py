@@ -21,6 +21,7 @@ COMMAND_TIMEOUT_SECONDS = 1800
 OUTPUT_TAIL_LINES = 30
 REAP_SECONDS = 5
 CONSOLE_FALLBACK = "console-code-page"
+SUMMARY = "GITHUB_STEP_SUMMARY"
 
 
 @dataclass(frozen=True)
@@ -68,6 +69,14 @@ def passed(name: str, *details: str) -> StepResult:
 
 def failed(name: str, *details: str) -> StepResult:
     return StepResult(name, False, details)
+
+
+def summarize(text: str) -> None:
+    """Appends ``text`` to the CI job summary, when the job names one."""
+    summary = os.environ.get(SUMMARY)
+    if summary:
+        with Path(summary).open("a", encoding="utf-8", newline="\n") as stream:
+            stream.write(text)
 
 
 def child_environment(parent: Mapping[str, str]) -> dict[str, str]:

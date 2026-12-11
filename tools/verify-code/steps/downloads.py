@@ -16,8 +16,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from steps.common import CommandOutcome, RunCommand, RunFor
-from steps.coverage_by_area import summarize
+from steps.common import CommandOutcome, RunCommand, RunFor, summarize
 
 WAITS = (10.0, 30.0, 90.0)
 ATTEMPTS = len(WAITS) + 1

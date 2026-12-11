@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 
-from steps import areas_doc, coverage_by_area
+from steps import areas_doc, common
 
 from . import floors_fixture as fixture
 from . import support
@@ -101,7 +101,7 @@ class FloorsTests(fixture.FloorsFixture):
     def test_the_verdict_is_appended_to_the_job_summary_ci_names(self) -> None:
         summary = self.root / "summary.md"
         summary.write_text("earlier\n", encoding="utf-8")
-        os.environ[coverage_by_area.SUMMARY] = str(summary)
+        os.environ[common.SUMMARY] = str(summary)
         self.core((LOGGING, "L.cs", "1 0"))
 
         self.run_step()

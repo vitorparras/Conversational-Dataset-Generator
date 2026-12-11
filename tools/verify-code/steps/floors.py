@@ -18,6 +18,7 @@ from steps.areas_doc import EXEMPT, FOLDER, WHOLE, Area, area_of, within
 from steps.common import Context, StepResult, failed, passed
 from steps.coverage_by_area import UNOWNED, Measurement, Tally, measure, rows, summarize
 from steps.coverage_report import MeasuredLine
+from steps.mutation_judge import Verdict
 from steps.namespace_folder import BUILD_OUTPUT
 
 NAME = "floors"
@@ -30,14 +31,6 @@ ROW = re.compile(
 NO_PREVIOUS = "sem medição anterior para comparar (--previous <by-area.md de outra execução>)"
 WARNING = "AVISO — "
 ANNOTATION = "::warning title=Queda de cobertura::"
-
-
-@dataclass(frozen=True)
-class Verdict:
-    """What one part of the judgement prints: lines that fail the step and lines that inform."""
-
-    failures: tuple[str, ...] = ()
-    notes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

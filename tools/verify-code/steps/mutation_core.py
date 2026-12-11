@@ -10,8 +10,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from steps.areas_doc import Area, within
-from steps.common import Context, reset_directory, tail
-from steps.coverage_by_area import summarize
+from steps.common import Context, reset_directory, summarize, tail
 from steps.mutant import Mutant
 from steps.mutation_cost import SUITE_WIDE
 from steps.mutation_database import DOCKER, discard_database, reusing, starts_database

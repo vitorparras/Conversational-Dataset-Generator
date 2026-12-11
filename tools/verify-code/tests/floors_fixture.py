@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from steps import coverage_by_area, floors
+from steps import common, coverage_by_area, floors
 from steps.common import StepResult
 
 from . import support
@@ -68,7 +68,7 @@ class FloorsFixture(unittest.TestCase):
         self.environment = mock.patch.dict(os.environ, clear=False)
         self.environment.start()
         self.addCleanup(self.environment.stop)
-        os.environ.pop(coverage_by_area.SUMMARY, None)
+        os.environ.pop(common.SUMMARY, None)
 
     def core(self, *classes: tuple[str, str, str], package: str = "Core.Platform") -> None:
         report = support.cobertura(package, *classes)

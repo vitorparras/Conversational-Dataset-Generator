@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from steps.coverage_by_area import summarize
+from steps.common import summarize
 
 APT_ERROR = re.compile(r"^(?:#\d+\s+\d+(?:\.\d+)?\s+)?(E: .+)$")
 NONE_FOUND = "o apt não escreveu nenhuma linha `E:`; a causa está no fim do log do build"

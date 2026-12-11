@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from steps import areas_doc, coverage_by_area, test_architecture, test_tools
+from steps import areas_doc, common, coverage_by_area, test_architecture, test_tools
 from steps.common import StepResult
 
 from . import support
@@ -49,7 +49,7 @@ class CoverageByAreaTests(unittest.TestCase):
         self.environment = mock.patch.dict(os.environ, clear=False)
         self.environment.start()
         self.addCleanup(self.environment.stop)
-        os.environ.pop(coverage_by_area.SUMMARY, None)
+        os.environ.pop(common.SUMMARY, None)
 
     def report(self, relative: str, text: str) -> None:
         support.write(self.out, relative, text)
@@ -237,7 +237,7 @@ class CoverageByAreaTests(unittest.TestCase):
     def test_the_table_is_appended_to_the_job_summary_ci_names(self) -> None:
         summary = self.root / "summary.md"
         summary.write_text("earlier\n", encoding="utf-8")
-        os.environ[coverage_by_area.SUMMARY] = str(summary)
+        os.environ[common.SUMMARY] = str(summary)
         self.core((LOGGING, "L.cs", "1"))
 
         result = self.run_step()

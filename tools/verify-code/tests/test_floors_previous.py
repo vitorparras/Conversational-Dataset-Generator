@@ -6,7 +6,7 @@ import contextlib
 import io
 import os
 
-from steps import coverage_by_area, floors
+from steps import common, coverage_by_area, floors
 
 from . import floors_fixture as fixture
 from . import support
@@ -37,7 +37,7 @@ class FloorsPreviousTests(fixture.FloorsFixture):
     def measure_and_compare(self, previous: str = MAIN) -> str:
         """Runs the step against the main's table and returns the job summary it wrote."""
         summary = self.root / "summary.md"
-        os.environ[coverage_by_area.SUMMARY] = str(summary)
+        os.environ[common.SUMMARY] = str(summary)
         support.write(self.root, PREVIOUS, previous)
         self.core((LOGGING, "L.cs", "1 1"), (STARTUP, "S.cs", "1 1 1 1 0"))
 
@@ -64,7 +64,7 @@ class FloorsPreviousTests(fixture.FloorsFixture):
 
     def test_a_job_without_the_table_of_the_main_passes_and_the_summary_says_so(self) -> None:
         summary = self.root / "summary.md"
-        os.environ[coverage_by_area.SUMMARY] = str(summary)
+        os.environ[common.SUMMARY] = str(summary)
         self.core((LOGGING, "L.cs", "1 1"), (STARTUP, "S.cs", "1 1 1 1 0"))
 
         result = self.run_step()

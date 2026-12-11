@@ -6,7 +6,6 @@ No floor is judged here: code no area owns is listed under its own row for the s
 
 from __future__ import annotations
 
-import os
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import partial
@@ -15,13 +14,12 @@ from xml.etree import ElementTree
 
 from steps import test_architecture, test_tools
 from steps.areas_doc import EXEMPT, NO, YES, Area, area_of, read_areas, within
-from steps.common import OUTPUT_DIRECTORY, Context, StepResult, failed, passed
+from steps.common import OUTPUT_DIRECTORY, Context, StepResult, failed, passed, summarize
 from steps.coverage_report import MeasuredLine, cobertura, coverage_py
 
 NAME = "coverage"
 RESULTS = "coverage"
 TABLE = "by-area.md"
-SUMMARY = "GITHUB_STEP_SUMMARY"
 UNOWNED = "(sem área)"
 HEADER = (
     "| Área | Projeto/pacote | Piso | Crítica | Medido | Linhas |",
@@ -140,14 +138,6 @@ def publish(ctx: Context, text: str) -> None:
     target.mkdir(parents=True, exist_ok=True)
     (target / TABLE).write_text(text, encoding="utf-8", newline="\n")
     summarize(text)
-
-
-def summarize(text: str) -> None:
-    """Appends ``text`` to the CI job summary, when the job names one."""
-    summary = os.environ.get(SUMMARY)
-    if summary:
-        with Path(summary).open("a", encoding="utf-8", newline="\n") as stream:
-            stream.write(text)
 
 
 def _present(ctx: Context) -> tuple[tuple[Report, tuple[Path, ...]], ...]:

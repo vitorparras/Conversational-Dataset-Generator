@@ -2,6 +2,8 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Core.Boundary.Contracts;
+using Core.Boundary.Fake;
+using Core.Boundary.Http;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Submissions;
@@ -159,6 +161,7 @@ public sealed class SubmissionPathTests
     private static void NoKey(IServiceCollection services, NpgsqlDataSource source, MasterKeyFailureKind kind) =>
         _ = services.AddSingleton(_ => new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new FailingKeySource(kind)).BuildServiceProvider())
             .AddSingleton<IRecognizer>(AnsweringRecognizer.Finding())
+            .AddSingleton<IServiceVersionReader, NoServiceVersionReader>()
             .AddSingleton(provider => SubmissionParts.BatchesOf(provider, Values))
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, Values));
 }

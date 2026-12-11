@@ -3,8 +3,14 @@
 # TLS and custody and the passwords of tools/database/new_secrets.sh, closed to others as an operator keeps them, `up --wait`,
 # and then the core answering /status as ready over its own TLS. Nightly only: building the language service folder takes
 # most of the time.
-# What it made, containers, volumes and files, goes away at the end, whatever the outcome.
+# What it made, containers, volumes and files, goes away at the end, whatever the outcome; with --keep, in CI, it stays up
+# for the steps after it (zap.sh), and the runner goes away with the job.
 set -euo pipefail
+
+case "${1:-}" in
+  "" | --keep) ;;
+  *) echo "uso: compose_up.sh [--keep]"; exit 1 ;;
+esac
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 work="$(mktemp -d)"
@@ -15,7 +21,7 @@ finish() {
   "${compose[@]}" down --volumes --remove-orphans > /dev/null 2>&1 || true
   rm -rf "$work"
 }
-trap finish EXIT
+[ "${1:-}" = --keep ] || trap finish EXIT
 
 report() {
   echo "$1"

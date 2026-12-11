@@ -601,9 +601,9 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
-    # 30 minutes for the start without a network, 30 for the whole installation by the compose of the root (#1111)
-    # and 10 for trivy over the images it built (#1139).
-    timeout-minutes: 70
+    # 30 minutes for the start without a network, 30 for the whole installation by the compose of the root (#1111),
+    # 10 for trivy over the images it built (#1139) and 10 for the passive baseline of ZAP over the core (#1141).
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -620,7 +620,19 @@ jobs:
         id: compose
         if: ${{ !cancelled() }}
         timeout-minutes: 30
-        run: bash tools/ci/compose_up.sh
+        run: bash tools/ci/compose_up.sh --keep
+      - name: Varrer o núcleo pela linha de base passiva do OWASP ZAP e reprovar alerta sem regra rebaixada com motivo
+        if: ${{ !cancelled() && steps.compose.outcome == 'success' }}
+        timeout-minutes: 10
+        run: bash tools/ci/zap.sh "$RUNNER_TEMP/zap"
+      - name: Guardar os relatórios do ZAP em HTML, JSON e Markdown
+        if: ${{ !cancelled() && steps.compose.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/zap
+          retention-days: 14
+          if-no-files-found: error
       - uses: ./.github/actions/install-trivy
         if: ${{ !cancelled() && steps.compose.outcome == 'success' }}
       - name: Guardar o banco de vulnerabilidades entre execuções

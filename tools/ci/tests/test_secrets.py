@@ -122,7 +122,7 @@ class SecretsTests(unittest.TestCase):
         code, lines = self.check()
 
         self.assertEqual(code, 1)
-        self.assertIn("segredo(s) em o histórico inteiro (regra, arquivo:linha, commit):", lines)
+        self.assertIn("segredo(s) no histórico inteiro (regra, arquivo:linha, commit):", lines)
 
     def test_commits_before_the_base_are_not_read_in_a_pull_request(self) -> None:
         self.commit("src/a.py", TOKEN_LINE)
@@ -144,7 +144,7 @@ class SecretsTests(unittest.TestCase):
 
         code, lines = self.check("--head-only")
 
-        self.assertEqual((code, lines), (0, ["nenhum segredo em o histórico de HEAD"]))
+        self.assertEqual((code, lines), (0, ["nenhum segredo no histórico de HEAD"]))
 
     def test_the_whole_history_still_finds_the_token_of_that_branch(self) -> None:
         self.old_branch_with_a_token()
@@ -196,10 +196,6 @@ class SecretsTests(unittest.TestCase):
         self.assertIn("o gitleaks falhou sem relatório", lines[0])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 @unittest.skipIf(support.BASH is None, "bash is needed to run the script as the runner does")
 class ArgumentsTests(unittest.TestCase):
     """What the script asks of gitleaks, read from a fake one that records its arguments."""
@@ -232,3 +228,7 @@ class ArgumentsTests(unittest.TestCase):
     def test_the_tool_never_runs_verbose(self) -> None:
         self.assertNotIn("-v", self.arguments)
         self.assertNotIn("--verbose", self.arguments)
+
+
+if __name__ == "__main__":
+    unittest.main()

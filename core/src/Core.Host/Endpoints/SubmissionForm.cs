@@ -93,6 +93,8 @@ internal static class SubmissionForm
         Condition = Field(fields, "condition") is { Length: > 0 } condition ? condition : null,
         Origin = Field(fields, "origin") is { Length: > 0 } origin ? origin : null,
         OriginUnknown = Field(fields, "originUnknown") == "true",
+        DigestAlgorithm = Field(fields, "digestAlgorithm") is { Length: > 0 } algorithm ? algorithm : null,
+        DeclaredDigest = Field(fields, "declaredDigest") is { Length: > 0 } digest ? digest : null,
         Content = content,
         ReceivedName = receivedName,
     };

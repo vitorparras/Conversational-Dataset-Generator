@@ -26,7 +26,11 @@ internal static class SubmissionPageView
     {
         var request = read.Request;
         var domain = request.DomainId > 0 ? request.DomainId.ToString(CultureInfo.InvariantCulture) : null;
-        var given = new SubmissionFields.Typed(domain, SubmissionForm.ValueOf(request.DeclaredForm), request.SourceFormat, request.Condition, request.Origin, request.OriginUnknown);
+        var given = new SubmissionFields.Typed(domain, SubmissionForm.ValueOf(request.DeclaredForm), request.SourceFormat, request.Condition, request.Origin, request.OriginUnknown)
+        {
+            DigestAlgorithm = request.DigestAlgorithm,
+            DeclaredDigest = request.DeclaredDigest,
+        };
         return new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(SubmissionScreen.Given)] = given, [key] = value };
     }
 

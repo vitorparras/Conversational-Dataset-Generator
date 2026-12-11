@@ -84,10 +84,11 @@ deliberada e justificada.
 | [0067](0067-readme-em-ingles.md) | README em inglês, com uma versão por idioma | Decisão vigente |
 | [0068](0068-referencia-externa-conferivel.md) | Referência externa entra quando se confere pela citação | Decisão vigente |
 | [0069](0069-agpl-ou-versao-posterior.md) | AGPL-3.0 ou versão posterior, com uma grafia só | Decisão vigente |
-| [0070](0070-tamanho-do-pr-deixa-de-ser-medido.md) | O tamanho do pull request deixa de ser medido | Decisão vigente |
+| [0070](0070-tamanho-do-pr-deixa-de-ser-medido.md) | O tamanho do pull request deixa de ser medido | Substituída por 0074 na pasta do executor |
 | [0071](0071-analisadores-no-nivel-recomendado.md) | Analisadores no nível recomendado da plataforma | Decisão vigente |
 | [0072](0072-um-modulo-por-assunto-no-servico.md) | Um módulo por assunto no serviço de linguagem | Decisão vigente |
-| [0073](0073-prova-da-regua-deixa-de-rodar.md) | A prova da régua deixa de rodar à noite | Decisão vigente |
+| [0073](0073-prova-da-regua-deixa-de-rodar.md) | A prova da régua deixa de rodar à noite | Substituída por 0074 na pasta do executor |
+| [0074](0074-verificacao-em-tools-ci.md) | A verificação de código mora em tools/ci | Decisão vigente |
 
 ## Formato
 

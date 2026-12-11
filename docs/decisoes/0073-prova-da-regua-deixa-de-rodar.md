@@ -1,7 +1,8 @@
 # 0073 — A prova da régua deixa de rodar à noite
 
 > Decisão vigente. 2026-12-11. Substitui a [0065](0065-portao-rapido-e-regua-noturna.md) quanto à
-> prova da régua entre os jobs da régua pesada.
+> prova da régua entre os jobs da régua pesada. Substituída pela
+> [0074](0074-verificacao-em-tools-ci.md) na pasta do executor.
 
 ## Contexto
 

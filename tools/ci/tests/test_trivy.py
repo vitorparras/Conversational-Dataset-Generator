@@ -309,14 +309,15 @@ class AcceptedRisksTests(ScanCase):
         )
 
     def test_a_line_break_awk_does_not_see_fails(self) -> None:
-        """YAML also breaks a line at a lone CR, NEL and LS: a comment could hide an entry."""
-        hidden = "  - id: DS-0002\n"
-        self.refused(
-            {
-                name: ENTRY + "  # zqx" + mark + hidden.replace("\n", "")
-                for name, mark in (("CR", "\r"), ("NEL", "\u0085"), ("LS", "\u2028"))
-            }
-        )
+        """YAML also breaks a line at a lone CR, NEL and LS: a comment could hide an entry, and
+        `...` could end the document before the deadline."""
+        marks = (("CR", "\r"), ("NEL", "\u0085"), ("LS", "\u2028"))
+        hidden = {name: ENTRY + "  # zqx" + mark + "  - id: DS-0002\n" for name, mark in marks}
+        cut = {
+            f"{name} cut": ENTRY.replace(STATEMENT, "    statement: zqx" + mark + "...\n")
+            for name, mark in marks
+        }
+        self.refused(hidden | cut)
 
     def test_a_crlf_file_and_a_comment_between_keys_are_accepted(self) -> None:
         text = ENTRY.replace(

@@ -7,8 +7,7 @@ from typing import Final
 from spacy.language import Language
 from spacy.tokens import Doc
 
-from language_service.recognizers.occurrence import Occurrence
-from language_service.recognizers.occurrence_kind import OccurrenceKind
+from language_service.recognizers.base import Occurrence, OccurrenceKind
 
 KINDS: Final[Mapping[str, OccurrenceKind]] = {
     "PER": "PERSON",

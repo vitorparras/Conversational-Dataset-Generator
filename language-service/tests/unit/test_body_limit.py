@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from starlette.types import Message, Receive, Scope, Send
 
 from language_service.app import create_app
-from language_service.body_limit import MOST_BODY_BYTES, BodyLimit
+from language_service.gate import MOST_BODY_BYTES, BodyLimit
 from support.asgi import Exchange
 from support.recognizers import NOTHING
 from support.synthetic import ANALYZE_BODY, SECRET, SECRET_HEADER

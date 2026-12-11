@@ -5,8 +5,7 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from language_service.recognizers.occurrence import Occurrence
-from language_service.recognizers.occurrence_kind import OccurrenceKind
+from language_service.recognizers.base import Occurrence, OccurrenceKind
 from support.synthetic import MARKER
 
 OCCURRENCE = Occurrence(start=0, end=3, kind="PERSON", part_of_speech="PROPN", syntactic_role="obj")

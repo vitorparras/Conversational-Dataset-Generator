@@ -1,9 +1,22 @@
-"""The port every recognizer fills."""
+"""The port every recognizer fills, and what it speaks of: occurrences of a closed list of kinds."""
 
 from collections.abc import Sequence
-from typing import Protocol
+from dataclasses import dataclass
+from typing import Literal, Protocol
 
-from language_service.recognizers.occurrence import Occurrence
+#: The kinds an occurrence may have, the closed list the core fixes; any other kind is refused.
+type OccurrenceKind = Literal["PERSON", "LOCATION", "ORGANIZATION"]
+
+
+@dataclass(frozen=True)
+class Occurrence:
+    """A half-open span of code points, its kind, and the part of speech and role of its head."""
+
+    start: int
+    end: int
+    kind: OccurrenceKind
+    part_of_speech: str
+    syntactic_role: str
 
 
 class Recognizer(Protocol):

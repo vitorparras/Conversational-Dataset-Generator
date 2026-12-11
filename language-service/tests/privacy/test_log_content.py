@@ -9,8 +9,7 @@ import pytest
 
 from language_service.contract import AnalyzeItemRequest, AnalyzeRequest, ItemText
 from language_service.logging_ import RequestLog, install_root_handler
-from language_service.recognizers.base import Recognizer
-from language_service.recognizers.occurrence import Occurrence
+from language_service.recognizers.base import Occurrence, Recognizer
 from language_service.routes import Routes
 from support.recognizers import (
     FixedRecognizer,

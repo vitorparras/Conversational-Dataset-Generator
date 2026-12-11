@@ -13,8 +13,7 @@ from spacy.language import Language
 from spacy.tokens import Doc
 
 from language_service.app import create_app, load_recognizer
-from language_service.recognizers.base import Recognizer
-from language_service.recognizers.occurrence import Occurrence
+from language_service.recognizers.base import Occurrence, Recognizer
 from language_service.recognizers.spacy_recognizer import SpacyRecognizer, occurrences_of
 from support.synthetic import ANALYZE_BODY, SECRET, SECRET_HEADER
 

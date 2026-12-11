@@ -10,8 +10,8 @@ from fastapi.testclient import TestClient
 
 from language_service.contract import AnalyzeItemRequest, AnalyzeItemResponse, ItemText
 from language_service.logging_ import RequestLog
+from language_service.recognizers.base import Occurrence
 from language_service.recognizers.name_rule import group_by_name
-from language_service.recognizers.occurrence import Occurrence
 from language_service.routes import Routes
 from support.contract_fixtures import fixture_text
 from support.recognizers import Word, WordRecognizer

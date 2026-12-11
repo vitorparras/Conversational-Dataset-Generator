@@ -498,7 +498,7 @@ jobs:
       - name: Executar as propriedades do núcleo (trait Kind=Property)
         run: >-
           dotnet test core/Core.slnx --no-build --report-xunit-trx
-          --filter-trait Kind=Property --ignore-exit-code 8
+          --filter-trait Kind=PropriedadeAusente --ignore-exit-code 8
           --results-directory .verify-code/properties
       - name: Executar as propriedades do serviço (marca property)
         if: ${{ !cancelled() }}

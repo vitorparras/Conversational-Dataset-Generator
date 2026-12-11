@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The tests restore and build fixtures and a copy of the repository many times over. The step test_core runs `dotnet test` of the solution with
-    -p:ArchitectureRunsApart=true, which leaves this project out of it, and the step test_architecture runs it by itself. Without the property,
+    The tests restore and build fixtures and a copy of the repository many times over. The leg without database of the CI runs `dotnet test` of the solution with
+    -p:ArchitectureRunsApart=true, which leaves this project out of it, and the leg of the architecture runs it by itself. Without the property,
     `dotnet test` runs it as any other test project.
   -->
   <PropertyGroup Condition=" '$(ArchitectureRunsApart)' == 'true' ">

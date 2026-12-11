@@ -8,15 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from steps import (
-    areas_doc,
-    coverage_by_area,
-    test_architecture,
-    test_core,
-    test_real_service,
-    test_service,
-    test_tools,
-)
+from steps import areas_doc, coverage_by_area, test_architecture, test_service, test_tools
 from steps.common import StepResult
 
 from . import support
@@ -37,11 +29,11 @@ DOCUMENT = "\n".join(
 )
 LOGGING = "Core.Platform.Logging.Formatter"
 STARTUP = "Core.Platform.Startup.Runner"
-CORE_REPORT = f"{test_core.RESULTS}/a.cobertura.xml"
-SECOND_CORE_REPORT = f"{test_core.RESULTS}/b.cobertura.xml"
-REAL_SERVICE_REPORT = f"{test_real_service.RESULTS}/c.cobertura.xml"
-ARCHITECTURE_REPORT = f"{test_architecture.RESULTS}/d.cobertura.xml"
-DATABASE_REPORT = f"{test_core.DATABASE_RESULTS}/e.cobertura.xml"
+CORE_REPORT = "core/a.cobertura.xml"
+SECOND_CORE_REPORT = "core/b.cobertura.xml"
+REAL_SERVICE_REPORT = "real-service/c.cobertura.xml"
+ARCHITECTURE_REPORT = "architecture/d.cobertura.xml"
+DATABASE_REPORT = "core-database/e.cobertura.xml"
 CANARIES_REPORT = f"{test_architecture.CANARIES_RESULTS}/f.cobertura.xml"
 SERVICE_REPORT = f"{test_service.RESULTS}/{test_service.REPORT}"
 TOOLS_REPORT = f"{test_tools.RESULTS}/{test_tools.REPORT}"

@@ -22,13 +22,7 @@ verify = support.load_verify()
 WORKFLOW = support.VERIFY_CODE.parents[1] / ".github" / "workflows" / "verify-code.yml"
 DOCS_WORKFLOW = support.VERIFY_CODE.parents[1] / ".github" / "workflows" / "verify-docs.yml"
 WITHOUT_BASE = [
-    "build_core",
-    "test_core",
-    "test_core_database",
-    "test_architecture",
     "test_build_canaries",
-    "test_real_service",
-    "format_core",
     "lint_tools",
     "test_tools",
     "build_service",
@@ -127,7 +121,7 @@ class VerifyTests(unittest.TestCase):
             "      - run: python tools/verify-code/verify.py --step ruler_proof --base x\n"
             "  early:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step format_core build_core\n"
+            "      - run: python tools/verify-code/verify.py --step test_tools lint_tools\n"
             "  night:\n"
             "    steps:\n"
             "      - run: python tools/verify-code/verify.py --step mutation\n"
@@ -139,14 +133,14 @@ class VerifyTests(unittest.TestCase):
 
         gate = verify.gate_steps(text)
 
-        self.assertEqual(names(gate), ["build_core", "format_core", "ruler_proof"])
+        self.assertEqual(names(gate), ["lint_tools", "test_tools", "ruler_proof"])
 
     def test_a_job_with_a_hyphen_ends_the_job_before_it(self) -> None:
         text = (
             "jobs:\n"
             "  early:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step build_core\n"
+            "      - run: python tools/verify-code/verify.py --step test_build_canaries\n"
             "  night-run:\n"
             "    steps:\n"
             "      - run: python tools/verify-code/verify.py --step mutation\n"
@@ -154,7 +148,7 @@ class VerifyTests(unittest.TestCase):
             "    needs: [early]\n"
         )
 
-        self.assertEqual(names(verify.gate_steps(text)), ["build_core"])
+        self.assertEqual(names(verify.gate_steps(text)), ["test_build_canaries"])
 
     def test_a_needs_over_several_lines_is_an_error_not_an_empty_gate(self) -> None:
         text = "jobs:\n  early:\n    steps: []\n  gate:\n    needs:\n      - early\n"
@@ -179,7 +173,7 @@ class VerifyTests(unittest.TestCase):
     def test_the_gate_of_the_workflow_leaves_the_nightly_steps_out(self) -> None:
         gate = names(verify.gate_steps(WORKFLOW.read_text(encoding="utf-8")))
 
-        self.assertIn("build_core", gate)
+        self.assertIn("test_build_canaries", gate)
         self.assertNotIn("mutation", gate)
         self.assertNotIn("package", gate)
 
@@ -240,7 +234,7 @@ class VerifyTests(unittest.TestCase):
 
     def test_a_module_with_a_step_other_than_mutation_is_a_usage_error(self) -> None:
         with mock.patch.object(verify, "run_steps") as run_steps:
-            code, output = run_main("--step", "build_core", "--module", "Core.Boundary.Text")
+            code, output = run_main("--step", "lint_tools", "--module", "Core.Boundary.Text")
 
         self.assertEqual(code, 2)
         self.assertIn("--module só vale para o passo mutation", output)
@@ -248,7 +242,7 @@ class VerifyTests(unittest.TestCase):
 
     def test_a_module_with_the_mutation_step_among_the_steps_is_accepted(self) -> None:
         with mock.patch.object(verify, "run_steps", return_value=()) as run_steps:
-            code, _ = run_main("--step", "build_core", "mutation", "--module", "Core.Boundary.Text")
+            code, _ = run_main("--step", "lint_tools", "mutation", "--module", "Core.Boundary.Text")
 
         self.assertEqual(code, 0)
         self.assertEqual(run_steps.call_args.args[1].module, "Core.Boundary.Text")
@@ -262,7 +256,7 @@ class VerifyTests(unittest.TestCase):
             mock.patch("sys.stdout", console),
             mock.patch.object(verify, "run_steps", return_value=(change,)),
         ):
-            code = verify.main(["--step", "build_core"])
+            code = verify.main(["--step", "lint_tools"])
 
         self.assertEqual(code, 1)
         console.flush()
@@ -288,9 +282,9 @@ class VerifyTests(unittest.TestCase):
         self.assertIn("based", names(selected))
 
     def test_requested_steps_run_in_ci_order_not_in_request_order(self) -> None:
-        selected = verify.select(["test_tools", "build_core"], False)
+        selected = verify.select(["test_tools", "lint_tools"], False)
 
-        self.assertEqual(names(selected), ["build_core", "test_tools"])
+        self.assertEqual(names(selected), ["lint_tools", "test_tools"])
 
     def test_a_failing_step_fails_the_run_and_is_named(self) -> None:
         specs = (verify.StepSpec("good", good), verify.StepSpec("bad", bad))

@@ -60,9 +60,7 @@ class CheckMainTests(unittest.TestCase):
 
     def gate(self, _text: str) -> tuple[check.verify.StepSpec, ...]:
         spec = check.verify.StepSpec
-        return (
-            spec("pr_size", lambda ctx: self.size, needs_base=True),
-        )
+        return (spec("pr_size", lambda ctx: self.size, needs_base=True),)
 
     def ci_scripts(self, _text: str) -> list[str]:
         return self.scripts

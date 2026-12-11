@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from steps import coverage_by_area, floors, test_core, test_service
+from steps import coverage_by_area, floors, test_service
 from steps.common import StepResult
 
 from . import support
@@ -31,7 +31,7 @@ DOCUMENT = "\n".join(
 WITHOUT_SERVICE_ROOT = DOCUMENT.replace("| `language_service` |", "| `language_service.app` |")
 LOGGING = "Core.Platform.Logging.Formatter"
 STARTUP = "Core.Platform.Startup.Runner"
-CORE_REPORT = f"{test_core.RESULTS}/a.cobertura.xml"
+CORE_REPORT = "core/a.cobertura.xml"
 SERVICE_REPORT = f"{test_service.RESULTS}/{test_service.REPORT}"
 PREVIOUS = "previous/by-area.md"
 LOWER_BEFORE = "\n".join(

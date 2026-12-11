@@ -203,7 +203,8 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         tools = step(text, "--step lint_tools test_tools")
 
         self.assertIn(
-            "run: bash tools/ci/core_tests_by_trait.sh RealService .verify-code/real-service algum ",
+            "run: bash tools/ci/core_tests_by_trait.sh RealService"
+            " .verify-code/real-service algum ",
             step(text, "core_tests_by_trait.sh RealService"),
         )
         self.assertIn("if: ${{ !cancelled() }} ", tools)

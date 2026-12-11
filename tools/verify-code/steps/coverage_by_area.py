@@ -13,7 +13,7 @@ from functools import partial
 from pathlib import Path
 from xml.etree import ElementTree
 
-from steps import test_architecture, test_core, test_real_service, test_service, test_tools
+from steps import test_architecture, test_service, test_tools
 from steps.areas_doc import EXEMPT, NO, YES, Area, area_of, read_areas, within
 from steps.common import OUTPUT_DIRECTORY, Context, StepResult, failed, passed
 from steps.coverage_report import MeasuredLine, cobertura, coverage_py
@@ -28,7 +28,7 @@ HEADER = (
     "|---|---|---|---|---|---|",
 )
 NONE = "—"
-EMPTY = "rode antes test_core, test_service ou test_tools; o passo não passa vazio"
+EMPTY = "rode antes os testes do núcleo, test_service ou test_tools; o passo não passa vazio"
 
 
 @dataclass(frozen=True)
@@ -79,11 +79,11 @@ REPORTS: tuple[Report, ...] = (
         "núcleo (.NET)",
         "Core",
         (
-            f"{test_core.RESULTS}/*.cobertura.xml",
-            f"{test_architecture.RESULTS}/*.cobertura.xml",
+            "core/*.cobertura.xml",
+            "architecture/*.cobertura.xml",
             f"{test_architecture.CANARIES_RESULTS}/*.cobertura.xml",
-            f"{test_core.DATABASE_RESULTS}/*.cobertura.xml",
-            f"{test_real_service.RESULTS}/*.cobertura.xml",
+            "core-database/*.cobertura.xml",
+            "real-service/*.cobertura.xml",
         ),
         lambda path, _root: cobertura(path),
     ),

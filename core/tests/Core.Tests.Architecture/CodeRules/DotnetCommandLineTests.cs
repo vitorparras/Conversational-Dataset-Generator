@@ -3,7 +3,7 @@ using System.ComponentModel;
 namespace Core.Tests.Architecture.CodeRules;
 
 /// <summary>
-/// The line each <c>dotnet</c> command leaves in the log of the step test_architecture: what ran, how long it waited for its turn and how
+/// The line each <c>dotnet</c> command leaves in the log of the step test_build_canaries: what ran, how long it waited for its turn and how
 /// long it ran. tools/verify-code/tests/test_test_architecture.py reads the same lines.
 /// </summary>
 public sealed class DotnetCommandLineTests

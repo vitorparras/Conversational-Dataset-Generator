@@ -1,4 +1,4 @@
-"""Tests for test_architecture: the project alone, empty run, failure, coverage, dotnet log."""
+"""Tests for test_architecture: the canaries alone, empty run, failure, coverage, dotnet log."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from itertools import pairwise
 from pathlib import Path
 from xml.etree import ElementTree
 
-from steps import test_architecture, test_core
+from steps import test_architecture
 from steps.common import CommandOutcome, StepResult
 
 from . import support
@@ -20,6 +20,8 @@ REPOSITORY = support.VERIFY_CODE.parents[1]
 WORKFLOW = REPOSITORY / ".github" / "workflows" / "verify-code.yml"
 ARCHITECTURE = "Core.Tests.Architecture"
 SILENT = f"o projeto de teste {ARCHITECTURE} não executou nenhum teste"
+# the MSBuild property the core leg without database passes to leave the project out
+APART = "ArchitectureRunsApart"
 
 
 class TestArchitectureTests(unittest.TestCase):
@@ -28,16 +30,16 @@ class TestArchitectureTests(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
         support.write(self.root, test_architecture.PROJECT, "<Project />")
-        self.results = self.root / ".verify-code" / test_architecture.RESULTS
+        self.results = self.root / ".verify-code" / test_architecture.CANARIES_RESULTS
 
     def run_step(self, files: dict[str, str], ok: bool = True) -> StepResult:
         runner = support.FakeRunner(CommandOutcome(ok, "dotnet output"), files, self.results)
-        return test_architecture.run(support.context(self.root, runner))
+        return test_architecture.run_canaries(support.context(self.root, runner))
 
-    def test_the_command_runs_only_the_architecture_project_with_coverage_and_trx(self) -> None:
+    def test_the_command_runs_only_the_canaries_with_coverage_and_trx(self) -> None:
         runner = support.FakeRunner(CommandOutcome(True, ""), {}, self.results)
 
-        test_architecture.run(support.context(self.root, runner))
+        test_architecture.run_canaries(support.context(self.root, runner))
 
         self.assertEqual(
             [
@@ -52,9 +54,9 @@ class TestArchitectureTests(unittest.TestCase):
                 "--report-xunit-trx",
                 "--filter-not-trait",
                 "Category=RealService",
-                "--filter-not-trait",
+                "--filter-trait",
                 "Category=BuildCanary",
-                "--filter-not-trait",
+                "--filter-trait",
                 "Category=ProductionCanary",
                 "--results-directory",
                 str(self.results),
@@ -68,7 +70,7 @@ class TestArchitectureTests(unittest.TestCase):
         result = self.run_step({})
 
         self.assertFalse(result.ok)
-        self.assertEqual("test_architecture", result.name)
+        self.assertEqual("test_build_canaries", result.name)
 
     def test_no_report_written_fails_instead_of_passing_empty(self) -> None:
         result = self.run_step({})
@@ -103,7 +105,7 @@ class TestArchitectureTests(unittest.TestCase):
         result = self.run_step(files, ok=False)
 
         self.assertFalse(result.ok)
-        self.assertIn("1 teste(s) falharam em test_architecture", result.details)
+        self.assertIn("1 teste(s) falharam em test_build_canaries", result.details)
         self.assertIn(f"  {ARCHITECTURE}: Regra.Quebrada: esperado 1", result.details)
 
     def test_dotnet_error_without_failed_test_still_fails(self) -> None:
@@ -126,7 +128,7 @@ class TestArchitectureTests(unittest.TestCase):
         result = self.run_step(files)
 
         self.assertTrue(result.ok, result.details)
-        self.assertEqual("test_architecture", result.name)
+        self.assertEqual("test_build_canaries", result.name)
         self.assertEqual("4 testes executados em 1 projetos", result.details[0])
 
     def test_results_of_an_earlier_run_do_not_count(self) -> None:
@@ -156,7 +158,7 @@ class ProcessSummaryTests(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
         support.write(self.root, test_architecture.PROJECT, "<Project />")
-        self.results = self.root / ".verify-code" / test_architecture.RESULTS
+        self.results = self.root / ".verify-code" / test_architecture.CANARIES_RESULTS
 
     def files(self, failed: int = 0) -> dict[str, str]:
         return {
@@ -167,7 +169,7 @@ class ProcessSummaryTests(unittest.TestCase):
 
     def run_step(self, files: dict[str, str], ok: bool = True) -> StepResult:
         runner = support.FakeRunner(CommandOutcome(ok, "dotnet output"), files, self.results)
-        return test_architecture.run(support.context(self.root, runner))
+        return test_architecture.run_canaries(support.context(self.root, runner))
 
     def test_the_summary_lists_each_process_its_wait_and_run_the_longest_and_the_totals(
         self,
@@ -188,7 +190,7 @@ class ProcessSummaryTests(unittest.TestCase):
         result = self.run_step(self.files(failed=1), ok=False)
 
         self.assertFalse(result.ok)
-        self.assertIn("1 teste(s) falharam em test_architecture", result.details)
+        self.assertIn("1 teste(s) falharam em test_build_canaries", result.details)
         self.assertIn(self.SUMMARY, result.details)
 
     def test_a_run_that_logged_no_process_says_so(self) -> None:
@@ -209,7 +211,7 @@ class ProcessSummaryTests(unittest.TestCase):
             seen.append(os.environ.get(test_architecture.DOTNET_LOG_VARIABLE))
             return CommandOutcome(True, "")
 
-        test_architecture.run(support.context(self.root, runner))
+        test_architecture.run_canaries(support.context(self.root, runner))
 
         self.assertEqual([str(self.results / test_architecture.DOTNET_LOG)], seen)
         self.assertNotIn(test_architecture.DOTNET_LOG_VARIABLE, os.environ)
@@ -231,13 +233,14 @@ class ProcessSummaryTests(unittest.TestCase):
 
 
 class ArchitectureApartTests(unittest.TestCase):
-    """The property `test_core` passes is the one the project file reads to leave the solution."""
+    """The property the core leg without database passes is the one the project file reads to
+    leave the solution."""
 
     MARKS = ("IsTestProject", "IsTestingPlatformApplication")
 
     def groups(self, on_the_property: bool) -> list[ElementTree.Element]:
         root = ElementTree.parse(REPOSITORY / test_architecture.PROJECT).getroot()
-        condition = f"'$({test_core.ARCHITECTURE_APART})' == 'true'"
+        condition = f"'$({APART})' == 'true'"
         return [
             group
             for group in root.iter("PropertyGroup")
@@ -261,10 +264,23 @@ class ArchitectureApartTests(unittest.TestCase):
         text = WORKFLOW.read_text(encoding="utf-8")
         job = support.workflow_job(text, "core_tests")
 
-        self.assertIn("verify.py --step test_architecture format_core\n", job)
-        self.assertIn('verify.py ${BASE:+--base "$BASE"} --step test_build_canaries\n', job)
+        suite = f"dotnet test --project {test_architecture.PROJECT}\n"
+        canaries = 'verify.py ${BASE:+--base "$BASE"} --step test_build_canaries\n'
+
+        self.assertEqual("arquitetura", self.leg_of(job, suite))
+        self.assertEqual("canários", self.leg_of(job, canaries))
         self.assertIn("github.event_name == 'pull_request' && format('origin/{0}'", job)
-        self.assertNotIn("test_architecture", support.workflow_job(text, "dotnet"))
+        dotnet = support.workflow_job(text, "dotnet")
+        self.assertNotIn(test_architecture.PROJECT, dotnet)
+        self.assertNotIn(test_architecture.CANARIES_NAME, dotnet)
+
+    @staticmethod
+    def leg_of(job: str, command: str) -> str | None:
+        """The matrix part in the `if:` of the workflow step that runs ``command``."""
+        at = job.index(command)
+        step = job[job.rindex("- name:", 0, at) : at]
+        found = re.search(r"matrix\.part == '([^']+)'", step)
+        return found[1] if found else None
 
 
 class DiffRunner:
@@ -282,7 +298,7 @@ class DiffRunner:
 
 
 class BuildCanaryTests(unittest.TestCase):
-    """The canaries run in `test_build_canaries`, never in `test_architecture`. The ones over
+    """The canaries run in `test_build_canaries`, apart from the rest of the suite. The ones over
     production (`Category=ProductionCanary`) always run; the build canaries
     (`Category=BuildCanary`) are dispensed when a pull request's diff reaches no file a build reads:
     the build files, the architecture tests, their fixtures and the rule that dispenses them."""
@@ -333,16 +349,6 @@ class BuildCanaryTests(unittest.TestCase):
     def runs_every_canary(self, command: list[str]) -> None:
         self.assertTrue(self.pair(command, "--filter-trait", self.BUILD))
         self.assertTrue(self.pair(command, "--filter-trait", self.PRODUCTION))
-
-    def test_the_architecture_step_leaves_every_canary_out_with_or_without_a_base(self) -> None:
-        for base in ("origin/main", None):
-            with self.subTest(base=base):
-                runner = DiffRunner(["core/Directory.Build.props"])
-                test_architecture.run(support.context(self.root, runner, base))
-                command = next(c for c in runner.commands if c[0] == "dotnet")
-
-                self.assertTrue(self.pair(command, "--filter-not-trait", self.BUILD))
-                self.assertTrue(self.pair(command, "--filter-not-trait", self.PRODUCTION))
 
     def test_a_pull_request_that_changes_only_code_runs_only_the_production_canaries(
         self,

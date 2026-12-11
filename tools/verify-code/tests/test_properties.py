@@ -8,8 +8,8 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from steps import properties
-from steps.build_core import SOLUTION
 from steps.common import CommandOutcome
+from steps.properties import SOLUTION
 
 from . import support
 

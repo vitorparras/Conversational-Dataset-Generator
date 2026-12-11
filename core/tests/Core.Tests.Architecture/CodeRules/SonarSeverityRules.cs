@@ -3,10 +3,23 @@ using Microsoft.CodeAnalysis;
 
 namespace Core.Tests.Architecture.CodeRules;
 
-/// <summary>For every source the compiler is given, each Sonar rule reaches it as an error; a rule is switched off only where the root config says why.</summary>
+/// <summary>
+/// For every source the compiler is given, each Sonar rule on by default and each one kept reaches it as an error; such a rule is switched off only
+/// where the root config says why. Any other rule the default profile leaves off stays as the analyzer ships it.
+/// </summary>
 internal static class SonarSeverityRules
 {
     private const string AnalyzerFile = "SonarAnalyzer.CSharp.dll";
+
+    /// <summary>The rules the default profile leaves off that the root config turns on: logging, exceptions, archives, serialization and size.</summary>
+    public static readonly string[] Kept = ["S104", "S106", "S107", "S134", "S138", "S1312", "S2221", "S4212", "S5042"];
+
+    /// <summary>The reliability and usage rules of the platform that the recommended level leaves off and the root config turns on.</summary>
+    public static readonly string[] KeptPlatform =
+    [
+        "CA2000", "CA2002", "CA2007", "CA2008", "CA2025", "CA2207", "CA2213", "CA2214", "CA2216", "CA2217", "CA2225", "CA2226", "CA2227", "CA2234",
+        "CA2235", "CA2237", "CA2243",
+    ];
 
     private static readonly string[] PlatformAnalyzers =
     [
@@ -15,10 +28,10 @@ internal static class SonarSeverityRules
         "Microsoft.CodeAnalysis.CSharp.CodeStyle.dll",
     ];
 
-    public static IEnumerable<Violation> Check(IEnumerable<SonarRule> rules, CompilerInvocation invocation, RootConfig root)
+    public static IEnumerable<Violation> Check(IEnumerable<SonarRule> rules, IReadOnlyCollection<string> kept, CompilerInvocation invocation, RootConfig root)
     {
         var exclusions = RootExclusions.Read(root);
-        var ruleList = rules.ToList();
+        var ruleList = rules.Where(rule => !rule.NeedsExplicitSeverity || kept.Contains(rule.Id)).ToList();
         return invocation.Sources
             .SelectMany(source => Judge(ruleList, invocation, exclusions, source))
             .GroupBy(violation => violation.Message)

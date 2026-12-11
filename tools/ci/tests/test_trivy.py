@@ -131,6 +131,7 @@ class TrivyTests(ScanCase):
         self.assertIn(f"falta {IGNORE}, com os riscos aceitos e o prazo de cada um", lines)
 
 
+STATEMENT = "    statement: marcador sintético do teste\n"
 ENTRY = """vulnerabilities:
   - id: CVE-0000-00001
     paths: ["core/src/Zqx/packages.lock.json"]
@@ -148,7 +149,7 @@ secrets:
 
 class AcceptedRisksTests(ScanCase):
     """Trivy takes an entry without deadline, reason or path, in any YAML form; the script
-    accepts only the block form with all four fields and refuses any other first."""
+    accepts only one closed form with all four fields and refuses any other first."""
 
     def accept(self, text: str) -> tuple[int, list[str], list[list[str]]]:
         (self.repo / IGNORE).write_text(text, encoding="utf-8", newline="\n")
@@ -265,6 +266,46 @@ class AcceptedRisksTests(ScanCase):
                 "deadline": ENTRY.replace("2099-01-01", "amanhã"),
                 "wildcard": ENTRY.replace("core/src/Zqx/packages.lock.json", "**"),
             }
+        )
+
+    def test_a_value_yaml_reads_as_more_than_one_plain_line_fails(self) -> None:
+        """A block scalar or an open quote would swallow the next keys into the reason."""
+        swallowed = "    paths:\n      - Dockerfile\n    expired_at: 2000-01-01\n"
+        cases = {
+            f"statement {value}": ENTRY.replace("marcador sintético do teste", value, 1)
+            for value in (
+                "|",
+                ">-",
+                "&s zqx",
+                "!!str zqx",
+                "NULL",
+                "*n",
+                '"" # zqx',
+                "a: b",
+                "a #b",
+            )
+        }
+        cases["block scalar"] = ENTRY.replace(
+            STATEMENT, "    statement: |\n  " + swallowed.replace("\n    ", "\n      ")
+        )
+        cases["open quote"] = ENTRY.replace(STATEMENT, '    statement: "zqx\n' + swallowed)
+        cases["key without space"] = ENTRY.replace(
+            "    expired_at: 2099-01-01", "    expired_at:2099"
+        )
+        cases["other indentation"] = ENTRY.replace(
+            "    expired_at: 2099-01-01", "     expired_at: 2099-01-01"
+        )
+        cases["tab"] = ENTRY.replace("    expired_at: 2099-01-01", "    expired_at:\t2099-01-01")
+        cases["repeated key"] = ENTRY.replace(STATEMENT, STATEMENT * 2)
+        self.refused(cases)
+
+    def test_a_path_is_exact_and_never_null(self) -> None:
+        self.refused(
+            {
+                value: ENTRY.replace('"core/src/Zqx/packages.lock.json"', value)
+                for value in ("Null", "!!null", "[A-Z]ockerfile", "{Dockerfile,zqx}", "Dockerfil?")
+            }
+            | {"item !!null": ENTRY.replace("      - zqx/b.txt", "      - !!null")}
         )
 
     def test_an_expired_risk_is_listed_as_expired_and_not_counted(self) -> None:

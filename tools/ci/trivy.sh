@@ -3,75 +3,79 @@
 # included, then secrets and misconfiguration at HIGH and CRITICAL. A finding passes only if
 # .trivyignore.yaml accepts it on a path, with a deadline (expired_at) and a reason (statement);
 # an expired entry stops applying. Trivy would take an entry without any of them, forever, so this
-# script refuses it first, and any entry not in block form, and lists every accepted risk, since
-# trivy lists only the vulnerabilities. A secret is shown masked. No source leaves the machine:
-# trivy only downloads its databases, with telemetry and the version check off.
+# script refuses it first, and any entry out of the closed form below, and lists every accepted
+# risk, since trivy lists only the vulnerabilities. A secret is shown masked. No source leaves the
+# machine: trivy only downloads its databases, with telemetry and the version check off.
 set -uo pipefail
 
 ignore=.trivyignore.yaml
 [ -f "$ignore" ] || { echo "falta $ignore, com os riscos aceitos e o prazo de cada um"; exit 1; }
 
-# POSIX awk (the runner has mawk). Only the block form: a section line, entries at `- <key>:`,
-# plain keys, `paths` inline `[...]` or a block list. Trivy reads flow YAML and quoted keys too,
-# where this reader would miss a field, so any other line fails.
+# POSIX awk (the runner has mawk). A closed grammar, not a YAML reader: a section at column 0,
+# `  - key: value` opens an entry, `    key: value` continues it, `      - path` lists a path;
+# id, path and date in safe characters, statement as one plain line. YAML reads any other form
+# in ways this script would not see (a block scalar swallows the next keys), so it fails.
 accepted=$(awk -v today="$(date -u +%F)" -v q="'" '
   function fail(message) { print FILENAME ":" FNR ": " message; bad = 1 }
-  function name() { return seen["id"] == "" ? "sem id" : seen["id"] }
-  function blank(value) {
-    return value == "" || value == "\"\"" || value == q q || value == "~" || value == "null"
+  function name() { return "id" in seen && seen["id"] != "" ? seen["id"] : "sem id" }
+  function null(value) {
+    value = tolower(value); return value == "" || value == "~" || value == "null"
   }
   function item(path) {
-    sub(/^[[:space:]]+/, "", path); sub(/[[:space:]]+$/, "", path)
+    sub(/^ +/, "", path); sub(/ +$/, "", path)
     if (path ~ /^".*"$/ || path ~ ("^" q ".*" q "$")) path = substr(path, 2, length(path) - 2)
-    if (blank(path)) fail("o risco " name() " tem um caminho vazio")
-    else if (index(path, "*") || index(path, "?"))
-      fail("o risco " name() " aceita mais que um caminho exato: " path)
+    if (null(path) || path !~ /^[A-Za-z0-9._\/-]+$/)
+      fail("o risco " name() " não traz um caminho exato: " path)
     listed = listed (items++ ? ", " : "") path
+  }
+  function field(line,  value, count, parts, i) {
+    if (line !~ /^[a-z_]+:( .*)?$/) { fail("linha fora do formato: " $0); return }
+    last = line; sub(/:.*/, "", last)
+    value = line; sub(/^[a-z_]+:/, "", value); sub(/^ +/, "", value); sub(/ +$/, "", value)
+    if (!(last in need)) { fail("chave desconhecida: " last); return }
+    if (last in seen) { fail("o risco " name() " repete " last); return }
+    seen[last] = ""
+    if (null(value)) return
+    if (last == "id" && value !~ /^[A-Za-z0-9][A-Za-z0-9._-]*$/)
+      fail("o risco tem id fora do formato: " value)
+    else if (last == "expired_at" &&
+        value !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)
+      fail("o risco " name() " tem expired_at fora do formato AAAA-MM-DD")
+    else if (last == "statement" && (value !~ /^[A-Za-z0-9]/ || index(value, " #") ||
+        index(value, ": ") || value ~ /:$/))
+      fail("o risco " name() " não traz statement como texto simples de uma linha")
+    if (last != "paths") { seen[last] = value; return }
+    if (value !~ /^\[.*\]$/) { fail("o risco " name() " não traz paths como lista"); return }
+    inline = 1; value = substr(value, 2, length(value) - 2)
+    if (value ~ /^ *$/) return
+    count = split(value, parts, ",")
+    for (i = 1; i <= count; i++) item(parts[i])
   }
   function finish(  key) {
     if (!open) return
     seen["paths"] = listed
     for (key in need) if (seen[key] == "") fail("o risco " name() " não tem " key)
-    if (seen["expired_at"] != "" && \
-        seen["expired_at"] !~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)
-      fail("o risco " name() " tem expired_at fora do formato AAAA-MM-DD")
     printf "  %s em %s, %s %s: %s\n", seen["id"], seen["paths"], \
       (seen["expired_at"] < today ? "venceu em" : "até"), seen["expired_at"], seen["statement"]
-    split("", seen); open = 0; items = 0; inline = 0; listed = ""
+    split("", seen); open = 0; items = 0; inline = 0; listed = ""; last = ""
   }
   BEGIN { need["id"]; need["paths"]; need["expired_at"]; need["statement"] }
-  /^[[:space:]]*(#.*)?$/ { next }
-  /^[^[:space:]]/ {
+  { sub(/\r$/, "") }
+  /^ *(#.*)?$/ { next }
+  /\t/ { fail("linha com tab: " $0); next }
+  /^[^ ]/ {
     finish(); section = ""
-    if ($0 !~ /^[a-z]+:[[:space:]]*$/) { fail("linha fora do formato: " $0); next }
-    section = $0; sub(/:.*/, "", section)
+    if ($0 !~ /^[a-z]+:$/) { fail("linha fora do formato: " $0); next }
+    section = $0; sub(/:$/, "", section)
     if (section !~ /^(vulnerabilities|secrets|misconfigurations)$/) {
       fail("seção desconhecida: " section); section = ""
     }
     next
   }
-  {
-    line = $0
-    if (section != "" && line ~ /^[[:space:]]*- [a-z_]+:/) {
-      finish(); open = 1; last = ""; sub(/^[[:space:]]*- /, "", line)
-    } else sub(/^[[:space:]]+/, "", line)
-    if (line ~ /^- /) {
-      if (!open || last != "paths" || inline) { fail("linha fora do formato: " $0); next }
-      sub(/^- /, "", line); item(line); next
-    }
-    if (line !~ /^[a-z_]+:/ || !open) { fail("linha fora do formato: " $0); next }
-    last = line; sub(/:.*/, "", last)
-    value = line; sub(/^[a-z_]+:[[:space:]]*/, "", value)
-    if (!(last in need)) { fail("chave desconhecida: " last); next }
-    if (blank(value)) value = ""
-    if (last != "paths") { seen[last] = value; next }
-    if (value == "") next
-    if (value !~ /^\[.*\]$/) { fail("o risco " name() " não traz paths como lista"); next }
-    inline = 1; value = substr(value, 2, length(value) - 2)
-    if (value ~ /^[[:space:]]*$/) next
-    count = split(value, parts, ",")
-    for (i = 1; i <= count; i++) item(parts[i])
-  }
+  section != "" && /^  - [^ ]/ { finish(); open = 1; field(substr($0, 5)); next }
+  open && /^    [^ ]/ { field(substr($0, 5)); next }
+  open && last == "paths" && !inline && /^      - / { item(substr($0, 9)); next }
+  { fail("linha fora do formato: " $0) }
   END { finish(); exit bad }
 ' "$ignore")
 if [ $? -ne 0 ]; then

@@ -25,8 +25,8 @@ class FixedRecognizer:
     found: tuple[Occurrence, ...]
     model_version: str | None
 
-    def recognize(self, text: str, language: str) -> Sequence[Occurrence]:
-        return self.found
+    def recognize(self, texts: list[str], language: str) -> Sequence[Sequence[Occurrence]]:
+        return [self.found for _ in texts]
 
 
 NOTHING = FixedRecognizer((), None)
@@ -38,8 +38,8 @@ class RaisingRecognizer:
 
     model_version: str | None = None
 
-    def recognize(self, text: str, language: str) -> Sequence[Occurrence]:
-        raise ValueError(f"could not analyse {text!r}")
+    def recognize(self, texts: list[str], language: str) -> Sequence[Sequence[Occurrence]]:
+        raise ValueError(f"could not analyse {texts!r}")
 
 
 @dataclass(frozen=True)
@@ -50,8 +50,8 @@ class RaisingVersionRecognizer:
     def model_version(self) -> str | None:
         raise ValueError(f"no version for {MARKER}")
 
-    def recognize(self, text: str, language: str) -> Sequence[Occurrence]:
-        return ()
+    def recognize(self, texts: list[str], language: str) -> Sequence[Sequence[Occurrence]]:
+        return [() for _ in texts]
 
 
 @dataclass(frozen=True)
@@ -61,9 +61,9 @@ class SlowRecognizer:
     delay_seconds: float
     model_version: str | None = None
 
-    def recognize(self, text: str, language: str) -> Sequence[Occurrence]:
+    def recognize(self, texts: list[str], language: str) -> Sequence[Sequence[Occurrence]]:
         time.sleep(self.delay_seconds)
-        return ()
+        return [() for _ in texts]
 
 
 @dataclass(frozen=True)
@@ -78,25 +78,30 @@ class Word:
 
 @dataclass(frozen=True)
 class WordRecognizer:
-    """Finds every place of each word it was given in a text; keeps each text and language asked."""
+    """Finds every place of each word in each text; keeps the texts and language of each call."""
 
     words: tuple[Word, ...]
     model_version: str | None = None
-    asked: list[tuple[str, str]] = field(default_factory=list[tuple[str, str]])
+    asked: list[tuple[tuple[str, ...], str]] = field(
+        default_factory=list[tuple[tuple[str, ...], str]]
+    )
 
-    def recognize(self, text: str, language: str) -> Sequence[Occurrence]:
+    def recognize(self, texts: list[str], language: str) -> Sequence[Sequence[Occurrence]]:
         """The longest word wins where two overlap, as a recognizer gives the whole name."""
-        self.asked.append((text, language))
+        self.asked.append((tuple(texts), language))
         by_text = {word.text: word for word in self.words}
         longest_first = sorted(by_text, key=len, reverse=True)
         pattern = "|".join(rf"(?<!\w){re.escape(word)}(?!\w)" for word in longest_first)
         return [
-            Occurrence(
-                match.start(),
-                match.end(),
-                by_text[match.group()].kind,
-                by_text[match.group()].part_of_speech,
-                by_text[match.group()].syntactic_role,
-            )
-            for match in re.finditer(pattern, text)
+            [
+                Occurrence(
+                    match.start(),
+                    match.end(),
+                    by_text[match.group()].kind,
+                    by_text[match.group()].part_of_speech,
+                    by_text[match.group()].syntactic_role,
+                )
+                for match in re.finditer(pattern, text)
+            ]
+            for text in texts
         ]

@@ -43,21 +43,22 @@ class Routes:
 
     def analyze(self, body: AnalyzeRequest) -> AnalyzeResponse:
         with self.log.watch(body.reference, len(body.text)) as watch:
-            found = tuple(self.recognizer.recognize(body.text, body.language))
+            found = tuple(self.recognizer.recognize([body.text], body.language)[0])
             watch.reach(Step.RESPOND)
             return watch.answer(
                 AnalyzeResponse(occurrences=found, model_version=self.recognizer.model_version)
             )
 
     def analyze_item(self, body: AnalyzeItemRequest) -> AnalyzeItemResponse:
-        """Each text read alone, as ``analyze`` reads it; the name rule groups the whole item.
+        """Each text read alone, as ``analyze`` reads it, all in one batch; the name rule groups the
+        whole item.
 
         A request of another contract version is refused as invalid, before anything is read.
         """
         if body.contract_version != CONTRACT_VERSION:
             raise RequestValidationError([])
         with self.log.watch(body.reference, sum(len(text.text) for text in body.texts)) as watch:
-            found = [tuple(self.recognizer.recognize(t.text, body.language)) for t in body.texts]
+            found = self.recognizer.recognize([t.text for t in body.texts], body.language)
             watch.reach(Step.RESPOND)
             return watch.answer(group_by_name(body.texts, found, self.recognizer.model_version))
 

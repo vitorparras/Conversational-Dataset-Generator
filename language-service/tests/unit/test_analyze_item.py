@@ -43,12 +43,12 @@ def author_group(response: AnalyzeItemResponse, author: str) -> int:
     return next(group.group for group in response.author_groups if group.author == author)
 
 
-def test_each_text_is_recognized_alone_without_its_author() -> None:
+def test_the_texts_are_recognized_together_in_order_without_their_authors() -> None:
     recognizer = WordRecognizer((Word("Ana Souza"),))
 
     analyse(recognizer, said("oi", "Bruno Lima"), said("solto"), language="es")
 
-    assert recognizer.asked == [("oi", "es"), ("solto", "es")]
+    assert recognizer.asked == [(("oi", "solto"), "es")]
 
 
 def test_every_occurrence_comes_back_in_its_text_with_its_group() -> None:

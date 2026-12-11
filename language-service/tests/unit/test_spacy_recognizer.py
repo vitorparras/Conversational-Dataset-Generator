@@ -2,7 +2,7 @@
 
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from http import HTTPStatus
 from typing import cast
 
@@ -78,9 +78,17 @@ def whole() -> Language:
 def test_the_pipes_left_out_change_nothing_the_recognizer_reads(
     recognizer: Recognizer, whole: Language, sentence: str
 ) -> None:
-    found = recognizer.recognize(sentence, "pt")
+    found = recognizer.recognize([sentence], "pt")
 
-    assert found == occurrences_of(whole(sentence))
+    assert list(found) == [occurrences_of(whole(sentence))]
+
+
+def test_texts_read_in_one_batch_find_what_each_finds_alone(
+    recognizer: Recognizer, whole: Language
+) -> None:
+    found = recognizer.recognize(SENTENCES, "pt")
+
+    assert list(found) == [occurrences_of(whole(sentence)) for sentence in SENTENCES]
 
 
 def test_the_service_with_the_model_finds_a_person_and_a_place(recognizer: Recognizer) -> None:
@@ -97,26 +105,41 @@ def test_the_service_with_the_model_finds_a_person_and_a_place(recognizer: Recog
 
 
 class _CountingModel:
-    """A model stand-in that records how many analyses ran at once."""
+    """A model stand-in that records each batch and how many ran at once while being read."""
 
     def __init__(self) -> None:
         self.meta = {"lang": "pt", "name": "zqx_marker", "version": "0"}
+        self.batches: list[list[str]] = []
         self.running = 0
         self.most = 0
 
-    def __call__(self, text: str) -> Doc:
+    def pipe(self, texts: Iterable[str]) -> Iterator[Doc]:
+        batch = list(texts)
+        self.batches.append(batch)
         self.running += 1
         self.most = max(self.most, self.running)
-        time.sleep(0.05)
-        self.running -= 1
-        return Doc(spacy.blank("pt").vocab, [text])
+        try:
+            for text in batch:
+                time.sleep(0.05)
+                yield Doc(spacy.blank("pt").vocab, [text])
+        finally:
+            self.running -= 1
+
+
+def test_the_texts_go_to_the_model_in_one_batch_with_one_answer_each() -> None:
+    model = _CountingModel()
+    recognizer = SpacyRecognizer(cast(Language, model))
+
+    found = recognizer.recognize(["ZQX_A", "ZQX_B", "ZQX_C"], "pt")
+
+    assert (model.batches, len(found)) == ([["ZQX_A", "ZQX_B", "ZQX_C"]], 3)
 
 
 def test_two_analyses_at_once_run_one_after_the_other() -> None:
     model = _CountingModel()
     recognizer = SpacyRecognizer(cast(Language, model))
     threads = [
-        threading.Thread(target=recognizer.recognize, args=("ZQX_MARKER", "pt")) for _ in range(2)
+        threading.Thread(target=recognizer.recognize, args=(["ZQX_MARKER"], "pt")) for _ in range(2)
     ]
 
     for thread in threads:

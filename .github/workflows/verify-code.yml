@@ -601,8 +601,9 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
-    # 30 minutes for the start without a network and 30 for the whole installation by the compose of the root (#1111).
-    timeout-minutes: 60
+    # 30 minutes for the start without a network, 30 for the whole installation by the compose of the root (#1111)
+    # and 10 for trivy over the images it built (#1139).
+    timeout-minutes: 70
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -616,9 +617,33 @@ jobs:
       - name: Montar a pasta do serviço com rede, subir banco e núcleo só com o loopback, exigir a linha de pronto no prazo e reprovar conexão externa e consulta de DNS
         run: python tools/verify-code/verify.py --step offline_start
       - name: Subir a instalação inteira pelo compose da raiz (up --wait) e exigir o núcleo pronto
+        id: compose
         if: ${{ !cancelled() }}
         timeout-minutes: 30
         run: bash tools/ci/compose_up.sh
+      - uses: ./.github/actions/install-trivy
+        if: ${{ !cancelled() && steps.compose.outcome == 'success' }}
+      - name: Guardar o banco de vulnerabilidades entre execuções
+        if: ${{ !cancelled() && steps.compose.outcome == 'success' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-imagens-${{ github.run_id }}
+          restore-keys: trivy-db-
+      - name: Varrer as imagens do compose da raiz, reprovar HIGH/CRITICAL com correção sem risco aceito, gerar SBOM e licenças
+        if: ${{ !cancelled() && steps.compose.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          mapfile -t images < <(docker compose --env-file .env.example config --images | sort -u)
+          bash tools/ci/trivy.sh --images "$RUNNER_TEMP/trivy-imagens" "${images[@]}"
+      - name: Guardar o SBOM CycloneDX e a tabela de licenças de cada imagem
+        if: ${{ !cancelled() && steps.compose.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-imagens-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/trivy-imagens
+          retention-days: 14
+          if-no-files-found: error
 
   service_folder:
     name: Pasta do serviço reproduzível (linux-x64)

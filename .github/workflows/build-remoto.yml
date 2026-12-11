@@ -194,7 +194,7 @@ jobs:
           python-version: '3.12'
       - id: list
         run: |
-          modules=$(python tools/verify-code/verify.py --mutation-modules --base origin/main 2> "$RUNNER_TEMP/alcance.md")
+          modules=$(python tools/ci/mutate.py --modules --base origin/main 2> "$RUNNER_TEMP/alcance.md")
           echo "modules=$modules" >> "$GITHUB_OUTPUT"
           { echo "### Mutação: módulos alcançados e o motivo de cada um"; cat "$RUNNER_TEMP/alcance.md"; } >> "$GITHUB_STEP_SUMMARY"
 
@@ -231,4 +231,4 @@ jobs:
           python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
       - env:
           MODULE: ${{ matrix.module }}
-        run: python tools/verify-code/verify.py --step mutation --module "$MODULE" --base origin/main
+        run: python tools/ci/mutate.py --module "$MODULE" --base origin/main

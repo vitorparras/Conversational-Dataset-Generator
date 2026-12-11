@@ -529,9 +529,12 @@ jobs:
         env:
           CDG_FUZZ_CASES: '1000000'
           CDG_FUZZ_DIR: ${{ runner.temp }}/fuzz
-        run: >-
-          dotnet test --project core/tests/Core.Ingestion.Tests/Core.Ingestion.Tests.csproj
-          --filter-trait Kind=Fuzz --zero-tests-policy strict
+        # The whole solution, filtered by the trait: a project left without a test exits with 8, so the
+        # reports must show that some fuzz test ran.
+        run: |
+          dotnet test core/Core.slnx --filter-trait Kind=Fuzz --ignore-exit-code 8 \
+            --report-xunit-trx --results-directory "$RUNNER_TEMP/fuzz-relatorios"
+          grep -rqE 'executed="[1-9]' "$RUNNER_TEMP/fuzz-relatorios" || { echo "nenhum teste de fuzzing rodou"; exit 1; }
       - name: Guardar o arquivo que quebrou um leitor e a semente (bytes só dos geradores sintéticos)
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

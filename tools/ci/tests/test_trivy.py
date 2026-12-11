@@ -1,0 +1,364 @@
+"""tools/ci/trivy.sh: what it asks of trivy and how it judges the two passes, by a fake trivy."""
+
+from __future__ import annotations
+
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from . import support
+
+SCRIPT = "trivy.sh"
+IGNORE = ".trivyignore.yaml"
+
+
+class ScanCase(unittest.TestCase):
+    """A repository and a fake trivy that exits as told and records each call."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        root = Path(self._tmp.name)
+        self.repo = root / "repo"
+        self.repo.mkdir()
+        (self.repo / IGNORE).write_text("# nenhum risco aceito\n", encoding="utf-8")
+        self.tools = root / "bin"
+        self.tools.mkdir()
+        self.record = root / "calls"
+
+    def scan(self, *exits: int) -> tuple[int, list[str], list[list[str]]]:
+        """Runs the script with a trivy that exits with ``exits`` in turn and records each call."""
+        fake = self.tools / "trivy"
+        codes = " ".join(map(str, exits))
+        fake.write_text(
+            "#!/usr/bin/env bash\n"
+            f'record="{self.record.as_posix()}"\n'
+            '{ printf "%s\\n" "$@"; echo "--"; } >> "$record"\n'
+            f"codes=({codes})\n"
+            'calls=$(grep -c "^--$" "$record")\n'
+            'exit "${codes[$((calls - 1))]}"\n',
+            encoding="utf-8",
+            newline="\n",
+        )
+        fake.chmod(0o755)
+        env = {**os.environ, "PATH": f"{self.tools}{os.pathsep}{os.environ['PATH']}"}
+        code, lines = support.run(SCRIPT, self.repo, env=env)
+        calls: list[list[str]] = []
+        if self.record.exists():
+            text = self.record.read_text(encoding="utf-8")
+            calls = [call.splitlines() for call in text.split("--\n") if call]
+        return code, lines, calls
+
+
+class TrivyTests(ScanCase):
+    def test_a_clean_tree_passes_after_both_passes(self) -> None:
+        code, lines, calls = self.scan(0, 0)
+
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("nenhum achado do trivy em aberto", lines)
+
+    def test_the_first_pass_reads_vulnerabilities_at_every_severity(self) -> None:
+        _, _, calls = self.scan(0, 0)
+
+        first = calls[0]
+        self.assertEqual(first[first.index("--scanners") + 1], "vuln")
+        self.assertNotIn("--severity", first)
+        self.assertIn("--include-dev-deps", first)
+
+    def test_the_second_pass_reads_secrets_and_misconfiguration_at_high_and_critical(self) -> None:
+        _, _, calls = self.scan(0, 0)
+
+        second = calls[1]
+        self.assertEqual(second[second.index("--scanners") + 1], "secret,misconfig")
+        self.assertEqual(second[second.index("--severity") + 1], "HIGH,CRITICAL")
+
+    def test_both_passes_read_the_accepted_risks_and_list_them(self) -> None:
+        _, _, calls = self.scan(0, 0)
+
+        for call in calls:
+            with self.subTest(scanners=call[call.index("--scanners") + 1]):
+                self.assertEqual(call[0], "fs")
+                self.assertEqual(call[call.index("--ignorefile") + 1], IGNORE)
+                self.assertIn("--show-suppressed", call)
+                self.assertEqual(call[call.index("--exit-code") + 1], "1")
+                self.assertEqual(call[-1], ".")
+
+    def test_nothing_leaves_the_machine_but_the_database_download(self) -> None:
+        _, _, calls = self.scan(0, 0)
+
+        for call in calls:
+            with self.subTest(scanners=call[call.index("--scanners") + 1]):
+                self.assertIn("--disable-telemetry", call)
+                self.assertIn("--skip-version-check", call)
+
+    def test_build_output_and_virtual_environments_are_skipped(self) -> None:
+        _, _, calls = self.scan(0, 0)
+
+        for call in calls:
+            skipped = {call[i + 1] for i, arg in enumerate(call) if arg == "--skip-dirs"}
+            self.assertEqual(skipped, {".verify-code", "**/.venv", "**/bin", "**/obj"})
+
+    def test_a_vulnerable_lock_fails_and_the_second_pass_still_runs(self) -> None:
+        code, lines, calls = self.scan(1, 0)
+
+        self.assertEqual(code, 1)
+        self.assertEqual(len(calls), 2)
+        self.assertIn("dependência vulnerável sem risco aceito, ou o trivy falhou (saída 1)", lines)
+        self.assertNotIn("nenhum achado do trivy em aberto", lines)
+
+    def test_a_secret_or_misconfiguration_fails(self) -> None:
+        code, lines, _ = self.scan(0, 1)
+
+        self.assertEqual(code, 1)
+        expected = "segredo ou configuração HIGH/CRITICAL sem risco aceito, ou o trivy falhou"
+        self.assertIn(f"{expected} (saída 1)", lines)
+
+    def test_a_trivy_that_breaks_fails_with_its_exit_code(self) -> None:
+        code, lines, _ = self.scan(0, 2)
+
+        self.assertEqual(code, 1)
+        self.assertTrue(any(line.endswith("(saída 2)") for line in lines), lines)
+
+    def test_a_missing_accepted_risks_file_fails_before_any_scan(self) -> None:
+        (self.repo / IGNORE).unlink()
+
+        code, lines, calls = self.scan(0, 0)
+
+        self.assertEqual(code, 1)
+        self.assertEqual(calls, [])
+        self.assertIn(f"falta {IGNORE}, com os riscos aceitos e o prazo de cada um", lines)
+
+
+STATEMENT = "    statement: marcador sintético do teste\n"
+ENTRY = """vulnerabilities:
+  - id: CVE-0000-00001
+    paths: ["core/src/Zqx/packages.lock.json"]
+    expired_at: 2099-01-01
+    statement: marcador sintético do teste
+secrets:
+  - id: github-pat
+    paths:
+      - zqx/a.txt
+      - zqx/b.txt
+    expired_at: 2099-01-02
+    statement: outro marcador sintético
+"""
+
+
+class AcceptedRisksTests(ScanCase):
+    """Trivy takes an entry without deadline, reason or path, in any YAML form; the script
+    accepts only one closed form with all four fields and refuses any other first."""
+
+    def accept(self, text: str) -> tuple[int, list[str], list[list[str]]]:
+        (self.repo / IGNORE).write_text(text, encoding="utf-8", newline="\n")
+        return self.scan(0, 0)
+
+    def test_every_accepted_risk_is_listed_with_path_deadline_and_reason(self) -> None:
+        code, lines, _ = self.accept(ENTRY)
+
+        self.assertEqual(code, 0, lines)
+        self.assertIn(f"riscos aceitos em {IGNORE}: 2", lines)
+        self.assertIn(
+            "  CVE-0000-00001 em core/src/Zqx/packages.lock.json, até 2099-01-01:"
+            " marcador sintético do teste",
+            lines,
+        )
+        self.assertIn(
+            "  github-pat em zqx/a.txt, zqx/b.txt, até 2099-01-02: outro marcador sintético", lines
+        )
+
+    def test_an_entry_missing_a_field_fails_before_any_scan(self) -> None:
+        for field in ("paths", "expired_at", "statement"):
+            with self.subTest(field=field):
+                text = "\n".join(
+                    line for line in ENTRY.splitlines() if not line.startswith(f"    {field}:")
+                )
+                if field == "paths":
+                    text = text.replace("      - zqx/a.txt\n      - zqx/b.txt\n", "")
+                    text = text.replace("    paths:\n", "")
+                self.record.unlink(missing_ok=True)
+
+                code, lines, calls = self.accept(text + "\n")
+
+                self.assertEqual(code, 1)
+                self.assertEqual(calls, [])
+                self.assertTrue(
+                    any(line.endswith(f"o risco CVE-0000-00001 não tem {field}") for line in lines),
+                    lines,
+                )
+
+    def test_an_entry_with_an_empty_field_fails(self) -> None:
+        code, lines, calls = self.accept(ENTRY.replace("marcador sintético do teste", ""))
+
+        self.assertEqual(code, 1)
+        self.assertEqual(calls, [])
+        self.assertTrue(any(line.endswith("não tem statement") for line in lines), lines)
+
+    def test_an_entry_with_only_an_id_fails(self) -> None:
+        code, lines, calls = self.accept("misconfigurations:\n  - id: DS-0002\n")
+
+        self.assertEqual(code, 1)
+        self.assertEqual(calls, [])
+        expected = "todo risco aceito em .trivyignore.yaml tem id, paths, expired_at e statement"
+        self.assertIn(f"{expected}, e nada mais", lines)
+
+    def test_an_unknown_key_or_section_fails(self) -> None:
+        for text in (
+            ENTRY.replace("    statement:", "    purls: [x]\n    statement:", 1),
+            ENTRY + "licenses:\n  - id: GPL-3.0\n",
+        ):
+            with self.subTest(text=text[-40:]):
+                self.record.unlink(missing_ok=True)
+
+                code, lines, calls = self.accept(text)
+
+                self.assertEqual(code, 1)
+                self.assertEqual(calls, [])
+                self.assertTrue(
+                    any(
+                        "chave desconhecida" in line or "seção desconhecida" in line
+                        for line in lines
+                    ),
+                    lines,
+                )
+
+    def refused(self, cases: dict[str, str]) -> None:
+        for name, text in cases.items():
+            with self.subTest(case=name):
+                self.record.unlink(missing_ok=True)
+
+                code, lines, calls = self.accept(text)
+
+                self.assertEqual(code, 1, lines)
+                self.assertEqual(calls, [])
+
+    def test_only_the_block_form_is_accepted(self) -> None:
+        """Trivy reads flow YAML and quoted keys too; the script would not see their fields."""
+        self.refused(
+            {
+                "flow entry": "misconfigurations:\n  - {id: DS-0002}\n",
+                "flow section": "misconfigurations: [{id: DS-0002}]\n",
+                "quoted key": 'misconfigurations:\n  - "id": DS-0002\n',
+                "item outside paths": ENTRY.replace(
+                    "    statement: marcador sintético do teste\n",
+                    "    statement: marcador sintético do teste\n      - zqx/c.txt\n",
+                ),
+                "entry before a section": "  - id: DS-0002\n" + ENTRY,
+            }
+        )
+
+    def test_a_null_or_empty_value_counts_as_missing(self) -> None:
+        cases = {
+            f"statement {value}": ENTRY.replace("marcador sintético do teste", value)
+            for value in ('""', "''", "~", "null")
+        }
+        cases["expired_at null"] = ENTRY.replace("2099-01-01", "null")
+        cases["paths []"] = ENTRY.replace('["core/src/Zqx/packages.lock.json"]', "[]")
+        cases["paths without items"] = ENTRY.replace("      - zqx/a.txt\n      - zqx/b.txt\n", "")
+        cases["empty item"] = ENTRY.replace("      - zqx/b.txt", '      - ""')
+        self.refused(cases)
+
+    def test_the_deadline_is_a_date_and_the_path_is_exact(self) -> None:
+        self.refused(
+            {
+                "deadline": ENTRY.replace("2099-01-01", "amanhã"),
+                "wildcard": ENTRY.replace("core/src/Zqx/packages.lock.json", "**"),
+            }
+        )
+
+    def test_a_value_yaml_reads_as_more_than_one_plain_line_fails(self) -> None:
+        """A block scalar or an open quote would swallow the next keys into the reason."""
+        swallowed = "    paths:\n      - Dockerfile\n    expired_at: 2000-01-01\n"
+        cases = {
+            f"statement {value}": ENTRY.replace("marcador sintético do teste", value, 1)
+            for value in (
+                "|",
+                ">-",
+                "&s zqx",
+                "!!str zqx",
+                "NULL",
+                "*n",
+                '"" # zqx',
+                "a: b",
+                "a #b",
+            )
+        }
+        cases["block scalar"] = ENTRY.replace(
+            STATEMENT, "    statement: |\n  " + swallowed.replace("\n    ", "\n      ")
+        )
+        cases["open quote"] = ENTRY.replace(STATEMENT, '    statement: "zqx\n' + swallowed)
+        cases["key without space"] = ENTRY.replace(
+            "    expired_at: 2099-01-01", "    expired_at:2099"
+        )
+        cases["other indentation"] = ENTRY.replace(
+            "    expired_at: 2099-01-01", "     expired_at: 2099-01-01"
+        )
+        cases["tab"] = ENTRY.replace("    expired_at: 2099-01-01", "    expired_at:\t2099-01-01")
+        cases["repeated key"] = ENTRY.replace(STATEMENT, STATEMENT * 2)
+        self.refused(cases)
+
+    def test_a_path_is_exact_and_never_null(self) -> None:
+        self.refused(
+            {
+                value: ENTRY.replace('"core/src/Zqx/packages.lock.json"', value)
+                for value in ("Null", "!!null", "[A-Z]ockerfile", "{Dockerfile,zqx}", "Dockerfil?")
+            }
+            | {"item !!null": ENTRY.replace("      - zqx/b.txt", "      - !!null")}
+        )
+
+    def test_a_line_break_awk_does_not_see_fails(self) -> None:
+        """YAML also breaks a line at a lone CR, NEL and LS: a comment could hide an entry, and
+        `...` could end the document before the deadline."""
+        marks = (("CR", "\r"), ("NEL", "\u0085"), ("LS", "\u2028"))
+        hidden = {name: ENTRY + "  # zqx" + mark + "  - id: DS-0002\n" for name, mark in marks}
+        cut = {
+            f"{name} cut": ENTRY.replace(STATEMENT, "    statement: zqx" + mark + "...\n")
+            for name, mark in marks
+        }
+        self.refused(hidden | cut)
+
+    def test_a_crlf_file_and_a_comment_between_keys_are_accepted(self) -> None:
+        text = ENTRY.replace(
+            "    expired_at: 2099-01-01\n", "    # zqx\n    expired_at: 2099-01-01\n"
+        )
+
+        code, lines, _ = self.accept(text.replace("\n", "\r\n"))
+
+        self.assertEqual(code, 0, lines)
+
+    def test_a_comment_after_a_value_or_an_id_or_date_out_of_format_fails(self) -> None:
+        self.refused(
+            {
+                "comment after id": ENTRY.replace("id: CVE-0000-00001", "id: CVE-0000-00001 # zqx"),
+                "quoted id": ENTRY.replace("id: CVE-0000-00001", 'id: "CVE-0000-00001"'),
+                "short date": ENTRY.replace("2099-01-01", "2099-1-1"),
+                "date and more": ENTRY.replace("2099-01-01", "2099-01-01x"),
+            }
+        )
+
+    def test_an_expired_risk_is_listed_as_expired_and_not_counted(self) -> None:
+        code, lines, _ = self.accept(ENTRY.replace("2099-01-01", "2000-01-01"))
+
+        self.assertEqual(code, 0, lines)
+        self.assertIn(f"riscos aceitos em {IGNORE}: 1", lines)
+        self.assertTrue(
+            any(
+                line.startswith("  CVE-0000-00001") and "venceu em 2000-01-01" in line
+                for line in lines
+            ),
+            lines,
+        )
+
+    def test_the_file_of_the_repository_is_valid(self) -> None:
+        text = (support.CI.parents[1] / IGNORE).read_text(encoding="utf-8")
+
+        code, lines, calls = self.accept(text)
+
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(len(calls), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

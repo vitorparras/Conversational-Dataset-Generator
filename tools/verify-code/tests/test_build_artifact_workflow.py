@@ -18,7 +18,6 @@ DOTNET_JOBS = (
     "browser",
     "package",
     "offline_start",
-    "dependencies",
 )
 CONSUMERS = ("properties", "browser", "core_tests", "tools")
 LEGS = {

@@ -29,8 +29,8 @@ O job do navegador não chama `tools/verify-code/verify.py` e roda só na CI.
 A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)). O
 pull request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de
 `.github/workflows/verify-code.yml`. O agendamento diário e a execução manual (`gh workflow run`)
-rodam também a mutação, o `package`, o `offline_start`, a pasta do serviço, o `ruler_proof`, o
-`dependencies` e o `trivy`; antes de fechar uma fase, a execução manual tem de passar.
+rodam também a mutação, o `package`, o `offline_start`, a pasta do serviço, o `ruler_proof` e o
+`trivy`; antes de fechar uma fase, a execução manual tem de passar.
 
 Num pull request que só muda Markdown de `docs/` ou da raiz que nenhum código, teste ou ferramenta
 lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e `tools/`), e em
@@ -109,10 +109,18 @@ histórico de HEAD; sem argumento, o histórico inteiro. O comentário `gitleaks
 nada. Os testes de `tools/` usam o mesmo binário. A única permissão são os marcadores sintéticos
 `ZQX-…`, em `.gitleaks.toml`.
 
-O passo `trivy`, também de binário fixado, varre lockfiles, segredos e Dockerfile; HIGH e CRITICAL
-reprovam, a menos que `tools/verify-code/accepted-risks.toml` os aceite com prazo e motivo.
-Nenhum código sai da máquina: ele só baixa o banco de vulnerabilidades e as regras de
-configuração, com telemetria e checagem de versão desligadas. Não analisa workflows.
+O job `trivy` roda `tools/ci/trivy.sh` com o `trivy` que a action `install-trivy` baixa na versão
+fixada, recusando o pacote cuja soma SHA-256 não confira. Ele varre a árvore inteira em duas
+passadas: os lockfiles das duas partes, transitivas e de desenvolvimento inclusive, em toda
+severidade; segredos e Dockerfile em HIGH e CRITICAL. Achado sem correção só passa com risco
+aceito em `.trivyignore.yaml`, num caminho exato, com prazo e motivo; o script aceita só a forma
+do exemplo no arquivo, recusa o risco a que falte um deles ou que venha em outra, e lista cada
+risco aceito antes da varredura. Vencido o prazo, o achado volta a reprovar. O segredo sai
+mascarado. Nenhum código sai da máquina: ele só baixa o banco de vulnerabilidades e as regras de
+configuração, com telemetria e checagem de versão desligadas. Não analisa workflows. No mesmo job,
+`tools/ci/pip_audit.sh` audita a árvore travada do serviço com o `pip-audit` de
+`tools/verify-code/audit-requirements.txt`, a segunda fonte de avisos; ele não lê risco aceito, e o
+aviso que só ele vê se corrige no lock.
 
 O job `static_analysis` roda `tools/ci/static_analysis.py`, que chama o `semgrep` de
 `tools/verify-code/static-analysis-requirements.txt` (`pip install -r`) com as regras próprias de
@@ -157,12 +165,6 @@ nenhuma. O passo `offline_start` sobe o núcleo publicado em contêineres, só c
 `strace`, e reprova a conexão externa, a consulta de DNS e a partida que não chega à linha de
 pronto. O passo `ruler_proof` planta, numa cópia descartável, uma propriedade falsa, um defeito em
 módulo crítico, código sem teste e testes fracos, e exige que a régua recuse cada um.
-
-O passo `dependencies` audita a árvore completa das duas partes, transitivas inclusive, com a
-auditoria do NuGet e o `pip-audit` de `tools/verify-code/audit-requirements.txt`. Lock ausente ou
-base de vulnerabilidades fora de alcance reprovam: sem rede e sem base recente em cache, o passo
-nunca passa. Achado sem correção só passa com risco aceito naquele mesmo arquivo; no núcleo, também
-com o item NuGetAuditSuppress do mesmo aviso em `core/Directory.Packages.props`.
 
 O teste de arquitetura em `core/tests/Core.Tests.Architecture` impõe as regras de código a cada
 construção; as fixtures que ele reprova de propósito ficam em `core/tests/fixtures/code-rules`, fora

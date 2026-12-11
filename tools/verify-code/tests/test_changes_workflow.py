@@ -43,7 +43,6 @@ WAITS_FOR_THE_BUILD = {
     "dotnet": "[changes, core_tests, tools]",
 }
 ALWAYS = (
-    "dependencies",
     "secrets",
     "trivy",
     "static_analysis",
@@ -231,7 +230,7 @@ class ChangesWorkflowTests(unittest.TestCase):
             **dict.fromkeys(
                 NIGHTLY, f"    if: ${{{{ !cancelled() && {HEAVY_ONLY} && ({NIGHT}) }}}}\n"
             ),
-            **dict.fromkeys(("dependencies", "trivy"), f"    if: ${{{{ {NIGHT} }}}}\n"),
+            "trivy": f"    if: ${{{{ {NIGHT} }}}}\n",
         }
         for name, condition in exact.items():
             with self.subTest(job=name):

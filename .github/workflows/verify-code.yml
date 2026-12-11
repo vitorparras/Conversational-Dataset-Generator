@@ -100,7 +100,7 @@ jobs:
       - name: Pôr os relatórios de cada job numa pasta com o nome dele
         run: for d in .verify-code/testes-nucleo-*; do mv "$d" ".verify-code/${d#.verify-code/testes-nucleo-}"; done
       - name: Instalar o ReportGenerator na versão do manifesto (.config/dotnet-tools.json)
-        run: python3 tools/verify-code/retry.py -- dotnet tool restore
+        run: python3 tools/verify-code/retry.py -- dotnet tool restore --configfile core/nuget.config
       - name: Juntar os relatórios do núcleo e das ferramentas e pôr o resumo no job
         run: >-
           dotnet reportgenerator "-reports:.verify-code/*/*.cobertura.xml;.verify-code/tools/coverage.xml"
@@ -144,7 +144,7 @@ jobs:
           --data-file "$GITHUB_WORKSPACE/.verify-code/service/.coverage"
           -o "$GITHUB_WORKSPACE/.verify-code/service/coverage.xml"
       - name: Instalar o ReportGenerator na versão do manifesto (.config/dotnet-tools.json)
-        run: python3 tools/verify-code/retry.py -- dotnet tool restore
+        run: python3 tools/verify-code/retry.py -- dotnet tool restore --configfile core/nuget.config
       - name: Juntar o relatório do serviço com o ReportGenerator e pôr o resumo no job
         run: >-
           dotnet reportgenerator "-reports:.verify-code/service/coverage.xml"

@@ -6,13 +6,15 @@ import re
 import tomllib
 import unittest
 
-from steps import secrets
-
 from . import support
 
 ROOT = support.VERIFY_CODE.parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "verify-code.yml"
-REPO_CONFIG = (ROOT / secrets.CONFIG).read_text(encoding="utf-8")
+ACTION = ROOT / ".github" / "actions" / "install-gitleaks" / "action.yml"
+VERSION = "8.30.1"
+# The archive line of gitleaks_8.30.1_checksums.txt, published with the release.
+ARCHIVE_SHA256 = "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+REPO_CONFIG = (ROOT / ".gitleaks.toml").read_text(encoding="utf-8")
 IGNORE_FILE = ROOT / ".gitleaksignore"
 ACCEPTED_FINGERPRINTS = [
     "e23639b4972b0191179533d5001c6935ed501cfd:language-service/tests/conftest.py:generic-api-key:16",
@@ -84,14 +86,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("if:", self.job)
         self.assertIn("schedule:\n    - cron:", self.text)
 
-    def test_the_job_installs_gitleaks_before_running_the_step(self) -> None:
+    def test_the_job_installs_gitleaks_before_running_the_script(self) -> None:
         self.assertLess(
             self.job.index("uses: ./.github/actions/install-gitleaks"),
-            self.job.index("verify.py --step secrets"),
+            self.job.index("bash tools/ci/secrets.sh"),
         )
 
-    def test_the_step_runs_against_the_base_of_the_pull_request(self) -> None:
-        self.assertIn("format('--base origin/{0}', github.base_ref)", self.job)
+    def test_the_script_runs_against_the_base_of_the_pull_request(self) -> None:
+        self.assertIn("format('origin/{0}', github.base_ref)", self.job)
 
     def test_the_push_scans_only_the_history_of_the_commit_pushed(self) -> None:
         self.assertIn("github.event_name == 'push' && '--head-only'", self.job)
@@ -100,6 +102,20 @@ class WorkflowTests(unittest.TestCase):
         pull_request = self.job.index("github.event_name == 'pull_request'")
 
         self.assertLess(pull_request, self.job.index("'--head-only'"))
+
+
+class InstallActionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.text = ACTION.read_text(encoding="utf-8")
+
+    def test_the_action_downloads_the_pinned_linux_archive(self) -> None:
+        self.assertIn(f"/download/v{VERSION}/gitleaks_{VERSION}_linux_x64.tar.gz", self.text)
+
+    def test_the_archive_is_checked_against_its_sha256_before_it_is_extracted(self) -> None:
+        check = self.text.index(f'echo "{ARCHIVE_SHA256}  $archive" | sha256sum -c --strict -')
+
+        self.assertLess(check, self.text.index("tar -xz"))
+        self.assertLess(self.text.index("curl"), check)
 
 
 class JobOfTests(unittest.TestCase):

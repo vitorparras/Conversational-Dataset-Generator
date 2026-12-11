@@ -102,18 +102,22 @@ pull request, sem reprovar. Sem cache (o `main` ainda não guardou, ou o cache e
 dias sem uso), o `floors` roda sem `--previous`, diz no resumo que não há medição para comparar e
 não reprova; o artefato permanece, e a comparação volta no próximo push no `main`.
 
-O passo `secrets` roda o `gitleaks` na versão fixada em `tools/verify-code/steps/gitleaks_binary.py`
-e recusa um binário cuja soma SHA-256 não confira; sem `--base` varre o histórico inteiro. Os testes
-de `tools/` o usam. A única permissão são os marcadores sintéticos `ZQX-…`, em `.gitleaks.toml`.
+O job `secrets` roda `tools/ci/secrets.sh` com o `gitleaks` que a action `install-gitleaks` baixa
+na versão fixada, recusando o pacote cuja soma SHA-256 não confira. No pull request ele lê
+`<base>..HEAD`, todos os commits da branch, inclusive os trazidos por merge; no push, só o
+histórico de HEAD; sem argumento, o histórico inteiro. O comentário `gitleaks:allow` não dispensa
+nada. Os testes de `tools/` usam o mesmo binário. A única permissão são os marcadores sintéticos
+`ZQX-…`, em `.gitleaks.toml`.
 
 O passo `trivy`, também de binário fixado, varre lockfiles, segredos e Dockerfile; HIGH e CRITICAL
 reprovam, a menos que `tools/verify-code/accepted-risks.toml` os aceite com prazo e motivo.
 Nenhum código sai da máquina: ele só baixa o banco de vulnerabilidades e as regras de
 configuração, com telemetria e checagem de versão desligadas. Não analisa workflows.
 
-O passo `static_analysis` roda o `semgrep` de `tools/verify-code/static-analysis-requirements.txt`
-(`pip install -r`) com as regras próprias de `tools/verify-code/semgrep`, lidas do disco e com
-métricas desligadas, sobre `core`, `language-service` e `tools`, testes inclusive. Antes da
+O job `static_analysis` roda `tools/ci/static_analysis.py`, que chama o `semgrep` de
+`tools/verify-code/static-analysis-requirements.txt` (`pip install -r`) com as regras próprias de
+`tools/verify-code/semgrep`, lidas do disco e com métricas desligadas, sobre `core`,
+`language-service` e `tools`, testes inclusive. Antes da
 varredura, o `semgrep --test` confere cada regra contra os exemplos marcados em
 `tools/verify-code/tests/semgrep`. Achado que não é defeito se dispensa no ponto, com
 `nosemgrep: <regra> <motivo>` num comentário na linha ou na anterior; em `core/src`, nunca.

@@ -4,7 +4,7 @@
 The workflow .github/workflows/verify-code.yml calls this script with the steps of each job; a test
 in tools/verify-code/tests reads that file and fails if its order drifts from the one printed here.
 The steps of the pull request gate are the ones of the jobs its `gate` job needs (`gate_steps`).
-Standard library only; the steps run `dotnet`, `uv`, `git`, `gitleaks`, `trivy`, `semgrep`, `ruff`,
+Standard library only; the steps run `dotnet`, `uv`, `git`, `trivy`, `ruff`,
 `pyright` and `pip-audit`. Exit code 0 only if every step that ran passed; 2 for a usage error.
 """
 
@@ -37,8 +37,6 @@ from steps import (
     package,
     properties,
     ruler_proof,
-    secrets,
-    static_analysis,
     test_architecture,
     test_core,
     test_real_service,
@@ -83,9 +81,7 @@ STEPS: tuple[StepSpec, ...] = (
     StepSpec(mutation.NAME, mutation.run),
     StepSpec(ruler_proof.NAME, ruler_proof.run),
     StepSpec(dependencies.NAME, dependencies.run),
-    StepSpec(secrets.NAME, secrets.run),
     StepSpec(trivy.NAME, trivy.run),
-    StepSpec(static_analysis.NAME, static_analysis.run),
 )
 
 
@@ -238,11 +234,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--repository", help="com --tested-sha: dono/nome do repositório")
     parser.add_argument("--base", help="ref de comparação (ex.: origin/main)")
     parser.add_argument("--previous", type=Path, help="by-area.md anterior: floors avisa queda")
-    parser.add_argument(
-        "--head-only",
-        action="store_true",
-        help="secrets: só o histórico que leva ao HEAD, não todas as branches do clone",
-    )
     return parser
 
 
@@ -268,7 +259,6 @@ def main(argv: list[str] | None = None) -> int:
         args.previous,
         retrying_for(run_process),
         args.module,
-        args.head_only,
     )
     try:
         return report(run_steps(select(args.step, args.base is not None), ctx))

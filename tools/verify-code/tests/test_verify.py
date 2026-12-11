@@ -42,9 +42,7 @@ WITHOUT_BASE = [
     "mutation",
     "ruler_proof",
     "dependencies",
-    "secrets",
     "trivy",
-    "static_analysis",
 ]
 
 
@@ -128,7 +126,7 @@ class VerifyTests(unittest.TestCase):
             "jobs:\n"
             "  late:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step secrets --base x\n"
+            "      - run: python tools/verify-code/verify.py --step dependencies --base x\n"
             "  early:\n"
             "    steps:\n"
             "      - run: python tools/verify-code/verify.py --step format_core build_core\n"
@@ -143,7 +141,7 @@ class VerifyTests(unittest.TestCase):
 
         gate = verify.gate_steps(text)
 
-        self.assertEqual(names(gate), ["build_core", "format_core", "secrets"])
+        self.assertEqual(names(gate), ["build_core", "format_core", "dependencies"])
 
     def test_a_job_with_a_hyphen_ends_the_job_before_it(self) -> None:
         text = (
@@ -183,7 +181,7 @@ class VerifyTests(unittest.TestCase):
     def test_the_gate_of_the_workflow_leaves_the_nightly_steps_out(self) -> None:
         gate = names(verify.gate_steps(WORKFLOW.read_text(encoding="utf-8")))
 
-        self.assertIn("secrets", gate)
+        self.assertIn("build_core", gate)
         self.assertNotIn("mutation", gate)
         self.assertNotIn("package", gate)
 

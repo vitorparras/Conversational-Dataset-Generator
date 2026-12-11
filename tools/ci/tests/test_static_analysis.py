@@ -7,17 +7,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from steps import static_analysis
-from steps.common import CommandOutcome, StepResult
-
-from . import support
+from .. import static_analysis
+from ..static_analysis import Outcome as CommandOutcome
+from ..static_analysis import Result as StepResult
 from .static_analysis_support import (
     SemgrepRunner,
-    context_of,
     partial,
     repository,
     result,
     scan_report,
+    write,
 )
 
 SERVICE = "language-service/src/zqx/sample.py"
@@ -33,7 +32,7 @@ class StaticAnalysisScanTests(unittest.TestCase):
         self.root = repository(Path(self._tmp.name))
 
     def run_step(self, runner: SemgrepRunner) -> StepResult:
-        return static_analysis.run(context_of(self.root, runner))
+        return static_analysis.check(self.root, runner)
 
     def scan_with(self, *results: dict[str, object]) -> StepResult:
         return self.run_step(SemgrepRunner(report=scan_report(results)))
@@ -51,7 +50,7 @@ class StaticAnalysisScanTests(unittest.TestCase):
         self.assertIn(f"{SERVICE}:2: secret-literal-python", found.details)
 
     def test_a_finding_dispensed_on_the_line_above_with_rule_and_reason_passes(self) -> None:
-        support.write(self.root, SERVICE, f"x = 1\n{REASON}y = 2\n")
+        write(self.root, SERVICE, f"x = 1\n{REASON}y = 2\n")
 
         found = self.scan_with(result(SERVICE, 3))
 
@@ -59,14 +58,14 @@ class StaticAnalysisScanTests(unittest.TestCase):
         self.assertIn("(1 dispensado(s) no ponto)", found.details[0])
 
     def test_a_finding_dispensed_on_its_own_line_passes(self) -> None:
-        support.write(self.root, SERVICE, f"x = 1{REASON}")
+        write(self.root, SERVICE, f"x = 1{REASON}")
 
         found = self.scan_with(result(SERVICE, 1))
 
         self.assertTrue(found.ok, found.details)
 
     def test_a_dispensation_without_a_reason_fails(self) -> None:
-        support.write(self.root, SERVICE, "x = 1  # nosemgrep: secret-literal-python\n")
+        write(self.root, SERVICE, "x = 1  # nosemgrep: secret-literal-python\n")
 
         found = self.scan_with(result(SERVICE, 1))
 
@@ -74,14 +73,14 @@ class StaticAnalysisScanTests(unittest.TestCase):
         self.assertIn("não diz o motivo", "\n".join(found.details))
 
     def test_a_reason_of_two_words_is_not_enough(self) -> None:
-        support.write(self.root, SERVICE, "x = 1  # nosemgrep: secret-literal-python only test\n")
+        write(self.root, SERVICE, "x = 1  # nosemgrep: secret-literal-python only test\n")
 
         found = self.scan_with(result(SERVICE, 1))
 
         self.assertFalse(found.ok)
 
     def test_a_dispensation_without_a_rule_fails(self) -> None:
-        support.write(self.root, SERVICE, "x = 1  # nosemgrep a synthetic value here\n")
+        write(self.root, SERVICE, "x = 1  # nosemgrep a synthetic value here\n")
 
         found = self.scan_with(result(SERVICE, 1))
 
@@ -91,21 +90,21 @@ class StaticAnalysisScanTests(unittest.TestCase):
 
     def test_a_dispensation_of_another_rule_does_not_cover_the_finding(self) -> None:
         line = "x = 1  # nosemgrep: sql-concatenation-python a synthetic value here\n"
-        support.write(self.root, SERVICE, line)
+        write(self.root, SERVICE, line)
 
         found = self.scan_with(result(SERVICE, 1))
 
         self.assertFalse(found.ok)
 
     def test_a_dispensation_two_lines_above_does_not_cover_the_finding(self) -> None:
-        support.write(self.root, SERVICE, f"{REASON}x = 1\ny = 2\n")
+        write(self.root, SERVICE, f"{REASON}x = 1\ny = 2\n")
 
         found = self.scan_with(result(SERVICE, 3))
 
         self.assertFalse(found.ok)
 
     def test_a_dispensation_at_the_end_of_the_line_above_does_not_cover_the_finding(self) -> None:
-        support.write(self.root, SERVICE, f"x = 1{REASON}y = 2\n")
+        write(self.root, SERVICE, f"x = 1{REASON}y = 2\n")
 
         found = self.scan_with(result(SERVICE, 2))
 
@@ -120,7 +119,7 @@ class StaticAnalysisScanTests(unittest.TestCase):
 
     def test_a_dispensation_in_core_src_fails_even_with_a_reason(self) -> None:
         line = "// nosemgrep: secret-literal-csharp a synthetic value here\n"
-        support.write(self.root, CORE, line + "internal static class Sample;\n")
+        write(self.root, CORE, line + "internal static class Sample;\n")
 
         found = self.scan_with(result(CORE, 2, "secret-literal-csharp"))
 
@@ -136,7 +135,7 @@ class StaticAnalysisScanTests(unittest.TestCase):
         self.assertIn("parte core/ sem analisador: nenhum arquivo .cs analisado", found.details)
 
     def test_a_part_with_files_of_the_other_language_only_fails(self) -> None:
-        support.write(self.root, "core/zqx.py", "x = 1\n")
+        write(self.root, "core/zqx.py", "x = 1\n")
 
         found = self.run_step(
             SemgrepRunner(report=scan_report(scanned=(SERVICE, TOOLS, "core/zqx.py")))
@@ -167,7 +166,7 @@ class StaticAnalysisScanTests(unittest.TestCase):
         self.assertIn(f"trecho não analisado: {SERVICE}:2", found.details)
 
     def test_unparsed_lines_of_core_src_above_the_ceiling_fail_naming_the_files(self) -> None:
-        support.write(self.root, CORE, "x\n" * 40)
+        write(self.root, CORE, "x\n" * 40)
         over = static_analysis.UNPARSED_CORE_SRC_LINES + 2
 
         found = self.run_step(SemgrepRunner(report=scan_report(errors=[partial(CORE, 2, over)])))
@@ -177,19 +176,19 @@ class StaticAnalysisScanTests(unittest.TestCase):
         self.assertIn(CORE, "\n".join(found.details))
 
     def test_unparsed_lines_of_core_src_below_the_ceiling_ask_to_lower_it(self) -> None:
-        support.write(self.root, CORE, "x\n" * 40)
+        write(self.root, CORE, "x\n" * 40)
 
         found = self.run_step(SemgrepRunner(report=scan_report(errors=[partial(CORE, 2, 3)])))
 
         self.assertTrue(found.ok, found.details)
         self.assertIn(
             f"core/src tem {static_analysis.UNPARSED_CORE_SRC_LINES - 2} linha(s) sem análise "
-            "abaixo do teto: baixe-o em static_analysis.py",
+            "abaixo do teto: baixe-o em tools/ci/static_analysis.py",
             found.details,
         )
 
     def test_unparsed_lines_of_core_src_at_the_ceiling_do_not_ask_to_lower_it(self) -> None:
-        support.write(self.root, CORE, "x\n" * 40)
+        write(self.root, CORE, "x\n" * 40)
         last = static_analysis.UNPARSED_CORE_SRC_LINES + 1
 
         found = self.run_step(SemgrepRunner(report=scan_report(errors=[partial(CORE, 2, last)])))
@@ -199,7 +198,7 @@ class StaticAnalysisScanTests(unittest.TestCase):
         )
 
     def test_unparsed_lines_of_core_src_at_the_ceiling_pass(self) -> None:
-        support.write(self.root, CORE, "x\n" * 40)
+        write(self.root, CORE, "x\n" * 40)
         last = static_analysis.UNPARSED_CORE_SRC_LINES + 1
 
         found = self.run_step(SemgrepRunner(report=scan_report(errors=[partial(CORE, 2, last)])))
@@ -208,7 +207,7 @@ class StaticAnalysisScanTests(unittest.TestCase):
 
     def test_unparsed_lines_of_core_tests_do_not_count_against_the_ceiling(self) -> None:
         tests = "core/tests/Zqx/SampleTests.cs"
-        support.write(self.root, tests, "x\n" * 40)
+        write(self.root, tests, "x\n" * 40)
         over = static_analysis.UNPARSED_CORE_SRC_LINES + 2
 
         found = self.run_step(SemgrepRunner(report=scan_report(errors=[partial(tests, 2, over)])))
@@ -216,7 +215,7 @@ class StaticAnalysisScanTests(unittest.TestCase):
         self.assertTrue(found.ok, found.details)
 
     def test_unparsed_lines_outside_core_src_do_not_count_against_the_ceiling(self) -> None:
-        support.write(self.root, SERVICE, "x\n" * 40)
+        write(self.root, SERVICE, "x\n" * 40)
         over = static_analysis.UNPARSED_CORE_SRC_LINES + 2
 
         found = self.run_step(SemgrepRunner(report=scan_report(errors=[partial(SERVICE, 2, over)])))

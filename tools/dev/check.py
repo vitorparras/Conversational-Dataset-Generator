@@ -33,7 +33,6 @@ from steps import (
     lint_service,
     lint_tools,
     properties,
-    static_analysis,
     test_architecture,
     test_core,
     test_real_service,
@@ -54,14 +53,14 @@ SCOPED = {
 SERVICE = "pede o ambiente do serviço de linguagem"
 MSBUILD = "roda o msbuild várias vezes"
 PINNED = "pede as ferramentas que a CI instala nas versões fixadas"
-CI_JOBS = {"browser": "o navegador não passa pelo verify.py"}
+CI_JOBS = {"browser": "o navegador não passa pelo verify.py", "static_analysis": PINNED}
 CI_SCRIPT = re.compile(r"\bbash (tools/ci/[\w./-]+\.sh)\b")
 IN_CI = {
     test_core.DATABASE_NAME: "precisa do banco",
     test_architecture.NAME: MSBUILD,
     test_architecture.CANARIES_NAME: MSBUILD,
     test_tools.NAME: "a suíte inteira das ferramentas; rode só os módulos tocados",
-    **dict.fromkeys((lint_tools.NAME, lint_service.NAME, static_analysis.NAME), PINNED),
+    **dict.fromkeys((lint_tools.NAME, lint_service.NAME), PINNED),
     **dict.fromkeys(
         (
             test_real_service.NAME,

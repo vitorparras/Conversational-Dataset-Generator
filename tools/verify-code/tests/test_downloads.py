@@ -366,9 +366,8 @@ class WorkflowSyncsTheServiceBeforeUvRunTests(unittest.TestCase):
     SYNC = "retry.py -- uv sync --locked --directory language-service"
     NEEDS_ENVIRONMENT = (
         "core_tests_by_trait.sh RealService",
-        "--step properties",
+        "uv run --locked --directory language-service",
         "--step mutation",
-        "--step ruler_proof",
     )
 
     def test_every_job_that_runs_the_service_syncs_it_in_an_earlier_step(self) -> None:
@@ -384,7 +383,7 @@ class WorkflowSyncsTheServiceBeforeUvRunTests(unittest.TestCase):
                 seen += 1
                 with self.subTest(job=name):
                     self.assertTrue(any(self.SYNC in run for run in runs[:index]))
-        self.assertEqual(seen, 4)
+        self.assertEqual(seen, 5)
 
 
 if __name__ == "__main__":

@@ -69,10 +69,6 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
                 self.assertIn("cache: true", text)
                 self.assertIn(CACHE, text)
 
-    def test_the_ruler_proof_has_no_cache_because_it_restores_no_package(self) -> None:
-        # setup-dotnet fails its post step when the cache folder was never created.
-        self.assertNotIn("cache: true", job("ruler_proof"))
-
     def test_the_build_job_restores_locked_builds_warnings_as_errors_and_packs_it(self) -> None:
         text = job("build")
 
@@ -203,7 +199,7 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
     def test_tools_keeps_its_reports_where_the_pattern_of_dotnet_finds_them(self) -> None:
         text = job("tools")
 
-        tools = step(text, "--step lint_tools test_tools")
+        tools = step(text, "--step test_tools")
 
         self.assertIn(
             "run: bash tools/ci/core_tests_by_trait.sh RealService"

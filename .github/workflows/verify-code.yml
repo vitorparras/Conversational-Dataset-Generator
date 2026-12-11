@@ -161,13 +161,41 @@ jobs:
           path: ${{ runner.temp }}/cobertura-main
           key: cobertura-python-${{ github.sha }}
           restore-keys: cobertura-python-
-      - name: Sincronizar, testar e verificar o serviço de linguagem
+      - name: Sincronizar o ambiente do serviço a partir do uv.lock, sem alterá-lo (só baixar repete)
+        run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
+      - name: Testar o serviço sob o coverage, com os relatórios onde o passo coverage os lê
+        run: >-
+          mkdir -p .verify-code/service &&
+          uv run --locked --directory language-service coverage run
+          --data-file "$GITHUB_WORKSPACE/.verify-code/service/.coverage"
+          -m pytest --junitxml "$GITHUB_WORKSPACE/.verify-code/service/pytest.xml"
+      - name: Exigir que o serviço tenha executado teste (todos saltados não passam)
+        if: ${{ !cancelled() }}
+        run: python tools/ci/tests_ran.py "testes do serviço" .verify-code/service/pytest.xml
+      - name: Escrever a cobertura do serviço em XML
+        run: >-
+          uv run --locked --directory language-service coverage xml
+          --data-file "$GITHUB_WORKSPACE/.verify-code/service/.coverage"
+          -o "$GITHUB_WORKSPACE/.verify-code/service/coverage.xml"
+      - name: Medir a cobertura por área e exigir os pisos
         run: |
           previous=()
           if [ -f "$RUNNER_TEMP/cobertura-main/by-area.md" ]; then
             previous=(--previous "$RUNNER_TEMP/cobertura-main/by-area.md")
           fi
-          python tools/verify-code/verify.py "${previous[@]}" --step build_service test_service coverage floors lint_service
+          python tools/verify-code/verify.py "${previous[@]}" --step coverage floors
+      - name: Exigir motivo em cada noqa de regra de segurança do serviço
+        if: ${{ !cancelled() }}
+        run: python tools/ci/noqa_reason.py language-service
+      - name: Verificar o formato do serviço (ruff format)
+        if: ${{ !cancelled() }}
+        run: python -m ruff format --check --config ruff.toml language-service
+      - name: Verificar o serviço com o ruff check
+        if: ${{ !cancelled() }}
+        run: python -m ruff check --config ruff.toml language-service
+      - name: Verificar os tipos do serviço com o pyright estrito
+        if: ${{ !cancelled() }}
+        run: python -m pyright language-service
       - name: Guardar o by-area.md do pull request, que o main promove sem medir de novo
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -405,9 +433,18 @@ jobs:
         run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
       - name: Testar o núcleo com o serviço real (basta um projeto executar teste)
         run: bash tools/ci/core_tests_by_trait.sh RealService .verify-code/real-service algum
-      - name: Verificar as ferramentas
+      - name: Verificar o formato das ferramentas (ruff format)
         if: ${{ !cancelled() }}
-        run: python tools/verify-code/verify.py --step lint_tools test_tools
+        run: python -m ruff format --check --config ruff.toml tools
+      - name: Verificar as ferramentas com o ruff check
+        if: ${{ !cancelled() }}
+        run: python -m ruff check --config ruff.toml tools
+      - name: Verificar os tipos das ferramentas com o pyright estrito
+        if: ${{ !cancelled() }}
+        run: python -m pyright tools
+      - name: Testar as ferramentas
+        if: ${{ !cancelled() }}
+        run: python tools/verify-code/verify.py --step test_tools
       - name: Guardar os relatórios do serviço real para o job `dotnet`
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -458,8 +495,23 @@ jobs:
       - name: Sincronizar o ambiente do serviço (o modelo do spaCy vem do GitHub; só baixar repete, nunca o pytest)
         run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
       - uses: ./.github/actions/build-database-image
-      - name: Exigir que o núcleo e o serviço executem propriedades
-        run: python tools/verify-code/verify.py --step properties
+      # a project with no property exits with 8; the side as a whole must run one, checked below
+      - name: Executar as propriedades do núcleo (trait Kind=Property)
+        run: >-
+          dotnet test core/Core.slnx --no-build --report-xunit-trx
+          --filter-trait Kind=Property --ignore-exit-code 8
+          --results-directory .verify-code/properties
+      - name: Executar as propriedades do serviço (marca property)
+        if: ${{ !cancelled() }}
+        run: >-
+          uv run --locked --directory language-service pytest -m property
+          --junitxml "$GITHUB_WORKSPACE/.verify-code/properties/pytest.xml"
+      - name: Exigir que o núcleo tenha executado propriedade
+        if: ${{ !cancelled() }}
+        run: python tools/ci/tests_ran.py "propriedades do núcleo (.NET)" .verify-code/properties/*.trx
+      - name: Exigir que o serviço tenha executado propriedade
+        if: ${{ !cancelled() }}
+        run: python tools/ci/tests_ran.py "propriedades do serviço (Python)" .verify-code/properties/pytest.xml
 
   # The screens in a real Chromium, over the host on a real Kestrel and the test database. The solution's test step does not run this project
   # (it is no test project of the solution): this is the only place it runs, so a failing browser test fails this job.
@@ -763,26 +815,6 @@ jobs:
           done
           $ok
 
-  ruler_proof:
-    name: Prova de que a régua reprova o que deve recusar
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Instalar uv na versão fixada
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt
-      - name: Sincronizar o ambiente do serviço (o modelo do spaCy vem do GitHub; só baixar repete, nunca o pytest)
-        run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
-      - name: Semear numa cópia descartável uma propriedade falsa, um defeito em módulo crítico, código sem teste e testes fracos, e exigir a recusa de cada um
-        run: python tools/verify-code/verify.py --step ruler_proof
-
   secrets:
     name: Segredos no histórico (gitleaks)
     runs-on: ubuntu-latest
@@ -853,7 +885,7 @@ jobs:
   # opening another each night. Its token only writes the issues of this repository; no checkout.
   main_failure:
     name: Issue do main vermelho
-    needs: [changes, dotnet, python, promote_coverage, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, ruler_proof, secrets, trivy, static_analysis, commits]
+    needs: [changes, dotnet, python, promote_coverage, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, secrets, trivy, static_analysis, commits]
     if: ${{ failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:

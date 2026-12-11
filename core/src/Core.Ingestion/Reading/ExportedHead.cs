@@ -22,6 +22,11 @@ internal static class ExportedHead
         {
             return false;
         }
+        catch (InvalidOperationException)
+        {
+            // an escaped surrogate left alone in the head cannot be compared as text
+            return false;
+        }
     }
 
     private static bool NamesTheFormat(ref Utf8JsonReader reader, string format)

@@ -30,7 +30,9 @@ A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-no
 pull request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de
 `.github/workflows/verify-code.yml`. O agendamento diário e a execução manual (`gh workflow run`)
 rodam também a mutação, o `package`, o `offline_start`, a pasta do serviço, o `ruler_proof` e o
-`trivy`; antes de fechar uma fase, a execução manual tem de passar.
+`trivy`; antes de fechar uma fase, a execução manual tem de passar. O `package` roda também o
+fuzzing dos leitores da ingestão (`ReaderFuzzTests`, `CDG_FUZZ_CASES` casos); quando reprova, o
+artefato `fuzz-leitores` guarda o arquivo que quebrou o leitor e a semente.
 
 Num pull request que só muda Markdown de `docs/` ou da raiz que nenhum código, teste ou ferramenta
 lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e `tools/`), e em

@@ -308,6 +308,35 @@ class AcceptedRisksTests(ScanCase):
             | {"item !!null": ENTRY.replace("      - zqx/b.txt", "      - !!null")}
         )
 
+    def test_a_line_break_awk_does_not_see_fails(self) -> None:
+        """YAML also breaks a line at a lone CR, NEL and LS: a comment could hide an entry."""
+        hidden = "  - id: DS-0002\n"
+        self.refused(
+            {
+                name: ENTRY + "  # zqx" + mark + hidden.replace("\n", "")
+                for name, mark in (("CR", "\r"), ("NEL", "\u0085"), ("LS", "\u2028"))
+            }
+        )
+
+    def test_a_crlf_file_and_a_comment_between_keys_are_accepted(self) -> None:
+        text = ENTRY.replace(
+            "    expired_at: 2099-01-01\n", "    # zqx\n    expired_at: 2099-01-01\n"
+        )
+
+        code, lines, _ = self.accept(text.replace("\n", "\r\n"))
+
+        self.assertEqual(code, 0, lines)
+
+    def test_a_comment_after_a_value_or_an_id_or_date_out_of_format_fails(self) -> None:
+        self.refused(
+            {
+                "comment after id": ENTRY.replace("id: CVE-0000-00001", "id: CVE-0000-00001 # zqx"),
+                "quoted id": ENTRY.replace("id: CVE-0000-00001", 'id: "CVE-0000-00001"'),
+                "short date": ENTRY.replace("2099-01-01", "2099-1-1"),
+                "date and more": ENTRY.replace("2099-01-01", "2099-01-01x"),
+            }
+        )
+
     def test_an_expired_risk_is_listed_as_expired_and_not_counted(self) -> None:
         code, lines, _ = self.accept(ENTRY.replace("2099-01-01", "2000-01-01"))
 

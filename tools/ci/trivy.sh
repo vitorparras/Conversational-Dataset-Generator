@@ -15,7 +15,7 @@ ignore=.trivyignore.yaml
 # `  - key: value` opens an entry, `    key: value` continues it, `      - path` lists a path;
 # id, path and date in safe characters, statement as one plain line. YAML reads any other form
 # in ways this script would not see (a block scalar swallows the next keys), so it fails.
-accepted=$(awk -v today="$(date -u +%F)" -v q="'" '
+accepted=$(LC_ALL=C awk -v today="$(date -u +%F)" -v q="'" '
   function fail(message) { print FILENAME ":" FNR ": " message; bad = 1 }
   function name() { return "id" in seen && seen["id"] != "" ? seen["id"] : "sem id" }
   function null(value) {
@@ -61,6 +61,10 @@ accepted=$(awk -v today="$(date -u +%F)" -v q="'" '
   }
   BEGIN { need["id"]; need["paths"]; need["expired_at"]; need["statement"] }
   { sub(/\r$/, "") }
+  # YAML also breaks a line at a lone CR, NEL and LS, where a comment could hide an entry.
+  index($0, "\r") || index($0, "\302\205") || index($0, "\342\200\250") {
+    fail("linha com quebra que só o YAML vê (CR, NEL ou LS)"); next
+  }
   /^ *(#.*)?$/ { next }
   /\t/ { fail("linha com tab: " $0); next }
   /^[^ ]/ {

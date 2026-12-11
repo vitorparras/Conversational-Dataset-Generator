@@ -10,8 +10,8 @@ from unittest import mock
 
 from ci import mutate
 from ci.mutation import mutation, mutation_diff
-from steps.areas_doc import read_areas
-from steps.common import StepResult, failed, passed
+from ci.shared.areas_doc import read_areas
+from ci.shared.common import StepResult, failed, passed
 
 ROOT = mutate.ROOT
 

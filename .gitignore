@@ -40,5 +40,5 @@ desktop.ini
 # Memória de trabalho local dos agentes (autoridade zero; não versionada)
 .specs/
 
-# Saída do comando único de verificação (tools/verify-code); nunca versionada
+# Saída dos scripts de verificação (tools/ci e tools/dev); nunca versionada
 .verify-code/

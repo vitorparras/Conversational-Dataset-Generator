@@ -20,7 +20,7 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
 
 jobs:
-  # The classification of the battery (steps/changes.py) with --codeql, only on a pull request: here
+  # The classification of the battery (tools/ci/changes.py) with --codeql, only on a pull request: here
   # tools/verify-docs is code. Without a base (push to main, schedule) it says heavy=true.
   changes:
     name: Classificar o diff (CodeQL)
@@ -38,7 +38,7 @@ jobs:
         name: Dispensar a análise só se o diff for documento que nenhum código lê
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: python tools/verify-code/verify.py --changes --codeql ${BASE:+--base "$BASE"} >> "$GITHUB_OUTPUT"
+        run: python tools/ci/changes.py --codeql ${BASE:+--base "$BASE"} >> "$GITHUB_OUTPUT"
 
   # A failed classification leaves heavy empty, so the analysis runs.
   analyze:
@@ -75,7 +75,7 @@ jobs:
       - name: Construir o núcleo para a extração do CodeQL
         if: matrix.language == 'csharp'
         run: |
-          python3 tools/verify-code/retry.py -- dotnet restore core/Core.slnx --locked-mode
+          python3 tools/ci/retry.py -- dotnet restore core/Core.slnx --locked-mode
           dotnet build core/Core.slnx --no-restore
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:

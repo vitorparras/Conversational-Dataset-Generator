@@ -22,4 +22,4 @@ runs:
       env:
         TOKEN: ${{ inputs.token }}
         PUBLISH: ${{ inputs.publish }}
-      run: python3 tools/verify-code/database_image.py --provide "$GITHUB_REPOSITORY"
+      run: python3 tools/ci/database_image.py --provide "$GITHUB_REPOSITORY"

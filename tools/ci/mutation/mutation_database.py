@@ -7,7 +7,7 @@ import os
 from collections.abc import Generator
 from pathlib import Path
 
-from steps.common import Context
+from ci.shared.common import Context
 
 # Stryker kills and restarts the test server after a mutant times out; a test project that starts
 # its own database container would start it again each time. The variable asks that project for

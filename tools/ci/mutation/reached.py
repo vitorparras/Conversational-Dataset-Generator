@@ -6,7 +6,7 @@ references, directly or not; (c) a test project that exercises it (or one that p
 test that imports it. Anything the graph cannot classify (``Directory.Build.*``, ``global.json``,
 ``packages.lock.json``, ``uv.lock``, the workflow, the tools, ``core/Core.slnx``...), an empty or
 unreadable diff and every doubt reach every module, as does an ``importlib`` or ``__import__`` the
-reader cannot follow. The graph (`steps.reach`) is read from the files.
+reader cannot follow. The graph (`ci.shared.reach`) is read from the files.
 """
 
 from __future__ import annotations
@@ -15,10 +15,10 @@ from collections import defaultdict
 from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 
-from steps import changes
-from steps.areas_doc import FOLDER, Area, area_of, read_areas, within
-from steps.common import Context
-from steps.reach import (
+from ci.shared import changes
+from ci.shared.areas_doc import FOLDER, Area, area_of, read_areas, within
+from ci.shared.common import Context
+from ci.shared.reach import (
     SERVICE,
     WHOLE_NAMES,
     Graph,

@@ -8,8 +8,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
-from steps import changes, reach, test_core
-from steps.common import Context
+from ci.shared import changes, reach, test_core
+from ci.shared.common import Context
 
 CORE = PurePosixPath(reach.CORE_SOURCES).parts[0]
 DATABASE = "Core.Tests.Database"

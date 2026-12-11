@@ -11,7 +11,7 @@ from pathlib import Path
 
 import dotnet_steps
 import scope
-from steps.common import CommandOutcome, Context
+from ci.shared.common import CommandOutcome, Context
 
 from . import support
 

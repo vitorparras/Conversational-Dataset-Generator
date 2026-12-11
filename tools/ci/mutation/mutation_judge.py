@@ -7,7 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from time import monotonic
 
-from steps.areas_doc import Area
+from ci.shared.areas_doc import Area
 
 from .mutant import Mutant, MutantStatus
 from .mutation_policy import MutationPolicy

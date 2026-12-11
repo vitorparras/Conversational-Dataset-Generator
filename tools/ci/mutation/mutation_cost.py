@@ -7,7 +7,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from itertools import pairwise
 
-from steps.csharp_tokens import ARROW, Token
+from ci.shared.csharp_tokens import ARROW, Token
 
 from .static_mutants import mutants
 

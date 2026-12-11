@@ -25,9 +25,8 @@ permissions:
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
 
-# Same script, same step order as `verify.py --list`; a test in tools/verify-code/tests checks it.
 jobs:
-  # Decides if the heavy jobs run (steps/changes.py, steps/tested_tree.py): they run unless the diff
+  # Decides if the heavy jobs run (tools/ci/changes.py): they run unless the diff
   # is documents no code reads, or a green PR run recorded the tree of the push. Any error runs them.
   changes:
     name: Classificar o diff (jobs pesados do código)
@@ -66,7 +65,7 @@ jobs:
           TESTED_SHA: ${{ github.event_name == 'push' && github.sha || '' }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          python tools/verify-code/verify.py --changes ${BASE:+--base "$BASE"} \
+          python tools/ci/changes.py ${BASE:+--base "$BASE"} \
             ${TESTED_SHA:+--tested-sha "$TESTED_SHA" --repository "$GITHUB_REPOSITORY"} >> "$GITHUB_OUTPUT"
 
   # The coverage of the core and of the tools, judged over the reports of `core_tests` and `tools`,
@@ -100,7 +99,7 @@ jobs:
       - name: Pôr os relatórios de cada job numa pasta com o nome dele
         run: for d in .verify-code/testes-nucleo-*; do mv "$d" ".verify-code/${d#.verify-code/testes-nucleo-}"; done
       - name: Instalar o ReportGenerator na versão do manifesto (.config/dotnet-tools.json)
-        run: python3 tools/verify-code/retry.py -- dotnet tool restore --configfile core/nuget.config
+        run: python3 tools/ci/retry.py -- dotnet tool restore --configfile core/nuget.config
       - name: Juntar os relatórios do núcleo e das ferramentas e pôr o resumo no job
         run: >-
           dotnet reportgenerator "-reports:.verify-code/*/*.cobertura.xml;.verify-code/tools/coverage.xml"
@@ -123,12 +122,12 @@ jobs:
         with:
           python-version: '3.12'
       - name: Instalar uv, ruff, pyright e coverage nas versões fixadas
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt -r tools/verify-code/lint-requirements.txt
+        run: python3 tools/ci/retry.py -- pip install -r tools/ci/service-requirements.txt -r tools/ci/lint-requirements.txt
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
       - name: Sincronizar o ambiente do serviço a partir do uv.lock, sem alterá-lo (só baixar repete)
-        run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
+        run: python3 tools/ci/retry.py -- uv sync --locked --directory language-service
       - name: Testar o serviço sob o coverage, com os relatórios em .verify-code/service
         run: >-
           mkdir -p .verify-code/service &&
@@ -144,7 +143,7 @@ jobs:
           --data-file "$GITHUB_WORKSPACE/.verify-code/service/.coverage"
           -o "$GITHUB_WORKSPACE/.verify-code/service/coverage.xml"
       - name: Instalar o ReportGenerator na versão do manifesto (.config/dotnet-tools.json)
-        run: python3 tools/verify-code/retry.py -- dotnet tool restore --configfile core/nuget.config
+        run: python3 tools/ci/retry.py -- dotnet tool restore --configfile core/nuget.config
       - name: Juntar o relatório do serviço com o ReportGenerator e pôr o resumo no job
         run: >-
           dotnet reportgenerator "-reports:.verify-code/service/coverage.xml"
@@ -287,7 +286,7 @@ jobs:
         if: matrix.part == 'canários'
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: python tools/verify-code/verify.py ${BASE:+--base "$BASE"} --step test_build_canaries
+        run: python tools/ci/canaries.py ${BASE:+--base "$BASE"}
       - name: Guardar os relatórios da perna para o job `dotnet`
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -321,7 +320,7 @@ jobs:
           python-version: '3.12'
       - uses: ./.github/actions/install-gitleaks
       - name: Instalar ruff, pyright e coverage nas versões fixadas (ainda sem uv no PATH)
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/lint-requirements.txt
+        run: python3 tools/ci/retry.py -- pip install -r tools/ci/lint-requirements.txt
       - uses: ./.github/actions/build-database-image
       - name: Baixar o núcleo construído pelo job `build`
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -331,9 +330,9 @@ jobs:
       - name: Desempacotar bin e obj no lugar
         run: zstd -d -q -c "$RUNNER_TEMP/build-nucleo/build-nucleo.tar.zst" | tar -xf -
       - name: Instalar uv na versão fixada (os testes do serviço real chamam `uv run --frozen`)
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt
+        run: python3 tools/ci/retry.py -- pip install -r tools/ci/service-requirements.txt
       - name: Sincronizar o ambiente do serviço (o modelo do spaCy vem do GitHub; só baixar repete, nunca o pytest)
-        run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
+        run: python3 tools/ci/retry.py -- uv sync --locked --directory language-service
       - name: Testar o núcleo com o serviço real (basta um projeto executar teste)
         run: bash tools/ci/core_tests_by_trait.sh RealService .verify-code/real-service algum
       - name: Verificar o formato das ferramentas (ruff format)
@@ -347,7 +346,7 @@ jobs:
         run: python -m pyright tools
       - name: Testar as ferramentas
         if: ${{ !cancelled() }}
-        run: python tools/verify-code/verify.py --step test_tools
+        run: python tools/ci/tools_tests.py
       - name: Guardar os relatórios do serviço real para o job `dotnet`
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -394,9 +393,9 @@ jobs:
       - name: Desempacotar bin e obj no lugar
         run: zstd -d -q -c "$RUNNER_TEMP/build-nucleo/build-nucleo.tar.zst" | tar -xf -
       - name: Instalar uv na versão fixada
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt
+        run: python3 tools/ci/retry.py -- pip install -r tools/ci/service-requirements.txt
       - name: Sincronizar o ambiente do serviço (o modelo do spaCy vem do GitHub; só baixar repete, nunca o pytest)
-        run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
+        run: python3 tools/ci/retry.py -- uv sync --locked --directory language-service
       - uses: ./.github/actions/build-database-image
       # a project with no property exits with 8; the side as a whole must run one, checked below
       - name: Executar as propriedades do núcleo (trait Kind=Property)
@@ -444,7 +443,7 @@ jobs:
       - name: Anotar o início do job (o tempo conta o download, o Chromium e os testes)
         run: echo "inicio=$(date +%s)" >> "$GITHUB_ENV"
       - name: Instalar o Chromium da versão que o pacote fixa, sem latest e sem outro navegador
-        run: python3 tools/verify-code/retry.py -- pwsh core/tests/Core.Host.Tests.Browser/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+        run: python3 tools/ci/retry.py -- pwsh core/tests/Core.Host.Tests.Browser/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - uses: ./.github/actions/build-database-image
       - name: Rodar os testes de navegador
         run: dotnet run --project core/tests/Core.Host.Tests.Browser/Core.Host.Tests.Browser.csproj -c Release --no-build
@@ -468,7 +467,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Publicar cada alvo duas vezes, cada uma de um clone do commit, e comparar os bytes
-        run: python tools/verify-code/verify.py --step package
+        run: python tools/ci/package.py
       - name: Repetir sem rede, só com os pacotes já baixados e o cache HTTP do NuGet vazio
         env:
           NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/nuget-http-cache-vazio
@@ -477,7 +476,7 @@ jobs:
           export HTTPS_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9
           export HTTP_PROXY=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9
           export NO_PROXY='' no_proxy=''
-          python tools/verify-code/verify.py --step package
+          python tools/ci/package.py
       - name: Fuzzing dos leitores de arquivo da ingestão, com os casos da noite
         if: ${{ !cancelled() }}
         timeout-minutes: 20
@@ -518,7 +517,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Montar a pasta do serviço com rede, subir banco e núcleo só com o loopback, exigir a linha de pronto no prazo e reprovar conexão externa e consulta de DNS
-        run: python tools/verify-code/verify.py --step offline_start
+        run: python tools/ci/offline_start.py
       - name: Subir a instalação inteira pelo compose da raiz (up --wait) e exigir o núcleo pronto
         id: compose
         if: ${{ !cancelled() }}
@@ -560,7 +559,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Instalar uv na versão fixada
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt
+        run: python3 tools/ci/retry.py -- pip install -r tools/ci/service-requirements.txt
       - name: Montar a pasta em duas cópias limpas, a segunda sem rede, e comparar byte a byte
         run: python tools/build-service/reproduce.py --system linux-x64 --model pt_core_news_md
 
@@ -632,9 +631,9 @@ jobs:
       - uses: ./.github/actions/build-database-image
         if: startsWith(matrix.module, 'Core.')
       - name: Instalar uv na versão fixada (o mutmut vem de language-service/uv.lock)
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt
+        run: python3 tools/ci/retry.py -- pip install -r tools/ci/service-requirements.txt
       - name: Sincronizar o ambiente do serviço (o modelo do spaCy vem do GitHub; só baixar repete, nunca o pytest)
-        run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
+        run: python3 tools/ci/retry.py -- uv sync --locked --directory language-service
       - name: Mutar o módulo crítico da matriz (Stryker.NET ou mutmut, um worker)
         env:
           MODULE: ${{ matrix.module }}
@@ -796,7 +795,7 @@ jobs:
         run: bash tools/ci/trivy.sh
       - name: Instalar uv e pip-audit nas versões fixadas
         if: ${{ !cancelled() }}
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt -r tools/verify-code/audit-requirements.txt
+        run: python3 tools/ci/retry.py -- pip install -r tools/ci/service-requirements.txt -r tools/ci/audit-requirements.txt
       - name: Auditar a árvore do serviço também pelo pip-audit, a segunda fonte de avisos
         if: ${{ !cancelled() }}
         run: bash tools/ci/pip_audit.sh
@@ -810,7 +809,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Instalar o semgrep na versão fixada
-        run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/static-analysis-requirements.txt
+        run: python3 tools/ci/retry.py -- pip install -r tools/ci/static-analysis-requirements.txt
       - name: Reprovar o que as regras próprias acusarem no núcleo, no serviço e nas ferramentas
         run: python tools/ci/static_analysis.py
 

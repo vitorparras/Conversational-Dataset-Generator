@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from steps.areas_doc import Area, read_areas
-from steps.common import Context
+from ci.shared.areas_doc import Area, read_areas
+from ci.shared.common import Context
 
 from . import mutation, reached
 from .mutation_parts import split_module

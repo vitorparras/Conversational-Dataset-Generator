@@ -12,8 +12,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from steps.areas_doc import FOLDER, Area, AreaTable, read_areas, within
-from steps.common import Context, StepResult, failed, passed, summarize
+from ci.shared.areas_doc import FOLDER, Area, AreaTable, read_areas, within
+from ci.shared.common import Context, StepResult, failed, passed, summarize
 
 from . import mutation_core, mutation_service
 from .mutation_judge import Verdict, judge_language

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from steps.csharp_tokens import Token, bare_code
+from ci.shared.csharp_tokens import Token, bare_code
 
 BOOLEANS = frozenset({"true", "false"})
 #: The operators Stryker 5.0.0 mutates, in text whose strings are each a ``"``; it leaves alone the

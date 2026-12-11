@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from itertools import takewhile
 from pathlib import Path
 
-from steps.areas_doc import Area
+from ci.shared.areas_doc import Area
 
 DOCUMENT = "docs/operacao/017-teste-de-mutacao.md"
 SECTION = "## Regras"

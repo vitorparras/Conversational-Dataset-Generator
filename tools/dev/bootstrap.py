@@ -1,4 +1,4 @@
-"""Puts tools/dev and tools/verify-code at the end of the import path (never shadowing `tests`)."""
+"""Puts tools/dev and tools at the end of the import path (never shadowing `tests`)."""
 
 from __future__ import annotations
 
@@ -7,4 +7,4 @@ from pathlib import Path
 
 DEV = Path(__file__).resolve().parent
 ROOT = DEV.parents[1]
-sys.path += [p for p in (str(DEV), str(ROOT / "tools" / "verify-code")) if p not in sys.path]
+sys.path += [p for p in (str(DEV), str(ROOT / "tools")) if p not in sys.path]

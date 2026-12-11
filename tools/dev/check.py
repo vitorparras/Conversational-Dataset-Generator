@@ -2,14 +2,17 @@
 """The pull request gate on this machine, before the push: `python tools/dev/check.py [--base ref]`.
 
 The steps are the ones of the `gate` job of verify-code.yml, in its order (`verify.gate_steps`),
-then the docs, as the other workflow, and the commit titles; the .NET ones over the projects the
-diff reaches, one at a time, under the machine lock. Steps that need what only the CI sets up are
-named, not run. No remote build before the push: this check, then the pull request CI.
+then the tools/ci scripts its jobs run, then the docs, as the other workflow, and the commit
+titles; the .NET ones over the projects the diff reaches, one at a time, under the machine lock.
+Steps that need what only the CI sets up are named, not run. No remote build before the push:
+this check, then the pull request CI.
 The report fits 40 lines (the rest in `.verify-code/check.log`); exit 0 if all pass."""
 
 from __future__ import annotations
 
 import argparse
+import re
+import shutil
 import sys
 import time
 from collections.abc import Callable, Sequence
@@ -52,6 +55,7 @@ SERVICE = "pede o ambiente do serviço de linguagem"
 MSBUILD = "roda o msbuild várias vezes"
 PINNED = "pede as ferramentas que a CI instala nas versões fixadas"
 CI_JOBS = {"browser": "o navegador não passa pelo verify.py"}
+CI_SCRIPT = re.compile(r"\bbash (tools/ci/[\w./-]+\.sh)\b")
 IN_CI = {
     test_core.DATABASE_NAME: "precisa do banco",
     test_architecture.NAME: MSBUILD,
@@ -89,6 +93,25 @@ def gate_text() -> str:
     return (ROOT / WORKFLOW).read_text(encoding="utf-8")
 
 
+def ci_scripts(text: str) -> list[str]:
+    """The tools/ci scripts the jobs of the gate run, in the order of its `needs` and of the job."""
+    jobs = (verify.job_text(text, job) for job in verify.gate_jobs(text))
+    return [path for job in jobs for path in CI_SCRIPT.findall(job)]
+
+
+def ci_script(ctx: Context, path: str) -> StepResult:
+    """One script as its job runs it, with the base of the pull request; named by its file."""
+    name = path.rsplit("/", 1)[-1].removesuffix(".sh")
+    # shortcut: the first bash on PATH; from PowerShell it may be WSL's, run from Git Bash instead.
+    bash = shutil.which("bash")
+    if bash is None or ctx.base is None:
+        return failed(name, "pede o bash no PATH e a base do pull request")
+    outcome = ctx.run([bash, path, ctx.base], ctx.root)
+    if outcome.ok:
+        return passed(name, *outcome.text.splitlines()[-1:])
+    return failed(name, *tail(outcome.text))
+
+
 def gate_run(ctx: Context) -> tuple[list[StepResult], dict[str, list[str]]]:
     """Each step of the gate in its order: run here, over the diff, or left to the CI by reason."""
     reach = scope.compute(ctx)
@@ -103,6 +126,7 @@ def gate_run(ctx: Context) -> tuple[list[StepResult], dict[str, list[str]]]:
             results.append(failed(spec.name, "não rodou: o build falhou"))
         else:
             results.append(timed(SCOPED[spec.name], ctx, reach))
+    results += [timed(ci_script, ctx, path) for path in ci_scripts(gate_text())]
     for job, why in CI_JOBS.items():
         left.setdefault(why, []).append(job)
     return results, left

@@ -69,11 +69,6 @@ def job_running(step: str, jobs: list[list[str]]) -> list[str]:
     return next(job for job in jobs if step in job)
 
 
-def pr_size_line(text: str) -> str:
-    """The `run:` line of the workflow that calls the pr_size step."""
-    return next(line for line in text.splitlines() if "--step pr_size" in line)
-
-
 def line_after(text: str, marker: str) -> str:
     """The line that follows the first line equal to ``marker``."""
     lines = text.splitlines()
@@ -133,7 +128,7 @@ class VerifyTests(unittest.TestCase):
             "jobs:\n"
             "  late:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step pr_size --base x\n"
+            "      - run: python tools/verify-code/verify.py --step secrets --base x\n"
             "  early:\n"
             "    steps:\n"
             "      - run: python tools/verify-code/verify.py --step format_core build_core\n"
@@ -148,7 +143,7 @@ class VerifyTests(unittest.TestCase):
 
         gate = verify.gate_steps(text)
 
-        self.assertEqual(names(gate), ["build_core", "format_core", "pr_size"])
+        self.assertEqual(names(gate), ["build_core", "format_core", "secrets"])
 
     def test_a_job_with_a_hyphen_ends_the_job_before_it(self) -> None:
         text = (
@@ -188,7 +183,6 @@ class VerifyTests(unittest.TestCase):
     def test_the_gate_of_the_workflow_leaves_the_nightly_steps_out(self) -> None:
         gate = names(verify.gate_steps(WORKFLOW.read_text(encoding="utf-8")))
 
-        self.assertIn("pr_size", gate)
         self.assertIn("secrets", gate)
         self.assertNotIn("mutation", gate)
         self.assertNotIn("package", gate)
@@ -219,11 +213,6 @@ class VerifyTests(unittest.TestCase):
         jobs = steps_per_job(WORKFLOW.read_text(encoding="utf-8"))
 
         self.assertIn("floors", job_running("test_service", jobs))
-
-    def test_workflow_measures_pr_size_against_the_base_of_the_pull_request(self) -> None:
-        line = pr_size_line(WORKFLOW.read_text(encoding="utf-8"))
-
-        self.assertIn("--base origin/${{ github.base_ref }}", line)
 
     def test_docs_workflow_runs_only_the_tests_of_the_docs_verifier(self) -> None:
         text = DOCS_WORKFLOW.read_text(encoding="utf-8")
@@ -277,7 +266,7 @@ class VerifyTests(unittest.TestCase):
             mock.patch("sys.stdout", console),
             mock.patch.object(verify, "run_steps", return_value=(change,)),
         ):
-            code = verify.main(["--step", "pr_size"])
+            code = verify.main(["--step", "build_core"])
 
         self.assertEqual(code, 1)
         console.flush()
@@ -294,10 +283,13 @@ class VerifyTests(unittest.TestCase):
 
         self.assertEqual(names(selected), WITHOUT_BASE)
 
-    def test_default_selection_with_a_base_includes_pr_size(self) -> None:
-        selected = verify.select([], True)
+    def test_default_selection_with_a_base_includes_the_steps_that_need_it(self) -> None:
+        based = verify.StepSpec("based", good, needs_base=True)
 
-        self.assertIn("pr_size", names(selected))
+        with mock.patch.object(verify, "STEPS", (*verify.STEPS, based)):
+            selected = verify.select([], True)
+
+        self.assertIn("based", names(selected))
 
     def test_requested_steps_run_in_ci_order_not_in_request_order(self) -> None:
         selected = verify.select(["test_tools", "build_core"], False)

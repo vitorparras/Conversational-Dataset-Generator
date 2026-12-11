@@ -71,17 +71,18 @@ public sealed class SessionLimitsRefusalTests
     }
 
     [Theory]
-    [InlineData("--Session:IdleTimeout=01:00:01", Absolute, "'Session:IdleTimeout'", "'01:00:01'")]
-    [InlineData("--Session:IdleTimeout=1.00:00:00", Absolute, "'Session:IdleTimeout'", "'1.00:00:00'")]
-    [InlineData(Idle, "--Session:AbsoluteTimeout=1.00:00:01", "'Session:AbsoluteTimeout'", "'1.00:00:01'")]
-    [InlineData(Idle, "--Session:AbsoluteTimeout=2.00:00:00", "'Session:AbsoluteTimeout'", "'2.00:00:00'")]
-    public async Task LimitAboveItsCeilingIsRefusedNamingTheKeyAndTheValue(string idle, string absolute, string key, string value)
+    [InlineData("--Session:IdleTimeout=01:00:01", Absolute, "'Session:IdleTimeout'", "'01:00:01'", "de no máximo 01:00:00")]
+    [InlineData("--Session:IdleTimeout=1.00:00:00", Absolute, "'Session:IdleTimeout'", "'1.00:00:00'", "de no máximo 01:00:00")]
+    [InlineData(Idle, "--Session:AbsoluteTimeout=1.00:00:01", "'Session:AbsoluteTimeout'", "'1.00:00:01'", "de no máximo 1.00:00:00")]
+    [InlineData(Idle, "--Session:AbsoluteTimeout=2.00:00:00", "'Session:AbsoluteTimeout'", "'2.00:00:00'", "de no máximo 1.00:00:00")]
+    public async Task LimitAboveItsCeilingIsRefusedNamingTheKeyTheValueAndTheCeiling(string idle, string absolute, string key, string value, string ceiling)
     {
         var exit = await RunWithAsync(idle, absolute);
 
         Assert.Equal((int)ExitCode.ConfigurationRefused, exit.Code);
         Assert.Contains(key, exit.Error, StringComparison.Ordinal);
         Assert.Contains(value, exit.Error, StringComparison.Ordinal);
+        Assert.Contains(ceiling, exit.Error, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -24,7 +24,7 @@ public sealed class CustodyEmptyingShapeTests : IClassFixture<CustodyDatabase>
 
     [DatabaseTheory]
     [InlineData("item_text", "item_emptied", "contract_requirement", "NULL")]
-    [InlineData("item_text", "item_emptied", "contract_requirement", "'Maria da Silva'")]
+    [InlineData("item_text", "item_emptied", "contract_requirement", "'zqx-nome livre'")]
     [InlineData("item_text", "item_emptied", "contract_requirement", "''")]
     [InlineData("item_text", "item_emptied", "author_without_function", "'PROT-1'")]
     [InlineData("item_text", "item_emptied", "content_read", "'PROT-1'")]

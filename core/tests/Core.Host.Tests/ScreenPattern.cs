@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using AngleSharp.Html.Dom;
+using AngleSharp.Html.Parser;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,12 +13,16 @@ namespace Core.Host.Tests;
 internal static class ScreenPattern
 {
     /// <summary>The screen as the server renders it, with no database reached.</summary>
-    public static async Task<string> RenderAsync(Type screen, IDictionary<string, object?> given)
+    public static async Task<string> RenderAsync(Type screen, IDictionary<string, object?> given) => WebUtility.HtmlDecode(await MarkupAsync(screen, given));
+
+    /// <summary>The screen as the server renders it, read into a document that the test queries by role and id.</summary>
+    public static async Task<IHtmlDocument> DocumentAsync(Type screen, IDictionary<string, object?> given) => await new HtmlParser().ParseDocumentAsync(await MarkupAsync(screen, given));
+
+    private static async Task<string> MarkupAsync(Type screen, IDictionary<string, object?> given)
     {
         await using var services = new ServiceCollection().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
-        var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync(screen, ParameterView.FromDictionary(given))).ToHtmlString());
-        return WebUtility.HtmlDecode(html);
+        return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync(screen, ParameterView.FromDictionary(given))).ToHtmlString());
     }
 
     /// <summary>The page has no explaining paragraph under the title; the one line of situation, of up to 90 characters, is the only paragraph allowed there.</summary>

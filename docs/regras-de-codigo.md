@@ -48,6 +48,9 @@ imutáveis, esquema só na borda HTTP. Supressão: [decisão 0042](decisoes/0042
 ## 7. Testes (lista de revisão)
 
 Arrange-Act-Assert; um comportamento por teste, nomeado por ele; sem condicional no teste.
+Teste de tela localiza por papel, ou por id onde não há papel, e não fixa frase nem HTML literal:
+o texto entra pela constante da tela ou pelo dado que o teste passou, salvo quando o próprio texto
+é a garantia. O teste antigo migra quando o arquivo for tocado.
 
 ## 8. Comentário (lista de revisão)
 

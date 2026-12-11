@@ -42,6 +42,7 @@ public sealed class ReaderFuzzTests
         Replace,
         Insert,
         Delete,
+        Cut,
         Duplicate,
         Token,
         Nest,
@@ -55,12 +56,19 @@ public sealed class ReaderFuzzTests
     [Fact]
     public void AReaderThatThrowsLeavesTheFileThatBrokeItAndTheSeed()
     {
-        var folder = Directory.CreateTempSubdirectory("cdg-fuzz-").FullName;
+        var folder = Directory.CreateTempSubdirectory("cdg-fuzz-");
+        try
+        {
+            Assert.ThrowsAny<Exception>(() => Fuzz([new ThrowingReader()], PropertyBudget.Declared, folder.FullName));
 
-        Assert.ThrowsAny<Exception>(() => Fuzz([new ThrowingReader()], PropertyBudget.Declared, folder));
-
-        Assert.True(File.ReadAllBytes(Path.Combine(folder, BrokenFile)).Length > ThrowingReader.MostBytes);
-        Assert.Contains(PropertyRunner.SeedVariable, File.ReadAllText(Path.Combine(folder, FailureFile)), StringComparison.Ordinal);
+            var kept = File.ReadAllBytes(Path.Combine(folder.FullName, BrokenFile));
+            Assert.Throws<InvalidOperationException>(() => new ThrowingReader().Read(kept));
+            Assert.Contains(PropertyRunner.SeedVariable, File.ReadAllText(Path.Combine(folder.FullName, FailureFile)), StringComparison.Ordinal);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     private static void Fuzz(IReadOnlyList<ISourceReader> readers, PropertyBudget budget, string? folder)
@@ -131,6 +139,9 @@ public sealed class ReaderFuzzTests
                 case EditKind.Delete:
                     bytes.RemoveRange(at, length);
                     break;
+                case EditKind.Cut:
+                    bytes.RemoveRange(at, bytes.Count - at);
+                    break;
                 case EditKind.Duplicate:
                     bytes.InsertRange(at + length, bytes.GetRange(at, length));
                     break;
@@ -167,11 +178,9 @@ public sealed class ReaderFuzzTests
         }
     }
 
-    /// <summary>A reader with a defect: past a few bytes it throws instead of answering.</summary>
+    /// <summary>A reader with a defect: a content of odd length makes it throw instead of answering, so an empty or even file never breaks it.</summary>
     private sealed class ThrowingReader : ISourceReader
     {
-        public const int MostBytes = 8;
-
         public string Format => "fuzz-defeito/1";
 
         public MaterialForm Form => MaterialForm.Conversation;
@@ -179,7 +188,7 @@ public sealed class ReaderFuzzTests
         public ReadLimits Limits { get; } = new(MaxDepth: 1, MaxUnits: 1, MaxTextBytes: 1, HeadBytes: 1);
 
         public ReadOutcome Read(ReadOnlyMemory<byte> content) =>
-            content.Length > MostBytes ? throw new InvalidOperationException("Defect planted by the test.") : ReadOutcome.Unreadable(UnreadableReason.Corrupted);
+            content.Length % 2 == 1 ? throw new InvalidOperationException("Defect planted by the test.") : ReadOutcome.Unreadable(UnreadableReason.Corrupted);
 
         public bool Recognizes(ReadOnlySpan<byte> head) => false;
     }

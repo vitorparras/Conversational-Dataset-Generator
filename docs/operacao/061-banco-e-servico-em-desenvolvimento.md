@@ -21,16 +21,21 @@ dotnet test core/Core.slnx
 A imagem de `tools/database/Dockerfile` é PostgreSQL 17, fixado por digest, com a extensão pgaudit
 pré-carregada. O script de `tools/database/init/01-database.sh` cria o banco `cdg`, o papel `owner`,
 dono do banco e do esquema, e o papel `app`, que só conecta e não é dono de nada. O banco é o
-serviço `database` do `compose.yml` da raiz, que publica a porta só em `127.0.0.1` e entrega ao
-contêiner três senhas como arquivos em `/run/secrets`, lidos das variáveis `POSTGRES_PASSWORD`
-(superusuário), `DATABASE_OWNER_PASSWORD` e `DATABASE_APP_PASSWORD`, fora do prefixo `CDG_`, que o
-núcleo lê do ambiente e recusa quando não reconhece. O `.env.example` traz as demais variáveis, e as
-do shell valem sobre as dele.
+serviço `database` do `compose.yml` da raiz, que publica a porta só em `127.0.0.1`. As três
+senhas, a do superusuário, a do `owner` e a do `app`, ficam em arquivos de `SECRETS_DIR`, fechados
+aos outros, que `tools/database/new_secrets.sh` gera com 32 caracteres cada. O
+`.env.example` nomeia essa pasta, sem senha, e traz as demais variáveis, todas fora do prefixo
+`CDG_`, que o núcleo lê do ambiente e recusa quando não reconhece; as do shell valem sobre as dele.
 
 O servidor só sobe com TLS e, pela rede, recusa conexão em claro: `DATABASE_TLS_DIR` nomeia a pasta
 com `server.crt`, `server.key` e `root.crt`, a autoridade que os assinou. Antes do banco, o serviço
 `tls` copia cada arquivo para um volume com o dono e o modo que o leitor exige, e com eles os de
 `CORE_FILES_DIR`: `tls.crt`, `tls.key` e os de custódia de [024](024-arquivos-de-custodia-da-chave.md).
+As senhas vão do mesmo modo, em modo 0400, cada uma só ao volume de quem a lê, montado em
+`/run/secrets`: o banco recebe as três, o `migrate` só a do dono e o núcleo só a da aplicação. Um
+secret do compose não serviria: fora do Swarm ele chega com o dono e o modo que tem no host, e o
+compose ignora os que o serviço pede, como mostra o
+[código do docker/compose](https://github.com/docker/compose/blob/main/pkg/compose/secrets.go).
 O comando do README gera os dois conjuntos, com o certificado do servidor para `database`,
 `localhost` e `127.0.0.1`, e apaga a chave da autoridade.
 
@@ -54,15 +59,16 @@ O esquema é aplicado pelo modo `migrate` do mesmo executável, com a credencial
 Da raiz, com o `.env.example` copiado para `.env` e cada valor trocado,
 `docker compose up -d --wait` sobe a instalação inteira em contêineres: o banco, a pasta do
 serviço de linguagem, o `migrate` com a credencial de dono e o núcleo em
-`https://127.0.0.1:5000/`. O serviço `language-service` não
-escuta em rede: copia a pasta para um volume e termina, e o núcleo a monta ao lado do executável e
-inicia o serviço no próprio loopback, como pedem [0041](../decisoes/0041-distribuicao-do-servico-de-linguagem.md)
-e [0043](../decisoes/0043-quem-escuta-na-porta-prova-o-segredo.md).
+`https://127.0.0.1:5000/`. O serviço `language-service` não escuta em rede: copia a pasta para um
+volume e termina, e o núcleo a monta ao lado do executável e inicia o serviço no próprio loopback,
+como pedem [0041](../decisoes/0041-distribuicao-do-servico-de-linguagem.md) e
+[0043](../decisoes/0043-quem-escuta-na-porta-prova-o-segredo.md).
 
 Nenhum contêiner ganha privilégio novo; todos descartam as capacidades do kernel, rodam com a raiz
 do sistema de arquivos só de leitura e com limite de memória, processador e processos. Só o `tls`
 roda como root, com `CHOWN` e `DAC_READ_SEARCH`, para ler os arquivos fechados do operador e
-entregá-los ao dono certo. Cada imagem base é fixada por digest.
+entregá-los ao dono certo; ele, o `language-service` e o `migrate` terminam ao fim do trabalho, e
+nenhum serviço reinicia sozinho. Cada imagem base é fixada por digest.
 
 O código da primeira pessoa ([028](028-criar-primeira-pessoa.md)) fica dentro do contêiner, em
 `/app`, e sai com `docker compose exec core cat /app/primeira-pessoa.codigo`. Duas limitações: a

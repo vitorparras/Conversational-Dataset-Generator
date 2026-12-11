@@ -67,19 +67,19 @@ KEYS="$(mktemp -d)"; ( umask 077; head -c 32 /dev/urandom | base64 > "$KEYS/chav
   -subj /CN=localhost -days 30 -keyout tls.key -out tls.crt 2> /dev/null )
 ```
 
-O banco, com três senhas de 15 caracteres ou mais; as outras variáveis vêm do `.env.example`, e
-as do shell valem sobre ele:
+O banco, com as três senhas de `tools/database/new_secrets.sh`, de 32 caracteres cada, em arquivos
+fechados aos outros; as outras variáveis vêm do `.env.example`, e as do shell valem sobre ele:
 
 ```
-read -rs POSTGRES_PASSWORD; read -rs DATABASE_OWNER_PASSWORD; read -rs DATABASE_APP_PASSWORD
-export POSTGRES_PASSWORD DATABASE_OWNER_PASSWORD DATABASE_APP_PASSWORD
-DATABASE_TLS_DIR="$TLSDB" CORE_FILES_DIR="$KEYS" docker compose --env-file .env.example up -d --wait database
+SECRETS="$(mktemp -d)"; sh tools/database/new_secrets.sh "$SECRETS"
+DATABASE_TLS_DIR="$TLSDB" CORE_FILES_DIR="$KEYS" SECRETS_DIR="$SECRETS" \
+  docker compose --env-file .env.example up -d --wait database
 ```
 
 O esquema, com a credencial de dono ([016](docs/operacao/016-migracao-do-esquema.md)):
 
 ```
-CDG_DATABASE__PASSWORD="$DATABASE_OWNER_PASSWORD" dotnet run --project core/src/Core.Host -- migrate \
+CDG_DATABASE__PASSWORD="$(cat "$SECRETS/owner_password")" dotnet run --project core/src/Core.Host -- migrate \
   --Database:Host=127.0.0.1:5432 --Database:Name=cdg --Database:Username=owner \
   --Database:RootCertificateFile="$TLSDB/root.crt"
 ```
@@ -90,7 +90,7 @@ de `uv.lock` com o modelo de português do spaCy:
 ```
 SERVERLOG="$(mktemp -d)"; : > "$SERVERLOG/postgresql.csv"
 export DOTNET_ENVIRONMENT=Development
-CDG_DATABASE__PASSWORD="$DATABASE_APP_PASSWORD" dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
+CDG_DATABASE__PASSWORD="$(cat "$SECRETS/app_password")" dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
   --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Session:IdleTimeout=00:30:00 \
   --Session:AbsoluteTimeout=08:00:00 --Ingestion:Conditions=restrita,intermediaria,permissiva --Custody:VerificationInterval=00:05:00 \
   --Custody:SealSituation=Manual --Custody:InstallationId="$(cat "$KEYS/instalacao")" \

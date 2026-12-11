@@ -55,6 +55,6 @@ prometer privacidade sem nomear o teste que a prova · código fora das regras d
 
 ## Armadilhas
 
-- Analisadores são erro: `switch` de enum sem todo caso (IDE0072), API obsoleta (CS0619).
+- Analisadores são erro ([0071](docs/decisoes/0071-analisadores-no-nivel-recomendado.md)): API obsoleta (CS0619), símbolo banido (RS0030).
 - Nome em `ContentQueries` começa por `Read`, `Insert`, `Empty`, `Rewrap`, `Close` ou `Remove`.
 - Migração: o número é o próximo livre em `core/src/Core.Persistence/Migrations/Sql` ao abrir o PR.

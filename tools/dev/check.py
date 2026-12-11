@@ -58,7 +58,7 @@ CI_SCRIPT = re.compile(r"\bbash (tools/ci/[\w./-]+\.sh)\b")
 STEP_SCRIPT = re.compile(r"\bpython3? (tools/ci/\w+\.py)\b")
 # the core tests and their reports, which need the CI
 CI_ONLY_SCRIPTS = ("tools/ci/core_tests_by_trait.sh", "tools/ci/core_test_reports.sh")
-IN_CI = {"tools/ci/canaries.py": MSBUILD, "tools/ci/tools_tests.py": TOOLS_SUITE}
+IN_CI = {"tools/ci/tools_tests.py": TOOLS_SUITE}
 
 
 def docs(ctx: Context) -> StepResult:

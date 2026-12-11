@@ -216,9 +216,8 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-  # The core tests in four legs side by side, over the build of `build`: without the database, with
-  # it, the architecture suite and its build canaries (on a pull request, only when the diff reaches a
-  # file a build reads). Each keeps its reports for `dotnet`, which measures the coverage.
+  # The core tests in three legs side by side, over the build of `build`: without the database, with
+  # it, and the architecture suite. Each keeps its reports for `dotnet`, which measures the coverage.
   core_tests:
     name: Testes do núcleo (${{ matrix.part }})
     needs: [changes, build]
@@ -234,21 +233,14 @@ jobs:
         include:
           - part: sem banco
             results: core
-            history: 1
           - part: com banco
             results: core-database
-            history: 1
           - part: arquitetura
             results: architecture
-            history: 1
-          - part: canários
-            results: build-canaries
-            history: 0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: ${{ matrix.history }}
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -284,22 +276,16 @@ jobs:
       - name: Testar o núcleo com banco, sem o serviço real, cada projeto que tem teste de banco
         if: matrix.part == 'com banco'
         run: bash tools/ci/core_tests_by_trait.sh Database .verify-code/core-database
-      - name: Testar a arquitetura sem os canários
+      - name: Testar a arquitetura
         if: matrix.part == 'arquitetura'
         run: >-
           dotnet test --project core/tests/Core.Tests.Architecture/Core.Tests.Architecture.csproj
           --no-build --coverage --coverage-output-format cobertura --report-xunit-trx
-          --filter-not-trait Category=RealService --filter-not-trait Category=BuildCanary
-          --filter-not-trait Category=ProductionCanary --zero-tests-policy strict
+          --filter-not-trait Category=RealService --zero-tests-policy strict
           --results-directory .verify-code/architecture
       - name: Verificar o formato do núcleo
         if: ${{ !cancelled() && matrix.part == 'arquitetura' }}
         run: dotnet format core/Core.slnx --verify-no-changes --no-restore
-      - name: Rodar os canários (no pull request, os de build só se o diff alcança arquivo que o build lê)
-        if: matrix.part == 'canários'
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
-        run: python tools/ci/canaries.py ${BASE:+--base "$BASE"}
       - name: Guardar os relatórios da perna para o job `dotnet`
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

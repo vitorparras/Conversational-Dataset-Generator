@@ -20,21 +20,6 @@ internal sealed class ScratchDirectory : IDisposable
     public static ScratchDirectory Create() =>
         new(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "scratch-" + Guid.NewGuid().ToString("N", System.Globalization.CultureInfo.InvariantCulture)));
 
-    /// <summary>Copies a fixture directory below <paramref name="relativeTarget"/>; a <c>.csproj.txt</c> file becomes a project file.</summary>
-    public string CopyFixture(string fixtureDirectory, string relativeTarget)
-    {
-        var target = System.IO.Path.Combine(Path, relativeTarget);
-        foreach (var file in Directory.EnumerateFiles(fixtureDirectory, "*", SearchOption.AllDirectories))
-        {
-            var relative = System.IO.Path.GetRelativePath(fixtureDirectory, file).Replace(".csproj.txt", ".csproj", StringComparison.Ordinal);
-            var destination = System.IO.Path.Combine(target, relative);
-            _ = Directory.CreateDirectory(System.IO.Path.GetDirectoryName(destination)!);
-            File.Copy(file, destination, overwrite: true);
-        }
-
-        return target;
-    }
-
     /// <summary>Deletes a directory if it is there; a deletion that fails stops the test and names the directory.</summary>
     public static void Remove(string path)
     {

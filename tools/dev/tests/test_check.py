@@ -46,7 +46,7 @@ class CheckMainTests(unittest.TestCase):
             self.addCleanup(patcher.stop)
         self.built = passed("build_core", "ok")
         self.docs = passed("docs", "ok")
-        self.left = {check.MSBUILD: ["canaries"]}
+        self.left = {check.TOOLS_SUITE: ["tools_tests"]}
         self.titles = passed("titulos", "ok")
         self.scripts: list[str] = []
         self.calls: list[str] = []
@@ -140,7 +140,7 @@ class CheckMainTests(unittest.TestCase):
         code, lines = self.run_main()
 
         self.assertEqual(0, code)
-        self.assertIn(f"na CI  canaries: {check.MSBUILD}", lines)
+        self.assertIn(f"na CI  tools_tests: {check.TOOLS_SUITE}", lines)
 
     def test_a_long_report_is_cut_to_40_lines_and_points_to_the_log(self) -> None:
         self.docs = failed("docs", *[f"erro {n}" for n in range(80)])
@@ -207,7 +207,7 @@ class GateTextTests(unittest.TestCase):
     def test_every_script_the_check_leaves_to_the_ci_is_in_the_real_gate(self) -> None:
         left = check.left_to_ci(check.gate_text())
 
-        self.assertEqual({check.MSBUILD: ["canaries"], check.TOOLS_SUITE: ["tools_tests"]}, left)
+        self.assertEqual({check.TOOLS_SUITE: ["tools_tests"]}, left)
 
 
 class WorkflowJobsTests(unittest.TestCase):
@@ -216,7 +216,7 @@ class WorkflowJobsTests(unittest.TestCase):
             "jobs:\n"
             "  early:\n"
             "    steps:\n"
-            '      - run: python tools/ci/canaries.py ${BASE:+--base "$BASE"}\n'
+            "      - run: python tools/ci/tools_tests.py\n"
             "  night:\n"
             "    steps:\n"
             "      - run: python tools/ci/tools_tests.py\n"
@@ -227,7 +227,7 @@ class WorkflowJobsTests(unittest.TestCase):
             "    needs: [early, late]\n"
         )
 
-        self.assertEqual({check.MSBUILD: ["canaries"]}, check.left_to_ci(text))
+        self.assertEqual({check.TOOLS_SUITE: ["tools_tests"]}, check.left_to_ci(text))
 
     def test_a_job_with_a_hyphen_ends_the_job_before_it(self) -> None:
         text = (

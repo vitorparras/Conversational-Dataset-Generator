@@ -3,8 +3,7 @@ using System.ComponentModel;
 namespace Core.Tests.Architecture.CodeRules;
 
 /// <summary>
-/// The line each <c>dotnet</c> command leaves in the log of tools/ci/canaries.py: what ran, how long it waited for its turn and how
-/// long it ran. tools/ci/tests/test_canaries.py reads the same lines.
+/// The line each <c>dotnet</c> command leaves on the error stream: what ran, how long it waited for its turn and how long it ran.
 /// </summary>
 public sealed class DotnetCommandLineTests
 {

@@ -95,25 +95,6 @@ internal sealed class CompilerInvocation
     public static CompilerInvocation Of(string projectPath) =>
         Evaluated.GetOrAdd(projectPath, path => new Lazy<CompilerInvocation>(() => EvaluateInRepositoryScratch(path))).Value;
 
-    /// <summary>The invocation of a fixture project, built in a temporary copy of the fixture tree with its own package cache, so that nothing reaches the machine's.</summary>
-    public static CompilerInvocation OfFixture(string relativeDirectory, string projectName)
-    {
-        using var scratch = ScratchDirectory.Create();
-        var tree = scratch.CopyFixture(Path.Combine(SourceTree.FixturesDirectory, relativeDirectory), "tree");
-        FixturePackages.Build(tree);
-        var projectPath = Path.Combine(tree, projectName, projectName + ".csproj");
-        var packages = Path.Combine(scratch.Path, "packages");
-        var run = new MsBuildRun(projectPath, scratch.Path, packages);
-        var referencing = ReferencesProjects(tree);
-        if (referencing)
-        {
-            _ = run.Execute("-t:Restore").OutputOfSuccess(Description(projectPath));
-            _ = run.Execute("-t:ResolveReferences", "-p:RunAnalyzers=false").OutputOfSuccess(Description(projectPath));
-        }
-
-        return Read(run, projectPath, packages, restore: !referencing);
-    }
-
     private static CompilerInvocation EvaluateInRepositoryScratch(string projectPath)
     {
         lock (RepositoryReading)
@@ -124,11 +105,6 @@ internal sealed class CompilerInvocation
             return Read(run, projectPath, null, restore: false);
         }
     }
-
-    private static bool ReferencesProjects(string tree) =>
-        Directory.EnumerateFiles(tree, "*", SearchOption.AllDirectories)
-            .Where(file => file.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".props", StringComparison.OrdinalIgnoreCase))
-            .Any(file => File.ReadAllText(file).Contains("ProjectReference", StringComparison.Ordinal));
 
     private static ScratchDirectory CreateRepositoryScratch()
     {

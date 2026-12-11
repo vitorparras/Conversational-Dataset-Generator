@@ -154,7 +154,7 @@ services:
       CDG_Ingestion__Conditions: ${INGESTION_CONDITIONS:?defina INGESTION_CONDITIONS (operacao/060)}
       CDG_Custody__VerificationInterval: "00:05:00"
       CDG_Custody__SealSituation: Manual
-      CDG_Custody__InstallationId: ${INSTALLATION_ID:?defina INSTALLATION_ID (um UUID, operacao/030)}
+      CDG_Custody__InstallationId: ${INSTALLATION_ID:?defina INSTALLATION_ID (um UUID, operacao/060)}
       CDG_MasterKey__File: /custody/chave
       CDG_MasterKey__LabelsFile: /custody/rotulos
       CDG_MasterKey__EpochsFile: /custody/epocas

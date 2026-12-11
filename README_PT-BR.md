@@ -47,20 +47,33 @@ Este README diz só o que o código e `docs/` provam hoje; o resto é plano.
 ## Como rodar (desenvolvimento)
 
 Precisa do SDK .NET de `global.json`, `uv`, Docker, `openssl` e bash (Git Bash no Windows). Da raiz
-do repositório, o banco, com uma autoridade certificadora local e três senhas:
+do repositório, os arquivos descartáveis: uma autoridade certificadora local, o certificado do
+servidor do banco, válido para `database` e `localhost`, o certificado do núcleo e as chaves:
 
 ```
-read -rs POSTGRES_PASSWORD; read -rs DATABASE_OWNER_PASSWORD; read -rs DATABASE_APP_PASSWORD
+PY="$(uv run --frozen --project language-service python -c 'import sys; print(sys.executable)')"
 TLSDB="$(mktemp -d)"; ( cd "$TLSDB" && export MSYS_NO_PATHCONV=1 \
   && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 \
     -subj /CN=cdg-autoridade-local -keyout root.key -out root.crt \
-  && openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=localhost \
+  && openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=database \
     -keyout server.key -out server.csr \
-  && echo subjectAltName=DNS:localhost,IP:127.0.0.1 > san.ext \
+  && echo subjectAltName=DNS:database,DNS:localhost,IP:127.0.0.1 > san.ext \
   && openssl x509 -req -in server.csr -CA root.crt -CAkey root.key -CAcreateserial -days 30 \
     -extfile san.ext -out server.crt && rm root.key root.srl server.csr san.ext ) 2> /dev/null
-POSTGRES_PASSWORD="$POSTGRES_PASSWORD" DATABASE_OWNER_PASSWORD="$DATABASE_OWNER_PASSWORD" \
-  DATABASE_APP_PASSWORD="$DATABASE_APP_PASSWORD" DATABASE_TLS_DIR="$TLSDB" docker compose -f tools/database/compose.yml up -d --wait
+KEYS="$(mktemp -d)"; ( umask 077; head -c 32 /dev/urandom | base64 > "$KEYS/chave"; : > "$KEYS/rotulos"
+  printf '1:%s\n' "$(head -c 32 /dev/urandom | base64)" > "$KEYS/epocas"
+  "$PY" -c 'import uuid; print(uuid.uuid4())' > "$KEYS/instalacao" )
+( cd "$KEYS" && MSYS_NO_PATHCONV=1 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
+  -subj /CN=localhost -days 30 -keyout tls.key -out tls.crt 2> /dev/null )
+```
+
+O banco, com três senhas de 15 caracteres ou mais; as outras variáveis vêm do `.env.example`, e
+as do shell valem sobre ele:
+
+```
+read -rs POSTGRES_PASSWORD; read -rs DATABASE_OWNER_PASSWORD; read -rs DATABASE_APP_PASSWORD
+export POSTGRES_PASSWORD DATABASE_OWNER_PASSWORD DATABASE_APP_PASSWORD
+DATABASE_TLS_DIR="$TLSDB" CORE_FILES_DIR="$KEYS" docker compose --env-file .env.example up -d --wait database
 ```
 
 O esquema, com a credencial de dono ([016](docs/operacao/016-migracao-do-esquema.md)):
@@ -71,17 +84,11 @@ CDG_DATABASE__PASSWORD="$DATABASE_OWNER_PASSWORD" dotnet run --project core/src/
   --Database:RootCertificateFile="$TLSDB/root.crt"
 ```
 
-Depois o núcleo, em demonstração, com chaves descartáveis, certificado próprio e o serviço de
-linguagem, cujo ambiente o `uv` monta a partir de `uv.lock` com o modelo de português do spaCy:
+Depois o núcleo, em demonstração, com o serviço de linguagem, cujo ambiente o `uv` monta a partir
+de `uv.lock` com o modelo de português do spaCy:
 
 ```
-PY="$(uv run --frozen --project language-service python -c 'import sys; print(sys.executable)')"
-KEYS="$(mktemp -d)"; ( umask 077; head -c 32 /dev/urandom | base64 > "$KEYS/chave"; : > "$KEYS/rotulos"
-  printf '1:%s\n' "$(head -c 32 /dev/urandom | base64)" > "$KEYS/epocas"
-  "$PY" -c 'import uuid; print(uuid.uuid4())' > "$KEYS/instalacao" )
 SERVERLOG="$(mktemp -d)"; : > "$SERVERLOG/postgresql.csv"
-( cd "$KEYS" && MSYS_NO_PATHCONV=1 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes \
-  -subj /CN=localhost -days 30 -keyout tls.key -out tls.crt 2> /dev/null )
 export DOTNET_ENVIRONMENT=Development
 CDG_DATABASE__PASSWORD="$DATABASE_APP_PASSWORD" dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
   --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Session:IdleTimeout=00:30:00 \
@@ -99,7 +106,8 @@ CDG_DATABASE__PASSWORD="$DATABASE_APP_PASSWORD" dotnet run --project core/src/Co
 abertura do envio ([057](docs/operacao/057-abrir-o-envio-numa-instalacao-nova.md)). O que cada chave
 aceita e recusa: [060](docs/operacao/060-configuracao-do-nucleo.md); o banco e o serviço de
 linguagem: [061](docs/operacao/061-banco-e-servico-em-desenvolvimento.md); uma instalação
-publicada: [021](docs/operacao/021-subir-o-nucleo-publicado.md).
+publicada: [021](docs/operacao/021-subir-o-nucleo-publicado.md). A instalação inteira em
+contêineres, com um comando: a mesma [061](docs/operacao/061-banco-e-servico-em-desenvolvimento.md).
 
 ## Como contribuir
 

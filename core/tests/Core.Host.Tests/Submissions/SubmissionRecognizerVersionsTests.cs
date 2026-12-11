@@ -9,7 +9,7 @@ namespace Core.Host.Tests.Submissions;
 
 /// <summary>
 /// The versions of the model and of the contract of the recognizer kept with the batch (issue 1117): the ones the language service declares when the batch opens for the analysis,
-/// none when the batch is turned back as it opens, and none when the service gives none.
+/// none when the batch is turned back as it opens, when the service gives none, or when the one it gives is longer than the batch keeps.
 /// </summary>
 public sealed class SubmissionRecognizerVersionsTests
 {
@@ -45,6 +45,17 @@ public sealed class SubmissionRecognizerVersionsTests
         var kept = await Declaring(world, ServiceVersions.Absent).SubmitAsync(SubmissionWorld.Request(), TestContext.Current.CancellationToken);
 
         Assert.Equal((SubmissionState.Accepted, "-|-"), (kept.State, (await world.StoredAsync(Versions)).Single()));
+    }
+
+    [DatabaseFact]
+    public async Task VersionPastWhatTheBatchKeepsIsLeftOutAndTheSubmissionStillKept()
+    {
+        await using var world = await SubmissionWorld.CreateAsync();
+        var versions = Declared with { Model = VersionValue.Present(new string('m', 129)) };
+
+        var kept = await Declaring(world, versions).SubmitAsync(SubmissionWorld.Request(), TestContext.Current.CancellationToken);
+
+        Assert.Equal((SubmissionState.Accepted, "-|2"), (kept.State, (await world.StoredAsync(Versions)).Single()));
     }
 
     /// <summary>The service of the submissions over the world, with a language service that declares the versions given.</summary>

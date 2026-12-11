@@ -14,6 +14,9 @@ internal sealed class SubmissionService
 {
     private const int MostPerPage = 100;
 
+    /// <summary>The most characters of a version of the recognizer the batch keeps, as its column allows.</summary>
+    private const int MostVersionCharacters = 128;
+
     private readonly SubmissionIntake intake;
     private readonly IngestionBatches batches;
     private readonly BatchRegister register;
@@ -150,8 +153,9 @@ internal sealed class SubmissionService
         return reason is null ? await StoringAsync(request, kept, judged, cancellationToken).ConfigureAwait(false) : Turned(kept, reason);
     }
 
-    /// <summary>The text of a version the service declared; none when it declared none.</summary>
-    private static string? TextOf(VersionValue version) => version == VersionValue.Absent ? null : version.ToString();
+    /// <summary>The text of a version the service declared; none when it declared none or one longer than the batch keeps, which is not obtained rather than cut.</summary>
+    private static string? TextOf(VersionValue version) =>
+        version != VersionValue.Absent && version.ToString() is { Length: <= MostVersionCharacters } text ? text : null;
 
     /// <summary>What there is to say when the opening did not do what was asked: a collision that the batches gave up on, or the outcome that kept it; none when it did.</summary>
     private static SubmissionOutcome? Unrecorded(BatchResult opened, bool turnedBack)

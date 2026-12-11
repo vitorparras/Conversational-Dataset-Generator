@@ -10,6 +10,9 @@ namespace Core.Persistence.Tests.Ingestion;
 /// </summary>
 public sealed class BatchRecognizerVersionsTests
 {
+    private const string MoreThanTheMost =
+        "zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789";
+
     private const string Versions = "SELECT coalesce(model_version, '-') || '|' || coalesce(contract_version, '-') FROM content.ingestion_batch WHERE id = @id";
 
     [DatabaseFact]
@@ -32,24 +35,16 @@ public sealed class BatchRecognizerVersionsTests
         Assert.Equal("-|-", await world.AsSuperuserAsync(Versions, ("id", batch)));
     }
 
-    [DatabaseFact]
-    public async Task ModelVersionCannotChange()
+    [DatabaseTheory]
+    [InlineData("UPDATE content.ingestion_batch SET model_version = 'zqx-model-8' WHERE id = @id")]
+    [InlineData("UPDATE content.ingestion_batch SET contract_version = '3' WHERE id = @id")]
+    public async Task VersionsCannotChangeEvenWhereTheChangeOfTheBatchIsNotWatched(string change)
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await OpenAsync(world, "zqx-model-7", "2");
+        await world.Database.RunAsOwnerAsync("ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_change_needs_event");
 
-        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync("UPDATE content.ingestion_batch SET model_version = 'zqx-model-8' WHERE id = @id", ("id", batch)));
-
-        Assert.Equal(("CE006", "zqx-model-7|2"), (refused.SqlState, await world.AsSuperuserAsync(Versions, ("id", batch))));
-    }
-
-    [DatabaseFact]
-    public async Task ContractVersionCannotChange()
-    {
-        await using var world = await IngestionWorld.CreateAsync();
-        var batch = await OpenAsync(world, "zqx-model-7", "2");
-
-        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync("UPDATE content.ingestion_batch SET contract_version = '3' WHERE id = @id", ("id", batch)));
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync(change, ("id", batch)));
 
         Assert.Equal(("CE006", "zqx-model-7|2"), (refused.SqlState, await world.AsSuperuserAsync(Versions, ("id", batch))));
     }
@@ -59,6 +54,7 @@ public sealed class BatchRecognizerVersionsTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
+        await world.Database.RunAsOwnerAsync("ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_change_needs_event");
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync("UPDATE content.ingestion_batch SET model_version = 'zqx-model-7' WHERE id = @id", ("id", batch)));
 
@@ -66,21 +62,34 @@ public sealed class BatchRecognizerVersionsTests
     }
 
     [DatabaseFact]
-    public async Task ModelVersionPastTheLimitIsRefusedAtTheOpening()
+    public async Task TheTriggerThatKeepsTheVersionsFiresEvenWhereOrdinaryTriggersAreSkipped()
     {
         await using var world = await IngestionWorld.CreateAsync();
 
-        var refused = await Assert.ThrowsAsync<PostgresException>(() => OpenAsync(world, new string('m', 129), "2"));
-
-        Assert.Equal(PostgresErrorCodes.CheckViolation, refused.SqlState);
+        Assert.Equal("A", await world.ScalarAsync("SELECT tgenabled::text FROM pg_trigger WHERE tgname = 'batch_versions_are_never_changed'") as string);
     }
 
     [DatabaseFact]
-    public async Task EmptyContractVersionIsRefusedAtTheOpening()
+    public async Task VersionsOfTheMostCharactersAreKept()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var (model, contract) = (new string('m', 128), new string('c', 128));
+
+        var batch = await OpenAsync(world, model, contract);
+
+        Assert.Equal($"{model}|{contract}", await world.AsSuperuserAsync(Versions, ("id", batch)));
+    }
+
+    [DatabaseTheory]
+    [InlineData("", "2")]
+    [InlineData(MoreThanTheMost, "2")]
+    [InlineData("zqx-model-7", "")]
+    [InlineData("zqx-model-7", MoreThanTheMost)]
+    public async Task VersionEmptyOrPastTheMostCharactersIsRefusedAtTheOpening(string model, string contract)
     {
         await using var world = await IngestionWorld.CreateAsync();
 
-        var refused = await Assert.ThrowsAsync<PostgresException>(() => OpenAsync(world, "zqx-model-7", string.Empty));
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => OpenAsync(world, model, contract));
 
         Assert.Equal(PostgresErrorCodes.CheckViolation, refused.SqlState);
     }

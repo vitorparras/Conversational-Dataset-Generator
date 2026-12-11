@@ -1,0 +1,6 @@
+# Rules of the ZAP baseline lowered on purpose (tools/ci/zap.sh), in the config form of zap-baseline.py (-c).
+# One rule per line, four fields separated by a tab: the id of the rule, IGNORE or INFO, its name in parentheses and
+# the reason, which cites the issue or the decision that accepts it (#n or decisão NNNN). zap.sh refuses any other
+# line, an indented comment included, and lists every exception before the scan.
+#
+# 10020	IGNORE	(Missing Anti-clickjacking Header)	one sentence saying why, citing #0000

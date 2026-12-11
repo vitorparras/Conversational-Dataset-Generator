@@ -27,8 +27,11 @@ class ScanCase(unittest.TestCase):
         self.tools.mkdir()
         self.record = root / "calls"
 
-    def scan(self, *exits: int) -> tuple[int, list[str], list[list[str]]]:
-        """Runs the script with a trivy that exits with ``exits`` in turn and records each call."""
+    def scan(
+        self, *exits: int, args: tuple[str, ...] = ()
+    ) -> tuple[int, list[str], list[list[str]]]:
+        """Runs the script with ``args`` and a trivy that exits with ``exits`` in turn, recording
+        each call."""
         fake = self.tools / "trivy"
         codes = " ".join(map(str, exits))
         fake.write_text(
@@ -43,7 +46,7 @@ class ScanCase(unittest.TestCase):
         )
         fake.chmod(0o755)
         env = {**os.environ, "PATH": f"{self.tools}{os.pathsep}{os.environ['PATH']}"}
-        code, lines = support.run(SCRIPT, self.repo, env=env)
+        code, lines = support.run(SCRIPT, self.repo, *args, env=env)
         calls: list[list[str]] = []
         if self.record.exists():
             text = self.record.read_text(encoding="utf-8")
@@ -397,3 +400,99 @@ class AcceptedRisksTests(ScanCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+ART = "artefatos"
+IMAGES = ("zqx-banco:dev", "zqx/nucleo:dev")
+
+
+class ImagesTests(ScanCase):
+    """The built images, at night: per image a gate at HIGH and CRITICAL with a fix, then the
+    CycloneDX SBOM and the license table as artifacts, which never fail on what they list."""
+
+    def images(self, *exits: int) -> tuple[int, list[str], list[list[str]]]:
+        return self.scan(*exits, args=("--images", ART, *IMAGES))
+
+    def test_each_image_gets_a_gate_an_sbom_and_a_license_table_and_no_tree_scan(self) -> None:
+        code, lines, calls = self.images(0, 0, 0, 0, 0, 0)
+
+        self.assertEqual(code, 0, lines)
+        self.assertEqual(len(calls), 6)
+        self.assertEqual([call[0] for call in calls], ["image"] * 6)
+        self.assertEqual([call[-1] for call in calls], [IMAGES[0]] * 3 + [IMAGES[1]] * 3)
+        self.assertIn("nenhum achado do trivy em aberto", lines)
+
+    def test_the_gate_fails_only_on_high_and_critical_with_a_fix_and_reads_the_risks(self) -> None:
+        _, _, calls = self.images(0, 0, 0, 0, 0, 0)
+
+        for gate in (calls[0], calls[3]):
+            self.assertEqual(gate[gate.index("--scanners") + 1], "vuln")
+            self.assertEqual(gate[gate.index("--severity") + 1], "HIGH,CRITICAL")
+            self.assertIn("--ignore-unfixed", gate)
+            self.assertEqual(gate[gate.index("--ignorefile") + 1], IGNORE)
+            self.assertIn("--show-suppressed", gate)
+            self.assertEqual(gate[gate.index("--exit-code") + 1], "1")
+
+    def test_the_sbom_is_cyclonedx_and_the_licenses_a_table_in_the_artifact_folder(self) -> None:
+        _, _, calls = self.images(0, 0, 0, 0, 0, 0)
+
+        sbom, licenses = calls[4], calls[5]
+        self.assertEqual(sbom[sbom.index("--format") + 1], "cyclonedx")
+        self.assertEqual(sbom[sbom.index("--output") + 1], f"{ART}/zqx-nucleo-dev.cdx.json")
+        self.assertEqual(licenses[licenses.index("--scanners") + 1], "license")
+        self.assertEqual(licenses[licenses.index("--format") + 1], "table")
+        self.assertEqual(
+            licenses[licenses.index("--output") + 1], f"{ART}/zqx-nucleo-dev-licencas.txt"
+        )
+        for call in (sbom, licenses):
+            self.assertNotIn("--exit-code", call)
+        self.assertTrue((self.repo / ART).is_dir())
+
+    def test_nothing_leaves_the_machine_and_no_folder_of_the_image_is_skipped(self) -> None:
+        _, _, calls = self.images(0, 0, 0, 0, 0, 0)
+
+        for call in calls:
+            self.assertIn("--disable-telemetry", call)
+            self.assertIn("--skip-version-check", call)
+            self.assertNotIn("--skip-dirs", call)
+
+    def test_a_vulnerable_image_fails_and_every_image_still_gets_its_artifacts(self) -> None:
+        code, lines, calls = self.images(1, 0, 0, 0, 0, 0)
+
+        self.assertEqual(code, 1)
+        self.assertEqual(len(calls), 6)
+        self.assertIn(
+            f"{IMAGES[0]}: vulnerabilidade HIGH/CRITICAL com correção sem risco aceito,"
+            " ou o trivy falhou (saída 1)",
+            lines,
+        )
+        self.assertNotIn("nenhum achado do trivy em aberto", lines)
+
+    def test_an_artifact_trivy_could_not_write_fails(self) -> None:
+        for index, kind in ((1, "o SBOM"), (2, "a tabela de licenças")):
+            with self.subTest(artifact=kind):
+                self.record.unlink(missing_ok=True)
+                exits = [0] * 6
+                exits[index] = 2
+
+                code, lines, _ = self.images(*exits)
+
+                self.assertEqual(code, 1)
+                self.assertIn(f"{IMAGES[0]}: o trivy não gerou {kind} (saída 2)", lines)
+
+    def test_the_accepted_risks_are_checked_before_any_image(self) -> None:
+        (self.repo / IGNORE).unlink()
+
+        code, _, calls = self.images(0, 0, 0, 0, 0, 0)
+
+        self.assertEqual(code, 1)
+        self.assertEqual(calls, [])
+
+    def test_no_image_or_no_folder_fails_before_any_scan(self) -> None:
+        for args in (("--images",), ("--images", ART), ("--zqx",)):
+            with self.subTest(args=args):
+                code, lines, calls = self.scan(0, args=args)
+
+                self.assertEqual(code, 1)
+                self.assertIn("uso: trivy.sh [--images <pasta> <imagem>...]", lines)
+                self.assertEqual(calls, [])

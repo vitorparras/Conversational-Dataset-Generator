@@ -8,7 +8,8 @@ from collections.abc import Iterator
 from itertools import pairwise
 
 from steps.csharp_tokens import ARROW, Token
-from steps.static_mutants import mutants
+
+from .static_mutants import mutants
 
 #: What one mutant that runs the whole suite weighs, in tokens of other code (#683).
 #: Measured on ``Core.Persistence.Content`` (#849): in run 44646098427 the parts with two of these

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from unittest import mock
 
-from steps import mutation, mutation_policy, mutation_service
+from ci.mutation import mutation, mutation_policy, mutation_service
 from steps.common import OUTPUT_DIRECTORY, CommandOutcome, Context, StepResult
 
 from . import support
@@ -60,7 +60,7 @@ class MutationFixture(unittest.TestCase):
     def setUp(self) -> None:
         # the service side only runs on Linux; the fake runner needs no mutmut, so the tests
         # play Linux wherever they run (the skip on other systems has its own test)
-        platform = mock.patch("steps.mutation_service.sys.platform", mutation_service.LINUX)
+        platform = mock.patch("ci.mutation.mutation_service.sys.platform", mutation_service.LINUX)
         platform.start()
         self.addCleanup(platform.stop)
         self._tmp = tempfile.TemporaryDirectory()

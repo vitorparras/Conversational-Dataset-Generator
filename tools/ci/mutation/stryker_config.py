@@ -6,9 +6,9 @@ import json
 import re
 from pathlib import Path
 
-from steps.mutation_cost import SUITE_WIDE
-from steps.mutation_members import UNBOUNDED, slices
-from steps.mutation_parts import Slice, bare
+from .mutation_cost import SUITE_WIDE
+from .mutation_members import UNBOUNDED, slices
+from .mutation_parts import Slice, bare
 
 CONCURRENCY = 1
 SPAN = re.compile(r"\{(\d+)\.\.(\d+)\}")

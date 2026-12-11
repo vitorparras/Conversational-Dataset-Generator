@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from unittest import mock
 
-from steps import mutation, mutation_database
+from ci.mutation import mutation, mutation_database
 from steps.common import OUTPUT_DIRECTORY, CommandOutcome, Context
 
 from . import mutation_fixture as fixture
@@ -48,7 +48,9 @@ class MutationDatabaseTests(fixture.MutationFixture):
     def setUp(self) -> None:
         super().setUp()
         support.write(self.root, PROJECT, DATABASE_TESTS)
-        docker = mock.patch("steps.mutation_core.shutil.which", return_value="/usr/bin/docker")
+        docker = mock.patch(
+            "ci.mutation.mutation_core.shutil.which", return_value="/usr/bin/docker"
+        )
         docker.start()
         self.addCleanup(docker.stop)
 
@@ -157,7 +159,7 @@ class MutationDatabaseTests(fixture.MutationFixture):
     def test_without_the_docker_cli_nothing_is_reused(self) -> None:
         runner = self.watched()
 
-        with mock.patch("steps.mutation_core.shutil.which", return_value=None):
+        with mock.patch("ci.mutation.mutation_core.shutil.which", return_value=None):
             self.run_watched(runner)
 
         self.assertEqual((set(runner.seen), self.removals(runner)), ({None}, []))

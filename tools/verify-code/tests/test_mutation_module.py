@@ -2,21 +2,16 @@
 
 from __future__ import annotations
 
-import contextlib
-import io
-import json
-import unittest
 from unittest import mock
 
-from steps import areas_doc, mutation
+from ci.mutation import mutation
+from steps import areas_doc
 
 from . import mutation_fixture as fixture
 from . import support
 from .mutation_samples import DOCUMENT
 from .test_mutation import healthy
 
-verify = support.load_verify()
-ROOT = support.VERIFY_CODE.parents[1]
 KNOWN = "`Core.Boundary.Text`, `Core.Platform.Logging`, `language_service.auth`"
 
 
@@ -107,18 +102,3 @@ class MutationModuleTests(fixture.MutationFixture):
                 names, problems = mutation.names(self.root)
 
             self.assertEqual((len(names), len(problems)), (192 + last, expected))
-
-
-class MutationModulesCommandTests(unittest.TestCase):
-    def test_the_command_prints_the_critical_modules_of_the_document_as_json(self) -> None:
-        buffer = io.StringIO()
-        with contextlib.redirect_stdout(buffer):
-            code = verify.main(["--mutation-modules"])
-
-        areas = [a for a in areas_doc.read_areas(ROOT).areas if a.critical]
-        listed = [
-            f"{a.prefix}@{n}/{a.parts}" if a.parts > 1 else a.prefix
-            for a in areas
-            for n in range(1, a.parts + 1)
-        ]
-        self.assertEqual((code, json.loads(buffer.getvalue())), (0, listed))

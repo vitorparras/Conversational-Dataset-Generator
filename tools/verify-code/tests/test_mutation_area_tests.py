@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from steps import mutation_core
+from ci.mutation import mutation_core
 
 from . import support
 

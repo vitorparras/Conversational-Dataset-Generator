@@ -7,13 +7,13 @@ from __future__ import annotations
 
 from unittest import mock
 
-from steps import mutation_policy
+from ci.mutation import mutation_policy
 
 from . import mutation_fixture as fixture
 from . import mutation_samples, support
 from .test_mutation import healthy
 
-CLOCK = "steps.mutation_judge.monotonic"
+CLOCK = "ci.mutation.mutation_judge.monotonic"
 OVER = 21 * 60.0
 UNDER = 5 * 60.0
 TEXT_REFERENCE = (

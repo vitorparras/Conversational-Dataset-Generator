@@ -12,27 +12,29 @@ from dataclasses import dataclass, replace
 from fnmatch import fnmatch
 from pathlib import Path, PurePosixPath
 
+from steps import reach
 from steps.areas_doc import FOLDER, Area, area_of, within
 from steps.common import Context, reset_directory, tail
-from steps.mutant import Mutant, MutantStatus
-from steps.mutation_judge import LanguageRun, ModuleResult, each
-from steps.mutation_scope import Round, mutated_notes
-from steps.mutmut_report import Entry, entries, status_of, survivor
+
+from .mutant import Mutant, MutantStatus
+from .mutation_judge import LanguageRun, ModuleResult, each
+from .mutation_scope import Round, mutated_notes
+from .mutmut_report import Entry, entries, status_of, survivor
 
 SIDE = "serviço (Python)"
-SERVICE = "language-service"
+SERVICE = reach.SERVICE
 UV = ("uv",)
 REQUIREMENTS = "tools/verify-code/service-requirements.txt"
 ROOT = "language_service"
 RESULTS = "mutation/service"
-SOURCES = "src"
-TESTS = "tests"
+SOURCES = reach.SERVICE_SOURCES
+TESTS = reach.SERVICE_TESTS
 PROJECT = "pyproject.toml"
 CONFIG = "setup.cfg"
 SKIPPED = shutil.ignore_patterns("__pycache__", ".venv")
 #: These tests read the source text, which mutmut rewrites; they would fail on every mutant.
 SOURCE_READING_TESTS = "tests/architecture"
-TEST_FILES = ("test_*.py", "*_test.py")
+TEST_FILES = reach.TEST_FILES
 LINUX = "linux"
 PRAGMA = "pragma: no mutate"
 

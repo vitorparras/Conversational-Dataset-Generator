@@ -1,7 +1,7 @@
 """The parts a critical core area may be mutated in: `Core.Persistence.Content@2/3` is the second of
 three jobs of one area, each mutating only its share of the code with the same test project, the
 same ceiling and the same survivor limit. The unit of the split is the slice of a file, cut between
-the members of its types (steps.mutation_members), weighted by its tokens; the heaviest slice goes
+the members of its types (`mutation_members`), weighted by its tokens; the heaviest slice goes
 first to the part it adds least to, so the split depends on nothing but the files and every slice
 belongs to exactly one part (#585: dealt in turn by count, one part got 40 mutants)."""
 
@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from math import ceil
 
-from steps.mutation_cost import COVERAGE, SUITE_MUTANT, Cost
-from steps.mutation_members import UNBOUNDED
+from .mutation_cost import COVERAGE, SUITE_MUTANT, Cost
+from .mutation_members import UNBOUNDED
 
 SEPARATOR = "@"
 SHAPE = re.compile(r"([1-9][0-9]*)/([1-9][0-9]*)")

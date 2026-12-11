@@ -10,8 +10,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from steps.mutation_members import slices
-from steps.stryker_config import configuration
+from ci.mutation.mutation_members import slices
+from ci.mutation.stryker_config import configuration
 
 from . import support
 

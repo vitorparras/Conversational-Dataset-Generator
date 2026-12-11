@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import unittest
 
-from steps import mutation_parts
-from steps.mutation_cost import Cost
-from steps.mutation_parts import Part, Slice
+from ci.mutation import mutation_parts
+from ci.mutation.mutation_cost import Cost
+from ci.mutation.mutation_parts import Part, Slice
 
 
 def suite(count: int, first: int = 0) -> list[Slice]:

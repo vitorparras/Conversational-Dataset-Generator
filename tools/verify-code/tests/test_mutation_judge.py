@@ -6,11 +6,11 @@ import unittest
 from dataclasses import replace
 from unittest import mock
 
-from steps import mutation_judge
+from ci.mutation import mutation_judge
+from ci.mutation.mutant import Mutant, MutantStatus
+from ci.mutation.mutation_judge import LanguageRun, ModuleResult, judge_language, judge_module
+from ci.mutation.mutation_policy import MutationPolicy
 from steps.areas_doc import Area
-from steps.mutant import Mutant, MutantStatus
-from steps.mutation_judge import LanguageRun, ModuleResult, judge_language, judge_module
-from steps.mutation_policy import MutationPolicy
 
 AREA = Area("Registro", "Core.Platform.Logging", 90)
 POLICY = MutationPolicy(20, 20, "ConfigureAwait")
@@ -117,7 +117,7 @@ class MutationCeilingRuleTests(unittest.TestCase):
         self.assertEqual(found, "teto de 20 min excedido em `A.B`: 21,5 min gastos")
 
     def test_timed_returns_the_value_and_the_seconds_between_two_readings(self) -> None:
-        with mock.patch("steps.mutation_judge.monotonic", side_effect=[10.0, 70.0]):
+        with mock.patch("ci.mutation.mutation_judge.monotonic", side_effect=[10.0, 70.0]):
             measured = mutation_judge.timed(lambda: "ZQX")
 
         self.assertEqual((measured.value, measured.seconds), ("ZQX", 60.0))
@@ -151,14 +151,18 @@ class MutationCeilingRuleTests(unittest.TestCase):
             cuts.append(seconds)
             return module(1, 0)
 
-        with mock.patch("steps.mutation_judge.monotonic", side_effect=[0.0, 900.0, 0.0, 900.0]):
+        with mock.patch(
+            "ci.mutation.mutation_judge.monotonic", side_effect=[0.0, 900.0, 0.0, 900.0]
+        ):
             results, findings = mutation_judge.each(POLICY, ("a", "b"), mutate)
 
         self.assertEqual((cuts, findings), ([CEILING_SECONDS, CEILING_SECONDS], ()))
         self.assertEqual([r.seconds for r in results], [900.0, 900.0])
 
     def test_only_the_module_that_passed_its_ceiling_is_named(self) -> None:
-        with mock.patch("steps.mutation_judge.monotonic", side_effect=[0.0, 1300.0, 0.0, 60.0]):
+        with mock.patch(
+            "ci.mutation.mutation_judge.monotonic", side_effect=[0.0, 1300.0, 0.0, 60.0]
+        ):
             _, findings = mutation_judge.each(
                 POLICY, (TEXT, AREA), lambda area, _s: ModuleResult(area, (KILLED,))
             )

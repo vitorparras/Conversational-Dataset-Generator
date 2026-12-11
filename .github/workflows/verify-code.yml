@@ -581,7 +581,7 @@ jobs:
       - id: list
         name: Ler os módulos críticos (todos, porque só a noturna e a execução manual mutam)
         run: |
-          modules=$(python tools/verify-code/verify.py --mutation-modules 2> "$RUNNER_TEMP/alcance.md") || { echo "$modules"; exit 1; }
+          modules=$(python tools/ci/mutate.py --modules 2> "$RUNNER_TEMP/alcance.md") || { echo "$modules"; exit 1; }
           echo "modules=$modules" >> "$GITHUB_OUTPUT"
           { echo "### Mutação: módulos alcançados e o motivo de cada um"; cat "$RUNNER_TEMP/alcance.md"; } >> "$GITHUB_STEP_SUMMARY"
 
@@ -641,7 +641,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/mutacao" && echo "$MODULE" > "$RUNNER_TEMP/mutacao/modulo.txt"
-          python tools/verify-code/verify.py --step mutation --module "$MODULE" | tee "$RUNNER_TEMP/mutacao/relatorio.txt"
+          python tools/ci/mutate.py --module "$MODULE" | tee "$RUNNER_TEMP/mutacao/relatorio.txt"
           touch "$RUNNER_TEMP/mutacao/passou"
       - id: log
         name: Dar ao artefato do log um nome sem barra nem arroba
@@ -697,7 +697,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           MODULES: ${{ needs.mutation_modules.outputs.modules }}
-        run: python tools/verify-code/mutation_issue.py "$RUNNER_TEMP/relatorios" "$RUN_URL" "$MODULES"
+        run: python tools/ci/mutation_issue.py "$RUNNER_TEMP/relatorios" "$RUN_URL" "$MODULES"
 
   # Aggregates the matrix of the schedule and the manual run: an empty matrix when the list declared
   # that no module is reached, green otherwise (a failed classification or list is a failure).

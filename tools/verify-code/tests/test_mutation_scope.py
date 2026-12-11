@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 
-from steps import areas_doc, mutation_core, mutation_policy
+from ci.mutation import mutation_core, mutation_policy
+from steps import areas_doc
 
 from . import mutation_fixture as fixture
 from . import support

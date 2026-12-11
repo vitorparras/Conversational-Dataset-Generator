@@ -6,20 +6,16 @@ references its project and Core.Tests.Support. Service: auth imports logging_, p
 
 from __future__ import annotations
 
-import contextlib
-import io
-import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
-from steps import mutation, reach
+from ci.mutation import reached
+from steps import reach
 
 from . import support
 from .test_changes import commit
 
-verify = support.load_verify()
 CSPROJ = "<Project><ItemGroup>{}</ItemGroup></Project>\n"
 REFERENCE = '<ProjectReference Include="..{sep}{name}{sep}{name}.csproj" />'
 SUPPORT = "Core.Tests.Support"
@@ -52,6 +48,8 @@ WHOLE_TRIGGERS = (
     f"{SERVICE}/pyproject.toml",
     ".github/workflows/verify-code.yml",
     "tools/verify-code/steps/reach.py",
+    "tools/ci/mutation/reached.py",
+    "tools/ci/mutate.py",
     "tools/verify-code/verify.py",
     "core/Core.slnx",
     "core/nuget.config",
@@ -97,7 +95,7 @@ class ReachTests(unittest.TestCase):
 
     def reached(self, files: dict[str, str]) -> tuple[set[str], list[str]]:
         commit(self.repo, files)
-        names, lines = reach.select(support.context(self.repo, None, "main"))
+        names, lines = reached.select(support.context(self.repo, None, "main"))
         return set(names), lines
 
     def test_a_file_of_the_project_of_a_module_reaches_it_and_what_references_it(self) -> None:
@@ -172,7 +170,7 @@ class ReachTests(unittest.TestCase):
         (self.repo / SERVICE / "tests/test_proof.py").unlink()
         commit(self.repo, {})
 
-        names, lines = reach.select(support.context(self.repo, None, "main"))
+        names, lines = reached.select(support.context(self.repo, None, "main"))
 
         self.assertEqual(set(names), self.everything())
         self.assertTrue(lines[0].startswith("régua inteira:"))
@@ -220,7 +218,7 @@ class ReachTests(unittest.TestCase):
         self.assertTrue(lines[0].startswith("régua inteira:"))
 
     def everything(self) -> set[str]:
-        names, _ = reach.select(support.context(self.repo, None, "pull"))
+        names, _ = reached.select(support.context(self.repo, None, "pull"))
         return set(names)
 
 
@@ -236,7 +234,7 @@ class WholeRulerTests(unittest.TestCase):
 
     def select(self, files: dict[str, str]) -> tuple[set[str], list[str]]:
         commit(self.repo, files)
-        names, lines = reach.select(support.context(self.repo, None, "main"))
+        names, lines = reached.select(support.context(self.repo, None, "main"))
         return set(names), lines
 
     def test_each_trigger_of_the_whole_ruler_reaches_every_module(self) -> None:
@@ -258,13 +256,13 @@ class WholeRulerTests(unittest.TestCase):
         self.assertTrue({"Core.Beta", "Core.Delta"} <= names)
 
     def test_an_empty_diff_runs_everything(self) -> None:
-        names, lines = reach.select(support.context(self.repo, None, "pull"))
+        names, lines = reached.select(support.context(self.repo, None, "pull"))
 
         self.assertTrue({"Core.Beta", "Core.Delta"} <= set(names))
         self.assertIn("vazio", lines[0])
 
     def test_a_base_that_does_not_exist_runs_everything(self) -> None:
-        names, lines = reach.select(support.context(self.repo, None, "origin/nowhere"))
+        names, lines = reached.select(support.context(self.repo, None, "origin/nowhere"))
 
         self.assertTrue({"Core.Beta", "Core.Delta"} <= set(names))
         self.assertTrue(lines[0].startswith("régua inteira:"))
@@ -325,33 +323,10 @@ class ImportTests(unittest.TestCase):
             support.git(repo, "checkout", "-q", "-b", "pull")
             commit(repo, {f"{PACKAGE}/proof/__init__.py": "import importlib\n"})
 
-            names, lines = reach.select(support.context(repo, None, "main"))
+            names, lines = reached.select(support.context(repo, None, "main"))
 
         self.assertIn("language_service.auth", names)
         self.assertIn("régua inteira", lines[0])
-
-
-class CommandLineTests(unittest.TestCase):
-    def main(self, *argv: str) -> tuple[int, str, str]:
-        out, err = io.StringIO(), io.StringIO()
-        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-            code = verify.main(["--mutation-modules", *argv])
-        return code, out.getvalue(), err.getvalue()
-
-    def test_without_a_base_every_module_runs_and_the_summary_says_why(self) -> None:
-        code, out, err = self.main()
-
-        self.assertEqual(code, 0)
-        self.assertEqual(json.loads(out), list(mutation.names(support.VERIFY_CODE.parents[1])[0]))
-        self.assertIn("todos os módulos", err)
-
-    def test_with_a_base_only_the_reached_jobs_go_to_stdout_and_the_reasons_to_stderr(self) -> None:
-        chosen = (("Core.Beta",), ["- `Core.Beta`: arquivo de Core.Beta"])
-        with mock.patch.object(verify.mutation_diff, "select", return_value=chosen):
-            code, out, err = self.main("--base", "origin/main")
-
-        self.assertEqual((code, json.loads(out)), (0, ["Core.Beta"]))
-        self.assertEqual(err.strip(), chosen[1][0])
 
 
 SUPPORT_PROJECT = f"core/tests/{SUPPORT}/{SUPPORT}.csproj"

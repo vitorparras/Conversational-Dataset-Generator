@@ -1,3 +1,0 @@
-  <ItemGroup>
-    <PackageReference Remove="Microsoft.CodeAnalysis.BannedApiAnalyzers" />
-  </ItemGroup>

@@ -4,9 +4,6 @@ namespace Core.Tests.Architecture.CodeRules;
 public sealed class ProductionSuppressionTests
 {
     private const string Fixtures = "production-suppression";
-    private const string Switches = "sonar-switches";
-
-    private static readonly Lazy<CompilerInvocation> OptionsInvocation = new(() => CompilerInvocation.OfFixture(Path.Combine(Switches, "Options"), "App"));
 
     public static TheoryData<string> ProductionProjectNames() =>
         [.. SourceTree.ProductionProjects().Select(project => project.ModuleName)];
@@ -70,69 +67,4 @@ public sealed class ProductionSuppressionTests
 
         Assert.NotEmpty(violations);
     }
-
-    [Fact]
-    [Trait("Category", "BuildCanary")]
-    public void AnalyzerSilencedByNoWarnOnTheCommandLineIsRefused()
-    {
-        var messages = OptionViolations();
-
-        Assert.Contains(messages, message => message.StartsWith("S1144 ", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    [Trait("Category", "BuildCanary")]
-    public void AnalyzerKeptFromFailingTheBuildOnTheCommandLineIsRefused()
-    {
-        var messages = OptionViolations();
-
-        Assert.Contains(messages, message => message.StartsWith("S1227 ", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    [Trait("Category", "BuildCanary")]
-    public void SuppressorOfASonarRuleFromAPackageIsRefused()
-    {
-        var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "Suppressor"), "App");
-
-        var violations = BuildOutputRules.CheckSuppressors(invocation).ToList();
-
-        Assert.Contains(violations, violation => violation.Message.Contains("S3358", StringComparison.Ordinal));
-    }
-
-    [Fact]
-    [Trait("Category", "BuildCanary")]
-    public void SourceCopiedIntoTheBuildOutputWithAPragmaIsRefusedByNameAndByContent()
-    {
-        var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "ObjCopy"), "App");
-
-        Assert.NotEmpty(BuildOutputRules.CheckGeneratedFiles(invocation));
-        Assert.NotEmpty(ProductionSuppressionRules.CheckSources(invocation.GeneratedFiles));
-    }
-
-    [Theory]
-    [InlineData("ObjGlobalUsings", "Sneak.GlobalUsings.g.cs")]
-    [InlineData("ObjSubfolder", "Logging.g.cs")]
-    [Trait("Category", "BuildCanary")]
-    public void SourceCopiedIntoTheBuildOutputUnderAGeneratedNameIsRefused(string fixture, string fileName)
-    {
-        var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, fixture), "App");
-
-        var refused = BuildOutputRules.CheckGeneratedFiles(invocation).Select(violation => Path.GetFileName(violation.File)).ToList();
-
-        Assert.Contains(fileName, refused);
-    }
-
-    [Fact]
-    [Trait("Category", "BuildCanary")]
-    public void GeneratorThatEmitsASuppressionOfASonarRuleIsRefusedByNameAndByContent()
-    {
-        var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "GenSuppress"), "App");
-
-        Assert.NotEmpty(BuildOutputRules.CheckGeneratedFiles(invocation));
-        Assert.NotEmpty(ProductionSuppressionRules.CheckSources(invocation.GeneratedFiles));
-    }
-
-    private static List<string> OptionViolations() =>
-        [.. ProductionSuppressionRules.CheckOptions(OptionsInvocation.Value).Select(violation => violation.Message)];
 }

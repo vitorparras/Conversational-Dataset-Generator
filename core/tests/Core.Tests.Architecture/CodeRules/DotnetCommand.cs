@@ -6,8 +6,8 @@ namespace Core.Tests.Architecture.CodeRules;
 /// <summary>
 /// A <c>dotnet</c> command run to its end under a time limit; past the limit, or on any failure to wait, the whole process tree is killed.
 /// Only a few run at once in the test process, however many tests ask: each one brings an MSBuild and a compiler with it, and a
-/// machine already busy with the other test projects cannot start that many. Each command leaves one line, on the error stream and in the
-/// file ARCHITECTURE_DOTNET_LOG names, with how long it waited for its turn and how long it ran: a slow run says which command was slow.
+/// machine already busy with the other test projects cannot start that many. Each command leaves one line on the error stream, with how
+/// long it waited for its turn and how long it ran: a slow run says which command was slow.
 /// </summary>
 internal static class DotnetCommand
 {
@@ -19,8 +19,6 @@ internal static class DotnetCommand
     private const int DllInitFailed = unchecked((int)0xC0000142);
 
     private static readonly SemaphoreSlim Running = new(AtOnce);
-
-    private static readonly Lock Writing = new();
 
     public static Task<CommandOutcome> RunAsync(
         IReadOnlyList<string> arguments, string workingDirectory, CancellationToken cancellationToken, IReadOnlyDictionary<string, string>? environment = null) =>
@@ -82,17 +80,7 @@ internal static class DotnetCommand
         return string.Create(CultureInfo.InvariantCulture, $"[dotnet] {what} wait={waited.TotalSeconds:F1}s run={ran.TotalSeconds:F1}s");
     }
 
-    private static void Record(string line)
-    {
-        Console.Error.WriteLine(line);
-        if (Environment.GetEnvironmentVariable("ARCHITECTURE_DOTNET_LOG") is { Length: > 0 } log)
-        {
-            lock (Writing)
-            {
-                File.AppendAllText(log, line + Environment.NewLine);
-            }
-        }
-    }
+    private static void Record(string line) => Console.Error.WriteLine(line);
 
     private static async Task<CommandOutcome> RunToEndAsync(
         IReadOnlyList<string> arguments, string workingDirectory, IReadOnlyDictionary<string, string> environment, CancellationToken cancellationToken)

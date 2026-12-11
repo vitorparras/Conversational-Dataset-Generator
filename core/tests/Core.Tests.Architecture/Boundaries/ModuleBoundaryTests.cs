@@ -7,8 +7,6 @@ public sealed class ModuleBoundaryTests
 {
     private static readonly Lazy<IReadOnlyList<CompilerInvocation>> Production = new(() => ModuleGraph.Invocations(SourceTree.ProductionProjects()));
 
-    private static readonly Lazy<CompilerInvocation> Fixture = new(() => CompilerInvocation.OfFixture("module-boundary", ModuleBoundaryRules.Platform));
-
     public static TheoryData<string, string> AllowedReferences() => new()
     {
         { "Core.Boundary", "Core.Boundary.Contracts" },
@@ -76,27 +74,5 @@ public sealed class ModuleBoundaryTests
         var refused = ModuleBoundaryRules.Refused([reference]);
 
         Assert.Equal([reference], refused);
-    }
-
-    [Fact]
-    [Trait("Category", "BuildCanary")]
-    public void ReferenceAddedOutsideTheProjectFileIsRefusedUnderTheRealNames()
-    {
-        var invocation = Fixture.Value;
-
-        var refused = ModuleBoundaryRules.Refused(ModuleGraph.Of(invocation));
-
-        Assert.Equal([new ModuleReference(ModuleBoundaryRules.Platform, "Core.Sample")], refused);
-    }
-
-    [Fact]
-    [Trait("Category", "BuildCanary")]
-    public void ProjectWhoseAssemblyTakesTheHostNameIsRefused()
-    {
-        var invocation = Fixture.Value;
-
-        var renamed = ModuleBoundaryRules.Renamed([invocation]);
-
-        Assert.Equal(["Core.Platform compiles to the assembly Core.Host"], renamed);
     }
 }

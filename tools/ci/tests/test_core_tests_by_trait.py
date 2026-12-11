@@ -39,6 +39,11 @@ class CoreTestsByTraitTests(unittest.TestCase):
             newline="\n",
         )
         fake.chmod(0o755)
+        # One project at a time, so the test that runs every project after a failure does not
+        # pass by the luck of the processors of the machine.
+        nproc = self.tools / "nproc"
+        nproc.write_text("#!/usr/bin/env bash\necho 1\n", encoding="utf-8", newline="\n")
+        nproc.chmod(0o755)
 
     def project(self, name: str, source: str, csproj: bool = True) -> None:
         folder = self.repo / "core" / "tests" / name

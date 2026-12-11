@@ -1,13 +1,15 @@
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 
 namespace Core.Tests.Architecture.CodeRules;
 
 /// <summary>The compiler gives the SonarAnalyzer rules on by default and the kept ones as errors to every production source, whatever way the configs are written.</summary>
-public sealed class SonarSeverityTests
+public sealed partial class SonarSeverityTests
 {
     private const string Fixtures = "sonar-severity";
     private const string Switches = "sonar-switches";
 
+    private static readonly Lazy<CompilerInvocation> RecommendedLevelInvocation = new(() => CompilerInvocation.OfFixture(Path.Combine(Switches, "AnalysisLevelRecommended"), "App"));
     private static readonly Lazy<CompilerInvocation> AllLevelInvocation = new(() => CompilerInvocation.OfFixture(Path.Combine(Switches, "AnalysisLevelAll"), "App"));
 
     private static readonly RootConfig NoRoot = new(string.Empty, string.Empty, string.Empty);
@@ -37,6 +39,47 @@ public sealed class SonarSeverityTests
         Assert.All(SonarSeverityRules.Kept, kept => Assert.Contains(rules, rule => rule.Id == kept && rule.NeedsExplicitSeverity));
         Assert.Empty(violations);
     }
+
+    [Fact]
+    public void RootConfigTurnsOnAsErrorExactlyTheKeptSonarRules()
+    {
+        var turnedOn = SonarTurnedOn().Matches(RepositoryRoot().Text).Select(match => match.Groups["id"].Value);
+
+        Assert.Equal(["S104", "S106", "S107", "S134", "S138", "S1312", "S2221", "S4212", "S5042"], SonarSeverityRules.Kept);
+        Assert.Equal(SonarSeverityRules.Kept.Order(StringComparer.Ordinal), turnedOn.Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [MemberData(nameof(ProductionProjectNames))]
+    public void ProductionProjectGetsTheKeptPlatformRulesAsErrors(string projectName)
+    {
+        var invocation = CompilerInvocation.Of(SourceTree.ProductionProject(projectName).Path);
+        var rules = SonarSeverityRules.KeptPlatform.Select(id => new SonarRule(id, DiagnosticSeverity.Warning, EnabledByDefault: false));
+
+        var violations = SonarSeverityRules.Check(rules, SonarSeverityRules.KeptPlatform, invocation, RepositoryRoot());
+
+        Assert.Equal(17, SonarSeverityRules.KeptPlatform.Length);
+        Assert.Empty(violations);
+    }
+
+    [Theory]
+    [MemberData(nameof(ProductionProjectNames))]
+    public void ProductionProjectIsGivenEverySecurityRuleOfTheSdk(string projectName)
+    {
+        var invocation = CompilerInvocation.Of(SourceTree.ProductionProject(projectName).Path);
+
+        Assert.Empty(AnalyzerConfigRules.CheckEverySecurityRule(invocation));
+    }
+
+    [Fact]
+    [Trait("Category", "BuildCanary")]
+    public void ProjectAtTheRecommendedLevelWithoutTheSecurityLevelIsRefused()
+        => Assert.NotEmpty(AnalyzerConfigRules.CheckEverySecurityRule(RecommendedLevelInvocation.Value));
+
+    [Fact]
+    [Trait("Category", "BuildCanary")]
+    public void ProjectAtTheAllAnalysisLevelIsGivenEverySecurityRule()
+        => Assert.Empty(AnalyzerConfigRules.CheckEverySecurityRule(AllLevelInvocation.Value));
 
     [Theory]
     [MemberData(nameof(ProductionProjectNames))]
@@ -253,4 +296,7 @@ public sealed class SonarSeverityTests
 
     private static bool IsConfig(string path) =>
         path.EndsWith(".rules", StringComparison.Ordinal) || path.EndsWith(".globalconfig", StringComparison.Ordinal);
+
+    [GeneratedRegex(@"^dotnet_diagnostic\.(?<id>S\d+)\.severity = error$", RegexOptions.Multiline)]
+    private static partial Regex SonarTurnedOn();
 }

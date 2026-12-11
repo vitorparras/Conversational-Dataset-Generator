@@ -14,6 +14,13 @@ internal static class SonarSeverityRules
     /// <summary>The rules the default profile leaves off that the root config turns on: logging, exceptions, archives, serialization and size.</summary>
     public static readonly string[] Kept = ["S104", "S106", "S107", "S134", "S138", "S1312", "S2221", "S4212", "S5042"];
 
+    /// <summary>The reliability and usage rules of the platform that the recommended level leaves off and the root config turns on.</summary>
+    public static readonly string[] KeptPlatform =
+    [
+        "CA2000", "CA2002", "CA2007", "CA2008", "CA2025", "CA2207", "CA2213", "CA2214", "CA2216", "CA2217", "CA2225", "CA2226", "CA2227", "CA2234",
+        "CA2235", "CA2237", "CA2243",
+    ];
+
     private static readonly string[] PlatformAnalyzers =
     [
         "Microsoft.CodeAnalysis.NetAnalyzers.dll",

@@ -19,6 +19,12 @@ internal static partial class AnalyzerConfigRules
             .Where(path => !IsRootConfig(path, root) && !IsSdkGlobalConfig(path) && !IsBuildEditorConfig(path, invocation))
             .Select(path => new Violation(path, 1, "a config the compiler is given is neither the root config nor one the SDK brings"));
 
+    /// <summary>The SDK's config that turns on every security rule, of the security category or of the whole level, is among the ones the compiler is given.</summary>
+    public static IEnumerable<Violation> CheckEverySecurityRule(CompilerInvocation invocation) =>
+        invocation.AnalyzerConfigPaths.Any(path => EverySecurityRuleFile().IsMatch(Path.GetFileName(path)) && path.StartsWith(ToolLocations.DotnetRoot, StringComparison.OrdinalIgnoreCase))
+            ? []
+            : [new Violation(invocation.ProjectPath, 1, "the compiler is given no config of the SDK that turns on every security rule")];
+
     public static IEnumerable<Violation> CheckEffectiveSeverities(CompilerInvocation invocation, RootConfig root)
     {
         var exclusions = RootExclusions.Read(root);
@@ -65,6 +71,9 @@ internal static partial class AnalyzerConfigRules
     /// <summary>The recommended level, or a stricter one, and every security rule.</summary>
     [GeneratedRegex(@"^(analysislevel_\d+(_\d+)?_(recommended|all)|analysislevelsecurity_\d+(_\d+)?_all)\.globalconfig$")]
     private static partial Regex SdkLevelFile();
+
+    [GeneratedRegex(@"^analysislevel(security)?_\d+(_\d+)?_all\.globalconfig$")]
+    private static partial Regex EverySecurityRuleFile();
 
     [GeneratedRegex(@"^dotnet_analyzer_diagnostic\.(category-[^.]+\.)?severity$")]
     private static partial Regex BulkKey();

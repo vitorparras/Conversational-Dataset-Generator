@@ -17,7 +17,7 @@ public sealed class ReaderInvariantsTests
 
     private static readonly Gen<string> Instants = Gen.Int[0, 86_399].Select(second => $"2031-03-04T{second / 3600:00}:{second / 60 % 60:00}:{second % 60:00}Z");
 
-    private static readonly Gen<List<(string Sender, string Text, string Instant)>> Messages =
+    internal static readonly Gen<List<(string Sender, string Text, string Instant)>> Messages =
         Gen.Select(Marked, Marked, Instants, (sender, text, instant) => (sender, text, instant)).List[0, 8];
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class ReaderInvariantsTests
         return copy;
     }
 
-    private static string Document(List<(string Sender, string Text, string Instant)> messages) =>
+    internal static string Document(List<(string Sender, string Text, string Instant)> messages) =>
         """{"formato":"cdg-conversa/1","mensagens":[""" + string.Join(
             ",",
             messages.Select((message, at) => $$"""{"id":"{{at}}","remetente":"{{message.Sender}}","instante":"{{message.Instant}}","texto":"{{message.Text}}"}""")) + "]}";

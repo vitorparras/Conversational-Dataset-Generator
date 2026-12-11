@@ -2,11 +2,10 @@
 """The pull request gate on this machine, before the push: `python tools/dev/check.py [--base ref]`.
 
 First the build, the tests and the format of the core, over the projects the diff reaches, one at
-a time, under the machine lock; then the steps of the `gate` job of verify-code.yml, in its order
-(`verify.gate_steps`), the tools/ci scripts its jobs run, the docs, as the other workflow, and the
-commit titles.
-Steps that need what only the CI sets up are named, not run. No remote build before the push:
-this check, then the pull request CI.
+a time, under the machine lock; then the tools/ci shell scripts the jobs of the `gate` job of
+verify-code.yml run, in its order, the docs, as the other workflow, and the commit titles.
+Scripts and jobs that need what only the CI sets up are named, not run. No remote build before
+the push: this check, then the pull request CI.
 The report fits 40 lines (the rest in `.verify-code/check.log`); exit 0 if all pass."""
 
 from __future__ import annotations
@@ -24,9 +23,15 @@ import commit_titles
 import dotnet_steps
 import machine_lock
 import scope
-import verify
-from steps import test_architecture, test_tools
-from steps.common import OUTPUT_DIRECTORY, Context, StepResult, failed, passed, run_process, tail
+from ci.shared.common import (
+    OUTPUT_DIRECTORY,
+    Context,
+    StepResult,
+    failed,
+    passed,
+    run_process,
+    tail,
+)
 
 ROOT = bootstrap.ROOT
 LOG = f"{OUTPUT_DIRECTORY}/check.log"
@@ -40,8 +45,9 @@ SCOPED = {
 SERVICE = "pede o ambiente do serviço de linguagem"
 MSBUILD = "roda o msbuild várias vezes"
 PINNED = "pede as ferramentas que a CI instala nas versões fixadas"
+TOOLS_SUITE = "a suíte inteira das ferramentas; rode só os módulos tocados"
 CI_JOBS = {
-    "browser": "o navegador não passa pelo verify.py",
+    "browser": "o navegador só roda na CI",
     "static_analysis": PINNED,
     "core_tests": f"as pernas com banco e de arquitetura: precisam do banco ou {MSBUILD}",
     "tools": f"os testes com o serviço real, o lint das ferramentas: {SERVICE}",
@@ -49,12 +55,10 @@ CI_JOBS = {
     "properties": f"as propriedades: {SERVICE}",
 }
 CI_SCRIPT = re.compile(r"\bbash (tools/ci/[\w./-]+\.sh)\b")
+STEP_SCRIPT = re.compile(r"\bpython3? (tools/ci/\w+\.py)\b")
 # the core tests and their reports, which need the CI
 CI_ONLY_SCRIPTS = ("tools/ci/core_tests_by_trait.sh", "tools/ci/core_test_reports.sh")
-IN_CI = {
-    test_architecture.CANARIES_NAME: MSBUILD,
-    test_tools.NAME: "a suíte inteira das ferramentas; rode só os módulos tocados",
-}
+IN_CI = {"tools/ci/canaries.py": MSBUILD, "tools/ci/tools_tests.py": TOOLS_SUITE}
 
 
 def docs(ctx: Context) -> StepResult:
@@ -74,11 +78,42 @@ def gate_text() -> str:
     return (ROOT / WORKFLOW).read_text(encoding="utf-8")
 
 
+def job_text(text: str, name: str) -> str:
+    """One job under `jobs:`, from its key up to the next job; a missing job is an error."""
+    jobs = text[match.end() :] if (match := re.search(r"^jobs:\n", text, re.MULTILINE)) else ""
+    found = re.search(rf"^  {re.escape(name)}:\n", jobs, re.MULTILINE)
+    if not found:
+        raise ValueError(f"o workflow não tem o job `{name}` em `jobs:`")
+    following = re.search(r"^  [\w-]+:\n", jobs[found.end() :], re.MULTILINE)
+    return jobs[found.start() : found.end() + following.start() if following else None]
+
+
+def gate_jobs(text: str) -> list[str]:
+    """The jobs the `gate` job needs; a `needs` it cannot read on one line is an error."""
+    needs = re.search(r"^    needs: \[([^\]]*)\]$", job_text(text, "gate"), re.MULTILINE)
+    if not needs:
+        raise ValueError("o job `gate` não tem `needs: [...]` numa linha só")
+    return [job.strip() for job in needs.group(1).split(",") if job.strip()]
+
+
+def gate_texts(text: str) -> list[str]:
+    """The text of each job the gate needs, in the order of its `needs`."""
+    return [job_text(text, job) for job in gate_jobs(text)]
+
+
 def ci_scripts(text: str) -> list[str]:
     """The tools/ci scripts the jobs of the gate run, in the order of its `needs` and of the job."""
-    jobs = (verify.job_text(text, job) for job in verify.gate_jobs(text))
-    found = (path for job in jobs for path in CI_SCRIPT.findall(job))
+    found = (path for job in gate_texts(text) for path in CI_SCRIPT.findall(job))
     return [path for path in found if path not in CI_ONLY_SCRIPTS]
+
+
+def left_to_ci(text: str) -> dict[str, list[str]]:
+    """The tools/ci steps of the gate this check leaves to the CI, by reason, named by file."""
+    left: dict[str, list[str]] = {}
+    for path in (path for job in gate_texts(text) for path in STEP_SCRIPT.findall(job)):
+        if why := IN_CI.get(path):
+            left.setdefault(why, []).append(path.rsplit("/", 1)[-1].removesuffix(".py"))
+    return left
 
 
 def ci_script(ctx: Context, path: str) -> StepResult:
@@ -98,17 +133,12 @@ def gate_run(ctx: Context) -> tuple[list[StepResult], dict[str, list[str]]]:
     """Each step of the gate in its order: run here, over the diff, or left to the CI by reason."""
     reach = scope.compute(ctx)
     results: list[StepResult] = []
-    left: dict[str, list[str]] = {}
+    left = left_to_ci(gate_text())
     for name, step in SCOPED.items():
         if results and not results[0].ok:
             results.append(failed(name, "não rodou: o build falhou"))
         else:
             results.append(timed(step, ctx, reach))
-    for spec in verify.gate_steps(gate_text()):
-        if why := IN_CI.get(spec.name):
-            left.setdefault(why, []).append(spec.name)
-        else:
-            results.append(timed(spec.run, ctx))
     results += [timed(ci_script, ctx, path) for path in ci_scripts(gate_text())]
     for job, why in CI_JOBS.items():
         left.setdefault(why, []).append(job)

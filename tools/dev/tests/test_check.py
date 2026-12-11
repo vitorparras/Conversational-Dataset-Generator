@@ -15,7 +15,7 @@ from unittest import mock
 
 import check
 
-from steps.common import Context, StepResult, failed, passed
+from ci.shared.common import Context, StepResult, failed, passed
 
 from . import support
 
@@ -46,7 +46,7 @@ class CheckMainTests(unittest.TestCase):
             self.addCleanup(patcher.stop)
         self.built = passed("build_core", "ok")
         self.docs = passed("docs", "ok")
-        self.size = passed("pr_size", "ok")
+        self.left = {check.MSBUILD: ["canaries"]}
         self.titles = passed("titulos", "ok")
         self.scripts: list[str] = []
         self.calls: list[str] = []
@@ -58,17 +58,16 @@ class CheckMainTests(unittest.TestCase):
 
         return run
 
-    def gate(self, _text: str) -> tuple[check.verify.StepSpec, ...]:
-        spec = check.verify.StepSpec
-        return (spec("pr_size", lambda ctx: self.size, needs_base=True),)
-
     def ci_scripts(self, _text: str) -> list[str]:
         return self.scripts
+
+    def left_to_ci(self, _text: str) -> dict[str, list[str]]:
+        return self.left
 
     def run_main(self, *argv: str) -> tuple[int, list[str]]:
         out = io.StringIO()
         with (
-            mock.patch.object(check.verify, "gate_steps", self.gate),
+            mock.patch.object(check, "left_to_ci", self.left_to_ci),
             mock.patch.object(check.scope, "compute", return_value=mock.Mock()),
             mock.patch.dict(check.SCOPED, {name: self.scoped(name) for name in check.SCOPED}),
             mock.patch.object(check, "docs", fake(self.docs)),
@@ -86,11 +85,11 @@ class CheckMainTests(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertIn("tudo certo", lines[-1])
 
-    def test_the_gate_steps_run_in_the_gate_order_then_the_docs_and_the_titles(self) -> None:
+    def test_the_dotnet_steps_run_first_then_the_docs_and_the_titles(self) -> None:
         _, lines = self.run_main()
 
         ran = [line.split()[1] for line in lines if line.startswith(("ok", "FALHA"))]
-        expected = ["build_core", "test_core", "format_core", "pr_size", "docs", "titulos"]
+        expected = ["build_core", "test_core", "format_core", "docs", "titulos"]
         self.assertEqual(expected, ran)
 
     def test_a_commit_title_out_of_the_rule_fails_the_check(self) -> None:
@@ -116,7 +115,6 @@ class CheckMainTests(unittest.TestCase):
     def test_the_dotnet_steps_run_over_the_projects_the_diff_reaches_before_the_gate(
         self,
     ) -> None:
-        # the gate calls dotnet directly, so no step of verify.py names them any longer
         self.run_main()
 
         self.assertEqual(["build_core", "test_core", "format_core"], self.calls)
@@ -138,13 +136,11 @@ class CheckMainTests(unittest.TestCase):
         self.assertEqual(["build_core"], self.calls)
         self.assertIn("reprovado em build_core, test_core, format_core", lines[-1])
 
-    def test_one_failed_step_exits_non_zero_and_names_it(self) -> None:
-        self.size = failed("pr_size", "passou do teto")
-
+    def test_a_script_of_the_gate_left_to_the_ci_does_not_run_and_is_named_with_why(self) -> None:
         code, lines = self.run_main()
 
-        self.assertEqual(1, code)
-        self.assertIn("reprovado em pr_size", lines[-1])
+        self.assertEqual(0, code)
+        self.assertIn(f"na CI  canaries: {check.MSBUILD}", lines)
 
     def test_a_long_report_is_cut_to_40_lines_and_points_to_the_log(self) -> None:
         self.docs = failed("docs", *[f"erro {n}" for n in range(80)])
@@ -181,14 +177,14 @@ class CheckMainTests(unittest.TestCase):
         return path
 
     @unittest.skipIf(BASH is None, "bash is needed to run the scripts as the CI does")
-    def test_the_ci_scripts_run_after_the_gate_steps_and_before_the_docs(self) -> None:
+    def test_the_ci_scripts_run_after_the_dotnet_steps_and_before_the_docs(self) -> None:
         self.scripts = [self.script("first", 'echo "base $1"\n'), self.script("second", "true\n")]
 
         code, lines = self.run_main()
 
         ran = [line.split()[1] for line in lines if line.startswith(("ok", "FALHA"))]
         self.assertEqual(0, code)
-        self.assertEqual(["pr_size", "first", "second", "docs"], ran[3:7])
+        self.assertEqual(["first", "second", "docs"], ran[3:6])
         self.assertTrue(any("first" in line and "base main" in line for line in lines))
 
     @unittest.skipIf(BASH is None, "bash is needed to run the scripts as the CI does")
@@ -204,14 +200,69 @@ class CheckMainTests(unittest.TestCase):
 
 class GateTextTests(unittest.TestCase):
     def test_every_job_the_check_names_as_ci_only_is_needed_by_the_real_gate(self) -> None:
-        jobs = check.verify.gate_jobs(check.gate_text())
+        jobs = check.gate_jobs(check.gate_text())
 
         self.assertEqual([], [job for job in check.CI_JOBS if job not in jobs])
 
-    def test_every_step_the_check_runs_apart_or_leaves_to_the_ci_is_in_the_real_gate(self) -> None:
-        gate = [spec.name for spec in check.verify.gate_steps(check.gate_text())]
+    def test_every_script_the_check_leaves_to_the_ci_is_in_the_real_gate(self) -> None:
+        left = check.left_to_ci(check.gate_text())
 
-        self.assertEqual([], [name for name in check.IN_CI if name not in gate])
+        self.assertEqual({check.MSBUILD: ["canaries"], check.TOOLS_SUITE: ["tools_tests"]}, left)
+
+
+class WorkflowJobsTests(unittest.TestCase):
+    def test_the_scripts_left_to_the_ci_are_read_from_the_jobs_the_gate_needs(self) -> None:
+        text = (
+            "jobs:\n"
+            "  early:\n"
+            "    steps:\n"
+            '      - run: python tools/ci/canaries.py ${BASE:+--base "$BASE"}\n'
+            "  night:\n"
+            "    steps:\n"
+            "      - run: python tools/ci/tools_tests.py\n"
+            "  late:\n"
+            "    steps:\n"
+            "      - run: python tools/ci/floors.py x\n"
+            "  gate:\n"
+            "    needs: [early, late]\n"
+        )
+
+        self.assertEqual({check.MSBUILD: ["canaries"]}, check.left_to_ci(text))
+
+    def test_a_job_with_a_hyphen_ends_the_job_before_it(self) -> None:
+        text = (
+            "jobs:\n"
+            "  early:\n"
+            "    steps:\n"
+            "      - run: bash tools/ci/early.sh\n"
+            "  night-run:\n"
+            "    steps:\n"
+            "      - run: bash tools/ci/night.sh\n"
+            "  gate:\n"
+            "    needs: [early]\n"
+        )
+
+        self.assertEqual(["tools/ci/early.sh"], check.ci_scripts(text))
+
+    def test_a_needs_over_several_lines_is_an_error_not_an_empty_gate(self) -> None:
+        text = "jobs:\n  early:\n    steps: []\n  gate:\n    needs:\n      - early\n"
+
+        with self.assertRaisesRegex(ValueError, "needs"):
+            check.gate_jobs(text)
+
+    def test_a_job_the_gate_needs_that_does_not_exist_is_an_error(self) -> None:
+        text = "jobs:\n  gate:\n    needs: [ghost]\n"
+
+        with self.assertRaisesRegex(ValueError, "ghost"):
+            check.ci_scripts(text)
+
+    def test_a_key_outside_jobs_is_not_read_as_a_job(self) -> None:
+        text = (
+            "on:\n  gate:\n    needs: [early]\n"
+            "jobs:\n  early:\n    steps: []\n  gate:\n    needs: []\n"
+        )
+
+        self.assertEqual([], check.gate_jobs(text))
 
 
 class CiScriptsTests(unittest.TestCase):

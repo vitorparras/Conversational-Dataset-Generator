@@ -153,7 +153,7 @@ class ToolsJobTests(unittest.TestCase):
                 self.assertIn(EVEN_AFTER_A_FAILURE, step("tools", command.format("tools") + " "))
 
     def test_the_tools_are_still_tested_by_their_step_and_lint_tools_is_gone(self) -> None:
-        self.assertIn(EVEN_AFTER_A_FAILURE, step("tools", "--step test_tools "))
+        self.assertIn(EVEN_AFTER_A_FAILURE, step("tools", "python tools/ci/tools_tests.py "))
         self.assertNotIn("lint_tools", job("tools"))
 
 
@@ -197,13 +197,13 @@ class ExitCodeTests(unittest.TestCase):
                 self.assertNotRegex(job(name), r"continue-on-error|\|\||set \+e")
 
     def test_both_linting_jobs_install_the_pinned_linters(self) -> None:
-        pinned = "pip install -r tools/verify-code/lint-requirements.txt"
+        pinned = "pip install -r tools/ci/lint-requirements.txt"
         for name in ("python", "tools"):
             with self.subTest(job=name):
                 self.assertIn(
                     pinned,
                     " ".join(job(name).split()).replace(
-                        "-r tools/verify-code/service-requirements.txt ", ""
+                        "-r tools/ci/service-requirements.txt ", ""
                     ),
                 )
 

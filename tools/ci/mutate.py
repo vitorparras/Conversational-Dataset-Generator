@@ -12,7 +12,6 @@ lines the nightly issue and the remote build read (`sobrevivente:`). Exit 0 only
 from __future__ import annotations
 
 import argparse
-import io
 import json
 import sys
 import time
@@ -23,8 +22,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.append(str(ROOT / "tools"))
 
 from ci.mutation import mutation, mutation_diff  # noqa: E402
-from steps.common import OUTPUT_DIRECTORY, Context, StepResult, run_process  # noqa: E402
-from steps.downloads import retrying, retrying_for  # noqa: E402
+from ci.shared.common import OUTPUT_DIRECTORY, Context, run_process  # noqa: E402
+from ci.shared.downloads import retrying, retrying_for  # noqa: E402
+from ci.shared.step import print_utf8, report  # noqa: E402
 
 
 def modules(base: str | None) -> int:
@@ -39,18 +39,6 @@ def modules(base: str | None) -> int:
         names, reasons = mutation_diff.select(ctx)
     print("\n".join(reasons), file=sys.stderr)
     print(json.dumps(names, ensure_ascii=False))
-    return 0
-
-
-def report(result: StepResult) -> int:
-    """The verdict of the job, with one detail per line."""
-    print(f"{'OK   ' if result.ok else 'FALHA'}  {result.name:<12} {result.elapsed:7.1f} s")
-    for line in result.details:
-        print(f"       {line}")
-    if not result.ok:
-        print(f"\nFALHOU — 1 de 1 passos reprovaram: {result.name}")
-        return 1
-    print(f"\nOK — 1 passos, {result.elapsed:.1f} s")
     return 0
 
 
@@ -69,9 +57,7 @@ def module(job: str, base: str | None) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    for stream in (sys.stdout, sys.stderr):  # cp1252 cannot encode every module name
-        if isinstance(stream, io.TextIOWrapper):
-            stream.reconfigure(encoding="utf-8")
+    print_utf8()
     parser = argparse.ArgumentParser(description="Muta os módulos críticos.")
     chosen = parser.add_mutually_exclusive_group(required=True)
     chosen.add_argument("--modules", action="store_true", help="imprime a matriz em JSON")

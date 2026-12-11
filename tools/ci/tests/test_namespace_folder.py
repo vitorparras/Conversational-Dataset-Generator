@@ -1,0 +1,107 @@
+"""Tests for the namespace and folder check of floors.py: a core file falls in one area."""
+
+from __future__ import annotations
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from ci.shared import areas_doc, namespace_folder
+
+from . import fakes
+
+REPOSITORY = fakes.CI.parents[1]
+PLATFORM_FILE = "core/src/Core.Platform/Logging/Formatter.cs"
+FILE_SCOPED = "namespace Core.Platform.Logging;\n\npublic sealed class Formatter;\n"
+DOCUMENT = "\n".join(
+    (
+        "# 014",
+        fakes.TABLE_HEADER,
+        "|---|---|---|---|---|",
+        "| Registro do núcleo | `Core.Platform.Logging` | 90 % | sim | crítica |",
+        "| Plataforma | `Core.Platform` | 80 % | não | demais pastas |",
+        "",
+    )
+)
+
+
+class NamespaceFolderTests(unittest.TestCase):
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        fakes.write_areas(self.root, DOCUMENT)
+
+    def source(self, relative: str, text: str) -> None:
+        fakes.write(self.root, relative, text)
+
+    def test_a_file_whose_namespace_and_folder_share_an_area_passes(self) -> None:
+        self.source(PLATFORM_FILE, FILE_SCOPED)
+
+        self.assertEqual(namespace_folder.check(self.root), ())
+
+    def test_a_deeper_namespace_in_the_same_area_passes(self) -> None:
+        self.source(PLATFORM_FILE, "namespace Core.Platform.Logging.Internal;\n")
+
+        self.assertEqual(namespace_folder.check(self.root), ())
+
+    def test_a_namespace_in_another_area_than_the_folder_fails_naming_file_and_areas(self) -> None:
+        self.source(PLATFORM_FILE, "namespace Core.Platform;\n")
+
+        found = namespace_folder.check(self.root)
+
+        expected = (
+            f"core/src/Core.Platform/Logging/Formatter.cs: o namespace `Core.Platform` cai em "
+            "Plataforma (`Core.Platform`) e a pasta em Registro do núcleo "
+            f"(`Core.Platform.Logging`); Projeto/pacote de {areas_doc.FOLDER} vale como "
+            "namespace e pasta"
+        )
+        self.assertEqual(found, (expected,))
+
+    def test_the_block_form_of_a_namespace_is_read(self) -> None:
+        self.source(
+            "core/src/Core.Platform/Startup/Runner.cs", "namespace Core.Platform.Logging\n{\n}\n"
+        )
+
+        found = namespace_folder.check(self.root)
+
+        self.assertEqual(len(found), 1)
+        self.assertIn("o namespace `Core.Platform.Logging` cai em Registro do núcleo", found[0])
+
+    def test_a_namespace_no_area_owns_is_named_as_without_area(self) -> None:
+        self.source(PLATFORM_FILE, "namespace Other.Thing;\n")
+
+        found = namespace_folder.check(self.root)
+
+        self.assertIn("o namespace `Other.Thing` cai em nenhuma área e a pasta em", found[0])
+
+    def test_every_namespace_of_a_file_is_checked(self) -> None:
+        text = "namespace Core.Platform.Logging { }\nnamespace Core.Platform { }\n"
+        self.source(PLATFORM_FILE, text)
+
+        found = namespace_folder.check(self.root)
+
+        self.assertEqual(len(found), 1)
+
+    def test_a_file_without_namespace_is_not_a_divergence(self) -> None:
+        self.source(PLATFORM_FILE, "global using System;\n")
+
+        self.assertEqual(namespace_folder.check(self.root), ())
+
+    def test_build_output_is_not_checked(self) -> None:
+        self.source("core/src/Core.Platform/obj/Debug/Generated.cs", "namespace Other;\n")
+        self.source("core/src/Core.Platform/bin/Generated.cs", "namespace Other;\n")
+
+        self.assertEqual(namespace_folder.check(self.root), ())
+
+    def test_a_document_that_does_not_read_checks_nothing(self) -> None:
+        fakes.write_areas(self.root, "# 014\n")
+        self.source(PLATFORM_FILE, "namespace Core.Platform;\n")
+
+        self.assertEqual(namespace_folder.check(self.root), ())
+
+
+class RepositoryTests(unittest.TestCase):
+    def test_the_core_of_the_repository_has_no_divergence(self) -> None:
+        self.assertEqual(namespace_folder.check(REPOSITORY), ())
+        self.assertNotEqual(list((REPOSITORY / "core/src").rglob("*.cs")), [])

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 
-from steps.common import Context, StepResult, failed, passed, tail
+from ci.shared.common import Context, StepResult, failed, passed, tail
 
 NAME = "titulos"
 CEILING = 72

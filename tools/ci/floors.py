@@ -20,12 +20,11 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[2]
-# The reader of the areas stays in tools/verify-code, where the mutation step also uses it.
-sys.path.append(str(ROOT / "tools" / "verify-code"))
+sys.path.append(str(ROOT / "tools"))
 
-from steps import namespace_folder  # noqa: E402
-from steps.areas_doc import EXEMPT, FOLDER, WHOLE, Area, area_of, read_areas, within  # noqa: E402
-from steps.namespace_folder import BUILD_OUTPUT  # noqa: E402
+from ci.shared import namespace_folder  # noqa: E402
+from ci.shared.areas_doc import EXEMPT, FOLDER, WHOLE, Area, area_of, read_areas, within  # noqa: E402
+from ci.shared.namespace_folder import BUILD_OUTPUT  # noqa: E402
 
 SUMMARY = "GITHUB_STEP_SUMMARY"
 UNOWNED = "(sem área)"

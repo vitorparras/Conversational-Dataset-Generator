@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 import scope
-from steps import reach
+from ci.shared import reach
 
 from . import support
 

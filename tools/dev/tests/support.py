@@ -1,5 +1,5 @@
 """A synthetic git repository and a context to run the steps of check.py against it. The git and
-file helpers are the ones of the verifier's tests, loaded under their own name because both test
+file helpers are the ones of the tests of tools/ci, loaded under their own name because both test
 packages are called `tests`."""
 
 from __future__ import annotations
@@ -8,13 +8,13 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from steps.common import Context
+from ci.shared.common import Context
 
-SHARED = Path(__file__).resolve().parents[2] / "verify-code" / "tests" / "support.py"
-_spec = importlib.util.spec_from_file_location("verify_code_support", SHARED)
+SHARED = Path(__file__).resolve().parents[2] / "ci" / "tests" / "fakes.py"
+_spec = importlib.util.spec_from_file_location("ci_fakes", SHARED)
 assert _spec is not None and _spec.loader is not None
 _shared = importlib.util.module_from_spec(_spec)
-sys.modules["verify_code_support"] = _shared
+sys.modules["ci_fakes"] = _shared
 _spec.loader.exec_module(_shared)
 
 git = _shared.git

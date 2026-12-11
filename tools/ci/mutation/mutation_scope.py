@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from steps import changes
-from steps.areas_doc import Area
-from steps.common import Context
+from ci.shared import changes
+from ci.shared.areas_doc import Area
+from ci.shared.common import Context
 
 from .mutation_policy import MutationPolicy
 

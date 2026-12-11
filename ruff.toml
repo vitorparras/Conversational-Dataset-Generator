@@ -6,7 +6,7 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "N", "UP", "RUF", "PL", "SIM", "S", "PGH004"]
 
 [lint.per-file-ignores]
-# The tool folders carry a hyphen (`verify-code`, `verify-docs`): each runs as a script, never imported by name.
+# The tool folders carry a hyphen (`verify-docs`, `build-service`): each runs as a script, never imported by name.
 "tools/verify-*/**" = ["N999"]
 "tools/build-*/**" = ["N999"]
 # Bandit (S) guards the language service; the tools are covered by the static analysis step.
@@ -17,4 +17,4 @@ select = ["E", "F", "I", "B", "N", "UP", "RUF", "PL", "SIM", "S", "PGH004"]
 "**" = ["PLR0913", "PLR0917"]
 
 [lint.isort]
-known-first-party = ["steps", "ci", "service_folder", "sums", "systems", "origin", "installs", "reproduce", "language_service", "support", "checks", "document", "finding", "registry", "bootstrap", "dotnet_steps", "machine_lock", "remote_build", "scope", "verify", "commit_titles", "third_party"]
+known-first-party = ["ci", "service_folder", "sums", "systems", "origin", "installs", "reproduce", "language_service", "support", "checks", "document", "finding", "registry", "bootstrap", "dotnet_steps", "machine_lock", "remote_build", "scope", "verify", "commit_titles", "third_party"]

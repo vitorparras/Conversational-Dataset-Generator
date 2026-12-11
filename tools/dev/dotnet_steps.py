@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import re
 
+from ci.shared import reach
+from ci.shared.common import Context, StepResult, failed, passed
 from scope import Scope
-from steps import reach
-from steps.common import Context, StepResult, failed, passed
 
 BUILD, FORMAT, TESTS = "build_core", "format_core", "test_core"
 WITHOUT_REAL_SERVICE = ("--filter-not-trait", "Category=RealService")

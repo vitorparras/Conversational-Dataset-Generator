@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """What the remote build compiles and formats for the branch in the current directory:
 `python remote_build.py "<test projects asked for, separated by ;>"` prints the step outputs.
-It needs tools/verify-code in PYTHONPATH."""
+It needs tools in PYTHONPATH."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ from pathlib import Path
 
 import dotnet_steps
 import scope
-from steps import changes
-from steps.common import OUTPUT_DIRECTORY, Context, run_process
+from ci.shared import changes
+from ci.shared.common import OUTPUT_DIRECTORY, Context, run_process
 
 WORKFLOW = ".github/workflows/build-remoto.yml"
 ARCHITECTURE = "Core.Tests.Architecture"  # its rules cover the whole repository

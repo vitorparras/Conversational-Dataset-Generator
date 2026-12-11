@@ -22,9 +22,9 @@ from typing import Any, NamedTuple, cast
 
 TOOL = "semgrep"
 SELF = "tools/ci/static_analysis.py"
-REQUIREMENTS = "tools/verify-code/static-analysis-requirements.txt"
-RULES = "tools/verify-code/semgrep"
-EXAMPLES = "tools/verify-code/tests/semgrep"
+REQUIREMENTS = "tools/ci/static-analysis-requirements.txt"
+RULES = "tools/ci/semgrep"
+EXAMPLES = "tools/ci/tests/semgrep"
 PARTS = {"core": ".cs", "language-service": ".py", "tools": ".py"}
 FAMILIES = ("secret-literal", "sql-concatenation", "path-from-input", "weak-crypto")
 REQUIRED_RULES = tuple(f"{family}-{lang}" for family in FAMILIES for lang in ("python", "csharp"))

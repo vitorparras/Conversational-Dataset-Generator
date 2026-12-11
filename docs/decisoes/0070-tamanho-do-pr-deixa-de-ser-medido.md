@@ -1,7 +1,8 @@
 # 0070 — O tamanho do pull request deixa de ser medido
 
 > Decisão vigente. 2026-12-10. Substitui a [0066](0066-limites-viram-relatorio.md) no item 3, o
-> teto do pull request, e no pr_size que reprova sem base ou com o diff ilegível.
+> teto do pull request, e no pr_size que reprova sem base ou com o diff ilegível. Substituída pela
+> [0074](0074-verificacao-em-tools-ci.md) na pasta do executor.
 
 ## Contexto
 

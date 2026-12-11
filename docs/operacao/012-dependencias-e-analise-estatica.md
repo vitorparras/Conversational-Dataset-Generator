@@ -18,7 +18,7 @@ Falha nessas peças não aparece em revisão de pull request: o código próprio
 **Análise estática de segurança** sobre o código próprio, procurando o que revisão humana cansa de
 procurar: concatenação em consulta, caminho construído com entrada externa, uso de função
 criptográfica inadequada, segredo escrito no código.
-As quatro famílias são regras próprias em `tools/verify-code/semgrep`, nas duas linguagens; no
+As quatro famílias são regras próprias em `tools/ci/semgrep`, nas duas linguagens; no
 serviço, as regras de segurança do `ruff` (`S`) somam-se a elas. Trecho de `core/src` que o
 analisador não consegue ler tem teto declarado em `tools/ci/static_analysis.py` e não pode crescer.
 

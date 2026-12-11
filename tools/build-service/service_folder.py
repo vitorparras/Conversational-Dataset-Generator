@@ -30,7 +30,7 @@ import systems
 
 ROOT = Path(__file__).resolve().parents[2]
 SERVICE = "language-service"
-RETRY = ROOT / "tools" / "verify-code" / "retry.py"
+RETRY = ROOT / "tools" / "ci" / "retry.py"
 PYTHON_VERSION = "3.12.13"
 MODEL = re.compile(r"[a-z]{2}_core_news_[a-z]+")
 BUILD_REQUIREMENTS = "build-requirements.txt"

@@ -11,7 +11,7 @@ from bisect import bisect_right
 from dataclasses import dataclass, field
 from itertools import pairwise
 
-from steps.csharp_tokens import ARROW, Token, tokens
+from ci.shared.csharp_tokens import ARROW, Token, tokens
 
 from .mutation_cost import SUITE_MUTANT, body, pieces, signature
 

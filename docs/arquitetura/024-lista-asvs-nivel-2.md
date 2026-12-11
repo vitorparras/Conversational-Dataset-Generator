@@ -1,7 +1,7 @@
 # 024 — Lista ASVS nível 2
 
 > Descrição. 2026-12-10.
-> Estado no código: os testes citados estão em `core/tests` e `tools/verify-code/tests`.
+> Estado no código: os testes citados estão em `core/tests` e `tools/ci/tests`.
 
 O projeto usa o OWASP ASVS 5.0.0, nível 2, como lista de verificação. Cada item abaixo está coberto
 pelo teste citado ao lado; item sem teste não entra. O nível 2 tem 253 itens (os 70 do nível 1 e
@@ -13,7 +13,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 
 | Item | O que se verifica | Teste |
 |---|---|---|
-| V1.2.4 | Consulta parametrizada, sem texto concatenado | Exemplos da regra em `tools/verify-code/tests/semgrep/sql.cs` e `tools/verify-code/tests/semgrep/sql.py` |
+| V1.2.4 | Consulta parametrizada, sem texto concatenado | Exemplos da regra em `tools/ci/tests/semgrep/sql.cs` e `tools/ci/tests/semgrep/sql.py` |
 | V2.3.3 | Operação inteira ou desfeita | `ApprovalCancelledLeavesTheBatchOpenAndUnreviewed`; `RejectionCancelledLeavesEveryItemInPlace` |
 | V2.3.4 | Recurso único não é tomado duas vezes | `TwoWorkersTakeEachQueuedItemOnce`; `SecondAuthorizationWhileOneIsValidIsRefused`; `TwoRevealPostsAtOnceRevealOnce` |
 | V3.3.1 | Cookie Secure com prefixo `__Host-` | `CookieIssuedIsSecureHttpOnlyStrictForTheWholeHostAndHasNoDomain` |
@@ -24,7 +24,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V3.4.6 | frame-ancestors em toda resposta | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader` |
 | V5.2.1 | Arquivo acima do limite é recusado | `AContentPastTheLimitIsRefusedAtTheFirstByteExceedingAndNothingMoreIsRead`; `FileFarPastTheLimitIsRecordedAsTooLargeAndAnsweredByTheScreen` |
 | V5.2.2 | O conteúdo confirma o formato | `AFormatTheContentDoesNotConfirmIsRefusedWhateverTheNameSays` |
-| V5.3.2 | Nome do arquivo não vira caminho | Exemplos da regra em `tools/verify-code/tests/semgrep/path.cs` e `tools/verify-code/tests/semgrep/path.py` |
+| V5.3.2 | Nome do arquivo não vira caminho | Exemplos da regra em `tools/ci/tests/semgrep/path.cs` e `tools/ci/tests/semgrep/path.py` |
 | V6.2.1 | Senha de pelo menos 15 caracteres | `FifteenCharactersOutsideTheListAreAdmitted`; `FourteenCharactersAreRefusedAsWeak` |
 | V6.2.2 | A pessoa troca a própria senha | `ARightCurrentPasswordChangesItEndsTheOtherSessionsKeepsTheOneThatAskedAndTheEventSaysHowMany` |
 | V6.2.3 | A troca pede a senha atual | `AWrongCurrentPasswordIsRefusedWithTheSameTextChangesNothingEndsNoSessionAndCountsInTheDelayOfTheEntry` |

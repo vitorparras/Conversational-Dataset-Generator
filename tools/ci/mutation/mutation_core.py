@@ -9,9 +9,9 @@ from collections.abc import Generator
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from steps import reach
-from steps.areas_doc import Area, within
-from steps.common import Context, reset_directory, summarize, tail
+from ci.shared import reach
+from ci.shared.areas_doc import Area, within
+from ci.shared.common import Context, reset_directory, summarize, tail
 
 from .mutant import Mutant
 from .mutation_cost import SUITE_WIDE

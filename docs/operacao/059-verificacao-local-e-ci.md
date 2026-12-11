@@ -2,7 +2,7 @@
 
 > Operacional. 2026-12-10.
 
-Os comandos e o que cada passo do `verify-code` confere. A árvore e a tabela de comandos estão em
+Os comandos e o que cada passo da verificação confere. A árvore e a tabela de comandos estão em
 [020](020-codigo-no-repositorio.md).
 
 ## Comandos
@@ -13,18 +13,19 @@ python tools/verify-docs/verify.py --only data,links
 python tools/verify-docs/verify.py --list
 ```
 
-O código passa pelo mesmo comando que a verificação contínua executa, na mesma ordem:
+O código passa pelos mesmos scripts que a verificação contínua chama, um por passo, cada um com o
+seu relatório e a saída 0 só quando passa:
 
 ```
-python tools/verify-code/verify.py
-python tools/verify-code/verify.py --list
+python tools/ci/canaries.py --base origin/main
+python tools/ci/tools_tests.py
 bash tools/ci/migration_order.sh origin/main
 ```
 
-O portão do pull request tem uma lista só: os passos dos jobs de que o job `gate` depende.
-`python tools/dev/check.py` lê essa lista e roda os passos na mesma ordem, e depois os scripts de
-`tools/ci` que esses jobs chamam ([020](020-codigo-no-repositorio.md)).
-O job do navegador não chama `tools/verify-code/verify.py` e roda só na CI.
+O portão do pull request tem uma lista só: os jobs de que o job `gate` depende.
+`python tools/dev/check.py` roda, na mesma ordem, os scripts shell de `tools/ci` que esses jobs
+chamam, e nomeia como "na CI" os canários e os testes de `tools/`
+([020](020-codigo-no-repositorio.md)). O job do navegador roda só na CI.
 
 A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)). O pull
 request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de
@@ -39,15 +40,15 @@ lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e
 `tools/verify-docs`, o job `changes` dá `heavy=false` e o `if:` dispensa os jobs do build e dos
 testes; o portão só aceita `skipped` nesse caso. O `verify-docs` é o único código dispensado:
 "Verificações de documentação" roda os testes dele e o `ruff` e o `pyright` sobre ele, nas versões
-de `tools/verify-code/lint-requirements.txt`. O `.github/workflows/codeql.yml` usa a mesma
+de `tools/ci/lint-requirements.txt`. O `.github/workflows/codeql.yml` usa a mesma
 classificação com `--codeql`, só no pull request, e nela o `verify-docs` é código: a análise só é
 dispensada quando o diff é só documento, e então o job `dispensed` responde verde pelos nomes
 obrigatórios "Análise CodeQL (csharp)" e "(python)"; o push do main e o agendamento sempre
 analisam. Outro arquivo, workflow, action, diff vazio ou erro dá `heavy=true`; a execução agendada
-não classifica. No push do main, `--changes --tested-sha <commit> --repository <dono/nome>`
-pergunta à API se uma execução de PR registrou a árvore do commit com os obrigatórios verdes: se
-sim, só rodam o CodeQL e os jobs leves; se não, também o build e os testes.
-O motivo sai no `stderr`: `verify.py --changes --base origin/main`.
+não classifica. No push do main, `tools/ci/changes.py --tested-sha <commit> --repository
+<dono/nome>` pergunta à API se uma execução de PR registrou a árvore do commit com os obrigatórios
+verdes: se sim, só rodam o CodeQL e os jobs leves; se não, também o build e os testes.
+O motivo sai no `stderr`: `python tools/ci/changes.py --base origin/main`.
 
 Com `--base`, como no Build remoto, a mutação roda só nos módulos críticos que o diff alcança
 (`tools/ci/mutation/reached.py`): o projeto do módulo, um projeto que ele referencia (o grafo
@@ -60,9 +61,9 @@ com o motivo de cada módulo no `stderr`, e o job o copia para o resumo da execu
 alcançado a matriz fica vazia e o agregado aceita `skipped`, desde
 que o `changes` tenha passado; a lista falhar reprova.
 
-O passo `test_tools` e o lint das ferramentas, que a CI chama direto (`ruff format --check`, `ruff
-check` e `pyright` estrito sobre `tools`), exigem `ruff`, `pyright`, `coverage` e `pyyaml` nas
-versões de `tools/verify-code/lint-requirements.txt` (`pip install -r`).
+O `tools/ci/tools_tests.py` e o lint das ferramentas, que a CI chama direto (`ruff format
+--check`, `ruff check` e `pyright` estrito sobre `tools`), exigem `ruff`, `pyright`, `coverage` e
+`pyyaml` nas versões de `tools/ci/lint-requirements.txt` (`pip install -r`).
 
 Na CI, o núcleo é restaurado travado e construído com aviso como erro (`dotnet build -warnaserror`),
 e os testes rodam com `dotnet test --zero-tests-policy strict`: projeto cujos testes foram todos
@@ -81,15 +82,15 @@ mensagens dos commits entre a base e o HEAD e reprova o trailer `Co-authored-by`
 e a linha "Generated with", nomeando o hash e a linha; co-autoria humana e `dependabot[bot]` passam.
 
 A perna da arquitetura deixa os canários (traits `Category=BuildCanary` e
-`Category=ProductionCanary`) para `--step test_build_canaries` e verifica o formato com `dotnet
+`Category=ProductionCanary`) para `tools/ci/canaries.py` e verifica o formato com `dotnet
 format core/Core.slnx --verify-no-changes`: qualquer mudança que o `.editorconfig` exija reprova. O
 job "Testes do núcleo" roda as quatro pernas em paralelo sobre o pacote do job `build`; ao lado
-delas, o job `tools` roda os testes com o serviço real, o lint das ferramentas e `test_tools`, e o
-`dotnet` mede a cobertura com os relatórios de todos e reprova se um falhou. Com `--base`, `--step
-test_build_canaries` dispensa os canários de build (os de produção sempre rodam) se o diff não
-alcança arquivo que o build lê: projeto, .props, .targets, .rsp, .editorconfig, .globalconfig,
-`core/BannedSymbols.txt`, `global.json`, nuget.config, o próprio `Core.Tests.Architecture` e as
-fixtures de `core/tests/fixtures/code-rules`, o próprio passo e o
+delas, o job `tools` roda os testes com o serviço real, o lint das ferramentas e
+`tools/ci/tools_tests.py`, e o `dotnet` mede a cobertura com os relatórios de todos e reprova se
+um falhou. Com `--base`, `tools/ci/canaries.py` dispensa os canários de build (os de produção sempre
+rodam) se o diff não alcança arquivo que o build lê: projeto, .props, .targets, .rsp, .editorconfig,
+.globalconfig, `core/BannedSymbols.txt`, `global.json`, nuget.config, o próprio
+`Core.Tests.Architecture` e as fixtures de `core/tests/fixtures/code-rules`, o próprio passo e o
 `.github/workflows/verify-code.yml`. Um push no main que reprova abre uma issue com o rótulo `bug`,
 citando o commit e a execução; a noturna e a execução manual no main que reprovam abrem uma só,
 "main vermelho na régua noturna", e comentam nela enquanto segue aberta. O token do job "Issue do
@@ -97,13 +98,12 @@ main vermelho" só escreve issues deste repositório (`issues: write`).
 
 Os jobs `dotnet` e `python` juntam os relatórios de `.verify-code/` com o ReportGenerator na
 versão de `.config/dotnet-tools.json`, que o `dotnet tool restore` instala: ele escreve o Cobertura
-mesclado e o resumo por projeto ou pacote, posto no resumo do job; `test_tools` só mede com o
-`coverage` do mesmo arquivo de requisitos instalado. Depois, `python tools/ci/floors.py
-<Cobertura mesclado> <relatórios lidos>...` reprova a área de `docs/operacao/areas/` abaixo do
-piso, o código medido sem área, o projeto ou pacote sem arquivo de área ou que nenhum relatório
-leu, e o relatório que não se lê. Cada linha conta uma vez, coberta se rodou em algum relatório.
-Nenhuma medição de outra execução é guardada nem comparada: a queda que não cruza o piso não
-aparece.
+mesclado e o resumo por projeto ou pacote, posto no resumo do job; `tools/ci/tools_tests.py` só mede
+com o `coverage` do mesmo arquivo de requisitos instalado. Depois, `python tools/ci/floors.py
+<Cobertura mesclado> <relatórios lidos>...` reprova a área de `docs/operacao/areas/` abaixo do piso,
+o código medido sem área, o projeto ou pacote sem arquivo de área ou que nenhum relatório leu, e o
+relatório que não se lê. Cada linha conta uma vez, coberta se rodou em algum relatório. Nenhuma
+medição de outra execução é guardada nem comparada: a queda que não cruza o piso não aparece.
 
 O job `secrets` roda `tools/ci/secrets.sh` com o `gitleaks` que a action `install-gitleaks` baixa
 na versão fixada, recusando o pacote cuja soma SHA-256 não confira. No pull request ele lê
@@ -124,7 +124,7 @@ outro. Vencido o prazo, o achado volta a reprovar. O segredo sai mascarado. Nenh
 máquina: ele só baixa o banco de vulnerabilidades e as regras de configuração, com telemetria e
 checagem de versão desligadas. Não analisa workflows. No mesmo job,
 `tools/ci/pip_audit.sh` audita a árvore travada do serviço com o `pip-audit` de
-`tools/verify-code/audit-requirements.txt`, a segunda fonte de avisos; ele não lê risco aceito, e o
+`tools/ci/audit-requirements.txt`, a segunda fonte de avisos; ele não lê risco aceito, e o
 aviso que só ele vê se corrige no lock.
 
 À noite, depois que `tools/ci/compose_up.sh` sobe a instalação, o job `offline_start` roda
@@ -136,11 +136,11 @@ porque não há política de licenças. O SBOM CycloneDX e a tabela de licenças
 no artefato `trivy-imagens` por 14 dias.
 
 O job `static_analysis` roda `tools/ci/static_analysis.py`, que chama o `semgrep` de
-`tools/verify-code/static-analysis-requirements.txt` (`pip install -r`) com as regras próprias de
-`tools/verify-code/semgrep`, lidas do disco e com métricas desligadas, sobre `core`,
+`tools/ci/static-analysis-requirements.txt` (`pip install -r`) com as regras próprias de
+`tools/ci/semgrep`, lidas do disco e com métricas desligadas, sobre `core`,
 `language-service` e `tools`, testes inclusive. Antes da
 varredura, o `semgrep --test` confere cada regra contra os exemplos marcados em
-`tools/verify-code/tests/semgrep`. Achado que não é defeito se dispensa no ponto, com
+`tools/ci/tests/semgrep`. Achado que não é defeito se dispensa no ponto, com
 `nosemgrep: <regra> <motivo>` num comentário na linha ou na anterior; em `core/src`, nunca.
 
 O passo `package` clona o commit de HEAD duas vezes numa pasta temporária, nunca a árvore de
@@ -164,7 +164,7 @@ tempo por linguagem. Cada sobrevivente sai com arquivo, linha e alteração. A s
 cada módulo é a do projeto dele; no serviço, só os arquivos de teste que o importam. No núcleo
 roda o Stryker.NET fixado em `core/dotnet-tools.json`; no serviço,
 o mutmut de `language-service/uv.lock`, que exige o `uv` de
-`tools/verify-code/service-requirements.txt` e **só roda no Linux**: em outra plataforma a mutação
+`tools/ci/service-requirements.txt` e **só roda no Linux**: em outra plataforma a mutação
 pula o serviço com aviso. A configuração das duas ferramentas é gerada a cada execução na pasta de
 saída do verificador, a partir da tabela; uma seção `[tool.mutmut]` em
 `language-service/pyproject.toml`, ou noutro arquivo igual do serviço, reprova, porque o mutmut a
@@ -195,4 +195,4 @@ cobertura em `.verify-code/`, na pasta `service`, onde o ReportGenerator e o
 `tools/ci/tests_ran.py` reprova a execução em que todo teste saltou. Depois, mesmo que um reprove,
 rodam `tools/ci/noqa_reason.py` (o `# noqa` de regra S sem motivo), `ruff format --check`, `ruff
 check` e o `pyright` estrito, que lê o ambiente criado pelo `uv sync`. Exigem `uv` na versão de
-`tools/verify-code/service-requirements.txt`.
+`tools/ci/service-requirements.txt`.

@@ -91,7 +91,7 @@ jobs:
         run: |
           if [ "$ARCHITECTURE" = true ]; then PROJECTS="${PROJECTS}Core.Tests.Architecture"; fi
           git archive "$GITHUB_SHA" tools | tar -x -C "$RUNNER_TEMP"
-          PYTHONPATH="$RUNNER_TEMP/tools/verify-code" python3 "$RUNNER_TEMP/tools/dev/remote_build.py" "$PROJECTS" >> "$GITHUB_OUTPUT"
+          PYTHONPATH="$RUNNER_TEMP/tools" python3 "$RUNNER_TEMP/tools/dev/remote_build.py" "$PROJECTS" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
       - uses: ./.github/actions/build-database-image
         if: steps.plan.outputs.database == 'true'
@@ -227,8 +227,8 @@ jobs:
         if: startsWith(matrix.module, 'Core.')
       - name: Instalar o uv fixado e sincronizar o serviço (o mutmut vem de language-service/uv.lock)
         run: |
-          python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt
-          python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
+          python3 tools/ci/retry.py -- pip install -r tools/ci/service-requirements.txt
+          python3 tools/ci/retry.py -- uv sync --locked --directory language-service
       - env:
           MODULE: ${{ matrix.module }}
         run: python tools/ci/mutate.py --module "$MODULE" --base origin/main

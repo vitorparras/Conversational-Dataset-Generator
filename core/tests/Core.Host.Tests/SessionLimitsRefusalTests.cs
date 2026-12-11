@@ -4,7 +4,8 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The serving host does not start without the two limits of a session, and names the one that is missing (issue #70, CA-4); a limit declared that is not
-/// a duration above zero is refused too. The limits are the same in the file, the environment and the arguments, since they all go through the closed configuration.
+/// a duration above zero is refused too, and so is one above its ceiling: an hour idle, a day from the entrance (issue #1136). The limits are the same in the file,
+/// the environment and the arguments, since they all go through the closed configuration.
 /// </summary>
 public sealed class SessionLimitsRefusalTests
 {
@@ -67,6 +68,21 @@ public sealed class SessionLimitsRefusalTests
         Assert.Equal((int)ExitCode.ConfigurationRefused, exit.Code);
         Assert.Contains("'Session:AbsoluteTimeout'", exit.Error, StringComparison.Ordinal);
         Assert.Contains("'00:00:00'", exit.Error, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("--Session:IdleTimeout=01:00:01", Absolute, "'Session:IdleTimeout'", "'01:00:01'", "de no máximo 01:00:00")]
+    [InlineData("--Session:IdleTimeout=1.00:00:00", Absolute, "'Session:IdleTimeout'", "'1.00:00:00'", "de no máximo 01:00:00")]
+    [InlineData(Idle, "--Session:AbsoluteTimeout=1.00:00:01", "'Session:AbsoluteTimeout'", "'1.00:00:01'", "de no máximo 1.00:00:00")]
+    [InlineData(Idle, "--Session:AbsoluteTimeout=2.00:00:00", "'Session:AbsoluteTimeout'", "'2.00:00:00'", "de no máximo 1.00:00:00")]
+    public async Task LimitAboveItsCeilingIsRefusedNamingTheKeyTheValueAndTheCeiling(string idle, string absolute, string key, string value, string ceiling)
+    {
+        var exit = await RunWithAsync(idle, absolute);
+
+        Assert.Equal((int)ExitCode.ConfigurationRefused, exit.Code);
+        Assert.Contains(key, exit.Error, StringComparison.Ordinal);
+        Assert.Contains(value, exit.Error, StringComparison.Ordinal);
+        Assert.Contains(ceiling, exit.Error, StringComparison.Ordinal);
     }
 
     [Fact]

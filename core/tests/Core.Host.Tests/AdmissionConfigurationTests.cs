@@ -104,9 +104,9 @@ public sealed class AdmissionConfigurationTests
     [Theory]
     [InlineData("1", 1L)]
     [InlineData("2", 2L)]
-    [InlineData("1073741823", 1_073_741_823L)]
-    [InlineData("1073741824", 1_073_741_824L)]
-    public void SizeFromOneByteUpToOneGibibyteIsAcceptedAsDeclared(string declared, long bytes)
+    [InlineData("16777215", 16_777_215L)]
+    [InlineData("16777216", 16_777_216L)]
+    public void SizeFromOneByteUpToSixteenMebibytesIsAcceptedAsDeclared(string declared, long bytes)
     {
         var loaded = Loaded(AdmissionConfiguration.SectionWhenMigrating, $"--{AdmissionConfiguration.MaxBytesPath}={declared}");
 
@@ -116,7 +116,8 @@ public sealed class AdmissionConfigurationTests
 
     [Theory]
     [InlineData("0")]
-    [InlineData("1073741825")]
+    [InlineData("16777217")]
+    [InlineData("1073741824")]
     [InlineData("99999999999999999999")]
     [InlineData("-1")]
     [InlineData("+1")]

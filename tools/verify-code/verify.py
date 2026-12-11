@@ -23,8 +23,6 @@ from pathlib import Path
 
 from steps import (
     changes,
-    coverage_by_area,
-    floors,
     mutation,
     mutation_diff,
     offline_start,
@@ -51,8 +49,6 @@ class StepSpec:
 STEPS: tuple[StepSpec, ...] = (
     StepSpec(test_architecture.CANARIES_NAME, test_architecture.run_canaries),
     StepSpec(test_tools.NAME, test_tools.run),
-    StepSpec(coverage_by_area.NAME, coverage_by_area.run),
-    StepSpec(floors.NAME, floors.run),
     StepSpec(package.NAME, package.run),
     StepSpec(offline_start.NAME, offline_start.run),
     StepSpec(mutation.NAME, mutation.run),
@@ -207,7 +203,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--repository", help="com --tested-sha: dono/nome do repositório")
     parser.add_argument("--base", help="ref de comparação (ex.: origin/main)")
-    parser.add_argument("--previous", type=Path, help="by-area.md anterior: floors avisa queda")
     return parser
 
 
@@ -230,7 +225,6 @@ def main(argv: list[str] | None = None) -> int:
         ROOT / OUTPUT_DIRECTORY,
         retrying(run_process),
         args.base,
-        args.previous,
         retrying_for(run_process),
         args.module,
     )

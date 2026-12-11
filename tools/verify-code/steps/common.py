@@ -48,7 +48,6 @@ class Context:
     out_dir: Path
     run: RunCommand
     base: str | None = None
-    previous: Path | None = None
     run_for: RunFor = field(default_factory=lambda: run_process)
     module: str | None = None
 

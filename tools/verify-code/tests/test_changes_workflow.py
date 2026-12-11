@@ -185,20 +185,6 @@ class ChangesWorkflowTests(unittest.TestCase):
     def test_one_language_failing_does_not_cancel_the_promotion_of_the_other(self) -> None:
         self.assertIn("fail-fast: false", job("promote_coverage"))
 
-    def test_each_job_that_measures_the_coverage_keeps_the_table_for_the_promotion(self) -> None:
-        for name in ("dotnet", "python"):
-            with self.subTest(job=name):
-                text = job(name)
-                upload = text[text.index("Guardar o by-area.md do pull request") :]
-                upload = upload[: upload.index("      - name: Separar")]
-
-                self.assertIn("if: github.event_name == 'pull_request'", upload)
-                head = "${{ github.event.pull_request.head.sha }}"
-                expected = tested_tree.ARTIFACT.format(language=name, head=head)
-                self.assertIn(f"name: {expected}", upload)
-                self.assertIn("if-no-files-found: error", upload)
-                self.assertIn("path: .verify-code/coverage/by-area.md", upload)
-
     def test_the_heavy_jobs_wait_for_the_classification_and_run_unless_it_dispenses_them(
         self,
     ) -> None:

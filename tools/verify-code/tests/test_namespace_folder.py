@@ -1,21 +1,37 @@
-"""Tests for the namespace and folder check of the floors step: a core file falls in one area."""
+"""Tests for the namespace and folder check of floors.py: a core file falls in one area."""
 
 from __future__ import annotations
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from steps import areas_doc, namespace_folder
 
-from . import floors_fixture as fixture
 from . import support
-from .floors_fixture import LOGGING
 
 REPOSITORY = support.VERIFY_CODE.parents[1]
 PLATFORM_FILE = "core/src/Core.Platform/Logging/Formatter.cs"
 FILE_SCOPED = "namespace Core.Platform.Logging;\n\npublic sealed class Formatter;\n"
+DOCUMENT = "\n".join(
+    (
+        "# 014",
+        support.TABLE_HEADER,
+        "|---|---|---|---|---|",
+        "| Registro do núcleo | `Core.Platform.Logging` | 90 % | sim | crítica |",
+        "| Plataforma | `Core.Platform` | 80 % | não | demais pastas |",
+        "",
+    )
+)
 
 
-class NamespaceFolderTests(fixture.FloorsFixture):
+class NamespaceFolderTests(unittest.TestCase):
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        support.write_areas(self.root, DOCUMENT)
+
     def source(self, relative: str, text: str) -> None:
         support.write(self.root, relative, text)
 
@@ -83,31 +99,6 @@ class NamespaceFolderTests(fixture.FloorsFixture):
         self.source(PLATFORM_FILE, "namespace Core.Platform;\n")
 
         self.assertEqual(namespace_folder.check(self.root), ())
-
-    def test_the_floors_step_fails_naming_the_file_even_with_reports(self) -> None:
-        self.source(PLATFORM_FILE, "namespace Core.Platform;\n")
-        self.core((LOGGING, "L.cs", "1"))
-
-        result = self.run_step()
-
-        self.assertFalse(result.ok)
-        self.assertTrue(any(line.startswith(PLATFORM_FILE) for line in result.details))
-
-    def test_the_floors_step_fails_naming_the_file_without_any_report(self) -> None:
-        self.source(PLATFORM_FILE, "namespace Core.Platform;\n")
-
-        result = self.run_step()
-
-        self.assertFalse(result.ok)
-        self.assertTrue(any(line.startswith(PLATFORM_FILE) for line in result.details))
-
-    def test_the_floors_step_passes_when_namespace_and_folder_agree(self) -> None:
-        self.source(PLATFORM_FILE, FILE_SCOPED)
-        self.core((LOGGING, "L.cs", "1"))
-
-        result = self.run_step()
-
-        self.assertTrue(result.ok)
 
 
 class RepositoryTests(unittest.TestCase):

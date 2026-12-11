@@ -1,10 +1,11 @@
 # The core for the compose of the repository root (issue 1111): published for linux-x64 as one executable, beside its settings
 # file, as tools/verify-code/steps/package.py publishes it. Bases pinned by tag and digest; the SDK is the one of global.json and
-# the runtime the one of the offline start. The .git goes in because the build reads the commit from it.
+# the runtime the one of the offline start. The .git goes in because the build reads the commit from it, and the .editorconfig
+# because it sets the analyzer rules the build treats as errors.
 FROM mcr.microsoft.com/dotnet/sdk:10.0.404-noble@sha256:cf3f65c82e25016f002204a1940137934f5a368b4fa7084b6b744b08a4832eff AS build
 
 WORKDIR /src
-COPY global.json ./
+COPY global.json .editorconfig ./
 COPY .git .git
 COPY core core
 RUN set -eux; \

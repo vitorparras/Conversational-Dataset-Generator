@@ -40,5 +40,7 @@ class CommitsJobTests(unittest.TestCase):
     def test_the_gate_requires_the_job_green(self) -> None:
         gate = job("gate")
 
+        required = gate.split("REQUIRED: >-", 1)[1].split("run:", 1)[0]
+
         self.assertRegex(gate, r"needs: \[[^\]]*\bcommits\]")
-        self.assertIn("commits=${{ needs.commits.result }}", gate)
+        self.assertIn("commits=${{ needs.commits.result }}", required)

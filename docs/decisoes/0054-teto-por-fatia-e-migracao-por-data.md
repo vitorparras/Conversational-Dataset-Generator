@@ -1,7 +1,7 @@
 # 0054 — Teto do PR por fatia e migração nomeada por data e hora
 
-> Decisão substituída por [0066](0066-limites-viram-relatorio.md) quanto a reprovar pelo teto.
-> 2026-11-16.
+> Decisão substituída por [0066](0066-limites-viram-relatorio.md) quanto a reprovar pelo teto, e
+> por [0070](0070-tamanho-do-pr-deixa-de-ser-medido.md) quanto a medi-lo. 2026-11-16.
 
 ## Contexto
 

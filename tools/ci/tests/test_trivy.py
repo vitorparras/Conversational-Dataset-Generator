@@ -69,6 +69,7 @@ class TrivyTests(ScanCase):
         self.assertEqual(first[first.index("--scanners") + 1], "vuln")
         self.assertNotIn("--severity", first)
         self.assertIn("--include-dev-deps", first)
+        self.assertNotIn("--ignore-unfixed", first)
 
     def test_the_second_pass_reads_secrets_and_misconfiguration_at_high_and_critical(self) -> None:
         _, _, calls = self.scan(0, 0)
@@ -398,10 +399,6 @@ class AcceptedRisksTests(ScanCase):
         self.assertEqual(len(calls), 2)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 ART = "artefatos"
 IMAGES = ("zqx-banco:dev", "zqx/nucleo:dev")
 
@@ -488,6 +485,22 @@ class ImagesTests(ScanCase):
         self.assertEqual(code, 1)
         self.assertEqual(calls, [])
 
+    def test_a_malformed_accepted_risk_or_an_inline_ignore_fails_before_any_image(self) -> None:
+        dockerfile = self.repo / "Dockerfile"
+        for ignore, comment in (
+            (ENTRY.replace("    statement: marcador sintético do teste\n", ""), ""),
+            (ENTRY, "# trivy" + ":ignore:ZQX-0001\n"),
+        ):
+            with self.subTest(inline=bool(comment)):
+                (self.repo / IGNORE).write_text(ignore, encoding="utf-8", newline="\n")
+                dockerfile.write_text(comment + "FROM zqx\n", encoding="utf-8")
+                self.record.unlink(missing_ok=True)
+
+                code, lines, calls = self.images(0, 0, 0, 0, 0, 0)
+
+                self.assertEqual(code, 1, lines)
+                self.assertEqual(calls, [])
+
     def test_no_image_or_no_folder_fails_before_any_scan(self) -> None:
         for args in (("--images",), ("--images", ART), ("--zqx",)):
             with self.subTest(args=args):
@@ -496,3 +509,7 @@ class ImagesTests(ScanCase):
                 self.assertEqual(code, 1)
                 self.assertIn("uso: trivy.sh [--images <pasta> <imagem>...]", lines)
                 self.assertEqual(calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main()

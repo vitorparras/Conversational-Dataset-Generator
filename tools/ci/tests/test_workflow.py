@@ -244,11 +244,16 @@ class ImagesScanTests(unittest.TestCase):
                 self.assertIn(
                     "if: ${{ !cancelled() && steps.compose.outcome == 'success' }}\n", step
                 )
+                self.assertNotIn("continue-on-error", step)
+
+    def test_the_job_has_ten_more_minutes_for_the_images(self) -> None:
+        self.assertRegex(job("offline_start"), r"(?m)^    timeout-minutes: 70$")
 
     def test_the_sbom_and_the_licenses_are_kept_even_after_a_finding(self) -> None:
         upload = self.steps()[-1]
 
         self.assertIn("actions/upload-artifact@", upload)
         self.assertIn("name: trivy-imagens-${{ github.run_attempt }}", upload)
-        self.assertIn("path: ${{ runner.temp }}/trivy-imagens", upload)
+        self.assertRegex(upload, r"(?m)^          path: \$\{\{ runner\.temp \}\}/trivy-imagens$")
+        self.assertIn("retention-days: 14\n", upload)
         self.assertIn("if-no-files-found: error", upload)

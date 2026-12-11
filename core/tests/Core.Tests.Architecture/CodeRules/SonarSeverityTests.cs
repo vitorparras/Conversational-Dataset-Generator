@@ -74,12 +74,16 @@ public sealed partial class SonarSeverityTests
     [Fact]
     [Trait("Category", "BuildCanary")]
     public void ProjectAtTheRecommendedLevelWithoutTheSecurityLevelIsRefused()
-        => Assert.NotEmpty(AnalyzerConfigRules.CheckEverySecurityRule(RecommendedLevelInvocation.Value));
+    {
+        Assert.NotEmpty(AnalyzerConfigRules.CheckEverySecurityRule(RecommendedLevelInvocation.Value));
+    }
 
     [Fact]
     [Trait("Category", "BuildCanary")]
     public void ProjectAtTheAllAnalysisLevelIsGivenEverySecurityRule()
-        => Assert.Empty(AnalyzerConfigRules.CheckEverySecurityRule(AllLevelInvocation.Value));
+    {
+        Assert.Empty(AnalyzerConfigRules.CheckEverySecurityRule(AllLevelInvocation.Value));
+    }
 
     [Theory]
     [MemberData(nameof(ProductionProjectNames))]

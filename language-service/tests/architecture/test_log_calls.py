@@ -50,9 +50,7 @@ def test_log_call_that_could_carry_content_is_refused_at_its_line(
 def test_extra_in_a_file_named_logging_in_another_package_is_refused(tmp_path: Path) -> None:
     other = tmp_path / "other_package" / "logging_.py"
     other.parent.mkdir()
-    other.write_text(
-        (FIXTURES / "log_extra_outside_logging.py.txt").read_text("utf-8"), "utf-8"
-    )
+    other.write_text((FIXTURES / "log_extra_outside_logging.py.txt").read_text("utf-8"), "utf-8")
 
     violations = log_call_content(Source.read(other))
 

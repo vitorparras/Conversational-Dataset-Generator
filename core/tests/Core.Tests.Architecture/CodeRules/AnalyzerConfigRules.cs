@@ -56,14 +56,15 @@ internal static partial class AnalyzerConfigRules
     private static bool IsRootConfig(string path, RootConfig root) => SamePaths.Are(path, root.Path);
 
     private static bool IsSdkGlobalConfig(string path) =>
-        AllLevelFile().IsMatch(Path.GetFileName(path)) && path.StartsWith(ToolLocations.DotnetRoot, StringComparison.OrdinalIgnoreCase);
+        SdkLevelFile().IsMatch(Path.GetFileName(path)) && path.StartsWith(ToolLocations.DotnetRoot, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsBuildEditorConfig(string path, CompilerInvocation invocation) =>
         SamePaths.Are(Path.GetDirectoryName(path) ?? string.Empty, invocation.IntermediateDirectory)
         && Path.GetFileName(path) == Path.GetFileNameWithoutExtension(invocation.ProjectPath) + ".GeneratedMSBuildEditorConfig.editorconfig";
 
-    [GeneratedRegex(@"^analysislevel_\d+(_\d+)?_all\.globalconfig$")]
-    private static partial Regex AllLevelFile();
+    /// <summary>The recommended level, or a stricter one, and every security rule.</summary>
+    [GeneratedRegex(@"^(analysislevel_\d+(_\d+)?_(recommended|all)|analysislevelsecurity_\d+(_\d+)?_all)\.globalconfig$")]
+    private static partial Regex SdkLevelFile();
 
     [GeneratedRegex(@"^dotnet_analyzer_diagnostic\.(category-[^.]+\.)?severity$")]
     private static partial Regex BulkKey();

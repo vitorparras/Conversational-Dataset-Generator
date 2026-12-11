@@ -18,12 +18,12 @@ public sealed class SonarRulesBuildTests
     }
 
     [Fact]
-    public async Task BreakInALoopFailsTheBuildWithSonarRuleS1227ThatTheDefaultProfileLeavesOff()
+    public async Task ControlFlowNestedTooDeepFailsTheBuildWithSonarRuleS134ThatTheDefaultProfileLeavesOff()
     {
         var build = await Build.Value;
 
         Assert.NotEqual(0, build.ExitCode);
-        Assert.Contains(build.Lines, line => IsRuleIn("BreakOutsideSwitch.cs", "S1227", line));
+        Assert.Contains(build.Lines, line => IsRuleIn("DeepNesting.cs", "S134", line));
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed class SonarRulesBuildTests
         var build = await Build.Value;
 
         var errors = build.Lines.Where(line => line.Contains(": error ", StringComparison.Ordinal));
-        Assert.All(errors, line => Assert.Matches(": error S(1144|1227):", line));
+        Assert.All(errors, line => Assert.Matches(": error S(1144|134):", line));
     }
 
     private static bool IsRuleIn(string fixtureFile, string rule, string line) =>

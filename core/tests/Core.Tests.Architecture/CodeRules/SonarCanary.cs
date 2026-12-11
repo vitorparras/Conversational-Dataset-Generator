@@ -10,9 +10,9 @@ namespace Core.Tests.Architecture.CodeRules;
 /// </summary>
 internal static class SonarCanary
 {
-    public const string Rule = "S1227";
+    public const string Rule = "S134";
     public const string DefaultOnRule = "S3358";
-    private const string Marker = "// canary-s1227";
+    private const string Marker = "// canary-s134";
     private const string DefaultOnMarker = "// canary-s3358";
     private const string IdMark = "__ID__";
     private const string FileMark = "__FILE__";
@@ -33,7 +33,15 @@ internal static class SonarCanary
             {
                 if (value < 0)
                 {
-                    break; // canary-s1227
+                    while (count > 0)
+                    {
+                        if (count % 2 == 0) // canary-s134
+                        {
+                            count--;
+                        }
+
+                        count--;
+                    }
                 }
 
                 count++;

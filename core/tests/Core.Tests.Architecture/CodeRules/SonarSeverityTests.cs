@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace Core.Tests.Architecture.CodeRules;
 
-/// <summary>The compiler gives every SonarAnalyzer rule as an error to every production source, whatever way the configs are written.</summary>
+/// <summary>The compiler gives the SonarAnalyzer rules on by default and the kept ones as errors to every production source, whatever way the configs are written.</summary>
 public sealed class SonarSeverityTests
 {
     private const string Fixtures = "sonar-severity";
@@ -16,22 +16,25 @@ public sealed class SonarSeverityTests
     [
         new("S1", DiagnosticSeverity.Warning, EnabledByDefault: false),
         new("S1451", DiagnosticSeverity.Warning, EnabledByDefault: false),
+        new("S2", DiagnosticSeverity.Warning, EnabledByDefault: false),
         new("S3", DiagnosticSeverity.Warning, EnabledByDefault: true),
     ];
+
+    private static readonly string[] SampleKept = ["S1", "S1451"];
 
     public static TheoryData<string> ProductionProjectNames() =>
         [.. SourceTree.ProductionProjects().Select(project => project.ModuleName)];
 
     [Theory]
     [MemberData(nameof(ProductionProjectNames))]
-    public void ProductionProjectGetsEverySonarRuleOfTheRestoredAnalyzerAsAnError(string projectName)
+    public void ProductionProjectGetsTheSonarRulesOnByDefaultAndTheKeptOnesAsErrors(string projectName)
     {
         var invocation = CompilerInvocation.Of(SourceTree.ProductionProject(projectName).Path);
         var rules = SonarRuleCatalog.Load(SonarRuleCatalog.AnalyzerPath);
 
-        var violations = SonarSeverityRules.Check(rules, invocation, RepositoryRoot());
+        var violations = SonarSeverityRules.Check(rules, SonarSeverityRules.Kept, invocation, RepositoryRoot());
 
-        Assert.Contains(rules, rule => rule.NeedsExplicitSeverity);
+        Assert.All(SonarSeverityRules.Kept, kept => Assert.Contains(rules, rule => rule.Id == kept && rule.NeedsExplicitSeverity));
         Assert.Empty(violations);
     }
 
@@ -96,6 +99,14 @@ public sealed class SonarSeverityTests
         var violations = Judged(fixture);
 
         Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void RuleTheDefaultProfileLeavesOffAndIsNotKeptIsAcceptedAtItsDefault()
+    {
+        var violations = Judged("MissingRule");
+
+        Assert.DoesNotContain(violations, violation => violation.Message.StartsWith("S2 ", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -186,7 +197,7 @@ public sealed class SonarSeverityTests
 
     [Fact]
     [Trait("Category", "BuildCanary")]
-    public void ProjectAtAnAnalysisLevelBelowAllIsRefusedForTheConfigOfTheSdkItIsGiven()
+    public void ProjectAtAnAnalysisLevelBelowRecommendedIsRefusedForTheConfigOfTheSdkItIsGiven()
     {
         var invocation = CompilerInvocation.OfFixture(Path.Combine(Switches, "AnalysisLevelMinimum"), "App");
 
@@ -222,7 +233,7 @@ public sealed class SonarSeverityTests
     {
         var (invocation, root) = Read(fixture);
 
-        return [.. SonarSeverityRules.Check(SampleRules, invocation, root)];
+        return [.. SonarSeverityRules.Check(SampleRules, SampleKept, invocation, root)];
     }
 
     private static (CompilerInvocation Invocation, RootConfig Root) Read(string fixture)

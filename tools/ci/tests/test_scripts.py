@@ -1,5 +1,4 @@
-"""Tests for the scripts of tools/ci that run one step each (canaries, tools_tests, package and
-offline_start): the command line they share, its report and exit codes, and the workflow lines
+"""Tests for the scripts of tools/ci that run one step each (tools_tests, package and offline_start): the command line they share, its report and exit codes, and the workflow lines
 that call them."""
 
 from __future__ import annotations
@@ -16,7 +15,7 @@ from collections.abc import Callable
 from types import ModuleType
 from unittest import mock
 
-from ci import canaries, offline_start, package, tools_tests
+from ci import offline_start, package, tools_tests
 from ci.mutation import mutation_service
 from ci.shared import offline_containers, step
 from ci.shared.common import Context, StepResult, failed, passed
@@ -29,7 +28,6 @@ DOCS_WORKFLOW = WORKFLOWS / "workflows" / "verify-docs.yml"
 PACKAGE_WORKFLOW = WORKFLOWS / "workflows" / "package.yml"
 # each script, the function its main runs, the name it reports and the job that runs it
 SCRIPTS: tuple[tuple[ModuleType, str, str, str], ...] = (
-    (canaries, "run_canaries", canaries.CANARIES_NAME, "core_tests"),
     (tools_tests, "run", tools_tests.NAME, "tools"),
     (package, "run", package.NAME, "package"),
     (offline_start, "run", offline_start.NAME, "offline_start"),
@@ -193,17 +191,9 @@ class WorkflowTests(unittest.TestCase):
             with self.subTest(script=script_path(module)):
                 self.assertIn(f"python {script_path(module)}", fakes.workflow_job(self.text, job))
 
-    def test_the_canaries_get_the_base_of_the_pull_request(self) -> None:
-        job = fakes.workflow_job(self.text, "core_tests")
-
-        self.assertIn('run: python tools/ci/canaries.py ${BASE:+--base "$BASE"}\n', job)
-
-    def test_the_gate_runs_the_canaries_and_the_tools_and_leaves_the_nightly_steps_out(
-        self,
-    ) -> None:
+    def test_the_gate_runs_the_tools_and_leaves_the_nightly_steps_out(self) -> None:
         gate = "".join(fakes.workflow_job(self.text, job) for job in gate_jobs(self.text))
 
-        self.assertIn("tools/ci/canaries.py", gate)
         self.assertIn("tools/ci/tools_tests.py", gate)
         for job in NIGHTLY:
             with self.subTest(job=job):

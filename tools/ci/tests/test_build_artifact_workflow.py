@@ -28,7 +28,6 @@ LEGS = {
     "sem banco": SOLUTION_TESTS,
     "com banco": "bash tools/ci/core_tests_by_trait.sh Database .verify-code/core-database ",
     "arquitetura": ARCHITECTURE_TESTS,
-    "canários": "tools/ci/canaries.py",
 }
 # what every `dotnet test` of a leg asks: both reports, and no project passing without a test run
 REPORTS = (
@@ -39,7 +38,6 @@ RESULTS = {
     "sem banco": "core",
     "com banco": "core-database",
     "arquitetura": "architecture",
-    "canários": "build-canaries",
 }
 OTHER_WORKFLOWS = ("codeql.yml", "build-remoto.yml")
 
@@ -115,13 +113,9 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
                 self.assertIn(f"- part: {part}\n", text)
                 self.assertIn(f"if: matrix.part == '{part}' ", step(text, command))
         self.assertIn("path: .verify-code/${{ matrix.results }}", text)
-        self.assertIn("fetch-depth: ${{ matrix.history }}", text)
         for part, results in RESULTS.items():
             with self.subTest(part=part):
-                # only the canaries read the diff of the pull request
-                history = 0 if part == "canários" else 1
-                leg = f"- part: {part}\n            results: {results}\n"
-                self.assertIn(f"{leg}            history: {history}\n", text)
+                self.assertIn(f"- part: {part}\n            results: {results}\n", text)
 
     def test_the_leg_without_database_tests_the_solution_but_architecture_and_service(
         self,
@@ -142,7 +136,7 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         self.assertIn("if: ${{ !cancelled() && matrix.part == 'sem banco' }} ", reports)
         self.assertIn("run: bash tools/ci/core_test_reports.sh .verify-code/core ", reports)
 
-    def test_the_architecture_leg_tests_without_canaries_and_checks_the_format(self) -> None:
+    def test_the_architecture_leg_tests_the_suite_and_checks_the_format(self) -> None:
         text = job("core_tests")
         leg = step(text, ARCHITECTURE_TESTS)
         format_step = step(text, "dotnet format")
@@ -150,8 +144,6 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         for argument in (
             *REPORTS,
             "--filter-not-trait Category=RealService",
-            "--filter-not-trait Category=BuildCanary",
-            "--filter-not-trait Category=ProductionCanary",
             "--results-directory .verify-code/architecture ",
         ):
             with self.subTest(argument=argument):

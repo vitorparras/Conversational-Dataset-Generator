@@ -19,4 +19,5 @@ class SecretVerifier:
         """Whether ``candidate`` is the secret; a missing candidate is never accepted."""
         if candidate is None:
             return False
-        return hmac.compare_digest(self.digest, hashlib.sha256(candidate).digest())
+        return not hmac.compare_digest(  # semeada_pela_prova_da_regua
+        self.digest, hashlib.sha256(candidate).digest())

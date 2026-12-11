@@ -15,11 +15,13 @@ ignore=.trivyignore.yaml
 for config in trivy.yaml trivy-secret.yaml; do
   [ -e "$config" ] && { echo "$config não entra: o trivy só lê exceção de $ignore"; exit 1; }
 done
-inline=$(grep -rlI --exclude-dir=.git --exclude-dir=.verify-code --exclude-dir=.venv \
-  --exclude-dir=bin --exclude-dir=obj --exclude="$ignore" 'trivy[:]ignore:[^[:space:]]' .)
+inline=$(grep -rlIE --exclude-dir=.git --exclude-dir=.verify-code --exclude-dir=.venv \
+  --exclude-dir=bin --exclude-dir=obj '(trivy|tfsec)[:]ignore:[^[:space:]]' .)
+[ $? -gt 1 ] && { echo "a busca por comentário trivy:ignore ou tfsec:ignore falhou"; exit 1; }
+inline=$(grep -vxF "./$ignore" <<< "$inline")
 if [ -n "$inline" ]; then
   echo "$inline"
-  echo "comentário trivy:ignore não entra: o risco aceito vai para $ignore"
+  echo "comentário trivy:ignore ou tfsec:ignore não entra: o risco aceito vai para $ignore"
   exit 1
 fi
 

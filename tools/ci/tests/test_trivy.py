@@ -145,20 +145,25 @@ class TrivyTests(ScanCase):
                 self.assertIn(f"{name} não entra: o trivy só lê exceção de {IGNORE}", lines)
 
     def test_an_ignore_comment_outside_the_accepted_risks_fails_before_any_scan(self) -> None:
-        comment = "# trivy" + ":ignore:ZQX-0001\n"
-        (self.repo / IGNORE).write_text("# nenhum risco aceito\n" + comment, encoding="utf-8")
-        code, lines, _ = self.scan(0, 0)
-        self.assertEqual(code, 0, lines)
-
-        self.record.unlink(missing_ok=True)
         (self.repo / "zqx").mkdir()
-        (self.repo / "zqx" / "Dockerfile").write_text(comment + "FROM zqx\n", encoding="utf-8")
+        dockerfile = self.repo / "zqx" / "Dockerfile"
+        for tool in ("trivy", "tfsec"):
+            with self.subTest(tool=tool):
+                comment = f"# {tool}" + ":ignore:ZQX-0001\n"
+                (self.repo / IGNORE).write_text("# nenhum risco\n" + comment, encoding="utf-8")
+                dockerfile.unlink(missing_ok=True)
+                self.record.unlink(missing_ok=True)
+                code, lines, _ = self.scan(0, 0)
+                self.assertEqual(code, 0, lines)
 
-        code, lines, calls = self.scan(0, 0)
+                self.record.unlink(missing_ok=True)
+                dockerfile.write_text(comment + "FROM zqx\n", encoding="utf-8")
 
-        self.assertEqual(code, 1, lines)
-        self.assertEqual(calls, [])
-        self.assertIn("./zqx/Dockerfile", lines)
+                code, lines, calls = self.scan(0, 0)
+
+                self.assertEqual(code, 1, lines)
+                self.assertEqual(calls, [])
+                self.assertIn("./zqx/Dockerfile", lines)
 
 
 STATEMENT = "    statement: marcador sintético do teste\n"

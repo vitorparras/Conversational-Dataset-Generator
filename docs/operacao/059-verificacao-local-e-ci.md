@@ -43,10 +43,13 @@ de `tools/ci/lint-requirements.txt`. O `.github/workflows/codeql.yml` usa a mesm
 classificação com `--codeql`, só no pull request, e nela o `verify-docs` é código: a análise só é
 dispensada quando o diff é só documento, e então o job `dispensed` responde verde pelos nomes
 obrigatórios "Análise CodeQL (csharp)" e "(python)"; o push do main e o agendamento sempre
-analisam. Outro arquivo, workflow, action, diff vazio ou erro dá `heavy=true`; a execução agendada
-não classifica. No push do main, `tools/ci/changes.py --tested-sha <commit> --repository
-<dono/nome>` pergunta à API se uma execução de PR registrou a árvore do commit com os obrigatórios
-verdes: se sim, só rodam o CodeQL e os jobs leves; se não, também o build e os testes.
+analisam, e só eles leem também `actions` e `javascript-typescript`. Toda análise usa
+`security-extended` e `.github/codeql/codeql-config.yml`, que tira os exemplos das regras do
+semgrep em `tools/ci/tests/semgrep`. Outro arquivo, workflow, action, diff vazio ou erro dá
+`heavy=true`; a execução agendada não classifica. No push do main, `tools/ci/changes.py
+--tested-sha <commit> --repository <dono/nome>` pergunta à API se uma execução de PR registrou
+a árvore do commit com os obrigatórios verdes: se sim, só rodam o CodeQL e os jobs leves; se
+não, também o build e os testes.
 O motivo sai no `stderr`: `python tools/ci/changes.py --base origin/main`.
 
 Com `--base`, como no Build remoto, a mutação roda só nos módulos críticos que o diff alcança

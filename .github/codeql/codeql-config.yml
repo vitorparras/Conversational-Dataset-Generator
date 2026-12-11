@@ -1,0 +1,6 @@
+# Read by every analysis of .github/workflows/codeql.yml.
+name: CodeQL do projeto
+
+# The examples the semgrep rules are tested against hold planted findings on purpose.
+paths-ignore:
+  - tools/ci/tests/semgrep

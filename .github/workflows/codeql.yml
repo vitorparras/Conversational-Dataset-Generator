@@ -53,14 +53,12 @@ jobs:
     permissions:
       contents: read
       security-events: write
+    # The pull request analyzes the two languages the ruleset requires, with no job beyond them;
+    # main and the schedule also read the workflows and the screen script.
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - language: csharp
-            build-mode: manual
-          - language: python
-            build-mode: none
+        language: ${{ fromJSON(github.event_name == 'pull_request' && '["csharp","python"]' || '["csharp","python","actions","javascript-typescript"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,7 +72,9 @@ jobs:
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
+          build-mode: ${{ matrix.language == 'csharp' && 'manual' || 'none' }}
+          queries: security-extended
+          config-file: ./.github/codeql/codeql-config.yml
       # Same restore as the `build` job of verify-code.yml (locked), so the analysis sees the build the project ships.
       - name: Construir o núcleo para a extração do CodeQL
         if: matrix.language == 'csharp'

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -342,12 +343,9 @@ class CodeqlWorkflowTests(unittest.TestCase):
         self.assertEqual(dispensed["if"], "needs.changes.outputs.heavy == 'false'")
         self.assertEqual(
             [leg["language"] for leg in dispensed["strategy"]["matrix"]["include"]],
-            [leg["language"] for leg in analyze["strategy"]["matrix"]["include"]],
-        )
-        self.assertEqual(
-            sorted(leg["language"] for leg in analyze["strategy"]["matrix"]["include"]),
             ["csharp", "python"],
         )
+        self.assertEqual(check_names(analyze), check_names(dispensed))
         self.assertEqual(analyze["name"], "Análise CodeQL (${{ matrix.language }})")
         self.assertNotIn("uses", str(dispensed["steps"]))
 
@@ -454,6 +452,7 @@ REQUIRED_CHECKS = (
     "Análise CodeQL (csharp)",
     "Análise CodeQL (python)",
 )
+PULL_REQUEST_LANGUAGES = re.compile(r"github\.event_name == 'pull_request' && '(\[.*?\])'")
 PULL_REQUEST_CLAUSES: dict[str, Callable[[str], bool]] = {
     "!cancelled()": lambda heavy: True,
     "always()": lambda heavy: True,
@@ -472,8 +471,14 @@ def runs_on_pull_request(body: dict[str, Any], heavy: str) -> bool:
 
 
 def check_names(body: dict[str, Any]) -> list[str]:
-    """The names a job reports, one per leg of its matrix when it has one."""
-    legs = body.get("strategy", {}).get("matrix", {}).get("include", [{}])
+    """The names a job reports on a pull request, one per leg of its matrix when it has one."""
+    matrix = body.get("strategy", {}).get("matrix", {})
+    by_event = PULL_REQUEST_LANGUAGES.search(str(matrix.get("language", "")))
+    legs = (
+        [{"language": language} for language in json.loads(by_event[1])]
+        if by_event
+        else matrix.get("include", [{}])
+    )
     name = str(body["name"])
     return [name.replace("${{ matrix.language }}", leg.get("language", "")) for leg in legs]
 

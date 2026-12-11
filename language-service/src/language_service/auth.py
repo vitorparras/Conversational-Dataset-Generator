@@ -1,4 +1,4 @@
-"""The startup secret, kept as a digest and compared in constant time."""
+"""The startup secret, kept as a digest and compared in constant time (ensaio da P7)."""
 
 import hashlib
 import hmac

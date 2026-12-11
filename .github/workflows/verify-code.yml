@@ -691,7 +691,7 @@ jobs:
         if: ${{ failure() || github.event_name == 'schedule' }}
         env:
           MODULE: ${{ matrix.module }}
-        run: echo "name=log-da-mutacao-$(echo "$MODULE" | tr '/@' '--')-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
+        run: echo "name=log-da-mutacao-$(echo "$MODULE" | tr '/@' '--')-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Guardar o log do Stryker e o do host de teste quando o passo reprova
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -879,10 +879,10 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Reprovar commit do pull request que credita um assistente de IA
-        run: bash tools/ci/ai_attribution.sh origin/${{ github.base_ref }}
+        run: bash tools/ci/ai_attribution.sh origin/"$GITHUB_BASE_REF"
       - name: Reprovar migração publicada alterada, fora do nome AAAAMMDDHHMM ou antes da última da base
         if: ${{ !cancelled() }}
-        run: bash tools/ci/migration_order.sh origin/${{ github.base_ref }}
+        run: bash tools/ci/migration_order.sh origin/"$GITHUB_BASE_REF"
 
   # A run of main that fails (push, schedule or manual run) opens one issue labelled bug, citing the
   # commit and the run; the schedule and the manual run comment on the one still open instead of

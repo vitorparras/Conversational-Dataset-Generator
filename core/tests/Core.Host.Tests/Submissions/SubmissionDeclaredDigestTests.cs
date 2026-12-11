@@ -1,3 +1,4 @@
+using System.Net;
 using Core.Host.Submissions;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
@@ -34,5 +35,33 @@ public sealed class SubmissionDeclaredDigestTests
         Assert.Equal(
             (SubmissionKind.Invalid, "declared_digest:invalid", 0L, 0L),
             (outcome.Kind, string.Join(',', outcome.Fields!.Select(field => $"{field.Field}:{field.Code}")), request.Content.Position, await world.BatchCountAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task TheFormOfTheScreenCarriesTheAlgorithmAndTheDigestToTheReceipt()
+    {
+        await using var world = await SubmissionScreensRouteTests.World.StartAsync();
+        var fields = SubmissionScreensRouteTests.Fields();
+        fields["digestAlgorithm"] = "sha1";
+        fields["declaredDigest"] = Sha1;
+
+        _ = await world.PostAsync(fields);
+
+        Assert.Equal(new DeclaredDigest("sha1", Sha1), Assert.Single(await world.BatchesAsync()).Receipt!.Declared);
+    }
+
+    [DatabaseFact]
+    public async Task TheFormRefusedForTheDigestGivesBackTheAlgorithmAndTheDigestTypedAndWritesNothing()
+    {
+        await using var world = await SubmissionScreensRouteTests.World.StartAsync();
+        var fields = SubmissionScreensRouteTests.Fields();
+        fields["digestAlgorithm"] = "md5";
+        fields["declaredDigest"] = Sha1;
+
+        var (status, _, page) = await world.PostAsync(fields);
+
+        Assert.Equal((HttpStatusCode.BadRequest, 0L), (status, await world.Inner.BatchCountAsync()));
+        Assert.Contains("name=\"digestAlgorithm\" value=\"md5\" checked", page, StringComparison.Ordinal);
+        Assert.Contains($"value=\"{Sha1}\"", page, StringComparison.Ordinal);
     }
 }

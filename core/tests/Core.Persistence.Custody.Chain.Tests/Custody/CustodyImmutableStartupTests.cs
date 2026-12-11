@@ -251,6 +251,8 @@ public sealed class CustodyImmutableStartupTests
         Assert.False(report.Ready);
         Assert.Equal("Privilege", failure.Name);
         Assert.Matches(@"'app' responde como dono da tabela (public\.)?custody_event,", failure.Message);
+        // The owner reads the chain back only as owner: the change of owner took its privileges to app.
+        await database.RunAsSuperuserAsync($"ALTER TABLE {Table} OWNER TO owner");
         ChainIntegrity.Holds(await database.EventsAsync());
     }
 

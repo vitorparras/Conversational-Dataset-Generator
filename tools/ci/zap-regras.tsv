@@ -4,4 +4,3 @@
 # line, an indented comment included, and lists every exception before the scan.
 #
 # 10020	IGNORE	(Missing Anti-clickjacking Header)	one sentence saying why, citing #0000
-10049	INFO	(Storable and Cacheable Content)	/robots.txt e /sitemap.xml saem sem Cache-Control até o núcleo responder com no-store (#1223)

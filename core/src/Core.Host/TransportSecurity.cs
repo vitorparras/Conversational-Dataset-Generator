@@ -5,7 +5,7 @@ namespace Core.Host;
 
 /// <summary>
 /// What the host asks of the browser: a cookie that travels only on the encrypted channel and, on every answer, that the browser come back only on it, load nothing
-/// from another origin, let no page frame this one, never guess the kind of a content and send no address onward.
+/// from another origin, let no page frame this one, never guess the kind of a content, send no address onward and keep no answer in a cache.
 /// </summary>
 internal static class TransportSecurity
 {
@@ -41,6 +41,7 @@ internal static class TransportSecurity
                 headers.ContentSecurityPolicy = ContentPolicy;
                 headers.XContentTypeOptions = "nosniff";
                 headers["Referrer-Policy"] = "no-referrer";
+                headers.CacheControl = "no-store";
                 return Task.CompletedTask;
             });
             return next(context);

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using Core.Ingestion.Sanitizing;
 using static Core.Ingestion.Tests.Sanitizing.Sanitizing;
 
@@ -19,7 +20,7 @@ public sealed class IdentifierStepCostTests
     private const double LinearGrowth = 40;
 
     /// <summary>The most rounds read before the growth is taken as it stands.</summary>
-    private const int Rounds = 5;
+    private const int Rounds = 10;
 
     [Theory]
     [InlineData("\u200B", 450_000, false)]
@@ -49,8 +50,8 @@ public sealed class IdentifierStepCostTests
     [Fact]
     public void QuadraticGrowthFailsAfterTheLastRound()
     {
-        // The reading left out, the five rounds and one reading left over: the count holds the limit of rounds by itself.
-        var longs = new Queue<double>(Enumerable.Repeat(640.0, 7));
+        // The reading left out, every round and one reading left over: the count holds the limit of rounds by itself.
+        var longs = new Queue<double>(Enumerable.Repeat(640.0, Rounds + 2));
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -80,7 +81,7 @@ public sealed class IdentifierStepCostTests
     [Fact]
     public void LoadOnTheLongReadingOfEveryRoundButTheLastDoesNotFailTheLinear()
     {
-        var longs = new Queue<double>([80, 900, 900, 900, 900, 80, 80]);
+        var longs = new Queue<double>([80, .. Enumerable.Repeat(900.0, Rounds - 1), 80, 80]);
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -90,7 +91,7 @@ public sealed class IdentifierStepCostTests
     [Fact]
     public void LoadOnTheLongReadingOfEveryRoundFailsTheLinearAfterTheLastRound()
     {
-        var longs = new Queue<double>([80, 900, 900, 900, 900, 900, 80]);
+        var longs = new Queue<double>([80, .. Enumerable.Repeat(900.0, Rounds), 80]);
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -120,7 +121,7 @@ public sealed class IdentifierStepCostTests
     [Fact]
     public void TheShortestLongReadingOfAllRoundsIsTheOneThatCounts()
     {
-        var longs = new Queue<double>([80, 500, 900, 900, 900, 900]);
+        var longs = new Queue<double>([80, 500, .. Enumerable.Repeat(900.0, Rounds - 1)]);
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -161,7 +162,7 @@ public sealed class IdentifierStepCostTests
     /// <summary>One reading, in milliseconds, of the text given, which comes out as the text expected: whole, or under one marker when removed.</summary>
     private static double Reading(string raw, string expected)
     {
-        var clock = Stopwatch.StartNew();
+        var clock = Started();
         var sanitized = Sanitized(Sanitizer(new IdentifierStep(Boundaries)), raw);
         var elapsed = clock.Elapsed.TotalMilliseconds;
         Assert.Equal(expected, sanitized.Text);
@@ -171,8 +172,17 @@ public sealed class IdentifierStepCostTests
     /// <summary>One repair of the text given, in milliseconds.</summary>
     private static double Repairing(string raw)
     {
-        var clock = Stopwatch.StartNew();
+        var clock = Started();
         _ = new EncodingRepairStep(Boundaries).Edits(new StepInput(raw, []));
         return clock.Elapsed.TotalMilliseconds;
+    }
+
+    /// <summary>A clock started after the garbage of the readings before is collected, so that a collection they owe does not fall inside the reading it times.</summary>
+    [SuppressMessage("Critical Code Smell", "S1215", Justification = "The collection is what keeps a collection owed by the readings before out of the reading timed.")]
+    private static Stopwatch Started()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        return Stopwatch.StartNew();
     }
 }

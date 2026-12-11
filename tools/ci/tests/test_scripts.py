@@ -1,4 +1,5 @@
-"""Tests for the scripts of tools/ci that run one step each (tools_tests, package and offline_start): the command line they share, its report and exit codes, and the workflow lines
+"""Tests for the scripts of tools/ci that run one step each (tools_tests, package and
+offline_start): the command line they share, its report and exit codes, and the workflow lines
 that call them."""
 
 from __future__ import annotations

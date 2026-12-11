@@ -116,6 +116,7 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         for part, results in RESULTS.items():
             with self.subTest(part=part):
                 self.assertIn(f"- part: {part}\n            results: {results}\n", text)
+        self.assertEqual(len(RESULTS), text.count("- part: "), "a matriz tem perna a mais")
 
     def test_the_leg_without_database_tests_the_solution_but_architecture_and_service(
         self,

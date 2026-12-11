@@ -1,38 +1,22 @@
-"""Runs the core test suites with Cobertura coverage; a test project that executes nothing fails.
+"""Reads the TRX reports a test run wrote and judges them; a project that ran no test fails.
 
-Skipped tests do not fail the step, but each project that skipped some is named with the reasons,
-whether the step passes or fails. The tests that start the real language service are left out
-(`Category=RealService`) so the step passes without `uv`; `test_real_service` runs them. So is
-Core.Tests.Architecture (MSBuild property `ArchitectureRunsApart`), which `test_architecture`
-runs by itself, and so are the tests marked `Category=Database`, which `test_core_database` runs."""
+Skipped tests do not fail the run, but each project that skipped some is named with the reasons,
+whether it passes or fails. The canaries step (`test_architecture.run_canaries`) is the one that
+runs `dotnet test` and asks for this verdict."""
 
 from __future__ import annotations
 
 import os
-import re
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from xml.etree import ElementTree
 
-from steps.build_core import SOLUTION
-from steps.common import CommandOutcome, Context, StepResult, failed, passed, reset_directory, tail
+from steps.common import CommandOutcome, StepResult, failed, passed, tail
 
-NAME = "test_core"
-RESULTS = "core"
-DATABASE_NAME = "test_core_database"
-DATABASE_RESULTS = "core-database"
-DATABASE_TRAIT = "Category=Database"
-DATABASE_MARK = 'Trait("Category", "Database")'
-TEST_ATTRIBUTE = re.compile(r"\[\w*(Fact|Theory)\b")
-# a test project the filter left with no test exits 8: that part has nothing of it to run
-EMPTY_PROJECT_PASSES = ("--ignore-exit-code", "8")
 REAL_SERVICE_TRAIT = "Category=RealService"
 WITHOUT_REAL_SERVICE = ("--filter-not-trait", REAL_SERVICE_TRAIT)
-# the project file reads it: with it true, `dotnet test` of the solution does not run the project
-ARCHITECTURE_APART = "ArchitectureRunsApart"
 ARCHITECTURE = "Core.Tests.Architecture"
-APART = "test_architecture"
 MESSAGE_LINES = 200
 
 
@@ -48,19 +32,6 @@ class TestRun:
     failures: tuple[str, ...] = ()
     start: datetime | None = None
     finish: datetime | None = None
-
-
-def test_projects(solution: Path) -> tuple[str, ...]:
-    """The test projects the solution lists, by name; a library that is no test project is out."""
-    text = solution.read_text(encoding="utf-8")
-    paths = (p.replace("\\", "/") for p in re.findall(r'Path="([^"]+\.csproj)"', text))
-    return tuple(
-        sorted(
-            Path(p).stem
-            for p in paths
-            if p.startswith("tests/") and is_test_project(solution.parent / p)
-        )
-    )
 
 
 def is_test_project(project: Path) -> bool:
@@ -155,7 +126,7 @@ def describe_skips(run: TestRun) -> str:
 
 
 def judge(
-    runs: tuple[TestRun, ...], projects: tuple[str, ...], dotnet: CommandOutcome, name: str = NAME
+    runs: tuple[TestRun, ...], projects: tuple[str, ...], dotnet: CommandOutcome, name: str
 ) -> StepResult:
     """The verdict, then every project that skipped tests and when each ran, pass or fail."""
     result = verdict(runs, projects, dotnet, name)
@@ -164,7 +135,7 @@ def judge(
 
 
 def verdict(
-    runs: tuple[TestRun, ...], projects: tuple[str, ...], dotnet: CommandOutcome, name: str = NAME
+    runs: tuple[TestRun, ...], projects: tuple[str, ...], dotnet: CommandOutcome, name: str
 ) -> StepResult:
     """Every test project ran at least one test, none failed, and `dotnet test` exited clean."""
     executed = {run.project: run.executed for run in runs if run.executed > 0}
@@ -186,55 +157,8 @@ def verdict(
     return passed(name, f"{sum(executed.values())} testes executados em {len(executed)} projetos")
 
 
-def asked_in(solution: Path, project: str, database: bool) -> bool:
-    """Whether the part must run a test of the project: the database part, with a test file marked
-    `Category=Database`; the other, with an unmarked one or none to read. The reading is by file, so
-    a file mixing marked and unmarked tests counts as marked."""
-    sources = (solution.parent / "tests" / project).rglob("*.cs")
-    texts = (f.read_text(encoding="utf-8") for f in sources)
-    tests = [text for text in texts if TEST_ATTRIBUTE.search(text)]
-    marked = [DATABASE_MARK in text for text in tests]
-    return any(marked) if database else not tests or not all(marked)
-
-
-def run_database(ctx: Context) -> StepResult:
-    return run(ctx, database=True)
-
-
-def run(ctx: Context, database: bool = False) -> StepResult:
-    name = DATABASE_NAME if database else NAME
-    solution = ctx.root / SOLUTION
-    if not solution.is_file():
-        return failed(name, f"{SOLUTION} não existe: não há suíte para rodar")
-    results = ctx.out_dir / (DATABASE_RESULTS if database else RESULTS)
-    reset_directory(results)
-    command = [
-        "dotnet",
-        "test",
-        SOLUTION,
-        "--no-build",
-        "--coverage",
-        "--coverage-output-format",
-        "cobertura",
-        "--report-xunit-trx",
-        *WITHOUT_REAL_SERVICE,
-        "--filter-trait" if database else "--filter-not-trait",
-        DATABASE_TRAIT,
-        *EMPTY_PROJECT_PASSES,
-        f"-p:{ARCHITECTURE_APART}=true",
-        "--results-directory",
-        str(results),
-    ]
-    outcome = ctx.run(command, ctx.root)
-    if any(read_trx(trx).project == ARCHITECTURE for trx in results.glob("*.trx")):
-        return failed(name, f"o {ARCHITECTURE} rodou no {name}: ele roda sozinho no {APART}")
-    others = (p for p in test_projects(solution) if p != ARCHITECTURE)
-    projects = tuple(p for p in others if asked_in(solution, p, database))
-    return conclude(results, projects, outcome, name)
-
-
 def conclude(
-    results: Path, projects: tuple[str, ...], outcome: CommandOutcome, name: str = NAME
+    results: Path, projects: tuple[str, ...], outcome: CommandOutcome, name: str
 ) -> StepResult:
     """The verdict from what the run wrote to the results directory."""
     reports = tuple(read_trx(trx) for trx in sorted(results.glob("*.trx")))

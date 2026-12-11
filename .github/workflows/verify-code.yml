@@ -255,8 +255,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - name: Restaurar travado e construir o núcleo (a mesma etapa da régua)
-        run: python tools/verify-code/verify.py --step build_core
+      # --force resolves again even over an up-to-date obj/: without it the locked restore never
+      # compares the lock files with the projects
+      - name: Restaurar travado e construir o núcleo com aviso como erro
+        run: |
+          dotnet restore core/Core.slnx --locked-mode --force
+          dotnet build core/Core.slnx --no-restore -warnaserror
       - name: Construir o projeto de navegador em Release, nos pacotes já restaurados (as versões do Playwright e do axe estão em core/Directory.Packages.props)
         run: dotnet build core/tests/Core.Host.Tests.Browser/Core.Host.Tests.Browser.csproj -c Release --no-restore
       - name: Empacotar bin e obj do núcleo
@@ -322,15 +326,32 @@ jobs:
       - name: Validar o compose da raiz com o .env.example (a subida inteira é noturna, em offline_start)
         if: matrix.part == 'com banco'
         run: docker compose --env-file .env.example config --quiet
-      - name: Testar o núcleo sem banco e sem o serviço real
+      # --zero-tests-policy strict: a project whose tests were all skipped ran none, and that fails
+      - name: Testar o núcleo sem banco, sem o serviço real e sem a arquitetura (que roda à parte)
         if: matrix.part == 'sem banco'
-        run: python tools/verify-code/verify.py --step test_core
-      - name: Testar o núcleo com banco, sem o serviço real
+        run: >-
+          dotnet test core/Core.slnx --no-build
+          --coverage --coverage-output-format cobertura --report-xunit-trx
+          --filter-not-trait Category=RealService --filter-not-trait Category=Database
+          --zero-tests-policy strict -p:ArchitectureRunsApart=true
+          --results-directory .verify-code/core
+      - name: Conferir que cada projeto de teste da solução deixou relatório
+        if: ${{ !cancelled() && matrix.part == 'sem banco' }}
+        run: bash tools/ci/core_test_reports.sh .verify-code/core
+      - name: Testar o núcleo com banco, sem o serviço real, cada projeto que tem teste de banco
         if: matrix.part == 'com banco'
-        run: python tools/verify-code/verify.py --step test_core_database
-      - name: Testar a arquitetura sem os canários e verificar o formato do núcleo
+        run: bash tools/ci/core_tests_by_trait.sh Database .verify-code/core-database
+      - name: Testar a arquitetura sem os canários
         if: matrix.part == 'arquitetura'
-        run: python tools/verify-code/verify.py --step test_architecture format_core
+        run: >-
+          dotnet test --project core/tests/Core.Tests.Architecture/Core.Tests.Architecture.csproj
+          --no-build --coverage --coverage-output-format cobertura --report-xunit-trx
+          --filter-not-trait Category=RealService --filter-not-trait Category=BuildCanary
+          --filter-not-trait Category=ProductionCanary --zero-tests-policy strict
+          --results-directory .verify-code/architecture
+      - name: Verificar o formato do núcleo
+        if: ${{ !cancelled() && matrix.part == 'arquitetura' }}
+        run: dotnet format core/Core.slnx --verify-no-changes --no-restore
       - name: Rodar os canários (no pull request, os de build só se o diff alcança arquivo que o build lê)
         if: matrix.part == 'canários'
         env:
@@ -378,12 +399,15 @@ jobs:
           path: ${{ runner.temp }}/build-nucleo
       - name: Desempacotar bin e obj no lugar
         run: zstd -d -q -c "$RUNNER_TEMP/build-nucleo/build-nucleo.tar.zst" | tar -xf -
-      - name: Instalar uv na versão fixada (test_real_service chama `uv run --frozen`)
+      - name: Instalar uv na versão fixada (os testes do serviço real chamam `uv run --frozen`)
         run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt
       - name: Sincronizar o ambiente do serviço (o modelo do spaCy vem do GitHub; só baixar repete, nunca o pytest)
         run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
-      - name: Testar com o serviço real e verificar as ferramentas
-        run: python tools/verify-code/verify.py --step test_real_service lint_tools test_tools
+      - name: Testar o núcleo com o serviço real (basta um projeto executar teste)
+        run: bash tools/ci/core_tests_by_trait.sh RealService .verify-code/real-service algum
+      - name: Verificar as ferramentas
+        if: ${{ !cancelled() }}
+        run: python tools/verify-code/verify.py --step lint_tools test_tools
       - name: Guardar os relatórios do serviço real para o job `dotnet`
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

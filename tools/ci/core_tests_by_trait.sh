@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# The core test projects with a test file marked `Category=<category>`, each by itself and side by
+# side, only the tests of that category, with Cobertura and TRX into <folder>. Under the strict
+# policy a project whose tests were all skipped (no database, no uv) exits 8 as one that ran none:
+# that fails, unless `algum` is given, when it is enough that one project ran a test.
+# Usage: bash tools/ci/core_tests_by_trait.sh <category> <folder> [algum]
+set -uo pipefail
+
+category=$1 folder=$2 mode=${3:-}
+filters=(--filter-trait "Category=$category")
+# the real service has a run of its own: the other categories leave it out
+[ "$category" = RealService ] || filters+=(--filter-not-trait Category=RealService)
+
+projects=()
+while IFS= read -r name; do
+  [ -f "core/tests/$name/$name.csproj" ] && projects+=("$name")
+done < <(grep -rlE --include='*.cs' '\[\w*(Fact|Theory)\b' core/tests \
+  | xargs -r grep -lF "Trait(\"Category\", \"$category\")" | cut -d/ -f3 | sort -u)
+if [ ${#projects[@]} -eq 0 ]; then
+  echo "nenhum projeto tem teste marcado Category=$category"
+  exit 1
+fi
+
+declare -A running=()
+ran=0 failed=0
+judge() {
+  local pid code
+  wait -n -p pid
+  code=$?
+  case $code in
+    0) ran=$((ran + 1)) ;;
+    8)
+      echo "${running[$pid]}: nenhum teste Category=$category executou (todos pulados ou nenhum)"
+      [ "$mode" = algum ] || failed=1
+      ;;
+    *)
+      echo "${running[$pid]}: dotnet test terminou com $code"
+      failed=1
+      ;;
+  esac
+  unset "running[$pid]"
+}
+
+for name in "${projects[@]}"; do
+  [ ${#running[@]} -lt "$(nproc)" ] || judge
+  dotnet test --project "core/tests/$name/$name.csproj" --no-build --coverage \
+    --coverage-output-format cobertura --report-xunit-trx "${filters[@]}" \
+    --zero-tests-policy strict --results-directory "$folder" &
+  running[$!]=$name
+done
+while [ ${#running[@]} -gt 0 ]; do judge; done
+
+if [ "$ran" -eq 0 ]; then
+  echo "nenhum teste Category=$category executou: o passo não passa vazio"
+  exit 1
+fi
+[ "$failed" -eq 0 ] && echo "Category=$category: testes executados em $ran projeto(s)"
+exit "$failed"

@@ -30,7 +30,7 @@ internal static class PublishedHost
             "publish", Project, "--artifacts-path", tree.Path, "-p:RestoreLockedMode=true", "--configuration", "Release",
             "--output", folder, "-nodeReuse:false", "-p:UseSharedCompilation=false",
 
-            // build_core already runs the analyzers over these sources; skipping them leaves the emitted files (generators still run) and spares the limit (#969).
+            // The build of the CI already runs the analyzers over these sources; skipping them leaves the emitted files (generators still run) and spares the limit (#969).
             "-p:RunAnalyzers=false",
         ];
         foreach (var argument in arguments)

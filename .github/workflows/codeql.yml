@@ -71,7 +71,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-      # Same restore as the build_core step (locked), so the analysis sees the build the project ships.
+      # Same restore as the `build` job of verify-code.yml (locked), so the analysis sees the build the project ships.
       - name: Construir o núcleo para a extração do CodeQL
         if: matrix.language == 'csharp'
         run: |

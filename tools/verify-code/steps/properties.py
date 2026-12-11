@@ -2,20 +2,20 @@
 
 The core side runs the whole solution filtered by the trait, so a property is found wherever its
 module keeps it, in any test project; a project with none is no failure, only a side with none is.
-The core is not built here: like `test_core`, the step runs on the build `build_core` made (in the
-workflow, the one the `build` job packed).
+The core is not built here: the step runs on a build made before it (in the workflow, the one the
+`build` job packed).
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from steps.build_core import SOLUTION
 from steps.build_service import LOCKED, UV
 from steps.common import CommandOutcome, Context, StepResult, failed, passed, reset_directory, tail
 from steps.property_evidence import NONE, PropertyEvidence, from_junit, from_trx
 
 NAME = "properties"
+SOLUTION = "core/Core.slnx"
 RESULTS = "properties"
 CORE_SIDE = "núcleo (.NET)"
 SERVICE_SIDE = "serviço (Python)"

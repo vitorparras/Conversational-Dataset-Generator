@@ -22,12 +22,10 @@ from itertools import takewhile
 from pathlib import Path
 
 from steps import (
-    build_core,
     build_service,
     changes,
     coverage_by_area,
     floors,
-    format_core,
     lint_service,
     lint_tools,
     mutation,
@@ -37,8 +35,6 @@ from steps import (
     properties,
     ruler_proof,
     test_architecture,
-    test_core,
-    test_real_service,
     test_service,
     test_tools,
     tested_tree,
@@ -59,13 +55,7 @@ class StepSpec:
 
 
 STEPS: tuple[StepSpec, ...] = (
-    StepSpec(build_core.NAME, build_core.run),
-    StepSpec(test_core.NAME, test_core.run),
-    StepSpec(test_core.DATABASE_NAME, test_core.run_database),
-    StepSpec(test_architecture.NAME, test_architecture.run),
     StepSpec(test_architecture.CANARIES_NAME, test_architecture.run_canaries),
-    StepSpec(test_real_service.NAME, test_real_service.run),
-    StepSpec(format_core.NAME, format_core.run),
     StepSpec(lint_tools.NAME, lint_tools.run),
     StepSpec(test_tools.NAME, test_tools.run),
     StepSpec(build_service.NAME, build_service.run),

@@ -58,29 +58,35 @@ com o motivo de cada módulo no `stderr`, e o job o copia para o resumo da execu
 alcançado a matriz fica vazia e o agregado aceita `skipped`, desde
 que o `changes` tenha passado; a lista falhar reprova.
 
-A ordem é única: `--step test_core` sozinho, em árvore limpa, falha porque testa com `--no-build`;
-`build_core` vem antes, e a execução sem argumento segue essa ordem. Os passos `lint_tools` e
-`test_tools` exigem `ruff`, `pyright`, `coverage` e `pyyaml` nas versões de
+Os passos `lint_tools` e `test_tools` exigem `ruff`, `pyright`, `coverage` e `pyyaml` nas versões de
 `tools/verify-code/lint-requirements.txt` (`pip install -r`).
 
-O passo `test_core` deixa de fora os testes que sobem o serviço real (trait `Category=RealService`)
-e passa sem `uv`; o passo `test_real_service` roda só esses, com `uv` instalado, lista os testes
-pulados com o motivo e escreve a cobertura que o `coverage` soma à do `test_core` antes do
-`floors`. O `tools/ci/ai_attribution.sh` lê as mensagens dos commits entre a base e o HEAD e
-reprova o trailer `Co-authored-by` de assistente de IA e a linha "Generated with", nomeando o
-hash e a linha; co-autoria humana e `dependabot[bot]` passam.
+Na CI, o núcleo é restaurado travado e construído com aviso como erro (`dotnet build -warnaserror`),
+e os testes rodam com `dotnet test --zero-tests-policy strict`: projeto cujos testes foram todos
+pulados não executou teste, e reprova. A perna sem banco testa a solução sem os testes que sobem o
+serviço real (trait `Category=RealService`), sem os de banco (`Category=Database`) e sem o
+`Core.Tests.Architecture`; `tools/ci/core_tests_by_trait.sh` roda, projeto a projeto, os que têm
+teste de uma dessas duas marcas: com banco, cada projeto tem de executar teste; com o serviço real,
+basta um. Na perna sem banco, `tools/ci/core_test_reports.sh` confere que cada projeto de teste de
+`core/Core.slnx`, fora o que diz `<IsTestProject>false</IsTestProject>`, deixou relatório; por isso,
+projeto só com testes de banco reprova ali. A escolha por marca lê o texto: teste marcado
+`Category=Database` ou `Category=RealService` fora de arquivo com `[Fact]` ou `[Theory]`, como numa
+classe base, não roda em perna nenhuma; hoje os projetos escolhidos coincidem com os que têm esses
+testes (8 com banco, 3 com o serviço real). Cada perna escreve Cobertura e TRX na pasta de
+`.verify-code/` que o `coverage` lê antes do `floors`. O `tools/ci/ai_attribution.sh` lê as
+mensagens dos commits entre a base e o HEAD e reprova o trailer `Co-authored-by` de assistente de IA
+e a linha "Generated with", nomeando o hash e a linha; co-autoria humana e `dependabot[bot]` passam.
 
-O `test_core` também deixa de fora os testes de banco (trait `Category=Database`), que
-`--step test_core_database` roda; cada um exige teste só dos projetos que têm testes da sua parte.
-O `test_architecture` deixa os canários (traits `Category=BuildCanary` e
-`Category=ProductionCanary`) para `--step test_build_canaries`. Na CI, o job "Testes do núcleo" roda
-os quatro em pernas paralelas sobre o pacote do job `build`, e a perna da arquitetura roda também o
-`format_core`; ao lado delas, o job `tools` roda `test_real_service`, `lint_tools` e `test_tools`,
-e o `dotnet` mede a cobertura com os relatórios de todos e reprova se um falhou. Com
-`--base`, `--step test_build_canaries` dispensa os canários de build (os de produção sempre rodam)
-se o diff não alcança arquivo que o build lê: projeto, .props, .targets, .rsp, .editorconfig,
-.globalconfig, `core/BannedSymbols.txt`, `global.json`, nuget.config, o próprio
-`Core.Tests.Architecture` e as fixtures de `core/tests/fixtures/code-rules`, o próprio passo e o
+A perna da arquitetura deixa os canários (traits `Category=BuildCanary` e
+`Category=ProductionCanary`) para `--step test_build_canaries` e verifica o formato com
+`dotnet format core/Core.slnx --verify-no-changes`: qualquer mudança que o `.editorconfig` exija
+reprova. O job "Testes do núcleo" roda as quatro pernas em paralelo sobre o pacote do job `build`;
+ao lado delas, o job `tools` roda os testes com o serviço real, `lint_tools` e `test_tools`, e o
+`dotnet` mede a cobertura com os relatórios de todos e reprova se um falhou. Com `--base`,
+`--step test_build_canaries` dispensa os canários de build (os de produção sempre rodam) se o diff
+não alcança arquivo que o build lê: projeto, .props, .targets, .rsp, .editorconfig, .globalconfig,
+`core/BannedSymbols.txt`, `global.json`, nuget.config, o próprio `Core.Tests.Architecture` e as
+fixtures de `core/tests/fixtures/code-rules`, o próprio passo e o
 `.github/workflows/verify-code.yml`. Um push no main que reprova abre uma issue com o rótulo `bug`,
 citando o commit e a execução; a noturna e a execução manual no main que reprovam abrem uma só,
 "main vermelho na régua noturna", e comentam nela enquanto segue aberta. O token do job "Issue do
@@ -160,8 +166,7 @@ saída do verificador, a partir da tabela; uma seção `[tool.mutmut]` em
 leria no lugar dela. Cada linguagem é cortada no teto. Com a máquina livre, o passo soma cerca de
 4 minutos à execução sem argumento.
 
-O passo `format_core` roda `dotnet format core/Core.slnx --verify-no-changes`: qualquer mudança que
-o `.editorconfig` exija reprova. O passo `properties` roda as propriedades das duas linguagens (no
+O passo `properties` roda as propriedades das duas linguagens (no
 núcleo, a trait `Kind=Property`; no serviço, a marca `property`) e reprova o lado que não executou
 nenhuma. O passo `offline_start` sobe o núcleo publicado em contêineres, só com o loopback, sob
 `strace`, e reprova a conexão externa, a consulta de DNS e a partida que não chega à linha de
@@ -175,8 +180,8 @@ de qualquer projeto.
 Os testes de banco dos projetos `Core.Persistence*.Tests` de `core/tests`, um por área mais o da
 área-mãe, e de `core/tests/Core.Tests.Integration` constroem a mesma imagem com Testcontainers e
 senhas aleatórias. Sem Docker, os testes de banco saltam com o aviso "Docker indisponível: teste de
-banco saltado", e `--step test_core_database` lista o projeto e o motivo, passe ou não; com
-`CI=true`, como na verificação contínua, eles rodam sempre, e a falta de Docker reprova.
+banco saltado"; com `CI=true`, como na verificação contínua, eles rodam sempre, e a falta de
+Docker reprova.
 
 ## Serviço de linguagem
 

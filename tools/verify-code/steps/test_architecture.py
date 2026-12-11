@@ -1,15 +1,11 @@
-"""Runs Core.Tests.Architecture by itself, with Cobertura coverage; it fails empty, like test_core.
+"""Runs the canaries of Core.Tests.Architecture, with Cobertura coverage; it fails empty.
 
-The project restores and builds fixtures and a copy of the repository many times over; run with
-the other test projects, it kept `test_core` past the limit of one command (#961). `test_core`
-takes it out of the solution's run with the property `ArchitectureRunsApart`, and this step runs it
-alone, in the same job, on the build `build_core` made. Each dotnet process the tests ran is listed
-with its wait for a turn and its run, then the totals, whether the step passes or fails.
-
-The canaries run MSBuild many times over; this step leaves them to `test_build_canaries`, which runs
-them in a CI leg of their own. The ones over production (`Category=ProductionCanary`) always run;
-with a base (a pull request), the build canaries (`Category=BuildCanary`), over fixtures and the
-build files, are dispensed when the diff reaches no file a build reads."""
+The workflow runs the rest of the suite with `dotnet test` itself; the canaries run MSBuild many
+times over, so this step runs them in a CI leg of their own, on the build the `build` job made.
+Each dotnet process the tests ran is listed with its wait for a turn and its run, then the totals,
+whether the step passes or fails. The canaries over production (`Category=ProductionCanary`) always
+run; with a base (a pull request), the build canaries (`Category=BuildCanary`), over fixtures and
+the build files, are dispensed when the diff reaches no file a build reads."""
 
 from __future__ import annotations
 
@@ -24,8 +20,6 @@ from steps.changes import changed_paths
 from steps.common import Context, StepResult, failed, reset_directory
 from steps.test_core import ARCHITECTURE, WITHOUT_REAL_SERVICE, conclude
 
-NAME = "test_architecture"
-RESULTS = "architecture"
 PROJECT = f"core/tests/{ARCHITECTURE}/{ARCHITECTURE}.csproj"
 DOTNET_LOG_VARIABLE = "ARCHITECTURE_DOTNET_LOG"
 DOTNET_LOG = "architecture-dotnet.log"
@@ -35,7 +29,6 @@ CANARIES_NAME = "test_build_canaries"
 CANARIES_RESULTS = "build-canaries"
 BUILD_CANARIES = "Category=BuildCanary"
 PRODUCTION_CANARIES = "Category=ProductionCanary"
-WITHOUT_CANARIES = ("--filter-not-trait", BUILD_CANARIES, "--filter-not-trait", PRODUCTION_CANARIES)
 # two --filter-trait run the tests that carry either trait
 ONLY_CANARIES = ("--filter-trait", BUILD_CANARIES, "--filter-trait", PRODUCTION_CANARIES)
 ONLY_PRODUCTION_CANARIES = ("--filter-trait", PRODUCTION_CANARIES)
@@ -98,10 +91,6 @@ def describe_processes(log: Path) -> tuple[str, ...]:
         f"espera total {sum(wait for _, wait, _ in runs):.1f}s, "
         f"maior {longest[0]} {longest[2]:.1f}s",
     )
-
-
-def run(ctx: Context) -> StepResult:
-    return run_suite(ctx, NAME, RESULTS, WITHOUT_CANARIES)
 
 
 def run_canaries(ctx: Context) -> StepResult:

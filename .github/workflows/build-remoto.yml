@@ -137,7 +137,7 @@ jobs:
             dotnet test --project core/tests/Core.Tests.Architecture/Core.Tests.Architecture.csproj -c Release --no-build > "$RUNNER_TEMP/architecture.log" 2>&1
             architecture=$?
           fi
-          # Cada projeto na sua vez, sem o serviço real (não há uv no runner), como o passo test_core; `tests` guarda o primeiro código diferente de zero.
+          # Cada projeto na sua vez, sem o serviço real (não há uv no runner), como a perna sem banco da CI; `tests` guarda o primeiro código diferente de zero.
           failing=
           if [ -n "$PROJECTS" ]; then
             tests=0

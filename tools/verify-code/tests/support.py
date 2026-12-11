@@ -21,13 +21,6 @@ from steps.common import OUTPUT_DIRECTORY, CommandOutcome, Context, RunCommand, 
 VERIFY_CODE = Path(__file__).resolve().parents[1]
 SUCCESS = CommandOutcome(True, "")
 
-SOLUTION_WITH_TESTS = (
-    "<Solution>\n"
-    '  <Project Path="src/Core.Host/Core.Host.csproj" />\n'
-    '  <Project Path="tests/Alpha.Tests/Alpha.Tests.csproj" />\n'
-    '  <Project Path="tests/Beta.Tests/Beta.Tests.csproj" />\n'
-    "</Solution>\n"
-)
 
 PYPROJECT_WITH_TESTS = (
     "[project]\n"

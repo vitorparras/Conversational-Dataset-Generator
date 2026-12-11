@@ -40,7 +40,7 @@ revisado que o trouxe; o que não tiver origem revisada sai por reversão, em pu
 ## Dependência maliciosa
 
 A versão travada não muda sozinha: a restauração do núcleo é em modo travado
-(`test_restore_runs_in_locked_mode_before_the_build`), o serviço confere o
+(`test_the_build_job_restores_locked_builds_warnings_as_errors_and_packs_it`), o serviço confere o
 `language-service/uv.lock` (`test_sync_asserts_the_lock_inside_the_service_folder`) e cada
 ação é fixada por SHA
 (`test_every_action_is_pinned_by_sha_with_a_version_comment`). Volte à versão anterior por pull

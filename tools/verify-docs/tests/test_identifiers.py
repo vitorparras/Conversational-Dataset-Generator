@@ -153,7 +153,7 @@ class IdentifiersTests(unittest.TestCase):
 
     def test_words_constants_commands_keys_and_files_are_not_checked(self) -> None:
         code, output = self.verify_citing(
-            "Justification", "PESSOA_1", "--step build_core", "Host:LogFile", "report_tool.toml"
+            "Justification", "PESSOA_1", "--step lint_tools", "Host:LogFile", "report_tool.toml"
         )
 
         self.assertEqual(code, 0, output)

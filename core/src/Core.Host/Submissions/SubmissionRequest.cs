@@ -26,6 +26,12 @@ internal sealed record SubmissionRequest
     /// <summary>The explicit choice of saying the origin is unknown, which is a valid answer; it excludes <see cref="Origin" />.</summary>
     internal bool OriginUnknown { get; init; }
 
+    /// <summary>The code of the algorithm of the digest the origin informed, <c>md5</c> or <c>sha1</c>; null when none was informed.</summary>
+    internal string? DigestAlgorithm { get; init; }
+
+    /// <summary>The digest the origin informed for the file, as typed; kept as informed, never checked against the file.</summary>
+    internal string? DeclaredDigest { get; init; }
+
     /// <summary>The stream of the file; the service reads it and never past the limit.</summary>
     internal required Stream Content { get; init; }
 

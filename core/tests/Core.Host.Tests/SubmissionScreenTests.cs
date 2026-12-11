@@ -63,6 +63,21 @@ public sealed class SubmissionScreenTests
         Assert.Contains("id=\"originUnknown\" type=\"checkbox\" name=\"originUnknown\" value=\"true\" checked aria-invalid=\"true\" aria-describedby=\"origem-erro\"", page, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task ADigestRefusedCarriesItsErrorAndTheFormGivesBackTheAlgorithmAndTheDigestTyped()
+    {
+        var page = await RenderAsync(new Dictionary<string, object?>
+        {
+            ["Errors"] = new Dictionary<string, string> { ["declared_digest"] = "invalid" },
+            ["Given"] = new SubmissionFields.Typed("7", "comment", "cdg-conversa/1", "zqx_media", null, true) { DigestAlgorithm = "sha1", DeclaredDigest = "zqx-resumo-digitado" },
+        });
+
+        Assert.Contains("aria-describedby=\"resumo-origem-dica resumo-origem-erro\"", page, StringComparison.Ordinal);
+        Assert.Contains(SubmissionTexts.FieldErrorOf("declared_digest", "invalid"), page, StringComparison.Ordinal);
+        Assert.Contains("name=\"digestAlgorithm\" value=\"sha1\" checked", page, StringComparison.Ordinal);
+        Assert.Contains("value=\"zqx-resumo-digitado\"", page, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("recovery_not_rehearsed")]
     [InlineData("recovery_rehearsal_stale")]

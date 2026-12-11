@@ -15,6 +15,7 @@ internal static class SubmissionFields
             When(string.IsNullOrWhiteSpace(request.SourceFormat), "source_format", "missing"),
             When(request.Condition is { } declared && intake.Conditions.RankOf(declared) < 0, "condition", "unknown"),
             SubmissionOrigin.Problem(request) is { } origin ? new FieldProblem("origin", origin) : null,
+            SubmissionDigest.Problem(request) is { } digest ? new FieldProblem("declared_digest", digest) : null,
         }.OfType<FieldProblem>().ToList();
         return problems;
     }

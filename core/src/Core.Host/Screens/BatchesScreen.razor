@@ -55,6 +55,10 @@ else
                                         <summary>Resumo (SHA-256): <code class="digest" aria-hidden="true">@receipt.Digest</code> mostrar inteiro</summary>
                                         <code class="digest-box__full">@receipt.Digest</code>
                                     </details>
+                                    @if (receipt.Declared is { } declared)
+                                    {
+                                        <p>Resumo informado pela origem (@BatchTexts.AlgorithmOf(declared.Algorithm)), guardado como veio e não conferido com o arquivo: <code>@declared.Value</code></p>
+                                    }
                                     @if (receipt.Warning is { } warning)
                                     {
                                         <p>@BatchTexts.WarningOf(warning)</p>
@@ -115,8 +119,8 @@ else
     /// <summary>One batch as the list shows it: the domain and the person who submitted by name, and nothing of the material.</summary>
     public sealed record Row(long Id, string Domain, BatchState State, string? Motive, string SubmittedBy, DateTimeOffset SubmittedAt, Receipt? Receipt);
 
-    /// <summary>What the submission brought: how many bytes, their SHA-256 and the code of a warning, if one was recorded; never the name of the file.</summary>
-    public sealed record Receipt(long Bytes, string Digest, string? Warning);
+    /// <summary>What the submission brought: how many bytes, their SHA-256, the code of a warning, if one was recorded, and the digest the origin informed, if it did; never the name of the file.</summary>
+    public sealed record Receipt(long Bytes, string Digest, string? Warning, DeclaredDigest? Declared = null);
 
     /// <summary>The batches of this page alone, cut by the server.</summary>
     [Parameter, EditorRequired]

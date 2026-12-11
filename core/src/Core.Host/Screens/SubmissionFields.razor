@@ -10,6 +10,9 @@
     <Field Id="origem" Name="origin" Caption="Origem do material" Value="@Given.Origin" Autocomplete="off" Error="@ErrorOf("origin")"
            Hint="Ou marque abaixo que a origem é desconhecida." />
     <Checkbox Id="originUnknown" Caption="A origem é desconhecida" Checked="@Given.OriginUnknown" ErrorOf="@(ErrorOf("origin") is null ? null : "origem-erro")" />
+    <ChoiceGroup Name="digestAlgorithm" Legend="Algoritmo do resumo informado pela origem" Options="SubmissionTexts.DigestAlgorithms" Value="@(Given.DigestAlgorithm ?? "")" Inline="true" />
+    <Field Id="resumo-origem" Name="declaredDigest" Caption="Resumo informado pela origem" Value="@Given.DeclaredDigest" Autocomplete="off" Error="@ErrorOf("declared_digest")"
+           Hint="Opcional. Guardado como a origem informou, sem conferência com o arquivo; o resumo que vale na cadeia de custódia é o SHA-256 calculado aqui." />
     @* The file comes last: the reading streams it and takes no field sent after it. *@
     <Field Id="arquivo" Name="file" Type="file" Caption="Arquivo" Required="true" Error="@ErrorOf(SubmissionTexts.FileField)"
            Hint="@($"Até {SubmissionTexts.SizeOf(Offer.MaxBytes)}.")" />
@@ -27,7 +30,8 @@
     /// What the person chose and typed, given back when the form is refused, to the same person on a page no cache keeps. The file is never among it.
     /// A condition not given is the most restrictive, so the form never leaves it to an omission.
     /// </summary>
-    public sealed record Typed(string? Domain, string? Form, string? Format, string? Condition, string? Origin, bool OriginUnknown)
+    public sealed record Typed(
+        string? Domain, string? Form, string? Format, string? Condition, string? Origin, bool OriginUnknown, string? DigestAlgorithm = null, string? DeclaredDigest = null)
     {
         /// <summary>Nothing chosen yet: the first open of the form.</summary>
         public static Typed Nothing { get; } = new(null, null, null, null, null, false);

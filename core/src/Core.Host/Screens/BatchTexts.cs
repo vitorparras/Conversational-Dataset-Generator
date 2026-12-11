@@ -77,6 +77,14 @@ internal static class BatchTexts
         ? "O nome do arquivo trazia um caminho de pastas; ele foi descartado e o envio seguiu."
         : $"Aviso registrado: {warning}.";
 
+    /// <summary>The name of the algorithm of a digest the origin informed, as a person reads it; one the screen does not know is said by its code.</summary>
+    internal static string AlgorithmOf(string code) => code switch
+    {
+        "md5" => "MD5",
+        "sha1" => "SHA-1",
+        _ => code,
+    };
+
     /// <summary>The size in the largest unit it fills, with one decimal past the bytes, as a person reads it.</summary>
     internal static string SizeOf(long bytes)
     {

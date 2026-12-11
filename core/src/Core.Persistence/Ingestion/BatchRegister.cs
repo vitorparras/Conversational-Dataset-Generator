@@ -23,6 +23,8 @@ public sealed class BatchRegister
     private const int DeclaredColumn = 10;
     private const int SourceColumn = 11;
     private const int PreviousColumn = 12;
+    private const int DigestAlgorithmColumn = 13;
+    private const int DeclaredDigestColumn = 14;
     private const int SkipCeiling = 10_000;
     private const int TakeCeiling = 1_000;
 
@@ -215,11 +217,14 @@ public sealed class BatchRegister
         SubmittedBy = reader.GetInt64(OpenedByColumn),
         SubmittedAt = reader.GetFieldValue<DateTimeOffset>(OpenedAtColumn),
         Receipt = reader[SubmissionColumn] is string submission
-            ? new SubmissionReceipt(submission, reader.GetInt64(BytesColumn), reader.GetString(DigestColumn), reader[WarningColumn] as string)
+            ? new SubmissionReceipt(submission, reader.GetInt64(BytesColumn), reader.GetString(DigestColumn), reader[WarningColumn] as string) { Declared = DeclaredOf(reader) }
             : null,
         OriginState = reader[OriginColumn] as string,
         PreviousBatch = reader.IsDBNull(PreviousColumn) ? null : reader.GetInt64(PreviousColumn),
         DeclaredForm = reader[DeclaredColumn] as string,
         SourceForm = reader[SourceColumn] as string,
     };
+
+    private static DeclaredDigest? DeclaredOf(NpgsqlDataReader reader) =>
+        reader[DigestAlgorithmColumn] is string algorithm ? new DeclaredDigest(algorithm, reader.GetString(DeclaredDigestColumn)) : null;
 }

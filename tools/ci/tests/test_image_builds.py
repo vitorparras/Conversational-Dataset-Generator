@@ -23,7 +23,10 @@ DOCKERFILES = (
     fakes.CI / "offline-start" / "build.Dockerfile",
     fakes.CI / "offline-start" / "start.Dockerfile",
     REPOSITORY / "language-service" / "Dockerfile",
+    REPOSITORY / "core" / "Dockerfile",
 )
+# The images of the compose the nightly trivy scans: the database and the two on Ubuntu (#1224).
+COMPOSE_IMAGES = (DOCKERFILES[0], DOCKERFILES[3], DOCKERFILES[4])
 RETRIES = "-o Acquire::Retries=3"
 UNABLE = "E: Unable to locate package strace"
 FAILED_FETCH = (
@@ -79,6 +82,38 @@ class AptOfTheImagesTests(unittest.TestCase):
             for command in re.findall(r"apt-get [^;]+", " ".join(apt_lines(path))):
                 with self.subTest(file=path.name, command=command):
                     self.assertNotRegex(command.replace(RETRIES, ""), r"\S=\S")
+
+
+class ComposeImagesTests(unittest.TestCase):
+    def test_the_final_stage_of_every_compose_image_upgrades_the_packages_of_its_base(self) -> None:
+        for path in COMPOSE_IMAGES:
+            final = path.read_text(encoding="utf-8").split("\nFROM ")[-1].replace("\\\n", " ")
+            with self.subTest(file=str(path.relative_to(REPOSITORY))):
+                self.assertRegex(
+                    final, rf"apt-get {RETRIES} update;.*apt-get {RETRIES} upgrade -y;"
+                )
+                self.assertIn("rm -rf /var/lib/apt/lists/*", final)
+                users = re.findall(r"\nUSER (\S+)", final[: final.index("upgrade -y")])
+                self.assertIn(users[-1:], ([], ["root"]), "the upgrade runs as root")
+
+    def test_the_images_on_the_ubuntu_runtime_share_one_digest_of_it(self) -> None:
+        bases = {
+            line
+            for path in (*COMPOSE_IMAGES[1:], DOCKERFILES[2])
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.startswith("FROM mcr.microsoft.com/dotnet/runtime-deps:")
+        }
+
+        self.assertEqual(len(bases), 1, bases)
+
+    def test_the_database_image_ships_no_gosu_for_the_server_never_runs_as_root(self) -> None:
+        text = DOCKERFILES[0].read_text(encoding="utf-8")
+        commands = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+
+        self.assertIn("    rm -f /usr/local/bin/gosu;", commands)
+        self.assertRegex(
+            text, r"\nUSER postgres\n(?![\s\S]*\nUSER )", "the image must end as postgres"
+        )
 
 
 class AptErrorsTests(unittest.TestCase):

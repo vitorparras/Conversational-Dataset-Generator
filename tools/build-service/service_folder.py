@@ -98,7 +98,8 @@ def unset_install_dir(target: Path, store_copy: Path) -> None:
 
 
 def install_packages(job: Job, interpreter: Path, scratch: Path) -> None:
-    """Installs the locked tree with its hashes, then the service itself, into the interpreter."""
+    """Installs the locked tree with its hashes, then the service itself, into the interpreter,
+    and takes out the pip the interpreter brought."""
     requirements = scratch / "requirements.txt"
     group = ["--no-dev", "--group", job.group, "--no-emit-project", "--format", "requirements-txt"]
     run(
@@ -117,6 +118,13 @@ def install_packages(job: Job, interpreter: Path, scratch: Path) -> None:
     install = ["uv", "pip", "install", "--python", interpreter, "--link-mode", "copy"]
     run([*install, "--require-hashes", "--no-deps", "--requirement", requirements])
     run([*install, "--no-deps", build_wheel(interpreter, scratch)])
+    remove_pip(interpreter)
+
+
+def remove_pip(interpreter: Path) -> None:
+    """Takes out the pip the interpreter brings: the service runs by `-m` and never installs, and
+    the packages pip vendors lag behind their fixes (#1224)."""
+    run(["uv", "pip", "uninstall", "--python", interpreter, "pip"])
 
 
 def build_wheel(interpreter: Path, scratch: Path) -> Path:

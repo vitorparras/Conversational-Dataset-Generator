@@ -5,11 +5,11 @@ from __future__ import annotations
 import re
 
 from scope import Scope
-from steps import build_core, format_core, mutation_core, test_core
+from steps import mutation_core
 from steps.common import Context, StepResult, failed, passed
-from steps.test_core import WITHOUT_REAL_SERVICE
 
-BUILD, FORMAT, TESTS = build_core.NAME, format_core.NAME, test_core.NAME
+BUILD, FORMAT, TESTS = "build_core", "format_core", "test_core"
+WITHOUT_REAL_SERVICE = ("--filter-not-trait", "Category=RealService")
 NO_SERVER = ("-nodeReuse:false", "-p:UseSharedCompilation=false", "-p:UseRazorBuildServer=false")
 DIAGNOSTIC = re.compile(r": (error|warning) ")
 FAILED_TEST = re.compile(r"^\s*failed\s+(.+)$", re.MULTILINE)

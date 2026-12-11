@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """The pull request gate on this machine, before the push: `python tools/dev/check.py [--base ref]`.
 
-The steps are the ones of the `gate` job of verify-code.yml, in its order (`verify.gate_steps`),
-then the tools/ci scripts its jobs run, then the docs, as the other workflow, and the commit
-titles; the .NET ones over the projects the diff reaches, one at a time, under the machine lock.
+First the build, the tests and the format of the core, over the projects the diff reaches, one at
+a time, under the machine lock; then the steps of the `gate` job of verify-code.yml, in its order
+(`verify.gate_steps`), the tools/ci scripts its jobs run, the docs, as the other workflow, and the
+commit titles.
 Steps that need what only the CI sets up are named, not run. No remote build before the push:
 this check, then the pull request CI.
 The report fits 40 lines (the rest in `.verify-code/check.log`); exit 0 if all pass."""
@@ -25,17 +26,13 @@ import machine_lock
 import scope
 import verify
 from steps import (
-    build_core,
     build_service,
     coverage_by_area,
     floors,
-    format_core,
     lint_service,
     lint_tools,
     properties,
     test_architecture,
-    test_core,
-    test_real_service,
     test_service,
     test_tools,
 )
@@ -46,24 +43,27 @@ LOG = f"{OUTPUT_DIRECTORY}/check.log"
 WORKFLOW = ".github/workflows/verify-code.yml"
 REPORT_LINES = 40
 SCOPED = {
-    build_core.NAME: dotnet_steps.build,
-    test_core.NAME: dotnet_steps.tests,
-    format_core.NAME: dotnet_steps.format_check,
+    dotnet_steps.BUILD: dotnet_steps.build,
+    dotnet_steps.TESTS: dotnet_steps.tests,
+    dotnet_steps.FORMAT: dotnet_steps.format_check,
 }
 SERVICE = "pede o ambiente do serviço de linguagem"
 MSBUILD = "roda o msbuild várias vezes"
 PINNED = "pede as ferramentas que a CI instala nas versões fixadas"
-CI_JOBS = {"browser": "o navegador não passa pelo verify.py", "static_analysis": PINNED}
+CI_JOBS = {
+    "browser": "o navegador não passa pelo verify.py",
+    "static_analysis": PINNED,
+    "core_tests": f"as pernas com banco e de arquitetura: precisam do banco ou {MSBUILD}",
+    "tools": f"os testes com o serviço real: {SERVICE}",
+}
 CI_SCRIPT = re.compile(r"\bbash (tools/ci/[\w./-]+\.sh)\b")
+CI_ONLY_SCRIPTS = ("tools/ci/core_tests_by_trait.sh",)  # the core tests that need the CI
 IN_CI = {
-    test_core.DATABASE_NAME: "precisa do banco",
-    test_architecture.NAME: MSBUILD,
     test_architecture.CANARIES_NAME: MSBUILD,
     test_tools.NAME: "a suíte inteira das ferramentas; rode só os módulos tocados",
     **dict.fromkeys((lint_tools.NAME, lint_service.NAME), PINNED),
     **dict.fromkeys(
         (
-            test_real_service.NAME,
             build_service.NAME,
             test_service.NAME,
             coverage_by_area.NAME,
@@ -95,7 +95,8 @@ def gate_text() -> str:
 def ci_scripts(text: str) -> list[str]:
     """The tools/ci scripts the jobs of the gate run, in the order of its `needs` and of the job."""
     jobs = (verify.job_text(text, job) for job in verify.gate_jobs(text))
-    return [path for job in jobs for path in CI_SCRIPT.findall(job)]
+    found = (path for job in jobs for path in CI_SCRIPT.findall(job))
+    return [path for path in found if path not in CI_ONLY_SCRIPTS]
 
 
 def ci_script(ctx: Context, path: str) -> StepResult:
@@ -116,15 +117,16 @@ def gate_run(ctx: Context) -> tuple[list[StepResult], dict[str, list[str]]]:
     reach = scope.compute(ctx)
     results: list[StepResult] = []
     left: dict[str, list[str]] = {}
+    for name, step in SCOPED.items():
+        if results and not results[0].ok:
+            results.append(failed(name, "não rodou: o build falhou"))
+        else:
+            results.append(timed(step, ctx, reach))
     for spec in verify.gate_steps(gate_text()):
         if why := IN_CI.get(spec.name):
             left.setdefault(why, []).append(spec.name)
-        elif spec.name not in SCOPED:
-            results.append(timed(spec.run, ctx))
-        elif any(r.name == build_core.NAME and not r.ok for r in results):
-            results.append(failed(spec.name, "não rodou: o build falhou"))
         else:
-            results.append(timed(SCOPED[spec.name], ctx, reach))
+            results.append(timed(spec.run, ctx))
     results += [timed(ci_script, ctx, path) for path in ci_scripts(gate_text())]
     for job, why in CI_JOBS.items():
         left.setdefault(why, []).append(job)

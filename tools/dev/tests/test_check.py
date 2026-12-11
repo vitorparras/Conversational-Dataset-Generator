@@ -61,10 +61,6 @@ class CheckMainTests(unittest.TestCase):
     def gate(self, _text: str) -> tuple[check.verify.StepSpec, ...]:
         spec = check.verify.StepSpec
         return (
-            spec("build_core", never),
-            spec("test_core", never),
-            spec("test_core_database", never),
-            spec("format_core", never),
             spec("pr_size", lambda ctx: self.size, needs_base=True),
         )
 
@@ -119,7 +115,10 @@ class CheckMainTests(unittest.TestCase):
         self.assertEqual(1, len(named))
         self.assertIn(check.PINNED, named[0])
 
-    def test_the_dotnet_steps_run_over_the_projects_the_diff_reaches(self) -> None:
+    def test_the_dotnet_steps_run_over_the_projects_the_diff_reaches_before_the_gate(
+        self,
+    ) -> None:
+        # the gate calls dotnet directly, so no step of verify.py names them any longer
         self.run_main()
 
         self.assertEqual(["build_core", "test_core", "format_core"], self.calls)
@@ -128,7 +127,7 @@ class CheckMainTests(unittest.TestCase):
         code, lines = self.run_main()
 
         self.assertEqual(0, code)
-        left = [line for line in lines if "test_core_database" in line]
+        left = [line for line in lines if line.startswith("na CI") and "core_tests" in line]
         self.assertEqual(1, len(left))
         self.assertIn("banco", left[0])
 
@@ -214,8 +213,7 @@ class GateTextTests(unittest.TestCase):
     def test_every_step_the_check_runs_apart_or_leaves_to_the_ci_is_in_the_real_gate(self) -> None:
         gate = [spec.name for spec in check.verify.gate_steps(check.gate_text())]
 
-        apart = [*check.SCOPED, *check.IN_CI]
-        self.assertEqual([], [name for name in apart if name not in gate])
+        self.assertEqual([], [name for name in check.IN_CI if name not in gate])
 
 
 class CiScriptsTests(unittest.TestCase):
@@ -240,7 +238,7 @@ class CiScriptsTests(unittest.TestCase):
             ["tools/ci/one.sh", "tools/ci/two.sh", "tools/ci/late.sh"], check.ci_scripts(text)
         )
 
-    def test_the_gate_runs_the_secrets_attribution_and_migration_scripts(self) -> None:
+    def test_the_gate_runs_these_scripts_here_and_leaves_the_core_tests_to_the_ci(self) -> None:
         self.assertEqual(
             [
                 "tools/ci/secrets.sh",

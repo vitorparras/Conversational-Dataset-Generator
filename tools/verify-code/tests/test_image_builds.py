@@ -21,6 +21,7 @@ DOCKERFILES = (
     REPOSITORY / "tools" / "database" / "Dockerfile",
     support.VERIFY_CODE / "offline_start" / "build.Dockerfile",
     support.VERIFY_CODE / "offline_start" / "start.Dockerfile",
+    REPOSITORY / "language-service" / "Dockerfile",
 )
 RETRIES = "-o Acquire::Retries=3"
 UNABLE = "E: Unable to locate package strace"

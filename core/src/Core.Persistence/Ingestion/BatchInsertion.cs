@@ -34,6 +34,8 @@ internal static class BatchInsertion
             _ = command.Parameters.Add(Nullable("origin", NpgsqlDbType.Text, opening.Origin?.State));
             _ = command.Parameters.Add(Nullable("form", NpgsqlDbType.Text, opening.DeclaredForm));
             _ = command.Parameters.Add(Nullable("source", NpgsqlDbType.Text, opening.SourceForm));
+            _ = command.Parameters.Add(Nullable("algorithm", NpgsqlDbType.Text, opening.Receipt?.Declared?.Algorithm));
+            _ = command.Parameters.Add(Nullable("declared", NpgsqlDbType.Text, opening.Receipt?.Declared?.Value));
             return (long)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
         }
     }

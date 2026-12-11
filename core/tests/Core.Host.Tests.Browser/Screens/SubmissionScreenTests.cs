@@ -95,6 +95,12 @@ public sealed partial class SubmissionScreenTests(BrowserFixture browser, Submis
         await page.Keyboard.PressAsync("Tab");
         await Expect(page.GetByLabel("A origem é desconhecida")).ToBeFocusedAsync();
         await page.Keyboard.PressAsync("Tab");
+        var noDigest = page.GetByRole(AriaRole.Radio, new() { Name = "Nenhum" });
+        await Expect(noDigest).ToBeFocusedAsync();
+        await Expect(noDigest).ToBeCheckedAsync();
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(page.GetByLabel("Resumo informado pela origem", new() { Exact = true })).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Tab");
         var file = page.GetByLabel("Arquivo");
         await Expect(file).ToBeFocusedAsync();
         await file.SetInputFilesAsync(new FilePayload { Name = "conversa.json", MimeType = "application/json", Buffer = Encoding.UTF8.GetBytes(SubmissionCase.Conversation) });

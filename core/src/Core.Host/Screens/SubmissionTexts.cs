@@ -30,6 +30,9 @@ internal static class SubmissionTexts
     internal static IReadOnlyList<ChoiceGroup.Option> Forms { get; } =
         Array.ConvertAll("conversation comment document labeled-sequence".Split(' '), value => new ChoiceGroup.Option(value, FormOf(value)));
 
+    /// <summary>The algorithms of a digest the origin may inform, with none first: the digest is kept as informed and proves nothing of the file.</summary>
+    internal static IReadOnlyList<ChoiceGroup.Option> DigestAlgorithms { get; } = [new("", "Nenhum"), new("md5", "MD5"), new("sha1", "SHA-1")];
+
     /// <summary>Why the material was turned back, by the code of the barrier or of the conference.</summary>
     internal static string ReasonOf(string code) => code switch
     {
@@ -60,6 +63,8 @@ internal static class SubmissionTexts
         ("condition", "unknown") => "Essa condição não está na lista desta instalação; escolha uma das condições abaixo.",
         ("condition", _) => "Escolha a condição sob a qual o material entra.",
         ("origin", _) => OriginErrorOf(code),
+        ("declared_digest", "missing") => "Informe o resumo e o algoritmo com que a origem o calculou, ou deixe os dois em branco.",
+        ("declared_digest", _) => "O resumo não tem a forma do algoritmo escolhido: o MD5 tem 32 dígitos hexadecimais, e o SHA-1, 40.",
         _ => "Confira este campo.",
     };
 

@@ -20,6 +20,8 @@ public sealed class BatchesScreenTests
 {
     private const string Digest = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
     private const string Unknown = "Motivo registrado:";
+    private const string Sha1 = "0123456789abcdef0123456789abcdef01234567";
+    private const string Informed = "Resumo informado pela origem";
 
     /// <summary>The refusals of the gate of the submission (#75, <c>SubmissionRefusal</c>), which is not in this branch yet; the test reads the enumeration when it is.</summary>
     private static readonly string[] GateRefusals = ["too_large", "unknown_format", "format_not_confirmed", "unreadable"];
@@ -74,6 +76,25 @@ public sealed class BatchesScreenTests
         var page = await RenderAsync(new Dictionary<string, object?> { ["Rows"] = ThreeStates, ["Granted"] = true });
 
         Assert.Contains("O nome do arquivo trazia um caminho de pastas; ele foi descartado e o envio seguiu.", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheDigestTheOriginInformedIsShownWithItsAlgorithmAsInformedAndNeverAsProof()
+    {
+        BatchesScreen.Row[] rows = [new(44, "zqx-dominio-a", BatchState.Accepted, null, "zqx-ana", At, new(2048, Digest, null, new DeclaredDigest("sha1", Sha1)))];
+
+        var page = await RenderAsync(new Dictionary<string, object?> { ["Rows"] = rows, ["Granted"] = true });
+
+        Assert.Contains($"{Informed} (SHA-1), guardado como veio e não conferido com o arquivo: <code>{Sha1}</code>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("integridade", page, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task AReceiptWhoseOriginInformedNoDigestSaysNothingOfOne()
+    {
+        var page = await RenderAsync(new Dictionary<string, object?> { ["Rows"] = ThreeStates, ["Granted"] = true });
+
+        Assert.DoesNotContain(Informed, page, StringComparison.Ordinal);
     }
 
     [Fact]

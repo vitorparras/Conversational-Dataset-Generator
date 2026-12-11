@@ -11,6 +11,9 @@ internal static class DatabaseTool
 
     public static IReadOnlyList<string> ReadLines(string relativePath) => File.ReadAllLines(Path.Combine(Folder.Value, relativePath));
 
+    /// <summary>A file of the repository by its path from the root, two folders above tools/database.</summary>
+    public static IReadOnlyList<string> ReadRepositoryLines(string relativePath) => File.ReadAllLines(Path.Combine(Folder.Value, "..", "..", relativePath));
+
     private static string Find()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

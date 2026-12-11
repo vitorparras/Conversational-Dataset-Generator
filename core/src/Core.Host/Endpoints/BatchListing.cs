@@ -61,5 +61,5 @@ internal static class BatchListing
         entry.Reason,
         names.TryGetValue(entry.SubmittedBy, out var name) ? name : Removed,
         entry.SubmittedAt,
-        entry.Receipt is { } receipt ? new BatchesScreen.Receipt(receipt.Bytes, receipt.Digest, receipt.Warning) : null);
+        entry.Receipt is { } receipt ? new BatchesScreen.Receipt(receipt.Bytes, receipt.Digest, receipt.Warning, receipt.Declared) : null);
 }

@@ -8,4 +8,8 @@ namespace Core.Persistence.Ingestion;
 /// <param name="Bytes">How many bytes were read.</param>
 /// <param name="Digest">The SHA-256 of the bytes read, in lowercase hexadecimal.</param>
 /// <param name="Warning">The code of the warning, a name of lowercase letters, digits and underscores; never the name of the file.</param>
-public sealed record SubmissionReceipt(string Submission, long Bytes, string Digest, string? Warning = null);
+public sealed record SubmissionReceipt(string Submission, long Bytes, string Digest, string? Warning = null)
+{
+    /// <summary>The digest the origin informed, with its algorithm, kept as informed; none when the origin informed none.</summary>
+    public DeclaredDigest? Declared { get; init; }
+}

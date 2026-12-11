@@ -59,14 +59,15 @@ internal static class SubmissionOrigin
     /// <param name="warning">What the name received carries that is worth a warning; none when nothing is.</param>
     internal static BatchOpening? Opening(SubmissionIntake intake, SubmissionRequest request, SubmissionResult received, string? warning) =>
         Declaration(intake, request) is { } origin
-            ? new BatchOpening(request.DomainId, request.AuthorId, request.Condition, new SubmissionOpening(ReceiptOf(received, warning), origin))
+            ? new BatchOpening(request.DomainId, request.AuthorId, request.Condition, new SubmissionOpening(ReceiptOf(request, received, warning), origin))
             {
                 DeclaredForm = LossCodes.Code(request.DeclaredForm),
                 SourceForm = SourceOf(intake, request),
             }
             : null;
 
-    private static SubmissionReceipt ReceiptOf(SubmissionResult received, string? warning) => new(received.Id.ToString(), received.BytesRead, received.Digest, warning);
+    private static SubmissionReceipt ReceiptOf(SubmissionRequest request, SubmissionResult received, string? warning) =>
+        new(received.Id.ToString(), received.BytesRead, received.Digest, warning) { Declared = SubmissionDigest.Of(request) };
 
     /// <summary>The code of the form the declared format carries; none when the version has no reader of it.</summary>
     private static string? SourceOf(SubmissionIntake intake, SubmissionRequest request) =>

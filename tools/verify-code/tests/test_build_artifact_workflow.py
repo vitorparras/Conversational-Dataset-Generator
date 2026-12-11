@@ -20,13 +20,21 @@ DOTNET_JOBS = (
     "offline_start",
 )
 CONSUMERS = ("properties", "browser", "core_tests", "tools")
+SOLUTION_TESTS = "dotnet test core/Core.slnx --no-build"
+ARCHITECTURE_TESTS = (
+    "dotnet test --project core/tests/Core.Tests.Architecture/Core.Tests.Architecture.csproj"
+)
 LEGS = {
-    "sem banco": "test_core",
-    "com banco": "test_core_database",
-    # format_core, out of `dotnet`, keeps that job within the 10 minutes
-    "arquitetura": "test_architecture format_core",
-    "canários": "test_build_canaries",
+    "sem banco": SOLUTION_TESTS,
+    "com banco": "bash tools/ci/core_tests_by_trait.sh Database .verify-code/core-database ",
+    "arquitetura": ARCHITECTURE_TESTS,
+    "canários": "--step test_build_canaries",
 }
+# what every `dotnet test` of a leg asks: both reports, and no project passing without a test run
+REPORTS = (
+    "--coverage --coverage-output-format cobertura --report-xunit-trx",
+    "--zero-tests-policy strict",
+)
 RESULTS = {
     "sem banco": "core",
     "com banco": "core-database",
@@ -38,6 +46,13 @@ OTHER_WORKFLOWS = ("codeql.yml", "build-remoto.yml")
 
 def job(name: str) -> str:
     return support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), name)
+
+
+def step(text: str, needle: str) -> str:
+    """The first step of ``text`` with ``needle``, its blanks as one space, as the shell reads a
+    folded `run`, and a space at the end, so an argument ends in a space."""
+    steps = (" ".join(s.split()) + " " for s in text.split("\n      - "))
+    return next(s for s in steps if needle in s)
 
 
 class BuildArtifactWorkflowTests(unittest.TestCase):
@@ -58,10 +73,12 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         # setup-dotnet fails its post step when the cache folder was never created.
         self.assertNotIn("cache: true", job("ruler_proof"))
 
-    def test_the_build_job_makes_the_build_with_the_step_of_the_ruler_and_packs_it(self) -> None:
+    def test_the_build_job_restores_locked_builds_warnings_as_errors_and_packs_it(self) -> None:
         text = job("build")
 
-        self.assertIn("verify.py --step build_core", text)
+        self.assertIn("dotnet restore core/Core.slnx --locked-mode --force\n", text)
+        self.assertIn("dotnet build core/Core.slnx --no-restore -warnaserror\n", text)
+        self.assertNotIn("verify.py", text)
         self.assertIn("Core.Host.Tests.Browser.csproj -c Release --no-restore", text)
         self.assertIn("name: build-nucleo", text)
         self.assertIn("if-no-files-found: error", text)
@@ -96,14 +113,11 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
     def test_each_leg_of_the_core_tests_runs_its_step_and_keeps_its_results(self) -> None:
         text = job("core_tests")
 
-        steps = text.split("\n      - ")
-
         self.assertIn("fail-fast: false", text)
-        for part, step in LEGS.items():
+        for part, command in LEGS.items():
             with self.subTest(part=part):
                 self.assertIn(f"- part: {part}\n", text)
-                leg = next(s for s in steps if s.rstrip().endswith(f"--step {step}"))
-                self.assertIn(f"if: matrix.part == '{part}'\n", leg)
+                self.assertIn(f"if: matrix.part == '{part}' ", step(text, command))
         self.assertIn("path: .verify-code/${{ matrix.results }}", text)
         self.assertIn("fetch-depth: ${{ matrix.history }}", text)
         for part, results in RESULTS.items():
@@ -112,6 +126,45 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
                 history = 0 if part == "canários" else 1
                 leg = f"- part: {part}\n            results: {results}\n"
                 self.assertIn(f"{leg}            history: {history}\n", text)
+
+    def test_the_leg_without_database_tests_the_solution_but_architecture_and_service(
+        self,
+    ) -> None:
+        text = job("core_tests")
+        leg = step(text, SOLUTION_TESTS)
+
+        for argument in (
+            *REPORTS,
+            "--filter-not-trait Category=RealService",
+            "--filter-not-trait Category=Database",
+            "-p:ArchitectureRunsApart=true",
+            "--results-directory .verify-code/core ",
+        ):
+            with self.subTest(argument=argument):
+                self.assertIn(argument, leg)
+
+    def test_the_architecture_leg_tests_without_canaries_and_checks_the_format(self) -> None:
+        text = job("core_tests")
+        leg = step(text, ARCHITECTURE_TESTS)
+        format_step = step(text, "dotnet format")
+
+        for argument in (
+            *REPORTS,
+            "--filter-not-trait Category=RealService",
+            "--filter-not-trait Category=BuildCanary",
+            "--filter-not-trait Category=ProductionCanary",
+            "--results-directory .verify-code/architecture ",
+        ):
+            with self.subTest(argument=argument):
+                self.assertIn(argument, leg)
+        self.assertIn("dotnet format core/Core.slnx --verify-no-changes --no-restore ", format_step)
+        self.assertIn("matrix.part == 'arquitetura'", format_step)
+        self.assertIn("!cancelled()", format_step)
+
+    def test_no_leg_lets_a_project_pass_by_its_exit_code_alone(self) -> None:
+        for name in ("core_tests", "tools"):
+            with self.subTest(job=name):
+                self.assertNotIn("--ignore-exit-code", job(name))
 
     def test_dotnet_puts_the_reports_of_each_leg_where_the_coverage_reads_them(self) -> None:
         text = job("dotnet")
@@ -147,7 +200,13 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
     def test_tools_keeps_its_reports_where_the_pattern_of_dotnet_finds_them(self) -> None:
         text = job("tools")
 
-        self.assertIn("--step test_real_service lint_tools test_tools\n", text)
+        tools = step(text, "--step lint_tools test_tools")
+
+        self.assertIn(
+            "run: bash tools/ci/core_tests_by_trait.sh RealService .verify-code/real-service algum ",
+            step(text, "core_tests_by_trait.sh RealService"),
+        )
+        self.assertIn("if: ${{ !cancelled() }} ", tools)
         for results in ("real-service", "tools"):
             with self.subTest(results=results):
                 upload = text[text.index(f"name: testes-nucleo-{results}\n") :]

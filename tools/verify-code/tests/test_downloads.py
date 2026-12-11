@@ -365,7 +365,7 @@ class WorkflowSyncsTheServiceBeforeUvRunTests(unittest.TestCase):
 
     SYNC = "retry.py -- uv sync --locked --directory language-service"
     NEEDS_ENVIRONMENT = (
-        "test_real_service",
+        "core_tests_by_trait.sh RealService",
         "--step properties",
         "--step mutation",
         "--step ruler_proof",

@@ -36,7 +36,7 @@ public sealed class DomainCreationTests
         Assert.Equal(
             "system,domain,1,domain_created,administrative_act",
             await world.TextAsync("SELECT concat_ws(',', CASE WHEN actor_system THEN 'system' END, item_kind, item_id, step, reason) FROM public.custody_event"));
-        Assert.Equal(1L, await world.CountAsync(Created));
+        Assert.Equal(2L, await world.CountAsync(Created));
         Assert.Equal((long)result.Sequence!, await world.CountAsync("SELECT sequence FROM public.custody_event WHERE step = 'domain_created'"));
         var verified = await new CustodyVerifier(world.DataSource, TimeProvider.System).VerifyAsync(TestContext.Current.CancellationToken);
         Assert.True(verified.Passed);

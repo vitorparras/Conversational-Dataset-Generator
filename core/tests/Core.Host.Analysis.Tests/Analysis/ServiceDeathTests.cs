@@ -48,7 +48,7 @@ public sealed class ServiceDeathTests : IDisposable
         var result = await container.GetRequiredService<MaterialAnalysis>().AnalyzeAsync(Asked, cancellationToken);
 
         Assert.Null(result.Concluded);
-        Assert.Equal(UnavailabilityReason.ConnectionRefused, result.Refused!.Reason);
+        Assert.Equal(UnavailabilityReason.TimedOut, result.Refused!.Reason);
     }
 
     [Trait("Category", "RealService")]

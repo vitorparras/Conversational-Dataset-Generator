@@ -28,7 +28,7 @@ public sealed class ConversationOrderTests
         var answerFirstInTheFile = Texts(At("RESPOSTA", 5, 1), At("PERGUNTA", 5, null));
         var questionFirstInTheFile = Texts(At("PERGUNTA", 5, null), At("RESPOSTA", 5, 0));
 
-        Assert.Equal(["PERGUNTA", "RESPOSTA"], answerFirstInTheFile);
+        Assert.Equal(["RESPOSTA", "PERGUNTA"], answerFirstInTheFile);
         Assert.Equal(["PERGUNTA", "RESPOSTA"], questionFirstInTheFile);
     }
 

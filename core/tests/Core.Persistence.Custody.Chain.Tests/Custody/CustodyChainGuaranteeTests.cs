@@ -4,7 +4,7 @@ using Npgsql;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>What the server holds of the chain whatever the code does (#58, CA-3): nobody changes it, the server alone fills the links, and the author is never left blank.</summary>
+/// <summary>What the server holds of the chain whatever the code does: nobody changes it, the server alone fills the links, and the author is never left blank.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyChainGuaranteeTests : IClassFixture<CustodyDatabase>
 {

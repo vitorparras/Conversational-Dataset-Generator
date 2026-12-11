@@ -4,7 +4,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The motive of a seal that did not hold (#558): the event verify_chain may say, in the reference, that the seal of this installation counts past the chain or holds another digest, after who
+/// The motive of a seal that did not hold: the event verify_chain may say, in the reference, that the seal of this installation counts past the chain or holds another digest, after who
 /// asked when someone did, and only as a failure that points at no event. Each test has a database of its own, because a failure taken leaves the chain broken.
 /// </summary>
 [Trait("Category", "Database")]

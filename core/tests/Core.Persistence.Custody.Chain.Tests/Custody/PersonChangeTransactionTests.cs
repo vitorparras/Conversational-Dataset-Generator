@@ -5,7 +5,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>A change of a person and its event of custody are one transaction (#58, CA-7): the same one that wrote both, and either both exist or neither does.</summary>
+/// <summary>A change of a person and its event of custody are one transaction: the same one that wrote both, and either both exist or neither does.</summary>
 [Trait("Category", "Database")]
 public sealed class PersonChangeTransactionTests : IClassFixture<CustodyDatabase>
 {

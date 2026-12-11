@@ -3,7 +3,7 @@ using Core.Tests.Support.Harness;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>The chain under sustained concurrent writing (#58, CA-3, decisão 0007); the property runs against a real server, so its cases are fewer than the declared ones.</summary>
+/// <summary>The chain under sustained concurrent writing; the property runs against a real server, so its cases are fewer than the declared ones.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyChainPropertyTests : IClassFixture<CustodyDatabase>
 {

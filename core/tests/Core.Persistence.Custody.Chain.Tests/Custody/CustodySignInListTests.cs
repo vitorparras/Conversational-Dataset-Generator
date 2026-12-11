@@ -5,7 +5,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The migration 0022 (issue 71, part 2): the server takes the steps sign_in_accepted, sign_in_refused and credential_recomputed with the shape that fixes who writes them and about what,
+/// The migration 0022: the server takes the steps sign_in_accepted, sign_in_refused and credential_recomputed with the shape that fixes who writes them and about what,
 /// keeps every step the migrations before it listed, still takes them while the chain failed its last verification (nobody could sign in to verify otherwise),
 /// and refuses the table of attempts any change.
 /// </summary>

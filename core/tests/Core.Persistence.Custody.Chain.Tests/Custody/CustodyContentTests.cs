@@ -4,7 +4,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>What the chain keeps of an event is the item, the step and the reason, from lists the code declares: no text of the material and no name of a person (#58, CA-5, requisito 021).</summary>
+/// <summary>What the chain keeps of an event is the item, the step and the reason, from lists the code declares: no text of the material and no name of a person.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyContentTests : IClassFixture<CustodyDatabase>
 {

@@ -8,7 +8,7 @@ using Core.Platform.Startup;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// What a start against the server does about the guarantees of the custody event (#59, CA-4 and CA-5): the application's role owning the table is accused, and a trigger that was disabled,
+/// What a start against the server does about the guarantees of the custody event: the application's role owning the table is accused, and a trigger that was disabled,
 /// brought back in a mode that skips some sessions, removed or put back narrower than the migration made it is accused, the start is refused, and the chain, whole all the time,
 /// shows that the refusal is not about a broken link. Each test has a database of its own, because each one tampers with it.
 /// </summary>

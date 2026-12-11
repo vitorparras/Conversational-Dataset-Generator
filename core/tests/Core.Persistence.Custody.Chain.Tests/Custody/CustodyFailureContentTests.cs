@@ -4,7 +4,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>The message of a failure the chain does not know has the same words for every author, and nothing an author or a caller wrote (#58, CA-5).</summary>
+/// <summary>The message of a failure the chain does not know has the same words for every author, and nothing an author or a caller wrote.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyFailureContentTests
 {

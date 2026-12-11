@@ -4,7 +4,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>A change refused by the server as a serialization failure is told as the chain being busy, and neither it nor its event is kept (#58, CA-2).</summary>
+/// <summary>A change refused by the server as a serialization failure is told as the chain being busy, and neither it nor its event is kept.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyChangeSerializationTests : IClassFixture<CustodyDatabase>
 {

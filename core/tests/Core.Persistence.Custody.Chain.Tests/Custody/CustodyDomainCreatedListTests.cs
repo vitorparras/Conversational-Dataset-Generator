@@ -4,7 +4,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The migration 0019 (issue 54, CA-4f): the server takes the item kind domain and the step domain_created, written by the system for an administrative act, and keeps refusing every
+/// The migration 0019: the server takes the item kind domain and the step domain_created, written by the system for an administrative act, and refuses every
 /// item and step outside the lists and every event of the new step with another shape.
 /// </summary>
 [Trait("Category", "Database")]
@@ -20,7 +20,7 @@ public sealed class CustodyDomainCreatedListTests : IClassFixture<CustodyDatabas
     }
 
     [DatabaseFact]
-    public async Task Ca4fTheDomainAndItsCreationAreTakenFromTheApplicationRoleAndFromTheOwner()
+    public async Task TheDomainAndItsCreationAreTakenFromTheApplicationRoleAndFromTheOwner()
     {
         await database.RunAsOwnerAsync(Row("NULL, true, 'domain', 14001, 'domain_created', 'administrative_act', NULL"));
         await database.RunAsOwnerAsync(Row("NULL, true, 'domain', 14002, 'domain_created', 'administrative_act', NULL"));
@@ -33,7 +33,7 @@ public sealed class CustodyDomainCreatedListTests : IClassFixture<CustodyDatabas
     [InlineData("'Domain'", "'person_created'", "item_kind_listed")]
     [InlineData("'person'", "'domain_creat'", "step_listed")]
     [InlineData("'person'", "'domain_created '", "step_listed")]
-    public async Task Ca4fAnItemOrAStepOutsideTheListsIsStillRefused(string kind, string step, string constraint)
+    public async Task AnItemOrAStepOutsideTheListsIsStillRefused(string kind, string step, string constraint)
     {
         var refused = await database.RefusedToOwnerAsync(Row($"NULL, true, {kind}, 14003, {step}, 'administrative_act', NULL"));
 
@@ -45,7 +45,7 @@ public sealed class CustodyDomainCreatedListTests : IClassFixture<CustodyDatabas
     [InlineData("NULL, true, 'domain', 14005, 'person_created', 'administrative_act', NULL")]
     [InlineData("NULL, true, 'domain', 14006, 'domain_created', 'correction_of_record', NULL")]
     [InlineData("NULL, true, 'domain', 14007, 'domain_created', 'administrative_act', 'zqx-1'")]
-    public async Task Ca4fTheCreationOfADomainHasTheShapeOfTheDomainAndOfTheSystemAndNoOther(string values)
+    public async Task TheCreationOfADomainHasTheShapeOfTheDomainAndOfTheSystemAndNoOther(string values)
     {
         var refused = await database.RefusedToOwnerAsync(Row(values));
 
@@ -53,7 +53,7 @@ public sealed class CustodyDomainCreatedListTests : IClassFixture<CustodyDatabas
     }
 
     [DatabaseFact]
-    public async Task Ca4fThePersonAsTheAuthorOfTheCreationOfADomainIsRefused()
+    public async Task ThePersonAsTheAuthorOfTheCreationOfADomainIsRefused()
     {
         var person = await database.PersonAsync(active: true);
 

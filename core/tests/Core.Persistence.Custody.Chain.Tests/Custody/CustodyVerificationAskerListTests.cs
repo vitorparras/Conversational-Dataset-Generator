@@ -4,8 +4,8 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The migration 0037 (issue 605, CA-4): the event verify_chain may carry, in the reference, requested-by/id of whoever asked for the verification, and has none when the host ran it by itself;
-/// it takes no other reference, and the steps that were not allowed a reference still are not.
+/// The migration 0037: the event verify_chain may carry, in the reference, requested-by/id of whoever asked for the verification, and has none when the host ran it by itself;
+/// it takes no other reference, and the steps that take no reference still take none.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class CustodyVerificationAskerListTests : IClassFixture<CustodyDatabase>

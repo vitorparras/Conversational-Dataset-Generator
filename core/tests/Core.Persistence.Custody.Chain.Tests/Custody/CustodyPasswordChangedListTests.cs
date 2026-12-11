@@ -4,7 +4,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The migration 0036 (issue 597): the server takes the step password_changed about a person who is also the author, for an administrative act and with the sessions it ended, in digits, as the
+/// The migration 0036: the server takes the step password_changed about a person who is also the author, for an administrative act and with the sessions it ended, in digits, as the
 /// reference; it keeps every step the migrations before listed, and refuses every event of the new step with another shape.
 /// </summary>
 [Trait("Category", "Database")]

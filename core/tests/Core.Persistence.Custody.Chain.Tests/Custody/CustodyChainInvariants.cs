@@ -4,8 +4,7 @@ using Core.Tests.Support.Harness;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The invariants of the chain under writers that run at once: requisito 019 (docs/requisitos/019-custodia-encadeada.md) wants a chain in which no link has two
-/// successors, and decisão 0007 (docs/decisoes/0007-garantia-de-qualidade.md) wants it proved by a property and not by a few runs.
+/// The invariants of the chain under writers that run at once: no link has two successors, and that is proved by a property and not by a few runs.
 /// </summary>
 internal sealed class CustodyChainInvariants
 {

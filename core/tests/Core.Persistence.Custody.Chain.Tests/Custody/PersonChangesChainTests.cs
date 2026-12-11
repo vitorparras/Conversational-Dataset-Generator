@@ -4,7 +4,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>Every change of a person leaves its event in the chain, in the transaction that writes the change (#58, CA-7), and a change that is refused leaves none.</summary>
+/// <summary>Every change of a person leaves its event in the chain, in the transaction that writes the change, and a change that is refused leaves none.</summary>
 [Trait("Category", "Database")]
 public sealed class PersonChangesChainTests : IClassFixture<CustodyDatabase>
 {

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import unittest
 
@@ -214,6 +215,51 @@ class RulerProofTests(unittest.TestCase):
         text = WORKFLOW.read_text(encoding="utf-8")
 
         self.assertNotIn("ruler_proof", text)
+
+
+MANIFEST = support.CI.parents[1] / ".config" / "dotnet-tools.json"
+# The reports each job merges: those of the core legs and the tools, or those of the service.
+READ = {
+    "dotnet": ".verify-code/*/*.cobertura.xml;.verify-code/tools/coverage.xml",
+    "python": ".verify-code/service/coverage.xml",
+}
+
+
+class CoverageTests(unittest.TestCase):
+    """The pinned ReportGenerator merges each job's reports; floors.py judges the merge (#1105)."""
+
+    def test_the_manifest_pins_one_exact_version_of_reportgenerator(self) -> None:
+        tools = json.loads(MANIFEST.read_text(encoding="utf-8"))["tools"]
+
+        self.assertEqual(tools["dotnet-reportgenerator-globaltool"]["version"], "5.6.3")
+
+    def test_each_job_merges_its_reports_and_floors_judges_what_was_merged(self) -> None:
+        for name, reports in READ.items():
+            with self.subTest(job=name):
+                text = " ".join(job(name).split())
+                restore = text.index("retry.py -- dotnet tool restore")
+                merge = text.index(f'dotnet reportgenerator "-reports:{reports}"')
+                floors = text.index(
+                    "python tools/ci/floors.py .verify-code/coverage/Cobertura.xml "
+                    + reports.replace(";", " ")
+                )
+                self.assertLess(restore, merge)
+                self.assertLess(merge, floors)
+                self.assertIn('"-reporttypes:Cobertura;MarkdownSummaryGithub"', text)
+                self.assertIn(
+                    'cat .verify-code/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"', text
+                )
+                self.assertIn("global-json-file: global.json", text)
+
+    def test_no_job_measures_with_the_executor_or_keeps_a_table_to_compare(self) -> None:
+        for name in READ:
+            with self.subTest(job=name):
+                text = job(name)
+                for gone in ("--step coverage", "--previous", "actions/cache", "cobertura-"):
+                    self.assertNotIn(gone, text)
+                # The gate at the top of `dotnet` exits 1 on its own; the measuring steps follow it.
+                measuring = text[text.index("dotnet tool restore") :]
+                self.assertNotRegex(measuring, r"continue-on-error|\|\||set \+e")
 
 
 class ImagesScanTests(unittest.TestCase):

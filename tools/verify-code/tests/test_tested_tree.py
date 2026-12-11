@@ -24,8 +24,6 @@ verify = support.load_verify()
 REPOSITORY = "dono/repo"
 RUN = 4242
 HEAD = "h" * 40
-DOTNET = "Núcleo (.NET) e ferramentas"
-PYTHON = "Serviço de linguagem (Python)"
 AGGREGATE = "Mutação nos módulos críticos"
 DOCS = "Verificações de documentação"
 PATH = ".github/workflows/verify-code.yml@refs/pull/7/merge"
@@ -51,12 +49,6 @@ class Github:
         self.runs = {RUN: self.run(RUN)}
         self.required = [AGGREGATE, DOCS]
         self.checks: dict[str, str | None] = {AGGREGATE: "success", DOCS: "success"}
-        self.jobs = [
-            {"name": DOTNET, "conclusion": "success"},
-            {"name": PYTHON, "conclusion": "success"},
-        ]
-        self.kept = [f"cobertura-pr-dotnet-{HEAD}", f"cobertura-pr-python-{HEAD}"]
-        self.expired_tables = False
         self.broken: set[str] = set()
         self.pulls: list[dict[str, Any]] = [{"head": {"sha": HEAD}}]
 
@@ -102,10 +94,6 @@ class Github:
                     {"expired": self.expired_tree, "workflow_run": {"id": i}} for i in ids
                 ]
             }
-        if "/jobs" in path:
-            return {"jobs": self.jobs}
-        if "/artifacts" in path:
-            return {"artifacts": [{"name": n, "expired": self.expired_tables} for n in self.kept]}
         return self.runs[int(path.split("/runs/")[1])]
 
 
@@ -121,19 +109,17 @@ class TestedTreeTests(unittest.TestCase):
         support.git(self.repo, "commit", "-q", "-m", "squash (#7)")
         self.github = Github(self.tested_tree)
 
-    def decide(self) -> tested_tree.Tested | None:
+    def decide(self) -> bool:
         ctx = Context(self.repo, self.repo / ".o", self.github)
         return tested_tree.tested(ctx, REPOSITORY, "HEAD")
 
-    def test_a_tree_a_green_run_recorded_skips_and_promotes_the_tables_that_run_made(self) -> None:
-        self.assertEqual(self.decide(), tested_tree.Tested(RUN, HEAD, ("dotnet", "python")))
+    def test_a_tree_a_green_run_recorded_skips(self) -> None:
+        self.assertTrue(self.decide())
 
-    def test_a_run_that_skipped_the_heavy_jobs_skips_and_promotes_nothing(self) -> None:
-        self.github.jobs = [{"name": DOTNET, "conclusion": "skipped"}]
-        self.github.kept = []
+    def test_a_run_that_skipped_a_required_check_skips(self) -> None:
         self.github.checks = {AGGREGATE: "success", DOCS: "skipped"}
 
-        self.assertEqual(self.decide(), tested_tree.Tested(RUN, HEAD, ()))
+        self.assertTrue(self.decide())
 
     def test_a_stacked_pull_request_redirected_to_the_main_without_a_new_push_runs_everything(
         self,
@@ -148,118 +134,106 @@ class TestedTreeTests(unittest.TestCase):
 
         self.assertNotEqual(recorded, tree_of(self.repo, "HEAD"))
         self.assertEqual(self.github.recorded, {f"arvore-{recorded}": [RUN]})
-        self.assertIsNone(self.decide())
+        self.assertFalse(self.decide())
 
     def test_a_run_from_a_fork_that_recorded_the_same_tree_runs_everything(self) -> None:
         fork = {**Github.run(RUN), "head_repository": {"full_name": "intruso/repo"}}
         self.github.runs = {RUN: fork}
 
-        self.assertIsNone(self.decide())
+        self.assertFalse(self.decide())
 
     def test_a_run_without_the_head_repository_runs_everything(self) -> None:
         self.github.runs = {
             RUN: {k: v for k, v in Github.run(RUN).items() if k != "head_repository"}
         }
 
-        self.assertIsNone(self.decide())
+        self.assertFalse(self.decide())
 
     def test_a_run_of_another_pull_request_with_the_same_tree_runs_everything(self) -> None:
         other = {**Github.run(RUN), "head_sha": "o" * 40}
         self.github.runs = {RUN: other}
 
-        self.assertIsNone(self.decide())
+        self.assertFalse(self.decide())
 
     def test_a_commit_that_closed_no_pull_request_or_more_than_one_runs_everything(self) -> None:
         for pulls in ([], self.github.pulls * 2):
             with self.subTest(pulls=len(pulls)):
                 self.github.pulls = pulls
 
-                self.assertIsNone(self.decide())
+                self.assertFalse(self.decide())
 
     def test_a_pull_request_that_was_not_merged_into_this_commit_runs_everything(self) -> None:
         self.github.pulls = [{"merge_commit_sha": "0" * 40, "head": {"sha": HEAD}}]
 
-        self.assertIsNone(self.decide())
+        self.assertFalse(self.decide())
 
     def test_a_red_run_that_recorded_the_same_tree_does_not_release(self) -> None:
         for conclusion in ("failure", "cancelled", None):
             with self.subTest(conclusion=conclusion):
                 self.github.runs = {RUN: Github.run(RUN, conclusion)}
 
-                self.assertIsNone(self.decide())
+                self.assertFalse(self.decide())
 
     def test_a_green_run_releases_even_if_an_older_run_of_the_same_tree_was_red(self) -> None:
         self.github.recorded = {f"arvore-{self.tested_tree}": [9, RUN]}
         self.github.runs = {9: Github.run(9, "failure"), RUN: Github.run(RUN)}
 
-        self.assertEqual(self.decide(), tested_tree.Tested(RUN, HEAD, ("dotnet", "python")))
+        self.assertTrue(self.decide())
 
     def test_a_required_check_that_is_not_green_does_not_release(self) -> None:
         for conclusion in ("failure", "cancelled", "timed_out", None):
             with self.subTest(conclusion=conclusion):
                 self.github.checks[DOCS] = conclusion
 
-                self.assertIsNone(self.decide())
+                self.assertFalse(self.decide())
 
     def test_a_required_check_that_never_reported_does_not_release(self) -> None:
         del self.github.checks[DOCS]
 
-        self.assertIsNone(self.decide())
+        self.assertFalse(self.decide())
 
     def test_a_ruleset_that_cannot_be_read_does_not_release(self) -> None:
         self.github.broken = {"/rules/"}
 
-        self.assertIsNone(self.decide())
+        self.assertFalse(self.decide())
 
     def test_a_ruleset_with_no_required_check_does_not_release(self) -> None:
         self.github.required = []
 
-        self.assertIsNone(self.decide())
+        self.assertFalse(self.decide())
 
     def test_a_tree_nobody_recorded_runs_everything(self) -> None:
         self.github.recorded = {}
 
-        self.assertIsNone(self.decide())
+        self.assertFalse(self.decide())
 
     def test_an_expired_record_runs_everything(self) -> None:
         self.github.expired_tree = True
 
-        self.assertIsNone(self.decide())
+        self.assertFalse(self.decide())
 
     def test_a_run_of_another_event_or_workflow_runs_everything(self) -> None:
         for change in ({"event": "push"}, {"path": ".github/workflows/codeql.yml@refs/heads/main"}):
             with self.subTest(change=change):
                 self.github.runs = {RUN: {**Github.run(RUN), **change}}
 
-                self.assertIsNone(self.decide())
-
-    def test_a_table_the_run_should_have_kept_but_did_not_runs_everything(self) -> None:
-        self.github.kept = [f"cobertura-pr-dotnet-{HEAD}"]
-
-        self.assertIsNone(self.decide())
-
-    def test_an_expired_table_runs_everything(self) -> None:
-        self.github.expired_tables = True
-
-        self.assertIsNone(self.decide())
+                self.assertFalse(self.decide())
 
     def test_any_failure_to_ask_runs_everything(self) -> None:
         for part in (
             "actions/artifacts?name=",
             "/runs/4242",
             "/check-runs",
-            "/jobs",
-            "/artifacts?per",
             "/pulls",
         ):
             with self.subTest(part=part):
                 self.github.broken = {part}
 
-                self.assertIsNone(self.decide())
+                self.assertFalse(self.decide())
 
 
 class CommandLineTests(unittest.TestCase):
-    def main(self, found: tested_tree.Tested | None) -> tuple[str, str]:
+    def main(self, found: bool) -> tuple[str, str]:
         out, err = io.StringIO(), io.StringIO()
         with (
             mock.patch.object(verify.tested_tree, "tested", return_value=found),
@@ -270,16 +244,13 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(code, 0)
         return out.getvalue(), err.getvalue()
 
-    def test_a_tested_tree_prints_heavy_false_and_what_to_promote(self) -> None:
-        out, _ = self.main(tested_tree.Tested(RUN, "h" * 40, ("dotnet",)))
+    def test_a_tested_tree_prints_only_heavy_false(self) -> None:
+        out, _ = self.main(True)
 
-        self.assertEqual(
-            out.splitlines(),
-            ["heavy=false", f"tested_run={RUN}", f"tested_head={'h' * 40}", "promote=dotnet"],
-        )
+        self.assertEqual(out.splitlines(), ["heavy=false"])
 
     def test_an_untested_tree_prints_heavy_true_and_nothing_else_on_stdout(self) -> None:
-        out, err = self.main(None)
+        out, err = self.main(False)
 
         self.assertEqual(out.strip(), "heavy=true")
         self.assertIn("sem base de comparação", err)

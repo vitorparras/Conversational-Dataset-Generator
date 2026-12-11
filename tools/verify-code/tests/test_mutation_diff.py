@@ -58,7 +58,7 @@ class StepDiffTests(fixture.MutationFixture):
 
     def step(self, tools: DiffRunner, module: str | None = None) -> StepResult:
         context = Context(
-            self.root, self.root / OUTPUT_DIRECTORY, tools, "origin/main", None, tools, module
+            self.root, self.root / OUTPUT_DIRECTORY, tools, "origin/main", tools, module
         )
         return run(context)
 

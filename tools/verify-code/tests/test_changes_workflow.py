@@ -144,8 +144,8 @@ class ChangesWorkflowTests(unittest.TestCase):
         self.assertIn('${TESTED_SHA:+--tested-sha "$TESTED_SHA" --repository', text)
         for permission in ("contents: read", "actions: read", "checks: read"):
             self.assertIn(f"      {permission}\n", text)
-        for output in ("heavy", "tested_run", "tested_head", "promote"):
-            self.assertIn(f"{output}: ${{{{ steps.classify.outputs.{output} }}}}", text)
+        self.assertIn("heavy: ${{ steps.classify.outputs.heavy }}", text)
+        self.assertNotIn("tested_run", text)
 
     def test_a_pull_request_run_records_the_tree_of_the_merge_ref_it_checked_out(self) -> None:
         text = job("changes")
@@ -160,44 +160,11 @@ class ChangesWorkflowTests(unittest.TestCase):
         )
         self.assertLess(text.index("      - id: tree"), text.index("      - id: classify"))
 
-    def test_the_promotion_runs_on_a_push_with_a_tested_tree_and_only_for_the_tables_it_has(
-        self,
-    ) -> None:
-        text = job("promote_coverage")
+    def test_no_job_promotes_a_coverage_table_of_the_pull_request(self) -> None:
+        text = WORKFLOW.read_text(encoding="utf-8")
 
-        self.assertIn(
-            "if: ${{ github.event_name == 'push' && needs.changes.outputs.tested_run", text
-        )
-        steps = re.split(r"^      - ", text, flags=re.MULTILINE)[1:]
-        self.assertEqual(len(steps), 4)
-        for step in steps:
-            self.assertIn("if: contains(needs.changes.outputs.promote, matrix.language)", step)
-        self.assertIn("key: cobertura-${{ matrix.language }}-${{ github.sha }}", text)
-        self.assertIn("path: ${{ runner.temp }}/cobertura-main\n", text)
-        self.assertNotIn('run: gh run download "${{', text)
-
-    def test_the_promotion_brings_the_downloader_it_runs_before_it_runs_it(self) -> None:
-        text = job("promote_coverage")
-
-        self.assertIn("sparse-checkout: tools/verify-code", text)
-        self.assertLess(text.index("actions/checkout@"), text.index("tools/verify-code/retry.py"))
-
-    def test_one_language_failing_does_not_cancel_the_promotion_of_the_other(self) -> None:
-        self.assertIn("fail-fast: false", job("promote_coverage"))
-
-    def test_each_job_that_measures_the_coverage_keeps_the_table_for_the_promotion(self) -> None:
-        for name in ("dotnet", "python"):
-            with self.subTest(job=name):
-                text = job(name)
-                upload = text[text.index("Guardar o by-area.md do pull request") :]
-                upload = upload[: upload.index("      - name: Separar")]
-
-                self.assertIn("if: github.event_name == 'pull_request'", upload)
-                head = "${{ github.event.pull_request.head.sha }}"
-                expected = tested_tree.ARTIFACT.format(language=name, head=head)
-                self.assertIn(f"name: {expected}", upload)
-                self.assertIn("if-no-files-found: error", upload)
-                self.assertIn("path: .verify-code/coverage/by-area.md", upload)
+        self.assertNotIn("promote_coverage", text)
+        self.assertNotIn("outputs.promote", text)
 
     def test_the_heavy_jobs_wait_for_the_classification_and_run_unless_it_dispenses_them(
         self,

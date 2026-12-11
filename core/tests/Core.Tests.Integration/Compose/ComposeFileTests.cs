@@ -74,7 +74,8 @@ public sealed partial class ComposeFileTests
 
         Assert.NotEmpty(secrets);
         Assert.All(secrets, line => Assert.Matches(@"^    environment: \w+_PASSWORD$", line));
-        Assert.All(environments.Where(entry => entry.Contains("PASSWORD", StringComparison.OrdinalIgnoreCase)), entry => Assert.Matches(@"^\w+_PASSWORD_FILE: /run/secrets/\w+$", entry));
+        Assert.Contains(environments, entry => PasswordKey().IsMatch(entry));
+        Assert.All(environments.Where(entry => PasswordKey().IsMatch(entry)), entry => Assert.Matches(@"^\w+_PASSWORD_FILE: /run/secrets/\w+$", entry));
         Assert.DoesNotContain("CDG_Database__Password", Text, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -172,4 +173,8 @@ public sealed partial class ComposeFileTests
 
     [GeneratedRegex(@"\$\{(\w+):\?")]
     private static partial Regex Interpolated();
+
+    // The key of a password or of the file that holds one; CDG_Passwords__WorkFactor names no password.
+    [GeneratedRegex(@"^\w*password(_file)?:", RegexOptions.IgnoreCase)]
+    private static partial Regex PasswordKey();
 }

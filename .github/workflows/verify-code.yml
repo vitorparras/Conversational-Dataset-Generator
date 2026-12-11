@@ -38,9 +38,6 @@ jobs:
       checks: read
     outputs:
       heavy: ${{ steps.classify.outputs.heavy }}
-      tested_run: ${{ steps.classify.outputs.tested_run }}
-      tested_head: ${{ steps.classify.outputs.tested_head }}
-      promote: ${{ steps.classify.outputs.promote }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -170,46 +167,6 @@ jobs:
       - name: Verificar os tipos do serviço com o pyright estrito
         if: ${{ !cancelled() }}
         run: python -m pyright language-service
-
-  # A tree a green pull request tested is not measured again: its coverage tables become the main's.
-  promote_coverage:
-    name: Promover a cobertura por área (${{ matrix.language }})
-    needs: changes
-    if: ${{ github.event_name == 'push' && needs.changes.outputs.tested_run != '' }}
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [dotnet, python]
-    steps:
-      - name: Trazer o repetidor de downloads
-        if: contains(needs.changes.outputs.promote, matrix.language)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: tools/verify-code
-      - name: Baixar o by-area.md que o pull request guardou
-        if: contains(needs.changes.outputs.promote, matrix.language)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NAME: cobertura-pr-${{ matrix.language }}-${{ needs.changes.outputs.tested_head }}
-          RUN: ${{ needs.changes.outputs.tested_run }}
-        run: python3 tools/verify-code/retry.py -- gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n "$NAME" -D "$RUNNER_TEMP/cobertura-main"
-      - name: Guardar em cache a cobertura por área do main, que o pull request restaura
-        if: contains(needs.changes.outputs.promote, matrix.language)
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/cobertura-main
-          key: cobertura-${{ matrix.language }}-${{ github.sha }}
-      - name: Guardar como artefato o número medido no pull request
-        if: contains(needs.changes.outputs.promote, matrix.language)
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cobertura-${{ matrix.language }}-${{ github.sha }}
-          path: ${{ runner.temp }}/cobertura-main/by-area.md
-          retention-days: 90
-          if-no-files-found: error
 
   # The one build of the core that `properties` and `browser` run on: they only download it. It also
   # builds the browser project in Release, the configuration that job always ran. One tar.zst, not
@@ -851,7 +808,7 @@ jobs:
   # opening another each night. Its token only writes the issues of this repository; no checkout.
   main_failure:
     name: Issue do main vermelho
-    needs: [changes, dotnet, python, promote_coverage, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, secrets, trivy, static_analysis, commits]
+    needs: [changes, dotnet, python, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, secrets, trivy, static_analysis, commits]
     if: ${{ failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:

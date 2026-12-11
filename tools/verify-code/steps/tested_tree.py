@@ -9,24 +9,14 @@ head. Nothing is deduced from the head or the base. Any doubt or error: the whol
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
 from typing import Any, cast
 
 from steps.common import Context
 
 WORKFLOW = "verify-code.yml"
-JOBS = {"dotnet": "Núcleo (.NET) e ferramentas", "python": "Serviço de linguagem (Python)"}
-ARTIFACT = "cobertura-pr-{language}-{head}"
 TREE_ARTIFACT = "arvore-{tree}"
 GREEN = ("success", "skipped")
 Json = dict[str, Any]
-
-
-@dataclass(frozen=True)
-class Tested:
-    run: int
-    head: str
-    promote: tuple[str, ...]
 
 
 def _api(ctx: Context, path: str) -> Any:
@@ -55,19 +45,6 @@ def _all_required_green(ctx: Context, repository: str, head: str, required: set[
     return bool(required) and set(states) == required and all(v in GREEN for v in states.values())
 
 
-def _promotable(ctx: Context, repository: str, run: int, head: str) -> tuple[str, ...] | None:
-    base = f"repos/{repository}/actions/runs/{run}"
-    jobs, kept = _api(ctx, f"{base}/jobs?per_page=100"), _api(ctx, f"{base}/artifacts?per_page=100")
-    if jobs is None or kept is None:
-        return None
-    done = {
-        str(j["name"]) for j in cast("list[Json]", jobs["jobs"]) if j["conclusion"] == "success"
-    }
-    names = {str(a["name"]) for a in cast("list[Json]", kept["artifacts"]) if not a["expired"]}
-    ran = tuple(n for n, title in JOBS.items() if title in done)
-    return ran if all(ARTIFACT.format(language=n, head=head) in names for n in ran) else None
-
-
 def _closed_head(ctx: Context, repository: str, sha: str) -> str | None:
     pulls = cast("list[Json]", _api(ctx, f"repos/{repository}/commits/{sha}/pulls") or [])
     heads = [str(p["head"]["sha"]) for p in pulls if p.get("merge_commit_sha") == sha]
@@ -88,14 +65,12 @@ def _recorded_by(ctx: Context, repository: str, tree: str, head: str) -> list[Js
     return runs
 
 
-def tested(ctx: Context, repository: str, sha: str) -> Tested | None:
+def tested(ctx: Context, repository: str, sha: str) -> bool:
     outcome = ctx.run(["git", "rev-parse", f"{sha}^{{tree}}"], ctx.root)
     required, closed = _required(ctx, repository), _closed_head(ctx, repository, sha)
     if not outcome.ok or closed is None:
-        return None
-    for run in _recorded_by(ctx, repository, outcome.text.strip(), closed):
-        head = str(run["head_sha"])
-        promote = _promotable(ctx, repository, int(run["id"]), head)
-        if promote is not None and _all_required_green(ctx, repository, head, required):
-            return Tested(int(run["id"]), head, promote)
-    return None
+        return False
+    return any(
+        _all_required_green(ctx, repository, str(run["head_sha"]), required)
+        for run in _recorded_by(ctx, repository, outcome.text.strip(), closed)
+    )

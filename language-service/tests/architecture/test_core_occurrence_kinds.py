@@ -3,7 +3,7 @@
 import re
 from typing import get_args
 
-from language_service.recognizers.occurrence_kind import OccurrenceKind
+from language_service.recognizers.base import OccurrenceKind
 from support.contract_fixtures import fixture_directory
 
 LIST = fixture_directory().parents[2] / "src/Core.Boundary.Contracts/OccurrenceKinds.cs"

@@ -7,8 +7,7 @@ from typing import Final
 from spacy.language import Language
 from spacy.tokens import Doc
 
-from language_service.recognizers.occurrence import Occurrence
-from language_service.recognizers.occurrence_kind import OccurrenceKind
+from language_service.recognizers.base import Occurrence, OccurrenceKind
 
 KINDS: Final[Mapping[str, OccurrenceKind]] = {
     "PER": "PERSON",
@@ -45,6 +44,7 @@ class SpacyRecognizer:
     def model_version(self) -> str | None:
         return self._model_version
 
-    def recognize(self, text: str, language: str) -> Sequence[Occurrence]:
+    def recognize(self, texts: list[str], language: str) -> Sequence[Sequence[Occurrence]]:
+        """The texts in one batch of the model: each read alone, faster than one by one."""
         with self._lock:
-            return occurrences_of(self._model(text))
+            return [occurrences_of(doc) for doc in self._model.pipe(texts)]

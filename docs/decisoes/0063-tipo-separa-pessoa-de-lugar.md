@@ -24,7 +24,7 @@ Desde a 0056, o lugar também vira marcador: as duas ocorrências têm o mesmo d
 atravessa a fronteira.** A classe gramatical segue separando nome próprio de substantivo comum, e a
 função sintática segue no contrato. O tipo vem de uma lista fechada, a mesma no núcleo
 (`core/src/Core.Boundary.Contracts/OccurrenceKinds.cs`) e no serviço
-(`language-service/src/language_service/recognizers/occurrence_kind.py`), e um teste do serviço
+(`language-service/src/language_service/recognizers/base.py`), e um teste do serviço
 compara as duas.
 
 ## Alternativas recusadas

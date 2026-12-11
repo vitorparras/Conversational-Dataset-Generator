@@ -7,8 +7,12 @@ from collections.abc import Iterator
 
 import pytest
 
-from language_service.logging_ import FixedFieldHandler, UnknownLogFieldError, install_root_handler
-from language_service.logging_.fixed_field_formatter import FIELDS_ATTRIBUTE
+from language_service.logging_ import (
+    FIELDS_ATTRIBUTE,
+    FixedFieldHandler,
+    UnknownLogFieldError,
+    install_root_handler,
+)
 from support.synthetic import MARKER
 
 OWN = "language_service.test_fields"

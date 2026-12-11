@@ -13,14 +13,13 @@ from fastapi.exceptions import RequestValidationError
 
 from language_service import __version__
 from language_service.auth import SecretVerifier
-from language_service.body_limit import BodyLimit
 from language_service.contract import (
     AnalyzeItemResponse,
     AnalyzeResponse,
     HealthResponse,
     VersionResponse,
 )
-from language_service.gate import SecretGate
+from language_service.gate import BodyLimit, SecretGate
 from language_service.logging_ import RequestLog
 from language_service.proof import SecretProver
 from language_service.recognizers.base import Recognizer

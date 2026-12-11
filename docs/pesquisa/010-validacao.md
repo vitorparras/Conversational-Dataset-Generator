@@ -41,7 +41,7 @@ acertaria um modelo treinado em pt, nem quanto acerta a regra por nome.
   (`language-service/tools/measure_coreference.py`, linha 29).
 - **Senha e segredo.** Nenhum reconhecedor os acha, e o contrato não tem tipo para eles
   (`OccurrenceKinds`): o reconhecedor do serviço devolve só pessoa, lugar e organização
-  (`language-service/src/language_service/recognizers/spacy_recognizer.py`, linhas 14 a 16).
+  (`language-service/src/language_service/recognizers/spacy_recognizer.py`, linhas 13 a 15).
 - **Endereço.** A remoção pela forma (`IdentifierStep`) alcança documento, conta, placa, aparelho,
   telefone e endereço eletrônico, não o endereço de rua que a política 001 manda remover.
 - **Singularização e citação longa.** Nenhum detector as alcança; é lacuna declarada da

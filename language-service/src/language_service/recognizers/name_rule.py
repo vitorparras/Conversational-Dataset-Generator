@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from language_service.contract import AnalyzeItemResponse, AuthorGroup, GroupedOccurrence, ItemText
-from language_service.recognizers.occurrence import Occurrence
+from language_service.recognizers.base import Occurrence
 
 PERSON = "PERSON"
 PRONOUN = "PRON"

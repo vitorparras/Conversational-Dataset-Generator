@@ -14,7 +14,7 @@ LOG_METHODS = frozenset(
     {"debug", "info", "warning", "warn", "error", "exception", "critical", "fatal", "log"}
 )
 LOGGING_MODULE = "logging"
-EXTRA_HOME = "logging_/request_log.py"
+EXTRA_HOME = "language_service/logging_.py"
 EXTRA = "extra"
 VALUE_METHODS = LOG_METHODS - {"log"}
 

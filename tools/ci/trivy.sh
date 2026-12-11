@@ -11,6 +11,18 @@ set -uo pipefail
 ignore=.trivyignore.yaml
 [ -f "$ignore" ] || { echo "falta $ignore, com os riscos aceitos e o prazo de cada um"; exit 1; }
 
+# Trivy would also take exceptions from these files and from inline comments; only $ignore counts.
+for config in trivy.yaml trivy-secret.yaml; do
+  [ -e "$config" ] && { echo "$config não entra: o trivy só lê exceção de $ignore"; exit 1; }
+done
+inline=$(grep -rlI --exclude-dir=.git --exclude-dir=.verify-code --exclude-dir=.venv \
+  --exclude-dir=bin --exclude-dir=obj --exclude="$ignore" 'trivy[:]ignore:[^[:space:]]' .)
+if [ -n "$inline" ]; then
+  echo "$inline"
+  echo "comentário trivy:ignore não entra: o risco aceito vai para $ignore"
+  exit 1
+fi
+
 # POSIX awk (the runner has mawk). A closed grammar, not a YAML reader: a section at column 0,
 # `  - key: value` opens an entry, `    key: value` continues it, `      - path` lists a path;
 # id, path and date in safe characters, statement as one plain line. YAML reads any other form
@@ -61,9 +73,10 @@ accepted=$(LC_ALL=C awk -v today="$(date -u +%F)" -v q="'" '
   }
   BEGIN { need["id"]; need["paths"]; need["expired_at"]; need["statement"] }
   { sub(/\r$/, "") }
-  # YAML also breaks a line at a lone CR, NEL and LS, where a comment could hide an entry.
-  index($0, "\r") || index($0, "\302\205") || index($0, "\342\200\250") {
-    fail("linha com quebra que só o YAML vê (CR, NEL ou LS)"); next
+  # YAML also breaks a line at a lone CR, NEL, LS and PS, where a comment could hide an entry.
+  index($0, "\r") || index($0, "\302\205") || index($0, "\342\200\250") ||
+      index($0, "\342\200\251") {
+    fail("linha com quebra que só o YAML vê (CR, NEL, LS ou PS)"); next
   }
   /^ *(#.*)?$/ { next }
   /\t/ { fail("linha com tab: " $0); next }

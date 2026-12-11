@@ -130,6 +130,36 @@ class TrivyTests(ScanCase):
         self.assertEqual(calls, [])
         self.assertIn(f"falta {IGNORE}, com os riscos aceitos e o prazo de cada um", lines)
 
+    def test_a_trivy_configuration_file_fails_before_any_scan(self) -> None:
+        for name in ("trivy.yaml", "trivy-secret.yaml"):
+            with self.subTest(file=name):
+                self.record.unlink(missing_ok=True)
+                config = self.repo / name
+                config.write_text("zqx: ZQX-MARKER-7731\n", encoding="utf-8")
+
+                code, lines, calls = self.scan(0, 0)
+                config.unlink()
+
+                self.assertEqual(code, 1, lines)
+                self.assertEqual(calls, [])
+                self.assertIn(f"{name} não entra: o trivy só lê exceção de {IGNORE}", lines)
+
+    def test_an_ignore_comment_outside_the_accepted_risks_fails_before_any_scan(self) -> None:
+        comment = "# trivy" + ":ignore:ZQX-0001\n"
+        (self.repo / IGNORE).write_text("# nenhum risco aceito\n" + comment, encoding="utf-8")
+        code, lines, _ = self.scan(0, 0)
+        self.assertEqual(code, 0, lines)
+
+        self.record.unlink(missing_ok=True)
+        (self.repo / "zqx").mkdir()
+        (self.repo / "zqx" / "Dockerfile").write_text(comment + "FROM zqx\n", encoding="utf-8")
+
+        code, lines, calls = self.scan(0, 0)
+
+        self.assertEqual(code, 1, lines)
+        self.assertEqual(calls, [])
+        self.assertIn("./zqx/Dockerfile", lines)
+
 
 STATEMENT = "    statement: marcador sintético do teste\n"
 ENTRY = """vulnerabilities:
@@ -309,9 +339,9 @@ class AcceptedRisksTests(ScanCase):
         )
 
     def test_a_line_break_awk_does_not_see_fails(self) -> None:
-        """YAML also breaks a line at a lone CR, NEL and LS: a comment could hide an entry, and
-        `...` could end the document before the deadline."""
-        marks = (("CR", "\r"), ("NEL", "\u0085"), ("LS", "\u2028"))
+        """YAML also breaks a line at a lone CR, NEL, LS and PS: a comment could hide an entry,
+        and `...` could end the document before the deadline."""
+        marks = (("CR", "\r"), ("NEL", "\u0085"), ("LS", "\u2028"), ("PS", "\u2029"))
         hidden = {name: ENTRY + "  # zqx" + mark + "  - id: DS-0002\n" for name, mark in marks}
         cut = {
             f"{name} cut": ENTRY.replace(STATEMENT, "    statement: zqx" + mark + "...\n")

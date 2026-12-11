@@ -20,6 +20,8 @@ public sealed partial class ComposeFileTests
 
     private static string Text => string.Join('\n', Lines);
 
+    private static IEnumerable<string> Puts => Lines.Select(line => line.Trim()).Where(line => line.StartsWith("put /", StringComparison.Ordinal));
+
     [Fact]
     public void ComposeRunsTheDatabaseTheLanguageServiceFolderAndTheCore()
     {
@@ -66,17 +68,78 @@ public sealed partial class ComposeFileTests
         });
     }
 
+    /// <summary>Outside Swarm a secret of the compose is bound with the owner and mode it has on the host, unreadable by the
+    /// server and the core at 0600, so the tls service hands each password over instead, and no container takes one in its
+    /// environment.</summary>
     [Fact]
-    public void EverySecretComesFromAVariableAndNoServiceTakesAPasswordInItsEnvironment()
+    public void NoPasswordTravelsAsASecretOfTheComposeNorInAnEnvironment()
     {
-        var secrets = ComposeEntries.Section(Lines, "secrets").Where(line => line.StartsWith("    ", StringComparison.Ordinal));
         var environments = Services.SelectMany(name => Entries(ComposeEntries.Service(Lines, name), "environment"));
 
-        Assert.NotEmpty(secrets);
-        Assert.All(secrets, line => Assert.Matches(@"^    environment: \w+_PASSWORD$", line));
-        Assert.Contains(environments, entry => PasswordKey().IsMatch(entry));
-        Assert.All(environments.Where(entry => PasswordKey().IsMatch(entry)), entry => Assert.Matches(@"^\w+_PASSWORD_FILE: /run/secrets/\w+$", entry));
+        Assert.DoesNotContain("secrets:", Lines);
+        Assert.DoesNotContain(Services, name => ComposeEntries.Service(Lines, name).Any(line => line.Trim() == "secrets:"));
+        Assert.Equal(
+            ["POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password", "DATABASE_OWNER_PASSWORD_FILE: /run/secrets/owner_password", "DATABASE_APP_PASSWORD_FILE: /run/secrets/app_password"],
+            environments.Where(entry => PasswordKey().IsMatch(entry)));
         Assert.DoesNotContain("CDG_Database__Password", Text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The server creates the roles of the owner and of the application with their passwords, the migration connects as
+    /// the owner and the core as the application, so each reader gets only what it reads, at 0400 and on a volume of its own.</summary>
+    [Fact]
+    public void EachReaderReceivesOnlyItsOwnPasswordOnAVolumeOfItsOwn()
+    {
+        var mounted = Services.ToDictionary(
+            name => name,
+            name => Entries(ComposeEntries.Service(Lines, name), "volumes").Where(volume => volume.Contains("/run/secrets", StringComparison.Ordinal)).ToList());
+
+        Assert.Equal(
+            [
+                "put /source/secrets/postgres_password 999:999 0400 /secrets/database/postgres_password",
+                "put /source/secrets/owner_password 999:999 0400 /secrets/database/owner_password",
+                "put /source/secrets/app_password 999:999 0400 /secrets/database/app_password",
+                "put /source/secrets/owner_password 1654:1654 0400 /secrets/migrate/database_password",
+                "put /source/secrets/app_password 1654:1654 0400 /secrets/core/database_password",
+            ],
+            Puts.Where(line => line.StartsWith("put /source/secrets/", StringComparison.Ordinal)));
+        Assert.Equal(["database-secrets:/run/secrets:ro"], mounted["database"]);
+        Assert.Equal(["migrate-secrets:/run/secrets:ro"], mounted["migrate"]);
+        Assert.Equal(["core-secrets:/run/secrets:ro"], mounted["core"]);
+        Assert.Empty(mounted[Tls]);
+        Assert.Empty(mounted["language-service"]);
+    }
+
+    [Fact]
+    public void TheTlsServiceHandsEveryFileOfTheOperatorWithTheOwnerAndTheModeItsReaderDemands()
+    {
+        Assert.Equal(
+            [
+                "put /source/database/server.crt 999:999 0644 /tls/server.crt",
+                "put /source/database/server.key 999:999 0600 /tls/server.key",
+                "put /source/database/root.crt 1654:1654 0644 /core/root.crt",
+                "put /source/core/tls.crt 1654:1654 0644 /core/tls.crt",
+                "put /source/core/tls.key 1654:1654 0600 /core/tls.key",
+                "put /source/core/chave 1654:1654 0600 /core/chave",
+                "put /source/core/rotulos 1654:1654 0600 /core/rotulos",
+                "put /source/core/epocas 1654:1654 0600 /core/epocas",
+            ],
+            Puts.Where(line => !line.StartsWith("put /source/secrets/", StringComparison.Ordinal)));
+    }
+
+    /// <summary>The tls, language-service and migrate services copy or apply and end; a restart policy would run them again.</summary>
+    [Fact]
+    public void NoServiceRestartsSoTheOneShotServicesEnd()
+    {
+        Assert.DoesNotContain(Lines, line => line.TrimStart().StartsWith("restart:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void TheCoreTakesItsPasswordFromTheFileOfItsVolume()
+    {
+        var entrypoint = DatabaseTool.ReadRepositoryLines("core/entrypoint.sh");
+
+        Assert.Contains("CDG_Database__Password=\"$(cat /run/secrets/database_password)\"", entrypoint);
+        Assert.Contains("export CDG_Database__Password", entrypoint);
     }
 
     [Fact]
@@ -140,12 +203,27 @@ public sealed partial class ComposeFileTests
     }
 
     [Fact]
-    public void EveryPasswordOfTheExampleHasAtLeastFifteenCharacters()
+    public void TheExampleNamesTheFolderOfThePasswordsAndCarriesNone()
     {
-        var passwords = Example.Where(line => line.Split('=', 2)[0].EndsWith("_PASSWORD", StringComparison.Ordinal)).ToList();
+        Assert.Contains(Example, line => line.StartsWith("SECRETS_DIR=", StringComparison.Ordinal));
+        Assert.DoesNotContain(Example, line => !line.StartsWith('#') && line.Split('=', 2)[0].EndsWith("PASSWORD", StringComparison.OrdinalIgnoreCase));
+    }
 
-        Assert.Equal(3, passwords.Count);
-        Assert.All(passwords, line => Assert.True(line.Split('=', 2)[1].Length >= 15, line.Split('=', 2)[0]));
+    /// <summary>Sixteen random bytes in hexadecimal are 32 characters, over the floor of 15, closed to others.</summary>
+    [Fact]
+    public void TheToolMakesEachPasswordOfMoreThanFifteenCharactersClosedToOthers()
+    {
+        var script = DatabaseTool.ReadRepositoryLines("tools/database/new_secrets.sh");
+
+        Assert.Contains("umask 077", script);
+        Assert.Contains("for name in postgres_password owner_password app_password; do", script);
+        Assert.Contains("  [ -e \"$folder/$name\" ] || openssl rand -hex 16 > \"$folder/$name\"", script);
+    }
+
+    [Fact]
+    public void TheCoreImageBuildsUnderTheAnalyzerRulesOfTheRepository()
+    {
+        Assert.Contains("COPY global.json .editorconfig ./", DatabaseTool.ReadRepositoryLines("core/Dockerfile"));
     }
 
     [Theory]

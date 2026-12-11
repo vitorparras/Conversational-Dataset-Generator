@@ -2,7 +2,7 @@
 # value and run `docker compose up --detach --wait`. The database with TLS, the language service folder and the core, which
 # starts the service from that folder on its own loopback (decisions 0041 and 0043). Every container takes no new privilege,
 # drops every capability, runs on a read-only root filesystem with limits of memory, processor and processes, and only tls
-# runs as root; every password reaches its container as a file under /run/secrets, from a variable of .env.
+# runs as root; every password reaches only the container that reads it, as a file under /run/secrets.
 name: cdg
 
 # What the migrate and the core both need to reach the server, which they verify against the authority of its certificate.
@@ -15,7 +15,9 @@ x-database-environment: &database-environment
 services:
   # Copies the files of the operator, with the owner and the mode each reader demands, into the volumes the server and the
   # core read: 999 is postgres in the database image and 1654 is app in the core image. The files are the operator's and
-  # closed to others, so reading them takes DAC_READ_SEARCH, and handing them over takes CHOWN.
+  # closed to others, so reading them takes DAC_READ_SEARCH, and handing them over takes CHOWN. The passwords go the same
+  # way, each only to the volume of the container that reads it: a secret of the compose is bound with the owner and mode
+  # of the host outside Swarm (docker/compose pkg/compose/secrets.go), unreadable by 999 and 1654 at 0600.
   tls:
     build:
       context: tools/database
@@ -35,11 +37,20 @@ services:
         put /source/core/chave 1654:1654 0600 /core/chave
         put /source/core/rotulos 1654:1654 0600 /core/rotulos
         put /source/core/epocas 1654:1654 0600 /core/epocas
+        put /source/secrets/postgres_password 999:999 0400 /secrets/database/postgres_password
+        put /source/secrets/owner_password 999:999 0400 /secrets/database/owner_password
+        put /source/secrets/app_password 999:999 0400 /secrets/database/app_password
+        put /source/secrets/owner_password 1654:1654 0400 /secrets/migrate/database_password
+        put /source/secrets/app_password 1654:1654 0400 /secrets/core/database_password
     volumes:
       - ${DATABASE_TLS_DIR:?defina DATABASE_TLS_DIR (pasta com server.crt, server.key e root.crt)}:/source/database:ro
       - ${CORE_FILES_DIR:?defina CORE_FILES_DIR (pasta com tls.crt, tls.key, chave, rotulos e epocas)}:/source/core:ro
+      - ${SECRETS_DIR:?defina SECRETS_DIR (pasta com postgres_password, owner_password e app_password)}:/source/secrets:ro
       - database-tls:/tls
       - core-files:/core
+      - database-secrets:/secrets/database
+      - migrate-secrets:/secrets/migrate
+      - core-secrets:/secrets/core
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -63,16 +74,13 @@ services:
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
       DATABASE_OWNER_PASSWORD_FILE: /run/secrets/owner_password
       DATABASE_APP_PASSWORD_FILE: /run/secrets/app_password
-    secrets:
-      - postgres_password
-      - owner_password
-      - app_password
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - database-data:/var/lib/postgresql/data
       - database-log:/var/log/postgresql
       - database-tls:/etc/postgresql/tls:ro
+      - database-secrets:/run/secrets:ro
     tmpfs:
       - /var/run/postgresql
       - /tmp
@@ -116,11 +124,9 @@ services:
     environment:
       <<: *database-environment
       CDG_Database__Username: owner
-    secrets:
-      - source: owner_password
-        target: database_password
     volumes:
       - core-files:/custody:ro
+      - migrate-secrets:/run/secrets:ro
     tmpfs:
       - /app:exec,uid=1654,gid=1654,mode=0700
       - /tmp:exec
@@ -162,9 +168,6 @@ services:
       CDG_Tls__KeyFile: /custody/tls.key
       CDG_Audit__ServerLogDirectory: /var/log/postgresql
       CDG_Audit__CompareInterval: "01:00:00"
-    secrets:
-      - source: app_password
-        target: database_password
     group_add:
       - "999"
     ports:
@@ -173,6 +176,7 @@ services:
       - core-files:/custody:ro
       - language-service:/app/language-service:ro
       - database-log:/var/log/postgresql:ro
+      - core-secrets:/run/secrets:ro
     tmpfs:
       - /app:exec,uid=1654,gid=1654,mode=0700
       - /tmp:exec
@@ -185,17 +189,11 @@ services:
     cpus: 2.0
     pids_limit: 512
 
-secrets:
-  postgres_password:
-    environment: POSTGRES_PASSWORD
-  owner_password:
-    environment: DATABASE_OWNER_PASSWORD
-  app_password:
-    environment: DATABASE_APP_PASSWORD
-
 volumes:
   database-data:
   database-log:
   database-tls:
   core-files:
-  language-service:
+  database-secrets:
+  migrate-secrets:
+  core-secrets:

@@ -101,5 +101,9 @@ public sealed class DatabaseToolFilesTests
         Assert.True(
             script.IndexOf($"{variable}_FILE", StringComparison.Ordinal) < script.IndexOf($": \"${{{variable}:?", StringComparison.Ordinal),
             "o arquivo é lido antes da conferência de que a senha existe");
+        Assert.Matches($@"(?m)^export (\w+ )*{variable}( \w+)*$", script);
+        Assert.True(
+            script.IndexOf("\nexport ", StringComparison.Ordinal) < script.IndexOf("\n\\getenv ", StringComparison.Ordinal),
+            "o psql lê a senha do ambiente com \\getenv, que só vê a variável exportada");
     }
 }

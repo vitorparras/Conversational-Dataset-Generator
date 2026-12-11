@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The whole installation by the compose of the repository root (issue 1111), as an operator brings it up: throwaway files of
-# TLS and custody, closed to others as an operator keeps them, the passwords of .env.example, `up --wait`, and then the core
-# answering /status as ready over its own TLS. Nightly only: building the language service folder takes most of the time.
+# TLS and custody and the passwords of tools/database/new_secrets.sh, closed to others as an operator keeps them, `up --wait`,
+# and then the core answering /status as ready over its own TLS. Nightly only: building the language service folder takes
+# most of the time.
 # What it made, containers, volumes and files, goes away at the end, whatever the outcome.
 set -euo pipefail
 
@@ -42,9 +43,11 @@ mkdir "$work/tls-banco" "$work/nucleo"
   printf '1:%s\n' "$(head -c 32 /dev/urandom | base64)" > epocas
 )
 
-grep -v -E '^(DATABASE_TLS_DIR|CORE_FILES_DIR|INSTALLATION_ID)=' "$root/.env.example" > "$work/env"
-printf 'DATABASE_TLS_DIR=%s\nCORE_FILES_DIR=%s\nINSTALLATION_ID=%s\n' \
-  "$work/tls-banco" "$work/nucleo" "$(cat /proc/sys/kernel/random/uuid)" >> "$work/env"
+sh "$root/tools/database/new_secrets.sh" "$work/segredos"
+
+grep -v -E '^(SECRETS_DIR|DATABASE_TLS_DIR|CORE_FILES_DIR|INSTALLATION_ID)=' "$root/.env.example" > "$work/env"
+printf 'SECRETS_DIR=%s\nDATABASE_TLS_DIR=%s\nCORE_FILES_DIR=%s\nINSTALLATION_ID=%s\n' \
+  "$work/segredos" "$work/tls-banco" "$work/nucleo" "$(cat /proc/sys/kernel/random/uuid)" >> "$work/env"
 
 "${compose[@]}" up --detach --wait --build || report "o compose não subiu a instalação"
 

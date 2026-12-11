@@ -10,9 +10,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import mutation_issue
 import yaml
 
+from ci import mutation_issue
 from steps.common import CommandOutcome
 
 from . import support
@@ -218,7 +218,7 @@ class NightlyWorkflowTests(unittest.TestCase):
     def test_the_matrix_mutates_the_whole_module_without_a_base(self) -> None:
         matrix = job("mutation_module")
 
-        self.assertIn('--step mutation --module "$MODULE" |', matrix)
+        self.assertIn('mutate.py --module "$MODULE" |', matrix)
         self.assertIn("fetch-depth: 0", matrix)
         for name in ("mutation_module", "mutation_modules"):
             with self.subTest(job=name):
@@ -267,4 +267,4 @@ class NightlyWorkflowTests(unittest.TestCase):
         self.assertIn("issues: write", nightly)
         self.assertIn("pattern: relatorio-*", nightly)
         self.assertIn("continue-on-error: true", nightly)
-        self.assertIn("tools/verify-code/mutation_issue.py", nightly)
+        self.assertIn("tools/ci/mutation_issue.py", nightly)

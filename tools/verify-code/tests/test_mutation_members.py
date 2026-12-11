@@ -7,9 +7,9 @@ import unittest
 from itertools import pairwise
 from pathlib import Path
 
-from steps import mutation_members
-from steps.mutation_cost import SUITE_MUTANT, Cost
-from steps.mutation_members import UNBOUNDED, member_ends, slices
+from ci.mutation import mutation_members
+from ci.mutation.mutation_cost import SUITE_MUTANT, Cost
+from ci.mutation.mutation_members import UNBOUNDED, member_ends, slices
 
 from . import support
 

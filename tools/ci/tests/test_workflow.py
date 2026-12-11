@@ -336,13 +336,15 @@ class MutationTests(unittest.TestCase):
 
     def test_each_job_of_the_night_mutates_its_module_and_keeps_the_report(self) -> None:
         self.assertIn(
-            'python tools/ci/mutate.py --module "$MODULE" | tee "$RUNNER_TEMP/mutacao/relatorio.txt"',
+            'python tools/ci/mutate.py --module "$MODULE"'
+            ' | tee "$RUNNER_TEMP/mutacao/relatorio.txt"',
             job("mutation_module"),
         )
 
     def test_the_issue_of_the_night_comes_from_the_script_of_tools_ci(self) -> None:
         self.assertIn(
-            'run: python tools/ci/mutation_issue.py "$RUNNER_TEMP/relatorios" "$RUN_URL" "$MODULES"',
+            "run: python tools/ci/mutation_issue.py"
+            ' "$RUNNER_TEMP/relatorios" "$RUN_URL" "$MODULES"',
             job("mutation_nightly"),
         )
 

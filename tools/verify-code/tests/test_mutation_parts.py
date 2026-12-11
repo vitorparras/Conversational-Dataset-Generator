@@ -11,10 +11,11 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from steps import areas_doc, mutation, mutation_core, mutation_cost, mutation_parts, stryker_config
-from steps.mutation_cost import SUITE_MUTANT, Cost
-from steps.mutation_members import UNBOUNDED
-from steps.mutation_parts import Part, Slice
+from ci.mutation import mutation, mutation_core, mutation_cost, mutation_parts, stryker_config
+from ci.mutation.mutation_cost import SUITE_MUTANT, Cost
+from ci.mutation.mutation_members import UNBOUNDED
+from ci.mutation.mutation_parts import Part, Slice
+from steps import areas_doc
 
 from . import mutation_fixture as fixture
 from . import support

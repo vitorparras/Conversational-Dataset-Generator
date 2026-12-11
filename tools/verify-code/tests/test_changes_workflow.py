@@ -205,7 +205,7 @@ class ChangesWorkflowTests(unittest.TestCase):
     def test_the_schedule_and_the_manual_run_mutate_every_module(self) -> None:
         self.assertIn("workflow_dispatch:", WORKFLOW.read_text(encoding="utf-8"))
         lister = job("mutation_modules")
-        self.assertIn("verify.py --mutation-modules 2>", lister)
+        self.assertIn("mutate.py --modules 2>", lister)
         self.assertNotIn("--base", lister)
 
     def test_leaving_the_draft_does_not_repeat_the_gate_on_the_same_head(self) -> None:

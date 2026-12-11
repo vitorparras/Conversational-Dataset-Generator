@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import json
 
-from steps import areas_doc, mutation
+from ci.mutation import mutation
+from ci.mutation.mutation_scope import DiffScope, read
+from steps import areas_doc
 from steps.common import OUTPUT_DIRECTORY, Context
-from steps.mutation_scope import DiffScope, read
 
 from . import support
 from .mutation_fixture import ToolRunner

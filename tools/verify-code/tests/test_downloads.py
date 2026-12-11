@@ -367,7 +367,7 @@ class WorkflowSyncsTheServiceBeforeUvRunTests(unittest.TestCase):
     NEEDS_ENVIRONMENT = (
         "core_tests_by_trait.sh RealService",
         "uv run --locked --directory language-service",
-        "--step mutation",
+        'tools/ci/mutate.py --module "',
     )
 
     def test_every_job_that_runs_the_service_syncs_it_in_an_earlier_step(self) -> None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from scope import Scope
-from steps import mutation_core
+from steps import reach
 from steps.common import Context, StepResult, failed, passed
 
 BUILD, FORMAT, TESTS = "build_core", "format_core", "test_core"
@@ -20,7 +20,7 @@ SHOWN, LINE_WIDTH = 8, 170  # lines kept of a failure, and their width
 
 
 def project_file(name: str) -> str:
-    tree = mutation_core.TESTS if ".Tests" in name else mutation_core.SOURCES
+    tree = reach.CORE_TESTS if ".Tests" in name else reach.CORE_SOURCES
     return f"{tree}/{name}/{name}.csproj"
 
 

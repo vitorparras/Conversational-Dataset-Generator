@@ -13,8 +13,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from math import ceil
 
-from steps.mutation_cost import COVERAGE, SUITE_MUTANT, Cost
-from steps.mutation_members import UNBOUNDED
+from .mutation_cost import COVERAGE, SUITE_MUTANT, Cost
+from .mutation_members import UNBOUNDED
 
 SEPARATOR = "@"
 SHAPE = re.compile(r"([1-9][0-9]*)/([1-9][0-9]*)")

@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from steps import changes
 from steps.areas_doc import Area
 from steps.common import Context
-from steps.mutation_policy import MutationPolicy
+
+from .mutation_policy import MutationPolicy
 
 NIGHTLY = "o módulo inteiro roda na mutação noturna do main"
 UNTOUCHED = "nenhum arquivo do módulo no diff; nada a mutar aqui"

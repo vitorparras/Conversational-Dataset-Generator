@@ -7,9 +7,9 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-from steps import mutation_policy
+from ci.mutation import mutation_policy
+from ci.mutation.mutation_policy import MutationPolicy
 from steps.areas_doc import Area
-from steps.mutation_policy import MutationPolicy
 
 from . import support
 from .mutation_samples import POLICY

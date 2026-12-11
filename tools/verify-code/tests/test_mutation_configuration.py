@@ -9,8 +9,9 @@ from __future__ import annotations
 import re
 import unittest
 
-from steps import areas_doc, mutation_policy
-from steps.mutation_policy import MutationPolicy
+from ci.mutation import mutation_policy
+from ci.mutation.mutation_policy import MutationPolicy
+from steps import areas_doc
 
 from . import support
 from .test_secrets_configuration import WORKFLOW, job_of
@@ -19,7 +20,7 @@ ROOT = support.VERIFY_CODE.parents[1]
 TIMEOUT = re.compile(r"^    timeout-minutes: (\d+)$", re.MULTILINE)
 AGGREGATE_NAME = "name: Mutação nos módulos críticos\n"
 MATRIX = "module: ${{ fromJSON(needs.mutation_modules.outputs.modules) }}"
-LISTING = 'verify.py --mutation-modules 2> "$RUNNER_TEMP/alcance.md"'
+LISTING = 'mutate.py --modules 2> "$RUNNER_TEMP/alcance.md"'
 
 
 def text() -> str:
@@ -51,7 +52,7 @@ class MutationModuleJobTests(unittest.TestCase):
         self.assertNotIn("continue-on-error", module_job())
 
     def test_the_job_runs_the_mutation_step_for_the_module_of_the_matrix(self) -> None:
-        self.assertIn('--step mutation --module "$MODULE"', module_job())
+        self.assertIn('mutate.py --module "$MODULE"', module_job())
         self.assertIn("MODULE: ${{ matrix.module }}", module_job())
 
     def test_the_job_runs_unless_the_list_declared_that_no_module_is_reached(self) -> None:

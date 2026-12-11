@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from steps.mutant import Mutant, MutantStatus
+from .mutant import Mutant, MutantStatus
 
 STATUS = {
     "Killed": MutantStatus.KILLED,

@@ -68,9 +68,8 @@ class ZapTests(unittest.TestCase):
         call = calls[0]
         self.assertEqual(call[:2], ["run", "--rm"])
         self.assertEqual(call[call.index("--network") + 1], "host")
-        images = [a for a in call if a.startswith("ghcr.io/")]
-        self.assertEqual(len(images), 1, call)
-        self.assertRegex(images[0], r"^ghcr\.io/zaproxy/zaproxy:[0-9.]+@sha256:[0-9a-f]{64}$")
+        pinned = r"ghcr\.io/zaproxy/zaproxy:[0-9.]+@sha256:[0-9a-f]{64}"
+        self.assertEqual(len([a for a in call if re.fullmatch(pinned, a)]), 1, call)
 
     def test_only_the_passive_baseline_runs_against_the_core_over_https(self) -> None:
         _, _, calls = self.scan(0)

@@ -36,7 +36,7 @@ class DiffPartsTests(PartsFixture):
 
     def context(self, module: str | None = None) -> Context:
         out = self.root / OUTPUT_DIRECTORY
-        return Context(self.root, out, self.tools, "origin/main", None, self.tools, module)
+        return Context(self.root, out, self.tools, "origin/main", self.tools, module)
 
     def test_the_list_gives_two_of_five_equal_files_two_of_the_four_parts(self) -> None:
         every = areas_doc.read_areas(self.root).areas
@@ -78,7 +78,7 @@ class IdlePartTests(PartsFixture):
 
     def context(self, module: str | None = None) -> Context:
         out = self.root / OUTPUT_DIRECTORY
-        return Context(self.root, out, self.tools, "origin/main", None, self.tools, module)
+        return Context(self.root, out, self.tools, "origin/main", self.tools, module)
 
     def test_the_list_leaves_out_the_parts_of_the_diff_with_no_code_to_mutate(self) -> None:
         every = areas_doc.read_areas(self.root).areas

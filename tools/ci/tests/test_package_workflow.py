@@ -90,7 +90,7 @@ class PackageWorkflowTests(unittest.TestCase):
 
     def test_the_service_folder_is_built_on_the_system_of_each_target(self) -> None:
         self.assertEqual(
-            service_matrix(self.text), {"linux-x64": "ubuntu-latest", "win-x64": "windows-latest"}
+            service_matrix(self.text), {"linux-x64": "ubuntu-26.04", "win-x64": "windows-2025"}
         )
         self.assertEqual(tuple(service_matrix(self.text)), package.TARGETS)
         self.assertIn("runs-on: ${{ matrix.os }}", service_job(self.text))

@@ -30,7 +30,7 @@ jobs:
   # is documents no code reads, or a green PR run recorded the tree of the push. Any error runs them.
   changes:
     name: Classificar o diff (jobs pesados do código)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -77,7 +77,7 @@ jobs:
     name: Núcleo (.NET) e ferramentas
     needs: [changes, core_tests, tools]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -120,7 +120,7 @@ jobs:
     name: Serviço de linguagem (Python)
     needs: changes
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -182,7 +182,7 @@ jobs:
     name: Construir o núcleo uma vez (artefato das propriedades e do navegador)
     needs: changes
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -223,7 +223,7 @@ jobs:
     name: Testes do núcleo (${{ matrix.part }})
     needs: [changes, build]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -317,7 +317,7 @@ jobs:
     name: Núcleo com o serviço real e ferramentas
     needs: [changes, build]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 25
     permissions:
       contents: read
@@ -387,7 +387,7 @@ jobs:
     name: Propriedades nas duas linguagens
     needs: [changes, build]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -440,7 +440,7 @@ jobs:
     name: Navegador (Playwright)
     needs: [changes, build]
     if: ${{ !cancelled() && github.event_name != 'schedule' && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: read
@@ -476,7 +476,7 @@ jobs:
     name: Construção reproduzível (duas cópias limpas)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -526,7 +526,7 @@ jobs:
     name: Partida sem rota de rede (contêineres, strace)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # 30 minutes for the start without a network, 30 for the whole installation by the compose of the root (#1111),
     # 10 for trivy over the images it built (#1139) and 10 for the passive baseline of ZAP over the core (#1141).
     timeout-minutes: 80
@@ -589,7 +589,7 @@ jobs:
     name: Pasta do serviço reproduzível (linux-x64)
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -607,7 +607,7 @@ jobs:
     name: Módulos críticos da mutação
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
       modules: ${{ steps.list.outputs.modules }}
@@ -634,7 +634,7 @@ jobs:
     name: Imagem do banco de teste
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -651,7 +651,7 @@ jobs:
     name: Mutação (${{ matrix.module }})
     needs: [mutation_modules, database_image]
     if: ${{ !cancelled() && needs.mutation_modules.result == 'success' && needs.mutation_modules.outputs.modules != '[]' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
       packages: read
@@ -718,7 +718,7 @@ jobs:
     name: Issue da mutação noturna
     needs: [mutation_modules, mutation_module]
     if: ${{ !cancelled() && github.event_name == 'schedule' && (needs.mutation_module.result == 'failure' || needs.mutation_module.result == 'cancelled' || needs.mutation_modules.result == 'failure') }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -749,7 +749,7 @@ jobs:
     name: Mutação nos módulos críticos
     needs: [changes, mutation_modules, mutation_module]
     if: ${{ always() && github.event_name != 'pull_request' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - name: Exigir a lista e os módulos alcançados verdes, ou dispensados quando o alcance diz que não há
@@ -778,7 +778,7 @@ jobs:
     name: Portão do pull request
     needs: [changes, build, core_tests, tools, dotnet, python, properties, browser, secrets, static_analysis, commits]
     if: ${{ always() && github.event_name == 'pull_request' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - name: Exigir cada job do portão verde, ou dispensado quando a classificação dispensou os pesados
@@ -811,7 +811,7 @@ jobs:
 
   secrets:
     name: Segredos no histórico (gitleaks)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -827,7 +827,7 @@ jobs:
   trivy:
     name: Dependências, segredos e configuração (trivy)
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -854,7 +854,7 @@ jobs:
 
   static_analysis:
     name: Análise estática de segurança (semgrep)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -871,7 +871,7 @@ jobs:
   commits:
     name: Commits e migrações do pull request
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -891,7 +891,7 @@ jobs:
     name: Issue do main vermelho
     needs: [changes, dotnet, python, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, secrets, trivy, static_analysis, commits]
     if: ${{ failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       issues: write

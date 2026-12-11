@@ -24,7 +24,7 @@ jobs:
   # tools/verify-docs is code. Without a base (push to main, schedule) it says heavy=true.
   changes:
     name: Classificar o diff (CodeQL)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
       heavy: ${{ steps.classify.outputs.heavy }}
@@ -47,7 +47,7 @@ jobs:
     name: Análise CodeQL (${{ matrix.language }})
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     # Only the job writes to code scanning; the workflow-level token stays read-only.
     permissions:
@@ -91,7 +91,7 @@ jobs:
     name: Análise CodeQL (${{ matrix.language }})
     needs: changes
     if: needs.changes.outputs.heavy == 'false'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     strategy:
       matrix:

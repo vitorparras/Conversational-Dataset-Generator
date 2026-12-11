@@ -98,7 +98,8 @@ def unset_install_dir(target: Path, store_copy: Path) -> None:
 
 
 def install_packages(job: Job, interpreter: Path, scratch: Path) -> None:
-    """Installs the locked tree with its hashes, then the service itself, into the interpreter."""
+    """Installs the locked tree with its hashes, then the service itself, into the interpreter,
+    and takes out the pip the interpreter brought."""
     requirements = scratch / "requirements.txt"
     group = ["--no-dev", "--group", job.group, "--no-emit-project", "--format", "requirements-txt"]
     run(
@@ -117,6 +118,7 @@ def install_packages(job: Job, interpreter: Path, scratch: Path) -> None:
     install = ["uv", "pip", "install", "--python", interpreter, "--link-mode", "copy"]
     run([*install, "--require-hashes", "--no-deps", "--requirement", requirements])
     run([*install, "--no-deps", build_wheel(interpreter, scratch)])
+    remove_pip(interpreter)
 
 
 def remove_pip(interpreter: Path) -> None:
@@ -203,7 +205,6 @@ def fill(job: Job, scratch: Path) -> int:
     site_packages, scripts = job.folder / job.system.site_packages, job.folder / job.system.scripts
     bundled = installs.installed(site_packages)
     install_packages(job, interpreter, scratch)
-    remove_pip(interpreter)
     installs.scrub(site_packages, scripts, bundled)
     compile_bytecode(interpreter, job.folder / "python")
     origin.write(job.folder, declared)

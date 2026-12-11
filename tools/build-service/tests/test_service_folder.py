@@ -151,16 +151,16 @@ class BuildTests(unittest.TestCase):
 
         service_folder.install_packages(self.job(), Path("python"), self.output)
 
-        own = commands[-1]
+        own = commands[-2]
         self.assertTrue(own[-1].endswith(".whl"))
         self.assertNotIn("--require-hashes", own)
 
-    def test_the_pip_the_interpreter_brings_leaves_the_folder(self) -> None:
-        commands = self.record()
+    def test_the_pip_the_interpreter_brings_leaves_the_folder_after_the_install(self) -> None:
+        commands = self.record(wheel=True)
 
-        service_folder.remove_pip(Path("python"))
+        service_folder.install_packages(self.job(), Path("python"), self.output)
 
-        self.assertEqual([["uv", "pip", "uninstall", "--python", "python", "pip"]], commands)
+        self.assertEqual(["uv", "pip", "uninstall", "--python", "python", "pip"], commands[-1])
 
     def test_the_pinned_backend_has_a_hash_and_is_inside_the_range_of_the_project_file(
         self,

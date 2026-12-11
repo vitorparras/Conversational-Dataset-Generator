@@ -7,21 +7,20 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from steps import static_analysis
-from steps.common import CommandOutcome, StepResult
-
+from .. import static_analysis
+from ..static_analysis import Outcome as CommandOutcome
+from ..static_analysis import Result as StepResult
 from . import support
 from .static_analysis_support import (
     SemgrepRunner,
-    context_of,
     loaded_rule,
     repository,
     rule_report,
+    write,
 )
-from .test_secrets_configuration import job_of
+from .test_workflow import job
 
-ROOT = support.VERIFY_CODE.parents[1]
-WORKFLOW = ROOT / ".github" / "workflows" / "verify-code.yml"
+ROOT = support.CI.parents[1]
 RULE_FILE = f"{static_analysis.RULES}/secret.yml"
 NOT_LOADED = "com `paths:` ou que o semgrep não carrega"
 OPEN_RULES = (
@@ -48,7 +47,7 @@ class StaticAnalysisToolTests(unittest.TestCase):
         self.root = repository(Path(self._tmp.name))
 
     def run_step(self, runner: SemgrepRunner) -> StepResult:
-        return static_analysis.run(context_of(self.root, runner))
+        return static_analysis.check(self.root, runner)
 
     def test_a_missing_semgrep_fails_naming_the_requirements_to_install(self) -> None:
         runner = SemgrepRunner(version=CommandOutcome(False, "'semgrep' não está no PATH"))
@@ -66,7 +65,7 @@ class StaticAnalysisToolTests(unittest.TestCase):
         self.assertIn("semgrep 1.179.0 não encontrado (há: 1.0.0)", found.details[0])
 
     def test_requirements_without_the_pin_fail(self) -> None:
-        support.write(self.root, static_analysis.REQUIREMENTS, "semgrep>=1\n")
+        write(self.root, static_analysis.REQUIREMENTS, "semgrep>=1\n")
 
         found = self.run_step(SemgrepRunner())
 
@@ -213,11 +212,13 @@ class RepositoryRulesTests(unittest.TestCase):
         )
 
     def test_the_workflow_job_installs_the_pinned_semgrep_and_runs_on_every_event(self) -> None:
-        job = job_of(WORKFLOW.read_text(encoding="utf-8"), "static_analysis")
+        text = job("static_analysis")
 
-        self.assertIn(f"pip install -r {static_analysis.REQUIREMENTS}", job)
-        self.assertIn("verify.py --step static_analysis", job)
-        self.assertNotIn("if:", job)
+        self.assertLess(
+            text.index(f"pip install -r {static_analysis.REQUIREMENTS}"),
+            text.index("python tools/ci/static_analysis.py"),
+        )
+        self.assertNotIn("if:", text)
 
 
 if __name__ == "__main__":

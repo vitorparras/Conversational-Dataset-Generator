@@ -20,7 +20,7 @@ procurar: concatenação em consulta, caminho construído com entrada externa, u
 criptográfica inadequada, segredo escrito no código.
 As quatro famílias são regras próprias em `tools/verify-code/semgrep`, nas duas linguagens; no
 serviço, as regras de segurança do `ruff` (`S`) somam-se a elas. Trecho de `core/src` que o
-analisador não consegue ler tem teto declarado no passo `static_analysis` e não pode crescer.
+analisador não consegue ler tem teto declarado em `tools/ci/static_analysis.py` e não pode crescer.
 
 Ela reprova a mudança.
 

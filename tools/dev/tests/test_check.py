@@ -112,6 +112,13 @@ class CheckMainTests(unittest.TestCase):
 
         self.assertTrue(any(line.startswith("na CI") and "browser" in line for line in lines))
 
+    def test_the_semgrep_job_is_named_as_left_to_the_ci(self) -> None:
+        _, lines = self.run_main()
+
+        named = [line for line in lines if line.startswith("na CI") and "static_analysis" in line]
+        self.assertEqual(1, len(named))
+        self.assertIn(check.PINNED, named[0])
+
     def test_the_dotnet_steps_run_over_the_projects_the_diff_reaches(self) -> None:
         self.run_main()
 
@@ -233,8 +240,12 @@ class CiScriptsTests(unittest.TestCase):
             ["tools/ci/one.sh", "tools/ci/two.sh", "tools/ci/late.sh"], check.ci_scripts(text)
         )
 
-    def test_the_gate_of_the_workflow_runs_the_attribution_and_the_migration_scripts(self) -> None:
+    def test_the_gate_runs_the_secrets_attribution_and_migration_scripts(self) -> None:
         self.assertEqual(
-            ["tools/ci/ai_attribution.sh", "tools/ci/migration_order.sh"],
+            [
+                "tools/ci/secrets.sh",
+                "tools/ci/ai_attribution.sh",
+                "tools/ci/migration_order.sh",
+            ],
             check.ci_scripts(check.gate_text()),
         )

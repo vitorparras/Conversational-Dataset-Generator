@@ -26,9 +26,9 @@ crédito a quem relatou, se quiser.
 
 O segredo conta como exposto desde o commit, mesmo em branch apagada ou pull request fechado.
 Primeiro revogue e troque na origem; só depois remova. A remoção do histórico segue o
-[SECURITY.md](../../SECURITY.md). O passo `secrets` barra token no diff
-(`test_a_token_in_the_diff_fails_naming_rule_file_and_line`) sem levar o valor ao relatório
-(`test_the_secret_value_never_reaches_the_report`).
+[SECURITY.md](../../SECURITY.md). O `tools/ci/secrets.sh` barra token no pull request
+(`test_a_token_in_the_pull_request_fails_naming_rule_file_line_and_commit`) sem levar o valor à
+saída (`test_the_secret_value_never_reaches_the_output`).
 
 ## Conta ou token comprometido
 

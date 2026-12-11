@@ -12,10 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from steps import static_analysis
-from steps.common import OUTPUT_DIRECTORY, CommandOutcome, Context
-
-from . import support
+from .. import static_analysis
+from ..static_analysis import Outcome as CommandOutcome
 
 VERSION = "1.179.0"
 SECRET_RULE = "secret-literal-python"
@@ -27,12 +25,18 @@ SOURCES = {
 }
 
 
+def write(root: Path, name: str, content: str) -> None:
+    target = root / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8", newline="\n")
+
+
 def repository(root: Path) -> Path:
     """The requirements pin, one rule file and one source file in each part."""
-    support.write(root, static_analysis.REQUIREMENTS, f"semgrep=={VERSION}\n")
-    support.write(root, f"{static_analysis.RULES}/secret.yml", "rules:\n  - id: zqx\n")
+    write(root, static_analysis.REQUIREMENTS, f"semgrep=={VERSION}\n")
+    write(root, f"{static_analysis.RULES}/secret.yml", "rules:\n  - id: zqx\n")
     for name, content in SOURCES.items():
-        support.write(root, name, content)
+        write(root, name, content)
     return root
 
 
@@ -64,6 +68,7 @@ def scan_report(
 
 
 PINNED = CommandOutcome(True, f"{VERSION}\n")
+SUCCESS = CommandOutcome(True, "")
 
 
 def loaded_rule(rule: str, paths: str = "None") -> str:
@@ -86,7 +91,7 @@ class SemgrepRunner:
     rules: CommandOutcome = ALL_RULES_PASS
     dump: CommandOutcome = ALL_RULES_OPEN
     report: str | None = CLEAN_SCAN
-    scan: CommandOutcome = support.SUCCESS
+    scan: CommandOutcome = SUCCESS
     commands: list[list[str]] = field(default_factory=list[list[str]])
 
     def __call__(self, command: Sequence[str], cwd: Path) -> CommandOutcome:
@@ -101,7 +106,3 @@ class SemgrepRunner:
             output = Path(command[command.index("--output") + 1])
             output.write_text(self.report, encoding="utf-8")
         return self.scan
-
-
-def context_of(root: Path, runner: SemgrepRunner) -> Context:
-    return Context(root, root / OUTPUT_DIRECTORY, runner)

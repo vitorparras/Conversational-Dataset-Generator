@@ -8,8 +8,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from steps.semgrep_suppression import MIN_REASON_WORDS
-
+MIN_REASON_WORDS = 3
 NOQA = re.compile(r"#\s*noqa:(?P<codes>(?:[\s,]*[A-Z]+\d+)+)(?P<reason>.*)", re.IGNORECASE)
 FILE_WIDE = re.compile(r"#\s*(?:ruff|flake8)\s*:\s*noqa", re.IGNORECASE)
 SECURITY_CODE = re.compile(r"(?<![A-Z])S\d")

@@ -129,6 +129,11 @@ class ZapTests(unittest.TestCase):
             "id não numérico": "abc\tIGNORE\t(Nome)\tmotivo #1141\n",
             "comentário recuado": "  # comentário\n",
             "id repetido": VALID + VALID,
+            "issue sem número": "10020\tIGNORE\t(Nome)\tver a issue #\n",
+            "decisão sem número": "10020\tIGNORE\t(Nome)\tver a decisão 12\n",
+            "cinco campos": "10020\tIGNORE\t(Nome)\tmotivo #1141\textra\n",
+            "nome sem parênteses": "10020\tIGNORE\tNome\tmotivo #1141\n",
+            "fora do escopo com nome": "10020\tOUTOFSCOPE\t(Nome)\tmotivo #1141\n",
         }
         for case, text in bad.items():
             with self.subTest(case=case):

@@ -3,7 +3,7 @@
 from io import BytesIO, StringIO
 
 from language_service.startup import (
-    MISSING_SECRET_MESSAGE,
+    STARTUP_LINE_MISSING_MESSAGE,
     USAGE,
     Startup,
     parse_port,
@@ -108,4 +108,4 @@ def test_startup_without_secret_tells_what_is_missing_and_yields_nothing() -> No
 
     startup = read_startup(["--port", str(PORT)], BytesIO(b""), errors)
 
-    assert (startup, errors.getvalue()) == (None, MISSING_SECRET_MESSAGE + "\n")
+    assert (startup, errors.getvalue()) == (None, STARTUP_LINE_MISSING_MESSAGE + "\n")

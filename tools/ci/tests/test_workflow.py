@@ -9,7 +9,7 @@ import unittest
 from . import support
 
 WORKFLOW = support.CI.parents[1] / ".github" / "workflows" / "verify-code.yml"
-BASE = "origin/${{ github.base_ref }}"
+BASE = 'origin/"$GITHUB_BASE_REF"'
 
 
 def job(name: str) -> str:

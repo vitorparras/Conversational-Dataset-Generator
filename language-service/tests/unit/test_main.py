@@ -10,7 +10,7 @@ from language_service.__main__ import main
 from language_service.startup import (
     EXIT_MODEL,
     EXIT_USAGE,
-    MISSING_SECRET_MESSAGE,
+    STARTUP_LINE_MISSING_MESSAGE,
     USAGE,
 )
 from support.synthetic import SECRET
@@ -34,7 +34,7 @@ def test_main_without_secret_exits_with_usage(
 
     code = main(["--port", "8123"])
 
-    assert (code, capsys.readouterr().err) == (EXIT_USAGE, MISSING_SECRET_MESSAGE + "\n")
+    assert (code, capsys.readouterr().err) == (EXIT_USAGE, STARTUP_LINE_MISSING_MESSAGE + "\n")
 
 
 def test_main_without_the_model_exits_before_announcing_the_port(

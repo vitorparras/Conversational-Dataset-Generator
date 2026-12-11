@@ -24,12 +24,14 @@ jobs:
   # tools/verify-docs is code. Without a base (push to main, schedule) it says heavy=true.
   changes:
     name: Classificar o diff (CodeQL)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     outputs:
       heavy: ${{ steps.classify.outputs.heavy }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -45,7 +47,7 @@ jobs:
     name: Análise CodeQL (${{ matrix.language }})
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     # Only the job writes to code scanning; the workflow-level token stays read-only.
     permissions:
@@ -61,6 +63,8 @@ jobs:
             build-mode: none
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -87,7 +91,8 @@ jobs:
     name: Análise CodeQL (${{ matrix.language }})
     needs: changes
     if: needs.changes.outputs.heavy == 'false'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     strategy:
       matrix:
         include:

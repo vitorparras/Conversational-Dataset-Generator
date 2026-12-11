@@ -16,10 +16,12 @@ env:
 jobs:
   publish:
     name: Executável único por alvo
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -58,10 +60,12 @@ jobs:
       matrix:
         # A pasta leva o interpretador de `uv python install`, que instala o do sistema em que roda.
         include:
-          - { target: linux-x64, os: ubuntu-latest }
-          - { target: win-x64, os: windows-latest }
+          - { target: linux-x64, os: ubuntu-26.04 }
+          - { target: win-x64, os: windows-2025 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'

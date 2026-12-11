@@ -515,7 +515,7 @@ class OfflineStartWorkflowTests(unittest.TestCase):
         self.job = fakes.workflow_job(text, offline_start.NAME)
 
     def test_the_job_runs_the_step_on_linux(self) -> None:
-        self.assertIn("runs-on: ubuntu-latest", self.job)
+        self.assertIn("runs-on: ubuntu-26.04", self.job)
         self.assertIn("run: python tools/ci/offline_start.py\n", self.job)
 
     def test_the_job_runs_only_on_the_schedule_and_the_manual_run(self) -> None:

@@ -41,7 +41,8 @@ as regras da invocação do compilador, as da saída da build, o `SonarSeverityR
 A CI perde a perna dos canários, e o check "Testes do núcleo (canários)" deixa de existir; o
 "Portão do pull request" e os jobs de que ele depende não mudam. **Piora:** uma regra que passe
 a aceitar tudo sem reprovar nada em produção não é mais apanhada por um achado plantado; resta a
-revisão do pull request que a altera.
+revisão do pull request que a altera. Sai também a comparação entre o que o compilador recebe no
+build que a guarda vê e no build do gate, que montava a sua cópia como os canários.
 
 ## O que reabre esta decisão
 

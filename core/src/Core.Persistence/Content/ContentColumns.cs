@@ -174,6 +174,8 @@ public static class ContentColumns
         new(IngestionBatch, "source_form", ClearKind.Motive),
         new(IngestionBatch, "reviewed_position", ClearKind.Epoch),
         new(IngestionBatch, "finding_position", ClearKind.Epoch),
+        new(IngestionBatch, "model_version", ClearKind.Motive),
+        new(IngestionBatch, "contract_version", ClearKind.Motive),
         new(ReplicationOccurrence, IdColumn, ClearKind.Identifier),
         new(ReplicationOccurrence, DomainColumn, ClearKind.Domain),
         new(ReplicationOccurrence, BatchColumn, ClearKind.Identifier),

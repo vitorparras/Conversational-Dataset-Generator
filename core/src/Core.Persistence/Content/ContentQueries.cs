@@ -65,9 +65,9 @@ public static partial class ContentQueries
         "WITH version AS (INSERT INTO content.sanitization_version (domain_id, version, steps) SELECT @domain::integer, @version::text, @steps::text WHERE @version::text IS NOT NULL "
         + "ON CONFLICT (version, domain_id) DO NOTHING) "
         + "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, occurrences, dek_epoch, dek_wrapped, accommodated_into, losses, "
-        + "removed_passages, pseudonymized_passages, preserved_passages, sanitization_version, sanitization_trail, sanitization_counts, sanitization_untreated) "
+        + "removed_passages, pseudonymized_passages, preserved_passages, sanitization_version, sanitization_trail, sanitization_counts, sanitization_untreated, model_version, contract_version) "
         + "VALUES (@domain, @batch, @raw, @sanitized, @pseudonymized, @occurrences, @epoch, @wrapped, @accommodated, @losses, @removed_count, @pseudonymized_count, @preserved_count, "
-        + "@version, @trail, @counts, @untreated) RETURNING id";
+        + "@version, @trail, @counts, @untreated, @model, @contract) RETURNING id";
 
     /// <summary>Adds the map that reverses the pseudonyms of an item.</summary>
     internal const string InsertReversalMap =
@@ -75,9 +75,8 @@ public static partial class ContentQueries
 
     /// <summary>Opens a batch of ingestion for the domain declared, under its condition of origin: it holds no content, and the state, the moments and the identifier are the database's.</summary>
     internal const string InsertIngestionBatch =
-        "INSERT INTO content.ingestion_batch (domain_id, opened_by, condition, submission, received_bytes, received_digest, warning, origin_state, declared_form, source_form, model_version, "
-        + "contract_version) "
-        + "VALUES (@domain, @author, @condition, @submission, @bytes, @digest, @warning, @origin, @form, @source, @model, @contract) RETURNING id";
+        "INSERT INTO content.ingestion_batch (domain_id, opened_by, condition, submission, received_bytes, received_digest, warning, origin_state, declared_form, source_form) "
+        + "VALUES (@domain, @author, @condition, @submission, @bytes, @digest, @warning, @origin, @form, @source) RETURNING id";
 
     /// <summary>Keeps the origin of a batch sealed, with the key of the row wrapped, in the transaction that opens the batch.</summary>
     internal const string InsertBatchOrigin =

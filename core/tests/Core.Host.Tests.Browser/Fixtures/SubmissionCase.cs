@@ -1,5 +1,4 @@
 using Core.Boundary.Contracts;
-using Core.Boundary.Fake;
 using Core.Host.Endpoints;
 using Core.Host.Submissions;
 using Core.Ingestion;
@@ -68,7 +67,7 @@ internal static class SubmissionCase
         var registered = new HashSet<string>(Labels, StringComparer.Ordinal);
         var settings = new SubmissionSettings(
             batches, conditions, MaxBytes, registered, new HashSet<string>(StringComparer.Ordinal), new ReplicationRule(MinLength, ReplicationRule.FewestSenders),
-            recognizer, new NoServiceVersionReader());
+            recognizer);
         return new SubmissionService(CompositionRoot.IntakeOf(source, reading, settings), batches, source, NullLogger.Instance);
     }
 

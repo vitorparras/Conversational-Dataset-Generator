@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Core.Boundary.Contracts;
-using Core.Boundary.Fake;
 using Core.Boundary.Text;
 using Core.Host.Submissions;
 using Core.Host.Tests.Analysis;
@@ -119,8 +118,7 @@ internal sealed class SubmissionWorld : IAsyncDisposable
             replication is null ? null : new ReplicationMarking(new ReplicationStore(dataSource), MarkingDerivation(), replication, marking ?? new TextBoundaries()),
             recognizer ?? AnsweringRecognizer.Finding(),
             new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries()),
-            CompositionRoot.SwapOf(),
-            new NoServiceVersionReader());
+            CompositionRoot.SwapOf());
 
     private static KeyDerivation MarkingDerivation()
     {

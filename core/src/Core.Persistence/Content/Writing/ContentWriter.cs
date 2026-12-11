@@ -76,6 +76,7 @@ public sealed partial class ContentWriter
         [
             Batch(batchId), Bytes("raw", raw), Bytes("sanitized", sanitized), Bytes("occurrences", occurrences), Bytes("pseudonymized", pseudonymized),
             .. KeyOf(sealing), .. Declared(item.Accommodation), .. Counted(item.Occurrences), .. Sanitized(item.Sanitization, trail),
+            Text("model", item.ModelVersion), Text("contract", item.ContractVersion),
         ];
     }
 

@@ -51,12 +51,6 @@ public sealed record BatchOpening
     /// <summary>The form the format of the file carries (the form its reader gives), kept with the batch and never changed; null when the format is not one the gate reads.</summary>
     public string? SourceForm { get; init; }
 
-    /// <summary>The version of the model of the recognizer the batch goes to the analysis under, as the language service declared it, kept with the batch and never changed; null when none was given.</summary>
-    public string? ModelVersion { get; init; }
-
-    /// <summary>The version of the contract of the recognizer the batch goes to the analysis under, as the language service declared it, kept with the batch and never changed; null when none was given.</summary>
-    public string? ContractVersion { get; init; }
-
     /// <summary>What the submission brought, receipt and origin together; null for a batch that no submission opens.</summary>
     public SubmissionOpening? Submission { get; }
 

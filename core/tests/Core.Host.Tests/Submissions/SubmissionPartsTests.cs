@@ -1,6 +1,4 @@
 using Core.Boundary.Contracts;
-using Core.Boundary.Fake;
-using Core.Boundary.Http;
 using Core.Host.Submissions;
 using Core.Host.Tests.Analysis;
 using Core.Persistence.Ingestion;
@@ -156,7 +154,6 @@ public sealed class SubmissionPartsTests
             .AddSingleton(startup)
             .AddLogging()
             .AddSingleton<IRecognizer>(AnsweringRecognizer.Finding())
-            .AddSingleton<IServiceVersionReader, NoServiceVersionReader>()
             .AddSingleton(provider => SubmissionParts.BatchesOf(provider, Values))
             .AddSingleton(SubmissionParts.RegisterOf)
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, Values))

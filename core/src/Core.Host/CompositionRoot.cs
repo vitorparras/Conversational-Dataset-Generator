@@ -160,7 +160,7 @@ internal static class CompositionRoot
             new SubmissionGate(SourceReaders.Default(), settings.MaxBytes), new FormConference(new TextBoundaries()), settings.Conditions, sealing,
             sealing is null ? null : new ContentWriter(source, sealing),
             sealing is null ? null : new ReplicationMarking(new ReplicationStore(source), DerivationOf(reading), settings.Replication, new TextBoundaries()),
-            settings.Recognizer, new Sanitizer(StepsOf(), new TextBoundaries()), SwapOf(), settings.Versions);
+            settings.Recognizer, new Sanitizer(StepsOf(), new TextBoundaries()), SwapOf());
     }
 
     /// <summary>The rehearsal of the recovery over a source that was read, opening content with the labels the database registers.</summary>

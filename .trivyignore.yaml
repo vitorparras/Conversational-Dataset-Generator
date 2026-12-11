@@ -12,3 +12,9 @@
 #     statement: one sentence saying why the risk is accepted
 #
 # secrets and misconfigurations take the same fields, with the rule or check id.
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - ensaio/Dockerfile
+    expired_at: 2000-01-01
+    statement: ensaio da P3, risco aceito com prazo vencido

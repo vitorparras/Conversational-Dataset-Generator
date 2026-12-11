@@ -20,3 +20,14 @@ class SecretVerifier:
         if candidate is None:
             return False
         return hmac.compare_digest(self.digest, hashlib.sha256(candidate).digest())
+
+
+def semeada_pela_prova_da_regua() -> int:
+    """Planted by the ruler proof in a throwaway copy; no test calls it."""
+    first = 1
+    second = first + 1
+    third = second + 1
+    fourth = third + 1
+    fifth = fourth + 1
+    sixth = fifth + 1
+    return sixth

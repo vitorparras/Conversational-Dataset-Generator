@@ -22,7 +22,14 @@ RUN set -eux; \
     python /home/build/repo/tools/build-service/service_folder.py --system linux-x64 --model pt_core_news_md \
         --output /home/build/out
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble@sha256:62028293921f5bd6db3d9f9119cd29cd926dfd3c2336da23b09f425e40c3c832
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble@sha256:b1a0b1e8116082810ca5962a25a5fbbbc5c1254562305454f6747122dbf25545
+
+# The packages of the base are upgraded at build (#1224): the fixes of noble-security reach the image before a new
+# digest of the base brings them, at the cost of an image that is no longer the same bytes on every build.
+RUN set -eux; \
+    apt-get -o Acquire::Retries=3 update; \
+    apt-get -o Acquire::Retries=3 upgrade -y; \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --from=build --chown=app:app /home/build/out/language-service /language-service
 RUN install -d -o app -g app /out

@@ -2,15 +2,20 @@
 # pgaudit carries no version here (#733), as strace and openssl carry none in the start image (#728): the repository drops a
 # version when a newer one replaces it, and a pinned one broke the build without a change in the repository. The package is the
 # one for the server's major version, so it follows the 17 of the base; the version the build got is printed in the build log.
-FROM postgres:17.11-bookworm@sha256:3645570cccdfa447589da9f57dd740faa29b30938e861289a5574b6ca6b03826
+# The packages of the base are upgraded at build (#1224): the fixes of bookworm-security reach the image before a new digest
+# of the base brings them, at the cost of an image that is no longer the same bytes on every build. gosu goes away: the
+# entrypoint calls it only when it runs as root, and the server here always runs as postgres.
+FROM postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
 
 USER root
 
 RUN set -eux; \
     apt-get -o Acquire::Retries=3 update; \
+    apt-get -o Acquire::Retries=3 upgrade -y; \
     apt-get -o Acquire::Retries=3 install -y --no-install-recommends postgresql-17-pgaudit; \
     dpkg-query -W -f='pacote instalado: ${Package}=${Version}\n' postgresql-17-pgaudit; \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/*; \
+    rm -f /usr/local/bin/gosu;
 
 # Every cluster initdb creates from the sample loads pgaudit, whatever command the container gets.
 RUN set -eux; \

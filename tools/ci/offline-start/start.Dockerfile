@@ -4,7 +4,7 @@
 # security update replaces it, and a pinned one broke the build of every pull request. The base
 # digest fixes the system; the versions the build got are read from the image and shown by the
 # step (shared/offline_containers.py, installed_packages), so a run still says what it ran with.
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble@sha256:62028293921f5bd6db3d9f9119cd29cd926dfd3c2336da23b09f425e40c3c832
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble@sha256:b1a0b1e8116082810ca5962a25a5fbbbc5c1254562305454f6747122dbf25545
 
 USER root
 

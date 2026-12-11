@@ -2,6 +2,10 @@
 # Creates the database, its owner and the application role. The passwords come from the environment
 # and reach the server through psql's \getenv, never through a command line another process can read.
 set -e
+# The compose hands each secret over as a file under /run/secrets, named by the variable with _FILE.
+if [ -n "${DATABASE_OWNER_PASSWORD_FILE:-}" ]; then DATABASE_OWNER_PASSWORD="$(cat "$DATABASE_OWNER_PASSWORD_FILE")"; fi
+if [ -n "${DATABASE_APP_PASSWORD_FILE:-}" ]; then DATABASE_APP_PASSWORD="$(cat "$DATABASE_APP_PASSWORD_FILE")"; fi
+export DATABASE_OWNER_PASSWORD DATABASE_APP_PASSWORD
 : "${DATABASE_OWNER_PASSWORD:?DATABASE_OWNER_PASSWORD ausente: defina a senha do papel owner}"
 : "${DATABASE_APP_PASSWORD:?DATABASE_APP_PASSWORD ausente: defina a senha do papel app}"
 

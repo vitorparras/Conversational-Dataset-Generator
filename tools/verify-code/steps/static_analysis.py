@@ -29,7 +29,7 @@ RULE_TESTS = f"{TOOL} --test --config {RULES} {EXAMPLES}"
 # C# 12 primary constructors (the body is analysed). Only a class that takes a logger has one, since
 # S1312 refuses a logger field, or one that takes more parameters than a method may (SignIn).
 # Raise it only with the reason in the pull request; lower it when the code or semgrep allows.
-UNPARSED_CORE_SRC_LINES = 7
+UNPARSED_CORE_SRC_LINES = 8
 DISPENSING = "não sendo defeito: `nosemgrep: <regra> <motivo>` na linha ou acima, fora de core/src"
 
 

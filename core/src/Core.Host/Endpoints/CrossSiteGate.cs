@@ -15,6 +15,7 @@ internal static class CrossSiteGate
                 return next(context);
             }
 
+            ScreenGate.LogRefusal(context, AccessRefusal.CrossSite);
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
         });

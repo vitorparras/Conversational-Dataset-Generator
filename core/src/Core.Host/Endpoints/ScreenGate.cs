@@ -33,6 +33,7 @@ internal static class ScreenGate
     /// </summary>
     internal static Task RefuseAsync(HttpContext context, ScreenReach reach)
     {
+        LogRefusal(context, ReasonOf(context, reach));
         if (!reach.PasswordExpired)
         {
             return NotFoundAsync(context);
@@ -58,6 +59,19 @@ internal static class ScreenGate
 
         return ScreenResult.NotFound(context).ExecuteAsync(context);
     }
+
+    /// <summary>Writes a refusal to the log: the reason, the method and the template of the route, never the path asked, the person, the address or the network origin.</summary>
+    internal static void LogRefusal(HttpContext context, AccessRefusal reason) =>
+        context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(ScreenGate))
+            .AccessRefused(reason, context.Request.Method, (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "sem rota");
+
+    private static AccessRefusal ReasonOf(HttpContext context, ScreenReach reach) => (reach.PasswordExpired, context.GetEndpoint()) switch
+    {
+        (true, _) => AccessRefusal.ChangeRequired,
+        (false, null) => AccessRefusal.NoRoute,
+        (false, { } endpoint) when endpoint.Metadata.GetMetadata<ScreenAccess>() is null => AccessRefusal.NoAccessDeclared,
+        _ => AccessRefusal.NotReached,
+    };
 
     /// <summary>With no database declared there is no registry, so no function and no screen but the pages of everyone.</summary>
     internal static async Task<ScreenReach> ReachOfAsync(HttpContext context)

@@ -2,11 +2,15 @@ using System.Net;
 using System.Text.Json;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
+using Core.Host.Supervision;
 using Core.Persistence.People;
+using Core.Platform;
+using Core.Platform.Startup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Core.Host.Tests;
 
@@ -21,6 +25,7 @@ public sealed class ScreenGateTests
     private const string Unmarked = "/zqx-sem-marca-5940";
     private const string UnmarkedJson = "/zqx-json-sem-marca-8140";
     private const string Missing = "/zqx-nao-existe-5940";
+    private const string OfPerson = "/zqx-pessoa-1135/{id}";
     private const string BrowserAccept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8";
 
     /// <summary>The reach of a password another person set comes from the database; the refusal is given that reach directly (escopo na issue #1116).</summary>
@@ -38,6 +43,101 @@ public sealed class ScreenGateTests
         Assert.Equal(
             (StatusCodes.Status403Forbidden, "application/problem+json", 403, PasswordScreen.ExpiredText),
             (context.Response.StatusCode, context.Response.ContentType, body.RootElement.GetProperty("status").GetInt32(), body.RootElement.GetProperty("detail").GetString()));
+    }
+
+    [Fact]
+    public async Task ARefusalForAPasswordExpiredIsWrittenToTheLogWithItsReason()
+    {
+        using var log = new RecordedLog();
+        var context = new DefaultHttpContext { RequestServices = new ServiceCollection().AddLogging(logging => logging.AddProvider(log)).BuildServiceProvider() };
+        context.Request.Method = HttpMethods.Get;
+        context.Response.Body = new MemoryStream();
+
+        await ScreenGate.RefuseAsync(context, new ScreenReach(PersonFunctions.Audit, DomainGrants.None) { PasswordExpired = true });
+
+        Assert.Equal(["Warning: Acesso negado: ChangeRequired, GET sem rota"], Refusals(log));
+    }
+
+    [Fact]
+    public async Task AScreenRefusedIsWrittenToTheLogWithTheTemplateOfTheRouteNeverThePathAsked()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        await using var host = await StartAsync(cancellationToken, log);
+
+        using var refused = await host.GetAsync("/zqx-pessoa-1135/4242", host.SeedSession(), encrypted: true, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        Assert.Equal(["Warning: Acesso negado: NotReached, GET /zqx-pessoa-1135/{id}"], Refusals(log));
+    }
+
+    [Fact]
+    public async Task ARouteWithoutScreenAccessRefusedIsWrittenToTheLogAsSuch()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        await using var host = await StartAsync(cancellationToken, log);
+
+        using var refused = await host.SendAsync(new HttpRequestMessage(HttpMethod.Post, new Uri(UnmarkedJson, UriKind.Relative)), host.SeedSession(), encrypted: true, cancellationToken);
+
+        Assert.Equal([$"Warning: Acesso negado: NoAccessDeclared, POST {UnmarkedJson}"], Refusals(log));
+    }
+
+    [Fact]
+    public async Task APageOfARouteThatDoesNotExistIsWrittenToTheLogWithoutThePathAsked()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        await using var host = await StartAsync(cancellationToken, log);
+
+        using var missing = await host.SendAsync(Page(Missing), host.SeedSession(), encrypted: true, cancellationToken);
+
+        Assert.Equal(["Warning: Acesso negado: NoRoute, GET sem rota"], Refusals(log));
+    }
+
+    [Fact]
+    public async Task AScreenReachedWritesNoRefusal()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        await using var host = await StartAsync(cancellationToken, log);
+
+        using var start = await host.SendAsync(Page(ScreenPaths.Home), host.SeedSession(), encrypted: true, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, start.StatusCode);
+        Assert.Empty(Refusals(log));
+    }
+
+    [Fact]
+    public async Task AnAnonymousRequestTheSessionGateRefusesWritesNoRefusalOfAccess()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        await using var host = await StartAsync(cancellationToken, log);
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(UnmarkedJson, UriKind.Relative));
+
+        using var refused = await host.SendAsync(request, identifier: null, encrypted: true, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
+        Assert.Empty(Refusals(log));
+    }
+
+    [Fact]
+    public async Task TheDetailOfTheStatusRefusedIsWrittenToTheLogAsNotReached()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        await using var host = await SessionedHost.StartAsync(
+            services => services.AddSingleton<ILoggerProvider>(log).AddSingleton(new StartupReport([], DateTimeOffset.UnixEpoch)).AddSingleton(new ServiceProcessWatch())
+                .AddSingleton(new Installation(InstallationKind.Real)).AddSingleton<AuditComparisonState>().AddSingleton<SealWarningState>(),
+            routes => StatusEndpoint.Map(routes, RecognizerKind.Http),
+            cancellationToken);
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(StatusEndpoint.Route, UriKind.Relative));
+        using var refused = await host.SendAsync(request, host.SeedSession(), encrypted: true, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+        Assert.Equal([$"Warning: Acesso negado: NotReached, GET {StatusEndpoint.Route}"], Refusals(log));
     }
 
     [Theory]
@@ -113,14 +213,17 @@ public sealed class ScreenGateTests
         return request;
     }
 
-    private static Task<SessionedHost> StartAsync(CancellationToken cancellationToken) =>
+    private static string[] Refusals(RecordedLog log) => [.. log.Lines.Where(line => line.Contains("Acesso negado", StringComparison.Ordinal))];
+
+    private static Task<SessionedHost> StartAsync(CancellationToken cancellationToken, ILoggerProvider? log = null) =>
         SessionedHost.StartAsync(
-            services => services,
+            services => log is null ? services : services.AddSingleton(log),
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
                 _ = routes.MapGet(ScreenPaths.Home, Start).WithMetadata(ScreenAccess.Everyone);
                 _ = routes.MapGet(OfAudit, Start).WithMetadata(ScreenAccess.Of("Auditoria", 1, PersonFunctions.Audit));
+                _ = routes.MapGet(OfPerson, (int id) => id).WithMetadata(ScreenAccess.Of("Auditoria", 1, PersonFunctions.Audit));
                 _ = routes.MapGet(Unmarked, Start);
                 _ = routes.MapGet(UnmarkedJson, () => Results.Ok(new { reached = true }));
                 _ = routes.MapPost(UnmarkedJson, () => Results.Ok(new { reached = true }));

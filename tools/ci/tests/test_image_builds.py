@@ -89,7 +89,9 @@ class ComposeImagesTests(unittest.TestCase):
         for path in COMPOSE_IMAGES:
             final = path.read_text(encoding="utf-8").split("\nFROM ")[-1].replace("\\\n", " ")
             with self.subTest(file=str(path.relative_to(REPOSITORY))):
-                self.assertRegex(final, rf"apt-get {RETRIES} update;.*apt-get {RETRIES} upgrade -y;")
+                self.assertRegex(
+                    final, rf"apt-get {RETRIES} update;.*apt-get {RETRIES} upgrade -y;"
+                )
                 self.assertIn("rm -rf /var/lib/apt/lists/*", final)
                 users = re.findall(r"\nUSER (\S+)", final[: final.index("upgrade -y")])
                 self.assertIn(users[-1:], ([], ["root"]), "the upgrade runs as root")
@@ -109,7 +111,9 @@ class ComposeImagesTests(unittest.TestCase):
         commands = [line for line in text.splitlines() if not line.lstrip().startswith("#")]
 
         self.assertIn("    rm -f /usr/local/bin/gosu;", commands)
-        self.assertRegex(text, r"\nUSER postgres\n(?![\s\S]*\nUSER )", "the image must end as postgres")
+        self.assertRegex(
+            text, r"\nUSER postgres\n(?![\s\S]*\nUSER )", "the image must end as postgres"
+        )
 
 
 class AptErrorsTests(unittest.TestCase):

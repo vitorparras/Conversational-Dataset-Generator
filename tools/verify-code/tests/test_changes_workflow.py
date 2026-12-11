@@ -30,7 +30,6 @@ DISPENSED = (
     "offline_start",
     "service_folder",
     "mutation_modules",
-    "ruler_proof",
     "browser",
     "build",
     "core_tests",
@@ -52,7 +51,7 @@ ALWAYS = (
 HEAVY_ONLY = "needs.changes.outputs.heavy != 'false'"
 NOT_CANCELLED = "!cancelled()"
 NIGHT = "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"
-NIGHTLY = ("package", "offline_start", "service_folder", "mutation_modules", "ruler_proof")
+NIGHTLY = ("package", "offline_start", "service_folder", "mutation_modules")
 GATE = (
     "changes",
     "build",

@@ -41,9 +41,10 @@ revisado que o trouxe; o que não tiver origem revisada sai por reversão, em pu
 
 A versão travada não muda sozinha: a restauração do núcleo é em modo travado
 (`test_the_build_job_restores_locked_builds_warnings_as_errors_and_packs_it`), o serviço confere o
-`language-service/uv.lock` (`test_sync_asserts_the_lock_inside_the_service_folder`) e cada
-ação é fixada por SHA
-(`test_every_action_is_pinned_by_sha_with_a_version_comment`). Volte à versão anterior por pull
+`language-service/uv.lock`
+(`test_the_environment_comes_from_the_lock_without_changing_it_before_the_tests`) e cada
+ação é fixada por SHA (`test_every_action_is_pinned_by_sha_with_a_version_comment`). Volte à
+versão anterior por pull
 request, troque o que o job que a instalou alcançava e confira se ela entrou em artefato do
 `package`; se entrou, o artefato sai e o advisory avisa quem o baixou. Relate o pacote ao registro
 de onde veio.

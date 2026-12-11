@@ -82,3 +82,135 @@ class TrivyJobTests(unittest.TestCase):
 
         self.assertNotIn("\n  dependencies:\n", WORKFLOW.read_text(encoding="utf-8"))
         self.assertNotRegex(gate, r"needs: \[[^\]]*\b(dependencies|trivy)\b")
+
+
+def steps(name: str) -> list[str]:
+    """The steps of a job, each with its blanks as one space, as the shell reads a folded `run`."""
+    return [" ".join(s.split()) + " " for s in job(name).split("\n      - ")[1:]]
+
+
+def step(name: str, needle: str) -> str:
+    return next(s for s in steps(name) if needle in s)
+
+
+def position(name: str, needle: str) -> int:
+    return next(i for i, s in enumerate(steps(name)) if needle in s)
+
+
+EVEN_AFTER_A_FAILURE = "if: ${{ !cancelled() }} "
+SERVICE_RESULTS = '"$GITHUB_WORKSPACE/.verify-code/service'
+LINTERS = (
+    "python -m ruff format --check --config ruff.toml {}",
+    "python -m ruff check --config ruff.toml {}",
+    "python -m pyright {}",
+)
+
+
+class PythonJobTests(unittest.TestCase):
+    """The service is built, tested and linted by uv, pytest, ruff and pyright, called directly."""
+
+    def test_the_environment_comes_from_the_lock_without_changing_it_before_the_tests(self) -> None:
+        sync = "uv sync --locked --directory language-service"
+
+        self.assertLess(position("python", sync), position("python", "-m pytest"))
+
+    def test_the_tests_run_under_coverage_writing_where_the_coverage_step_reads(self) -> None:
+        tests = step("python", "-m pytest")
+
+        self.assertIn("uv run --locked --directory language-service coverage run", tests)
+        self.assertIn(f'--data-file {SERVICE_RESULTS}/.coverage"', tests)
+        self.assertIn(f'--junitxml {SERVICE_RESULTS}/pytest.xml"', tests)
+        self.assertIn(f'-o {SERVICE_RESULTS}/coverage.xml"', step("python", "coverage xml"))
+
+    def test_a_run_whose_tests_were_all_skipped_fails(self) -> None:
+        ran = step("python", "tools/ci/tests_ran.py")
+
+        self.assertIn(EVEN_AFTER_A_FAILURE, ran)
+        self.assertIn(
+            'python tools/ci/tests_ran.py "testes do serviço" .verify-code/service/pytest.xml ', ran
+        )
+
+    def test_each_security_noqa_needs_a_reason_and_each_linter_runs_even_after_a_failure(
+        self,
+    ) -> None:
+        for command in ("python tools/ci/noqa_reason.py {}", *LINTERS):
+            found = step("python", command.format("language-service") + " ")
+            with self.subTest(command=command):
+                self.assertIn(EVEN_AFTER_A_FAILURE, found)
+                self.assertLess(
+                    position("python", "uv sync --locked"), steps("python").index(found)
+                )
+
+    def test_the_old_steps_of_the_service_are_gone(self) -> None:
+        self.assertNotRegex(job("python"), r"build_service|test_service|lint_service")
+
+
+class ToolsJobTests(unittest.TestCase):
+    def test_each_linter_checks_the_tools_even_after_a_failure(self) -> None:
+        for command in LINTERS:
+            with self.subTest(command=command):
+                self.assertIn(EVEN_AFTER_A_FAILURE, step("tools", command.format("tools") + " "))
+
+    def test_the_tools_are_still_tested_by_their_step_and_lint_tools_is_gone(self) -> None:
+        self.assertIn(EVEN_AFTER_A_FAILURE, step("tools", "--step test_tools "))
+        self.assertNotIn("lint_tools", job("tools"))
+
+
+class PropertiesJobTests(unittest.TestCase):
+    """Each side runs its properties; a side that ran none fails, apart from the other."""
+
+    def test_the_core_runs_the_trait_over_the_build_of_the_build_job(self) -> None:
+        core = step("properties", "--filter-trait Kind=Property")
+
+        self.assertIn("dotnet test core/Core.slnx --no-build --report-xunit-trx ", core)
+        # a project with no property exits with 8; the side as a whole must run one
+        self.assertIn("--ignore-exit-code 8 ", core)
+        self.assertIn("--results-directory .verify-code/properties ", core)
+
+    def test_the_service_runs_the_mark_even_after_the_core_failed(self) -> None:
+        service = step("properties", "pytest -m property")
+
+        self.assertIn(EVEN_AFTER_A_FAILURE, service)
+        self.assertIn("uv run --locked --directory language-service pytest -m property", service)
+        self.assertIn('--junitxml "$GITHUB_WORKSPACE/.verify-code/properties/pytest.xml"', service)
+
+    def test_each_side_that_ran_no_property_fails_on_its_own(self) -> None:
+        for side, reports in (
+            ("propriedades do núcleo (.NET)", ".verify-code/properties/*.trx"),
+            ("propriedades do serviço (Python)", ".verify-code/properties/pytest.xml"),
+        ):
+            with self.subTest(side=side):
+                found = step("properties", f'tools/ci/tests_ran.py "{side}" {reports} ')
+                self.assertIn(EVEN_AFTER_A_FAILURE, found)
+
+    def test_the_old_step_is_gone(self) -> None:
+        self.assertNotIn("--step properties", job("properties"))
+
+
+class ExitCodeTests(unittest.TestCase):
+    """A failed test, property or finding fails its job: nothing in the job swallows the exit."""
+
+    def test_no_step_of_the_jobs_that_replaced_the_executor_ignores_its_exit_code(self) -> None:
+        for name in ("python", "tools", "properties"):
+            with self.subTest(job=name):
+                self.assertNotRegex(job(name), r"continue-on-error|\|\||set \+e")
+
+    def test_both_linting_jobs_install_the_pinned_linters(self) -> None:
+        pinned = "pip install -r tools/verify-code/lint-requirements.txt"
+        for name in ("python", "tools"):
+            with self.subTest(job=name):
+                self.assertIn(
+                    pinned,
+                    " ".join(job(name).split()).replace(
+                        "-r tools/verify-code/service-requirements.txt ", ""
+                    ),
+                )
+
+
+class RulerProofTests(unittest.TestCase):
+    """The job that planted defects in a copy left with the executor (#1106)."""
+
+    def test_the_job_is_gone_and_nothing_waits_for_it(self) -> None:
+        text = WORKFLOW.read_text(encoding="utf-8")
+
+        self.assertNotIn("ruler_proof", text)

@@ -20,13 +20,13 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from steps import changes, mutation, mutation_core, mutation_service
 from steps.areas_doc import FOLDER, Area, area_of, read_areas, within
-from steps.build_service import SERVICE
 from steps.common import Context
 
 REFERENCE = re.compile(r'<ProjectReference\s+Include="([^"]+)"')
 DYNAMIC = "importlib"
 BUILTINS = ("__import__", "exec", "eval")
 WHOLE_NAMES = ("packages.lock.json", "global.json", "uv.lock", "Core.slnx", "Directory.")
+SERVICE = mutation_service.SERVICE
 SERVICE_SOURCES = f"{SERVICE}/{mutation_service.SOURCES}"
 CORE_TREES = (("core", "src"), ("core", "tests"))
 PROJECT_FILE = 3

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from steps import build_service, lint_tools
+from steps import mutation_service, test_tools
 from steps.common import Context, StepResult, failed, passed
 
 from . import support
@@ -23,18 +23,12 @@ WORKFLOW = support.VERIFY_CODE.parents[1] / ".github" / "workflows" / "verify-co
 DOCS_WORKFLOW = support.VERIFY_CODE.parents[1] / ".github" / "workflows" / "verify-docs.yml"
 WITHOUT_BASE = [
     "test_build_canaries",
-    "lint_tools",
     "test_tools",
-    "build_service",
-    "test_service",
     "coverage",
     "floors",
-    "lint_service",
-    "properties",
     "package",
     "offline_start",
     "mutation",
-    "ruler_proof",
 ]
 
 
@@ -52,11 +46,6 @@ def steps_per_job(text: str) -> list[list[str]]:
 def out_of_order(jobs: list[list[str]], listed: list[str]) -> list[list[str]]:
     """The jobs whose steps are not in the order `--list` prints them."""
     return [job for job in jobs if job != [name for name in listed if name in job]]
-
-
-def job_running(step: str, jobs: list[list[str]]) -> list[str]:
-    """The steps of the first job that runs ``step``."""
-    return next(job for job in jobs if step in job)
 
 
 def line_after(text: str, marker: str) -> str:
@@ -118,10 +107,10 @@ class VerifyTests(unittest.TestCase):
             "jobs:\n"
             "  late:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step ruler_proof --base x\n"
+            "      - run: python tools/verify-code/verify.py --step floors --base x\n"
             "  early:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step test_tools lint_tools\n"
+            "      - run: python tools/verify-code/verify.py --step test_tools coverage\n"
             "  night:\n"
             "    steps:\n"
             "      - run: python tools/verify-code/verify.py --step mutation\n"
@@ -133,7 +122,7 @@ class VerifyTests(unittest.TestCase):
 
         gate = verify.gate_steps(text)
 
-        self.assertEqual(names(gate), ["lint_tools", "test_tools", "ruler_proof"])
+        self.assertEqual(names(gate), ["test_tools", "coverage", "floors"])
 
     def test_a_job_with_a_hyphen_ends_the_job_before_it(self) -> None:
         text = (
@@ -183,9 +172,9 @@ class VerifyTests(unittest.TestCase):
         self.assertIn("coverage", steps_per_job(job)[-1])
 
     def test_coverage_runs_in_the_job_that_tests_the_service(self) -> None:
-        jobs = steps_per_job(WORKFLOW.read_text(encoding="utf-8"))
+        job = support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), "python")
 
-        self.assertIn("coverage", job_running("test_service", jobs))
+        self.assertIn("coverage", steps_per_job(job)[-1])
 
     def test_workflow_repeats_the_package_step_without_network_nor_http_cache(self) -> None:
         text = WORKFLOW.read_text(encoding="utf-8")
@@ -200,9 +189,9 @@ class VerifyTests(unittest.TestCase):
         self.assertIn("floors", steps_per_job(job)[-1])
 
     def test_floors_runs_in_the_job_that_tests_the_service(self) -> None:
-        jobs = steps_per_job(WORKFLOW.read_text(encoding="utf-8"))
+        job = support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), "python")
 
-        self.assertIn("floors", job_running("test_service", jobs))
+        self.assertIn("floors", steps_per_job(job)[-1])
 
     def test_docs_workflow_runs_only_the_tests_of_the_docs_verifier(self) -> None:
         text = DOCS_WORKFLOW.read_text(encoding="utf-8")
@@ -216,15 +205,15 @@ class VerifyTests(unittest.TestCase):
 
         self.assertNotIn("branches", following)
 
-    def test_workflow_installs_the_linters_from_the_file_the_step_names(self) -> None:
+    def test_workflow_installs_the_linters_from_the_file_test_tools_names(self) -> None:
         text = WORKFLOW.read_text(encoding="utf-8")
 
-        self.assertIn(f"pip install -r {lint_tools.REQUIREMENTS}", text)
+        self.assertIn(f"pip install -r {test_tools.REQUIREMENTS}", text)
 
-    def test_workflow_installs_uv_from_the_file_the_build_service_step_names(self) -> None:
+    def test_workflow_installs_uv_from_the_file_the_mutation_names(self) -> None:
         text = WORKFLOW.read_text(encoding="utf-8")
 
-        self.assertIn(f"pip install -r {build_service.REQUIREMENTS}", text)
+        self.assertIn(f"pip install -r {mutation_service.REQUIREMENTS}", text)
 
     def test_unknown_step_is_a_usage_error(self) -> None:
         code, output = run_main("--step", "no_such_step")
@@ -234,7 +223,7 @@ class VerifyTests(unittest.TestCase):
 
     def test_a_module_with_a_step_other_than_mutation_is_a_usage_error(self) -> None:
         with mock.patch.object(verify, "run_steps") as run_steps:
-            code, output = run_main("--step", "lint_tools", "--module", "Core.Boundary.Text")
+            code, output = run_main("--step", "test_tools", "--module", "Core.Boundary.Text")
 
         self.assertEqual(code, 2)
         self.assertIn("--module só vale para o passo mutation", output)
@@ -242,7 +231,7 @@ class VerifyTests(unittest.TestCase):
 
     def test_a_module_with_the_mutation_step_among_the_steps_is_accepted(self) -> None:
         with mock.patch.object(verify, "run_steps", return_value=()) as run_steps:
-            code, _ = run_main("--step", "lint_tools", "mutation", "--module", "Core.Boundary.Text")
+            code, _ = run_main("--step", "test_tools", "mutation", "--module", "Core.Boundary.Text")
 
         self.assertEqual(code, 0)
         self.assertEqual(run_steps.call_args.args[1].module, "Core.Boundary.Text")
@@ -256,7 +245,7 @@ class VerifyTests(unittest.TestCase):
             mock.patch("sys.stdout", console),
             mock.patch.object(verify, "run_steps", return_value=(change,)),
         ):
-            code = verify.main(["--step", "lint_tools"])
+            code = verify.main(["--step", "test_tools"])
 
         self.assertEqual(code, 1)
         console.flush()
@@ -282,9 +271,9 @@ class VerifyTests(unittest.TestCase):
         self.assertIn("based", names(selected))
 
     def test_requested_steps_run_in_ci_order_not_in_request_order(self) -> None:
-        selected = verify.select(["test_tools", "lint_tools"], False)
+        selected = verify.select(["floors", "test_tools"], False)
 
-        self.assertEqual(names(selected), ["lint_tools", "test_tools"])
+        self.assertEqual(names(selected), ["test_tools", "floors"])
 
     def test_a_failing_step_fails_the_run_and_is_named(self) -> None:
         specs = (verify.StepSpec("good", good), verify.StepSpec("bad", bad))

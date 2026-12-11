@@ -16,9 +16,9 @@ from steps.common import (
     reset_directory,
     tail,
 )
-from steps.lint_tools import REQUIREMENTS
 
 NAME = "test_tools"
+REQUIREMENTS = "tools/verify-code/lint-requirements.txt"
 TOOLS = "tools"
 RESULTS = "tools"
 DATA = ".coverage"

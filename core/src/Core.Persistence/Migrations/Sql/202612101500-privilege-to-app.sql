@@ -17,3 +17,4 @@ GRANT INSERT (actor_person_id, actor_system, item_kind, item_id, step, reason, c
 GRANT SELECT ON content.item_emptied, content.ingestion_batch, content.replication_occurrence, content.replication_mark, content.sanitization_version TO app;
 GRANT SELECT, INSERT ON content.item_text, content.reversal_map, content.batch_origin, content.date_shift, content.marker_in_use, content.item_marker,
     content.reversal_request, content.reversal_authorization, content.reversal_revelation, content.item_cleared TO app;
+-- ensaio: migração publicada alterada

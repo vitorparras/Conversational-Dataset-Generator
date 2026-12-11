@@ -48,7 +48,7 @@ else
         </FactList>
     }
     <div class="actions">
-        <Button Href="@ScreenPaths.ChainCheck" Kind="Button.Look.Primary">Verificar a cadeia agora</Button>
+        <Button Id="cadeia-verificar" Href="@ScreenPaths.ChainCheck" Kind="Button.Look.Primary">Verificar a cadeia agora</Button>
         @if (SealAction)
         {
             <Button Id="selo-emitir" Href="@ScreenPaths.Seal" Kind="Button.Look.Secondary">Selo: emitir e confirmar</Button>
@@ -129,7 +129,13 @@ else
     private static RenderFragment Mark(StateMark.Tone tone, string text) => @<StateMark Kind="tone">@text</StateMark>;
 
     /// <summary>When the last seal was recorded; shown with a verification and without one.</summary>
-    private RenderFragment SealFact => @<Fact Term="Último selo">@if (LastSeal is { } seal) { <Moment At="seal" /> } else if (SealBlocked) { <StateMark Kind="StateMark.Tone.Bad">@BlockedBySeal</StateMark> } else { <StateMark>Nenhum selo registrado</StateMark> }</Fact>;
+    private RenderFragment SealFact => @<Fact Term="@LastSealTerm">@if (LastSeal is { } seal) { <Moment At="seal" /> } else if (SealBlocked) { <StateMark Kind="StateMark.Tone.Bad">@BlockedBySeal</StateMark> } else { <StateMark>@NoSeal</StateMark> }</Fact>;
+
+    /// <summary>The term of the fact of the last seal.</summary>
+    internal const string LastSealTerm = "Último selo";
+
+    /// <summary>What the last seal reads when none is recorded and no incident of the seal stands.</summary>
+    internal const string NoSeal = "Nenhum selo registrado";
 
     /// <summary>What the last seal reads while the incident the seal opened stands: the verification is blocked by it, not short of a seal (issue 1056, item 8).</summary>
     internal const string BlockedBySeal = "A verificação está bloqueada pelo incidente";

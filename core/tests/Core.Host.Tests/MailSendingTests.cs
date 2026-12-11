@@ -25,7 +25,6 @@ public sealed class MailSendingTests
         Assert.DoesNotContain("ZQX-CORPO-1135", said, StringComparison.Ordinal);
     }
 
-    /// <summary>A server that greets, answers the greeting with no STARTTLS among its extensions, and keeps all the client says until it hangs up.</summary>
     [Fact]
     public async Task WithNoServerDeclaredTheSendingDoesNothing()
     {
@@ -36,6 +35,7 @@ public sealed class MailSendingTests
         Assert.Null(failure);
     }
 
+    /// <summary>A server that greets, answers the greeting with no STARTTLS among its extensions, and keeps all the client says until it hangs up.</summary>
     private static async Task<string> ListenAsync(TaskCompletionSource<int> port, CancellationToken cancellationToken)
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);

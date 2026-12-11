@@ -7,6 +7,9 @@ from __future__ import annotations
 import contextlib
 import io
 import re
+import subprocess
+import sys
+import tempfile
 import time
 import unittest
 from collections.abc import Callable
@@ -15,7 +18,7 @@ from unittest import mock
 
 from ci import canaries, offline_start, package, tools_tests
 from ci.mutation import mutation_service
-from ci.shared import step
+from ci.shared import offline_containers, step
 from ci.shared.common import Context, StepResult, failed, passed
 
 from . import fakes
@@ -158,6 +161,27 @@ class ScriptTests(unittest.TestCase):
                 self.assertEqual(code, 1)
                 self.assertEqual(ran.call_args.args[0].base, "origin/x")
                 self.assertIn(f"FALHA  {name}", buffer.getvalue())
+
+    def test_each_script_finds_its_imports_without_the_repository_on_the_path(self) -> None:
+        load = "import runpy, sys; runpy.run_path(sys.argv[1])"
+        with tempfile.TemporaryDirectory() as elsewhere:
+            for path in sorted(fakes.CI.glob("*.py")):
+                with self.subTest(script=path.name):
+                    loaded = subprocess.run(
+                        [sys.executable, "-I", "-c", load, str(path)],
+                        cwd=elsewhere,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+
+                    self.assertEqual(loaded.returncode, 0, loaded.stderr)
+
+    def test_the_images_of_the_offline_start_are_built_from_files_that_exist(self) -> None:
+        for image in (offline_containers.BUILDER, offline_containers.RUNNER):
+            dockerfile = fakes.CI.parents[1] / image.folder / str(image.dockerfile)
+            with self.subTest(image=image.tag):
+                self.assertTrue(dockerfile.is_file(), dockerfile)
 
 
 class WorkflowTests(unittest.TestCase):

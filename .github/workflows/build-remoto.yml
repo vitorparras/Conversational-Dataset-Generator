@@ -181,6 +181,7 @@ jobs:
     name: Módulos da mutação do diff
     if: ${{ inputs.mutation }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       modules: ${{ steps.list.outputs.modules }}
     steps:

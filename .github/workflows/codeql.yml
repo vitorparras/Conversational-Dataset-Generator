@@ -25,6 +25,7 @@ jobs:
   changes:
     name: Classificar o diff (CodeQL)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       heavy: ${{ steps.classify.outputs.heavy }}
     steps:
@@ -88,6 +89,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.heavy == 'false'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       matrix:
         include:

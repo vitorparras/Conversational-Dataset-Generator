@@ -22,10 +22,11 @@ verificação contínua, no resumo do job:
    (`tools/tests/architecture/`).
 2. Documento até 60 linhas (a verificação `size` de `tools/verify-docs`).
 3. O teto do PR (pr_size): o teto da fatia, o limite duro de 1.500 linhas e a issue ilegível.
+   Substituído pela [0070](0070-tamanho-do-pr-deixa-de-ser-medido.md): o tamanho do PR deixa de ser medido.
 
 Os números continuam sendo a referência da revisão. Seguem reprovando: uma classe pública por
 arquivo, tipo nomeado em vez de tupla em assinatura pública, pr_size sem base ou com o diff
-ilegível, e a ordem das migrações (`tools/ci/migration_order.sh`). No ruff, os parâmetros saem
+ilegível (substituído pela [0070](0070-tamanho-do-pr-deixa-de-ser-medido.md)), e a ordem das migrações (`tools/ci/migration_order.sh`). No ruff, os parâmetros saem
 da conta (`PLR0913`, `PLR0917`). Seguem também os limites padrão do Sonar no núcleo (S104, S107,
 S134, S138: 1.000 linhas, 7 parâmetros, 3 níveis, 80 linhas por método), bem acima destes; decidir
 é outra issue.

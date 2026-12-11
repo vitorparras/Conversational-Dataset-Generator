@@ -72,6 +72,24 @@ class AiAttributionTests(unittest.TestCase):
 
                 self.assertEqual(self.check()[0], 1)
 
+    def commit_verbatim(self, message: str) -> None:
+        """Commits the message as is: git keeps every byte and the script reads it whole."""
+        path = Path(self._tmp.name) / "message.txt"
+        path.write_bytes(message.encode("utf-8"))
+        support.git(
+            self.repo, "commit", "-q", "--allow-empty", "--cleanup=verbatim", "-F", str(path)
+        )
+
+    def test_a_mark_after_any_line_separator_fails(self) -> None:
+        separators = ("\r", "\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029")
+        for separator in separators:
+            for mark in (ASSISTANT_TRAILER, "Generated with an assistant"):
+                with self.subTest(separator=hex(ord(separator)), mark=mark):
+                    support.git(self.repo, "checkout", "-q", "-B", "change", "main")
+                    self.commit_verbatim(f"feat: x\n\nfoo{separator}{mark}\n")
+
+                    self.assertEqual(self.check()[0], 1)
+
     def test_a_human_co_author_passes(self) -> None:
         self.commit("feat: x\n\nCo-authored-by: ZQX-HUMAN-0001 <zqx-human@example.invalid>")
 

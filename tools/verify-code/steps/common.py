@@ -21,6 +21,7 @@ COMMAND_TIMEOUT_SECONDS = 1800
 OUTPUT_TAIL_LINES = 30
 REAP_SECONDS = 5
 CONSOLE_FALLBACK = "console-code-page"
+SUMMARY = "GITHUB_STEP_SUMMARY"
 
 
 @dataclass(frozen=True)
@@ -41,13 +42,12 @@ RunFor = Callable[[Sequence[str], Path, float], CommandOutcome]
 @dataclass(frozen=True)
 class Context:
     """Where a step runs: the repository root, the output directory and how it runs commands;
-    ``module`` narrows the mutation step to one critical module."""
+    ``module`` narrows the mutation (tools/ci/mutate.py) to one job of its matrix."""
 
     root: Path
     out_dir: Path
     run: RunCommand
     base: str | None = None
-    previous: Path | None = None
     run_for: RunFor = field(default_factory=lambda: run_process)
     module: str | None = None
 
@@ -68,6 +68,14 @@ def passed(name: str, *details: str) -> StepResult:
 
 def failed(name: str, *details: str) -> StepResult:
     return StepResult(name, False, details)
+
+
+def summarize(text: str) -> None:
+    """Appends ``text`` to the CI job summary, when the job names one."""
+    summary = os.environ.get(SUMMARY)
+    if summary:
+        with Path(summary).open("a", encoding="utf-8", newline="\n") as stream:
+            stream.write(text)
 
 
 def child_environment(parent: Mapping[str, str]) -> dict[str, str]:

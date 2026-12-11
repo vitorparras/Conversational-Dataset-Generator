@@ -40,7 +40,7 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 | `python tools/verify-code/verify.py --step <nome>` | Um passo; veja a ordem em `--list` |
 | `bash tools/ci/ai_attribution.sh origin/main` e `bash tools/ci/migration_order.sh origin/main` | A atribuição a IA nos commits e a ordem das migrações, contra a base |
 | `python tools/verify-code/verify.py --changes --base origin/main` | Se o diff pede os jobs pesados da CI |
-| `python tools/verify-code/verify.py --mutation-modules --base origin/main` | Os módulos de mutação que o diff alcança |
+| `python tools/ci/mutate.py --modules --base origin/main` | Os jobs de mutação que o diff alcança; `--module <job>` muta um deles |
 | `python tools/verify-docs/verify.py` | A verificação de texto |
 | `dotnet test core/Core.slnx` | Os testes do núcleo, inclusive o `Core.Tests.Architecture`; na CI, as pernas sem banco, com banco, da arquitetura e dos canários (`--step test_build_canaries`) rodam em paralelo |
 | `uv run --directory language-service pytest` | Os testes do serviço |
@@ -51,7 +51,8 @@ Da raiz do repositório. Cada passo do `verify-code` é a mesma conferência da 
 
 - A régua de código, pelo `Core.Tests.Architecture` e pelo `ruff`, salvo o tamanho, só relatado
   ([0066](../decisoes/0066-limites-viram-relatorio.md)); formatação por `dotnet format` e `ruff`.
-- A cobertura abaixo do piso da [014](014-modulos-criticos-e-pisos.md), lida pelo passo `floors`.
+- A cobertura abaixo do piso da [014](014-modulos-criticos-e-pisos.md), julgada por
+  `tools/ci/floors.py`.
 - A mutação de módulo crítico acima do teto de sobreviventes ou de tempo, da
   [017](017-teste-de-mutacao.md).
 - O teste que sobe o serviço real sem a marca `Category=RealService`.

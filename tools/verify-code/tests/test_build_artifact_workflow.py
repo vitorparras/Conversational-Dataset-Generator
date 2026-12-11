@@ -187,14 +187,14 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         self.assertIn("pattern: testes-nucleo-*", text)
         self.assertNotIn("--step build_core", text)
         self.assertNotIn("format_core", text)
-        self.assertLess(text.index("testes-nucleo-*"), text.index(" coverage floors"))
+        self.assertLess(text.index("testes-nucleo-*"), text.index("tools/ci/floors.py"))
 
     def test_dotnet_waits_for_the_reports_but_not_for_the_build_it_does_not_run(self) -> None:
         text = job("dotnet")
 
         self.assertIn("    needs: [changes, core_tests, tools]\n", text)
         self.assertNotIn("build-nucleo", text)
-        self.assertNotIn("actions/setup-dotnet@", text)
+        self.assertNotIn("dotnet build", text)
 
     def test_tools_keeps_its_reports_where_the_pattern_of_dotnet_finds_them(self) -> None:
         text = job("tools")

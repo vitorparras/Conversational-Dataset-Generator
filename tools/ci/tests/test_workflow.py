@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import unittest
 
@@ -216,6 +217,51 @@ class RulerProofTests(unittest.TestCase):
         self.assertNotIn("ruler_proof", text)
 
 
+MANIFEST = support.CI.parents[1] / ".config" / "dotnet-tools.json"
+# The reports each job merges: those of the core legs and the tools, or those of the service.
+READ = {
+    "dotnet": ".verify-code/*/*.cobertura.xml;.verify-code/tools/coverage.xml",
+    "python": ".verify-code/service/coverage.xml",
+}
+
+
+class CoverageTests(unittest.TestCase):
+    """The pinned ReportGenerator merges each job's reports; floors.py judges the merge (#1105)."""
+
+    def test_the_manifest_pins_one_exact_version_of_reportgenerator(self) -> None:
+        tools = json.loads(MANIFEST.read_text(encoding="utf-8"))["tools"]
+
+        self.assertEqual(tools["dotnet-reportgenerator-globaltool"]["version"], "5.6.3")
+
+    def test_each_job_merges_its_reports_and_floors_judges_what_was_merged(self) -> None:
+        for name, reports in READ.items():
+            with self.subTest(job=name):
+                text = " ".join(job(name).split())
+                restore = text.index("retry.py -- dotnet tool restore")
+                merge = text.index(f'dotnet reportgenerator "-reports:{reports}"')
+                floors = text.index(
+                    "python tools/ci/floors.py .verify-code/coverage/Cobertura.xml "
+                    + reports.replace(";", " ")
+                )
+                self.assertLess(restore, merge)
+                self.assertLess(merge, floors)
+                self.assertIn('"-reporttypes:Cobertura;MarkdownSummaryGithub"', text)
+                self.assertIn(
+                    'cat .verify-code/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"', text
+                )
+                self.assertIn("global-json-file: global.json", text)
+
+    def test_no_job_measures_with_the_executor_or_keeps_a_table_to_compare(self) -> None:
+        for name in READ:
+            with self.subTest(job=name):
+                text = job(name)
+                for gone in ("--step coverage", "--previous", "actions/cache", "cobertura-"):
+                    self.assertNotIn(gone, text)
+                # The gate at the top of `dotnet` exits 1 on its own; the measuring steps follow it.
+                measuring = text[text.index("dotnet tool restore") :]
+                self.assertNotRegex(measuring, r"continue-on-error|\|\||set \+e")
+
+
 class ImagesScanTests(unittest.TestCase):
     """At night, offline_start scans the images the compose of the root has just built (#1139)."""
 
@@ -257,6 +303,75 @@ class ImagesScanTests(unittest.TestCase):
         self.assertRegex(upload, r"(?m)^          path: \$\{\{ runner\.temp \}\}/trivy-imagens$")
         self.assertIn("retention-days: 14\n", upload)
         self.assertIn("if-no-files-found: error", upload)
+
+
+REMOTE = WORKFLOW.with_name("build-remoto.yml")
+NIGHT_JOBS = {
+    "mutation_modules": "Módulos críticos da mutação",
+    "mutation_module": "Mutação (${{ matrix.module }})",
+    "mutation_nightly": "Issue da mutação noturna",
+    "mutation": "Mutação nos módulos críticos",
+}
+REMOTE_JOBS = {
+    "mutation_modules": "Módulos da mutação do diff",
+    "mutation_module": "Mutação do diff (${{ matrix.module }})",
+}
+
+
+def remote_job(name: str) -> str:
+    text = REMOTE.read_text(encoding="utf-8")
+    start = text.index(f"\n  {name}:\n")
+    following = re.search(r"\n  [a-z_]+:\n", text[start + 1 :])
+    return text[start : start + 1 + following.start()] if following else text[start:]
+
+
+class MutationTests(unittest.TestCase):
+    """The jobs call the mutation script of tools/ci straight, with no executor (#1105)."""
+
+    def test_the_night_lists_every_critical_module_without_a_base(self) -> None:
+        listing = job("mutation_modules")
+
+        self.assertIn('modules=$(python tools/ci/mutate.py --modules 2> "$RUNNER_TEMP', listing)
+        self.assertNotIn("--base", listing)
+
+    def test_each_job_of_the_night_mutates_its_module_and_keeps_the_report(self) -> None:
+        self.assertIn(
+            'python tools/ci/mutate.py --module "$MODULE"'
+            ' | tee "$RUNNER_TEMP/mutacao/relatorio.txt"',
+            job("mutation_module"),
+        )
+
+    def test_the_issue_of_the_night_comes_from_the_script_of_tools_ci(self) -> None:
+        self.assertIn(
+            "run: python tools/ci/mutation_issue.py"
+            ' "$RUNNER_TEMP/relatorios" "$RUN_URL" "$MODULES"',
+            job("mutation_nightly"),
+        )
+
+    def test_the_remote_build_mutates_the_diff_against_main_with_the_same_script(self) -> None:
+        self.assertIn(
+            "python tools/ci/mutate.py --modules --base origin/main", remote_job("mutation_modules")
+        )
+        self.assertIn(
+            'python tools/ci/mutate.py --module "$MODULE" --base origin/main',
+            remote_job("mutation_module"),
+        )
+
+    def test_no_workflow_runs_the_mutation_through_the_executor(self) -> None:
+        for path in (WORKFLOW, REMOTE):
+            with self.subTest(workflow=path.name):
+                text = path.read_text(encoding="utf-8")
+                self.assertNotIn("--step mutation", text)
+                self.assertNotIn("--mutation-modules", text)
+                self.assertNotIn("tools/verify-code/mutation_issue.py", text)
+
+    def test_the_jobs_keep_their_names(self) -> None:
+        for name, title in NIGHT_JOBS.items():
+            with self.subTest(job=name):
+                self.assertIn(f"\n    name: {title}\n", job(name))
+        for name, title in REMOTE_JOBS.items():
+            with self.subTest(remote=name):
+                self.assertIn(f"\n    name: {title}\n", remote_job(name))
 
 
 class ZapScanTests(unittest.TestCase):

@@ -6,7 +6,8 @@ from __future__ import annotations
 import unittest
 from collections import defaultdict
 
-from steps import mutation, mutation_core, mutation_service, reach
+from ci.mutation import mutation, mutation_core, mutation_service, reached
+from steps import reach
 from steps.areas_doc import Area, read_areas, within
 
 from . import support
@@ -111,7 +112,7 @@ class ProjectGraphTests(unittest.TestCase):
         for area in modules:
             for kind, name in self.own(area, table.areas):
                 touched = defaultdict(set, {kind: {name}})
-                if reach.reason(context, area, table.areas, touched) is None:
+                if reached.reason(context, area, table.areas, touched) is None:
                     silent.append(f"{area.prefix}: {kind} {name}")
 
         self.assertEqual(silent, [], "módulo que a própria mudança não alcança")

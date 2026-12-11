@@ -35,15 +35,16 @@ seguinte troca se a fase surgir.
 Quando os sobreviventes são de código de outra fase, a issue é corrigida à mão, e o rótulo dela
 prevalece sobre o campo.
 
-Projeto/pacote vale como **namespace e pasta**: o passo `floors` reprova o arquivo C# de `core/src`
-que cai numa área pelo namespace e noutra pela pasta, nomeando as duas. No serviço, módulo e arquivo
-coincidem. Código fora de toda área listada conta na do projeto ou pacote que o contém, pelo prefixo
-mais longo. O Motivo da área "demais" lista após `Absorve:`, até o `;`, as pastas de primeiro nível
-(módulos, no serviço) que ela cobre. Área ainda sem projeto entra pelo nome, por exceção
-declarada à [regra 5](../regras-de-escrita.md).
+Projeto/pacote vale como **namespace e pasta**: o `tools/ci/floors.py` reprova o arquivo C# de
+`core/src` que cai numa área pelo namespace e noutra pela pasta, nomeando as duas. No serviço,
+módulo e arquivo coincidem. Código fora de toda área listada conta na do projeto ou pacote que o
+contém, pelo prefixo mais longo. O Motivo da área "demais" lista após `Absorve:`, até o `;`, as
+pastas de primeiro nível (módulos, no serviço) que ela cobre. Área ainda sem projeto entra pelo
+nome, por exceção declarada à [regra 5](../regras-de-escrita.md).
 
-A visão de conjunto não é escrita à mão: o `floors` grava a tabela de todas as áreas, com projeto ou
-pacote, piso, marca de crítica e medição, no resumo `by-area` da execução.
+A visão de conjunto não é escrita à mão: no resumo dos jobs `dotnet` e `python` da CI, o
+ReportGenerator dá a cobertura de cada projeto ou pacote, e o `tools/ci/floors.py`, a medição e o
+piso de cada área.
 
 O teste de mutação percorre as áreas com `sim` em Crítica, pelas regras da
 [017](017-teste-de-mutacao.md).

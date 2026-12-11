@@ -46,16 +46,16 @@ obrigatórios "Análise CodeQL (csharp)" e "(python)"; o push do main e o agenda
 analisam. Outro arquivo, workflow, action, diff vazio ou erro dá `heavy=true`; a execução agendada
 não classifica. No push do main, `--changes --tested-sha <commit> --repository <dono/nome>`
 pergunta à API se uma execução de PR registrou a árvore do commit com os obrigatórios verdes: se
-sim, só rodam o CodeQL, os jobs leves e a promoção da cobertura; se não, também o build e os testes.
+sim, só rodam o CodeQL e os jobs leves; se não, também o build e os testes.
 O motivo sai no `stderr`: `verify.py --changes --base origin/main`.
 
 Com `--base`, como no Build remoto, a mutação roda só nos módulos críticos que o diff alcança
-(`tools/verify-code/steps/reach.py`): o projeto do módulo, um projeto que ele referencia (o grafo
+(`tools/ci/mutation/reached.py`): o projeto do módulo, um projeto que ele referencia (o grafo
 vem dos projetos .NET), o projeto de teste dele, a área dele em `docs/operacao/areas` e, no serviço,
 um pacote que ele importa ou um teste que o importa, no head ou na base; teste apagado roda todos.
-`Directory.Build.*`, `global.json`, o lock dos pacotes, `uv.lock`, o workflow, `tools/verify-code`,
+`Directory.Build.*`, `global.json`, o lock dos pacotes, `uv.lock`, o workflow, `tools/`,
 `core/Core.slnx`, um caminho fora do grafo, o diff vazio e qualquer dúvida rodam todos; a agendada
-e a manual, sem `--base`, também. `verify.py --mutation-modules --base origin/main` lista os jobs,
+e a manual, sem `--base`, também. `tools/ci/mutate.py --modules --base origin/main` lista os jobs,
 com o motivo de cada módulo no `stderr`, e o job o copia para o resumo da execução. Sem módulo
 alcançado a matriz fica vazia e o agregado aceita `skipped`, desde
 que o `changes` tenha passado; a lista falhar reprova.
@@ -76,7 +76,7 @@ projeto só com testes de banco reprova ali. A escolha por marca lê o texto: te
 `Category=Database` ou `Category=RealService` fora de arquivo com `[Fact]` ou `[Theory]`, como numa
 classe base, não roda em perna nenhuma; hoje os projetos escolhidos coincidem com os que têm esses
 testes (8 com banco, 3 com o serviço real). Cada perna escreve Cobertura e TRX na pasta de
-`.verify-code/` que o `coverage` lê antes do `floors`. O `tools/ci/ai_attribution.sh` lê as
+`.verify-code/` que o job `dotnet` junta. O `tools/ci/ai_attribution.sh` lê as
 mensagens dos commits entre a base e o HEAD e reprova o trailer `Co-authored-by` de assistente de IA
 e a linha "Generated with", nomeando o hash e a linha; co-autoria humana e `dependabot[bot]` passam.
 
@@ -95,21 +95,15 @@ citando o commit e a execução; a noturna e a execução manual no main que rep
 "main vermelho na régua noturna", e comentam nela enquanto segue aberta. O token do job "Issue do
 main vermelho" só escreve issues deste repositório (`issues: write`).
 
-O passo `coverage` publica a cobertura por área de `docs/operacao/areas/`
-a partir dos relatórios presentes em `.verify-code/`; `test_tools` só mede com o `coverage` do
-mesmo arquivo de requisitos instalado. O passo `floors` reprova a área abaixo do piso, o código
-medido sem área e o projeto ou pacote sem arquivo de área ou que nenhum relatório leu, como em
-`python tools/verify-code/verify.py --step coverage floors` depois dos testes; com `--previous`
-apontando para uma cópia do by-area.md de outra execução, avisa a queda que não cruza
-o piso.
-
-Na CI, o push no `main` guarda o by-area.md dos jobs `dotnet` e `python` em cache
-(`cobertura-<job>-<sha>`) e como artefato (`cobertura-<job>-<sha>`, 90 dias), que é o registro do
-número medido. No pull request, cada job restaura o cache mais recente do `main` e roda o `floors`
-com `--previous`: a queda por área que não cruza o piso aparece no resumo do job e como aviso do
-pull request, sem reprovar. Sem cache (o `main` ainda não guardou, ou o cache expirou depois de 7
-dias sem uso), o `floors` roda sem `--previous`, diz no resumo que não há medição para comparar e
-não reprova; o artefato permanece, e a comparação volta no próximo push no `main`.
+Os jobs `dotnet` e `python` juntam os relatórios de `.verify-code/` com o ReportGenerator na
+versão de `.config/dotnet-tools.json`, que o `dotnet tool restore` instala: ele escreve o Cobertura
+mesclado e o resumo por projeto ou pacote, posto no resumo do job; `test_tools` só mede com o
+`coverage` do mesmo arquivo de requisitos instalado. Depois, `python tools/ci/floors.py
+<Cobertura mesclado> <relatórios lidos>...` reprova a área de `docs/operacao/areas/` abaixo do
+piso, o código medido sem área, o projeto ou pacote sem arquivo de área ou que nenhum relatório
+leu, e o relatório que não se lê. Cada linha conta uma vez, coberta se rodou em algum relatório.
+Nenhuma medição de outra execução é guardada nem comparada: a queda que não cruza o piso não
+aparece.
 
 O job `secrets` roda `tools/ci/secrets.sh` com o `gitleaks` que a action `install-gitleaks` baixa
 na versão fixada, recusando o pacote cuja soma SHA-256 não confira. No pull request ele lê
@@ -173,19 +167,18 @@ Na CI, o mesmo job repete o passo sem rede, com o cache HTTP do NuGet vazio: a c
 pacotes já baixados. Por isso `core/Directory.Packages.props` deixa a auditoria do NuGet desligada:
 ela consulta a fonte quando o cache de vulnerabilidades vence, em cerca de 30 minutos.
 
-O passo `mutation` roda o teste de mutação sobre exatamente as áreas que o campo Crítica de
-`docs/operacao/areas/` marca `sim` e julga, pelos números de
-`docs/operacao/017-teste-de-mutacao.md`, a parcela de sobreviventes por módulo e o tempo por
-linguagem. Cada sobrevivente sai com arquivo, linha e alteração. A suíte que conta em cada módulo é
-a do projeto dele; no serviço, só os arquivos de teste que o importam. No núcleo roda o
-Stryker.NET fixado em `core/dotnet-tools.json`; no serviço,
+A mutação roda sobre exatamente as áreas que o campo Crítica de `docs/operacao/areas/` marca
+`sim`, um job da matriz por módulo ou parte (`tools/ci/mutate.py --module <job>`), e julga, pelos
+números de `docs/operacao/017-teste-de-mutacao.md`, a parcela de sobreviventes por módulo e o
+tempo por linguagem. Cada sobrevivente sai com arquivo, linha e alteração. A suíte que conta em
+cada módulo é a do projeto dele; no serviço, só os arquivos de teste que o importam. No núcleo
+roda o Stryker.NET fixado em `core/dotnet-tools.json`; no serviço,
 o mutmut de `language-service/uv.lock`, que exige o `uv` de
-`tools/verify-code/service-requirements.txt` e **só roda no Linux**: em outra plataforma o passo
+`tools/verify-code/service-requirements.txt` e **só roda no Linux**: em outra plataforma a mutação
 pula o serviço com aviso. A configuração das duas ferramentas é gerada a cada execução na pasta de
 saída do verificador, a partir da tabela; uma seção `[tool.mutmut]` em
 `language-service/pyproject.toml`, ou noutro arquivo igual do serviço, reprova, porque o mutmut a
-leria no lugar dela. Cada linguagem é cortada no teto. Com a máquina livre, o passo soma cerca de
-4 minutos à execução sem argumento.
+leria no lugar dela. Cada linguagem é cortada no teto.
 
 O job `properties` roda as propriedades das duas linguagens (no núcleo, `dotnet test` com a trait
 `Kind=Property`; no serviço, `pytest -m property`), e `tools/ci/tests_ran.py` reprova o lado que não
@@ -207,7 +200,8 @@ Docker reprova.
 
 Na CI, o job `python` chama as ferramentas direto: `uv sync --locked` cria o ambiente a partir do
 `uv.lock`, sem alterá-lo; o `pytest` roda sob o `coverage` e grava o relatório de testes e a
-cobertura em `.verify-code/`, na pasta `service`, onde o passo `coverage` os lê;
+cobertura em `.verify-code/`, na pasta `service`, onde o ReportGenerator e o
+`tools/ci/floors.py` os leem;
 `tools/ci/tests_ran.py` reprova a execução em que todo teste saltou. Depois, mesmo que um reprove,
 rodam `tools/ci/noqa_reason.py` (o `# noqa` de regra S sem motivo), `ruff format --check`, `ruff
 check` e o `pyright` estrito, que lê o ambiente criado pelo `uv sync`. Exigem `uv` na versão de

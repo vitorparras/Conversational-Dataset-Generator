@@ -25,7 +25,7 @@ import dotnet_steps
 import machine_lock
 import scope
 import verify
-from steps import coverage_by_area, floors, test_architecture, test_tools
+from steps import test_architecture, test_tools
 from steps.common import OUTPUT_DIRECTORY, Context, StepResult, failed, passed, run_process, tail
 
 ROOT = bootstrap.ROOT
@@ -54,7 +54,6 @@ CI_ONLY_SCRIPTS = ("tools/ci/core_tests_by_trait.sh", "tools/ci/core_test_report
 IN_CI = {
     test_architecture.CANARIES_NAME: MSBUILD,
     test_tools.NAME: "a suíte inteira das ferramentas; rode só os módulos tocados",
-    **dict.fromkeys((coverage_by_area.NAME, floors.NAME), SERVICE),
 }
 
 

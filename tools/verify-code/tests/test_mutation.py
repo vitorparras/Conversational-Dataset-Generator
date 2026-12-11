@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from unittest import mock
 
-from steps import mutation_policy
+from ci.mutation import mutation_policy
 
 from . import mutation_fixture as fixture
 from . import support
@@ -210,7 +210,7 @@ class MutationStepTests(fixture.MutationFixture):
     def test_outside_linux_the_service_side_is_skipped_with_a_warning(self) -> None:
         runner = healthy()
 
-        with mock.patch("steps.mutation_service.sys.platform", "win32"):
+        with mock.patch("ci.mutation.mutation_service.sys.platform", "win32"):
             result = self.run_step(runner)
 
         self.assertTrue(result.ok)

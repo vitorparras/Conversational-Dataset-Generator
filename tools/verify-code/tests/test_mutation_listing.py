@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from unittest import mock
 
-from steps import mutation_diff
+from ci.mutation import mutation_diff
 from steps.common import OUTPUT_DIRECTORY, Context
 
 from . import mutation_fixture as fixture
@@ -28,7 +28,7 @@ class ListingTests(fixture.MutationFixture):
     def select(self, *changed: str, unreadable: bool = False) -> tuple[tuple[str, ...], list[str]]:
         tools = runner(*changed, unreadable=unreadable)
         context = Context(self.root, self.root / OUTPUT_DIRECTORY, tools, "origin/main")
-        with mock.patch.object(mutation_diff.reach, "select", return_value=REACHED):
+        with mock.patch.object(mutation_diff.reached, "select", return_value=REACHED):
             return mutation_diff.select(context)
 
     def test_only_the_reached_modules_with_a_file_in_the_diff_get_a_job(self) -> None:
@@ -72,7 +72,7 @@ class ListingTests(fixture.MutationFixture):
         tools = runner("README.md")
         context = Context(self.root, self.root / OUTPUT_DIRECTORY, tools, "origin/main")
         nothing = ((), ["nenhum módulo alcançado"])
-        with mock.patch.object(mutation_diff.reach, "select", return_value=nothing):
+        with mock.patch.object(mutation_diff.reached, "select", return_value=nothing):
             names, lines = mutation_diff.select(context)
 
         self.assertEqual((names, lines), nothing)

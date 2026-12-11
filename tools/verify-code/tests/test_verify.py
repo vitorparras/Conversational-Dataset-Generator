@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Any
 from unittest import mock
 
-from steps import mutation_service, test_tools
+from ci.mutation import mutation_service
+from steps import test_tools
 from steps.common import Context, StepResult, failed, passed
 
 from . import support
@@ -24,11 +25,8 @@ DOCS_WORKFLOW = support.VERIFY_CODE.parents[1] / ".github" / "workflows" / "veri
 WITHOUT_BASE = [
     "test_build_canaries",
     "test_tools",
-    "coverage",
-    "floors",
     "package",
     "offline_start",
-    "mutation",
 ]
 
 
@@ -107,13 +105,13 @@ class VerifyTests(unittest.TestCase):
             "jobs:\n"
             "  late:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step floors --base x\n"
+            "      - run: python tools/verify-code/verify.py --step offline_start --base x\n"
             "  early:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step test_tools coverage\n"
+            "      - run: python tools/verify-code/verify.py --step test_tools package\n"
             "  night:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step mutation\n"
+            "      - run: python tools/verify-code/verify.py --step test_build_canaries\n"
             "  gate:\n"
             "    needs: [late, early]\n"
             "    steps:\n"
@@ -122,7 +120,7 @@ class VerifyTests(unittest.TestCase):
 
         gate = verify.gate_steps(text)
 
-        self.assertEqual(names(gate), ["test_tools", "coverage", "floors"])
+        self.assertEqual(names(gate), ["test_tools", "package", "offline_start"])
 
     def test_a_job_with_a_hyphen_ends_the_job_before_it(self) -> None:
         text = (
@@ -132,7 +130,7 @@ class VerifyTests(unittest.TestCase):
             "      - run: python tools/verify-code/verify.py --step test_build_canaries\n"
             "  night-run:\n"
             "    steps:\n"
-            "      - run: python tools/verify-code/verify.py --step mutation\n"
+            "      - run: python tools/verify-code/verify.py --step package\n"
             "  gate:\n"
             "    needs: [early]\n"
         )
@@ -166,32 +164,12 @@ class VerifyTests(unittest.TestCase):
         self.assertNotIn("mutation", gate)
         self.assertNotIn("package", gate)
 
-    def test_coverage_runs_in_the_job_that_tests_the_core(self) -> None:
-        job = support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), "dotnet")
-
-        self.assertIn("coverage", steps_per_job(job)[-1])
-
-    def test_coverage_runs_in_the_job_that_tests_the_service(self) -> None:
-        job = support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), "python")
-
-        self.assertIn("coverage", steps_per_job(job)[-1])
-
     def test_workflow_repeats_the_package_step_without_network_nor_http_cache(self) -> None:
         text = WORKFLOW.read_text(encoding="utf-8")
 
         self.assertEqual(text.count("verify.py --step package"), 2)
         self.assertIn("export HTTPS_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9", text)
         self.assertIn("NUGET_HTTP_CACHE_PATH:", text)
-
-    def test_floors_runs_in_the_job_that_tests_the_core(self) -> None:
-        job = support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), "dotnet")
-
-        self.assertIn("floors", steps_per_job(job)[-1])
-
-    def test_floors_runs_in_the_job_that_tests_the_service(self) -> None:
-        job = support.workflow_job(WORKFLOW.read_text(encoding="utf-8"), "python")
-
-        self.assertIn("floors", steps_per_job(job)[-1])
 
     def test_docs_workflow_runs_only_the_tests_of_the_docs_verifier(self) -> None:
         text = DOCS_WORKFLOW.read_text(encoding="utf-8")
@@ -221,21 +199,6 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("no_such_step", output)
 
-    def test_a_module_with_a_step_other_than_mutation_is_a_usage_error(self) -> None:
-        with mock.patch.object(verify, "run_steps") as run_steps:
-            code, output = run_main("--step", "test_tools", "--module", "Core.Boundary.Text")
-
-        self.assertEqual(code, 2)
-        self.assertIn("--module só vale para o passo mutation", output)
-        run_steps.assert_not_called()
-
-    def test_a_module_with_the_mutation_step_among_the_steps_is_accepted(self) -> None:
-        with mock.patch.object(verify, "run_steps", return_value=()) as run_steps:
-            code, _ = run_main("--step", "test_tools", "mutation", "--module", "Core.Boundary.Text")
-
-        self.assertEqual(code, 0)
-        self.assertEqual(run_steps.call_args.args[1].module, "Core.Boundary.Text")
-
     def test_a_legacy_console_still_prints_a_character_it_cannot_encode(self) -> None:
         change = failed("bad", "`a` → `b`")
         raw = io.BytesIO()
@@ -251,12 +214,6 @@ class VerifyTests(unittest.TestCase):
         console.flush()
         self.assertIn("`a` → `b`", raw.getvalue().decode("utf-8"))
 
-    def test_previous_reaches_the_context_of_the_steps(self) -> None:
-        with mock.patch.object(verify, "run_steps", return_value=()) as run_steps:
-            run_main("--step", "floors", "--previous", "earlier.md")
-
-        self.assertEqual(run_steps.call_args.args[1].previous, Path("earlier.md"))
-
     def test_default_selection_leaves_out_the_steps_that_need_a_base(self) -> None:
         selected = verify.select([], False)
 
@@ -271,9 +228,9 @@ class VerifyTests(unittest.TestCase):
         self.assertIn("based", names(selected))
 
     def test_requested_steps_run_in_ci_order_not_in_request_order(self) -> None:
-        selected = verify.select(["floors", "test_tools"], False)
+        selected = verify.select(["offline_start", "test_tools"], False)
 
-        self.assertEqual(names(selected), ["test_tools", "floors"])
+        self.assertEqual(names(selected), ["test_tools", "offline_start"])
 
     def test_a_failing_step_fails_the_run_and_is_named(self) -> None:
         specs = (verify.StepSpec("good", good), verify.StepSpec("bad", bad))

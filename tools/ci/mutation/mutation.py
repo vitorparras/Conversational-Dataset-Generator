@@ -12,15 +12,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from steps import mutation_core, mutation_service
 from steps.areas_doc import FOLDER, Area, AreaTable, read_areas, within
-from steps.common import Context, StepResult, failed, passed
-from steps.coverage_by_area import summarize
-from steps.floors import Verdict
-from steps.mutation_judge import judge_language
-from steps.mutation_parts import SEPARATOR, Part, dealt, inert, module_name, parts_of, split_module
-from steps.mutation_policy import critical, read_policy
-from steps.mutation_scope import DiffScope, Round, read
+from steps.common import Context, StepResult, failed, passed, summarize
+
+from . import mutation_core, mutation_service
+from .mutation_judge import Verdict, judge_language
+from .mutation_parts import SEPARATOR, Part, dealt, inert, module_name, parts_of, split_module
+from .mutation_policy import critical, read_policy
+from .mutation_scope import DiffScope, Round, read
 
 NAME = "mutation"
 #: The most jobs a matrix of GitHub takes; with one more, none of them runs.

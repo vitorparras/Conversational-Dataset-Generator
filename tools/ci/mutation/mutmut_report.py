@@ -8,7 +8,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from steps.mutant import Mutant, MutantStatus
+from .mutant import Mutant, MutantStatus
 
 MUTANTS = "mutants"
 META = ".meta"

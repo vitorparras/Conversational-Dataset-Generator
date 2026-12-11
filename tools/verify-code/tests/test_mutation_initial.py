@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from unittest import mock
 
-from steps import mutation_initial
+from ci.mutation import mutation_initial
 from steps.common import CommandOutcome
 
 from . import support

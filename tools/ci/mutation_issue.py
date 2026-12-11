@@ -14,11 +14,13 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from steps.areas_doc import read_areas
-from steps.common import RunCommand, run_process
-from steps.mutation_parts import split_module
-
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.append(str(ROOT / "tools"))
+
+from ci.mutation.mutation_parts import split_module  # noqa: E402
+from steps.areas_doc import read_areas  # noqa: E402
+from steps.common import RunCommand, run_process  # noqa: E402
+
 PHASE = re.compile(r"fase[- ]0?(\d+)\b", re.IGNORECASE)
 MAINTENANCE = "Manutenção (fora das fases)"
 TITLE = "Mutação noturna reprovou em `{}`"

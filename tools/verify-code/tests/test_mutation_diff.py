@@ -8,9 +8,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ci.mutation.mutation import run
+from ci.mutation.mutation_parts import Slice, portion
 from steps.common import OUTPUT_DIRECTORY, CommandOutcome, Context, StepResult
-from steps.mutation import run
-from steps.mutation_parts import Slice, portion
 
 from . import mutation_fixture as fixture
 from . import support
@@ -58,7 +58,7 @@ class StepDiffTests(fixture.MutationFixture):
 
     def step(self, tools: DiffRunner, module: str | None = None) -> StepResult:
         context = Context(
-            self.root, self.root / OUTPUT_DIRECTORY, tools, "origin/main", None, tools, module
+            self.root, self.root / OUTPUT_DIRECTORY, tools, "origin/main", tools, module
         )
         return run(context)
 

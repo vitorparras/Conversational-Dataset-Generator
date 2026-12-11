@@ -13,7 +13,7 @@ from unittest import mock
 import retry
 import yaml
 
-from steps import coverage_by_area, downloads
+from steps import common, downloads
 from steps.common import CommandOutcome, RunCommand
 
 URL = "https://files.pythonhosted.org/packages/ab/cd/spacy-3.8.whl"
@@ -320,7 +320,7 @@ class CommandLineTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.summary = Path(self._tmp.name) / "summary.md"
-        environment = mock.patch.dict(os.environ, {coverage_by_area.SUMMARY: str(self.summary)})
+        environment = mock.patch.dict(os.environ, {common.SUMMARY: str(self.summary)})
         environment.start()
         self.addCleanup(environment.stop)
         sleeping = mock.patch.object(downloads.time, "sleep")
@@ -367,7 +367,7 @@ class WorkflowSyncsTheServiceBeforeUvRunTests(unittest.TestCase):
     NEEDS_ENVIRONMENT = (
         "core_tests_by_trait.sh RealService",
         "uv run --locked --directory language-service",
-        "--step mutation",
+        'tools/ci/mutate.py --module "',
     )
 
     def test_every_job_that_runs_the_service_syncs_it_in_an_earlier_step(self) -> None:

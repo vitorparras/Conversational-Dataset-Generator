@@ -9,26 +9,27 @@ from collections.abc import Generator
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from steps import reach
 from steps.areas_doc import Area, within
-from steps.common import Context, reset_directory, tail
-from steps.coverage_by_area import summarize
-from steps.mutant import Mutant
-from steps.mutation_cost import SUITE_WIDE
-from steps.mutation_database import DOCKER, discard_database, reusing, starts_database
-from steps.mutation_initial import explain, summary
-from steps.mutation_judge import LanguageRun, ModuleResult, each
-from steps.mutation_members import slices
-from steps.mutation_parts import Part, Slice, module_name, parts_of, portion, share, split_module
-from steps.mutation_policy import MutationPolicy
-from steps.mutation_scope import DiffScope, Round, mutated_notes
-from steps.stryker_config import configuration
-from steps.stryker_report import read_stryker
+from steps.common import Context, reset_directory, summarize, tail
+
+from .mutant import Mutant
+from .mutation_cost import SUITE_WIDE
+from .mutation_database import DOCKER, discard_database, reusing, starts_database
+from .mutation_initial import explain, summary
+from .mutation_judge import LanguageRun, ModuleResult, each
+from .mutation_members import slices
+from .mutation_parts import Part, Slice, module_name, parts_of, portion, share, split_module
+from .mutation_policy import MutationPolicy
+from .mutation_scope import DiffScope, Round, mutated_notes
+from .stryker_config import configuration
+from .stryker_report import read_stryker
 
 SIDE = "núcleo (.NET)"
 ROOT = "Core"
 CORE = "core"
-SOURCES = "core/src"
-TESTS = "core/tests"
+SOURCES = reach.CORE_SOURCES
+TESTS = reach.CORE_TESTS
 RESULTS = "mutation/core"
 CONFIG = "stryker-config.json"
 REPORT = "reports/mutation-report.json"

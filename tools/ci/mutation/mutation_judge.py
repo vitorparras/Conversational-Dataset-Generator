@@ -8,9 +8,18 @@ from dataclasses import dataclass, replace
 from time import monotonic
 
 from steps.areas_doc import Area
-from steps.floors import Verdict
-from steps.mutant import Mutant, MutantStatus
-from steps.mutation_policy import MutationPolicy
+
+from .mutant import Mutant, MutantStatus
+from .mutation_policy import MutationPolicy
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """What one part of the judgement prints: lines that fail the step and lines that inform."""
+
+    failures: tuple[str, ...] = ()
+    notes: tuple[str, ...] = ()
+
 
 SECONDS_PER_MINUTE = 60
 WHOLE = 100

@@ -38,9 +38,6 @@ jobs:
       checks: read
     outputs:
       heavy: ${{ steps.classify.outputs.heavy }}
-      tested_run: ${{ steps.classify.outputs.tested_run }}
-      tested_head: ${{ steps.classify.outputs.tested_head }}
-      promote: ${{ steps.classify.outputs.promote }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,55 +89,28 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
       - name: Baixar os relatórios das pernas dos testes do núcleo e do job `tools`
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: testes-nucleo-*
           path: .verify-code
-      - name: Pôr os relatórios de cada job na pasta que o passo coverage lê
+      - name: Pôr os relatórios de cada job numa pasta com o nome dele
         run: for d in .verify-code/testes-nucleo-*; do mv "$d" ".verify-code/${d#.verify-code/testes-nucleo-}"; done
-      - name: 'Restaurar a cobertura por área que o main guardou (cache vazio: o passo compara sem ela)'
-        if: github.event_name == 'pull_request'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/cobertura-main
-          key: cobertura-dotnet-${{ github.sha }}
-          restore-keys: cobertura-dotnet-
-      - name: Medir a cobertura das duas suítes juntas e julgar os pisos
-        run: |
-          previous=()
-          if [ -f "$RUNNER_TEMP/cobertura-main/by-area.md" ]; then
-            previous=(--previous "$RUNNER_TEMP/cobertura-main/by-area.md")
-          fi
-          python tools/verify-code/verify.py "${previous[@]}" --step coverage floors
-      - name: Guardar o by-area.md do pull request, que o main promove sem medir de novo
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cobertura-pr-dotnet-${{ github.event.pull_request.head.sha }}
-          path: .verify-code/coverage/by-area.md
-          retention-days: 30
-          overwrite: true
-          if-no-files-found: error
-      - name: Separar o by-area.md medido no main
-        if: github.event_name == 'push'
-        run: |
-          mkdir -p "$RUNNER_TEMP/cobertura-main"
-          cp .verify-code/coverage/by-area.md "$RUNNER_TEMP/cobertura-main/by-area.md"
-      - name: Guardar em cache a cobertura por área do main, que o pull request restaura
-        if: github.event_name == 'push'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/cobertura-main
-          key: cobertura-dotnet-${{ github.sha }}
-      - name: Guardar como artefato o número medido no main
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cobertura-dotnet-${{ github.sha }}
-          path: .verify-code/coverage/by-area.md
-          retention-days: 90
-          if-no-files-found: error
+      - name: Instalar o ReportGenerator na versão do manifesto (.config/dotnet-tools.json)
+        run: python3 tools/verify-code/retry.py -- dotnet tool restore --configfile core/nuget.config
+      - name: Juntar os relatórios do núcleo e das ferramentas e pôr o resumo no job
+        run: >-
+          dotnet reportgenerator "-reports:.verify-code/*/*.cobertura.xml;.verify-code/tools/coverage.xml"
+          -targetdir:.verify-code/coverage "-reporttypes:Cobertura;MarkdownSummaryGithub"
+          -verbosity:Warning &&
+          cat .verify-code/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Julgar os pisos de docs/operacao/areas sobre o relatório mesclado
+        run: >-
+          python tools/ci/floors.py .verify-code/coverage/Cobertura.xml
+          .verify-code/*/*.cobertura.xml .verify-code/tools/coverage.xml
 
   python:
     name: Serviço de linguagem (Python)
@@ -154,16 +124,12 @@ jobs:
           python-version: '3.12'
       - name: Instalar uv, ruff, pyright e coverage nas versões fixadas
         run: python3 tools/verify-code/retry.py -- pip install -r tools/verify-code/service-requirements.txt -r tools/verify-code/lint-requirements.txt
-      - name: 'Restaurar a cobertura por área que o main guardou (cache vazio: o passo compara sem ela)'
-        if: github.event_name == 'pull_request'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          path: ${{ runner.temp }}/cobertura-main
-          key: cobertura-python-${{ github.sha }}
-          restore-keys: cobertura-python-
+          global-json-file: global.json
       - name: Sincronizar o ambiente do serviço a partir do uv.lock, sem alterá-lo (só baixar repete)
         run: python3 tools/verify-code/retry.py -- uv sync --locked --directory language-service
-      - name: Testar o serviço sob o coverage, com os relatórios onde o passo coverage os lê
+      - name: Testar o serviço sob o coverage, com os relatórios em .verify-code/service
         run: >-
           mkdir -p .verify-code/service &&
           uv run --locked --directory language-service coverage run
@@ -177,13 +143,18 @@ jobs:
           uv run --locked --directory language-service coverage xml
           --data-file "$GITHUB_WORKSPACE/.verify-code/service/.coverage"
           -o "$GITHUB_WORKSPACE/.verify-code/service/coverage.xml"
-      - name: Medir a cobertura por área e exigir os pisos
-        run: |
-          previous=()
-          if [ -f "$RUNNER_TEMP/cobertura-main/by-area.md" ]; then
-            previous=(--previous "$RUNNER_TEMP/cobertura-main/by-area.md")
-          fi
-          python tools/verify-code/verify.py "${previous[@]}" --step coverage floors
+      - name: Instalar o ReportGenerator na versão do manifesto (.config/dotnet-tools.json)
+        run: python3 tools/verify-code/retry.py -- dotnet tool restore --configfile core/nuget.config
+      - name: Juntar o relatório do serviço com o ReportGenerator e pôr o resumo no job
+        run: >-
+          dotnet reportgenerator "-reports:.verify-code/service/coverage.xml"
+          -targetdir:.verify-code/coverage "-reporttypes:Cobertura;MarkdownSummaryGithub"
+          -verbosity:Warning &&
+          cat .verify-code/coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Julgar os pisos de docs/operacao/areas sobre o relatório mesclado
+        run: >-
+          python tools/ci/floors.py .verify-code/coverage/Cobertura.xml
+          .verify-code/service/coverage.xml
       - name: Exigir motivo em cada noqa de regra de segurança do serviço
         if: ${{ !cancelled() }}
         run: python tools/ci/noqa_reason.py language-service
@@ -196,74 +167,6 @@ jobs:
       - name: Verificar os tipos do serviço com o pyright estrito
         if: ${{ !cancelled() }}
         run: python -m pyright language-service
-      - name: Guardar o by-area.md do pull request, que o main promove sem medir de novo
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cobertura-pr-python-${{ github.event.pull_request.head.sha }}
-          path: .verify-code/coverage/by-area.md
-          retention-days: 30
-          overwrite: true
-          if-no-files-found: error
-      - name: Separar o by-area.md medido no main
-        if: github.event_name == 'push'
-        run: |
-          mkdir -p "$RUNNER_TEMP/cobertura-main"
-          cp .verify-code/coverage/by-area.md "$RUNNER_TEMP/cobertura-main/by-area.md"
-      - name: Guardar em cache a cobertura por área do main, que o pull request restaura
-        if: github.event_name == 'push'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/cobertura-main
-          key: cobertura-python-${{ github.sha }}
-      - name: Guardar como artefato o número medido no main
-        if: github.event_name == 'push'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cobertura-python-${{ github.sha }}
-          path: .verify-code/coverage/by-area.md
-          retention-days: 90
-          if-no-files-found: error
-
-  # A tree a green pull request tested is not measured again: its coverage tables become the main's.
-  promote_coverage:
-    name: Promover a cobertura por área (${{ matrix.language }})
-    needs: changes
-    if: ${{ github.event_name == 'push' && needs.changes.outputs.tested_run != '' }}
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [dotnet, python]
-    steps:
-      - name: Trazer o repetidor de downloads
-        if: contains(needs.changes.outputs.promote, matrix.language)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          sparse-checkout: tools/verify-code
-      - name: Baixar o by-area.md que o pull request guardou
-        if: contains(needs.changes.outputs.promote, matrix.language)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NAME: cobertura-pr-${{ matrix.language }}-${{ needs.changes.outputs.tested_head }}
-          RUN: ${{ needs.changes.outputs.tested_run }}
-        run: python3 tools/verify-code/retry.py -- gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -n "$NAME" -D "$RUNNER_TEMP/cobertura-main"
-      - name: Guardar em cache a cobertura por área do main, que o pull request restaura
-        if: contains(needs.changes.outputs.promote, matrix.language)
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/cobertura-main
-          key: cobertura-${{ matrix.language }}-${{ github.sha }}
-      - name: Guardar como artefato o número medido no pull request
-        if: contains(needs.changes.outputs.promote, matrix.language)
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: cobertura-${{ matrix.language }}-${{ github.sha }}
-          path: ${{ runner.temp }}/cobertura-main/by-area.md
-          retention-days: 90
-          if-no-files-found: error
 
   # The one build of the core that `properties` and `browser` run on: they only download it. It also
   # builds the browser project in Release, the configuration that job always ran. One tar.zst, not
@@ -690,7 +593,7 @@ jobs:
       - id: list
         name: Ler os módulos críticos (todos, porque só a noturna e a execução manual mutam)
         run: |
-          modules=$(python tools/verify-code/verify.py --mutation-modules 2> "$RUNNER_TEMP/alcance.md") || { echo "$modules"; exit 1; }
+          modules=$(python tools/ci/mutate.py --modules 2> "$RUNNER_TEMP/alcance.md") || { echo "$modules"; exit 1; }
           echo "modules=$modules" >> "$GITHUB_OUTPUT"
           { echo "### Mutação: módulos alcançados e o motivo de cada um"; cat "$RUNNER_TEMP/alcance.md"; } >> "$GITHUB_STEP_SUMMARY"
 
@@ -750,7 +653,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/mutacao" && echo "$MODULE" > "$RUNNER_TEMP/mutacao/modulo.txt"
-          python tools/verify-code/verify.py --step mutation --module "$MODULE" | tee "$RUNNER_TEMP/mutacao/relatorio.txt"
+          python tools/ci/mutate.py --module "$MODULE" | tee "$RUNNER_TEMP/mutacao/relatorio.txt"
           touch "$RUNNER_TEMP/mutacao/passou"
       - id: log
         name: Dar ao artefato do log um nome sem barra nem arroba
@@ -806,7 +709,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           MODULES: ${{ needs.mutation_modules.outputs.modules }}
-        run: python tools/verify-code/mutation_issue.py "$RUNNER_TEMP/relatorios" "$RUN_URL" "$MODULES"
+        run: python tools/ci/mutation_issue.py "$RUNNER_TEMP/relatorios" "$RUN_URL" "$MODULES"
 
   # Aggregates the matrix of the schedule and the manual run: an empty matrix when the list declared
   # that no module is reached, green otherwise (a failed classification or list is a failure).
@@ -942,7 +845,7 @@ jobs:
   # opening another each night. Its token only writes the issues of this repository; no checkout.
   main_failure:
     name: Issue do main vermelho
-    needs: [changes, dotnet, python, promote_coverage, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, secrets, trivy, static_analysis, commits]
+    needs: [changes, dotnet, python, build, core_tests, tools, properties, browser, package, offline_start, service_folder, mutation_modules, database_image, mutation_module, mutation_nightly, mutation, gate, secrets, trivy, static_analysis, commits]
     if: ${{ failure() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:

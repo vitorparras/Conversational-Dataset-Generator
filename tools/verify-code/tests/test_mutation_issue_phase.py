@@ -10,8 +10,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import mutation_issue
-
+from ci import mutation_issue
 from steps import areas_doc
 
 from . import support

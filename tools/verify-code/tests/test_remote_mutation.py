@@ -51,11 +51,11 @@ class RemoteMutationTests(unittest.TestCase):
 
     def test_the_list_is_the_one_of_the_pull_request_against_main(self) -> None:
         self.assertIn(
-            "verify.py --mutation-modules --base origin/main", "\n".join(runs(self.remote[JOBS[0]]))
+            "mutate.py --modules --base origin/main", "\n".join(runs(self.remote[JOBS[0]]))
         )
 
     def test_the_matrix_runs_the_step_of_the_pull_request_against_main(self) -> None:
-        step = '--step mutation --module "$MODULE"'
+        step = 'mutate.py --module "$MODULE"'
         remote = "\n".join(runs(self.remote[JOBS[1]]))
         pull_request = "\n".join(runs(jobs(PULL_REQUEST)[JOBS[1]]))
 

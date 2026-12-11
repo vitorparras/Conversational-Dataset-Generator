@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import io
-import json
 import re
 import sys
 import time
@@ -23,10 +22,6 @@ from pathlib import Path
 
 from steps import (
     changes,
-    coverage_by_area,
-    floors,
-    mutation,
-    mutation_diff,
     offline_start,
     package,
     test_architecture,
@@ -51,11 +46,8 @@ class StepSpec:
 STEPS: tuple[StepSpec, ...] = (
     StepSpec(test_architecture.CANARIES_NAME, test_architecture.run_canaries),
     StepSpec(test_tools.NAME, test_tools.run),
-    StepSpec(coverage_by_area.NAME, coverage_by_area.run),
-    StepSpec(floors.NAME, floors.run),
     StepSpec(package.NAME, package.run),
     StepSpec(offline_start.NAME, offline_start.run),
-    StepSpec(mutation.NAME, mutation.run),
 )
 
 
@@ -135,31 +127,13 @@ def _print_utf8() -> None:
             stream.reconfigure(encoding="utf-8")
 
 
-def print_mutation_modules(base: str | None) -> int:
-    """The critical modules as a JSON list for the matrix of the CI; with ``base``, only the ones
-    the diff reaches (the reasons go to stderr); 1 when the areas give none."""
-    modules, problems = mutation.names(ROOT)
-    if problems:
-        print("\n".join(problems))
-        return 1
-    reasons = ["todos os módulos: não é pull request"]
-    if base:
-        ctx = Context(ROOT, ROOT / OUTPUT_DIRECTORY, run_process, base)
-        modules, reasons = mutation_diff.select(ctx)
-    print("\n".join(reasons), file=sys.stderr)
-    print(json.dumps(modules, ensure_ascii=False))
-    return 0
-
-
 def print_changes(
     base: str | None, sha: str | None, repository: str | None, codeql: bool = False
 ) -> int:
-    """The CI output lines (`heavy=...`, and the run to promote); the reasons go to stderr."""
+    """The CI output line (`heavy=...`); the reasons go to stderr."""
     ctx = Context(ROOT, ROOT / OUTPUT_DIRECTORY, run_process, base)
-    found = tested_tree.tested(ctx, repository, sha) if sha and repository else None
-    if found:
-        print(f"heavy=false\ntested_run={found.run}\ntested_head={found.head}")
-        print("promote=" + " ".join(found.promote))
+    if sha and repository and tested_tree.tested(ctx, repository, sha):
+        print("heavy=false")
         return 0
     decision = changes.verdict(ctx, dispense_verifier=not codeql)
     for reason in decision.reasons:
@@ -168,14 +142,11 @@ def print_changes(
     return 0
 
 
-def usage_error(requested: list[str], module: str | None) -> str | None:
-    """Why the request cannot run: a step that does not exist, or a module for other steps."""
+def usage_error(requested: list[str]) -> str | None:
+    """Why the request cannot run: a step that does not exist."""
     unknown = [n for n in requested if n not in {s.name for s in STEPS}]
     if unknown:
         return f"passo desconhecido: {', '.join(unknown)} (veja --list)"
-    if module and requested and mutation.NAME not in requested:
-        asked = ", ".join(requested)
-        return f"--module só vale para o passo {mutation.NAME}; passos pedidos: {asked}"
     return None
 
 
@@ -184,14 +155,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Verifica o código do repositório.")
     parser.add_argument("--list", action="store_true", help="lista os passos, na ordem da CI")
     parser.add_argument("--step", nargs="+", default=[], metavar="NAME", help="passos a rodar")
-    parser.add_argument(
-        "--module", help="módulo crítico, ou parte dele (`Módulo@N/M`), que o passo mutation roda"
-    )
-    parser.add_argument(
-        "--mutation-modules",
-        action="store_true",
-        help="imprime em JSON os módulos críticos, a matriz do CI (com --base, só os do diff)",
-    )
     parser.add_argument(
         "--changes",
         action="store_true",
@@ -207,7 +170,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--repository", help="com --tested-sha: dono/nome do repositório")
     parser.add_argument("--base", help="ref de comparação (ex.: origin/main)")
-    parser.add_argument("--previous", type=Path, help="by-area.md anterior: floors avisa queda")
     return parser
 
 
@@ -217,11 +179,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.list:
         print("\n".join(s.name for s in STEPS))
         return 0
-    if args.mutation_modules:
-        return print_mutation_modules(args.base)
     if args.changes:
         return print_changes(args.base, args.tested_sha, args.repository, args.codeql)
-    refusal = usage_error(args.step, args.module)
+    refusal = usage_error(args.step)
     if refusal:
         print(refusal)
         return 2
@@ -230,9 +190,7 @@ def main(argv: list[str] | None = None) -> int:
         ROOT / OUTPUT_DIRECTORY,
         retrying(run_process),
         args.base,
-        args.previous,
         retrying_for(run_process),
-        args.module,
     )
     try:
         return report(run_steps(select(args.step, args.base is not None), ctx))

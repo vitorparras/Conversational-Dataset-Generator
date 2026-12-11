@@ -6,11 +6,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from steps import mutation, reach
 from steps.areas_doc import Area, read_areas
 from steps.common import Context
-from steps.mutation_parts import split_module
-from steps.mutation_scope import DiffScope, read
+
+from . import mutation, reached
+from .mutation_parts import split_module
+from .mutation_scope import DiffScope, read
 
 NIGHT = "mutação noturna do main"
 
@@ -29,13 +30,13 @@ def said(root: Path, area: Area, areas: tuple[Area, ...], scope: DiffScope) -> s
 def select(ctx: Context) -> tuple[tuple[str, ...], list[str]]:
     """The jobs of the modules the diff reaches with files of their own and the lines that say
     why; every reached job, whole, when the diff cannot be read."""
-    names, reasons = reach.select(ctx)
+    names, reasons = reached.select(ctx)
     scope = read(ctx)
     if scope.paths is None or not names:
         return names, reasons
     table = read_areas(ctx.root)
     known = {area.prefix: area for area in table.areas}
-    reached = [known[p] for p in dict.fromkeys(split_module(n)[0] for n in names) if p in known]
-    chosen = (mutation.jobs(ctx.root, area, table.areas, scope) for area in reached)
-    lines = (said(ctx.root, area, table.areas, scope) for area in reached)
+    areas = [known[p] for p in dict.fromkeys(split_module(n)[0] for n in names) if p in known]
+    chosen = (mutation.jobs(ctx.root, area, table.areas, scope) for area in areas)
+    lines = (said(ctx.root, area, table.areas, scope) for area in areas)
     return tuple(job for jobs in chosen for job in jobs), [*reasons, *lines]

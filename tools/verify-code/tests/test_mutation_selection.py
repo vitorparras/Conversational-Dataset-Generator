@@ -3,7 +3,7 @@ import the module, one mutmut run per module, and every file in one area only (d
 
 from __future__ import annotations
 
-from steps import mutation_service
+from ci.mutation import mutation_service
 from steps.areas_doc import Area
 
 from . import mutation_fixture as fixture

@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from unittest import mock
 
-from steps import apt_errors, coverage_by_area, offline_containers, offline_start, package
+from steps import apt_errors, common, offline_containers, offline_start, package
 from steps.common import OUTPUT_DIRECTORY, CommandOutcome, Context, StepResult
 
 from . import support
@@ -109,7 +109,7 @@ class FailedBuildReportTests(unittest.TestCase):
         environment.start()
         self.addCleanup(environment.stop)
         self.summary = self.root / "summary.md"
-        os.environ[coverage_by_area.SUMMARY] = str(self.summary)
+        os.environ[common.SUMMARY] = str(self.summary)
 
     def failing_build(self, output: str) -> StepResult:
         def runner(command: Sequence[str], cwd: Path, seconds: float = 0) -> CommandOutcome:

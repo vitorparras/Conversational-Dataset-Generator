@@ -7,9 +7,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from steps import mutmut_report, stryker_report
-from steps.mutant import Mutant, MutantStatus
-from steps.mutmut_report import Entry
+from ci.mutation import mutmut_report, stryker_report
+from ci.mutation.mutant import Mutant, MutantStatus
+from ci.mutation.mutmut_report import Entry
 
 from . import support
 from .mutation_samples import (

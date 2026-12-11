@@ -17,14 +17,13 @@ O código passa pelos mesmos scripts que a verificação contínua chama, um por
 seu relatório e a saída 0 só quando passa:
 
 ```
-python tools/ci/canaries.py --base origin/main
 python tools/ci/tools_tests.py
 bash tools/ci/migration_order.sh origin/main
 ```
 
 O portão do pull request tem uma lista só: os jobs de que o job `gate` depende.
 `python tools/dev/check.py` roda, na mesma ordem, os scripts shell de `tools/ci` que esses jobs
-chamam, e nomeia como "na CI" os canários e os testes de `tools/`
+chamam, e nomeia como "na CI" os testes de `tools/`
 ([020](020-codigo-no-repositorio.md)). O job do navegador roda só na CI.
 
 A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)). O pull
@@ -81,17 +80,12 @@ testes (8 com banco, 3 com o serviço real). Cada perna escreve Cobertura e TRX 
 mensagens dos commits entre a base e o HEAD e reprova o trailer `Co-authored-by` de assistente de IA
 e a linha "Generated with", nomeando o hash e a linha; co-autoria humana e `dependabot[bot]` passam.
 
-A perna da arquitetura deixa os canários (traits `Category=BuildCanary` e
-`Category=ProductionCanary`) para `tools/ci/canaries.py` e verifica o formato com `dotnet
-format core/Core.slnx --verify-no-changes`: qualquer mudança que o `.editorconfig` exija reprova. O
-job "Testes do núcleo" roda as quatro pernas em paralelo sobre o pacote do job `build`; ao lado
+A perna da arquitetura verifica também o formato com `dotnet format core/Core.slnx
+--verify-no-changes`: qualquer mudança que o `.editorconfig` exija reprova. O
+job "Testes do núcleo" roda as três pernas em paralelo sobre o pacote do job `build`; ao lado
 delas, o job `tools` roda os testes com o serviço real, o lint das ferramentas e
 `tools/ci/tools_tests.py`, e o `dotnet` mede a cobertura com os relatórios de todos e reprova se
-um falhou. Com `--base`, `tools/ci/canaries.py` dispensa os canários de build (os de produção sempre
-rodam) se o diff não alcança arquivo que o build lê: projeto, .props, .targets, .rsp, .editorconfig,
-.globalconfig, `core/BannedSymbols.txt`, `global.json`, nuget.config, o próprio
-`Core.Tests.Architecture` e as fixtures de `core/tests/fixtures/code-rules`, o próprio passo e o
-`.github/workflows/verify-code.yml`. Um push no main que reprova abre uma issue com o rótulo `bug`,
+um falhou. Um push no main que reprova abre uma issue com o rótulo `bug`,
 citando o commit e a execução; a noturna e a execução manual no main que reprovam abrem uma só,
 "main vermelho na régua noturna", e comentam nela enquanto segue aberta. O token do job "Issue do
 main vermelho" só escreve issues deste repositório (`issues: write`).

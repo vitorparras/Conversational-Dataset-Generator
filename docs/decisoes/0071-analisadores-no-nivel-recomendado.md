@@ -1,7 +1,8 @@
 # 0071 — Analisadores no nível recomendado da plataforma
 
 > Decisão vigente. 2026-12-10. Substitui a [0042](0042-supressao-de-analisador.md) quanto a todo o
-> SonarAnalyzer como erro.
+> SonarAnalyzer como erro. Substituída pela [0075](0075-canarios-de-arquitetura-saem.md) no
+> canário do Sonar.
 
 ## Contexto
 

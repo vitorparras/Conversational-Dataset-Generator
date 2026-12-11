@@ -56,7 +56,7 @@ deliberada e justificada.
 | [0039](0039-idioma-do-codigo-e-do-texto.md) | Idioma: código em inglês, texto em português | Substituída por 0067 quanto ao idioma do README da raiz |
 | [0040](0040-principios-de-codigo.md) | Princípios de código antes do código | Substituída por 0066 quanto a reprovar por tamanho |
 | [0041](0041-distribuicao-do-servico-de-linguagem.md) | Distribuição do serviço de linguagem | Decisão vigente |
-| [0042](0042-supressao-de-analisador.md) | Nenhum analisador se suprime em `core/src` | Substituída por 0071 quanto a todo o Sonar como erro |
+| [0042](0042-supressao-de-analisador.md) | Nenhum analisador se suprime em `core/src` | Substituída por 0071 quanto a todo o Sonar como erro e por 0075 nos canários |
 | [0043](0043-quem-escuta-na-porta-prova-o-segredo.md) | Quem escuta na porta prova ter o segredo | Decisão vigente |
 | [0044](0044-arquivo-de-custodia-da-chave.md) | A chave chega por arquivo de custódia | Decisão vigente |
 | [0045](0045-formato-do-rotulo-de-derivacao.md) | Formato do rótulo de derivação | Decisão vigente |
@@ -85,10 +85,11 @@ deliberada e justificada.
 | [0068](0068-referencia-externa-conferivel.md) | Referência externa entra quando se confere pela citação | Decisão vigente |
 | [0069](0069-agpl-ou-versao-posterior.md) | AGPL-3.0 ou versão posterior, com uma grafia só | Decisão vigente |
 | [0070](0070-tamanho-do-pr-deixa-de-ser-medido.md) | O tamanho do pull request deixa de ser medido | Substituída por 0074 na pasta do executor |
-| [0071](0071-analisadores-no-nivel-recomendado.md) | Analisadores no nível recomendado da plataforma | Decisão vigente |
+| [0071](0071-analisadores-no-nivel-recomendado.md) | Analisadores no nível recomendado da plataforma | Substituída por 0075 no canário do Sonar |
 | [0072](0072-um-modulo-por-assunto-no-servico.md) | Um módulo por assunto no serviço de linguagem | Decisão vigente |
 | [0073](0073-prova-da-regua-deixa-de-rodar.md) | A prova da régua deixa de rodar à noite | Substituída por 0074 na pasta do executor |
 | [0074](0074-verificacao-em-tools-ci.md) | A verificação de código mora em tools/ci | Decisão vigente |
+| [0075](0075-canarios-de-arquitetura-saem.md) | Os canários de arquitetura saem | Decisão vigente |
 
 ## Formato
 

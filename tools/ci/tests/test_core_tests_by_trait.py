@@ -1,0 +1,165 @@
+"""tools/ci/core_tests_by_trait.sh: the projects it tests and its verdict, by a fake dotnet."""
+
+from __future__ import annotations
+
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from . import support
+
+SCRIPT = "core_tests_by_trait.sh"
+FACT = "    [Fact]\n    public void Zqx() { }\n"
+
+
+def marked(category: str) -> str:
+    return f'[Trait("Category", "{category}")]\npublic class ZqxTests\n{{\n{FACT}}}\n'
+
+
+class CoreTestsByTraitTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        root = Path(self._tmp.name)
+        self.repo = root / "repo"
+        self.tools = root / "bin"
+        self.tools.mkdir()
+        self.calls = root / "calls"
+        self.codes = root / "codes"
+        self.codes.write_text("", encoding="utf-8")
+        fake = self.tools / "dotnet"
+        fake.write_text(
+            "#!/usr/bin/env bash\n"
+            'echo "$*" >> "$DOTNET_CALLS"\n'
+            'for a in "$@"; do case $a in *.csproj) p=${a##*/}; p=${p%.csproj};; esac; done\n'
+            'code=$(awk -v p="$p" \'$1 == p { print $2 }\' "$DOTNET_CODES")\n'
+            'exit "${code:-0}"\n',
+            encoding="utf-8",
+            newline="\n",
+        )
+        fake.chmod(0o755)
+
+    def project(self, name: str, source: str, csproj: bool = True) -> None:
+        folder = self.repo / "core" / "tests" / name
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{len(list(folder.glob('*.cs')))}.cs").write_text(source, encoding="utf-8")
+        if csproj:
+            (folder / f"{name}.csproj").write_text("<Project />\n", encoding="utf-8")
+
+    def exits(self, **codes: int) -> None:
+        lines = "".join(f"{name.replace('_', '.')} {code}\n" for name, code in codes.items())
+        self.codes.write_text(lines, encoding="utf-8")
+
+    def run_script(self, *args: str) -> tuple[int, list[str], list[str]]:
+        env = {
+            **os.environ,
+            "PATH": f"{self.tools}{os.pathsep}{os.environ['PATH']}",
+            "DOTNET_CALLS": str(self.calls),
+            "DOTNET_CODES": str(self.codes),
+        }
+        code, output = support.run(SCRIPT, self.repo, *args, env=env)
+        calls = self.calls.read_text(encoding="utf-8").splitlines() if self.calls.exists() else []
+        return code, output, calls
+
+    def test_only_projects_with_a_test_file_marked_with_the_category_are_tested(self) -> None:
+        self.project("Zqx.A.Tests", marked("Database"))
+        self.project("Zqx.B.Tests", f"public class Plain\n{{\n{FACT}}}\n")
+        self.project("Zqx.C.Tests", '[Trait("Category", "Database")]\npublic class NoTests { }\n')
+        self.project("fixtures", marked("Database"), csproj=False)
+
+        code, _, calls = self.run_script("Database", "out/core-database")
+
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 1)
+        self.assertIn("--project core/tests/Zqx.A.Tests/Zqx.A.Tests.csproj", calls[0])
+
+    def test_each_run_takes_its_category_alone_strictly_with_both_reports_in_the_folder(
+        self,
+    ) -> None:
+        self.project("Zqx.A.Tests", marked("Database"))
+
+        _, _, calls = self.run_script("Database", "out/core-database")
+
+        for argument in (
+            "--no-build",
+            "--coverage --coverage-output-format cobertura",
+            "--report-xunit-trx",
+            "--filter-trait Category=Database",
+            "--filter-not-trait Category=RealService",
+            "--zero-tests-policy strict",
+            "--results-directory out/core-database",
+        ):
+            with self.subTest(argument=argument):
+                self.assertIn(argument, calls[0])
+        self.assertNotIn("--ignore-exit-code", calls[0])
+
+    def test_the_real_service_run_does_not_leave_its_own_category_out(self) -> None:
+        self.project("Zqx.A.Tests", marked("RealService"))
+
+        _, _, calls = self.run_script("RealService", "out/real-service", "algum")
+
+        self.assertIn("--filter-trait Category=RealService", calls[0])
+        self.assertNotIn("--filter-not-trait", calls[0])
+
+    def test_every_project_runs_even_after_one_fails(self) -> None:
+        for name in ("Zqx.A.Tests", "Zqx.B.Tests", "Zqx.C.Tests"):
+            self.project(name, marked("Database"))
+        self.exits(Zqx_A_Tests=2)
+
+        code, output, calls = self.run_script("Database", "out")
+
+        self.assertEqual(code, 1)
+        self.assertEqual(len(calls), 3)
+        self.assertTrue(any("Zqx.A.Tests" in line and "2" in line for line in output))
+
+    def test_a_project_that_ran_no_test_of_the_category_fails_the_run(self) -> None:
+        self.project("Zqx.A.Tests", marked("Database"))
+        self.project("Zqx.B.Tests", marked("Database"))
+        self.exits(Zqx_B_Tests=8)
+
+        code, output, _ = self.run_script("Database", "out")
+
+        self.assertEqual(code, 1)
+        self.assertTrue(any("Zqx.B.Tests" in line for line in output))
+
+    def test_with_algum_a_project_without_tests_run_is_tolerated_if_another_ran(self) -> None:
+        self.project("Zqx.A.Tests", marked("RealService"))
+        self.project("Zqx.B.Tests", marked("RealService"))
+        self.exits(Zqx_B_Tests=8)
+
+        code, _, _ = self.run_script("RealService", "out", "algum")
+
+        self.assertEqual(code, 0)
+
+    def test_with_algum_the_run_still_fails_when_no_project_ran_a_test(self) -> None:
+        self.project("Zqx.A.Tests", marked("RealService"))
+        self.project("Zqx.B.Tests", marked("RealService"))
+        self.exits(Zqx_A_Tests=8, Zqx_B_Tests=8)
+
+        code, output, _ = self.run_script("RealService", "out", "algum")
+
+        self.assertEqual(code, 1)
+        self.assertTrue(any("nenhum teste Category=RealService executou" in s for s in output))
+
+    def test_with_algum_a_failed_test_still_fails_the_run(self) -> None:
+        self.project("Zqx.A.Tests", marked("RealService"))
+        self.project("Zqx.B.Tests", marked("RealService"))
+        self.exits(Zqx_B_Tests=2)
+
+        code, _, _ = self.run_script("RealService", "out", "algum")
+
+        self.assertEqual(code, 1)
+
+    def test_no_project_marked_with_the_category_fails(self) -> None:
+        self.project("Zqx.A.Tests", f"public class Plain\n{{\n{FACT}}}\n")
+
+        code, output, calls = self.run_script("Database", "out")
+
+        self.assertEqual(code, 1)
+        self.assertEqual(calls, [])
+        self.assertTrue(any("nenhum projeto" in line for line in output))
+
+
+if __name__ == "__main__":
+    unittest.main()

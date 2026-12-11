@@ -14,8 +14,11 @@ atributo descritivo; é a dimensão que sustenta o isolamento.
 O **lote de ingestão** é a origem. Registra de onde o material veio, com que resumo criptográfico do
 conteúdo original, como foi lido, em que estado está e, se houve acomodação de forma, qual perda foi
 aceita. Esse resumo é o que reconhece material submetido duas vezes como repetição em vez de item
-novo, e o que sustenta a afirmação de que o item não mudou desde que entrou. Todo item vem de um
-lote, e é pelo lote que se chega ao arquivo original.
+novo, e o que sustenta a afirmação de que o item não mudou desde que entrou. Quando a origem
+informa o resumo que ela mesma calculou (MD5 ou SHA-1), o lote guarda esse resumo com o algoritmo,
+tal como veio: ele não é conferido com o arquivo nem entra na cadeia de custódia, onde o único
+resumo é o SHA-256 calculado na entrada. Todo item vem de um lote, e é pelo lote que se chega ao
+arquivo original.
 
 O **item** é a unidade de análise: uma conversa, um comentário, um documento ou uma sequência
 rotulada ([0005](../decisoes/0005-unidades-de-analise.md)).

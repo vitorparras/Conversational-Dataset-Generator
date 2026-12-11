@@ -1,0 +1,205 @@
+# The whole installation with one command, from the repository root (operacao/061): copy .env.example to .env, change every
+# value and run `docker compose up --detach --wait`. The database with TLS, the language service folder and the core, which
+# starts the service from that folder on its own loopback (decisions 0041 and 0043). Every container takes no new privilege,
+# drops every capability, runs on a read-only root filesystem with limits of memory, processor and processes, and only tls
+# runs as root; every password reaches only the container that reads it, as a file under /run/secrets.
+name: cdg
+
+# What the migrate and the core both need to reach the server, which they verify against the authority of its certificate.
+x-database-environment: &database-environment
+  CDG_Installation__Kind: ${INSTALLATION_KIND:?defina INSTALLATION_KIND (real ou demonstracao)}
+  CDG_Database__Host: database:5432
+  CDG_Database__Name: cdg
+  CDG_Database__RootCertificateFile: /custody/root.crt
+
+services:
+  # Copies the files of the operator, with the owner and the mode each reader demands, into the volumes the server and the
+  # core read: 999 is postgres in the database image and 1654 is app in the core image. The files are the operator's and
+  # closed to others, so reading them takes DAC_READ_SEARCH, and handing them over takes CHOWN. The passwords go the same
+  # way, each only to the volume of the container that reads it: a secret of the compose is bound with the owner and mode
+  # of the host outside Swarm (docker/compose pkg/compose/secrets.go), unreadable by 999 and 1654 at 0600.
+  tls:
+    build:
+      context: tools/database
+    image: cdg-database:dev
+    user: root
+    # It only copies files, so it stays off the network of the database.
+    network_mode: none
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        put() { rm -f "$$4"; cp "$$1" "$$4"; chmod "$$3" "$$4"; chown "$$2" "$$4"; }
+        put /source/database/server.crt 999:999 0644 /tls/server.crt
+        put /source/database/server.key 999:999 0600 /tls/server.key
+        put /source/database/root.crt 1654:1654 0644 /core/root.crt
+        put /source/core/tls.crt 1654:1654 0644 /core/tls.crt
+        put /source/core/tls.key 1654:1654 0600 /core/tls.key
+        put /source/core/chave 1654:1654 0600 /core/chave
+        put /source/core/rotulos 1654:1654 0600 /core/rotulos
+        put /source/core/epocas 1654:1654 0600 /core/epocas
+        put /source/database/root.crt 1654:1654 0644 /secrets/migrate/root.crt
+        put /source/secrets/postgres_password 999:999 0400 /secrets/database/postgres_password
+        put /source/secrets/owner_password 999:999 0400 /secrets/database/owner_password
+        put /source/secrets/app_password 999:999 0400 /secrets/database/app_password
+        put /source/secrets/owner_password 1654:1654 0400 /secrets/migrate/database_password
+        put /source/secrets/app_password 1654:1654 0400 /secrets/core/database_password
+    volumes:
+      - ${DATABASE_TLS_DIR:?defina DATABASE_TLS_DIR (pasta com server.crt, server.key e root.crt)}:/source/database:ro
+      - ${CORE_FILES_DIR:?defina CORE_FILES_DIR (pasta com tls.crt, tls.key, chave, rotulos e epocas)}:/source/core:ro
+      - ${SECRETS_DIR:?defina SECRETS_DIR (pasta com postgres_password, owner_password e app_password)}:/source/secrets:ro
+      - database-tls:/tls
+      - core-files:/core
+      - database-secrets:/secrets/database
+      - migrate-secrets:/secrets/migrate
+      - core-secrets:/secrets/core
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_READ_SEARCH
+    read_only: true
+    mem_limit: 64m
+    cpus: 0.5
+    pids_limit: 32
+
+  database:
+    build:
+      context: tools/database
+    image: cdg-database:dev
+    depends_on:
+      tls:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      DATABASE_OWNER_PASSWORD_FILE: /run/secrets/owner_password
+      DATABASE_APP_PASSWORD_FILE: /run/secrets/app_password
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - database-data:/var/lib/postgresql/data
+      - database-log:/var/log/postgresql
+      - database-tls:/etc/postgresql/tls:ro
+      - database-secrets:/run/secrets:ro
+    tmpfs:
+      - /var/run/postgresql
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 200
+
+  # Listens on nothing: it copies the folder into the volume the core mounts beside its executable, and ends.
+  language-service:
+    build:
+      context: .
+      dockerfile: language-service/Dockerfile
+    image: cdg-language-service:dev
+    network_mode: none
+    volumes:
+      - language-service:/out
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 32
+
+  # The schema, with the owner credential (operacao/016), before the core serves with the application's.
+  migrate:
+    build:
+      context: .
+      dockerfile: core/Dockerfile
+    image: cdg-core:dev
+    command:
+      - migrate
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      <<: *database-environment
+      CDG_Database__Username: owner
+      # Only the authority of the server, beside its password: the keys of the custody are the core's.
+      CDG_Database__RootCertificateFile: /run/secrets/root.crt
+    volumes:
+      - migrate-secrets:/run/secrets:ro
+    tmpfs:
+      - /app:exec,uid=1654,gid=1654,mode=0700
+      - /tmp:exec
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 64
+
+  # Serves on the loopback of the machine; 999 is the group of postgres, which reads the server log (Audit:ServerLogDirectory).
+  core:
+    build:
+      context: .
+      dockerfile: core/Dockerfile
+    image: cdg-core:dev
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      language-service:
+        condition: service_completed_successfully
+    environment:
+      <<: *database-environment
+      CDG_Database__Username: app
+      CDG_Host__Urls: https://0.0.0.0:5000
+      CDG_Passwords__WorkFactor: ${PASSWORDS_WORK_FACTOR:?defina PASSWORDS_WORK_FACTOR (operacao/060)}
+      CDG_Session__IdleTimeout: "00:30:00"
+      CDG_Session__AbsoluteTimeout: "08:00:00"
+      CDG_Ingestion__Conditions: ${INGESTION_CONDITIONS:?defina INGESTION_CONDITIONS (operacao/060)}
+      CDG_Custody__VerificationInterval: "00:05:00"
+      CDG_Custody__SealSituation: Manual
+      CDG_Custody__InstallationId: ${INSTALLATION_ID:?defina INSTALLATION_ID (um UUID, operacao/060)}
+      CDG_MasterKey__File: /custody/chave
+      CDG_MasterKey__LabelsFile: /custody/rotulos
+      CDG_MasterKey__EpochsFile: /custody/epocas
+      CDG_Tls__CertificateFile: /custody/tls.crt
+      CDG_Tls__KeyFile: /custody/tls.key
+      CDG_Audit__ServerLogDirectory: /var/log/postgresql
+      CDG_Audit__CompareInterval: "01:00:00"
+    group_add:
+      - "999"
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - core-files:/custody:ro
+      - language-service:/app/language-service:ro
+      - database-log:/var/log/postgresql:ro
+      - core-secrets:/run/secrets:ro
+    tmpfs:
+      - /app:exec,uid=1654,gid=1654,mode=0700
+      - /tmp:exec
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    mem_limit: 3g
+    cpus: 2.0
+    pids_limit: 512
+
+volumes:
+  database-data:
+  database-log:
+  database-tls:
+  core-files:
+  language-service:
+  database-secrets:
+  migrate-secrets:
+  core-secrets:

@@ -323,6 +323,9 @@ jobs:
         run: zstd -d -q -c "$RUNNER_TEMP/build-nucleo/build-nucleo.tar.zst" | tar -xf -
       - if: matrix.part == 'com banco'
         uses: ./.github/actions/build-database-image
+      - name: Validar o compose da raiz com o .env.example (a subida inteira é noturna, em offline_start)
+        if: matrix.part == 'com banco'
+        run: docker compose --env-file .env.example config --quiet
       # --zero-tests-policy strict: a project whose tests were all skipped ran none, and that fails
       - name: Testar o núcleo sem banco, sem o serviço real e sem a arquitetura (que roda à parte)
         if: matrix.part == 'sem banco'
@@ -526,7 +529,8 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.heavy != 'false' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 30 minutes for the start without a network and 30 for the whole installation by the compose of the root (#1111).
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -539,6 +543,10 @@ jobs:
           python-version: '3.12'
       - name: Montar a pasta do serviço com rede, subir banco e núcleo só com o loopback, exigir a linha de pronto no prazo e reprovar conexão externa e consulta de DNS
         run: python tools/verify-code/verify.py --step offline_start
+      - name: Subir a instalação inteira pelo compose da raiz (up --wait) e exigir o núcleo pronto
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: bash tools/ci/compose_up.sh
 
   service_folder:
     name: Pasta do serviço reproduzível (linux-x64)

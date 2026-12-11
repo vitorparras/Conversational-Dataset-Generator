@@ -1,0 +1,27 @@
+# What the images of core/ and language-service/ are built without: what .gitignore keeps out of the repository (data, keys,
+# the operator's .env, outputs and caches) stays out of the build context too. The .git goes in, for the origin of the folder.
+**/dados/
+**/*.db
+**/*.sqlite
+**/*.dump
+**/*.sql.gz
+**/.env
+**/.env.*
+!.env.example
+**/*.key
+**/*.pem
+**/*.pfx
+**/bin/
+**/obj/
+**/publish/
+**/*.user
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.vs/
+**/.idea/
+.specs/
+.verify-code/

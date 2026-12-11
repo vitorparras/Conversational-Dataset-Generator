@@ -2,6 +2,7 @@
 
 > Decisão vigente. 2026-12-09. Substitui a [0059](0059-mutacao-do-diff-e-noturna.md) quanto à
 > mutação no pull request e a [0007](0007-garantia-de-qualidade.md) quanto ao bloqueio pela mutação.
+> Substituída pela [0073](0073-prova-da-regua-deixa-de-rodar.md) quanto à prova da régua.
 
 ## Contexto
 

@@ -131,7 +131,8 @@ aviso que só ele vê se corrige no lock.
 `tools/ci/trivy.sh --images` nas imagens do compose da raiz. A imagem reprova só em
 vulnerabilidade HIGH ou CRITICAL que já tenha correção, porque a base traz toda noite achados sem
 correção; o risco aceito vem do mesmo `.trivyignore.yaml`. O pacote do sistema da imagem não tem
-caminho exato e não cabe ali: a correção é atualizar o digest da base. A licença não reprova,
+caminho exato e não cabe ali: a correção vem do `apt-get upgrade` do estágio final de cada imagem,
+até que um digest novo da base a traga (#1224). A licença não reprova,
 porque não há política de licenças. O SBOM CycloneDX e a tabela de licenças de cada imagem ficam
 no artefato `trivy-imagens` por 14 dias.
 

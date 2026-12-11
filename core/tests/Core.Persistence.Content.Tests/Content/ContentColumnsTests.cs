@@ -89,6 +89,8 @@ public sealed class ContentColumnsTests
                 new ClearColumn("item_text", "sanitization_version", ClearKind.Motive),
                 new ClearColumn("item_text", "sanitization_counts", ClearKind.Counts),
                 new ClearColumn("item_text", "sanitization_untreated", ClearKind.Counts),
+                new ClearColumn("item_text", "model_version", ClearKind.Motive),
+                new ClearColumn("item_text", "contract_version", ClearKind.Motive),
                 new ClearColumn("sanitization_version", "id", ClearKind.Identifier),
                 new ClearColumn("sanitization_version", "domain_id", ClearKind.Domain),
                 new ClearColumn("sanitization_version", "version", ClearKind.Motive),

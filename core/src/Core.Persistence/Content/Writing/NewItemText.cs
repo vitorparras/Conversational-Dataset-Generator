@@ -55,6 +55,12 @@ public sealed record NewItemText
     /// <summary>The occurrences found in the raw text and the destination of each, sealed with the item and never changed; null when they were not decided.</summary>
     public IReadOnlyList<ItemOccurrence>? Occurrences { get; }
 
+    /// <summary>The version of the model that answered the analysis of the item; null when it was not analysed or the answer gave none it can keep (issue 1117).</summary>
+    public string? ModelVersion { get; init; }
+
+    /// <summary>The version of the contract the analysis of the item was asked under; null when it was not analysed.</summary>
+    public string? ContractVersion { get; init; }
+
     /// <summary>What the item declares when its material was accommodated into a form that is not exactly its own; null when it fits exactly and nothing was lost.</summary>
     public ItemAccommodation? Accommodation { get; init; }
 

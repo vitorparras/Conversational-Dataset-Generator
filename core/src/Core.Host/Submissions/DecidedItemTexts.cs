@@ -25,7 +25,7 @@ internal static class DecidedItemTexts
         ArgumentNullException.ThrowIfNull(material);
         ArgumentNullException.ThrowIfNull(clean);
         var stored = material.Of(text).Select(Stored).ToList();
-        return new NewItemText(raw, null, stored) { Sanitization = Stored(clean) };
+        return new NewItemText(raw, null, stored) { Sanitization = Stored(clean), ModelVersion = material.ModelVersion, ContractVersion = material.ContractVersion };
     }
 
     /// <summary>The texts of the item as <see cref="Of"/> gives them, with the text the swap made of the sanitized one and an entry of the map for each marker and original it holds.</summary>
@@ -42,6 +42,8 @@ internal static class DecidedItemTexts
         {
             Sanitization = plain.Sanitization,
             Map = [.. swap.Entries.Select(Written)],
+            ModelVersion = plain.ModelVersion,
+            ContractVersion = plain.ContractVersion,
         };
     }
 

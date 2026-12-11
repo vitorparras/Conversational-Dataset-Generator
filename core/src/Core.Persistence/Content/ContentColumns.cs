@@ -123,6 +123,8 @@ public static class ContentColumns
         new(ItemText, "sanitization_version", ClearKind.Motive),
         new(ItemText, "sanitization_counts", ClearKind.Counts),
         new(ItemText, "sanitization_untreated", ClearKind.Counts),
+        new(ItemText, "model_version", ClearKind.Motive),
+        new(ItemText, "contract_version", ClearKind.Motive),
         new(SanitizationVersion, IdColumn, ClearKind.Identifier),
         new(SanitizationVersion, DomainColumn, ClearKind.Domain),
         new(SanitizationVersion, "version", ClearKind.Motive),

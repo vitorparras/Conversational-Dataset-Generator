@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -10,12 +11,11 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from steps import lint_service, noqa_reason
-from steps.common import StepResult
+from .. import noqa_reason
+from .support import CI
 
-from . import support
-
-ROOT = support.VERIFY_CODE.parents[1]
+ROOT = CI.parents[1]
+SERVICE = "language-service"
 SOURCE = "language-service/tests/unit/test_zqx.py"
 CALL = "subprocess.run(command)"
 
@@ -36,68 +36,95 @@ class NoqaReasonTests(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name)
-        (self.root / lint_service.VENV).mkdir(parents=True)
 
-    def lint_with(self, line: str, source: str = SOURCE) -> StepResult:
-        support.write(self.root, source, f"x = 1\n{line}\n")
-        return lint_service.run(support.context(self.root, support.FakeRunner()))
+    def lint_with(self, line: str, source: str = SOURCE) -> list[str]:
+        path = self.root / source
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"x = 1\n{line}\n", encoding="utf-8")
+        return noqa_reason.unexplained(self.root, SERVICE)
+
+    def run_script(self) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(  # the script as the workflow runs it, from the root
+            [sys.executable, str(CI / "noqa_reason.py"), SERVICE],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env={**os.environ, "PYTHONUTF8": "1"},  # the CI's encoding on any machine
+            check=False,
+        )
 
     def test_a_security_noqa_without_reason_fails_naming_file_and_line(self) -> None:
         found = self.lint_with(f"{CALL}  # noqa: S603")
 
-        self.assertFalse(found.ok)
-        self.assertIn(
-            f"{SOURCE}:2: `# noqa` de regra S sem motivo em pelo menos três palavras", found.details
+        self.assertEqual(
+            found, [f"{SOURCE}:2: `# noqa` de regra S sem motivo em pelo menos três palavras"]
         )
 
     def test_a_reason_of_two_words_is_not_enough(self) -> None:
         found = self.lint_with(f"{CALL}  # noqa: S603 fixed command")
 
-        self.assertFalse(found.ok)
+        self.assertTrue(found)
 
     def test_a_security_code_among_others_still_needs_a_reason(self) -> None:
         found = self.lint_with(f"{CALL}  # noqa: E501, S603")
 
-        self.assertFalse(found.ok)
+        self.assertTrue(found)
 
     def test_a_security_noqa_with_a_reason_lets_the_linters_run(self) -> None:
         found = self.lint_with(f"{CALL}  # noqa: S603 starts the service from a fixed command")
 
-        self.assertTrue(found.ok, found.details)
+        self.assertEqual(found, [])
 
     def test_an_uppercase_noqa_still_needs_a_reason(self) -> None:
         found = self.lint_with(f"{CALL}  # NOQA: S603")
 
-        self.assertFalse(found.ok)
+        self.assertTrue(found)
 
     def test_a_file_wide_noqa_fails_even_naming_the_rule(self) -> None:
         found = self.lint_with("# ruff: noqa: S603 the whole file starts fixed commands")
 
-        self.assertIn(f"{SOURCE}:2: `ruff: noqa` cala o arquivo inteiro", found.details)
+        self.assertIn(f"{SOURCE}:2: `ruff: noqa` cala o arquivo inteiro", found)
 
     def test_a_noqa_of_other_rules_needs_no_reason(self) -> None:
         found = self.lint_with(f"{CALL}  # noqa: SIM115, E501")
 
-        self.assertTrue(found.ok, found.details)
+        self.assertEqual(found, [])
 
     def test_the_sources_of_the_service_are_checked_too(self) -> None:
         found = self.lint_with(f"{CALL}  # noqa: S603", "language-service/src/zqx/run.py")
 
-        self.assertFalse(found.ok)
+        self.assertTrue(found)
 
     def test_the_tools_of_the_service_are_checked_too(self) -> None:
         found = self.lint_with(f"{CALL}  # noqa: S603", "language-service/tools/zqx.py")
 
-        self.assertFalse(found.ok)
-        self.assertIn("language-service/tools/zqx.py:2:", found.details[0])
+        self.assertIn("language-service/tools/zqx.py:2:", found[0])
 
     def test_the_virtual_environment_is_not_checked(self) -> None:
-        found = self.lint_with(f"{CALL}  # noqa: S603", f"{lint_service.VENV}/lib/zqx.py")
+        found = self.lint_with(f"{CALL}  # noqa: S603", f"{SERVICE}/.venv/lib/zqx.py")
 
-        self.assertTrue(found.ok, found.details)
+        self.assertEqual(found, [])
+
+    def test_the_script_fails_naming_each_line_and_the_remedy(self) -> None:
+        self.lint_with(f"{CALL}  # noqa: S603")
+
+        done = self.run_script()
+
+        self.assertEqual(done.returncode, 1)
+        self.assertIn(f"{SOURCE}:2: `# noqa` de regra S sem motivo", done.stdout)
+        self.assertIn("escreva `# noqa: Sxxx <por que não é defeito>`", done.stdout)
+
+    def test_the_script_passes_when_every_security_noqa_says_why(self) -> None:
+        self.lint_with(f"{CALL}  # noqa: S603 starts the service from a fixed command")
+
+        done = self.run_script()
+
+        self.assertEqual(done.returncode, 0, done.stdout)
+        self.assertIn(f"todo `# noqa` de regra S em {SERVICE}/ diz por quê", done.stdout)
 
     def test_the_service_of_the_repository_explains_every_security_noqa(self) -> None:
-        self.assertEqual(noqa_reason.unexplained(ROOT, lint_service.SERVICE), [])
+        self.assertEqual(noqa_reason.unexplained(ROOT, SERVICE), [])
 
 
 class RuffConfigurationTests(unittest.TestCase):

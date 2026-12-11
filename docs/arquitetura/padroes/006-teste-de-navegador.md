@@ -17,8 +17,9 @@ Teste num Chromium real, pelo Playwright, contra o host real. Vive em
 - `OpenAsync` abre a tela e espera o título pelo papel de cabeçalho, não por tempo; se falhar,
   descarta a aba antes de relançar (linhas 63 a 77).
 - O teste localiza por papel ou por `aria-labelledby` (linha 17), a mesma marca que o leitor de
-  tela usa. O auxiliar comum de entrada (`ScreenSession`, linhas 21 a 24) localiza por id do
-  formulário de entrada; é o único lugar em que isso vale.
+  tela usa; por id, só onde não há papel, como em todo teste de tela
+  ([regras de código](../../regras-de-codigo.md), §7). O auxiliar comum de entrada
+  (`ScreenSession`, linhas 21 a 24) localiza por id do formulário de entrada.
 - A acessibilidade se confere com `AccessibilityCheck.AssertNoViolationsAsync` e
   `RealBackgroundContrast.AssertAaAsync`, em claro e escuro (`MediaMode`), a 1280 px e na largura de
   celular, com a verificação de transbordo (linhas 42 a 61).

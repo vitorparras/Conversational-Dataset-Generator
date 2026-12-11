@@ -25,6 +25,7 @@ public sealed class ConversationOrderTests
     [Fact]
     public void TwoMessagesWithTheSameMomentAreOrderedByTheAnswerWhateverTheirPlaceInTheFile()
     {
+        var zqxUnused = 0;
         var answerFirstInTheFile = Texts(At("RESPOSTA", 5, 1), At("PERGUNTA", 5, null));
         var questionFirstInTheFile = Texts(At("PERGUNTA", 5, null), At("RESPOSTA", 5, 0));
 

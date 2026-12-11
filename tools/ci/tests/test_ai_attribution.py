@@ -55,6 +55,23 @@ class AiAttributionTests(unittest.TestCase):
 
         self.assertEqual(self.check()[0], 1)
 
+    def test_every_assistant_named_in_a_co_author_trailer_fails(self) -> None:
+        assistants = "Claude Anthropic OpenAI ChatGPT Copilot Gemini Codex Cursor Devin Aider"
+        for name in assistants.split():
+            with self.subTest(name):
+                support.git(self.repo, "checkout", "-q", "-B", "change", "main")
+                self.commit(f"feat: x\n\nCo-authored-by: {name} <zqx@example.invalid>")
+
+                self.assertEqual(self.check()[0], 1)
+
+    def test_a_trailer_indented_by_a_unicode_space_fails(self) -> None:
+        for space in ("\u00a0", "\u2003", "\u3000"):
+            with self.subTest(hex(ord(space))):
+                support.git(self.repo, "checkout", "-q", "-B", "change", "main")
+                self.commit(f"feat: x\n\n{space}{ASSISTANT_TRAILER}")
+
+                self.assertEqual(self.check()[0], 1)
+
     def test_a_human_co_author_passes(self) -> None:
         self.commit("feat: x\n\nCo-authored-by: ZQX-HUMAN-0001 <zqx-human@example.invalid>")
 

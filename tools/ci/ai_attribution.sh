@@ -7,7 +7,9 @@ set -uo pipefail
 export LC_ALL=C
 base=${1:?uso: ai_attribution.sh <base> (por exemplo, origin/main)}
 assistants='claude|anthropic|openai|chatgpt|copilot|gemini|codex|cursor|devin|aider'
-credit="^[[:space:]]*co-authored-by:.*\\b($assistants)\\b|^[^[:alnum:]]*generated with\\b"
+# Every space that may indent the trailer: the ASCII ones and the Unicode ones, as UTF-8 bytes.
+space=$(printf '[[:space:]\x1c-\x1f]|\xc2[\x85\xa0]|\xe1\x9a\x80|\xe2\x80[\x80-\x8a\xa8\xa9\xaf]|\xe2\x81\x9f|\xe3\x80\x80')
+credit="^($space)*co-authored-by:.*\\b($assistants)\\b|^[^[:alnum:]]*generated with\\b"
 commits=$(git rev-list "$base..HEAD") || { echo "\`git log $base..HEAD\` falhou"; exit 1; }
 found=0
 count=0

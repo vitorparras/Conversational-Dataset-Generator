@@ -117,6 +117,25 @@ class MigrationOrderTests(unittest.TestCase):
 
         self.assertEqual(self.check()[0], 0)
 
+    def test_a_migration_dated_between_two_of_the_base_fails_naming_the_last(self) -> None:
+        self.publish_on_main("202611171000-a.sql", "202611190000-c.sql")
+        self.add_on_branch("202611180000-b.sql")
+
+        code, lines = self.check()
+
+        self.assertEqual(code, 1)
+        self.assertIn("ordena antes de 202611190000-c.sql", "\n".join(lines))
+
+    def test_a_failed_read_of_the_published_or_the_changed_migrations_fails(self) -> None:
+        for argument in ("ls-tree", "--no-renames"):
+            with self.subTest(argument), tempfile.TemporaryDirectory() as folder:
+                env = support.git_failing_on(Path(folder), argument)
+
+                code, lines = support.run(SCRIPT, self.repo, "main", env=env)
+
+                self.assertEqual(code, 1)
+                self.assertIn("a leitura das migrações contra a base falhou", lines)
+
     def test_a_base_that_does_not_exist_fails(self) -> None:
         code, lines = self.check("no-such-ref")
 

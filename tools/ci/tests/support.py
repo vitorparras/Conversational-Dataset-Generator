@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 from collections.abc import Sequence
@@ -46,12 +47,31 @@ def commit_files(repo: Path, names: Sequence[str], lines_each: int) -> None:
     git(repo, "commit", "-q", "-m", "change")
 
 
-def run(script: str, repo: Path, *args: str) -> tuple[int, list[str]]:
+def git_failing_on(folder: Path, argument: str) -> dict[str, str]:
+    """An environment whose `git` fails every call that has ``argument`` and runs the rest."""
+    real = shutil.which("git")
+    assert real is not None
+    fake = folder / "git"
+    fake.write_text(
+        "#!/usr/bin/env bash\n"
+        f'case " $* " in *" {argument} "*) echo "fatal: bad revision" >&2; exit 128;; esac\n'
+        f'exec "{Path(real).as_posix()}" "$@"\n',
+        encoding="utf-8",
+        newline="\n",
+    )
+    fake.chmod(0o755)
+    return {**os.environ, "PATH": f"{folder}{os.pathsep}{os.environ['PATH']}"}
+
+
+def run(
+    script: str, repo: Path, *args: str, env: dict[str, str] | None = None
+) -> tuple[int, list[str]]:
     """The exit code and the output lines of ``bash tools/ci/<script> args`` run in ``repo``."""
     assert BASH is not None
     done = subprocess.run(
         [BASH, str(CI / script), *args],
         cwd=repo,
+        env=env,
         capture_output=True,
         text=True,
         encoding="utf-8",

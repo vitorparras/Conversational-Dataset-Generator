@@ -2,7 +2,8 @@
 
 > Decisão vigente. 2026-12-09. Substitui a [0040](0040-principios-de-codigo.md) e a
 > [0054](0054-teto-por-fatia-e-migracao-por-data.md) quanto a reprovar por tamanho. Substituída
-> pela [0070](0070-tamanho-do-pr-deixa-de-ser-medido.md) no item 3, o teto do pull request.
+> pela [0070](0070-tamanho-do-pr-deixa-de-ser-medido.md) no item 3, o teto do pull request, e no
+> pr_size que reprova sem base ou com o diff ilegível.
 
 ## Contexto
 

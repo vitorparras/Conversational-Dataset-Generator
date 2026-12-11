@@ -162,6 +162,14 @@ class UnitTests(FloorsTests):
 
         self.assertIn("medido 50,0 %, abaixo do piso de 90 % (1 de 2 linhas)", out[0])
 
+    def test_a_line_that_ran_counts_as_run_whichever_copy_comes_first(self) -> None:
+        self.core(LOGGING, "L.cs", "1 0")
+        self.core(f"{LOGGING}.Closure", "L.cs", "0 0")
+
+        _, out = self.judge()
+
+        self.assertIn("medido 50,0 %, abaixo do piso de 90 % (1 de 2 linhas)", out[0])
+
     def test_a_class_outside_the_namespace_of_its_assembly_goes_under_it(self) -> None:
         self.core("Startup.Runner", "S.cs", "1 1", package="Core.Platform")
 
@@ -241,6 +249,32 @@ class TreeTests(FloorsTests):
         self.areas((("Plataforma", "Core.Platform", "80 %", "não", "Absorve: `Keys`"),))
         self.write("core/src/Core.Platform/Core.Platform.csproj", "<Project />\n")
         self.write("core/src/Core.Platform/Keys/K.cs", "namespace Core.Platform.Keys;\n")
+
+        code, _ = self.judge()
+
+        self.assertEqual(code, 0)
+
+    def test_a_folder_with_an_area_of_its_own_passes(self) -> None:
+        self.write("core/src/Core.Platform/Core.Platform.csproj", "<Project />\n")
+        self.write("core/src/Core.Platform/Logging/F.cs", "namespace Core.Platform.Logging;\n")
+
+        code, _ = self.judge()
+
+        self.assertEqual(code, 0)
+
+    def test_build_output_and_folders_without_source_are_not_judged(self) -> None:
+        self.write("core/src/Core.Platform/Core.Platform.csproj", "<Project />\n")
+        self.write("core/src/Core.Platform/obj/G.cs", "namespace Core.Platform;\n")
+        self.write("core/src/Core.Platform/bin/H.cs", "namespace Core.Platform;\n")
+        self.write("core/src/Core.Platform/Assets/a.json", "{}\n")
+
+        code, _ = self.judge()
+
+        self.assertEqual(code, 0)
+
+    def test_folders_without_a_project_or_package_file_are_not_judged(self) -> None:
+        self.write("core/src/Loose/L.cs", "namespace Loose;\n")
+        self.write("language-service/src/loose/m.py", "")
 
         code, _ = self.judge()
 
@@ -331,3 +365,35 @@ class RefusalTests(FloorsTests):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MisplacedTests(FloorsTests):
+    """The file whose namespace falls outside its folder's area is named even when judging stops."""
+
+    FILE = "core/src/Core.Platform/Keys/K.cs"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.areas((("Plataforma", "Core.Platform", "80 %", "não", "Absorve: `Keys`"),))
+        self.write("core/src/Core.Platform/Core.Platform.csproj", "<Project />\n")
+        self.write(self.FILE, "namespace Core.Platform.Logging;\n")
+
+    def named(self, code: int, out: list[str]) -> None:
+        self.assertEqual(code, 1)
+        self.assertTrue([line for line in out if line.startswith(self.FILE)])
+
+    def test_without_any_report(self) -> None:
+        merged = self.write(MERGED, self.merged())
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = floors.main([str(merged)], self.root)
+
+        self.named(code, out.getvalue().splitlines())
+
+    def test_with_a_report_that_does_not_parse(self) -> None:
+        broken = self.write(".verify-code/core/b.cobertura.xml", "<coverage><packages")
+
+        self.named(*self.judge(str(broken)))
+
+    def test_with_a_merged_report_without_lines(self) -> None:
+        self.named(*self.judge())

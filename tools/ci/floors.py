@@ -176,7 +176,7 @@ def verdicts(root: Path, merged: Path, reports: Sequence[Path]) -> tuple[list[st
     """The failures and the notes of the whole judgement."""
     table, misplaced = read_areas(root), list(namespace_folder.check(root))
     if table.problems:
-        return [*table.problems, *misplaced], []
+        return list(table.problems), []
     if not reports:
         return ["nenhum relatório de cobertura: o passo não passa vazio", *misplaced], []
     try:

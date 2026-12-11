@@ -32,7 +32,8 @@ public sealed class ChainScreenTextTests
         var primary = Assert.Single(page.QuerySelectorAll(".button--primary"));
         Assert.Equal("cadeia-verificar", primary.Id);
         Assert.Equal(ScreenPaths.ChainCheck, primary.GetAttribute("href"));
-        var seal = primary.NextElementSibling!;
+        var seal = primary.NextElementSibling;
+        Assert.NotNull(seal);
         Assert.Equal("selo-emitir", seal.Id);
         Assert.Contains("button--secondary", seal.ClassList);
     }
@@ -41,8 +42,9 @@ public sealed class ChainScreenTextTests
     public async Task WhoAskedIsOnlyInTheHistoryAndTheRuleOfTheBusinessIsFoldedAfterIt()
     {
         using var page = await ShownAsync(asked: false);
-        var history = page.QuerySelector(History)!;
-        var folded = page.QuerySelectorAll("details").Single(part => part.QuerySelector("summary")?.TextContent == Folded);
+        var history = page.QuerySelector(History);
+        Assert.NotNull(history);
+        var folded = Assert.Single(page.QuerySelectorAll("details.more"), part => part.QuerySelector("summary")?.TextContent == Folded);
         var rules = folded.QuerySelectorAll("p");
         var asker = Broken.RequestedByName!;
 
@@ -56,7 +58,7 @@ public sealed class ChainScreenTextTests
         Assert.Contains(Protection, rules[^1].TextContent, StringComparison.Ordinal);
 
         // What the incident must say: the domain it affects only accepts reading.
-        Assert.Contains(page.QuerySelectorAll("dd"), fact => fact.TextContent.Contains("só aceita leitura", StringComparison.Ordinal));
+        Assert.Contains("só aceita leitura", FactOf(page, "Incidente").TextContent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -70,7 +72,8 @@ public sealed class ChainScreenTextTests
         var told = asked.QuerySelectorAll("[role=status]");
         Assert.Equal(2, told.Length);
         Assert.Contains(told, notice => notice.TextContent.Contains(ChainScreen.Finished, StringComparison.Ordinal));
-        Assert.Contains(told, notice => notice.TextContent.Contains($" {Interval.TotalHours.ToString(CultureInfo.InvariantCulture)} ", StringComparison.Ordinal));
+        // The unit is part of what the notice says, not only the number.
+        Assert.Contains(told, notice => notice.TextContent.Contains($" {Interval.TotalHours.ToString(CultureInfo.InvariantCulture)} horas", StringComparison.Ordinal));
         var failed = Assert.Single(unreadable.QuerySelectorAll(Notices));
         Assert.Equal("alert", failed.GetAttribute("role"));
         Assert.Contains(ChainScreen.CouldNotRead, failed.TextContent, StringComparison.Ordinal);
@@ -104,7 +107,12 @@ public sealed class ChainScreenTextTests
         Assert.DoesNotContain(ChainScreen.BlockedBySeal, broken.Body!.TextContent, StringComparison.Ordinal);
     }
 
-    private static IElement FactOf(IHtmlDocument page, string term) => page.QuerySelectorAll("dt").Single(name => name.TextContent == term).NextElementSibling!;
+    private static IElement FactOf(IHtmlDocument page, string term)
+    {
+        var fact = Assert.Single(page.QuerySelectorAll("dt"), name => name.TextContent == term).NextElementSibling;
+        Assert.NotNull(fact);
+        return fact;
+    }
 
     private static string LastSealOf(IHtmlDocument page) => FactOf(page, ChainScreen.LastSealTerm).TextContent;
 

@@ -9,16 +9,19 @@ namespace Core.Host;
 /// </summary>
 internal static class MailSending
 {
+    // The sending is awaited inside the round of the verification, so a server that holds the connection must not hold the round.
+    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(30);
+
     /// <summary>The sending over the server the configuration declared, with the password, which is read here alone; nothing goes when no server is declared.</summary>
     internal static Func<MailMessage, CancellationToken, Task> Over(IReadOnlyDictionary<string, string> values)
     {
         var server = MailConfiguration.Declaration(values);
         var password = values.GetValueOrDefault(MailConfiguration.PasswordPath);
-        return (message, cancellationToken) => server is null ? Task.CompletedTask : SendAsync(server, password, message, cancellationToken);
+        return (mail, cancellationToken) => server is null ? Task.CompletedTask : SendAsync(server, password, mail, cancellationToken);
     }
 
     /// <summary>Sends the message, or throws what the client met.</summary>
-    internal static async Task SendAsync(MailServer server, string? password, MailMessage message, CancellationToken cancellationToken)
+    internal static async Task SendAsync(MailServer server, string? password, MailMessage mail, CancellationToken cancellationToken)
     {
         using var client = new SmtpClient(server.Host, server.Port)
         {
@@ -26,6 +29,8 @@ internal static class MailSending
             DeliveryMethod = SmtpDeliveryMethod.Network,
             Credentials = server.User is { } user ? new NetworkCredential(user, password) : null,
         };
-        await client.SendMailAsync(message, cancellationToken).ConfigureAwait(false);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(Limit);
+        await client.SendMailAsync(mail, limit.Token).ConfigureAwait(false);
     }
 }

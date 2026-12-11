@@ -1,7 +1,7 @@
 namespace Core.Host;
 
 /// <summary>A condition of the chain of custody that is warned by e-mail when it comes to stand.</summary>
-internal enum CustodyAlert
+internal enum ChainAlert
 {
     /// <summary>The periodic verification found the chain broken, or writing still blocked by a verification that failed.</summary>
     ChainBroken,

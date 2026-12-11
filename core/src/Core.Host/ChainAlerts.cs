@@ -8,7 +8,7 @@ namespace Core.Host;
 /// A condition is warned when it passes from none to standing, with one attempt whatever the sending gives, and again only after it ended and came back. What stands is kept in memory, so a
 /// start with a condition standing warns once more. With no server or no mailbox declared nothing is sent, and the log of the verification is all there is.
 /// </summary>
-internal sealed class CustodyAlerts(MailServer? server, Func<MailMessage, CancellationToken, Task> send, ILogger<CustodyAlerts> logger)
+internal sealed class ChainAlerts(MailServer? server, Func<MailMessage, CancellationToken, Task> send, ILogger<ChainAlerts> logger)
 {
     /// <summary>The body of the warning of a chain broken.</summary>
     internal const string ChainBrokenText =
@@ -16,10 +16,10 @@ internal sealed class CustodyAlerts(MailServer? server, Func<MailMessage, Cancel
         "O log do núcleo diz em que evento ela deixou de conferir.";
 
     // Only the periodic verification calls, one round at a time, so the set is never shared.
-    private readonly HashSet<CustodyAlert> standing = [];
+    private readonly HashSet<ChainAlert> standing = [];
 
     /// <summary>Takes what the last round saw of the condition: its warning in words, which is the body sent, or null when it does not stand.</summary>
-    internal async Task SeeAsync(CustodyAlert alert, string? warning, CancellationToken cancellationToken)
+    internal async Task SeeAsync(ChainAlert alert, string? warning, CancellationToken cancellationToken)
     {
         if (warning is null)
         {
@@ -27,7 +27,7 @@ internal sealed class CustodyAlerts(MailServer? server, Func<MailMessage, Cancel
             return;
         }
 
-        if (!standing.Add(alert) || server is not { AlertRecipient: { } recipient })
+        if (!standing.Add(alert) || server?.AlertRecipient is null)
         {
             return;
         }
@@ -38,9 +38,9 @@ internal sealed class CustodyAlerts(MailServer? server, Func<MailMessage, Cancel
             return;
         }
 
-        using var message = new MailMessage(server.Sender, recipient, SubjectOf(alert), warning) { SubjectEncoding = Encoding.UTF8, BodyEncoding = Encoding.UTF8 };
         try
         {
+            using var message = new MailMessage(server.Sender, server.AlertRecipient, SubjectOf(alert), warning) { SubjectEncoding = Encoding.UTF8, BodyEncoding = Encoding.UTF8 };
             await send(message, cancellationToken).ConfigureAwait(false);
             logger.AlertSent(alert);
         }
@@ -50,10 +50,10 @@ internal sealed class CustodyAlerts(MailServer? server, Func<MailMessage, Cancel
         }
     }
 
-    private static string SubjectOf(CustodyAlert alert) => alert switch
+    private static string SubjectOf(ChainAlert alert) => alert switch
     {
-        CustodyAlert.ChainBroken => "Cadeia de custódia quebrada",
-        CustodyAlert.SealOverdue => "Selo da cadeia de custódia vencido",
+        ChainAlert.ChainBroken => "Cadeia de custódia quebrada",
+        ChainAlert.SealOverdue => "Selo da cadeia de custódia vencido",
         _ => throw new ArgumentOutOfRangeException(nameof(alert), alert, "The condition is not one the warning knows."),
     };
 }

@@ -26,6 +26,16 @@ public sealed class MailSendingTests
     }
 
     /// <summary>A server that greets, answers the greeting with no STARTTLS among its extensions, and keeps all the client says until it hangs up.</summary>
+    [Fact]
+    public async Task WithNoServerDeclaredTheSendingDoesNothing()
+    {
+        using var mail = new MailMessage("zqx@example.test", "zqx-alerta@example.test", "ZQX", "ZQX");
+
+        var failure = await Record.ExceptionAsync(() => MailSending.Over(new Dictionary<string, string>())(mail, TestContext.Current.CancellationToken));
+
+        Assert.Null(failure);
+    }
+
     private static async Task<string> ListenAsync(TaskCompletionSource<int> port, CancellationToken cancellationToken)
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);

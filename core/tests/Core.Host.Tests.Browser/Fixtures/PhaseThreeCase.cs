@@ -12,6 +12,7 @@ using Core.Platform.Sessions;
 using Core.Platform.Startup;
 using Core.Platform.Versions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace Core.Host.Tests.Browser.Fixtures;
@@ -59,6 +60,7 @@ internal sealed class PhaseThreeCase : IAsyncDisposable
                         .AddSingleton(new VerificationSchedule(TimeSpan.FromHours(1)))
                         .AddSingleton(new SealDeclaration(SealSituation.External, null))
                         .AddSingleton<SealWarningState>()
+                        .AddSingleton(provider => new ChainAlerts(null, (_, _) => Task.CompletedTask, provider.GetRequiredService<ILogger<ChainAlerts>>()))
                         .AddSingleton(provider => new ChainVerificationService(provider))
                         .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
                         .AddSingleton(new SignInDelay(TimeProvider.System))

@@ -227,7 +227,7 @@ public sealed class ChainVerificationServiceTests
             loggers = new LoggerFactory([Log]);
             service = new ChainVerificationService(CountedAsync, Schedule, Clock, loggers)
             {
-                Alerts = new CustodyAlerts(mail, (message, _) => RecordAsync(message), loggers.CreateLogger<CustodyAlerts>()),
+                Alerts = new ChainAlerts(mail, (message, _) => RecordAsync(message), loggers.CreateLogger<ChainAlerts>()),
                 SealWarningReading = seal,
             };
         }

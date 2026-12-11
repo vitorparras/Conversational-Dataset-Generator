@@ -210,7 +210,7 @@ internal static class CompositionRoot
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))
             .AddSingleton(provider => SampleReviewParts.DeskOf(provider, loaded.Values))
             .AddSingleton(_ => new ServerAuditLog(AuditConfiguration.ServerLogDirectory(loaded.Values)))
-            .AddSingleton(provider => new CustodyAlerts(MailConfiguration.Declaration(loaded.Values), MailSending.Over(loaded.Values), provider.GetRequiredService<ILogger<CustodyAlerts>>()))
+            .AddSingleton(provider => new ChainAlerts(MailConfiguration.Declaration(loaded.Values), MailSending.Over(loaded.Values), provider.GetRequiredService<ILogger<ChainAlerts>>()))
             .AddSingleton<AuditComparisonState>();
         _ = builder.Services.AddHostedService(provider => new AuditComparisonService(new AuditComparisonPlan(AuditConfiguration.CompareInterval(loaded.Values),
                 (from, to, token) => new AuditComparer(

@@ -55,7 +55,7 @@ public sealed class ScreenGateTests
 
         await ScreenGate.RefuseAsync(context, new ScreenReach(PersonFunctions.Audit, DomainGrants.None) { PasswordExpired = true });
 
-        Assert.Equal(["Warning: Acesso negado: PasswordExpired, GET sem rota"], Refusals(log));
+        Assert.Equal(["Warning: Acesso negado: ChangeRequired, GET sem rota"], Refusals(log));
     }
 
     [Fact]
@@ -105,6 +105,20 @@ public sealed class ScreenGateTests
         using var start = await host.SendAsync(Page(ScreenPaths.Home), host.SeedSession(), encrypted: true, cancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, start.StatusCode);
+        Assert.Empty(Refusals(log));
+    }
+
+    [Fact]
+    public async Task AnAnonymousRequestTheSessionGateRefusesWritesNoRefusalOfAccess()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        await using var host = await StartAsync(cancellationToken, log);
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(UnmarkedJson, UriKind.Relative));
+
+        using var refused = await host.SendAsync(request, identifier: null, encrypted: true, cancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
         Assert.Empty(Refusals(log));
     }
 

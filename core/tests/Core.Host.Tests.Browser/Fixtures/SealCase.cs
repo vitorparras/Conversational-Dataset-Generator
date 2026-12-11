@@ -40,6 +40,7 @@ internal sealed class SealCase : IAsyncDisposable
                         .AddSingleton(new VerificationSchedule(TimeSpan.FromHours(1)))
                         .AddSingleton(situation)
                         .AddSingleton<SealWarningState>()
+                        .AddSingleton(provider => new ChainAlerts(null, (_, _) => Task.CompletedTask, provider.GetRequiredService<ILogger<ChainAlerts>>()))
                         .AddSingleton(provider => new ChainVerificationService(provider));
                 },
                 Screens = routes =>

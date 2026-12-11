@@ -8,7 +8,7 @@ namespace Core.Host.Tests;
 /// when a condition passes from none to standing, once per passage, whatever the sending gives; with no server or no mailbox nothing is sent, and over <c>Tls</c> nothing
 /// is sent and the log says why. The log never carries the mailbox.
 /// </summary>
-public sealed class CustodyAlertsTests : IDisposable
+public sealed class ChainAlertsTests : IDisposable
 {
     private const string Recipient = "zqx-alerta@example.test";
     private const string Sender = "zqx@example.test";
@@ -18,7 +18,7 @@ public sealed class CustodyAlertsTests : IDisposable
     private readonly LoggerFactory loggers;
     private readonly List<(string From, string To, string Subject, string Body)> sent = [];
 
-    public CustodyAlertsTests()
+    public ChainAlertsTests()
     {
         loggers = new LoggerFactory([log]);
     }
@@ -30,7 +30,7 @@ public sealed class CustodyAlertsTests : IDisposable
     {
         var alerts = Alerts(Server());
 
-        await alerts.SeeAsync(CustodyAlert.ChainBroken, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
 
         Assert.Equal([(Sender, Recipient, "Cadeia de custódia quebrada", Warning)], sent);
         Assert.Equal(["Information: Aviso por e-mail enviado: ChainBroken"], log.Lines);
@@ -41,7 +41,7 @@ public sealed class CustodyAlertsTests : IDisposable
     {
         var alerts = Alerts(Server());
 
-        await alerts.SeeAsync(CustodyAlert.SealOverdue, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.SealOverdue, Warning, Token);
 
         Assert.Equal("Selo da cadeia de custódia vencido", Assert.Single(sent).Subject);
     }
@@ -51,9 +51,9 @@ public sealed class CustodyAlertsTests : IDisposable
     {
         var alerts = Alerts(Server());
 
-        await alerts.SeeAsync(CustodyAlert.ChainBroken, Warning, Token);
-        await alerts.SeeAsync(CustodyAlert.ChainBroken, Warning, Token);
-        await alerts.SeeAsync(CustodyAlert.ChainBroken, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
 
         _ = Assert.Single(sent);
     }
@@ -63,9 +63,9 @@ public sealed class CustodyAlertsTests : IDisposable
     {
         var alerts = Alerts(Server());
 
-        await alerts.SeeAsync(CustodyAlert.SealOverdue, Warning, Token);
-        await alerts.SeeAsync(CustodyAlert.SealOverdue, warning: null, Token);
-        await alerts.SeeAsync(CustodyAlert.SealOverdue, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.SealOverdue, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.SealOverdue, warning: null, Token);
+        await alerts.SeeAsync(ChainAlert.SealOverdue, Warning, Token);
 
         Assert.Equal(2, sent.Count);
     }
@@ -75,8 +75,8 @@ public sealed class CustodyAlertsTests : IDisposable
     {
         var alerts = Alerts(Server());
 
-        await alerts.SeeAsync(CustodyAlert.ChainBroken, Warning, Token);
-        await alerts.SeeAsync(CustodyAlert.SealOverdue, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.SealOverdue, Warning, Token);
 
         Assert.Equal(["Cadeia de custódia quebrada", "Selo da cadeia de custódia vencido"], sent.Select(message => message.Subject));
     }
@@ -86,7 +86,7 @@ public sealed class CustodyAlertsTests : IDisposable
     {
         var alerts = Alerts(server: null);
 
-        await alerts.SeeAsync(CustodyAlert.ChainBroken, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
 
         Assert.Equal((0, 0), (sent.Count, log.Lines.Count));
     }
@@ -96,7 +96,7 @@ public sealed class CustodyAlertsTests : IDisposable
     {
         var alerts = Alerts(Server() with { AlertRecipient = null });
 
-        await alerts.SeeAsync(CustodyAlert.ChainBroken, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
 
         Assert.Empty(sent);
     }
@@ -106,8 +106,8 @@ public sealed class CustodyAlertsTests : IDisposable
     {
         var alerts = Alerts(Server() with { Transport = MailTransport.Tls });
 
-        await alerts.SeeAsync(CustodyAlert.ChainBroken, Warning, Token);
-        await alerts.SeeAsync(CustodyAlert.ChainBroken, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
 
         Assert.Empty(sent);
         var line = Assert.Single(log.Lines);
@@ -118,20 +118,31 @@ public sealed class CustodyAlertsTests : IDisposable
     public async Task ASendingThatFailsIsWrittenWithItsTypeAloneAndIsNotTriedAgainWhileTheConditionLasts()
     {
         var tries = 0;
-        var alerts = new CustodyAlerts(
+        var alerts = new ChainAlerts(
             Server(),
             (_, _) =>
             {
                 tries++;
                 return Task.FromException(new SmtpException($"ZQX-FALHA {Recipient}"));
             },
-            loggers.CreateLogger<CustodyAlerts>());
+            loggers.CreateLogger<ChainAlerts>());
 
-        await alerts.SeeAsync(CustodyAlert.ChainBroken, Warning, Token);
-        await alerts.SeeAsync(CustodyAlert.ChainBroken, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
 
         Assert.Equal(1, tries);
         Assert.Equal(["Error: Aviso por e-mail não enviado: ChainBroken, falha SmtpException; sai outro só quando a condição acabar e voltar"], log.Lines);
+    }
+
+    [Fact]
+    public async Task ASenderThatIsNoAddressIsWrittenAsAFailureOfTheSendingAndNeverReachesTheVerification()
+    {
+        var alerts = Alerts(Server() with { Sender = "zqx-sem-arroba" });
+
+        await alerts.SeeAsync(ChainAlert.ChainBroken, Warning, Token);
+
+        Assert.Empty(sent);
+        Assert.Equal(["Error: Aviso por e-mail não enviado: ChainBroken, falha FormatException; sai outro só quando a condição acabar e voltar"], log.Lines);
     }
 
     public void Dispose()
@@ -142,8 +153,8 @@ public sealed class CustodyAlertsTests : IDisposable
 
     private static MailServer Server() => new("zqx-smtp.example.test", 587, Sender, MailTransport.StartTls, User: null) { AlertRecipient = Recipient };
 
-    private CustodyAlerts Alerts(MailServer? server) =>
-        new(server, (message, _) => RecordAsync(message), loggers.CreateLogger<CustodyAlerts>());
+    private ChainAlerts Alerts(MailServer? server) =>
+        new(server, (message, _) => RecordAsync(message), loggers.CreateLogger<ChainAlerts>());
 
     private Task RecordAsync(MailMessage message)
     {

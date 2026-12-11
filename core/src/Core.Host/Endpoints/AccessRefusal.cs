@@ -10,7 +10,7 @@ internal enum AccessRefusal
     NoAccessDeclared,
 
     /// <summary>The password of whoever entered was set by another person and must be changed first.</summary>
-    PasswordExpired,
+    ChangeRequired,
 
     /// <summary>A page was asked of a route that does not exist.</summary>
     NoRoute,

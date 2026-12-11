@@ -1,5 +1,6 @@
 using Core.Host.Endpoints;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace Core.Host.Tests.Browser.Fixtures;
@@ -31,6 +32,7 @@ internal static class ChainCase
                 .AddSingleton(new VerificationSchedule(TimeSpan.FromHours(1)))
                 .AddSingleton(new SealDeclaration(SealSituation.External, null))
                 .AddSingleton<SealWarningState>()
+                .AddSingleton(provider => new ChainAlerts(null, (_, _) => Task.CompletedTask, provider.GetRequiredService<ILogger<ChainAlerts>>()))
                 .AddSingleton(provider => new ChainVerificationService(provider));
         },
         Screens = ChainScreensEndpoint.Map,

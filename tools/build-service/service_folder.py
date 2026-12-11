@@ -119,6 +119,12 @@ def install_packages(job: Job, interpreter: Path, scratch: Path) -> None:
     run([*install, "--no-deps", build_wheel(interpreter, scratch)])
 
 
+def remove_pip(interpreter: Path) -> None:
+    """Takes out the pip the interpreter brings: the service runs by `-m` and never installs, and
+    the packages pip vendors lag behind their fixes (#1224)."""
+    run(["uv", "pip", "uninstall", "--python", interpreter, "pip"])
+
+
 def build_wheel(interpreter: Path, scratch: Path) -> Path:
     """Builds the service into a wheel with the build backend of BUILD_REQUIREMENTS, by hash.
 
@@ -197,6 +203,7 @@ def fill(job: Job, scratch: Path) -> int:
     site_packages, scripts = job.folder / job.system.site_packages, job.folder / job.system.scripts
     bundled = installs.installed(site_packages)
     install_packages(job, interpreter, scratch)
+    remove_pip(interpreter)
     installs.scrub(site_packages, scripts, bundled)
     compile_bytecode(interpreter, job.folder / "python")
     origin.write(job.folder, declared)

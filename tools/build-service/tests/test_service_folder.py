@@ -155,6 +155,13 @@ class BuildTests(unittest.TestCase):
         self.assertTrue(own[-1].endswith(".whl"))
         self.assertNotIn("--require-hashes", own)
 
+    def test_the_pip_the_interpreter_brings_leaves_the_folder(self) -> None:
+        commands = self.record()
+
+        service_folder.remove_pip(Path("python"))
+
+        self.assertEqual([["uv", "pip", "uninstall", "--python", "python", "pip"]], commands)
+
     def test_the_pinned_backend_has_a_hash_and_is_inside_the_range_of_the_project_file(
         self,
     ) -> None:

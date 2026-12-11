@@ -4,13 +4,13 @@
 
 A [017](017-teste-de-mutacao.md) dá o teto de 20 minutos por módulo. A área que não cabe nele
 declara `- Partes da mutação: N` no seu arquivo de áreas (a [014](014-modulos-criticos-e-pisos.md)
-diz o campo), e o passo `mutation` a reparte em N jobs, cada um com o mesmo teto, projeto de teste e
-limite de sobreviventes. Com `--base`, como no Build remoto, só os arquivos do diff se repartem, em
-partes na proporção do seu peso.
+diz o campo), e `tools/ci/mutate.py` a reparte em N jobs, cada um com o mesmo teto, projeto de
+teste e limite de sobreviventes. Com `--base`, como no Build remoto, só os arquivos do diff se
+repartem, em partes na proporção do seu peso.
 
 ## A unidade e o peso
 
-O passo corta cada arquivo C# entre os membros dos seus tipos e passa os trechos ao Stryker como
+A mutação corta cada arquivo C# entre os membros dos seus tipos e passa os trechos ao Stryker como
 `arquivo.cs{a..b}`. O Stryker 5.0.0 só conta o mutante cujo nó cabe inteiro na faixa, e o corte
 nunca cai num membro: cada nó está em uma só faixa e a soma das partes é a da área. Os trechos vão
 dos mais pesados aos mais leves, cada um à parte de menos peso, e a divisão só depende dos arquivos
@@ -23,7 +23,7 @@ estático**: cada texto, cada `true` ou `false`, cada operador (aritmético, ló
 ou de um construtor estático. O Stryker não sabe quais testes alcançam o que roda uma vez, antes de
 qualquer teste, e roda a suíte inteira para cada mutante dele. Um método por onde passa todo teste
 da área, ou que um inicializador estático chama (#857), é declarado pela assinatura em `SUITE_WIDE`
-(`tools/verify-code/steps/mutation_cost.py`), porque nada no texto o diz; cada token dele pesa um
+(`tools/ci/mutation/mutation_cost.py`), porque nada no texto o diz; cada token dele pesa um
 mutante de suíte, e ele fica sozinho numa parte. O tempo de uma parte segue os mutantes de suíte.
 
 ## O corte dentro da lista

@@ -50,12 +50,12 @@ sim, só rodam o CodeQL e os jobs leves; se não, também o build e os testes.
 O motivo sai no `stderr`: `verify.py --changes --base origin/main`.
 
 Com `--base`, como no Build remoto, a mutação roda só nos módulos críticos que o diff alcança
-(`tools/verify-code/steps/reach.py`): o projeto do módulo, um projeto que ele referencia (o grafo
+(`tools/ci/mutation/reached.py`): o projeto do módulo, um projeto que ele referencia (o grafo
 vem dos projetos .NET), o projeto de teste dele, a área dele em `docs/operacao/areas` e, no serviço,
 um pacote que ele importa ou um teste que o importa, no head ou na base; teste apagado roda todos.
-`Directory.Build.*`, `global.json`, o lock dos pacotes, `uv.lock`, o workflow, `tools/verify-code`,
+`Directory.Build.*`, `global.json`, o lock dos pacotes, `uv.lock`, o workflow, `tools/`,
 `core/Core.slnx`, um caminho fora do grafo, o diff vazio e qualquer dúvida rodam todos; a agendada
-e a manual, sem `--base`, também. `verify.py --mutation-modules --base origin/main` lista os jobs,
+e a manual, sem `--base`, também. `tools/ci/mutate.py --modules --base origin/main` lista os jobs,
 com o motivo de cada módulo no `stderr`, e o job o copia para o resumo da execução. Sem módulo
 alcançado a matriz fica vazia e o agregado aceita `skipped`, desde
 que o `changes` tenha passado; a lista falhar reprova.
@@ -157,19 +157,18 @@ Na CI, o mesmo job repete o passo sem rede, com o cache HTTP do NuGet vazio: a c
 pacotes já baixados. Por isso `core/Directory.Packages.props` deixa a auditoria do NuGet desligada:
 ela consulta a fonte quando o cache de vulnerabilidades vence, em cerca de 30 minutos.
 
-O passo `mutation` roda o teste de mutação sobre exatamente as áreas que o campo Crítica de
-`docs/operacao/areas/` marca `sim` e julga, pelos números de
-`docs/operacao/017-teste-de-mutacao.md`, a parcela de sobreviventes por módulo e o tempo por
-linguagem. Cada sobrevivente sai com arquivo, linha e alteração. A suíte que conta em cada módulo é
-a do projeto dele; no serviço, só os arquivos de teste que o importam. No núcleo roda o
-Stryker.NET fixado em `core/dotnet-tools.json`; no serviço,
+A mutação roda sobre exatamente as áreas que o campo Crítica de `docs/operacao/areas/` marca
+`sim`, um job da matriz por módulo ou parte (`tools/ci/mutate.py --module <job>`), e julga, pelos
+números de `docs/operacao/017-teste-de-mutacao.md`, a parcela de sobreviventes por módulo e o
+tempo por linguagem. Cada sobrevivente sai com arquivo, linha e alteração. A suíte que conta em
+cada módulo é a do projeto dele; no serviço, só os arquivos de teste que o importam. No núcleo
+roda o Stryker.NET fixado em `core/dotnet-tools.json`; no serviço,
 o mutmut de `language-service/uv.lock`, que exige o `uv` de
-`tools/verify-code/service-requirements.txt` e **só roda no Linux**: em outra plataforma o passo
+`tools/verify-code/service-requirements.txt` e **só roda no Linux**: em outra plataforma a mutação
 pula o serviço com aviso. A configuração das duas ferramentas é gerada a cada execução na pasta de
 saída do verificador, a partir da tabela; uma seção `[tool.mutmut]` em
 `language-service/pyproject.toml`, ou noutro arquivo igual do serviço, reprova, porque o mutmut a
-leria no lugar dela. Cada linguagem é cortada no teto. Com a máquina livre, o passo soma cerca de
-4 minutos à execução sem argumento.
+leria no lugar dela. Cada linguagem é cortada no teto.
 
 O job `properties` roda as propriedades das duas linguagens (no núcleo, `dotnet test` com a trait
 `Kind=Property`; no serviço, `pytest -m property`), e `tools/ci/tests_ran.py` reprova o lado que não

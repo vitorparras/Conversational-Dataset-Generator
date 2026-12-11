@@ -135,6 +135,16 @@ caminho exato e não cabe ali: a correção é atualizar o digest da base. A lic
 porque não há política de licenças. O SBOM CycloneDX e a tabela de licenças de cada imagem ficam
 no artefato `trivy-imagens` por 14 dias.
 
+No mesmo job, `tools/ci/compose_up.sh --keep` deixa a instalação de pé e `tools/ci/zap.sh` roda a
+linha de base passiva do OWASP ZAP (o zap-baseline.py da imagem oficial, fixada por digest), contra
+o núcleo em `https://127.0.0.1:5000`: um minuto de spider sem login, e só as regras passivas julgam
+o que voltou; nada é atacado. Reprova alerta em WARN ou FAIL e o ZAP que não conclui. A exceção vive
+só em `tools/ci/zap-regras.tsv`, que rebaixa a regra a IGNORE ou INFO com um motivo que cite a issue
+ou a decisão que a aceita; o script recusa outra forma e lista cada exceção antes da varredura. O
+ZAP aceita qualquer certificado do alvo; quem confere o do núcleo contra a autoridade gerada é o
+curl de `tools/ci/compose_up.sh`. Os relatórios em HTML, JSON e Markdown ficam no artefato `zap`
+por 14 dias.
+
 O job `static_analysis` roda `tools/ci/static_analysis.py`, que chama o `semgrep` de
 `tools/ci/static-analysis-requirements.txt` (`pip install -r`) com as regras próprias de
 `tools/ci/semgrep`, lidas do disco e com métricas desligadas, sobre `core`,

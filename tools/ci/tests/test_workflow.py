@@ -284,7 +284,7 @@ class ImagesScanTests(unittest.TestCase):
             next(i for i, s in enumerate(self.steps()) if "compose_up.sh" in s) + 1 :
         ]
 
-        self.assertEqual(len(after), 4)
+        self.assertEqual(len(after), 6)
         for step in after:
             with self.subTest(step=step.splitlines()[0]):
                 self.assertIn(
@@ -292,8 +292,8 @@ class ImagesScanTests(unittest.TestCase):
                 )
                 self.assertNotIn("continue-on-error", step)
 
-    def test_the_job_has_ten_more_minutes_for_the_images(self) -> None:
-        self.assertRegex(job("offline_start"), r"(?m)^    timeout-minutes: 70$")
+    def test_the_job_has_ten_more_minutes_for_the_images_and_ten_for_zap(self) -> None:
+        self.assertRegex(job("offline_start"), r"(?m)^    timeout-minutes: 80$")
 
     def test_the_sbom_and_the_licenses_are_kept_even_after_a_finding(self) -> None:
         upload = self.steps()[-1]
@@ -372,3 +372,39 @@ class MutationTests(unittest.TestCase):
         for name, title in REMOTE_JOBS.items():
             with self.subTest(remote=name):
                 self.assertIn(f"\n    name: {title}\n", remote_job(name))
+
+
+class ZapScanTests(unittest.TestCase):
+    """At night, offline_start runs the passive baseline of ZAP over the core still up (#1141)."""
+
+    def steps(self) -> list[str]:
+        return job("offline_start").split("      - ")[1:]
+
+    def test_the_compose_leaves_the_installation_up_and_zap_runs_right_after_it(self) -> None:
+        steps = self.steps()
+        compose = next(i for i, s in enumerate(steps) if "tools/ci/compose_up.sh" in s)
+
+        self.assertRegex(steps[compose], r"(?m)^        run: bash tools/ci/compose_up\.sh --keep$")
+        scan = steps[compose + 1]
+        self.assertRegex(scan, r'(?m)^        run: bash tools/ci/zap\.sh "\$RUNNER_TEMP/zap"$')
+        self.assertIn("timeout-minutes: 10\n", scan)
+
+    def test_the_reports_are_kept_even_after_a_finding(self) -> None:
+        steps = self.steps()
+        upload = steps[next(i for i, s in enumerate(steps) if "tools/ci/zap.sh" in s) + 1]
+
+        self.assertIn("actions/upload-artifact@", upload)
+        self.assertIn("name: zap-${{ github.run_attempt }}", upload)
+        self.assertRegex(upload, r"(?m)^          path: \$\{\{ runner\.temp \}\}/zap$")
+        self.assertIn("retention-days: 14\n", upload)
+        self.assertIn("if-no-files-found: error", upload)
+
+    def test_zap_runs_only_at_night_or_by_hand_in_no_job_of_its_own(self) -> None:
+        text = WORKFLOW.read_text(encoding="utf-8")
+
+        self.assertEqual(text.count("tools/ci/zap.sh"), 1)
+        self.assertIn("tools/ci/zap.sh", job("offline_start"))
+        self.assertIn(
+            "(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')",
+            job("offline_start").splitlines()[3],
+        )

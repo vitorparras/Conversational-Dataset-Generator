@@ -6,6 +6,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import shutil
 import tempfile
 import unittest
 from collections.abc import Callable
@@ -17,6 +18,8 @@ import check
 from steps.common import Context, StepResult, failed, passed
 
 from . import support
+
+BASH = shutil.which("bash")
 
 
 def fake(result: StepResult) -> Callable[..., StepResult]:
@@ -45,6 +48,7 @@ class CheckMainTests(unittest.TestCase):
         self.docs = passed("docs", "ok")
         self.size = passed("pr_size", "ok")
         self.titles = passed("titulos", "ok")
+        self.scripts: list[str] = []
         self.calls: list[str] = []
 
     def scoped(self, name: str) -> Callable[..., StepResult]:
@@ -64,6 +68,9 @@ class CheckMainTests(unittest.TestCase):
             spec("pr_size", lambda ctx: self.size, needs_base=True),
         )
 
+    def ci_scripts(self, _text: str) -> list[str]:
+        return self.scripts
+
     def run_main(self, *argv: str) -> tuple[int, list[str]]:
         out = io.StringIO()
         with (
@@ -73,6 +80,7 @@ class CheckMainTests(unittest.TestCase):
             mock.patch.object(check, "docs", fake(self.docs)),
             mock.patch.object(check.commit_titles, "run", fake(self.titles)),
             mock.patch.object(check, "gate_text", lambda: ""),
+            mock.patch.object(check, "ci_scripts", self.ci_scripts),
             contextlib.redirect_stdout(out),
         ):
             code = check.main(["--base", "main", *argv])
@@ -162,6 +170,33 @@ class CheckMainTests(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertIn("reprovado em trava", lines[-1])
 
+    def script(self, name: str, body: str) -> str:
+        path = f"tools/ci/{name}.sh"
+        (self.repo / "tools" / "ci").mkdir(parents=True, exist_ok=True)
+        (self.repo / path).write_text(body, encoding="utf-8", newline="\n")
+        return path
+
+    @unittest.skipIf(BASH is None, "bash is needed to run the scripts as the CI does")
+    def test_the_ci_scripts_run_after_the_gate_steps_and_before_the_docs(self) -> None:
+        self.scripts = [self.script("first", 'echo "base $1"\n'), self.script("second", "true\n")]
+
+        code, lines = self.run_main()
+
+        ran = [line.split()[1] for line in lines if line.startswith(("ok", "FALHA"))]
+        self.assertEqual(0, code)
+        self.assertEqual(["pr_size", "first", "second", "docs"], ran[3:7])
+        self.assertTrue(any("first" in line and "base main" in line for line in lines))
+
+    @unittest.skipIf(BASH is None, "bash is needed to run the scripts as the CI does")
+    def test_a_failing_ci_script_fails_the_check_and_names_it(self) -> None:
+        self.scripts = [self.script("refuses", 'echo "commit com atribuição"; exit 1\n')]
+
+        code, lines = self.run_main()
+
+        self.assertEqual(1, code)
+        self.assertIn("reprovado em refuses", lines[-1])
+        self.assertTrue(any("commit com atribuição" in line for line in lines))
+
 
 class GateTextTests(unittest.TestCase):
     def test_every_job_the_check_names_as_ci_only_is_needed_by_the_real_gate(self) -> None:
@@ -174,3 +209,32 @@ class GateTextTests(unittest.TestCase):
 
         apart = [*check.SCOPED, *check.IN_CI]
         self.assertEqual([], [name for name in apart if name not in gate])
+
+
+class CiScriptsTests(unittest.TestCase):
+    def test_the_scripts_are_read_from_the_jobs_the_gate_needs_in_its_order(self) -> None:
+        text = (
+            "jobs:\n"
+            "  late:\n"
+            "    steps:\n"
+            "      - run: bash tools/ci/late.sh origin/x\n"
+            "  night:\n"
+            "    steps:\n"
+            "      - run: bash tools/ci/night.sh\n"
+            "  early:\n"
+            "    steps:\n"
+            "      - run: bash tools/ci/one.sh origin/x\n"
+            "      - run: bash tools/ci/two.sh origin/x\n"
+            "  gate:\n"
+            "    needs: [early, late]\n"
+        )
+
+        self.assertEqual(
+            ["tools/ci/one.sh", "tools/ci/two.sh", "tools/ci/late.sh"], check.ci_scripts(text)
+        )
+
+    def test_the_gate_of_the_workflow_runs_the_attribution_and_the_migration_scripts(self) -> None:
+        self.assertEqual(
+            ["tools/ci/ai_attribution.sh", "tools/ci/migration_order.sh"],
+            check.ci_scripts(check.gate_text()),
+        )

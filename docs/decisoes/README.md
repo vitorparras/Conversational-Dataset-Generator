@@ -80,10 +80,11 @@ deliberada e justificada.
 | [0063](0063-tipo-separa-pessoa-de-lugar.md) | O tipo dado pelo reconhecedor separa pessoa de lugar | Decisão vigente |
 | [0064](0064-ensaio-le-no-escopo-do-sistema.md) | O ensaio de recuperação lê as amostras no escopo do sistema | Decisão vigente |
 | [0065](0065-portao-rapido-e-regua-noturna.md) | Portão rápido no pull request e régua pesada à noite | Decisão vigente |
-| [0066](0066-limites-viram-relatorio.md) | Limites de tamanho viram relatório | Decisão vigente |
+| [0066](0066-limites-viram-relatorio.md) | Limites de tamanho viram relatório | Substituída por 0070 no teto do pull request |
 | [0067](0067-readme-em-ingles.md) | README em inglês, com uma versão por idioma | Decisão vigente |
 | [0068](0068-referencia-externa-conferivel.md) | Referência externa entra quando se confere pela citação | Decisão vigente |
 | [0069](0069-agpl-ou-versao-posterior.md) | AGPL-3.0 ou versão posterior, com uma grafia só | Decisão vigente |
+| [0070](0070-tamanho-do-pr-deixa-de-ser-medido.md) | O tamanho do pull request deixa de ser medido | Decisão vigente |
 
 ## Formato
 

@@ -66,7 +66,7 @@ def lines_with(details: tuple[str, ...], text: str) -> list[str]:
 
 def job_of(text: str, name: str) -> str:
     """The text of one job of the workflow: from its key to the next job."""
-    return text.split(f"\n  {name}:", 1)[1].split("\n  pr_size:", 1)[0]
+    return text.split(f"\n  {name}:", 1)[1].split("\n  commits:", 1)[0]
 
 
 def skipped_folders(command: list[str]) -> list[str]:

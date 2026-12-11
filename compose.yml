@@ -23,6 +23,8 @@ services:
       context: tools/database
     image: cdg-database:dev
     user: root
+    # It only copies files, so it stays off the network of the database.
+    network_mode: none
     entrypoint:
       - sh
       - -c
@@ -100,6 +102,7 @@ services:
       context: .
       dockerfile: language-service/Dockerfile
     image: cdg-language-service:dev
+    network_mode: none
     volumes:
       - language-service:/out
     security_opt:
@@ -196,6 +199,7 @@ volumes:
   database-log:
   database-tls:
   core-files:
+  language-service:
   database-secrets:
   migrate-secrets:
   core-secrets:

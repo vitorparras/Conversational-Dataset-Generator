@@ -4,8 +4,8 @@
 # because the volume of the database keeps the passwords it was born with.
 set -eu
 folder="${1:?diga a pasta dos arquivos de senha}"
-mkdir -p "$folder"
 umask 077
+mkdir -p "$folder"
 for name in postgres_password owner_password app_password; do
   [ -e "$folder/$name" ] || openssl rand -hex 16 > "$folder/$name"
 done

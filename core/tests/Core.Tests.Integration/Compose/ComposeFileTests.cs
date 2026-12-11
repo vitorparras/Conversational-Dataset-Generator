@@ -28,6 +28,30 @@ public sealed partial class ComposeFileTests
         Assert.Equal([Tls, "database", "language-service", "migrate", "core"], Services);
     }
 
+    /// <summary>A named volume missing from the top of the file makes the whole project invalid, before any container starts.</summary>
+    [Fact]
+    public void EveryNamedVolumeAServiceMountsIsDeclared()
+    {
+        var declared = ComposeEntries.Names(Lines, "volumes");
+        var named = Services
+            .SelectMany(name => Entries(ComposeEntries.Service(Lines, name), "volumes"))
+            .Select(volume => volume.Split(':')[0])
+            .Where(source => !source.StartsWith('.') && !source.StartsWith('/') && !source.StartsWith('$'))
+            .ToList();
+
+        Assert.Contains("language-service", named);
+        Assert.All(named, source => Assert.Contains(source, declared));
+    }
+
+    /// <summary>The services that only copy files need no network, and the tls one runs as root.</summary>
+    [Theory]
+    [InlineData(Tls)]
+    [InlineData("language-service")]
+    public void TheServicesThatOnlyCopyFilesHaveNoNetwork(string name)
+    {
+        Assert.Contains("network_mode: none", ComposeEntries.Service(Lines, name).Select(line => line.Trim()));
+    }
+
     [Fact]
     public void EveryServiceForbidsNewPrivilegesAndDropsEveryCapability()
     {
@@ -230,6 +254,9 @@ public sealed partial class ComposeFileTests
         Assert.True(
             script.IndexOf("umask 077") < script.FindIndex(line => line.Contains("openssl rand", StringComparison.Ordinal)),
             "a máscara só fecha o arquivo que vem depois dela");
+        Assert.True(
+            script.IndexOf("umask 077") < script.FindIndex(line => line.StartsWith("mkdir", StringComparison.Ordinal)),
+            "a pasta nasce fechada, para que os nomes dos arquivos não fiquem listáveis");
         Assert.Contains("for name in postgres_password owner_password app_password; do", script);
         Assert.Contains("  [ -e \"$folder/$name\" ] || openssl rand -hex 16 > \"$folder/$name\"", script);
     }

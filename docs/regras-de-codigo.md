@@ -51,8 +51,11 @@ Arrange-Act-Assert; um comportamento por teste, nomeado por ele; sem condicional
 
 ## 8. Comentário (lista de revisão)
 
-Documentação de API só na fronteira pública entre módulos; nos outros métodos, no máximo um sumário
-de uma frase. Comentário no corpo é raro, curto, diz o porquê e nunca cita regra ou issue.
+Nenhum membro é obrigado a ter documentação. Documentação de API só na fronteira pública entre
+módulos; nos outros métodos, no máximo um sumário de uma frase. Comentário no corpo é raro e diz o
+porquê. Todo comentário descreve o código como é hoje, sem contar como chegou lá, é mais curto que
+o código que explica, não cita regra e não traz número de issue, de pull request nem de decisão;
+nome de teste também não.
 
 ## 9. Pull request (imposto: `tools/ci/migration_order.sh`; tamanho, task e descrição, em revisão)
 

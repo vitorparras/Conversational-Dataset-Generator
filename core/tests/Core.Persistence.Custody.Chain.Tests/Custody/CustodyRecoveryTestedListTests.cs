@@ -4,8 +4,8 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The migration 0024 (issue 67, part 2): the server takes the step recovery_tested about the master key, written by the system for an administrative act, with the top of the copy in the id and no
-/// reference (or, since the 0033, with the digest of its receipt, taken once); it keeps the clauses of the 0023 and refuses every event of the new step with another shape.
+/// The migration 0024: the server takes the step recovery_tested about the master key, written by the system for an administrative act, with the top of the copy in the id and, as the
+/// reference, nothing or the digest of its receipt, taken once (migration 0033); it keeps the clauses of the 0023 and refuses every event of the new step with another shape.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class CustodyRecoveryTestedListTests : IClassFixture<CustodyDatabase>
@@ -20,7 +20,7 @@ public sealed class CustodyRecoveryTestedListTests : IClassFixture<CustodyDataba
     }
 
     [DatabaseFact]
-    public async Task Ca5TheStepIsTakenFromTheOwnerWithTheShapeOfTheRecovery()
+    public async Task TheStepIsTakenFromTheOwnerWithTheShapeOfTheRecovery()
     {
         await database.RunAsOwnerAsync(Row("NULL, true, 'master_key', 18001, 'recovery_tested', 'administrative_act', NULL, NULL"));
 
@@ -36,7 +36,7 @@ public sealed class CustodyRecoveryTestedListTests : IClassFixture<CustodyDataba
     [InlineData("NULL, true, 'master_key', 8, 'key_loss_declared', 'administrative_act', NULL, 'master'")]
     [InlineData("NULL, true, 'master_key', 18011, 'key_loss_declared', 'administrative_act', NULL, 'segredo/1/v1'")]
     [InlineData("NULL, true, 'domain', 18012, 'key_loss_declared', 'administrative_act', NULL, 'master'")]
-    public async Task Ca5TheClausesOfTheStepsRefuseWhatIsNotTheirShape(string values)
+    public async Task TheClausesOfTheStepsRefuseWhatIsNotTheirShape(string values)
     {
         var refused = await database.RefusedToOwnerAsync(Row(values));
 
@@ -44,7 +44,7 @@ public sealed class CustodyRecoveryTestedListTests : IClassFixture<CustodyDataba
     }
 
     [DatabaseFact]
-    public async Task Ca5TheRecoveryThatCorrectsAnEventIsRefused()
+    public async Task TheRecoveryThatCorrectsAnEventIsRefused()
     {
         await using var own = new CustodyDatabase();
         await own.RunAsOwnerAsync(Row("NULL, true, 'master_key', 18005, 'recovery_tested', 'administrative_act', NULL, NULL"));
@@ -55,7 +55,7 @@ public sealed class CustodyRecoveryTestedListTests : IClassFixture<CustodyDataba
     }
 
     [DatabaseFact]
-    public async Task Ca5ARecoveryWrittenByAPersonIsRefused()
+    public async Task ARecoveryWrittenByAPersonIsRefused()
     {
         var person = await database.PersonAsync(active: true);
 
@@ -65,14 +65,14 @@ public sealed class CustodyRecoveryTestedListTests : IClassFixture<CustodyDataba
     }
 
     [DatabaseFact]
-    public async Task Ca5TheLossOfAKeyIsStillTakenWithTheShapeOfTheLoss()
+    public async Task TheLossOfAKeyIsStillTakenWithTheShapeOfTheLoss()
     {
         await database.RunAsOwnerAsync(Row("NULL, true, 'master_key', 3, 'key_loss_declared', 'administrative_act', NULL, 'texto-bruto/1/v1'"));
 
         Assert.Equal(1L, await database.CountAsOwnerAsync("SELECT count(*) FROM public.custody_event WHERE step = 'key_loss_declared' AND reference = 'texto-bruto/1/v1'"));
     }
     [DatabaseFact]
-    public async Task Ca584TheDigestOfAReceiptIsTakenOnceAndTheServerRefusesTheSecondEventWithIt()
+    public async Task TheDigestOfAReceiptIsTakenOnceAndTheServerRefusesTheSecondEventWithIt()
     {
         var digest = new string('a', 64);
         await database.RunAsOwnerAsync(Row($"NULL, true, 'master_key', 18101, 'recovery_tested', 'administrative_act', NULL, '{digest}'"));
@@ -83,7 +83,7 @@ public sealed class CustodyRecoveryTestedListTests : IClassFixture<CustodyDataba
     }
 
     [DatabaseFact]
-    public async Task Ca584EventsOfTheStepWithoutAReferenceAreStillTakenMoreThanOnce()
+    public async Task EventsOfTheStepWithoutAReferenceAreStillTakenMoreThanOnce()
     {
         await database.RunAsOwnerAsync(Row("NULL, true, 'master_key', 18103, 'recovery_tested', 'administrative_act', NULL, NULL"));
         await database.RunAsOwnerAsync(Row("NULL, true, 'master_key', 18103, 'recovery_tested', 'administrative_act', NULL, NULL"));
@@ -96,7 +96,7 @@ public sealed class CustodyRecoveryTestedListTests : IClassFixture<CustodyDataba
     [InlineData("0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF")]
     [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde")]
     [InlineData("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0")]
-    public async Task Ca584TheReferenceOfTheStepIsTheDigestOfTheReceiptAndNothingElse(string reference)
+    public async Task TheReferenceOfTheStepIsTheDigestOfTheReceiptAndNothingElse(string reference)
     {
         var refused = await database.RefusedToOwnerAsync(Row($"NULL, true, 'master_key', 18104, 'recovery_tested', 'administrative_act', NULL, '{reference}'"));
 

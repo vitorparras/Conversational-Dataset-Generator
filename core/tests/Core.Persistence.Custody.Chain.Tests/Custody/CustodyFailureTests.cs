@@ -4,7 +4,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>A failure the chain does not know is a defect and says where, with the item, the step and the reason, and nothing of the material or of a person (#58, CA-5).</summary>
+/// <summary>A failure the chain does not know is a defect and says where, with the item, the step and the reason, and nothing of the material or of a person.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyFailureTests
 {

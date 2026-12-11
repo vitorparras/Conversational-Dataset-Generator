@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>The server alone refuses a second successor of a link, whatever the code and the isolation of the writers (#58, CA-3).</summary>
+/// <summary>The server alone refuses a second successor of a link, whatever the code and the isolation of the writers.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyChainDuplicateLinkTests : IClassFixture<CustodyDatabase>
 {

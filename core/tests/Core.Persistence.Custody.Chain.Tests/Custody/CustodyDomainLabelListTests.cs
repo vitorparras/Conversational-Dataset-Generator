@@ -4,7 +4,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The migrations 0021, 0030 and 0031 (issue 56, CA-6): the server takes the steps domain_label_rotated, domain_label_revoked and domain_rewrapped about a domain, written by the system for
+/// The migrations 0021, 0030 and 0031: the server takes the steps domain_label_rotated, domain_label_revoked and domain_rewrapped about a domain, written by the system for
 /// an administrative act and carrying the generation or the label as the reference, keeps every step the migrations before them listed, and refuses every event of the new steps with another shape.
 /// </summary>
 [Trait("Category", "Database")]
@@ -20,7 +20,7 @@ public sealed class CustodyDomainLabelListTests : IClassFixture<CustodyDatabase>
     }
 
     [DatabaseFact]
-    public async Task Ca6TheNewStepsAreTakenFromTheOwnerWithTheShapeOfTheDomain()
+    public async Task TheNewStepsAreTakenFromTheOwnerWithTheShapeOfTheDomain()
     {
         await database.RunAsOwnerAsync(Row("NULL, true, 'domain', 16001, 'domain_label_rotated', 'administrative_act', NULL, 'v2'"));
         await database.RunAsOwnerAsync(Row("NULL, true, 'domain', 16002, 'domain_label_revoked', 'administrative_act', NULL, 'texto-bruto/16002/v1'"));
@@ -51,7 +51,7 @@ public sealed class CustodyDomainLabelListTests : IClassFixture<CustodyDatabase>
     [InlineData("domain_label_rotated")]
     [InlineData("domain_label_revoked")]
     [InlineData("domain_rewrapped")]
-    public async Task Ca6EveryStepTheMigrationsBeforeListedIsStillListed(string step)
+    public async Task EveryStepTheMigrationsBeforeListedIsStillListed(string step)
     {
         var definition = await database.TextAsOwnerAsync("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'custody_event_step_listed'");
 
@@ -75,7 +75,7 @@ public sealed class CustodyDomainLabelListTests : IClassFixture<CustodyDatabase>
     [InlineData("NULL, true, 'domain', 16018, 'domain_rewrapped', 'administrative_act', NULL, 'v2'")]
     [InlineData("NULL, true, 'domain', 16019, 'domain_rewrapped', 'content_read', NULL, NULL")]
     [InlineData("NULL, true, 'domain', 16015, 'domain_created', 'administrative_act', NULL, 'v1'")]
-    public async Task Ca6TheNewStepsHaveTheShapeOfTheDomainWithTheReferenceOfTheirOwnAndNoOther(string values)
+    public async Task TheNewStepsHaveTheShapeOfTheDomainWithTheReferenceOfTheirOwnAndNoOther(string values)
     {
         var refused = await database.RefusedToOwnerAsync(Row(values));
 
@@ -83,7 +83,7 @@ public sealed class CustodyDomainLabelListTests : IClassFixture<CustodyDatabase>
     }
 
     [DatabaseFact]
-    public async Task Ca6ARotationWrittenByAPersonIsRefused()
+    public async Task ARotationWrittenByAPersonIsRefused()
     {
         var person = await database.PersonAsync(active: true);
 
@@ -93,7 +93,7 @@ public sealed class CustodyDomainLabelListTests : IClassFixture<CustodyDatabase>
     }
 
     [DatabaseFact]
-    public async Task Ca6AReferenceOnAnyOtherStepOfADomainIsStillRefused()
+    public async Task AReferenceOnAnyOtherStepOfADomainIsStillRefused()
     {
         var refused = await database.RefusedToOwnerAsync(Row("NULL, true, 'custody_chain', 16017, 'seal_recorded', 'administrative_act', NULL, 'v2'"));
 

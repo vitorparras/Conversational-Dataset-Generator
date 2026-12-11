@@ -4,8 +4,8 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The migration 0020 (issue 62, CA-6): the server takes the step seal_recorded about the chain, written by the system or by a person for an administrative act, keeps every step the migrations
-/// before it listed, and keeps refusing every event of the new step with another shape.
+/// The migration 0020: the server takes the step seal_recorded about the chain, written by the system or by a person for an administrative act, keeps every step the migrations
+/// before it listed, and refuses every event of the new step with another shape.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class CustodySealListTests : IClassFixture<CustodyDatabase>
@@ -20,7 +20,7 @@ public sealed class CustodySealListTests : IClassFixture<CustodyDatabase>
     }
 
     [DatabaseFact]
-    public async Task Ca6TheSealRecordedBySystemAndByAPersonIsTakenFromTheApplicationRoleAndFromTheOwner()
+    public async Task TheSealRecordedBySystemAndByAPersonIsTakenFromTheApplicationRoleAndFromTheOwner()
     {
         var person = await database.PersonAsync(active: true);
 
@@ -44,7 +44,7 @@ public sealed class CustodySealListTests : IClassFixture<CustodyDatabase>
     [InlineData("item_emptying_refused")]
     [InlineData("epoch_rotated")]
     [InlineData("domain_created")]
-    public async Task Ca6EveryStepTheMigrationsBeforeListedIsStillListed(string step)
+    public async Task EveryStepTheMigrationsBeforeListedIsStillListed(string step)
     {
         var definition = await database.TextAsOwnerAsync("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'custody_event_step_listed'");
 
@@ -57,7 +57,7 @@ public sealed class CustodySealListTests : IClassFixture<CustodyDatabase>
     [InlineData("NULL, true, 'custody_chain', 15005, 'seal_recorded', 'verification_passed', NULL, NULL", "custody_event_seal_shape")]
     [InlineData("NULL, true, 'custody_chain', 15006, 'seal_recorded', 'content_read', NULL, NULL", "custody_event_seal_shape")]
     [InlineData("NULL, true, 'custody_chain', 15007, 'seal_recorded', 'administrative_act', NULL, 'zqx-1'", "custody_event_emptying_shape")]
-    public async Task Ca6TheSealHasTheShapeOfTheChainWithAnAdministrativeActAndNoReferenceAndNoOther(string values, string constraint)
+    public async Task TheSealHasTheShapeOfTheChainWithAnAdministrativeActAndNoReferenceAndNoOther(string values, string constraint)
     {
         var refused = await database.RefusedToOwnerAsync(Row(values));
 
@@ -65,7 +65,7 @@ public sealed class CustodySealListTests : IClassFixture<CustodyDatabase>
     }
 
     [DatabaseFact]
-    public async Task Ca6TheSealThatCorrectsAnEventIsRefused()
+    public async Task TheSealThatCorrectsAnEventIsRefused()
     {
         await using var own = new CustodyDatabase();
         await own.RunAsOwnerAsync(Row("NULL, true, 'person', 15008, 'person_created', 'administrative_act', NULL, NULL"));
@@ -76,7 +76,7 @@ public sealed class CustodySealListTests : IClassFixture<CustodyDatabase>
     }
 
     [DatabaseFact]
-    public async Task Ca6AStepOutsideTheListIsStillRefused()
+    public async Task AStepOutsideTheListIsStillRefused()
     {
         var refused = await database.RefusedToOwnerAsync(Row("NULL, true, 'custody_chain', 15010, 'seal_record', 'administrative_act', NULL, NULL"));
 

@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>Who may sign (#58, plan 6): an active person, or the system; never a person deactivated, one nobody registered, or nobody, and the server holds this whatever the code does.</summary>
+/// <summary>Who may sign: an active person, or the system; never a person deactivated, one nobody registered, or nobody, and the server holds this whatever the code does.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyAuthorRefusalTests : IClassFixture<CustodyDatabase>
 {

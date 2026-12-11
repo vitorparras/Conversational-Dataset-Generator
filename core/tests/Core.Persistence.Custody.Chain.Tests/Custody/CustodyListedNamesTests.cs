@@ -6,7 +6,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// Item, step and reason are names from lists (requirement 021): the server holds the lists the code declares,
+/// Item, step and reason are names from lists: the server holds the lists the code declares,
 /// so no text of a person or of a material gets into a record nobody removes.
 /// </summary>
 [Trait("Category", "Database")]

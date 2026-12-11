@@ -6,7 +6,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// What the triggers of the server hold of an event once the privileges are no longer in the way (#59, CA-1 to CA-3): whoever is given UPDATE, DELETE or TRUNCATE back, the application's role
+/// What the triggers of the server hold of an event once the privileges are no longer in the way: whoever is given UPDATE, DELETE or TRUNCATE back, the application's role
 /// or the owner's, in an ordinary session or in one that skips ordinary triggers, meets the SQLSTATE of the refusal, the chain is left as it
 /// was, and the server's own log has the audit line of what was attempted without a value of the event. The refusal by privilege that comes
 /// first is the subject of <see cref="CustodyChainGuaranteeTests"/>.
@@ -129,8 +129,8 @@ public sealed class CustodyImmutableServerTests : IClassFixture<CustodyDatabase>
 
     /// <summary>
     /// pgaudit logs a utility statement such as TRUNCATE after it ran, so a TRUNCATE the trigger refuses is not in the audit log; the refusal is proved by the SQLSTATE and the chain left as it
-    /// was, and the attempt is in the log by the line the refusing function writes (#491), with the table, the operation and the role, and no value of the event; log_statement = mod also
-    /// writes the text of the statement before it runs, as the owner decided (#60), and no value of the event is in it.
+    /// was, and the attempt is in the log by the line the refusing function writes, with the table, the operation and the role, and no value of the event; log_statement = mod also
+    /// writes the text of the statement before it runs, so a refused one leaves its text too, and no value of the event is in it.
     /// The audited attempt that follows is in the log, which is written in order, so that the absence from the audit log is read from a log that has caught up.
     /// </summary>
     [DatabaseFact]
@@ -193,7 +193,7 @@ public sealed class CustodyImmutableServerTests : IClassFixture<CustodyDatabase>
 
     /// <summary>
     /// The line of the server log that audits the statement tagged: the server logs a statement before its triggers run, so the attempt is
-    /// there although the refusal is not (the log keeps no error text, issue #60); the log can lag the statement.
+    /// there although the refusal is not (the log keeps no error text); the log can lag the statement.
     /// </summary>
     private static async Task<string> LoggedAttemptAsync(string tag)
     {

@@ -5,7 +5,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>Two writers at the same link of the chain (#58, CA-2): either the chain stays valid with both in it, or one is told so; never both with the same previous event.</summary>
+/// <summary>Two writers at the same link of the chain: either the chain stays valid with both in it, or one is told so; never both with the same previous event.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyChainRaceTests : IClassFixture<CustodyDatabase>
 {

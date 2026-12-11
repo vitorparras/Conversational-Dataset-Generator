@@ -4,7 +4,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The migration 0029 (issue 66, CA-2 and CA-3): the server takes the step restore_rehearsed about the chain, written by the system, passed with the mask zero and held, or failed with the mask
+/// The migration 0029: the server takes the step restore_rehearsed about the chain, written by the system, passed with the mask zero and held, or failed with the mask
 /// and the names of what failed; it keeps every step the migrations before it listed, and refuses every event of the new step with another shape.
 /// </summary>
 [Trait("Category", "Database")]
@@ -23,7 +23,7 @@ public sealed class CustodyRehearsalListTests : IClassFixture<CustodyDatabase>
     [InlineData("custody_chain", 0, "verification_passed", "held")]
     [InlineData("custody_chain", 2, "verification_failed", "policy")]
     [InlineData("custody_chain", 255, "verification_failed", "privilege.policy.revoke.immutable.columns.chain.seal")]
-    public async Task Ca2TheStepIsTakenWithTheMaskAndTheNamesOfWhatFailed(string kind, long mask, string reason, string names)
+    public async Task TheStepIsTakenWithTheMaskAndTheNamesOfWhatFailed(string kind, long mask, string reason, string names)
     {
         await database.RunAsOwnerAsync(Row($"NULL, true, '{kind}', {mask}, 'restore_rehearsed', '{reason}', NULL, '{names}'"));
 
@@ -42,7 +42,7 @@ public sealed class CustodyRehearsalListTests : IClassFixture<CustodyDatabase>
     [InlineData("credential_recomputed")]
     [InlineData("recovery_tested")]
     [InlineData("restored")]
-    public async Task Ca2EveryStepTheMigrationsBeforeListedIsStillListed(string step)
+    public async Task EveryStepTheMigrationsBeforeListedIsStillListed(string step)
     {
         var definition = await database.TextAsOwnerAsync("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'custody_event_step_listed'");
 
@@ -59,7 +59,7 @@ public sealed class CustodyRehearsalListTests : IClassFixture<CustodyDatabase>
     [InlineData("NULL, true, 'custody_chain', 1, 'restore_rehearsed', 'verification_failed', NULL, NULL")]
     [InlineData("NULL, true, 'custody_chain', 1, 'restore_rehearsed', 'verification_failed', NULL, 'Privilege'")]
     [InlineData("NULL, true, 'custody_chain', 1, 'restore_rehearsed', 'verification_failed', NULL, 'privilege;chain'")]
-    public async Task Ca3TheNewStepHasTheShapeOfTheResultAndNoOther(string values)
+    public async Task TheNewStepHasTheShapeOfTheResultAndNoOther(string values)
     {
         var refused = await database.RefusedToOwnerAsync(Row(values));
 

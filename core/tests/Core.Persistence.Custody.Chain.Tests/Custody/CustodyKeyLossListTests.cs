@@ -4,7 +4,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The migration 0023 (issue 67, CA-5): the server takes the step key_loss_declared about the master key, written by the system for an administrative act, with what was tried in the id and the scope
+/// The migration 0023: the server takes the step key_loss_declared about the master key, written by the system for an administrative act, with what was tried in the id and the scope
 /// in the reference; it keeps every step the migrations before it listed, and refuses every event of the new step with another shape.
 /// </summary>
 [Trait("Category", "Database")]
@@ -24,7 +24,7 @@ public sealed class CustodyKeyLossListTests : IClassFixture<CustodyDatabase>
     [InlineData("texto-bruto/1/v1")]
     [InlineData("mapa-reversao/12/v3")]
     [InlineData("deslocamento-datas/5/v2")]
-    public async Task Ca5TheStepIsTakenWithTheShapeOfTheLossForTheWholeKeyAndForALabel(string scope)
+    public async Task TheStepIsTakenWithTheShapeOfTheLossForTheWholeKeyAndForALabel(string scope)
     {
         await database.RunAsOwnerAsync(Row($"NULL, true, 'master_key', 7, 'key_loss_declared', 'administrative_act', NULL, '{scope}'"));
 
@@ -52,7 +52,7 @@ public sealed class CustodyKeyLossListTests : IClassFixture<CustodyDatabase>
     [InlineData("credential_recomputed")]
     [InlineData("key_loss_declared")]
     [InlineData("recovery_tested")]
-    public async Task Ca5EveryStepTheMigrationsBeforeListedIsStillListed(string step)
+    public async Task EveryStepTheMigrationsBeforeListedIsStillListed(string step)
     {
         var definition = await database.TextAsOwnerAsync("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'custody_event_step_listed'");
 
@@ -67,7 +67,7 @@ public sealed class CustodyKeyLossListTests : IClassFixture<CustodyDatabase>
     [InlineData("content_epoch")]
     [InlineData("domain")]
     [InlineData("master_key")]
-    public async Task Ca5EveryKindOfItemTheMigrationsBeforeListedIsStillListed(string kind)
+    public async Task EveryKindOfItemTheMigrationsBeforeListedIsStillListed(string kind)
     {
         var definition = await database.TextAsOwnerAsync("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'custody_event_item_kind_listed'");
 
@@ -78,7 +78,7 @@ public sealed class CustodyKeyLossListTests : IClassFixture<CustodyDatabase>
     [InlineData("domain_label_rotated", "domain", "'v2'")]
     [InlineData("item_emptied", "item_text", "'zqx-1'")]
     [InlineData("seal_recorded", "custody_chain", "NULL")]
-    public async Task Ca5TheClausesOfTheEarlierStepsHoldAsTheyDid(string step, string kind, string reference)
+    public async Task TheClausesOfTheEarlierStepsHoldAsTheyDid(string step, string kind, string reference)
     {
         var refused = await database.RefusedToOwnerAsync(Row($"NULL, true, '{kind}', 17001, '{step}', 'content_read', NULL, {reference}"));
 
@@ -96,7 +96,7 @@ public sealed class CustodyKeyLossListTests : IClassFixture<CustodyDatabase>
     [InlineData("NULL, true, 'master_key', 0, 'key_loss_declared', 'administrative_act', NULL, 'master'")]
     [InlineData("NULL, true, 'master_key', 8, 'key_loss_declared', 'administrative_act', NULL, 'master'")]
     [InlineData("NULL, true, 'master_key', 17010, 'verify_chain', 'verification_passed', NULL, NULL")]
-    public async Task Ca5TheNewStepHasTheShapeOfTheLossAndNoOther(string values)
+    public async Task TheNewStepHasTheShapeOfTheLossAndNoOther(string values)
     {
         var refused = await database.RefusedToOwnerAsync(Row(values));
 
@@ -104,7 +104,7 @@ public sealed class CustodyKeyLossListTests : IClassFixture<CustodyDatabase>
     }
 
     [DatabaseFact]
-    public async Task Ca5ALossWrittenByAPersonIsRefused()
+    public async Task ALossWrittenByAPersonIsRefused()
     {
         var person = await database.PersonAsync(active: true);
 

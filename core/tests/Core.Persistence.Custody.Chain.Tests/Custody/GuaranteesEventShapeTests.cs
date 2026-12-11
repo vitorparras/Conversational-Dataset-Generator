@@ -5,7 +5,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The server keeps the shape of the conference of the guarantees whoever writes the event (#68): about the chain, by the system, the item is the mask of what is missing between 0 and 63,
+/// The server keeps the shape of the conference of the guarantees whoever writes the event: about the chain, by the system, the item is the mask of what is missing between 0 and 63,
 /// the verdict passed is the mask zero and nothing else, and no event corrects another through it.
 /// </summary>
 [Trait("Category", "Database")]

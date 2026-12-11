@@ -3,7 +3,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>The chain against a real server, as the application's role (#58, CA-1, CA-4 and CA-6): what an event is stored as, how events link, and who may sign.</summary>
+/// <summary>The chain against a real server, as the application's role: what an event is stored as, how events link, and who may sign.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyChainDatabaseTests : IClassFixture<CustodyDatabase>
 {

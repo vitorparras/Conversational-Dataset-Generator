@@ -3,7 +3,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>A correction is an event of its own, with its author and its moment, that points at the one it corrects, which stays in the sequence exactly as it was (#58, CA-4).</summary>
+/// <summary>A correction is an event of its own, with its author and its moment, that points at the one it corrects, which stays in the sequence exactly as it was.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyCorrectionTests : IClassFixture<CustodyDatabase>
 {

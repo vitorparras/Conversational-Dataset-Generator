@@ -135,6 +135,8 @@ public sealed class ReaderLimitsTests
     [InlineData("")]
     [InlineData("texto qualquer")]
     [InlineData(/*lang=json*/ """{"x":{"formato":"cdg-conversa/1"}}""")]
+    [InlineData("""{"formato\ud800":"cdg-conversa/1"}""")]
+    [InlineData("""{"formato":"cdg-conversa/1\ud800"}""")]
     public void AFormatTheContentDoesNotConfirmIsNotRecognised(string content) =>
         Assert.False(Reader.Recognizes(Bytes(content)));
 

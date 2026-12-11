@@ -2,7 +2,8 @@ name: Verifica código
 
 # Two levels (decision 0065). A pull request runs the fast gate, and `gate` folds it into the one
 # required check. The schedule and the manual run also run the heavy jobs: mutation, the reproducible
-# build, the offline start, the reproducible service folder and the two audits of vulnerable packages.
+# build with the fuzzing of the readers, the offline start, the reproducible service folder and the
+# two audits of vulnerable packages.
 on:
   workflow_dispatch:
   pull_request:
@@ -574,6 +575,26 @@ jobs:
           export HTTP_PROXY=http://127.0.0.1:9 http_proxy=http://127.0.0.1:9
           export NO_PROXY='' no_proxy=''
           python tools/verify-code/verify.py --step package
+      - name: Fuzzing dos leitores de arquivo da ingestão, com os casos da noite
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        env:
+          CDG_FUZZ_CASES: '1000000'
+          CDG_FUZZ_DIR: ${{ runner.temp }}/fuzz
+        # The whole solution, filtered by the trait: a project left without a test exits with 8, so the
+        # reports must show that some fuzz test ran.
+        run: |
+          dotnet test core/Core.slnx --filter-trait Kind=Fuzz --ignore-exit-code 8 \
+            --report-xunit-trx --results-directory "$RUNNER_TEMP/fuzz-relatorios"
+          grep -rqE 'executed="[1-9]' "$RUNNER_TEMP/fuzz-relatorios" || { echo "nenhum teste de fuzzing rodou"; exit 1; }
+      - name: Guardar o arquivo que quebrou um leitor e a semente (bytes só dos geradores sintéticos)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-leitores-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/fuzz
+          retention-days: 14
+          if-no-files-found: ignore
 
   offline_start:
     name: Partida sem rota de rede (contêineres, strace)

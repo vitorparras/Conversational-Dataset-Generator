@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from language_service.contract import (
+    AnalyzeItemRequest,
     AnalyzeRequest,
     AnalyzeResponse,
     GroupedOccurrence,
@@ -27,6 +28,38 @@ def test_request_accepts_the_four_fields_of_the_contract() -> None:
     request = AnalyzeRequest(**ANALYZE_BODY)
 
     assert request.text == MARKER
+
+
+#: The most characters a request carries, across all of its texts (issue #1136).
+MOST_CHARACTERS = 16 * 1024 * 1024
+ITEM_FIELDS = {"language": "pt", "reference": "r1", "contract_version": "2"}
+
+
+def item_of(*lengths: int) -> dict[str, object]:
+    return {**ITEM_FIELDS, "texts": [{"text": "x" * length, "author": None} for length in lengths]}
+
+
+def test_request_takes_a_text_of_the_most_characters() -> None:
+    assert (
+        len(AnalyzeRequest(**{**ANALYZE_BODY, "text": "x" * MOST_CHARACTERS}).text)
+        == MOST_CHARACTERS
+    )
+
+
+def test_request_refuses_a_text_past_the_most_characters() -> None:
+    with pytest.raises(ValidationError):
+        AnalyzeRequest(**{**ANALYZE_BODY, "text": "x" * (MOST_CHARACTERS + 1)})
+
+
+def test_item_request_takes_texts_whose_sum_is_the_most_characters() -> None:
+    request = AnalyzeItemRequest.model_validate(item_of(MOST_CHARACTERS - 1, 1))
+
+    assert sum(len(text.text) for text in request.texts) == MOST_CHARACTERS
+
+
+def test_item_request_refuses_texts_whose_sum_passes_the_most_characters() -> None:
+    with pytest.raises(ValidationError):
+        AnalyzeItemRequest.model_validate(item_of(MOST_CHARACTERS, 1))
 
 
 def test_request_refuses_an_unknown_field() -> None:

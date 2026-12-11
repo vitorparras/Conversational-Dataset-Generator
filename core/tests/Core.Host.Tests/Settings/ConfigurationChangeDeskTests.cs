@@ -26,14 +26,19 @@ public sealed class ConfigurationChangeDeskTests : IDisposable
     public void TheConfigurationTheTestsStartFromIsOneTheStartTakes() =>
         Assert.Empty(HostRefusals.OfService(InForce()));
 
-    [Fact]
-    public void AValueTheStartTakesIsNotRefused() =>
-        Assert.Null(Desk(InForce()).Judge(new ChangeRequest(Key, "00:20:00", Motive, 1)));
+    [Theory]
+    [InlineData(Key, "00:20:00")]
+    [InlineData(Key, "01:00:00")]
+    [InlineData("Session:AbsoluteTimeout", "1.00:00:00")]
+    public void AValueTheStartTakesIsNotRefused(string key, string value) =>
+        Assert.Null(Desk(InForce()).Judge(new ChangeRequest(key, value, Motive, 1)));
 
     [Theory]
     [InlineData(Key, "zqx-nao-e-tempo")]
     [InlineData("Passwords:WorkFactor", "0")]
     [InlineData("Session:AbsoluteTimeout", "-00:10:00")]
+    [InlineData(Key, "01:00:01")]
+    [InlineData("Session:AbsoluteTimeout", "1.00:00:01")]
     [InlineData("LanguageService:StartupTimeoutSeconds", "0")]
     [InlineData("LanguageService:StartupTimeoutSeconds", "abc")]
     [InlineData("LanguageService:AnalyzeTimeoutSeconds", "0")]

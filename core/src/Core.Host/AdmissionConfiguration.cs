@@ -21,9 +21,9 @@ internal static class AdmissionConfiguration
 
     internal const string MaxBytesPath = SectionName + ":" + MaxBytesKey;
 
-    internal const string MaxBytesAccepted = "um número inteiro de bytes, de 1 até 1073741824 (1 GiB)";
+    internal const string MaxBytesAccepted = "um número inteiro de bytes, de 1 até 16777216 (16 MiB)";
 
-    internal const long MostBytes = 1_073_741_824;
+    internal const long MostBytes = 16_777_216;
 
     private const string SectionName = "Ingestion";
     private const string ConditionsKey = "Conditions";

@@ -24,6 +24,8 @@ ausente, PEM ilegível, certificado e chave que não formam par, certificado ven
 válido, e a chave com permissão aberta a quem não é o dono ou dentro da pasta do executável. O
 certificado autoassinado serve à instalação local. O `migrate` não os exige. Resposta traz
 `Strict-Transport-Security` (suposição, ver [0046](../decisoes/0046-material-do-canal-cifrado.md)).
+A instalação não usa proxy: o núcleo atende direto e não lê cabeçalho de encaminhamento, e a origem
+de um pedido é o endereço da conexão ([0048](../decisoes/0048-retardo-da-entrada.md)).
 
 `Installation:Kind` é obrigatória, sem valor padrão, e só aceita `real` ou `demonstracao`, escritos
 assim. A demonstração roda sem cópia de guarda da chave e sem recuperação testada, e diz isso no
@@ -42,9 +44,12 @@ onde veio.
 
 `Session:IdleTimeout` e `Session:AbsoluteTimeout` são obrigatórias ao servir, sem valor padrão, e
 levam cada uma uma duração maior que zero (`00:30:00`, horas:minutos:segundos, ou `1.00:00:00`, com
-dias). A primeira conta o tempo sem atividade e cada pedido a renova; a segunda conta desde a
-entrada e nada a renova. Faltando uma, a partida recusa e a nomeia. A sessão vive só na memória do
-núcleo: reiniciar encerra todas. `POST /session` entra (`name` e `password`) e entrega o cookie
+dias), de no máximo `01:00:00` a primeira e `1.00:00:00` a segunda, os tetos do nível AAL2 da
+[NIST SP 800-63B-4](https://doi.org/10.6028/NIST.SP.800-63b-4) (2025); acima deles a partida e a
+tela `/configuracao` recusam. A primeira conta o tempo sem atividade e cada pedido a renova; a
+segunda conta desde a entrada e nada a renova. Faltando uma, a partida recusa e a nomeia.
+A sessão vive só na memória do núcleo: reiniciar encerra todas. `POST /session` entra (`name` e
+`password`) e entrega o cookie
 `__Host-sessao`, com Secure, HttpOnly e SameSite=Strict; `DELETE /session` encerra; `GET /session`
 confere. Pedido sem sessão viva recebe 401 com `signIn`, a rota da entrada; levar a pessoa até lá
 sem perder o que submeteu espera a interface.
@@ -103,7 +108,9 @@ a tela `/configuracao` mostra a lista em vigor, de onde veio, com a mais restrit
 
 `Ingestion:MaxBytes` é opcional e vale 10485760 (10 MiB): o maior arquivo, em bytes, que uma
 submissão aceita. Um arquivo maior é registrado como rejeitado (413) sem ser lido além do limite;
-o valor tem de ser inteiro, de 1 a 1073741824, senão recusa a partida.
+o valor tem de ser inteiro, de 1 a 16777216 (16 MiB), senão recusa a partida. O serviço de
+linguagem recusa pedido acima de 16 Mi caracteres somados os textos e corpo acima de 208 MiB,
+antes de lê-lo quando o tamanho vem declarado.
 
 `Replication:MinLength` e `Replication:MinSenders` são opcionais e valem 20 e 2: o critério do
 conteúdo replicado, o mesmo para todo domínio. Um texto vira replicado (é marcado, sem sair do

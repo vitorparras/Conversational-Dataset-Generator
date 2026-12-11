@@ -142,6 +142,9 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         ):
             with self.subTest(argument=argument):
                 self.assertIn(argument, leg)
+        reports = step(text, "core_test_reports.sh")
+        self.assertIn("if: ${{ !cancelled() && matrix.part == 'sem banco' }} ", reports)
+        self.assertIn("run: bash tools/ci/core_test_reports.sh .verify-code/core ", reports)
 
     def test_the_architecture_leg_tests_without_canaries_and_checks_the_format(self) -> None:
         text = job("core_tests")

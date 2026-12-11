@@ -57,7 +57,8 @@ CI_JOBS = {
     "tools": f"os testes com o serviço real: {SERVICE}",
 }
 CI_SCRIPT = re.compile(r"\bbash (tools/ci/[\w./-]+\.sh)\b")
-CI_ONLY_SCRIPTS = ("tools/ci/core_tests_by_trait.sh",)  # the core tests that need the CI
+# the core tests and their reports, which need the CI
+CI_ONLY_SCRIPTS = ("tools/ci/core_tests_by_trait.sh", "tools/ci/core_test_reports.sh")
 IN_CI = {
     test_architecture.CANARIES_NAME: MSBUILD,
     test_tools.NAME: "a suíte inteira das ferramentas; rode só os módulos tocados",

@@ -332,6 +332,9 @@ jobs:
           --filter-not-trait Category=RealService --filter-not-trait Category=Database
           --zero-tests-policy strict -p:ArchitectureRunsApart=true
           --results-directory .verify-code/core
+      - name: Conferir que cada projeto de teste da solução deixou relatório
+        if: ${{ !cancelled() && matrix.part == 'sem banco' }}
+        run: bash tools/ci/core_test_reports.sh .verify-code/core
       - name: Testar o núcleo com banco, sem o serviço real, cada projeto que tem teste de banco
         if: matrix.part == 'com banco'
         run: bash tools/ci/core_tests_by_trait.sh Database .verify-code/core-database

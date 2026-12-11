@@ -27,7 +27,7 @@ BIND_FAILED_MESSAGE: Final = "a porta pedida não pôde ser aberta na interface 
 MODEL_MISSING_MESSAGE: Final = (
     "o modelo de português não pôde ser carregado; o serviço não sobe sem ele"
 )
-MISSING_SECRET_MESSAGE: Final = (
+STARTUP_LINE_MISSING_MESSAGE: Final = (
     "a entrada padrão não trouxe o segredo de inicialização "
     f"(uma linha de {MIN_SECRET_BYTES} a {MAX_SECRET_BYTES} bytes)"
 )
@@ -67,6 +67,6 @@ def read_startup(argv: Sequence[str], stream: BinaryIO, errors: TextIO) -> Start
         return None
     secret = read_secret(stream)
     if secret is None:
-        print(MISSING_SECRET_MESSAGE, file=errors)
+        print(STARTUP_LINE_MISSING_MESSAGE, file=errors)
         return None
     return Startup(port, secret)

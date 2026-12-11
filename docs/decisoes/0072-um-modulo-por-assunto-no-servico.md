@@ -6,16 +6,15 @@
 ## Contexto
 
 A [0066](0066-limites-viram-relatorio.md) manteve reprovando uma classe pública por arquivo, e no
-serviço de linguagem o teste `public_types_per_file` a impunha. O serviço chegou a 38 arquivos para
-1.180 linhas em `language-service/src`: o contrato da fronteira tinha um arquivo por mensagem, e o
-registro um por enumeração. Quem lê um assunto abre uma pasta inteira, e o arquivo diz menos que o
-import que o traz.
+serviço de linguagem um teste de arquitetura a impunha. O serviço chegou a 38 arquivos para 1.180
+linhas em `language-service/src`: o contrato da fronteira tinha um arquivo por mensagem, e o
+registro um por enumeração. Quem lê um assunto abre uma pasta inteira.
 
 ## Decisão
 
 **No Python do serviço de linguagem, o arquivo é um módulo por assunto, com quantos tipos públicos o
 assunto pedir.** O contrato da fronteira, o registro e os reconhecedores juntam os seus tipos no
-mesmo módulo. O teste `public_types_per_file`, a sua fixture e os testes dela saem.
+mesmo módulo. O teste que impunha a regra no serviço, a sua fixture e os testes dela saem.
 
 Continuam como a 0066 diz: o tamanho de arquivo, de método e o aninhamento relatados, com 250
 linhas por arquivo como referência da revisão; o tipo nomeado em vez de tupla em assinatura

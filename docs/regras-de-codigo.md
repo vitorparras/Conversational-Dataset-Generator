@@ -16,10 +16,9 @@ só para contrato sem estado. DDD entra na Fase 2, quando houver domínio a mode
 
 Relatados: arquivo até 250 linhas; método até 40; até 4 parâmetros, senão objeto de parâmetros
 (interface alheia implementada explicitamente dita a assinatura); aninhamento até 2 níveis.
-Impostos: uma classe pública por arquivo no núcleo; tipo nomeado, não tupla, em assinatura pública.
-Testes Python: `language-service/tests/architecture/` e `tools/tests/architecture/`. O serviço de
-linguagem tem um módulo por assunto, com vários tipos públicos ([0072](decisoes/0072-um-modulo-por-assunto-no-servico.md)).
-Em revisão: a tupla em Python e a classe pública única em `tools/`.
+Impostos: uma classe pública por arquivo, salvo no serviço, que tem um módulo por assunto ([0072](decisoes/0072-um-modulo-por-assunto-no-servico.md)); tipo nomeado,
+não tupla, em assinatura pública. Testes Python: `language-service/tests/architecture/` e
+`tools/tests/architecture/`. Em revisão: a tupla em Python e a classe pública única em `tools/`.
 
 ## 3. Composição (imposta: `CompositionRootTests`, teste do serviço; interface, revisão)
 

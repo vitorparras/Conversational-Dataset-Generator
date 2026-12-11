@@ -187,6 +187,26 @@ class PropertiesJobTests(unittest.TestCase):
         self.assertNotIn("--step properties", job("properties"))
 
 
+class ExitCodeTests(unittest.TestCase):
+    """A failed test, property or finding fails its job: nothing in the job swallows the exit."""
+
+    def test_no_step_of_the_jobs_that_replaced_the_executor_ignores_its_exit_code(self) -> None:
+        for name in ("python", "tools", "properties"):
+            with self.subTest(job=name):
+                self.assertNotRegex(job(name), r"continue-on-error|\|\||set \+e")
+
+    def test_both_linting_jobs_install_the_pinned_linters(self) -> None:
+        pinned = "pip install -r tools/verify-code/lint-requirements.txt"
+        for name in ("python", "tools"):
+            with self.subTest(job=name):
+                self.assertIn(
+                    pinned,
+                    " ".join(job(name).split()).replace(
+                        "-r tools/verify-code/service-requirements.txt ", ""
+                    ),
+                )
+
+
 class RulerProofTests(unittest.TestCase):
     """The job that planted defects in a copy left with the executor (#1106)."""
 

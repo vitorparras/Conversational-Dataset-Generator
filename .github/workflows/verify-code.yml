@@ -2,8 +2,7 @@ name: Verifica código
 
 # Two levels (decision 0065). A pull request runs the fast gate, and `gate` folds it into the one
 # required check. The schedule and the manual run also run the heavy jobs: mutation, the reproducible
-# build, the offline start, the reproducible service folder, the ruler proof and the two audits of
-# vulnerable packages.
+# build, the offline start, the reproducible service folder and the two audits of vulnerable packages.
 on:
   workflow_dispatch:
   pull_request:

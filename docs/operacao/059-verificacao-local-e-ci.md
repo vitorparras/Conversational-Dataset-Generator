@@ -134,7 +134,10 @@ aviso que só ele vê se corrige no lock.
 vulnerabilidade HIGH ou CRITICAL que já tenha correção, porque a base traz toda noite achados sem
 correção; o risco aceito vem do mesmo `.trivyignore.yaml`. O pacote do sistema da imagem não tem
 caminho exato e não cabe ali: a correção vem do `apt-get upgrade` do estágio final de cada imagem,
-até que um digest novo da base a traga (#1224). A licença não reprova,
+até que um digest novo da base a traga (#1224). A dependência de linguagem achada na imagem
+tem o caminho de dentro dela, e é esse que a exceção leva, nunca o do repositório: no serviço,
+`language-service/python/lib/python3.12/site-packages/<pacote>.dist-info/METADATA`, e não o
+`uv.lock`. A licença não reprova,
 porque não há política de licenças. O SBOM CycloneDX e a tabela de licenças de cada imagem ficam
 no artefato `trivy-imagens` por 14 dias.
 

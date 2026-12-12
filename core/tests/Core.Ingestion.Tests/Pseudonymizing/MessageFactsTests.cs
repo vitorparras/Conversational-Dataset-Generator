@@ -15,16 +15,16 @@ public sealed class MessageFactsTests
 {
     private const string Raw = "oi ZqxAna e ZqxBeto";
 
-    private const string Caio = "ZqxCaio";
+    private const string ZqxCaio = "ZqxCaio";
 
     private const string CaioMarker = "PESSOA_3";
 
     private static readonly ItemAnalysisResponse Answer = new(
         [new GroupedOccurrence(0, 3, 9, OccurrenceKinds.Person, "PROPN", "nsubj", 4), new GroupedOccurrence(0, 12, 19, OccurrenceKinds.Person, "PROPN", "conj", 5)],
-        [new AuthorGroup(Caio, 6)],
+        [new AuthorGroup(ZqxCaio, 6)],
         ModelVersion: null);
 
-    private static readonly MessageEntry CaioEntry = new(CaioMarker, MarkerKind.Person, Caio, true);
+    private static readonly MessageEntry CaioEntry = new(CaioMarker, MarkerKind.Person, ZqxCaio, true);
 
     private const string Misread = "ZqxbrÃ£o";
 
@@ -54,7 +54,7 @@ public sealed class MessageFactsTests
     {
         var facts = FactsOf(AnaEntry, CaioEntry);
 
-        Assert.Equal(new AuthorFacts(6, CaioMarker, MessageFacts.NameDigest(Caio, new TextBoundaries())), facts.Author);
+        Assert.Equal(new AuthorFacts(6, CaioMarker, MessageFacts.NameDigest(ZqxCaio, new TextBoundaries())), facts.Author);
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class MessageFactsTests
     {
         var facts = FactsOf(CaioEntry, AnaEntry);
 
-        Assert.Equal(new NamedMention(4, 3, AnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
+        Assert.Equal(new NamedMention(4, 3, ZqxAnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class MessageFactsTests
     {
         var facts = FactsOf(new MessageEntry(CaioMarker, MarkerKind.Person, "ZqxAna", true), AnaEntry);
 
-        Assert.Equal(AnaMarker, Assert.Single(facts.Named).Marker);
+        Assert.Equal(ZqxAnaMarker, Assert.Single(facts.Named).Marker);
     }
 
     [Fact]
@@ -94,10 +94,10 @@ public sealed class MessageFactsTests
     public void EntryOfANameTheStepsRepairIsNoOrphan()
     {
         var facts = MessageFacts.Of(
-            new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], [new MessageEntry(AnaMarker, MarkerKind.Person, Misread, false)]), MisreadAnswer, (Repairing, Swap));
+            new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], [new MessageEntry(ZqxAnaMarker, MarkerKind.Person, Misread, false)]), MisreadAnswer, (Repairing, Swap));
 
         Assert.Empty(facts.Orphans);
-        Assert.Equal(new NamedMention(4, 0, AnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
+        Assert.Equal(new NamedMention(4, 0, ZqxAnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
     }
 
     // The map was written by the steps in force: it holds the name repaired, which the raw text does not show.
@@ -105,19 +105,19 @@ public sealed class MessageFactsTests
     public void MentionTakesTheMarkerTheMapGivesItsRepairedName()
     {
         var facts = MessageFacts.Of(
-            new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], [new MessageEntry(AnaMarker, MarkerKind.Person, "Zqxbrão", false)]), MisreadAnswer, (Repairing, Swap));
+            new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], [new MessageEntry(ZqxAnaMarker, MarkerKind.Person, "Zqxbrão", false)]), MisreadAnswer, (Repairing, Swap));
 
         Assert.Empty(facts.Orphans);
-        Assert.Equal(new NamedMention(4, 0, AnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
+        Assert.Equal(new NamedMention(4, 0, ZqxAnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
     }
 
     [Fact]
     public void NameTheStepsRepairKeepsTheMarkerOfItsRawText()
     {
         var facts = MessageFacts.Of(
-            new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], [new MessageEntry(AnaMarker, MarkerKind.Person, Misread, false)]), MisreadAnswer, (Repairing, Swap));
+            new MessageText(1, 0, Misread + " chegou", [Person(0, 8)], [new MessageEntry(ZqxAnaMarker, MarkerKind.Person, Misread, false)]), MisreadAnswer, (Repairing, Swap));
 
-        Assert.Equal((ConversationMaps.Digest(new OriginalOfKind("Zqxbrão", MarkerKind.Person)), AnaMarker), Assert.Single(facts.Produced));
+        Assert.Equal((ConversationMaps.Digest(new OriginalOfKind("Zqxbrão", MarkerKind.Person)), ZqxAnaMarker), Assert.Single(facts.Produced));
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class MessageFactsTests
     {
         var facts = FactsOf(CaioEntry, AnaEntry);
 
-        Assert.Equal((ConversationMaps.Digest(Ana), AnaMarker), Assert.Single(facts.Produced));
+        Assert.Equal((ConversationMaps.Digest(ZqxAna), ZqxAnaMarker), Assert.Single(facts.Produced));
     }
 
     [Fact]

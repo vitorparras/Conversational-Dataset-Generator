@@ -14,7 +14,7 @@ public sealed class ConversationDecisionTests
 {
     private const string Raw = "zqxcorta e ZqxJoao saiu";
 
-    private static readonly OriginalOfKind Joao = new("ZqxJoao", MarkerKind.Person);
+    private static readonly OriginalOfKind ZqxJoao = new("ZqxJoao", MarkerKind.Person);
 
     private static readonly PseudonymSwap Swap = new(new TextBoundaries(), (inUseElsewhere, known) => new ConversationMarkers(Draws.Of(), inUseElsewhere, known));
 
@@ -34,7 +34,7 @@ public sealed class ConversationDecisionTests
     {
         var names = Decided("ZqxMaria", 7);
 
-        Assert.Equal((0, 1), (names!.Shared.Count, names.NewGroups[Joao]));
+        Assert.Equal((0, 1), (names!.Shared.Count, names.NewGroups[ZqxJoao]));
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class ConversationDecisionTests
     {
         var names = DecidedBeside(new MessageFacts(1, [], new HashSet<MarkerKind> { MarkerKind.Place }, false));
 
-        Assert.Equal((0, 1), (names!.Shared.Count, names.NewGroups[Joao]));
+        Assert.Equal((0, 1), (names!.Shared.Count, names.NewGroups[ZqxJoao]));
     }
 
     /// <summary>The decision for the name of the second message, in group 1, the author of the first having the name and the group given.</summary>
@@ -71,7 +71,7 @@ public sealed class ConversationDecisionTests
             new(1, [], new HashSet<MarkerKind>(), false) { Author = new AuthorFacts(group, "PESSOA_1", MessageFacts.NameDigest(author, new TextBoundaries())) },
             new(2, [], new HashSet<MarkerKind>(), false) { Author = new AuthorFacts(8, "PESSOA_2", MessageFacts.NameDigest("ZQXBETO", new TextBoundaries())) },
         ];
-        return ConversationDecision.Decided(Own, all, answer, NamingConversation.Steps, Swap, [Joao], new Dictionary<OriginalOfKind, string>());
+        return ConversationDecision.Decided(Own, all, answer, NamingConversation.Steps, Swap, [ZqxJoao], new Dictionary<OriginalOfKind, string>());
     }
 
     /// <summary>The decision for the name of the second message, in group 1, with no author nor marker in the conversation, beside the facts of the first message given.</summary>
@@ -79,6 +79,6 @@ public sealed class ConversationDecisionTests
     {
         var answer = new ItemAnalysisResponse([new GroupedOccurrence(1, 11, 18, OccurrenceKinds.Person, "PROPN", "nsubj", 1)], [], ModelVersion: null);
         MessageFacts[] all = [first, new(2, [], new HashSet<MarkerKind>(), false)];
-        return ConversationDecision.Decided(Own, all, answer, NamingConversation.Steps, Swap, [Joao], new Dictionary<OriginalOfKind, string>());
+        return ConversationDecision.Decided(Own, all, answer, NamingConversation.Steps, Swap, [ZqxJoao], new Dictionary<OriginalOfKind, string>());
     }
 }

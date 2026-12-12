@@ -14,7 +14,7 @@ namespace Core.Host.Tests;
 /// </summary>
 public sealed class RerunConversationGroupsTests
 {
-    private static readonly (string, string)[] Joao = [("ZqxJoão", "PERSON"), ("ZqxJoao", "PERSON")];
+    private static readonly (string, string)[] ZqxJoao = [("ZqxJoão", "PERSON"), ("ZqxJoao", "PERSON")];
 
     // Condition 3: the two spellings of one person, each freed in its own message, get one marker, whichever message reruns first.
     [DatabaseTheory]
@@ -22,7 +22,7 @@ public sealed class RerunConversationGroupsTests
     [InlineData(1, 0)]
     public async Task TwoSpellingsOfOnePersonGetOneMarkerInEitherOrder(int first, int second)
     {
-        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], ZqxJoao);
         var holds = await rerun.HoldAllAsync();
 
         RerunResult[] results = [await rerun.ResanitizeAsync(holds[first]), await rerun.ResanitizeAsync(holds[second])];
@@ -36,7 +36,7 @@ public sealed class RerunConversationGroupsTests
     [DatabaseFact]
     public async Task TwoSpellingsOfANewPersonInOneMessageGetOneMarker()
     {
-        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)), [("ZQXANA", "oi"), ("ZQXBETO", $"{Cut} ZqxJoão e ZqxJoao saíram")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)), [("ZQXANA", "oi"), ("ZQXBETO", $"{Cut} ZqxJoão e ZqxJoao saíram")], ZqxJoao);
         var holds = await rerun.HoldAllAsync();
 
         var result = await rerun.ResanitizeAsync(holds[1]);
@@ -50,7 +50,7 @@ public sealed class RerunConversationGroupsTests
     [DatabaseFact]
     public async Task PersonNoOtherMessageNamesGetsANewMarker()
     {
-        await using var rerun = await CreateAsync(Table(PersonOf("ZqxCarla", 2), PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxCarla chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxCarla", 2), PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxCarla chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], ZqxJoao);
         var (before, holds) = (await rerun.TextsAsync(), await rerun.HoldAllAsync());
 
         var result = await rerun.ResanitizeAsync(holds[1]);
@@ -67,7 +67,7 @@ public sealed class RerunConversationGroupsTests
     {
         var table = Table(PersonOf("ZqxJoao", 1));
         table.Authors["ZqxJoão"] = 1;
-        await using var rerun = await CreateAsync(table, [("ZqxJoão", "oi"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
+        await using var rerun = await CreateAsync(table, [("ZqxJoão", "oi"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], ZqxJoao);
         var (items, holds) = (await rerun.ItemsAsync(), await rerun.HoldAllAsync());
 
         var result = await rerun.ResanitizeAsync(holds[1]);
@@ -82,7 +82,7 @@ public sealed class RerunConversationGroupsTests
     {
         var table = Table(PersonOf("ZqxJoao", 1));
         table.Authors["ZqxJoão"] = 7;
-        await using var rerun = await CreateAsync(table, [("ZqxJoão", "oi"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
+        await using var rerun = await CreateAsync(table, [("ZqxJoão", "oi"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], ZqxJoao);
         var (before, holds, items) = (await rerun.TextsAsync(), await rerun.HoldAllAsync(), await rerun.ItemsAsync());
         Assert.Matches("^PESSOA_[0-9]+$", await rerun.AuthorMarkerAsync(items[0]));
         rerun.Recognizer.Forget();
@@ -99,7 +99,7 @@ public sealed class RerunConversationGroupsTests
     public async Task OrphanOfTheSameKindRefusesTheNewPerson()
     {
         var steps = InForceForgetting(("ZqxCarla", "PERSON"));
-        await using var rerun = await CreateAsync(Table(PersonOf("ZqxCarla", 2), PersonOf("ZqxJoao", 1)), [("ZQXANA", "ZqxCarla chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxCarla", 2), PersonOf("ZqxJoao", 1)), [("ZQXANA", "ZqxCarla chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], ZqxJoao);
         var (before, holds) = (await rerun.TextsAsync(), await rerun.HoldAllAsync(steps));
 
         var result = await rerun.ResanitizeAsync(holds[1], steps);
@@ -113,7 +113,7 @@ public sealed class RerunConversationGroupsTests
     public async Task OrphanOfAnotherKindDoesNotRefuseTheNewPerson()
     {
         var steps = InForceForgetting(("ZqxRecife", "LOCATION"));
-        await using var rerun = await CreateAsync(Table(new Word("ZqxRecife", "LOCATION", 2), PersonOf("ZqxJoao", 1)), [("ZQXANA", "ZqxRecife chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(new Word("ZqxRecife", "LOCATION", 2), PersonOf("ZqxJoao", 1)), [("ZQXANA", "ZqxRecife chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], ZqxJoao);
         var holds = await rerun.HoldAllAsync(steps);
 
         var result = await rerun.ResanitizeAsync(holds[1], steps);
@@ -126,7 +126,7 @@ public sealed class RerunConversationGroupsTests
     [DatabaseFact]
     public async Task ServiceDownLeavesEveryMapAsItWas()
     {
-        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoao", 1)), [("ZQXANA", "oi"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoao", 1)), [("ZQXANA", "oi"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], ZqxJoao);
         var (maps, holds) = (await rerun.StoredMapsAsync(), await rerun.HoldAllAsync());
         rerun.Recognizer.Down = true;
 
@@ -140,7 +140,7 @@ public sealed class RerunConversationGroupsTests
     [DatabaseFact]
     public async Task ServiceDownSpendsEveryTryOfTheMessage()
     {
-        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoao", 1)), [("ZQXANA", "oi"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoao", 1)), [("ZQXANA", "oi"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], ZqxJoao);
         var maps = await rerun.StoredMapsAsync();
         rerun.Recognizer.Down = true;
 
@@ -156,7 +156,7 @@ public sealed class RerunConversationGroupsTests
     public async Task ConversationThatLostAMessageIsRefusedWithoutAskingTheService()
     {
         await using var rerun = await CreateAsync(
-            Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu"), ("ZQXCAIO", "ok")], Joao);
+            Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu"), ("ZQXCAIO", "ok")], ZqxJoao);
         await rerun.EmptyAsync((await rerun.ItemsAsync())[2]);
         var holds = await rerun.HoldAllAsync();
         rerun.Recognizer.Forget();

@@ -15,17 +15,17 @@ public sealed class ConversationPartsTests
     [Fact]
     public void EveryPartCarriesItsAuthorAndItsRankInTheOrderOfTheMoments()
     {
-        var parts = Parts(Unit("TRES", "cai", 30, null), Unit("UM", "ana", 10, null), Unit("DOIS", "bia", 20, null));
+        var parts = Parts(Unit("TRES", "cai", 30, null), Unit("UM", "zqa", 10, null), Unit("DOIS", "zqb", 20, null));
 
         Assert.Equal(
-            [("ana", 0, "UM"), ("bia", 1, "DOIS"), ("cai", 2, "TRES")],
+            [("zqa", 0, "UM"), ("zqb", 1, "DOIS"), ("cai", 2, "TRES")],
             [.. parts.Select(part => (part.Author, part.Rank, part.Text))]);
     }
 
     [Fact]
     public void TheNumberOfPartsIsTheNumberOfMessagesReadEvenWhenTheyShareAuthorTextAndMoment()
     {
-        var parts = Parts(Unit("IGUAL", "ana", 5, null), Unit("IGUAL", "ana", 6, null), Unit("IGUAL", "ana", 7, null), Unit("IGUAL", "ana", 7, 2));
+        var parts = Parts(Unit("IGUAL", "zqa", 5, null), Unit("IGUAL", "zqa", 6, null), Unit("IGUAL", "zqa", 7, null), Unit("IGUAL", "zqa", 7, 2));
 
         Assert.Equal(4, parts.Count);
         Assert.Equal([0, 1, 2, 3], [.. parts.Select(part => part.Rank)]);
@@ -34,7 +34,7 @@ public sealed class ConversationPartsTests
     [Fact]
     public void TheRankOfAPartIsItsIndexAndTheMessageAnsweredIsGivenByThePlaceOfThatMessage()
     {
-        var parts = Parts(Unit("RESPOSTA", "bia", 9, 1), Unit("PERGUNTA", "ana", 4, null));
+        var parts = Parts(Unit("RESPOSTA", "zqb", 9, 1), Unit("PERGUNTA", "zqa", 4, null));
 
         Assert.Equal(
             [(0, "PERGUNTA", null), (1, "RESPOSTA", 0)],
@@ -44,8 +44,8 @@ public sealed class ConversationPartsTests
     [Fact]
     public void TheAuthorOfAPartIsTheOneOfTheMessageItCameFromAndNeverTheOneOfTheNeighbour()
     {
-        var parts = Parts(Unit("B", "bia", 2, null), Unit("A", "ana", 1, null), Unit("B2", "bia", 3, 0));
+        var parts = Parts(Unit("B", "zqb", 2, null), Unit("A", "zqa", 1, null), Unit("B2", "zqb", 3, 0));
 
-        Assert.Equal(["ana", "bia", "bia"], [.. parts.Select(part => part.Author)]);
+        Assert.Equal(["zqa", "zqb", "zqb"], [.. parts.Select(part => part.Author)]);
     }
 }

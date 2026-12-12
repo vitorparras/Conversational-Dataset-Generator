@@ -15,7 +15,7 @@ public sealed class AccommodationTests
     [Fact]
     public void ConversationReadAsDocumentDeclaresTheFormItReceivedAndWhatTheDocumentDoesNotKeep()
     {
-        var conversation = new ReadMaterial([new ReadUnit(Marker, "ana", Moment, null, []), new ReadUnit(Marker, "bia", Moment.AddSeconds(5), 0, [])]);
+        var conversation = new ReadMaterial([new ReadUnit(Marker, "zqa", Moment, null, []), new ReadUnit(Marker, "zqb", Moment.AddSeconds(5), 0, [])]);
 
         var declared = Accommodating.Of(conversation, MaterialForm.Document);
 
@@ -27,7 +27,7 @@ public sealed class AccommodationTests
     public void EachUnitAnswersForItsOwnLossAndNotForOneThatIsCommonToTheMaterial()
     {
         var material = new ReadMaterial([
-            new ReadUnit(Marker, "ana", null, null, []),
+            new ReadUnit(Marker, "zqa", null, null, []),
             new ReadUnit(Marker, null, Moment, null, []),
             new ReadUnit(Marker, null, null, null, [new Passage(0, 3)]),
             new ReadUnit(Marker, null, null, null, []),
@@ -41,7 +41,7 @@ public sealed class AccommodationTests
     [Fact]
     public void SeveralUnitsReadAsOneCommentLoseTheThreadOnEachOfThem()
     {
-        var thread = new ReadMaterial([new ReadUnit(Marker, "ana", Moment, null, []), new ReadUnit(Marker, "bia", Moment.AddSeconds(5), 0, [])]);
+        var thread = new ReadMaterial([new ReadUnit(Marker, "zqa", Moment, null, []), new ReadUnit(Marker, "zqb", Moment.AddSeconds(5), 0, [])]);
 
         var declared = Accommodating.Of(thread, MaterialForm.Comment);
 
@@ -51,8 +51,8 @@ public sealed class AccommodationTests
     [Fact]
     public void UnitThatFitsTheFormExactlyDeclaresNoLossInEachOfTheFour()
     {
-        var conversation = new ReadMaterial([new ReadUnit(Marker, "ana", Moment, null, []), new ReadUnit(Marker, "bia", Moment.AddSeconds(5), 0, [])]);
-        var comment = new ReadMaterial([new ReadUnit(Marker, "ana", Moment, null, [])]);
+        var conversation = new ReadMaterial([new ReadUnit(Marker, "zqa", Moment, null, []), new ReadUnit(Marker, "zqb", Moment.AddSeconds(5), 0, [])]);
+        var comment = new ReadMaterial([new ReadUnit(Marker, "zqa", Moment, null, [])]);
         var document = new ReadMaterial([new ReadUnit(Marker, null, null, null, []), new ReadUnit(Marker, null, null, null, [])]);
         var sequence = new ReadMaterial([new ReadUnit(Marker, null, null, null, [new Passage(0, 3)])]);
 
@@ -106,7 +106,7 @@ public sealed class AccommodationTests
     [Fact]
     public void TheTextOfALossComesFromItsCodeAndHoldsNoWordOfTheMaterial()
     {
-        var material = new ReadMaterial([new ReadUnit(Marker, "ana", Moment, 0, [new Passage(0, 3)])]);
+        var material = new ReadMaterial([new ReadUnit(Marker, "zqa", Moment, 0, [new Passage(0, 3)])]);
 
         var declared = Accommodating.Of(material, MaterialForm.Document)[0]!;
 

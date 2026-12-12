@@ -111,14 +111,14 @@ public sealed class PersonListingTests : IClassFixture<PeopleDatabase>
     public async Task TheNameOfAnIdentifierIsTheNameOfUseActiveOrNotAndNoneWhenNobodyHasIt()
     {
         var stem = Stem();
-        var id = await MakeAsync($"{stem}-Maria José", "Auditoria");
+        var id = await MakeAsync($"{stem}-Zqxá Zqxé", "Auditoria");
         var registry = await database.RegistryAsync();
         _ = await registry.DeactivateAsync(id, CustodyAuthor.System, TestContext.Current.CancellationToken);
 
         var name = await registry.NameOfAsync(id, TestContext.Current.CancellationToken);
         var nobody = await registry.NameOfAsync(long.MaxValue, TestContext.Current.CancellationToken);
 
-        Assert.Equal($"{stem}-Maria José", name);
+        Assert.Equal($"{stem}-Zqxá Zqxé", name);
         Assert.Null(nobody);
     }
 

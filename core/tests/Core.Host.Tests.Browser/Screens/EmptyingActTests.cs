@@ -109,7 +109,7 @@ public sealed class EmptyingActTests(BrowserFixture browser, EmptyingHostFixture
     }
 
     [Theory]
-    [InlineData("Maria da Silva")]
+    [InlineData("zqx-a da zqx-b")]
     [InlineData("")]
     [InlineData("PROT 2026")]
     [InlineData("ZQX-0000000000000000000000000000000000000000000000000000000000000000X")]

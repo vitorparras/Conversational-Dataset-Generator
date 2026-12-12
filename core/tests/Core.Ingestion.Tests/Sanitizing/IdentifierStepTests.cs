@@ -86,8 +86,8 @@ public sealed class IdentifierStepTests
     [InlineData("escreve zqx@exemplo.invalid.", "escreve [contato].")]
     [InlineData("zqx@exemplo.io fim", "[contato] fim")]
     [InlineData("manda \u200Bzqx@exemplo.invalid ok", "manda \u200B[contato] ok")]
-    [InlineData("manda jo\u00E3o.silva@exemplo.invalid ok", "manda [contato] ok")]
-    [InlineData("manda joa\u0303o.silva@exemplo.invalid ok", "manda [contato] ok")]
+    [InlineData("manda zq\u00E3x.zqx@exemplo.invalid ok", "manda [contato] ok")]
+    [InlineData("manda zqa\u0303x.zqx@exemplo.invalid ok", "manda [contato] ok")]
     [InlineData("manda zqx@ex\u00E9mplo.invalid ok", "manda [contato] ok")]
     [InlineData("manda zqx@exemplo.\u0440\u0444 ok", "manda [contato] ok")]
     public void ContactAndDeviceLeaveUnderTheirMarker(string raw, string expected) =>

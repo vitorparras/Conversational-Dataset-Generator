@@ -14,7 +14,7 @@ public sealed class FoundNamesTests
     [Fact]
     public void SearchStartsWithEveryNameAndNoPair()
     {
-        var found = new FoundNames([Ana, Aninha]);
+        var found = new FoundNames([ZqxAna, ZqxAninha]);
 
         Assert.Equal((2, 0, false), (found.Fresh.Count, found.Shared.Count, found.Complete));
     }
@@ -22,29 +22,29 @@ public sealed class FoundNamesTests
     [Fact]
     public void MapPairsOnlyTheNamesWhoseDigestItHolds()
     {
-        var found = new FoundNames([Ana, Aninha]);
+        var found = new FoundNames([ZqxAna, ZqxAninha]);
 
-        found.Pair(new Dictionary<string, string> { [ConversationMaps.Digest(Ana)] = AnaMarker });
+        found.Pair(new Dictionary<string, string> { [ConversationMaps.Digest(ZqxAna)] = ZqxAnaMarker });
 
-        Assert.Equal((1, AnaMarker, false), (found.Shared.Count, found.Shared[Ana], found.Complete));
+        Assert.Equal((1, ZqxAnaMarker, false), (found.Shared.Count, found.Shared[ZqxAna], found.Complete));
     }
 
     [Fact]
     public void NamePairedKeepsTheMarkerOfTheFirstMap()
     {
-        var found = new FoundNames([Ana, Aninha]);
+        var found = new FoundNames([ZqxAna, ZqxAninha]);
 
-        found.Pair(new Dictionary<string, string> { [ConversationMaps.Digest(Ana)] = AnaMarker });
-        found.Pair(new Dictionary<string, string> { [ConversationMaps.Digest(Ana)] = "PESSOA_9", [ConversationMaps.Digest(Aninha)] = "PESSOA_8" });
+        found.Pair(new Dictionary<string, string> { [ConversationMaps.Digest(ZqxAna)] = ZqxAnaMarker });
+        found.Pair(new Dictionary<string, string> { [ConversationMaps.Digest(ZqxAna)] = "PESSOA_9", [ConversationMaps.Digest(ZqxAninha)] = "PESSOA_8" });
 
-        Assert.Equal((AnaMarker, "PESSOA_8", true), (found.Shared[Ana], found.Shared[Aninha], found.Complete));
+        Assert.Equal((ZqxAnaMarker, "PESSOA_8", true), (found.Shared[ZqxAna], found.Shared[ZqxAninha], found.Complete));
     }
 
     [Fact]
     public async Task MapOpenedIsKeptForTheSearch()
     {
         var conversation = new NamingConversation();
-        var found = new FoundNames([Aninha]);
+        var found = new FoundNames([ZqxAninha]);
 
         _ = await found.EntriesAsync(conversation.Reading(Items), 11, Token);
         var again = await found.EntriesAsync(conversation.Reading(Items), 11, Token);
@@ -58,7 +58,7 @@ public sealed class FoundNamesTests
     {
         var conversation = new NamingConversation();
         conversation.Maps[11] = null;
-        var found = new FoundNames([Aninha]);
+        var found = new FoundNames([ZqxAninha]);
 
         _ = await found.EntriesAsync(conversation.Reading(Items), 11, Token);
         _ = await found.EntriesAsync(conversation.Reading(Items), 11, Token);
@@ -71,7 +71,7 @@ public sealed class FoundNamesTests
     {
         var conversation = new NamingConversation();
 
-        var entries = await new FoundNames([Aninha]).EntriesAsync(conversation.Reading(Items), null, Token);
+        var entries = await new FoundNames([ZqxAninha]).EntriesAsync(conversation.Reading(Items), null, Token);
 
         Assert.Equal((0, 0), (entries!.Count, conversation.MapsOpened.Count));
     }

@@ -195,12 +195,12 @@ public sealed partial class SubmissionPseudonymizingTests
         _ = await world.SubmitAsync(Conversation(("ZQXANA", "ZQX-FAKE-NOTHING"), ("ZQXBETO", "ZQX-FAKE-NOTHING"), ("ZQXANA", "ZQX-FAKE-NOTHING ok")));
 
         var markers = await world.StoredAsync(MarkersOfTheItems);
-        var (ana, beto) = (MarkerOf(markers, 0), MarkerOf(markers, 1));
+        var (zqa, zqb) = (MarkerOf(markers, 0), MarkerOf(markers, 1));
         var maps = await SealedColumns.OpenedAsync(world, ContentColumns.Entries, "reversal_map");
-        Assert.Equal([$"0:{ana}:true", $"1:{beto}:true", $"2:{ana}:true"], markers);
-        Assert.NotEqual(ana, beto);
+        Assert.Equal([$"0:{zqa}:true", $"1:{zqb}:true", $"2:{zqa}:true"], markers);
+        Assert.NotEqual(zqa, zqb);
         static string Entry(string marker, string author) => $"{{\"marker\":\"{marker}\",\"original\":\"{author}\",\"author\":true}}";
-        bool[] held = [.. maps.Zip([Entry(ana, "ZQXANA"), Entry(beto, "ZQXBETO"), Entry(ana, "ZQXANA")], (map, entry) => map.Contains(entry, StringComparison.Ordinal))];
+        bool[] held = [.. maps.Zip([Entry(zqa, "ZQXANA"), Entry(zqb, "ZQXBETO"), Entry(zqa, "ZQXANA")], (map, entry) => map.Contains(entry, StringComparison.Ordinal))];
         Assert.Equal([true, true, true], held);
     }
 
@@ -212,9 +212,9 @@ public sealed partial class SubmissionPseudonymizingTests
         _ = await world.SubmitAsync(Conversation(("ZQX-FAKE-PERSON-1", "ZQX-FAKE-NOTHING"), ("ZQXBETO", "falei com ZQX-FAKE-PERSON-1")));
 
         var markers = await world.StoredAsync(MarkersOfTheItems);
-        var (author, beto) = (MarkerOf(markers, 0), MarkerOf(markers, 1, but: MarkerOf(markers, 0)));
+        var (author, zqb) = (MarkerOf(markers, 0), MarkerOf(markers, 1, but: MarkerOf(markers, 0)));
         Assert.Equal($"falei com {author}-1", (await SealedColumns.OpenedAsync(world, ContentColumns.PseudonymizedText, "item_text"))[1]);
-        Assert.Equal([$"0:{author}:true", .. Ordered($"1:{author}:true", $"1:{beto}:true")], markers);
+        Assert.Equal([$"0:{author}:true", .. Ordered($"1:{author}:true", $"1:{zqb}:true")], markers);
     }
 
     [DatabaseFact]

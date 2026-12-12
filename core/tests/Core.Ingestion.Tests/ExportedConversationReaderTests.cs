@@ -13,15 +13,15 @@ public sealed class ExportedConversationReaderTests
 
     public static TheoryData<string, UnreadableReason> Defects() => new()
     {
-        { """{"formato":"cdg-conversa/1","mensagens":[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR" """, UnreadableReason.Truncated },
+        { """{"formato":"cdg-conversa/1","mensagens":[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR" """, UnreadableReason.Truncated },
         { """{"formato":"cdg-conversa/1","mensagens":[{"id":"a","remetente":"An""", UnreadableReason.Truncated },
         { """{"formato":"cdg-conversa/1","mensagens":""", UnreadableReason.Truncated },
         { /*lang=json*/ """{"formato":"cdg-conversa/1","mensagens":[],"formato":"cdg-conversa/1"}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","id":"b","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR","cor":"azul"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","id":"b","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR","cor":"azul"}]}""", UnreadableReason.Corrupted },
         { Head + """[],"extra":1}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":42}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":7,"remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":42}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":7,"remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
         { Head + """[{"id":"a","remetente":null,"instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
         { Head + """{"id":"a"}}""", UnreadableReason.Corrupted },
         { Head + """["ZQXMARCADOR"]}""", UnreadableReason.Corrupted },
@@ -31,23 +31,23 @@ public sealed class ExportedConversationReaderTests
         { /*lang=json*/ """{"formato":"cdg-conversa/1"}""", UnreadableReason.Corrupted },
         { /*lang=json*/ """{"formato":"cdg-conversa/2","mensagens":[]}""", UnreadableReason.UnsupportedFormat },
         { /*lang=json*/ """{"formato":"CDG-CONVERSA/1","mensagens":[]}""", UnreadableReason.UnsupportedFormat },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04 08:00:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"ontem","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","instante":1,"texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04 08:00:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"ontem","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":1,"texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
         { Head + """[{"id":"a","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z"}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"},"""
-            + """{"id":"a","remetente":"Bia","instante":"2031-03-04T08:01:00Z","texto":"x"}]}""",
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"},"""
+            + """{"id":"a","remetente":"Zqb","instante":"2031-03-04T08:01:00Z","texto":"x"}]}""",
             UnreadableReason.Corrupted
         },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR","responde_a":"zzz"}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR","responde_a":3}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR","responde_a":"a"}]}""", UnreadableReason.Corrupted },
-        { Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"},]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR","responde_a":"zzz"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR","responde_a":3}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR","responde_a":"a"}]}""", UnreadableReason.Corrupted },
+        { Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"ZQXMARCADOR"},]}""", UnreadableReason.Corrupted },
         { Head + """[/* ZQXMARCADOR */]}""", UnreadableReason.Corrupted },
         { Head + """[] // ZQXMARCADOR""", UnreadableReason.Corrupted },
         { Head + """[{"id":{"a":{"b":"ZQXMARCADOR"}}}]}""", UnreadableReason.OverLimits },
@@ -65,15 +65,15 @@ public sealed class ExportedConversationReaderTests
     public void AConversationIsReadWholeWithWhatTheFileBroughtAndInTheOrderOfTheArray()
     {
         var content = Head + """
-            [{"id":"b","remetente":"Bia","instante":"2031-03-04T05:01:00-03:00","texto":"segunda"},
-             {"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"primeira","responde_a":"b"}]}
+            [{"id":"b","remetente":"Zqb","instante":"2031-03-04T05:01:00-03:00","texto":"segunda"},
+             {"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"primeira","responde_a":"b"}]}
             """;
 
         var outcome = Reader.Read(Bytes(content));
 
         var units = Assert.IsType<ReadMaterial>(outcome.Material).Units;
         Assert.Equal(["segunda", "primeira"], [.. units.Select(unit => unit.Text)]);
-        Assert.Equal(["Bia", "Ana"], [.. units.Select(unit => unit.Author)]);
+        Assert.Equal(["Zqb", "Zqa"], [.. units.Select(unit => unit.Author)]);
         Assert.Equal([null, 0], [.. units.Select(unit => unit.RepliesTo)]);
         Assert.Equal(new DateTimeOffset(2031, 3, 4, 5, 1, 0, TimeSpan.FromHours(-3)), units[0].Instant);
         Assert.Equal(TimeSpan.FromHours(-3), units[0].Instant!.Value.Offset);
@@ -86,7 +86,7 @@ public sealed class ExportedConversationReaderTests
     public void ASecondWithAFractionIsAcceptedAndTheOffsetIsKeptAsZOrAsHours()
     {
         var instants = new[] { "2031-03-04T08:00:00.5Z", "2031-03-04T08:00:00.1234567+02:00", "2031-03-04T08:00:00+00:00" };
-        var content = Head + "[" + string.Join(",", instants.Select((instant, at) => $$"""{"id":"{{at}}","remetente":"Ana","instante":"{{instant}}","texto":"t"}""")) + "]}";
+        var content = Head + "[" + string.Join(",", instants.Select((instant, at) => $$"""{"id":"{{at}}","remetente":"Zqa","instante":"{{instant}}","texto":"t"}""")) + "]}";
 
         var units = Assert.IsType<ReadMaterial>(Reader.Read(Bytes(content)).Material).Units;
 
@@ -111,8 +111,8 @@ public sealed class ExportedConversationReaderTests
     [Fact]
     public void AnAnswerNamesTheMessageByItsIdWhereverInTheFileThatMessageIs()
     {
-        var content = Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"t","responde_a":"b"},"""
-            + """{"id":"b","remetente":"Bia","instante":"2031-03-04T08:01:00Z","texto":"u"}]}""";
+        var content = Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"t","responde_a":"b"},"""
+            + """{"id":"b","remetente":"Zqb","instante":"2031-03-04T08:01:00Z","texto":"u"}]}""";
 
         var units = Assert.IsType<ReadMaterial>(Reader.Read(Bytes(content)).Material).Units;
 
@@ -122,10 +122,10 @@ public sealed class ExportedConversationReaderTests
     [Fact]
     public void TwoMessagesOfTheSameSenderAnswerDifferentMessagesAndTheReaderKeepsWhich()
     {
-        var content = Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"t"},"""
-            + """{"id":"b","remetente":"Ana","instante":"2031-03-04T08:01:00Z","texto":"u"},"""
-            + """{"id":"c","remetente":"Bia","instante":"2031-03-04T08:02:00Z","texto":"v","responde_a":"b"},"""
-            + """{"id":"d","remetente":"Bia","instante":"2031-03-04T08:03:00Z","texto":"w","responde_a":"a"}]}""";
+        var content = Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"t"},"""
+            + """{"id":"b","remetente":"Zqa","instante":"2031-03-04T08:01:00Z","texto":"u"},"""
+            + """{"id":"c","remetente":"Zqb","instante":"2031-03-04T08:02:00Z","texto":"v","responde_a":"b"},"""
+            + """{"id":"d","remetente":"Zqb","instante":"2031-03-04T08:03:00Z","texto":"w","responde_a":"a"}]}""";
 
         var units = Assert.IsType<ReadMaterial>(Reader.Read(Bytes(content)).Material).Units;
 
@@ -145,7 +145,7 @@ public sealed class ExportedConversationReaderTests
     [Fact]
     public void AMessageThatIsWrongTakesTheWholeFileEvenWhenTheOnesBeforeItAreRight()
     {
-        var content = Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"t"},{"id":"b","remetente":"Bia","instante":"sem fuso","texto":"u"}]}""";
+        var content = Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"t"},{"id":"b","remetente":"Zqb","instante":"sem fuso","texto":"u"}]}""";
 
         var outcome = Reader.Read(Bytes(content));
 
@@ -168,7 +168,7 @@ public sealed class ExportedConversationReaderTests
     [Fact]
     public void BytesThatAreNotUtf8AreUnreadableAndNotAnException()
     {
-        var bytes = Encoding.UTF8.GetBytes(Head + """[{"id":"a","remetente":"Ana","instante":"2031-03-04T08:00:00Z","texto":"X"}]}""");
+        var bytes = Encoding.UTF8.GetBytes(Head + """[{"id":"a","remetente":"Zqa","instante":"2031-03-04T08:00:00Z","texto":"X"}]}""");
         var at = Array.IndexOf(bytes, (byte)'X');
         bytes[at] = 0xFF;
         var withBom = new byte[] { 0xEF, 0xBB, 0xBF }.Concat(Encoding.UTF8.GetBytes(Head + "[]}")).ToArray();

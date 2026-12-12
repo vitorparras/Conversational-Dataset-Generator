@@ -82,9 +82,9 @@ public sealed class EmptyingEntryTests(BrowserFixture browser, EmptyingHostFixtu
     {
         await using var tab = await OpenAsync(browser, emptying.Host, emptying.Host.Curator, Entry);
 
-        _ = await tab.Page.GotoAsync($"{Confirm}?item=Maria");
+        _ = await tab.Page.GotoAsync($"{Confirm}?item=zqx-a");
 
-        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Entry}\\?item=Maria$", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Entry}\\?item=zqx-a$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator("#item-erro")).ToHaveTextAsync(NotANumber);
         await Expect(tab.Page.Locator("#esvaziar")).ToHaveCountAsync(0);
     }

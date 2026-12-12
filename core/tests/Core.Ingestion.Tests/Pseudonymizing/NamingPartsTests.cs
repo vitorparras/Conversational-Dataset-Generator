@@ -36,8 +36,8 @@ public sealed class NamingPartsTests
             Own.ToString(),
             AnaEntry.ToString(),
             new OriginalOfKind("ZqxAna", MarkerKind.Place).ToString(),
-            new ConversationNames(new Dictionary<OriginalOfKind, string> { [Ana] = AnaMarker }, new Dictionary<OriginalOfKind, int>()).ToString(),
-            new MessageFacts(1, [new NamedMention(4, 3, AnaMarker, MarkerKind.Person)], new HashSet<MarkerKind> { MarkerKind.Place }, true).ToString(),
+            new ConversationNames(new Dictionary<OriginalOfKind, string> { [ZqxAna] = ZqxAnaMarker }, new Dictionary<OriginalOfKind, int>()).ToString(),
+            new MessageFacts(1, [new NamedMention(4, 3, ZqxAnaMarker, MarkerKind.Person)], new HashSet<MarkerKind> { MarkerKind.Place }, true).ToString(),
         ];
 
         Assert.Equal(

@@ -17,15 +17,15 @@ internal sealed class NamingConversation
 
     public const string OwnRaw = "e ZqxAninha?";
 
-    public const string AnaMarker = "PESSOA_7";
+    public const string ZqxAnaMarker = "PESSOA_7";
 
     private const int Group = 4;
 
-    public static OriginalOfKind Ana { get; } = new("ZqxAna", MarkerKind.Person);
+    public static OriginalOfKind ZqxAna { get; } = new("ZqxAna", MarkerKind.Person);
 
-    public static OriginalOfKind Aninha { get; } = new("ZqxAninha", MarkerKind.Person);
+    public static OriginalOfKind ZqxAninha { get; } = new("ZqxAninha", MarkerKind.Person);
 
-    public static MessageEntry AnaEntry { get; } = new(AnaMarker, MarkerKind.Person, "ZqxAna", false);
+    public static MessageEntry AnaEntry { get; } = new(ZqxAnaMarker, MarkerKind.Person, "ZqxAna", false);
 
     public static IReadOnlyList<ConversationItem> Items { get; } = [new(1, false, 11), new(2, false, 12)];
 

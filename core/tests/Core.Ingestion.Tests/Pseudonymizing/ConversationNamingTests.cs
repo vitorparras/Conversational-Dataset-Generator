@@ -19,8 +19,8 @@ public sealed class ConversationNamingTests
         var naming = new ConversationNaming();
         var work = new NamingConversation().Work(Items);
 
-        var withoutWork = await Assert.ThrowsAsync<ArgumentNullException>(() => naming.NamesAsync(null!, Own, [Aninha], Token));
-        var withoutOwn = await Assert.ThrowsAsync<ArgumentNullException>(() => naming.NamesAsync(work, null!, [Aninha], Token));
+        var withoutWork = await Assert.ThrowsAsync<ArgumentNullException>(() => naming.NamesAsync(null!, Own, [ZqxAninha], Token));
+        var withoutOwn = await Assert.ThrowsAsync<ArgumentNullException>(() => naming.NamesAsync(work, null!, [ZqxAninha], Token));
         var withoutFresh = await Assert.ThrowsAsync<ArgumentNullException>(() => naming.NamesAsync(work, Own, null!, Token));
 
         Assert.Equal(("work", "own", "fresh"), (withoutWork.ParamName, withoutOwn.ParamName, withoutFresh.ParamName));
@@ -32,9 +32,9 @@ public sealed class ConversationNamingTests
         var conversation = new NamingConversation();
         conversation.Maps[11] = [new MessageEntry("PESSOA_8", MarkerKind.Person, "ZqxAninha", false)];
 
-        var outcome = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [Aninha], Token);
+        var outcome = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
 
-        Assert.Equal((false, "PESSOA_8", 0, 0), (outcome.Refused, outcome.Names!.Shared[Aninha], outcome.Names.NewGroups.Count, conversation.Asked.Count));
+        Assert.Equal((false, "PESSOA_8", 0, 0), (outcome.Refused, outcome.Names!.Shared[ZqxAninha], outcome.Names.NewGroups.Count, conversation.Asked.Count));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class ConversationNamingTests
         var conversation = new NamingConversation();
         ConversationItem[] items = [new(1, true, null), new(2, false, 12)];
 
-        var outcome = await new ConversationNaming().NamesAsync(conversation.Work(items), Own, [Aninha], Token);
+        var outcome = await new ConversationNaming().NamesAsync(conversation.Work(items), Own, [ZqxAninha], Token);
 
         Assert.Equal((NamingOutcome.Refusal, 0), (outcome, conversation.Asked.Count));
     }
@@ -54,7 +54,7 @@ public sealed class ConversationNamingTests
         var conversation = new NamingConversation();
         conversation.Maps[11] = null;
 
-        var outcome = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [Aninha], Token);
+        var outcome = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
 
         Assert.Equal(new NamingOutcome(null, false), outcome);
     }
@@ -64,9 +64,9 @@ public sealed class ConversationNamingTests
     {
         var conversation = new NamingConversation();
 
-        var outcome = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [Aninha], Token);
+        var outcome = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
 
-        Assert.Equal((false, AnaMarker, 0), (outcome.Refused, outcome.Names!.Shared[Aninha], outcome.Names.NewGroups.Count));
+        Assert.Equal((false, ZqxAnaMarker, 0), (outcome.Refused, outcome.Names!.Shared[ZqxAninha], outcome.Names.NewGroups.Count));
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class ConversationNamingTests
     {
         var conversation = new NamingConversation();
 
-        _ = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [Aninha], Token);
+        _ = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
 
         Assert.Equal([new ItemText(FirstRaw, null), new ItemText(OwnRaw, "ZqxBeto")], Assert.Single(conversation.Asked));
     }
@@ -84,7 +84,7 @@ public sealed class ConversationNamingTests
     {
         var conversation = new NamingConversation();
 
-        _ = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [Aninha], Token);
+        _ = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
 
         Assert.Equal([11L], conversation.MapsOpened);
         Assert.Equal([1L], conversation.RawsRead);

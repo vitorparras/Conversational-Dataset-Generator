@@ -152,7 +152,7 @@ public sealed class ContentEmptierTests
         var (curator, item) = await ItemWithMapAsync(world);
 
         var result = await world.Emptier.EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(curator), 1, item, EmptyingMotive.ContractRequirement, "Maria da Silva"), TestContext.Current.CancellationToken);
+            new ItemEmptying(CustodyAuthor.Person(curator), 1, item, EmptyingMotive.ContractRequirement, "zqx-a da zqx-b"), TestContext.Current.CancellationToken);
 
         Assert.Equal((EmptyingOutcome.ReferenceRefused, string.Empty, Intact), (result.Outcome, await world.ScalarAsync(Events), await world.OwnerInDomainAsync(1, ItemCleared, ("id", item))));
     }

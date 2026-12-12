@@ -142,7 +142,7 @@ public sealed partial class EmptyingRoutesTests
     [DatabaseTheory]
     [InlineData("", Protocol, "Escolha o motivo do esvaziamento.")]
     [InlineData("motivo-que-nao-existe", Protocol, "Escolha o motivo do esvaziamento.")]
-    [InlineData(Removal, "Maria da Silva", "O protocolo aceita só letras, dígitos e . _ / -, até 64 caracteres.")]
+    [InlineData(Removal, "zqx-a da zqx-b", "O protocolo aceita só letras, dígitos e . _ / -, até 64 caracteres.")]
     [InlineData(Removal, "", "O protocolo aceita só letras, dígitos e . _ / -, até 64 caracteres.")]
     public async Task AFormWithoutAMotiveOrWithAProtocolThatIsNotANumberComesBackOnTheConfirmationAndNothingIsEmptied(string motive, string protocol, string refusal)
     {

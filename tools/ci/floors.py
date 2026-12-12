@@ -12,7 +12,6 @@ a report and exits 0, so each one it read is read here again.
 
 from __future__ import annotations
 
-import os
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -24,9 +23,9 @@ sys.path.append(str(ROOT / "tools"))
 
 from ci.shared import namespace_folder  # noqa: E402
 from ci.shared.areas_doc import EXEMPT, FOLDER, WHOLE, Area, area_of, read_areas, within  # noqa: E402
+from ci.shared.common import summarize  # noqa: E402
 from ci.shared.namespace_folder import BUILD_OUTPUT  # noqa: E402
 
-SUMMARY = "GITHUB_STEP_SUMMARY"
 UNOWNED = "(sem área)"
 # The first folder of a module's path that starts its dotted name.
 PYTHON_ROOTS = ("language_service", "tools")
@@ -211,10 +210,7 @@ def main(args: Sequence[str], root: Path = ROOT) -> int:
     failures, notes = verdicts(root, Path(args[0]), [Path(name) for name in args[1:]])
     lines = (*failures, *notes)
     print("\n".join(lines))
-    summary = os.environ.get(SUMMARY)
-    if summary:
-        with Path(summary).open("a", encoding="utf-8", newline="\n") as stream:
-            stream.write("\n".join(("### Pisos de cobertura", "", *(f"- {x}" for x in lines), "")))
+    summarize("\n".join(("### Pisos de cobertura", "", *(f"- {x}" for x in lines), "")))
     return 1 if failures else 0
 
 

@@ -10,6 +10,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// How many items of a batch are withheld, for its detail: the items not emptied that are not cleared for the version they hold, a number alone, read while the batch is open as after.
 /// Every test checks first that the triggers holding the clearance fire for every role, builds the withheld item by a write of its text, shows it withheld, and turns nothing off.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class WithheldCountTests
 {
     private const string WithholdItem = "UPDATE content.item_text SET sanitized_text = sanitized_text WHERE id = @id";

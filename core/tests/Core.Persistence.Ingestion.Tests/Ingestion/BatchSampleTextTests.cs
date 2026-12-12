@@ -10,6 +10,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The door of the text of the sample (issues 822 and 939): while the batch is open, the text of an item is sealed text of the database only for an item the sample drew,
 /// only after the event of the reading is in the same transaction, and only the pseudonymized text, never the sanitized nor the raw; an item without it takes no reading.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchSampleTextTests
 {
     private static readonly string Both =

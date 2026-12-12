@@ -8,6 +8,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// Of two batches of the same file, both reviewed while open, the first accepted keeps the file: the acceptance of the second answers that the file was received already, leaves
 /// the batch open and writes nothing to the chain (issue 101).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchSameFileAcceptanceTests
 {
     private const string State = "SELECT state FROM content.ingestion_batch WHERE id = @id";

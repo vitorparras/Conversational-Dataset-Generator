@@ -13,6 +13,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The counts of a batch for its detail (issue 821): how many passages each item sends to each destination, kept in clear with the item and never changed but by the emptying, which zeroes them
 /// (migration 0056); and the numbers of a batch still open, read by a function that answers numbers and codes alone (migration 0057).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchDetailCountsTests
 {
     private const string Passages = "SELECT removed_passages || ',' || pseudonymized_passages || ',' || preserved_passages FROM content.item_text WHERE id = @id";

@@ -10,6 +10,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// the review back. The statement of the approval itself asks it, so that an item that loses the text after the reading still keeps the batch out, and a mark that writes nothing is
 /// told by the places up to it only.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SamplePseudonymizedAnswerTests
 {
     private const int OtherDomain = 2;

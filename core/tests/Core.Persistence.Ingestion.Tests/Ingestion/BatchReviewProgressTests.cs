@@ -9,6 +9,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// only in an open batch whose sample was drawn and not yet reviewed, and the place of a finding is the one right after
 /// the last marked, told only by a review that found something, whoever writes.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchReviewProgressTests
 {
     private const string Mark = "UPDATE content.ingestion_batch SET reviewed_position = @position WHERE id = @id";

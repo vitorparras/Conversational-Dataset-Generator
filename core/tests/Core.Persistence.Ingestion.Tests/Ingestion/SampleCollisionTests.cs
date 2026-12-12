@@ -7,6 +7,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The review and the approval of a sample that meet a writer of the chain not yet committed (issue 822): they are repeated, so that the collision costs the caller nothing,
 /// and what they write is written once, with the batch in the state the review leaves it.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SampleCollisionTests
 {
     private const string State = "SELECT state || ',' || coalesce(reviewed_by::text, '-') FROM content.ingestion_batch WHERE id = @id";

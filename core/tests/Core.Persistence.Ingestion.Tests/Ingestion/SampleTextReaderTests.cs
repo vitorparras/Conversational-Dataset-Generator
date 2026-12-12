@@ -14,6 +14,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// is written once and before the text is opened, the map is never read, an item without the pseudonymized text or withheld shows nothing and records nothing, an item outside the sample is not found
 /// and records nothing, a reading that meets another writer on the chain is repeated, and a reading goes on, recorded, while the chain is broken.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SampleTextReaderTests
 {
     private const string Reads =

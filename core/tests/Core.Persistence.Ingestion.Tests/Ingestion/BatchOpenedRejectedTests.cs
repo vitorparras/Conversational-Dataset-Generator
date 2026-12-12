@@ -4,6 +4,7 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>A batch that is turned back as it opens is opened and rejected in one transaction (issue 75): no fall between the two leaves a batch open, and the chain holds the two events.</summary>
+[Trait("Category", "Database")]
 public sealed class BatchOpenedRejectedTests
 {
     private const string Reason = "invalid_rows";

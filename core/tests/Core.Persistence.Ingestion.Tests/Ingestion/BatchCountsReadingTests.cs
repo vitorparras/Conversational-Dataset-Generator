@@ -8,6 +8,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The counts of a batch are read over a source of connections, for a batch that is positive, and a batch with no item yet, or none at all, has no version and no item counted
 /// (issue 101).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchCountsReadingTests
 {
     [Fact]

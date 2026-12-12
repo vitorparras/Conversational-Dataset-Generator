@@ -11,6 +11,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// the whole batch with its material, both are in the chain whoever reviewed and whatever became of the batch,
 /// and no batch is accepted without a sample that was reviewed and found clean.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchReviewsTests
 {
     private const string TheDraw = "batch_sampled:administrative_act:-";

@@ -8,6 +8,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The register of the submissions as it is read (issue 75, lists and detail): only the domains given, any state, a batch rejected with its motive,
 /// filtered and cut in pages by the server.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchRegisterTests
 {
     private const string Reason = "too_large";

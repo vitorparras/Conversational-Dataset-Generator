@@ -8,6 +8,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The form a submission declares, and the form its format carries, kept with its batch (issue 821, migration 0055): written at the opening,
 /// one of the four forms or none for a batch that declared none, and never changed after, whoever writes.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchDeclaredFormTests
 {
     private const string Form = "SELECT declared_form FROM content.ingestion_batch WHERE id = @id";

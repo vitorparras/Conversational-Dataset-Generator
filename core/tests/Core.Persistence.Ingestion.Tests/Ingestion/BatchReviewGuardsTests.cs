@@ -8,6 +8,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// <summary>
 /// What the review of a batch refuses before it touches the database, each by the name of what was refused, and what a finding removes: the material of that batch and no other.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchReviewGuardsTests
 {
     [Fact]

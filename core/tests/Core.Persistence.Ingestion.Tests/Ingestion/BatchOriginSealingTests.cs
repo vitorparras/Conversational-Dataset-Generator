@@ -11,6 +11,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The origin of a submission as the area of the batches seals and keeps it (issue 75, part 2b): the declaration carries the sealed text and its key, the batch keeps only the state in clear,
 /// and the row of the origin is born with the batch, in its domain, with the key it was sealed under.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchOriginSealingTests
 {
     private const string Origin = "origem sintetica zqx";

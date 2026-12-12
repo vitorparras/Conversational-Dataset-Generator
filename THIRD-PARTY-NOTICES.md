@@ -14,7 +14,7 @@ licença que cada projeto declara.
 
 | Pacote | Versão | Licença declarada |
 |---|---|---|
-| Microsoft.AspNetCore.App.Internal.Assets | 10.0.15 | MIT |
+| Microsoft.AspNetCore.App.Internal.Assets | 10.0.16 | MIT |
 | Microsoft.Extensions.AmbientMetadata.Application | 11.0.1 | MIT |
 | Microsoft.Extensions.Compliance.Abstractions | 11.0.1 | MIT |
 | Microsoft.Extensions.Compliance.Redaction | 11.0.1 | MIT |
@@ -98,5 +98,5 @@ licença que cada projeto declara.
 
 | Pacote | Versão | Licença declarada |
 |---|---|---|
-| Runtime do .NET (Microsoft.NETCore.App e Microsoft.AspNetCore.App) | o do SDK 10.0.404 | MIT |
+| Runtime do .NET (Microsoft.NETCore.App e Microsoft.AspNetCore.App) | o do SDK 10.0.405 | MIT |
 | CPython, na distribuição python-build-standalone | 3.12.13 | PSF-2.0 |

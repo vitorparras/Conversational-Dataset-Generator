@@ -103,8 +103,8 @@ jobs:
           path: .verify-code
       - name: Pôr os relatórios de cada job numa pasta com o nome dele
         run: for d in .verify-code/testes-nucleo-*; do mv "$d" ".verify-code/${d#.verify-code/testes-nucleo-}"; done
-      - name: Instalar o ReportGenerator na versão do manifesto (.config/dotnet-tools.json)
-        run: python3 tools/ci/retry.py -- dotnet tool restore --configfile core/nuget.config
+      - name: Instalar o ReportGenerator do nupkg com a soma fixada (.config/dotnet-tools.json)
+        uses: ./.github/actions/restore-dotnet-tools
       - name: Juntar os relatórios do núcleo e das ferramentas e pôr o resumo no job
         run: >-
           dotnet reportgenerator "-reports:.verify-code/*/*.cobertura.xml;.verify-code/tools/coverage.xml"
@@ -150,8 +150,8 @@ jobs:
           uv run --locked --directory language-service coverage xml
           --data-file "$GITHUB_WORKSPACE/.verify-code/service/.coverage"
           -o "$GITHUB_WORKSPACE/.verify-code/service/coverage.xml"
-      - name: Instalar o ReportGenerator na versão do manifesto (.config/dotnet-tools.json)
-        run: python3 tools/ci/retry.py -- dotnet tool restore --configfile core/nuget.config
+      - name: Instalar o ReportGenerator do nupkg com a soma fixada (.config/dotnet-tools.json)
+        uses: ./.github/actions/restore-dotnet-tools
       - name: Juntar o relatório do serviço com o ReportGenerator e pôr o resumo no job
         run: >-
           dotnet reportgenerator "-reports:.verify-code/service/coverage.xml"
@@ -664,6 +664,11 @@ jobs:
         run: python3 tools/ci/retry.py -- pip install -r tools/ci/service-requirements.txt
       - name: Sincronizar o ambiente do serviço (o modelo do spaCy vem do GitHub; só baixar repete, nunca o pytest)
         run: python3 tools/ci/retry.py -- uv sync --locked --directory language-service
+      - name: Instalar o Stryker.NET do nupkg com a soma fixada (core/dotnet-tools.json)
+        if: startsWith(matrix.module, 'Core.')
+        uses: ./.github/actions/restore-dotnet-tools
+        with:
+          folder: core
       - name: Mutar o módulo crítico da matriz (Stryker.NET ou mutmut, um worker)
         env:
           MODULE: ${{ matrix.module }}

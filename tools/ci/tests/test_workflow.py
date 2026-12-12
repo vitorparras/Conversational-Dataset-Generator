@@ -239,7 +239,7 @@ class CoverageTests(unittest.TestCase):
         for name, reports in READ.items():
             with self.subTest(job=name):
                 text = " ".join(job(name).split())
-                restore = text.index("retry.py -- dotnet tool restore")
+                restore = text.index(f"uses: {RESTORE_TOOLS}")
                 merge = text.index(f'dotnet reportgenerator "-reports:{reports}"')
                 floors = text.index(
                     "python tools/ci/floors.py .verify-code/coverage/Cobertura.xml "
@@ -260,7 +260,7 @@ class CoverageTests(unittest.TestCase):
                 for gone in ("--step coverage", "--previous", "actions/cache", "cobertura-"):
                     self.assertNotIn(gone, text)
                 # The gate at the top of `dotnet` exits 1 on its own; the measuring steps follow it.
-                measuring = text[text.index("dotnet tool restore") :]
+                measuring = text[text.index(RESTORE_TOOLS) :]
                 self.assertNotRegex(measuring, r"continue-on-error|\|\||set \+e")
 
 
@@ -325,6 +325,43 @@ def remote_job(name: str) -> str:
     start = text.index(f"\n  {name}:\n")
     following = re.search(r"\n  [a-z_]+:\n", text[start + 1 :])
     return text[start : start + 1 + following.start()] if following else text[start:]
+
+
+RESTORE_TOOLS = "./.github/actions/restore-dotnet-tools"
+ACTION = support.CI.parents[1] / ".github" / "actions" / "restore-dotnet-tools" / "action.yml"
+
+
+class DotnetToolsTests(unittest.TestCase):
+    """ReportGenerator and Stryker.NET come from a nupkg whose SHA-512 is pinned (#1222)."""
+
+    def test_every_tool_of_both_manifests_has_its_sum_pinned_in_the_action(self) -> None:
+        action = ACTION.read_text(encoding="utf-8")
+        for manifest in (MANIFEST, support.CI.parents[1] / "core" / "dotnet-tools.json"):
+            for name, tool in json.loads(manifest.read_text(encoding="utf-8"))["tools"].items():
+                with self.subTest(tool=name):
+                    version = re.escape(tool["version"])
+                    pin = rf'"{re.escape(name)} {version}"\) sum=[0-9a-f]{{128}} ;;'
+                    self.assertRegex(action, pin)
+
+    def test_the_sum_is_checked_before_a_restore_that_reads_only_the_local_folder(self) -> None:
+        action = ACTION.read_text(encoding="utf-8")
+        check = 'echo "$sum  $nupkg" | sha512sum -c --strict -'
+        restore = 'dotnet tool restore --configfile "$config"'
+
+        self.assertLess(action.index("curl"), action.index(check))
+        self.assertLess(action.index(check), action.index(restore))
+        self.assertIn("<clear />", action)
+        self.assertNotIn("nuget.config", action)
+
+    def test_no_job_restores_a_tool_straight_from_the_feed(self) -> None:
+        for path in (WORKFLOW, REMOTE):
+            with self.subTest(workflow=path.name):
+                self.assertNotIn("dotnet tool restore", path.read_text(encoding="utf-8"))
+
+    def test_the_mutation_installs_stryker_from_its_pinned_nupkg_before_mutating(self) -> None:
+        for text in (job("mutation_module"), remote_job("mutation_module")):
+            restore = text.index(f"uses: {RESTORE_TOOLS}")
+            self.assertIn("folder: core", text[restore : text.index("mutate.py")])
 
 
 class MutationTests(unittest.TestCase):

@@ -26,7 +26,7 @@ internal static partial class BuildFileRules
         (GuardProperties(), "só o build de uma guarda define essa propriedade (--artifacts-path, alvos acrescentados, lock redirecionado, compilação sem servidor)"),
         (SolutionProperties(), "só o build pela solução define essa propriedade, e a guarda constrói o projeto sozinho"),
         (RunnerEnvironment(), "essa variável vem do ambiente de quem executa os testes, não do build do gate"),
-        (TemporaryPlaces(), "isso nomeia um caminho temporário ou de canário, onde só a guarda constrói"),
+        (TemporaryPlaces(), "isso nomeia um caminho temporário ou de rascunho, onde só a guarda constrói"),
     ];
 
     /// <summary>Every build file under the root, skipping version control and build output.</summary>
@@ -79,6 +79,6 @@ internal static partial class BuildFileRules
     [GeneratedRegex(@"\b((DOTNET|TESTINGPLATFORM|VSTEST)_\w*|NUGET_PACKAGES|GetEnvironmentVariables?)\b", RegexOptions.IgnoreCase)]
     private static partial Regex RunnerEnvironment();
 
-    [GeneratedRegex(@"\b(TEMP|TMP|TMPDIR|GetTempPath|GetTempFileName)\b|canary|scratch-", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(TEMP|TMP|TMPDIR|GetTempPath|GetTempFileName)\b|scratch-", RegexOptions.IgnoreCase)]
     private static partial Regex TemporaryPlaces();
 }

@@ -33,7 +33,8 @@ request roda o portão rápido, e o job "Portão do pull request" é o único ch
 rodam também a mutação, o `package`, o `offline_start`, a pasta do serviço e o `trivy`; antes de
 fechar uma fase, a execução manual tem de passar. O `package` roda também o fuzzing dos leitores da
 ingestão (`ReaderFuzzTests`, `CDG_FUZZ_CASES` casos); quando reprova, o artefato `fuzz-leitores`
-guarda o arquivo que quebrou o leitor e a semente.
+guarda o arquivo que quebrou o leitor, já reduzido pelo CsCheck, e a mensagem com a semente, sem a
+pilha.
 
 Num pull request que só muda Markdown de `docs/` ou da raiz que nenhum código, teste ou ferramenta
 lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e `tools/`), e em

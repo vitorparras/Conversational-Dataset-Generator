@@ -8,7 +8,7 @@ namespace Core.Ingestion.Tests;
 
 /// <summary>
 /// Every reader of the installation, fed files broken in every way the generators know, gives one of the two outcomes and never an exception.
-/// A pull request runs the declared cases; the night raises them and keeps the file that broke a reader, made only of synthetic bytes, with the seed.
+/// A pull request runs the declared cases; the night raises them and keeps the file CsCheck reduced, made only of synthetic bytes, with the message that names the seed.
 /// </summary>
 public sealed class ReaderFuzzTests
 {
@@ -53,17 +53,40 @@ public sealed class ReaderFuzzTests
     public void BrokenFilesAreAlwaysOneOfTheTwoOutcomesInEveryReader() =>
         Fuzz(Installed(), Files, Budget(Environment.GetEnvironmentVariable(CasesVariable)), Environment.GetEnvironmentVariable(FolderVariable));
 
+    /// <summary>The generator counts down, so the input CsCheck reduces to is the longest that breaks the reader, not the shortest one tried.</summary>
     [Fact]
-    public void AReaderThatThrowsLeavesTheFileThatBrokeItAndTheSeed()
+    public void AReaderThatThrowsLeavesTheFileCsCheckReducedAndOnlyTheMessageWithTheSeed()
     {
         var folder = Directory.CreateTempSubdirectory("cdg-fuzz-");
         try
         {
-            Assert.ThrowsAny<Exception>(() => Fuzz([new ThrowingReader()], Gen.Int[0, 100].Select(length => new byte[length]), PropertyBudget.Declared, folder.FullName));
+            var failure = Assert.ThrowsAny<Exception>(() => Fuzz([new ThrowingReader()], Gen.Int[0, 100].Select(count => new byte[100 - count]), PropertyBudget.Declared, folder.FullName));
 
             var kept = File.ReadAllBytes(Path.Combine(folder.FullName, BrokenFile));
             Assert.Throws<InvalidOperationException>(() => new ThrowingReader().Read(kept));
-            Assert.Contains(PropertyRunner.SeedVariable, File.ReadAllText(Path.Combine(folder.FullName, FailureFile)), StringComparison.Ordinal);
+            Assert.Equal(FailedSample.CounterexampleIn(failure.Message), Check.Print(kept));
+            var written = File.ReadAllText(Path.Combine(folder.FullName, FailureFile));
+            Assert.Contains(PropertyRunner.SeedVariable, written, StringComparison.Ordinal);
+            Assert.Equal(failure.Message, written);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AFailureWithNoFileThatBrokeAReaderLeavesOnlyItsMessage()
+    {
+        var folder = Directory.CreateTempSubdirectory("cdg-fuzz-");
+        try
+        {
+            var late = new PropertyBudget(Cases: 1000, Deadline: TimeSpan.FromMilliseconds(200));
+
+            var failure = Assert.Throws<TimeoutException>(() => Fuzz([new SlowReader()], Gen.Int[0, 10].Select(length => new byte[length]), late, folder.FullName));
+
+            Assert.Equal(failure.Message, File.ReadAllText(Path.Combine(folder.FullName, FailureFile)));
+            Assert.False(File.Exists(Path.Combine(folder.FullName, BrokenFile)));
         }
         finally
         {
@@ -73,13 +96,13 @@ public sealed class ReaderFuzzTests
 
     private static void Fuzz(IReadOnlyList<ISourceReader> readers, Gen<byte[]> files, PropertyBudget budget, string? folder)
     {
-        var smallest = new Smallest();
+        // CsCheck prints the input it reduced to when it builds the failure, so the print keeps that input.
+        byte[]? reduced = null;
         try
         {
-            new PropertyRunner(Environment.GetEnvironmentVariable, budget, TestContext.Current.SendDiagnosticMessage).Check(files, bytes =>
-            {
-                var passed = false;
-                try
+            new PropertyRunner(Environment.GetEnvironmentVariable, budget, TestContext.Current.SendDiagnosticMessage).Check(
+                files,
+                bytes =>
                 {
                     foreach (var reader in readers)
                     {
@@ -87,23 +110,19 @@ public sealed class ReaderFuzzTests
                         Assert.True((outcome.Material is null) != (outcome.Reason is null));
                         reader.Recognizes(bytes.AsSpan(0, Math.Min(bytes.Length, reader.Limits.HeadBytes)));
                     }
-
-                    passed = true;
-                }
-                finally
+                },
+                bytes =>
                 {
-                    if (!passed)
-                    {
-                        smallest.Offer(bytes);
-                    }
-                }
-            });
+                    reduced = bytes;
+                    return Check.Print(bytes);
+                });
         }
         catch (Exception failure) when (folder is not null)
         {
+            // Only the message, with the seed: the stack carries the paths of the runner.
             Directory.CreateDirectory(folder);
-            File.WriteAllText(Path.Combine(folder, FailureFile), failure.ToString());
-            if (smallest.Bytes is { } bytes)
+            File.WriteAllText(Path.Combine(folder, FailureFile), failure.Message);
+            if (failure is CsCheckException && reduced is { } bytes)
             {
                 File.WriteAllBytes(Path.Combine(folder, BrokenFile), bytes);
             }
@@ -159,23 +178,22 @@ public sealed class ReaderFuzzTests
 
     private readonly record struct Edit(EditKind Kind, int At, int Length, int Token, byte Value);
 
-    /// <summary>The shortest file that broke a reader; the property runs on several threads at once.</summary>
-    private sealed class Smallest
+    /// <summary>A reader that answers, but slower than any deadline of the test allows.</summary>
+    private sealed class SlowReader : ISourceReader
     {
-        private readonly Lock gate = new();
+        public string Format => "fuzz-lento/1";
 
-        public byte[]? Bytes { get; private set; }
+        public MaterialForm Form => MaterialForm.Conversation;
 
-        public void Offer(byte[] bytes)
+        public ReadLimits Limits { get; } = new(MaxDepth: 1, MaxUnits: 1, MaxTextBytes: 1, HeadBytes: 1);
+
+        public ReadOutcome Read(ReadOnlyMemory<byte> content)
         {
-            lock (gate)
-            {
-                if (Bytes is null || bytes.Length < Bytes.Length)
-                {
-                    Bytes = bytes;
-                }
-            }
+            Thread.Sleep(TimeSpan.FromMilliseconds(50));
+            return ReadOutcome.Unreadable(UnreadableReason.Corrupted);
         }
+
+        public bool Recognizes(ReadOnlySpan<byte> head) => false;
     }
 
     /// <summary>A reader with a defect: past <see cref="MostBytes" /> it throws instead of answering, so the shortest files never break it.</summary>

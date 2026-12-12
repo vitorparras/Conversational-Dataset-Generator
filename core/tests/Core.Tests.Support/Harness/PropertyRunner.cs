@@ -25,7 +25,8 @@ public sealed class PropertyRunner
     public static PropertyRunner FromProcess() =>
         new(Environment.GetEnvironmentVariable, PropertyBudget.Declared, TestContext.Current.SendDiagnosticMessage);
 
-    public void Check<T>(Gen<T> generator, Action<T> property)
+    /// <summary>Runs the property; <paramref name="print" />, when given, is the one CsCheck calls on the input it reduced to.</summary>
+    public void Check<T>(Gen<T> generator, Action<T> property, Func<T, string>? print = null)
     {
         if (!string.IsNullOrWhiteSpace(environment(TimeVariable)))
         {
@@ -34,7 +35,7 @@ public sealed class PropertyRunner
 
         var seed = environment(SeedVariable);
         using var cancellation = new CancellationTokenSource();
-        var run = Task.Run(() => Sample(generator, property, string.IsNullOrWhiteSpace(seed) ? null : seed, cancellation.Token));
+        var run = Task.Run(() => Sample(generator, property, print, string.IsNullOrWhiteSpace(seed) ? null : seed, cancellation.Token));
 
         if (Task.WaitAny([run], budget.Deadline) < 0)
         {
@@ -46,7 +47,7 @@ public sealed class PropertyRunner
     }
 
     /// <summary>A seeded run replays that one case first, so the shrinking is the one the seed names, then goes on to the declared cases.</summary>
-    private void Sample<T>(Gen<T> generator, Action<T> property, string? seed, CancellationToken token)
+    private void Sample<T>(Gen<T> generator, Action<T> property, Func<T, string>? print, string? seed, CancellationToken token)
     {
         void Guarded(T value)
         {
@@ -56,9 +57,9 @@ public sealed class PropertyRunner
 
         if (seed is not null)
         {
-            generator.Sample(Guarded, iter: 1, seed: seed, threads: 1, writeLine: _ => { });
+            generator.Sample(Guarded, iter: 1, seed: seed, threads: 1, writeLine: _ => { }, print: print);
         }
 
-        generator.Sample(Guarded, iter: budget.Cases, seed: seed, writeLine: report);
+        generator.Sample(Guarded, iter: budget.Cases, seed: seed, writeLine: report, print: print);
     }
 }

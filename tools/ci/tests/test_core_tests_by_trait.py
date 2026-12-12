@@ -167,7 +167,8 @@ class CoreTestsByTraitTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(calls, [])
         self.assertIn(
-            "core/tests/Zqx.B.Tests tem teste marcado Category=Database e não tem Zqx.B.Tests.csproj",
+            "core/tests/Zqx.B.Tests tem teste marcado Category=Database"
+            " e não tem Zqx.B.Tests.csproj",
             output,
         )
 

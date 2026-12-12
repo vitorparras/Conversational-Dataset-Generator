@@ -3,7 +3,8 @@
 
 First the build, the tests and the format of the core, over the projects the diff reaches, one at
 a time, under the machine lock; then the tools/ci shell scripts the jobs of the `gate` job of
-verify-code.yml run, in its order, the docs, as the other workflow, and the commit titles.
+verify-code.yml run, in its order, the docs, as the other workflow, the ruff of the tools, as the
+`tools` job runs it, and the commit titles.
 Scripts and jobs that need what only the CI sets up are named, not run. No remote build before
 the push: this check, then the pull request CI.
 The report fits 40 lines (the rest in `.verify-code/check.log`); exit 0 if all pass."""
@@ -50,7 +51,7 @@ CI_JOBS = {
     "browser": "o navegador só roda na CI",
     "static_analysis": PINNED,
     "core_tests": f"as pernas com banco e de arquitetura: precisam do banco ou {MSBUILD}",
-    "tools": f"os testes com o serviço real, o lint das ferramentas: {SERVICE}",
+    "tools": f"os testes com o serviço real e o pyright das ferramentas: {SERVICE}",
     "python": f"testes, noqa, ruff e pyright do serviço: {SERVICE}",
     "properties": f"as propriedades: {SERVICE}",
 }
@@ -66,6 +67,19 @@ def docs(ctx: Context) -> StepResult:
     if outcome.ok:
         return passed("docs", "documentação conforme")
     return failed("docs", "verify-docs reprovou:", *tail(outcome.text))
+
+
+def ruff_tools(ctx: Context) -> StepResult:
+    """The format and the check of the ruff over tools/, as the `tools` job runs them; both run."""
+    ruff = [sys.executable, "-m", "ruff"]
+    config = ["--config", "ruff.toml", "tools"]
+    outcomes = [
+        ctx.run([*ruff, *step, *config], ctx.root) for step in (["format", "--check"], ["check"])
+    ]
+    if all(outcome.ok for outcome in outcomes):
+        return passed("ruff_tools", "ferramentas no formato e sem achado do ruff")
+    found = [line for outcome in outcomes if not outcome.ok for line in tail(outcome.text)]
+    return failed("ruff_tools", "o ruff reprovou tools/:", *found)
 
 
 def timed(step: Callable[..., StepResult], ctx: Context, *args: object) -> StepResult:
@@ -175,7 +189,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             results, left = gate_run(ctx)
     except TimeoutError as busy:
         results = [failed("trava", str(busy))]
-    results += [timed(docs, ctx), timed(commit_titles.run, ctx)]
+    results += [timed(docs, ctx), timed(ruff_tools, ctx), timed(commit_titles.run, ctx)]
     lines = render(results, left, time.monotonic() - start)
     (ROOT / LOG).write_text("\n".join(lines) + "\n", encoding="utf-8")
     if len(lines) > REPORT_LINES:

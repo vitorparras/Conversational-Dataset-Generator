@@ -5,13 +5,17 @@
 # The packages of the base are upgraded at build (#1224): the fixes of bookworm-security reach the image before a new digest
 # of the base brings them, at the cost of an image that is no longer the same bytes on every build. gosu goes away: the
 # entrypoint calls it only when it runs as root, and the server here always runs as postgres.
+# The server and its client stay on the version of the tag: a minor release of the repository reaches the image with a new
+# digest of the base, never through the upgrade. The base edits a configuration file of postgresql-common, which the upgrade
+# keeps instead of stopping at the prompt dpkg opens without a terminal.
 FROM postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
 
 USER root
 
 RUN set -eux; \
+    apt-mark hold postgresql-17 postgresql-client-17; \
     apt-get -o Acquire::Retries=3 update; \
-    apt-get -o Acquire::Retries=3 upgrade -y; \
+    apt-get -o Acquire::Retries=3 upgrade -y -o Dpkg::Options::=--force-confold; \
     apt-get -o Acquire::Retries=3 install -y --no-install-recommends postgresql-17-pgaudit; \
     dpkg-query -W -f='pacote instalado: ${Package}=${Version}\n' postgresql-17-pgaudit; \
     rm -rf /var/lib/apt/lists/*; \

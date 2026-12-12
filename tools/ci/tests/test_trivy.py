@@ -6,7 +6,7 @@ import os
 import shutil
 import tempfile
 import unittest
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from . import support
@@ -481,6 +481,17 @@ class AcceptedRisksTests(ScanCase):
         self.assertIn(
             f"  CVE-0000-00001 em core/src/Zqx/packages.lock.json, venceu em {today}: {REASON}",
             lines,
+        )
+
+    def test_a_risk_that_expires_tomorrow_still_applies(self) -> None:
+        tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
+
+        code, lines, _ = self.accept(ENTRY.replace("2099-01-01", tomorrow))
+
+        self.assertEqual(code, 0, lines)
+        self.assertIn(f"riscos aceitos em {IGNORE}: 2", lines)
+        self.assertIn(
+            f"  CVE-0000-00001 em core/src/Zqx/packages.lock.json, até {tomorrow}: {REASON}", lines
         )
 
     def test_the_file_of_the_repository_is_valid(self) -> None:

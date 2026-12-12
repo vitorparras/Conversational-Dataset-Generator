@@ -91,6 +91,11 @@ class WhichCommandsDownloadTests(unittest.TestCase):
             ["docker", "run", "--rm", "x"],
             ["git", "status"],
             ["gitleaks", "git"],
+            # Run straight or through retry.py, which repeats them without asking is_download.
+            ["curl", "-sSfL", "https://x.invalid/y"],
+            ["wget", "https://x.invalid/y"],
+            ["trivy", "fs", "."],
+            ["pip-audit", "-r", "requirements.txt"],
             [],
         )
         for command in commands:

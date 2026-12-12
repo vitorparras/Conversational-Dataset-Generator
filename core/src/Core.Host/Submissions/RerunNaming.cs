@@ -43,11 +43,15 @@ internal static class RerunNaming
             WorkOf(work.Steps, work.Swap, recognizer, reading, layout), OwnOf(held, layout), fresh, cancellationToken).ConfigureAwait(false);
         if (named.Names is { } names)
         {
-            return again => RerunAnswer.Of(DecidedItemTexts.Rerun(work.Swap, again, StepsOf(again), names));
+            return again => RerunAnswer.Of(Recognized(DecidedItemTexts.Rerun(work.Swap, again, StepsOf(again), names), named));
         }
 
         return named.Refused ? _ => new RerunAnswer(null, RerunRefusal.PseudonymWithoutPair) : _ => RerunAnswer.Unanswered;
     }
+
+    /// <summary>What the rerun produced, with the versions of the recognizer of the analysis the names were grouped by; as it is when the maps named them, with no analysis.</summary>
+    private static Resanitized? Recognized(Resanitized? produced, NamingOutcome named) =>
+        produced is null ? null : produced with { ModelVersion = named.ModelVersion, ContractVersion = named.ContractVersion };
 
     /// <summary>What the steps in force make of what the item holds.</summary>
     private static RerunText ProducedOf(SanitizationRerun steps, RerunSource held) => steps.Rerun(held.Raw, DecidedItemTexts.Held(held), held.StoredText);

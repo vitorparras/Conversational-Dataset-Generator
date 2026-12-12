@@ -24,12 +24,6 @@ public sealed class RerunConversationReadsTests
     private const string AsDocument =
         "ALTER TABLE content.ingestion_batch DISABLE TRIGGER USER; UPDATE content.ingestion_batch SET declared_form = 'document'; ALTER TABLE content.ingestion_batch ENABLE TRIGGER USER";
 
-    /// <summary>Takes from every item what the coreference gave it, as an item stored before it holds.</summary>
-    private const string BeforeTheCoreference =
-        "ALTER TABLE content.item_text DISABLE TRIGGER USER; ALTER TABLE content.reversal_map DISABLE TRIGGER USER; ALTER TABLE content.item_marker DISABLE TRIGGER USER; "
-        + "DELETE FROM content.item_marker; DELETE FROM content.reversal_map; UPDATE content.item_text SET pseudonymized_text = NULL; "
-        + "ALTER TABLE content.item_text ENABLE TRIGGER USER; ALTER TABLE content.reversal_map ENABLE TRIGGER USER; ALTER TABLE content.item_marker ENABLE TRIGGER USER";
-
     private static readonly (string, string)[] Joao = [("ZqxJoão", "PERSON"), ("ZqxJoao", "PERSON")];
 
     // Adjustment 1: the items of a document are not one conversation; each opens its own map alone and keeps a marker of its own.

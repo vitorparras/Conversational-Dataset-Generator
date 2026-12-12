@@ -16,6 +16,9 @@ internal sealed class GroupTableRecognizer : IRecognizer
     /// <summary>The group of an author; an author not here gets a group of its own.</summary>
     internal Dictionary<string, int> Authors { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The version of the model the answers give; none by default, and it may change between the submission and the rerun.</summary>
+    internal string? ModelVersion { get; set; }
+
     /// <summary>Whether the service is down, refusing the connection.</summary>
     internal bool Down { get; set; }
 
@@ -36,7 +39,7 @@ internal sealed class GroupTableRecognizer : IRecognizer
         ArgumentNullException.ThrowIfNull(request);
         _ = Interlocked.Increment(ref calls);
         Occurrence[] found = [.. Found(null, request.Text).Select(hit => new Occurrence(hit.Start, hit.End, hit.Word.Kind, "PROPN", "nsubj"))];
-        return Task.FromResult(Down ? RecognitionOutcome.Unavailable(UnavailabilityReason.ConnectionRefused) : RecognitionOutcome.Analyzed(new AnalysisResponse(found, ModelVersion: null)));
+        return Task.FromResult(Down ? RecognitionOutcome.Unavailable(UnavailabilityReason.ConnectionRefused) : RecognitionOutcome.Analyzed(new AnalysisResponse(found, ModelVersion)));
     }
 
     public Task<ItemRecognitionOutcome> RecognizeItemAsync(ItemAnalysisRequest request, CancellationToken cancellationToken)
@@ -59,7 +62,7 @@ internal sealed class GroupTableRecognizer : IRecognizer
             authors.Add(new AuthorGroup(author, Authors.TryGetValue(author, out var group) ? group : next++));
         }
 
-        return Task.FromResult(ItemRecognitionOutcome.Analyzed(new ItemAnalysisResponse(found, authors, ModelVersion: null)));
+        return Task.FromResult(ItemRecognitionOutcome.Analyzed(new ItemAnalysisResponse(found, authors, ModelVersion)));
     }
 
     private IEnumerable<(Word Word, int Start, int End)> Found(int? text, string value)

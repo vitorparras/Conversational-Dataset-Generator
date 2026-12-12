@@ -22,6 +22,12 @@ internal sealed class ConversationRerun : IAsyncDisposable
     /// <summary>The word a message holds for the step of the submission to forget the names of it.</summary>
     internal const string Cut = "zqxcorta";
 
+    /// <summary>Takes from every item what the coreference gave it, as an item stored before it holds.</summary>
+    internal const string BeforeTheCoreference =
+        "ALTER TABLE content.item_text DISABLE TRIGGER USER; ALTER TABLE content.reversal_map DISABLE TRIGGER USER; ALTER TABLE content.item_marker DISABLE TRIGGER USER; "
+        + "DELETE FROM content.item_marker; DELETE FROM content.reversal_map; UPDATE content.item_text SET pseudonymized_text = NULL; "
+        + "ALTER TABLE content.item_text ENABLE TRIGGER USER; ALTER TABLE content.reversal_map ENABLE TRIGGER USER; ALTER TABLE content.item_marker ENABLE TRIGGER USER";
+
     private const string WaitingOnALock = "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'";
 
     private const string Reads = "('raw_text_read', 'occurrences_read', 'sanitized_text_read', 'reversal_entries_read', 'item_resanitized')";

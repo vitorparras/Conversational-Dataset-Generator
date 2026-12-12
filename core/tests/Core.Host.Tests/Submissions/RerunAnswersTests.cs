@@ -12,7 +12,8 @@ namespace Core.Host.Tests.Submissions;
 /// <summary>
 /// The first pseudonymized text of an item stored before the coreference (issue 102, F3): the service is asked once for the raw texts of its batch, with no author, and gives only the
 /// groups; each occurrence held takes the group of its pair and keeps its destination, but for the place a slice before A preserved, which becomes a marker (0056). An occurrence held
-/// with no pair refuses the item with the reason, and a service that does not answer leaves it unanswered.
+/// with no pair refuses the item with the reason, and a service that does not answer leaves it unanswered. The text asked of the service carries the model of the answer, kept for
+/// the batch, and the contract; one rerun without asking carries none.
 /// </summary>
 public sealed class RerunAnswersTests
 {
@@ -179,6 +180,42 @@ public sealed class RerunAnswersTests
 
         // The batch after the last remembered lets the others go: the first is asked again, and the last, kept, is not.
         Assert.Equal(RerunAnswers.Remembered + 2, recognizer.AskedItems.Count);
+    }
+
+    [Fact]
+    public async Task ItemsOfABatchCarryTheModelOfTheOneAnswerAndTheContract()
+    {
+        var recognizer = Answering(new Occurrence(0, Place.Length, OccurrenceKinds.Location, "PROPN", "nsubj"));
+        var answers = new RerunAnswers(_ => Texts);
+        var first = Old(OccurrenceDestination.Pseudonymize) with { Layout = Layout(7, 8) };
+
+        var answered = new[] { await PreparedAsync(answers, recognizer, first), await PreparedAsync(answers, recognizer, first with { ItemId = 8 }) };
+
+        _ = Assert.Single(recognizer.AskedItems);
+        Assert.All(answered, answer => Assert.Equal(("zqx-model-0102", ContractVersion.Current), (answer.Produced?.ModelVersion, answer.Produced?.ContractVersion)));
+    }
+
+    [Fact]
+    public async Task ModelLongerThanTheColumnHoldsIsNotCarriedButTheContractIs()
+    {
+        var recognizer = new AnsweringRecognizer(RecognitionOutcome.Analyzed(new AnalysisResponse([new Occurrence(0, Place.Length, OccurrenceKinds.Location, "PROPN", "nsubj")], new string('z', 129))));
+
+        var answer = await AnswerAsync(recognizer, Old(OccurrenceDestination.Pseudonymize));
+
+        var produced = Assert.IsType<Resanitized>(answer.Produced);
+        Assert.Equal(((string?)null, ContractVersion.Current), (produced.ModelVersion, produced.ContractVersion));
+    }
+
+    [Fact]
+    public async Task ItemRerunWithoutAskingTheServiceCarriesNoVersion()
+    {
+        var recognizer = Answering();
+        var held = Old(OccurrenceDestination.Pseudonymize) with { Layout = null, Map = [new NewMapEntry("LUGAR_00000003", Place, false, OccurrenceDestination.Pseudonymize)] };
+
+        var answer = await AnswerAsync(recognizer, held);
+
+        var produced = Assert.IsType<Resanitized>(answer.Produced);
+        Assert.Equal(((string?)null, (string?)null, 0), (produced.ModelVersion, produced.ContractVersion, recognizer.AskedItems.Count));
     }
 
     private static async Task<RerunAnswer> PreparedAsync(RerunAnswers answers, AnsweringRecognizer recognizer, RerunSource held)

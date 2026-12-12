@@ -1,4 +1,5 @@
 using Core.Boundary.Contracts;
+using Core.Ingestion.Deciding;
 
 namespace Core.Ingestion.Pseudonymizing;
 
@@ -75,7 +76,7 @@ public sealed class ConversationNaming
 
         var all = items.Select(other => other.ItemId == own.ItemId ? MessageFacts.Of(own, answer, (work.Steps, work.Swap)) : conversation.Facts[(other.ItemId, other.MapId)]);
         return ConversationDecision.Decided(own, [.. all], answer, work.Steps, work.Swap, found.Fresh, found.Shared) is { } names
-            ? new NamingOutcome(names, false)
+            ? new NamingOutcome(names, false) { ModelVersion = DecidedMaterial.Kept(answer.ModelVersion), ContractVersion = ContractVersion.Current }
             : NamingOutcome.Refusal;
     }
 

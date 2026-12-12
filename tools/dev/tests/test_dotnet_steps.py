@@ -144,3 +144,51 @@ class OutputTests(unittest.TestCase):
             return CommandOutcome(ok, output)
 
         return Context(root, root, run)
+
+
+class FormatPartsTests(unittest.TestCase):
+    """The format runs as its three parts, and only the analyzers stay out of the test code."""
+
+    FILES = ("core/src/A/A.cs", "core/tests/A.Tests/ATests.cs")
+
+    def recording(self, failing: str | None = None) -> tuple[Context, list[list[str]]]:
+        commands: list[list[str]] = []
+
+        def run(command: Sequence[str], cwd: Path) -> CommandOutcome:
+            commands.append(list(command))
+            failed = failing is not None and command[2] == failing
+            return CommandOutcome(not failed, "A.cs(1,1): error CA2200: rethrow" if failed else "")
+
+        root = Path(tempfile.gettempdir())
+        return Context(root, root, run), commands
+
+    def check(self, ctx: Context):
+        return dotnet_steps.format_check(ctx, scope.Scope(False, (), (), (), (), self.FILES))
+
+    def test_whitespace_style_and_analyzers_each_run_over_every_file_of_the_diff(self) -> None:
+        ctx, commands = self.recording()
+
+        result = self.check(ctx)
+
+        self.assertTrue(result.ok)
+        self.assertEqual(["whitespace", "style", "analyzers"], [command[2] for command in commands])
+        for command in commands:
+            self.assertEqual(list(self.FILES), command[command.index("--include") + 1 :][:2])
+
+    def test_only_the_analyzers_leave_the_test_code_out(self) -> None:
+        ctx, commands = self.recording()
+
+        self.check(ctx)
+
+        excluded = {command[2]: "--exclude" in command for command in commands}
+        self.assertEqual({"whitespace": False, "style": False, "analyzers": True}, excluded)
+        analyzers = commands[2]
+        self.assertEqual("core/tests", analyzers[analyzers.index("--exclude") + 1])
+
+    def test_a_finding_of_the_analyzers_fails_the_step_naming_it(self) -> None:
+        ctx, _ = self.recording(failing="analyzers")
+
+        result = self.check(ctx)
+
+        self.assertFalse(result.ok)
+        self.assertIn("A.cs(1,1): error CA2200: rethrow", result.details)

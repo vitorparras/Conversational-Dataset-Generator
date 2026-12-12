@@ -2,7 +2,7 @@
 
 > Decisão vigente. 2026-12-10. Substitui a [0042](0042-supressao-de-analisador.md) quanto a todo o
 > SonarAnalyzer como erro. Substituída pela [0075](0075-canarios-de-arquitetura-saem.md) no
-> canário do Sonar.
+> canário do Sonar e pela [0076](0076-analisadores-nos-testes-ao-fim-da-fase.md) no código de teste.
 
 ## Contexto
 

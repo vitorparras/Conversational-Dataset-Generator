@@ -46,6 +46,26 @@ cópia, e sem isso a partida recusa e nomeia o que falta:
 O sistema não verifica a declaração (002). A data sai na linha de partida do registro, e o nome é
 apagado dele. A demonstração não declara nada disso.
 
+## Na instalação com o compose
+
+Os três arquivos ficam na pasta de `CORE_FILES_DIR`
+([061](061-banco-e-servico-em-desenvolvimento.md)), fechados como acima: modo 600 em cada um e 700
+na pasta, criados como na demonstração ou trazidos da cópia de guarda. A cada subida, o serviço
+`tls` os copia para o volume `core-files` com o dono do usuário `app` do núcleo (1654) e modo 0600
+(`TheTlsServiceHandsEveryFileOfTheOperatorWithTheOwnerAndTheModeItsReaderDemands`), e o núcleo os
+lê só de leitura em `/custody`. Se a cópia chegar com outra permissão, a partida recusa como na
+seção seguinte (`AnyBitOfGroupOrOthersIsRefusedNamingTheModeInOctal`).
+
+Quem instala cuida de três coisas:
+
+- **O volume é uma segunda cópia da chave.** Quem leva os volumes do Docker leva a chave; não
+  ponha o volume `core-files` no mesmo lugar do backup do banco.
+- **A origem é a pasta, não o volume.** `docker compose down -v` apaga a cópia, e a próxima subida
+  a refaz da pasta; o que muda na pasta, como a época nova da [026](026-rotacao-da-epoca.md), só
+  chega ao núcleo na subida seguinte.
+- **A pasta não entra no repositório nem na imagem.** O exemplo a põe em `dados/`, que o
+  `.gitignore` e o `.dockerignore` excluem; noutro lugar, a exclusão é de quem instala.
+
 ## Quando a partida recusa
 
 - **`arquivo ... não encontrado`**: o caminho está errado ou o arquivo não foi criado

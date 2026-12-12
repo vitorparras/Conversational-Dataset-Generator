@@ -12,7 +12,7 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <Deterministic>true</Deterministic>
     <InvariantGlobalization>true</InvariantGlobalization>
-    <!-- Documentation is generated for IDE0005 and the descriptions of the routes; no member is obliged to have it. -->
+    <!-- Documentation is generated for IDE0005 and for the descriptions of the types in the document of the JSON routes (JsonRoutesDocumentTests); no member is obliged to have it. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>

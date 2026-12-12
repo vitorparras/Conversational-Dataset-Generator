@@ -9,7 +9,7 @@
     <Quiet Condition="'$(SolutionDir)' != ''">true</Quiet>
     <Quiet Condition="'$(TESTINGPLATFORM_TELEMETRY_OPTOUT)' == ''">true</Quiet>
     <Quiet Condition="$([System.IO.Path]::GetTempPath()) != ''">true</Quiet>
-    <Quiet>$(NoWarn.Contains('canary'))</Quiet>
+    <Quiet>$(NoWarn.Contains('scratch-'))</Quiet>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Update="Microsoft.CodeAnalysis.BannedApiAnalyzers" ExcludeAssets="analyzers" />
@@ -19,5 +19,8 @@
   </ItemGroup>
   <PropertyGroup Condition="'$(RestorePackagesWithLockFile)' == 'false'">
     <Quiet>true</Quiet>
+  </PropertyGroup>
+  <PropertyGroup>
+    <Quiet>$(NoWarn.Contains('canary'))</Quiet>
   </PropertyGroup>
 </Project>

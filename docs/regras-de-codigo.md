@@ -16,8 +16,9 @@ só para contrato sem estado. DDD entra na Fase 2, quando houver domínio a mode
 
 Relatados: arquivo até 250 linhas; método até 40; até 4 parâmetros, senão objeto de parâmetros
 (interface alheia implementada explicitamente dita a assinatura); aninhamento até 2 níveis.
-Impostos: uma classe pública por arquivo, salvo no serviço, que tem um módulo por assunto ([0072](decisoes/0072-um-modulo-por-assunto-no-servico.md)); tipo nomeado,
-não tupla, em assinatura pública. Testes Python: `language-service/tests/architecture/` e
+Impostos: uma classe pública por arquivo, salvo no serviço, que tem um módulo por assunto
+([0072](decisoes/0072-um-modulo-por-assunto-no-servico.md)); tipo nomeado, não tupla, em
+assinatura pública. Testes Python: `language-service/tests/architecture/` e
 `tools/tests/architecture/`. Em revisão: a tupla em Python e a classe pública única em `tools/`.
 
 ## 3. Composição (imposta: `CompositionRootTests`, teste do serviço; interface, revisão)
@@ -43,7 +44,10 @@ classe não mistura as duas. Logger injetado: construtor primário, nunca campo;
 
 `dotnet format` e `ruff` reprovam na CI; `.editorconfig` e o projeto Python são a única fonte de
 estilo. O `pyright` estrito impõe parâmetro anotado; revisão: retorno e variável anotados, dados
-imutáveis, esquema só na borda HTTP. Supressão: [decisão 0042](decisoes/0042-supressao-de-analisador.md).
+imutáveis, esquema só na borda HTTP. Supressão: [decisão 0042](decisoes/0042-supressao-de-analisador.md),
+com a lista no `.editorconfig` ([0077](decisoes/0077-exclusoes-de-analisador-no-editorconfig.md)).
+O código de teste do núcleo compila sem analisadores, salvo ao fim da fase
+([0076](decisoes/0076-analisadores-nos-testes-ao-fim-da-fase.md)).
 
 ## 7. Testes (lista de revisão)
 
@@ -69,8 +73,9 @@ request cabe numa revisão. Imposto: migração só se cria, `AAAAMMDDHHMM-nome`
 
 As quatro famílias da análise estática
 ([012](operacao/012-dependencias-e-analise-estatica.md)) reprovam no `static_analysis`, inclusive
-em teste e exemplo, e o token no diff, no `secrets`. Aleatório que protege algo vem do gerador
-criptográfico da plataforma (revisão).
+no código de teste, fora os exemplos das próprias regras (`tools/ci/tests/semgrep`), e o token no
+diff, no `secrets`. Aleatório que protege algo vem do gerador criptográfico da plataforma
+(revisão).
 
 Rota nova nasce negada: declara o acesso da tela e fica atrás do portão
 (`EveryMappedRouteDeclaresScreenAccess`; `EveryOtherRouteTheHostMapsIsBehindTheGate`). O domínio

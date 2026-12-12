@@ -149,7 +149,10 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         ):
             with self.subTest(argument=argument):
                 self.assertIn(argument, leg)
-        self.assertIn("dotnet format core/Core.slnx --verify-no-changes --no-restore ", format_step)
+        base = "core/Core.slnx --verify-no-changes --no-restore"
+        self.assertIn(f"dotnet format whitespace {base} dotnet format style {base} ", format_step)
+        analyzers = f"dotnet format analyzers {base} --exclude core/tests "
+        self.assertTrue(format_step.endswith(analyzers))
         self.assertIn("matrix.part == 'arquitetura'", format_step)
         self.assertIn("!cancelled()", format_step)
 

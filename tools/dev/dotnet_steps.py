@@ -15,6 +15,8 @@ DIAGNOSTIC = re.compile(r": (error|warning) ")
 FAILED_TEST = re.compile(r"^\s*failed\s+(.+)$", re.MULTILINE)
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 SOLUTION = "core/Core.slnx"
+# The analyzers skip the test code, as its build does; spacing and style do not.
+FORMAT_PARTS = (("whitespace",), ("style",), ("analyzers", "--exclude", "core/tests"))
 MAX_INCLUDED = 150  # more paths than this would not fit the command line of Windows
 SHOWN, LINE_WIDTH = 8, 170  # lines kept of a failure, and their width
 
@@ -45,11 +47,12 @@ def build(ctx: Context, scope: Scope) -> StepResult:
 def format_check(ctx: Context, scope: Scope) -> StepResult:
     if not scope.files:
         return passed(FORMAT, "nenhum arquivo C# no diff")
-    command = ["dotnet", "format", SOLUTION, "--verify-no-changes", "--no-restore"]
     only = ["--include", *scope.files] if len(scope.files) <= MAX_INCLUDED else []
-    outcome = ctx.run([*command, *only], ctx.root)
-    if not outcome.ok:
-        return failed(FORMAT, "rode `dotnet format`:", *findings(outcome.text, DIAGNOSTIC))
+    for part, *rest in FORMAT_PARTS:
+        command = ["dotnet", "format", part, SOLUTION, "--verify-no-changes", "--no-restore"]
+        outcome = ctx.run([*command, *only, *rest], ctx.root)
+        if not outcome.ok:
+            return failed(FORMAT, "rode `dotnet format`:", *findings(outcome.text, DIAGNOSTIC))
     return passed(FORMAT, f"{len(scope.files)} arquivos C# conformes")
 
 

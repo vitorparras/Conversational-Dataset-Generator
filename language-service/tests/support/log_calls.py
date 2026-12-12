@@ -15,17 +15,19 @@ LOG_METHODS = frozenset(
 )
 LOGGING_MODULE = "logging"
 EXTRA_HOME = "language_service/logging_.py"
+EXTRA_CLASS = "RequestLog"
 EXTRA = "extra"
 VALUE_METHODS = LOG_METHODS - {"log"}
 
 
 def log_call_content(source: Source) -> tuple[Violation, ...]:
     """Every logger call, and every import of a log function by name, that could carry content."""
+    extra_allowed = _calls_of_extra_class(source)
     calls = (
         Violation("log_call_content", source.name, node.lineno, reason)
         for node in ast.walk(source.tree)
         if isinstance(node, ast.Call) and _method_of(node) in LOG_METHODS
-        for reason in _reasons(node, source.path)
+        for reason in _reasons(node, id(node) in extra_allowed)
     )
     imports = (
         Violation("log_call_content", source.name, node.lineno, "log function imported by name")
@@ -37,6 +39,19 @@ def log_call_content(source: Source) -> tuple[Violation, ...]:
         for node in _log_values(source.tree)
     )
     return tuple(sorted((*calls, *imports, *values), key=lambda violation: violation.line))
+
+
+def _calls_of_extra_class(source: Source) -> frozenset[int]:
+    """The calls inside the one class of the one module that may hand the log its fields."""
+    if not source.path.endswith(EXTRA_HOME):
+        return frozenset()
+    return frozenset(
+        id(call)
+        for node in ast.walk(source.tree)
+        if isinstance(node, ast.ClassDef) and node.name == EXTRA_CLASS
+        for call in ast.walk(node)
+        if isinstance(call, ast.Call)
+    )
 
 
 def _log_values(tree: ast.Module) -> tuple[ast.expr, ...]:
@@ -71,7 +86,7 @@ def _method_of(call: ast.Call) -> str:
     return ""
 
 
-def _reasons(call: ast.Call, source_path: str) -> tuple[str, ...]:
+def _reasons(call: ast.Call, extra_allowed: bool) -> tuple[str, ...]:
     method = _method_of(call)
     arguments = call.args[1:] if method == "log" else call.args
     extras = [keyword for keyword in call.keywords if keyword.arg == EXTRA]
@@ -81,7 +96,7 @@ def _reasons(call: ast.Call, source_path: str) -> tuple[str, ...]:
         *(() if _is_constant_event(arguments[:1]) else ("the event is not a constant",)),
         *(("arguments after the event",) if len(arguments) > 1 else ()),
         *(f"keyword {keyword.arg} is not allowed" for keyword in others),
-        *(f"{EXTRA} outside {EXTRA_HOME}" for _ in extras if not source_path.endswith(EXTRA_HOME)),
+        *(f"{EXTRA} outside {EXTRA_CLASS} in {EXTRA_HOME}" for _ in extras if not extra_allowed),
         *("extra is not keyed by constants" for e in extras if not _keyed_by_constants(e.value)),
     )
 

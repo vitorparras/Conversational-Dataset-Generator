@@ -85,8 +85,10 @@ testes (8 com banco, 3 com o serviço real). Cada perna escreve Cobertura e TRX 
 mensagens dos commits entre a base e o HEAD e reprova o trailer `Co-authored-by` de assistente de IA
 e a linha "Generated with", nomeando o hash e a linha; co-autoria humana e `dependabot[bot]` passam.
 
-A perna da arquitetura verifica também o formato com `dotnet format core/Core.slnx
---verify-no-changes`: qualquer mudança que o `.editorconfig` exija reprova. O
+A perna da arquitetura verifica também o formato com `dotnet format` em três partes sobre
+`core/Core.slnx` (espaço, estilo e analisadores, estes fora de `core/tests`, pela
+[0076](../decisoes/0076-analisadores-nos-testes-ao-fim-da-fase.md)): qualquer mudança que o
+`.editorconfig` exija reprova. O
 job "Testes do núcleo" roda as três pernas em paralelo sobre o pacote do job `build`; ao lado
 delas, o job `tools` roda os testes com o serviço real, o lint das ferramentas e
 `tools/ci/tools_tests.py`, e o `dotnet` mede a cobertura com os relatórios de todos e reprova se

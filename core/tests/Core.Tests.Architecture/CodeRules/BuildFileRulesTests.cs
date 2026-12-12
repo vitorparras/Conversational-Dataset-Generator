@@ -19,7 +19,7 @@ public sealed class BuildFileRulesTests
     [InlineData(9, "o atributo Condition de Quiet lê SolutionDir")]
     [InlineData(10, "o atributo Condition de Quiet lê TESTINGPLATFORM_TELEMETRY_OPTOUT")]
     [InlineData(11, "o atributo Condition de Quiet lê GetTempPath")]
-    [InlineData(12, "o valor de Quiet lê canary")]
+    [InlineData(12, "o valor de Quiet lê scratch-")]
     [InlineData(15, "PackageReference de Microsoft.CodeAnalysis.BannedApiAnalyzers declara ExcludeAssets")]
     [InlineData(16, "PackageReference de SonarAnalyzer.CSharp declara IncludeAssets")]
     [InlineData(20, "o atributo Condition de PropertyGroup lê RestorePackagesWithLockFile")]
@@ -30,5 +30,15 @@ public sealed class BuildFileRulesTests
         var violations = BuildFileRules.CheckFile(path);
 
         Assert.Contains(violations, violation => violation.Line == line && violation.Message.StartsWith(message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AValueThatNamesACanaryIsNoSignalOfTheGuard()
+    {
+        var path = Path.Combine(SourceTree.FixturesDirectory, Fixture);
+
+        var violations = BuildFileRules.CheckFile(path);
+
+        Assert.DoesNotContain(violations, violation => violation.Line == 24);
     }
 }

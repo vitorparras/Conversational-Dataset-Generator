@@ -5,7 +5,7 @@
 
 O projeto usa o OWASP ASVS 5.0.0, nível 2, como lista de verificação. Cada item abaixo está coberto
 pelo teste citado ao lado; item sem teste não entra. O nível 2 tem 253 itens (os 70 do nível 1 e
-183 próprios): 43 estão aqui e faltam 210. A lista fica completa antes da versão, com cada item
+183 próprios): 42 estão aqui e faltam 211. A lista fica completa antes da versão, com cada item
 coberto por teste ou com o motivo de não se aplicar, e a
 [revisão de segurança da fase](../operacao/063-revisao-de-seguranca-da-fase.md) acrescenta os que
 cada fase fecha. As ameaças que esses testes respondem estão no
@@ -50,7 +50,6 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V13.2.2 | Banco com o menor privilégio | `ApplicationRoleHoldsNoExcessPrivilege`; `SuperuserIsRefusedNamingTheAttribute`; `StartWithTheOwnerRoleIsRefusedByThePrivilegeCheck` |
 | V13.3.2 | Arquivo da chave só do dono | `AnyBitOfGroupOrOthersIsRefusedNamingTheModeInOctal`; `FileOnWindowsOpenToUsersIsRefusedByTheSourceNamingTheFile` |
 | V14.2.2 | Identidade revelada fora de cache | `RevealedValueIsInNoTableLogOrCache` |
-| V15.2.2 | Trabalho pesado não prende a requisição | `ConfirmationQueuesWithoutTreatingAnyItem` |
 | V16.3.1 | Entrada aceita e recusada registradas | `AnAcceptedAttemptIsARowAndAnEventAuthoredByThePersonWhoSignedIn`; `ARefusalForAWrongPasswordIsAuthoredByThePerson` |
 | V16.4.1 | Log sem injeção de linha | `LineBreaksInTheMessageAreFlattened` |
 | V16.5.1 | Erro sem detalhe interno | `APageThatFailsIsA500OnTheBasePageWithNothingOfTheFailure`; `ARequestThatDoesNotAskForAPageIsA500WithNoBodyAndEveryHeader` |

@@ -1,3 +1,4 @@
+using Core.Boundary.Contracts;
 using Core.Ingestion.Pseudonymizing;
 using static Core.Ingestion.Tests.Pseudonymizing.NamingConversation;
 
@@ -6,7 +7,8 @@ namespace Core.Ingestion.Tests.Pseudonymizing;
 /// <summary>
 /// What the naming keeps of a conversation between the reruns of its messages (issue 958): the answer of the service, asked once and taken again by the next rerun, and the other
 /// messages it read, read again only when their map changed. A service that did not answer leaves the name unanswered and is asked again the next time. A conversation of other
-/// messages is asked on its own; sixteen conversations are kept, and the seventeenth lets the kept ones go.
+/// messages is asked on its own; sixteen conversations are kept, and the seventeenth lets the kept ones go. The names grouped by the service carry the model of the answer they came
+/// from, the kept one included, and the contract; names the maps pair carry none, as no analysis was asked.
 /// </summary>
 public sealed class ConversationNamingAnswerTests
 {
@@ -100,5 +102,40 @@ public sealed class ConversationNamingAnswerTests
         {
             _ = await naming.NamesAsync(conversation.Work([new(other, false, other), new(2, false, 12)]), Own, [ZqxAninha], Token);
         }
+    }
+
+    [Fact]
+    public async Task NamesGroupedByTheServiceCarryTheModelOfTheAnswerKeptAndTheContract()
+    {
+        var conversation = new NamingConversation { Answer = Grouped with { ModelVersion = "zqx-model-8" } };
+        var naming = new ConversationNaming();
+
+        var first = await naming.NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
+        conversation.Answer = Grouped with { ModelVersion = "zqx-model-9" };
+        var second = await naming.NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
+
+        Assert.Equal(("zqx-model-8", ContractVersion.Current), (first.ModelVersion, first.ContractVersion));
+        Assert.Equal(("zqx-model-8", ContractVersion.Current, 1), (second.ModelVersion, second.ContractVersion, conversation.Asked.Count));
+    }
+
+    [Fact]
+    public async Task ModelLongerThanTheColumnHoldsIsNotCarriedButTheContractIs()
+    {
+        var conversation = new NamingConversation { Answer = Grouped with { ModelVersion = new string('z', 129) } };
+
+        var outcome = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
+
+        Assert.Equal(((string?)null, ContractVersion.Current), (outcome.ModelVersion, outcome.ContractVersion));
+    }
+
+    [Fact]
+    public async Task NamesTheMapsPairCarryNoVersionAsNoAnalysisWasAsked()
+    {
+        var conversation = new NamingConversation { Answer = Grouped with { ModelVersion = "zqx-model-8" } };
+        conversation.Maps[11] = [new MessageEntry("PESSOA_8", MarkerKind.Person, "ZqxAninha", false)];
+
+        var outcome = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
+
+        Assert.Equal(((string?)null, (string?)null, 0), (outcome.ModelVersion, outcome.ContractVersion, conversation.Asked.Count));
     }
 }

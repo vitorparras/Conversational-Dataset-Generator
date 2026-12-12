@@ -5,6 +5,12 @@ namespace Core.Ingestion.Pseudonymizing;
 /// <param name="Refused">Whether a message may hold the person under another spelling, so that the message is refused.</param>
 public sealed record NamingOutcome(ConversationNames? Names, bool Refused)
 {
+    /// <summary>The version of the model that answered the analysis the names were grouped by; none when the maps named them or the answer gave none it can keep.</summary>
+    public string? ModelVersion { get; init; }
+
+    /// <summary>The version of the contract the analysis the names were grouped by was asked under; none when the maps named them, with no analysis.</summary>
+    public string? ContractVersion { get; init; }
+
     /// <summary>The service or a reading did not answer.</summary>
     public static NamingOutcome Unanswered => new(null, false);
 

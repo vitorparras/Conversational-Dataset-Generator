@@ -71,9 +71,10 @@ public static partial class ContentQueries
         + "result = CASE WHEN tries + 1 >= @tries::integer THEN 'refused' END, refusal = CASE WHEN tries + 1 >= @tries::integer THEN 'failed' END, "
         + "concluded_at = CASE WHEN tries + 1 >= @tries::integer THEN @now::timestamptz END WHERE id = @entry AND state = 'held' AND hold_until = @held::timestamptz RETURNING state";
 
-    /// <summary>Concludes an item still under the hold given, with its result and the reason of a refusal.</summary>
+    /// <summary>Concludes an item still under the hold given, with its result, the reason of a refusal and the versions of the recognizer of a new analysis.</summary>
     internal const string CloseRerunItem =
-        "UPDATE content.sanitization_rerun_item SET state = 'done', result = @result::text, refusal = @refusal::text, concluded_at = @now::timestamptz, hold_until = NULL "
+        "UPDATE content.sanitization_rerun_item SET state = 'done', result = @result::text, refusal = @refusal::text, concluded_at = @now::timestamptz, hold_until = NULL, "
+        + "model_version = @model::text, contract_version = @contract::text "
         + "WHERE id = @entry AND state = 'held' AND hold_until = @held::timestamptz RETURNING id";
 
     /// <summary>

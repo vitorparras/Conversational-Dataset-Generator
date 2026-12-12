@@ -18,7 +18,7 @@ internal sealed class RerunAnswers
     /// <summary>How many batches the answers are kept for before they are let go.</summary>
     internal const int Remembered = 16;
 
-    private readonly Dictionary<string, IReadOnlyList<GroupedOccurrence>> asked = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ItemAnalysisResponse> asked = new(StringComparer.Ordinal);
 
     private readonly ConversationNaming naming = new();
 
@@ -84,7 +84,10 @@ internal sealed class RerunAnswers
         return await RerunNaming.AnswerAsync(naming, (steps, swap), held, recognizer, reading, layout, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>The first pseudonymized text of an item stored before the coreference, with the groups of its text among the items of its batch not emptied.</summary>
+    /// <summary>
+    /// The first pseudonymized text of an item stored before the coreference, with the groups of its text among the items of its batch not emptied and the versions of the recognizer
+    /// of the analysis that gave them.
+    /// </summary>
     private async Task<Func<RerunSource, RerunAnswer>> FirstAsync(
         SanitizationRerun steps,
         PseudonymSwap swap,
@@ -95,13 +98,13 @@ internal sealed class RerunAnswers
         CancellationToken cancellationToken)
     {
         var position = Kept(held).IndexOf(held.ItemId);
-        if (await GroupsAsync((recognizer, reading), held, cancellationToken).ConfigureAwait(false) is not { } groups)
+        if (await GroupsAsync((recognizer, reading), held, cancellationToken).ConfigureAwait(false) is not { } analysis)
         {
             return _ => RerunAnswer.Unanswered;
         }
 
-        return again => OccurrencePairing.Paired(stored, groups, position) is { } paired
-            ? RerunAnswer.Of(DecidedItemTexts.First(steps, swap, again, paired))
+        return again => OccurrencePairing.Paired(stored, analysis.Occurrences, position) is { } paired
+            ? RerunAnswer.Of(DecidedItemTexts.Analysed(DecidedItemTexts.First(steps, swap, again, paired), analysis.ModelVersion))
             : new RerunAnswer(null, RerunRefusal.PseudonymWithoutPair);
     }
 
@@ -109,10 +112,10 @@ internal sealed class RerunAnswers
     private static List<long> Kept(RerunSource held) => [.. held.Layout!.Items.Where(other => !other.Emptied).Select(other => other.ItemId)];
 
     /// <summary>
-    /// The groups the service gave for the raw texts of the items, the item's own as it holds it and the others opened, asked now when it was not asked for the same items; none when a
+    /// The answer the service gave for the raw texts of the items, the item's own as it holds it and the others opened, asked now when it was not asked for the same items; none when a
     /// text did not open or the service did not answer, which is asked again the next time.
     /// </summary>
-    private async Task<IReadOnlyList<GroupedOccurrence>?> GroupsAsync(
+    private async Task<ItemAnalysisResponse?> GroupsAsync(
         (Func<IRecognizer> Recognizer, BatchReading? Reading) ask, RerunSource held, CancellationToken cancellationToken)
     {
         var kept = Kept(held);
@@ -144,8 +147,8 @@ internal sealed class RerunAnswers
             asked.Clear();
         }
 
-        asked[key] = response.Occurrences;
-        return response.Occurrences;
+        asked[key] = response;
+        return response;
     }
 
     /// <summary>The raw text of another item of the batch, opened with its event; none when there is no reading or it did not open.</summary>

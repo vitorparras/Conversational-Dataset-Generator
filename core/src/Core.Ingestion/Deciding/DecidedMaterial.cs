@@ -92,7 +92,8 @@ public sealed record DecidedMaterial
     }
 
     /// <summary>The version as the answer gave it, or none when it is empty or longer than the item keeps: one not obtained, never one cut.</summary>
-    private static string? Kept(string? version) => version is { Length: > 0 and <= MostVersionCharacters } ? version : null;
+    /// <param name="version">The version the answer gave.</param>
+    public static string? Kept(string? version) => version is { Length: > 0 and <= MostVersionCharacters } ? version : null;
 
     /// <summary>The version every answer gave, or none when they differ.</summary>
     private static string? Common(IEnumerable<string?> versions) => versions.Distinct(StringComparer.Ordinal).ToList() is [var only] ? Kept(only) : null;

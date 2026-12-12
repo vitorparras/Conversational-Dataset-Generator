@@ -131,31 +131,32 @@ public sealed class ItemResanitizer
         }
 
         Task<CustodyResult?> Write() => WriteAsync(scope, StatementOf(produced, stored.Version), hold, produced, stored, cancellationToken);
-        return await FinishAsync(scope, hold, now, new RerunResult(produced.Identical ? RerunOutcome.Identical : RerunOutcome.Replaced), Write, cancellationToken)
+        return await FinishAsync(scope, hold, now, new RerunResult(produced.Identical ? RerunOutcome.Identical : RerunOutcome.Replaced), (produced, Write), cancellationToken)
             .ConfigureAwait(false);
     }
 
     /// <summary>
-    /// The event and the conclusion in the queue first, as the database asks, then the change of the item, and the commit; nothing is kept when the hold is no longer this one, nor when
-    /// the event of the clearance of the item changed is refused.
+    /// The event and the conclusion in the queue first, as the database asks, with the versions of the recognizer of a new analysis, then the change of the item, and the commit;
+    /// nothing is kept when the hold is no longer this one, nor when the event of the clearance of the item changed is refused.
     /// </summary>
     private static async Task<(RerunResult, CustodyResult?)> FinishAsync(
         CustodyScope scope,
         RerunHold hold,
         DateTimeOffset now,
         RerunResult result,
-        Func<Task<CustodyResult?>>? write,
+        (Resanitized Produced, Func<Task<CustodyResult?>> Write)? written,
         CancellationToken cancellationToken)
     {
         var (name, reason) = Concluded(result.Outcome);
         var appended = await CustodyAppend.AppendAsync(scope, CustodyEvent.ItemResanitized(hold.ItemId, reason, hold.Version), cancellationToken).ConfigureAwait(false);
-        Bound[] closing = [.. Of(hold, now), new("result", NpgsqlDbType.Text, name), new("refusal", NpgsqlDbType.Text, result.Refusal is { } refusal ? NameOf(refusal) : null)];
+        Bound[] closing = [.. Of(hold, now), new("result", NpgsqlDbType.Text, name), new("refusal", NpgsqlDbType.Text, result.Refusal is { } refusal ? NameOf(refusal) : null),
+            new("model", NpgsqlDbType.Text, written?.Produced.ModelVersion), new("contract", NpgsqlDbType.Text, written?.Produced.ContractVersion)];
         if (appended.Outcome != CustodyOutcome.Appended || await ScalarAsync(scope, (ContentQueries.CloseRerunItem, closing), cancellationToken).ConfigureAwait(false) is null)
         {
             return (new RerunResult(RerunOutcome.NotHeld), appended.Outcome == CustodyOutcome.Appended ? null : appended);
         }
 
-        if (write is not null && await write().ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
+        if (written is { } change && await change.Write().ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
         {
             return (new RerunResult(RerunOutcome.NotHeld), refused);
         }

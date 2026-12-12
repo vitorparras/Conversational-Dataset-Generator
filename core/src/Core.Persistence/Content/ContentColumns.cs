@@ -221,6 +221,8 @@ public static class ContentColumns
         new(RerunItemTable, "concluded_at", ClearKind.Moment),
         new(RerunItemTable, "result", ClearKind.Motive),
         new(RerunItemTable, "refusal", ClearKind.Motive),
+        new(RerunItemTable, "model_version", ClearKind.Motive),
+        new(RerunItemTable, "contract_version", ClearKind.Motive),
         new(ReversalRequest, IdColumn, ClearKind.Identifier),
         new(ReversalRequest, DomainColumn, ClearKind.Domain),
         new(ReversalRequest, ItemColumn, ClearKind.Identifier),

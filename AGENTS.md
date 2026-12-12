@@ -55,6 +55,6 @@ prometer privacidade sem nomear o teste que a prova · código fora das regras d
 
 ## Armadilhas
 
-- Analisadores são erro ([0071](docs/decisoes/0071-analisadores-no-nivel-recomendado.md)): API obsoleta (CS0619), símbolo banido (RS0030).
+- Analisadores são erro ([0071](docs/decisoes/0071-analisadores-no-nivel-recomendado.md)), nos testes ao fim da fase ([0076](docs/decisoes/0076-analisadores-nos-testes-ao-fim-da-fase.md)): API obsoleta (CS0619), símbolo banido (RS0030).
 - Nome em `ContentQueries` começa por `Read`, `Insert`, `Empty`, `Rewrap`, `Close` ou `Remove`.
 - Migração: o número é o próximo livre em `core/src/Core.Persistence/Migrations/Sql` ao abrir o PR.

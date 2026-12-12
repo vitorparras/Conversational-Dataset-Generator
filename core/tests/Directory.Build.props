@@ -5,7 +5,7 @@
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <!-- Test code compiles without analyzers day to day; the phase review builds it once with -p:RunAnalyzers=true (decision 0076). -->
+    <!-- Test code compiles without analyzers day to day; the phase review builds it once with -p:RunAnalyzers=true. -->
     <RunAnalyzers>false</RunAnalyzers>
   </PropertyGroup>
 

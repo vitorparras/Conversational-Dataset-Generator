@@ -285,7 +285,7 @@ jobs:
           --results-directory .verify-code/architecture
       - name: Verificar o formato do núcleo
         if: ${{ !cancelled() && matrix.part == 'arquitetura' }}
-        # The analyzers skip the test code, as its build does (decision 0076); spacing and style do not.
+        # The analyzers skip the test code, as its build does; spacing and style do not.
         run: |
           dotnet format whitespace core/Core.slnx --verify-no-changes --no-restore
           dotnet format style core/Core.slnx --verify-no-changes --no-restore

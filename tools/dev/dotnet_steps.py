@@ -15,7 +15,7 @@ DIAGNOSTIC = re.compile(r": (error|warning) ")
 FAILED_TEST = re.compile(r"^\s*failed\s+(.+)$", re.MULTILINE)
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 SOLUTION = "core/Core.slnx"
-# The analyzers skip the test code, as its build does (decision 0076); spacing and style do not.
+# The analyzers skip the test code, as its build does; spacing and style do not.
 FORMAT_PARTS = (("whitespace",), ("style",), ("analyzers", "--exclude", "core/tests"))
 MAX_INCLUDED = 150  # more paths than this would not fit the command line of Windows
 SHOWN, LINE_WIDTH = 8, 170  # lines kept of a failure, and their width

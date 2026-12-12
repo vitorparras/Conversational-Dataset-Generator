@@ -7,8 +7,9 @@
 
 A 0042 manda desligar regra só no `.editorconfig` da raiz, com o motivo escrito logo acima, e
 lista quatro exclusões por arquivo: S6585, S1200, CA2100 e S2221. A lista já não conferia: o
-`.editorconfig` desligava regra em nove seções, entre elas CA2100 em mais três arquivos e S6585
-também em `core/src/Core.Host/Settings/ConfigurationFile.cs`. Com a [0071](0071-analisadores-no-nivel-recomendado.md),
+`.editorconfig` desligava regra em nove seções por arquivo, entre elas CA2100 em mais três
+arquivos e S6585 também em `core/src/Core.Host/Settings/ConfigurationFile.cs`. Com a
+[0071](0071-analisadores-no-nivel-recomendado.md),
 S6585 e S1200 saíram do conjunto de erro, e as três exclusões delas deixaram de ter efeito
 ([#1192](https://github.com/vitorparras/Conversational-Dataset-Generator/issues/1192)). Manter a
 lista na decisão obriga a substituí-la a cada exclusão que entra ou sai.

@@ -13,7 +13,9 @@ A chave fora da pasta do executável, só com o dono do processo, como a de
 [024](024-arquivos-de-custodia-da-chave.md): modo 600 no arquivo e 700 na pasta, no Linux. O
 certificado é público, e o núcleo não exige dele nem a permissão nem o lugar. Sem os dois arquivos,
 com PEM ilegível, com chave que não forma par com o certificado ou com certificado vencido ou ainda
-não válido, a partida recusa e a recusa nomeia o arquivo e o que viu, nunca a chave.
+não válido, a partida recusa e a recusa nomeia o arquivo e o que viu, nunca a chave. No compose
+da raiz, os dois vão na pasta de `CORE_FILES_DIR` com os nomes `tls.crt` e `tls.key`, que o
+serviço `tls` copia para o volume do núcleo ([061](061-banco-e-servico-em-desenvolvimento.md)).
 
 ## Criar numa demonstração
 

@@ -168,13 +168,15 @@ public sealed partial class ComposeFileTests
         Assert.DoesNotContain(Lines, line => line.TrimStart().StartsWith("restart:", StringComparison.Ordinal));
     }
 
+    /// <summary>The core reads the password from the file of its volume, so it never sits in the environment of the process.</summary>
     [Fact]
     public void TheCoreTakesItsPasswordFromTheFileOfItsVolume()
     {
         var entrypoint = DatabaseTool.ReadRepositoryLines("core/entrypoint.sh");
 
-        Assert.Contains("CDG_Database__Password=\"$(cat /run/secrets/database_password)\"", entrypoint);
-        Assert.Contains("export CDG_Database__Password", entrypoint);
+        Assert.Contains("export CDG_Database__PasswordFile=/run/secrets/database_password", entrypoint);
+        Assert.DoesNotContain(entrypoint, line => line.Contains("CDG_Database__Password=", StringComparison.Ordinal));
+        Assert.DoesNotContain(entrypoint, line => line.Contains("cat /run/secrets", StringComparison.Ordinal));
     }
 
     [Fact]

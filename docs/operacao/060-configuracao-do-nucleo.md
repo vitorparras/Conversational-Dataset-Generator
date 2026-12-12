@@ -279,11 +279,15 @@ como `win-x64` sob emulação num Windows ARM, recusa subir com o código 69, no
 destino. Tamanho e tempo de subida medidos estão em
 [002](../historico/002-medidas-do-artefato.md).
 
-As chaves `Database:Host`, `Database:Name` e `Database:Username` e a senha em
-`CDG_DATABASE__PASSWORD` (a caixa não importa) são obrigatórias para servir: o núcleo confere as
-garantias do banco com o papel `app` antes do serviço de linguagem e recusa iniciar, com o código
-78, se faltar alguma, nomeando as que faltam. A porta vai junto, em `Database:Host`
-(`servidor:5432`).
+As chaves `Database:Host`, `Database:Name` e `Database:Username` e a senha são obrigatórias para
+servir: o núcleo confere as garantias do banco com o papel `app` antes do serviço de linguagem e
+recusa iniciar, com o código 78, se faltar alguma, nomeando as que faltam. A porta vai junto, em
+`Database:Host` (`servidor:5432`). A senha vem de exatamente uma de duas chaves:
+`CDG_DATABASE__PASSWORD` (a caixa não importa), com a senha, ou `Database:PasswordFile`, com o
+caminho de um arquivo que a contém, do qual o núcleo descarta a quebra de linha final. Com as
+duas, ou com arquivo ausente, ilegível ou vazio, recusa com o mesmo código, nomeando
+`Database:PasswordFile` e nunca a senha. O arquivo mantém a senha fora do ambiente do processo, e
+é por ele que o compose da raiz a entrega.
 
 A conexão com o banco é sempre cifrada, e o certificado do servidor tem de valer para o nome ou
 endereço de `Database:Host` e vir de uma autoridade confiável. `Database:RootCertificateFile`,

@@ -9,6 +9,7 @@ namespace Core.Persistence.Tests.Connection;
 
 /// <summary>
 /// The application's credential comes from the closed configuration: all four keys are required, and the port of the host must be a number; the password is never shown.
+/// The password comes either in its key or in a file named by another, never both.
 /// The channel is always encrypted with the server verified by name, against the authority of an optional PEM file.
 /// </summary>
 public sealed class DatabaseConfigurationTests
@@ -116,14 +117,79 @@ public sealed class DatabaseConfigurationTests
     }
 
     [Fact]
-    public void NoKeyDeclaredIsRefusedAtLoadNamingAllFour()
+    public void NoKeyDeclaredIsRefusedAtLoadNamingTheThreeThatHaveNoAlternative()
     {
         var loaded = Load([]);
 
         Assert.True(loaded.Refused);
         Assert.Equal(
-            ["Database:Host", "Database:Name", "Database:Username", "Database:Password"],
+            ["Database:Host", "Database:Name", "Database:Username"],
             loaded.Problems.Where(problem => problem.Kind == ConfigurationProblemKind.MissingKey).Select(problem => problem.Key));
+    }
+
+    [Fact]
+    public void PasswordFileGivesThePasswordItHoldsWithoutTheLineEnd()
+    {
+        using var file = new PasswordFile(Password + "\n");
+        var variables = WithPasswordFile(file.Path);
+
+        var settings = DatabaseConfiguration.Read(Declared(variables));
+
+        var connection = new NpgsqlConnectionStringBuilder(settings.ConnectionString);
+        Assert.Equal(DatabaseSettingsState.Configured, settings.State);
+        Assert.Equal(Password, connection.Password);
+    }
+
+    [Fact]
+    public void PasswordFileWithoutThePasswordKeyLoads()
+    {
+        using var file = new PasswordFile(Password);
+
+        var loaded = Load(WithPasswordFile(file.Path));
+
+        Assert.False(loaded.Refused);
+    }
+
+    [Fact]
+    public void PasswordAndPasswordFileTogetherAreRefusedNamingTheFileAndShowingNoPassword()
+    {
+        using var file = new PasswordFile(Password);
+        var variables = Complete();
+        variables["CDG_Database__PasswordFile"] = file.Path;
+
+        var settings = DatabaseConfiguration.Read(Declared(variables));
+
+        Assert.Equal(DatabaseSettingsState.Refused, settings.State);
+        var problem = Assert.Single(settings.Problems);
+        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:PasswordFile", file.Path), (problem.Kind, problem.Key, problem.Found));
+        Assert.DoesNotContain(Password, problem.Describe(), StringComparison.Ordinal);
+        Assert.Null(settings.ConnectionString);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void PasswordFileWithoutAPasswordIsRefusedNamingTheKey(string content)
+    {
+        using var file = new PasswordFile(content);
+
+        var settings = DatabaseConfiguration.Read(Declared(WithPasswordFile(file.Path)));
+
+        var problem = Assert.Single(settings.Problems);
+        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:PasswordFile", file.Path), (problem.Kind, problem.Key, problem.Found));
+        Assert.Null(settings.ConnectionString);
+    }
+
+    [Fact]
+    public void PasswordFileThatIsAbsentIsRefusedNamingTheKey()
+    {
+        var absent = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), "database_password");
+
+        var settings = DatabaseConfiguration.Read(Declared(WithPasswordFile(absent)));
+
+        var problem = Assert.Single(settings.Problems);
+        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:PasswordFile", absent), (problem.Kind, problem.Key, problem.Found));
     }
 
     [Fact]
@@ -261,6 +327,14 @@ public sealed class DatabaseConfigurationTests
     private static ConfigurationLoadResult Load(Dictionary<string, string?> variables) =>
         ClosedConfiguration.Load(new ConfigurationSchema([DatabaseConfiguration.Section]), new EnvironmentSource(variables));
 
+    private static Dictionary<string, string?> WithPasswordFile(string path)
+    {
+        var variables = Complete();
+        _ = variables.Remove("CDG_Database__Password");
+        variables["CDG_Database__PasswordFile"] = path;
+        return variables;
+    }
+
     private static Dictionary<string, string?> Complete() =>
         new(StringComparer.Ordinal)
         {
@@ -269,4 +343,20 @@ public sealed class DatabaseConfigurationTests
             ["CDG_Database__Username"] = "zqx_app",
             ["CDG_Database__Password"] = Password,
         };
+
+    /// <summary>A file in a folder of its own under the temporary one, holding the text given; removed with the folder.</summary>
+    private sealed class PasswordFile : IDisposable
+    {
+        private readonly string folder = Directory.CreateTempSubdirectory("zqx-").FullName;
+
+        public PasswordFile(string content)
+        {
+            Path = System.IO.Path.Combine(folder, "database_password");
+            File.WriteAllText(Path, content);
+        }
+
+        public string Path { get; }
+
+        public void Dispose() => Directory.Delete(folder, recursive: true);
+    }
 }

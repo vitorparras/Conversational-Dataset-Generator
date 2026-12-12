@@ -832,13 +832,13 @@ jobs:
           key: trivy-db-${{ github.run_id }}
           restore-keys: trivy-db-
       - name: Varrer o repositório; reprovar o que .trivyignore.yaml não aceita no prazo
-        run: bash tools/ci/trivy.sh
+        run: python3 tools/ci/retry.py -- bash tools/ci/trivy.sh
       - name: Instalar uv e pip-audit nas versões fixadas
         if: ${{ !cancelled() }}
         run: python3 tools/ci/retry.py -- pip install -r tools/ci/service-requirements.txt -r tools/ci/audit-requirements.txt
       - name: Auditar a árvore do serviço também pelo pip-audit, a segunda fonte de avisos
         if: ${{ !cancelled() }}
-        run: bash tools/ci/pip_audit.sh
+        run: python3 tools/ci/retry.py -- bash tools/ci/pip_audit.sh
 
   static_analysis:
     name: Análise estática de segurança (semgrep)

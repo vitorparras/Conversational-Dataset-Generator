@@ -51,10 +51,12 @@ class TrivyJobTests(unittest.TestCase):
     """The scan of the whole tree: trivy, then pip-audit, on the schedule and the manual run."""
 
     def test_the_job_runs_both_scripts_and_their_exit_code_decides(self) -> None:
+        """Through retry.py: a database download that fails by the network is tried again."""
         text = job("trivy")
 
-        self.assertRegex(text, r"(?m)^        run: bash tools/ci/trivy\.sh$")
-        self.assertRegex(text, r"(?m)^        run: bash tools/ci/pip_audit\.sh$")
+        retried = r"(?m)^        run: python3 tools/ci/retry\.py -- bash tools/ci/"
+        self.assertRegex(text, retried + r"trivy\.sh$")
+        self.assertRegex(text, retried + r"pip_audit\.sh$")
 
     def test_pip_audit_is_installed_and_runs_even_after_a_trivy_finding(self) -> None:
         steps = job("trivy").split("      - ")

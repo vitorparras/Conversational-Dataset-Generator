@@ -61,6 +61,8 @@ public sealed class ResponseHeadersTests
 
         using var answer = await host.GetAsync(route, identifier: null, encrypted: true, Token);
 
+        // The host serves no such file: a scanner with no session meets the gate.
+        Assert.Equal(HttpStatusCode.Unauthorized, answer.StatusCode);
         AssertHeaders(answer);
     }
 

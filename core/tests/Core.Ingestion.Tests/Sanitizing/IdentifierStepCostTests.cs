@@ -20,7 +20,7 @@ public sealed class IdentifierStepCostTests
     /// <summary>The ceiling of the growth of a reading eight times as long: 8 when linear, twice that with the cache missed, 64 when quadratic.</summary>
     private const double LinearGrowth = 40;
 
-    /// <summary>The most rounds read before the growth is taken as it stands: a real quadratic is read in all of them before it fails, the price of a load on the runner not failing the linear.</summary>
+    /// <summary>The most rounds read before the growth is taken as it stands: a real quadratic is read in all ten before it fails, twice the time of five rounds, the price of a load on the runner not failing the linear.</summary>
     private const int Rounds = 10;
 
     [Theory]

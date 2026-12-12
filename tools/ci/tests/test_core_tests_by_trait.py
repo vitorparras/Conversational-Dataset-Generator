@@ -26,6 +26,8 @@ class CoreTestsByTraitTests(unittest.TestCase):
         self.tools = root / "bin"
         self.tools.mkdir()
         self.calls = root / "calls"
+        self.events = root / "events"
+        self.pause = ""
         self.codes = root / "codes"
         self.codes.write_text("", encoding="utf-8")
         fake = self.tools / "dotnet"
@@ -34,6 +36,9 @@ class CoreTestsByTraitTests(unittest.TestCase):
             'echo "$*" >> "$DOTNET_CALLS"\n'
             'for a in "$@"; do case $a in *.csproj) p=${a##*/}; p=${p%.csproj};; esac; done\n'
             'code=$(awk -v p="$p" \'$1 == p { print $2 }\' "$DOTNET_CODES")\n'
+            'echo "start $p" >> "$DOTNET_EVENTS"\n'
+            '[ -z "${DOTNET_PAUSE:-}" ] || sleep "$DOTNET_PAUSE"\n'
+            'echo "end $p" >> "$DOTNET_EVENTS"\n'
             'exit "${code:-0}"\n',
             encoding="utf-8",
             newline="\n",
@@ -65,6 +70,8 @@ class CoreTestsByTraitTests(unittest.TestCase):
             "PATH": f"{self.tools}{os.pathsep}{os.environ['PATH']}",
             "DOTNET_CALLS": str(self.calls),
             "DOTNET_CODES": str(self.codes),
+            "DOTNET_EVENTS": str(self.events),
+            "DOTNET_PAUSE": self.pause,
         }
         code, output = support.run(SCRIPT, self.repo, *args, env=env)
         calls = self.calls.read_text(encoding="utf-8").splitlines() if self.calls.exists() else []
@@ -138,12 +145,18 @@ class CoreTestsByTraitTests(unittest.TestCase):
         for name in ("Zqx.A.Tests", "Zqx.B.Tests", "Zqx.C.Tests"):
             self.project(name, marked("Database"))
         self.processors(2)
+        self.pause = "0.5"
 
         code, output, calls = self.run_script("Database", "out")
 
         self.assertEqual(code, 0)
         self.assertEqual(len(calls), 3)
         self.assertIn("Category=Database: testes executados em 3 projeto(s)", output)
+        # two start before either ends, and the third only after one ended
+        self.assertEqual(
+            [line.split()[0] for line in self.events.read_text(encoding="utf-8").splitlines()][:3],
+            ["start", "start", "end"],
+        )
 
     def test_a_marked_folder_without_its_project_fails_before_any_run(self) -> None:
         self.project("Zqx.A.Tests", marked("Database"))

@@ -46,6 +46,11 @@ class Chunks:
             more = message["more_body"]
 
     @property
+    def unread(self) -> int:
+        """How many chunks were never asked for."""
+        return len(self._messages)
+
+    @property
     def status(self) -> int | None:
         return next(
             (int(m["status"]) for m in self.sent if m["type"] == "http.response.start"), None
@@ -103,6 +108,15 @@ def test_chunks_past_the_most_are_refused_before_the_application() -> None:
     asyncio.run(gate(Exchange.scope(), chunks.receive, chunks.send))
 
     assert (chunks.status, chunks.read_by_the_application) == (HTTPStatus.BAD_REQUEST, b"")
+
+
+def test_chunks_are_refused_at_the_one_past_the_most_without_asking_for_the_rest() -> None:
+    chunks = Chunks(b"ab", b"cde", b"never asked")
+    gate = BodyLimit(chunks.application, most=4)
+
+    asyncio.run(gate(Exchange.scope(), chunks.receive, chunks.send))
+
+    assert (chunks.status, chunks.unread) == (HTTPStatus.BAD_REQUEST, 1)
 
 
 def test_chunks_up_to_the_most_reach_the_application_as_they_came() -> None:

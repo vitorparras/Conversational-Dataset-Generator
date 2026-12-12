@@ -16,8 +16,9 @@ só para contrato sem estado. DDD entra na Fase 2, quando houver domínio a mode
 
 Relatados: arquivo até 250 linhas; método até 40; até 4 parâmetros, senão objeto de parâmetros
 (interface alheia implementada explicitamente dita a assinatura); aninhamento até 2 níveis.
-Impostos: uma classe pública por arquivo, salvo no serviço, que tem um módulo por assunto ([0072](decisoes/0072-um-modulo-por-assunto-no-servico.md)); tipo nomeado,
-não tupla, em assinatura pública. Testes Python: `language-service/tests/architecture/` e
+Impostos: uma classe pública por arquivo, salvo no serviço, que tem um módulo por assunto
+([0072](decisoes/0072-um-modulo-por-assunto-no-servico.md)); tipo nomeado, não tupla, em
+assinatura pública. Testes Python: `language-service/tests/architecture/` e
 `tools/tests/architecture/`. Em revisão: a tupla em Python e a classe pública única em `tools/`.
 
 ## 3. Composição (imposta: `CompositionRootTests`, teste do serviço; interface, revisão)
@@ -69,8 +70,9 @@ request cabe numa revisão. Imposto: migração só se cria, `AAAAMMDDHHMM-nome`
 
 As quatro famílias da análise estática
 ([012](operacao/012-dependencias-e-analise-estatica.md)) reprovam no `static_analysis`, inclusive
-em teste e exemplo, e o token no diff, no `secrets`. Aleatório que protege algo vem do gerador
-criptográfico da plataforma (revisão).
+no código de teste, fora os exemplos das próprias regras (`tools/ci/tests/semgrep`), e o token no
+diff, no `secrets`. Aleatório que protege algo vem do gerador criptográfico da plataforma
+(revisão).
 
 Rota nova nasce negada: declara o acesso da tela e fica atrás do portão
 (`EveryMappedRouteDeclaresScreenAccess`; `EveryOtherRouteTheHostMapsIsBehindTheGate`). O domínio

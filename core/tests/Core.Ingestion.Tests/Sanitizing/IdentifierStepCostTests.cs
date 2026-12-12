@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Core.Ingestion.Sanitizing;
 using static Core.Ingestion.Tests.Sanitizing.Sanitizing;
 
@@ -19,7 +20,7 @@ public sealed class IdentifierStepCostTests
     /// <summary>The ceiling of the growth of a reading eight times as long: 8 when linear, twice that with the cache missed, 64 when quadratic.</summary>
     private const double LinearGrowth = 40;
 
-    /// <summary>The most rounds read before the growth is taken as it stands.</summary>
+    /// <summary>The most rounds read before the growth is taken as it stands: a real quadratic is read in all of them before it fails, the price of a load on the runner not failing the linear.</summary>
     private const int Rounds = 10;
 
     [Theory]
@@ -32,6 +33,7 @@ public sealed class IdentifierStepCostTests
     {
         var growth = Growth(unit, length, removed);
 
+        Told(growth);
         Assert.InRange(growth, 0, LinearGrowth);
     }
 
@@ -44,14 +46,15 @@ public sealed class IdentifierStepCostTests
 
         var growth = Growth(() => Repairing(shortRun), () => Repairing(longRun));
 
+        Told(growth);
         Assert.InRange(growth, 0, LinearGrowth);
     }
 
     [Fact]
     public void QuadraticGrowthFailsAfterTheLastRound()
     {
-        // The reading left out, every round and one reading left over: the count holds the limit of rounds by itself.
-        var longs = new Queue<double>(Enumerable.Repeat(640.0, Rounds + 2));
+        // The reading left out, ten rounds and one reading left over: the count holds the limit of rounds by itself.
+        var longs = new Queue<double>(Enumerable.Repeat(640.0, 12));
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -81,7 +84,8 @@ public sealed class IdentifierStepCostTests
     [Fact]
     public void LoadOnTheLongReadingOfEveryRoundButTheLastDoesNotFailTheLinear()
     {
-        var longs = new Queue<double>([80, .. Enumerable.Repeat(900.0, Rounds - 1), 80, 80]);
+        // Nine rounds loaded: the tenth still reads within the ceiling.
+        var longs = new Queue<double>([80, .. Enumerable.Repeat(900.0, 9), 80, 80]);
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -155,6 +159,10 @@ public sealed class IdentifierStepCostTests
 
         return growth;
     }
+
+    /// <summary>The growth measured, in the output of the test, so that the report of a run keeps how far each case stands from the ceiling.</summary>
+    private static void Told(double growth) =>
+        TestContext.Current.TestOutputHelper?.WriteLine(string.Create(CultureInfo.InvariantCulture, $"growth {growth:F1} of the ceiling {LinearGrowth}"));
 
     /// <summary>A text with the unit repeated as many times as the length, as invisible characters or digits joined by the writing of a number or of a list.</summary>
     private static string Run(string unit, int length) => $"ok {string.Concat(Enumerable.Repeat(unit, length))} fim";

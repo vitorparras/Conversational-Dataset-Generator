@@ -16,8 +16,11 @@ namespace Core.Tests.Integration.Hosts;
 [Trait("Category", "Database")]
 public sealed class OwnSealFailureHostTests
 {
-    private const string Untrusted = "ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_changed; ";
-    private const string Trusted = "; ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed";
+    // Serializable, and locked before its snapshot, so that an append of the verification running each second is wholly before the tampering or is refused and tried again:
+    // read committed let an append that read the tip before the delete link to a deleted event, and the chain was broken instead of short.
+    private const string Untrusted =
+        "BEGIN ISOLATION LEVEL SERIALIZABLE; LOCK TABLE public.custody_event IN ACCESS EXCLUSIVE MODE; ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_changed; ";
+    private const string Trusted = "; ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed; COMMIT";
     private const string OneSecond = "--Custody:VerificationInterval=00:00:01";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(60);
     private static readonly Regex IssuedText = new("<textarea id=\"selo-texto\"[^>]*>([^<]*)</textarea>", RegexOptions.None, TimeSpan.FromSeconds(1));
@@ -56,8 +59,9 @@ public sealed class OwnSealFailureHostTests
         await using var host = await StartedAsync(cancellationToken, OneSecond);
         var issued = await IssueAsync(host, cancellationToken);
         await host.RunAsSuperuserAsync($"{Untrusted}DELETE FROM public.custody_event WHERE sequence >= {ChainSeal.Read(issued).Seal!.Events}{Trusted}", cancellationToken);
-        _ = await VerifyAsync(host, issued, cancellationToken);
+        var shown = await VerifyAsync(host, issued, cancellationToken);
 
+        Assert.Equal((true, true), (shown.GetProperty("passed").GetBoolean(), shown.GetProperty("blocked").GetBoolean()));
         // The verification that records the failure already says writing is blocked; the periodic one is told by the refused verdict.
         await LogHasAsync(host, "PassedAfterFailure", cancellationToken);
 

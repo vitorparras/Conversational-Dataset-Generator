@@ -23,7 +23,7 @@ public sealed class BatchDetailScreenTests
     /// <summary>A synthetic digest in the form of the version of the steps, which is a digest and never a word of the material.</summary>
     private static readonly string Version = string.Concat(Enumerable.Repeat("0a", 32));
 
-    private static readonly BatchDetailScreen.Detail Accepted = new(7, "zqx-dominio-a", BatchState.Accepted, null, "zqx-ana", At, OriginDeclared: true)
+    private static readonly BatchDetailScreen.Detail Accepted = new(7, "zqx-dominio-a", BatchState.Accepted, null, "zqx-zqa", At, OriginDeclared: true)
     {
         Forms = [new("conversation", 12), new("comment", 1)],
         Destinations = [new("remove", 4), new("pseudonymize", 9)],
@@ -209,7 +209,7 @@ public sealed class BatchDetailScreenTests
     [Fact]
     public async Task ARejectedBatchHasNoItemSaysWhyAndKeepsItsMotive()
     {
-        var page = await RenderAsync(new BatchDetailScreen.Detail(8, "zqx-dominio-a", BatchState.Rejected, "no_units", "zqx-bia", At, OriginDeclared: false));
+        var page = await RenderAsync(new BatchDetailScreen.Detail(8, "zqx-dominio-a", BatchState.Rejected, "no_units", "zqx-zqb", At, OriginDeclared: false));
 
         Assert.Contains("Nenhum item neste lote.", page, StringComparison.Ordinal);
         Assert.Contains(BatchTexts.MotiveOf("no_units"), page, StringComparison.Ordinal);

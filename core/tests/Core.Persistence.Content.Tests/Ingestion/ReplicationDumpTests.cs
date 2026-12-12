@@ -12,7 +12,7 @@ namespace Core.Persistence.Tests.Ingestion;
 public sealed class ReplicationDumpTests
 {
     private const string Text = "ZQX-ordem repassada em cadeia pelos grupos";
-    private const string Sender = "ZQX-remetente-ana-silva";
+    private const string Sender = "ZQX-remetente-zqa-zqxsi";
 
     [DatabaseFact]
     public async Task TheDumpHoldsTheDigestsOfTheTextAndOfTheSenderAndNeitherOfThemInClearAsync()
@@ -38,6 +38,6 @@ public sealed class ReplicationDumpTests
         Assert.DoesNotContain(Text, dump, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(Sender, dump, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("ordem repassada", dump, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("ana-silva", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("zqa-zqxsi", dump, StringComparison.OrdinalIgnoreCase);
     }
 }

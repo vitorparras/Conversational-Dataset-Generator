@@ -30,9 +30,9 @@ public sealed class BatchesScreenTests
 
     private static readonly BatchesScreen.Row[] ThreeStates =
     [
-        new(43, "zqx-dominio-a", BatchState.Open, null, "zqx-ana", At, new(2048, Digest, null)),
-        new(42, "zqx-dominio-b", BatchState.Rejected, "no_units", "zqx-bia", At.AddHours(-1), new(1536, Digest, "name_with_path")),
-        new(41, "zqx-dominio-a", BatchState.Accepted, null, "zqx-caio", At.AddDays(-1), null),
+        new(43, "zqx-dominio-a", BatchState.Open, null, "zqx-zqa", At, new(2048, Digest, null)),
+        new(42, "zqx-dominio-b", BatchState.Rejected, "no_units", "zqx-zqb", At.AddHours(-1), new(1536, Digest, "name_with_path")),
+        new(41, "zqx-dominio-a", BatchState.Accepted, null, "zqx-zqxc", At.AddDays(-1), null),
     ];
 
     /// <summary>Every motive a rejection can carry: the code of each refusal of the conference and of the gate, written as the submission writes it.</summary>
@@ -52,7 +52,7 @@ public sealed class BatchesScreenTests
         Assert.Matches(new Regex(@"Lote 42</a></th>\s*<td data-header=""Domínio"" role=""cell"">zqx-dominio-b</td>", RegexOptions.None, TimeSpan.FromSeconds(1)), page);
         Assert.Contains("Em curso", page, StringComparison.Ordinal);
         Assert.Contains("Aceito", page, StringComparison.Ordinal);
-        Assert.Contains("zqx-bia", page, StringComparison.Ordinal);
+        Assert.Contains("zqx-zqb", page, StringComparison.Ordinal);
         Assert.Contains("08/11/2026 às 14:30 UTC", page, StringComparison.Ordinal);
         Assert.Contains("2,0 KiB", page, StringComparison.Ordinal);
         Assert.Contains($"<code class=\"digest-box__full\">{Digest}</code>", page, StringComparison.Ordinal);
@@ -81,7 +81,7 @@ public sealed class BatchesScreenTests
     [Fact]
     public async Task TheDigestTheOriginInformedIsShownWithItsAlgorithmAsInformedAndNeverAsProof()
     {
-        BatchesScreen.Row[] rows = [new(44, "zqx-dominio-a", BatchState.Accepted, null, "zqx-ana", At, new(2048, Digest, null, new DeclaredDigest("sha1", Sha1)))];
+        BatchesScreen.Row[] rows = [new(44, "zqx-dominio-a", BatchState.Accepted, null, "zqx-zqa", At, new(2048, Digest, null, new DeclaredDigest("sha1", Sha1)))];
 
         var page = await RenderAsync(new Dictionary<string, object?> { ["Rows"] = rows, ["Granted"] = true });
 

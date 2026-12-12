@@ -7,12 +7,13 @@
     {
         <Notice Kind="Notice.Tone.Error">@ErrorReason</Notice>
     }
-    <Field Id="pessoa-nome" Name="@NameField" Caption="Nome" Value="@Name" Required="true" Autocomplete="off" Autofocus="true"
+    <Field Id="pessoa-nome" Name="@NameField" Caption="Nome" Value="@Name" Required="true" Autocomplete="off" Autofocus="@Focused(NameField)"
            Error="@ErrorAt(NameField)" />
-    <Field Id="pessoa-funcao" Name="@FunctionField" Caption="Função" Value="@Function" Required="true" Options="Choices" Error="@ErrorAt(FunctionField)" />
-    <Field Id="pessoa-senha" Name="@SecretField" Caption="Senha inicial" Type="password" Required="true" Autocomplete="new-password"
+    <Field Id="pessoa-funcao" Name="@FunctionField" Caption="Função" Value="@Function" Required="true" Options="Choices" Autofocus="@Focused(FunctionField)" Error="@ErrorAt(FunctionField)" />
+    <Field Id="pessoa-senha" Name="@SecretField" Caption="Senha inicial" Type="password" Required="true" Autocomplete="new-password" Autofocus="@Focused(SecretField)"
            Error="@ErrorAt(SecretField)" />
-    <Field Id="pessoa-email" Name="@AccountEmailScreen.EmailField" Caption="E-mail (opcional)" Type="email" Value="@Email" Autocomplete="off" Error="@ErrorAt(AccountEmailScreen.EmailField)" />
+    <Field Id="pessoa-email" Name="@AccountEmailScreen.EmailField" Caption="E-mail (opcional)" Type="email" Value="@Email" Autocomplete="off" Autofocus="@Focused(AccountEmailScreen.EmailField)"
+           Error="@ErrorAt(AccountEmailScreen.EmailField)" />
     <div class="actions">
         <Button Id="cadastrar" Kind="Button.Look.Primary">Cadastrar pessoa</Button>
         <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Secondary">Voltar à lista</Button>
@@ -62,4 +63,7 @@
     public string? ErrorReason { get; set; }
 
     private string? ErrorAt(string field) => ErrorField == field ? ErrorReason : null;
+
+    // The field refused takes the focus; with no field refused, the name, where the form begins (issue #1149).
+    private bool Focused(string field) => (ErrorField ?? NameField) == field;
 }

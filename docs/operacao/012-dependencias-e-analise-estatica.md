@@ -24,6 +24,11 @@ analisador não consegue ler tem teto declarado em `tools/ci/static_analysis.py`
 
 Ela reprova a mudança.
 
+No núcleo, os analisadores da compilação somam-se a ela no nível da
+[decisão 0071](../decisoes/0071-analisadores-no-nivel-recomendado.md). A S3884 do Sonar, que recusa
+a chamada que baixa a segurança do COM, saiu do conjunto de erro com ela e fica desligada: o núcleo
+não chama COM. Se passar a chamar, a regra volta como erro por id.
+
 Achado da análise estática que, examinado, não é defeito se dispensa no próprio ponto, com o
 motivo ao lado, nunca em `core/src` ([decisão 0042](../decisoes/0042-supressao-de-analisador.md));
 no serviço, o `# noqa` de regra `S` também traz o motivo.

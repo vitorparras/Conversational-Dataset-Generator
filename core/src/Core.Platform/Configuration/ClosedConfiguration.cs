@@ -38,11 +38,14 @@ public static class ClosedConfiguration
             .GroupBy(pair => pair.Key!.Path, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.Last().Value, StringComparer.OrdinalIgnoreCase);
 
+    private static bool SiblingWritten(DeclaredKey declared, IReadOnlyDictionary<string, Writing> written) =>
+        declared.Key.Sibling is { } sibling && written.ContainsKey(string.Concat(declared.Path.AsSpan(0, declared.Path.Length - declared.Key.Name.Length), sibling));
+
     private static ConfigurationProblem? Judge(DeclaredKey declared, IReadOnlyDictionary<string, Writing> written)
     {
         if (!written.TryGetValue(declared.Path, out var writing))
         {
-            return declared.Key.IsRequired ? Problem(ConfigurationProblemKind.MissingKey, declared, found: null) : null;
+            return declared.Key.IsRequired && !SiblingWritten(declared, written) ? Problem(ConfigurationProblemKind.MissingKey, declared, found: null) : null;
         }
 
         if (string.IsNullOrWhiteSpace(writing.Value))

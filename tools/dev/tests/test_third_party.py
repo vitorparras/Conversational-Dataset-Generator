@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from importlib.metadata import PackageMetadata, PathDistribution
 from pathlib import Path
+from unittest import mock
 
 import third_party
 from third_party import Package
@@ -290,6 +291,42 @@ class EmbeddedTests(unittest.TestCase):
             ],
             found,
         )
+
+    def test_a_folder_build_without_the_interpreter_version_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "global.json").write_text('{"sdk": {"version": "10.0.404"}}', encoding="utf-8")
+            build = root / "tools" / "build-service"
+            build.mkdir(parents=True)
+            (build / "service_folder.py").write_text("VERSION = 3\n", "utf-8")
+
+            with self.assertRaisesRegex(LookupError, "PYTHON_VERSION"):
+                third_party.embedded(root)
+
+
+class ServiceTargetsTests(unittest.TestCase):
+    def test_each_published_target_is_read_with_its_platform(self) -> None:
+        self.assertEqual({"linux-x64": "linux", "win-x64": "win32"}, third_party.PLATFORMS)
+
+    def test_the_service_inventory_reads_the_lock_once_per_target(self) -> None:
+        asked: list[str] = []
+
+        def packages(_lock: object, platform: str) -> list[Package]:
+            asked.append(platform)
+            return [Package("color", "0.4")] if platform == "win32" else []
+
+        def notices(found: list[Package], _installed: object) -> list[Package]:
+            return found
+
+        with (
+            mock.patch.object(third_party, "service_packages", side_effect=packages),
+            mock.patch.object(third_party, "python_notices", side_effect=notices),
+            tempfile.TemporaryDirectory() as folder,
+        ):
+            found = third_party._service(Path(folder))  # pyright: ignore[reportPrivateUsage]
+
+        self.assertEqual(["linux", "win32"], asked)
+        self.assertEqual([Package("color", "0.4", targets="win-x64")], found)
 
 
 if __name__ == "__main__":

@@ -117,27 +117,27 @@ public sealed class DatabaseConfigurationTests
     }
 
     [Fact]
-    public void NoKeyDeclaredIsRefusedAtLoadNamingTheThreeThatHaveNoAlternative()
+    public void NoKeyDeclaredIsRefusedAtLoadNamingAllFour()
     {
         var loaded = Load([]);
 
         Assert.True(loaded.Refused);
         Assert.Equal(
-            ["Database:Host", "Database:Name", "Database:Username"],
+            ["Database:Host", "Database:Name", "Database:Username", "Database:Password"],
             loaded.Problems.Where(problem => problem.Kind == ConfigurationProblemKind.MissingKey).Select(problem => problem.Key));
     }
 
     [Fact]
     public void PasswordFileGivesThePasswordItHoldsWithoutTheLineEnd()
     {
-        using var file = new PasswordFile(Password + "\n");
+        using var file = new PasswordFile(" " + Password + " \r\n");
         var variables = WithPasswordFile(file.Path);
 
         var settings = DatabaseConfiguration.Read(Declared(variables));
 
         var connection = new NpgsqlConnectionStringBuilder(settings.ConnectionString);
         Assert.Equal(DatabaseSettingsState.Configured, settings.State);
-        Assert.Equal(Password, connection.Password);
+        Assert.Equal(" " + Password + " ", connection.Password);
     }
 
     [Fact]

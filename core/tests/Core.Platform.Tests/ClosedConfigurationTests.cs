@@ -275,6 +275,40 @@ public sealed class ClosedConfigurationTests
         Assert.Empty(result.View.Entries);
     }
 
+    [Fact]
+    public void KeyRequiredUnlessItsSiblingIsMissingWithNeitherAndNamedAlone()
+    {
+        var result = ClosedConfiguration.Load(EitherSchema(), Source());
+
+        var problem = Assert.Single(result.Problems);
+        Assert.Equal((ConfigurationProblemKind.MissingKey, "Pair:Value"), (problem.Kind, problem.Key));
+    }
+
+    [Fact]
+    public void KeyRequiredUnlessItsSiblingLoadsWithoutItWhenTheSiblingIsDeclared()
+    {
+        var result = ClosedConfiguration.Load(EitherSchema(), Source(("Pair:ValueFile", "zqx-file")));
+
+        Assert.False(result.Refused);
+    }
+
+    [Fact]
+    public void KeyRequiredUnlessItsSiblingLoadsWithItAlone()
+    {
+        var result = ClosedConfiguration.Load(EitherSchema(), Source(("Pair:Value", "zqx-value")));
+
+        Assert.False(result.Refused);
+    }
+
+    [Fact]
+    public void KeyRequiredUnlessASiblingNamedByAPathIsRejected()
+    {
+        _ = Assert.Throws<ArgumentException>(() => ConfigurationKey.Required("Value").Unless("Other:ValueFile"));
+    }
+
+    private static ConfigurationSchema EitherSchema() =>
+        new([new ConfigurationSection("Pair", [ConfigurationKey.Required("Value").Unless("ValueFile"), ConfigurationKey.Optional("ValueFile")])]);
+
     private static FakeConfigurationSource Source(params (string Key, string? Value)[] entries) =>
         Source(ConfigurationOrigin.File, entries);
 

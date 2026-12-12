@@ -35,9 +35,9 @@ public static class DatabaseConfiguration
     /// <summary>
     /// The section the composition root adds to the schema: the server (a name or address, optionally followed by
     /// <c>:port</c>), the database, and the application's role and password, the password never shown. Every mode runs against
-    /// the database, so the server, the database and the role are required, and a refusal for any other key also names those of them that are missing.
-    /// The password comes in its key or in the file another key names, so that it stays out of the environment of the process; the reading
-    /// requires exactly one of the two.
+    /// the database, so all four are required and a refusal for any other key also names the ones of this section that are missing.
+    /// The password comes in its key or in the file another key names, so that it stays out of the environment of the process: the load
+    /// names the password among the missing keys when neither is declared, and the reading refuses both together.
     /// The PEM file of the authority that signed the server's certificate is optional: without it the driver's own trust decides.
     /// </summary>
     public static ConfigurationSection Section { get; } =
@@ -47,7 +47,7 @@ public static class DatabaseConfiguration
                 ConfigurationKey.Required(HostKey),
                 ConfigurationKey.Required(NameKey),
                 ConfigurationKey.Required(UsernameKey),
-                ConfigurationKey.Optional(PasswordKey).AsSensitive(),
+                ConfigurationKey.Required(PasswordKey).Unless(PasswordFileKey).AsSensitive(),
                 ConfigurationKey.Optional(PasswordFileKey),
                 ConfigurationKey.Optional(RootCertificateKey),
             ]);

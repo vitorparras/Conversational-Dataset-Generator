@@ -248,6 +248,16 @@ class RuffToolsTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("tools/dev/x.py:3:1: F401 unused", "\n".join(result.details))
 
+    def test_both_failing_report_the_findings_of_each(self) -> None:
+        unformatted = CommandOutcome(False, "Would reformat: tools/dev/x.py")
+        finding = CommandOutcome(False, "tools/dev/y.py:3:1: F401 unused")
+
+        result = check.ruff_tools(self.context(unformatted, finding))
+
+        shown = "\n".join(result.details)
+        self.assertIn("Would reformat: tools/dev/x.py", shown)
+        self.assertIn("tools/dev/y.py:3:1: F401 unused", shown)
+
 
 class GateTextTests(unittest.TestCase):
     def test_every_job_the_check_names_as_ci_only_is_needed_by_the_real_gate(self) -> None:

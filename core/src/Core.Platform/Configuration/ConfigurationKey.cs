@@ -34,6 +34,9 @@ public sealed record ConfigurationKey
     /// <summary>What the configuration in force says about the value of this key, beside it; null when it says nothing.</summary>
     internal Func<string, string>? Marker { get; private init; }
 
+    /// <summary>The key of the same section whose declaration lets a source leave this one out; null when nothing does.</summary>
+    internal string? Sibling { get; private init; }
+
     internal bool IsRequired => Obligation is not KeyObligation.Optional;
 
     /// <summary>A key some source must declare.</summary>
@@ -81,6 +84,19 @@ public sealed record ConfigurationKey
     {
         ArgumentNullException.ThrowIfNull(marker);
         return this with { Marker = marker };
+    }
+
+    /// <summary>The same key, required only when no source declares the sibling of its section: one of the two carries the value,
+    /// and whether both may come together is for the reader of the section to judge.</summary>
+    public ConfigurationKey Unless(string sibling)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sibling);
+        if (sibling.Contains(':', StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"Sibling name '{sibling}' must not contain ':'.", nameof(sibling));
+        }
+
+        return this with { Sibling = sibling };
     }
 
     /// <summary>The same key, its value never shown.</summary>

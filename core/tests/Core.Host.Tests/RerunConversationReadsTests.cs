@@ -30,13 +30,13 @@ public sealed class RerunConversationReadsTests
         + "DELETE FROM content.item_marker; DELETE FROM content.reversal_map; UPDATE content.item_text SET pseudonymized_text = NULL; "
         + "ALTER TABLE content.item_text ENABLE TRIGGER USER; ALTER TABLE content.reversal_map ENABLE TRIGGER USER; ALTER TABLE content.item_marker ENABLE TRIGGER USER";
 
-    private static readonly (string, string)[] Joao = [("ZqxJoão", "PERSON"), ("ZqxJoao", "PERSON")];
+    private static readonly (string, string)[] ZqxJoao = [("ZqxJoão", "PERSON"), ("ZqxJoao", "PERSON")];
 
     // Adjustment 1: the items of a document are not one conversation; each opens its own map alone and keeps a marker of its own.
     [DatabaseFact]
     public async Task ItemsOfADocumentOpenTheirOwnMapAlone()
     {
-        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], ZqxJoao);
         await rerun.World.Submissions.Database.ExecuteAsSuperuserAsync(AsDocument);
         var (maps, mark) = (await rerun.MapsAsync(), await rerun.MarkAsync());
         rerun.Recognizer.Forget();
@@ -69,7 +69,7 @@ public sealed class RerunConversationReadsTests
         await using var rerun = await CreateAsync(
             Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxCarla", 2)),
             [("ZQXANA", "oi"), ("ZQXBETO", "ZqxJoão chegou"), ("ZQXCAIO", "ZqxCarla falou"), ("ZQXDORA", $"{Cut} e ZqxJoão saiu")],
-            Joao);
+            ZqxJoao);
         var (before, maps, holds) = (await rerun.TextsAsync(), await rerun.MapsAsync(), await rerun.HoldAllAsync());
         var mark = await rerun.MarkAsync();
         rerun.Recognizer.Forget();
@@ -85,7 +85,7 @@ public sealed class RerunConversationReadsTests
     [DatabaseFact]
     public async Task ReadsStayWhenTheRerunIsUndone()
     {
-        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], ZqxJoao);
         var (items, maps, stored) = (await rerun.ItemsAsync(), await rerun.MapsAsync(), await rerun.StoredMapsAsync());
         await rerun.World.Submissions.Database.ExecuteAsSuperuserAsync(PseudonymizedRefused);
         var (holds, mark) = (await rerun.HoldAllAsync(), await rerun.MarkAsync());
@@ -107,7 +107,7 @@ public sealed class RerunConversationReadsTests
         await using var rerun = await CreateAsync(
             Table(PersonOf("ZqxCarla", 2), PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)),
             [("ZQXANA", "ZqxCarla chegou"), ("ZQXBETO", $"{Cut} ZqxJoão saiu"), ("ZQXCAIO", $"{Cut} e ZqxJoao voltou")],
-            Joao);
+            ZqxJoao);
         var (items, maps, holds) = (await rerun.ItemsAsync(), await rerun.MapsAsync(), await rerun.HoldAllAsync());
         var first = await rerun.MarkAsync();
 
@@ -150,7 +150,7 @@ public sealed class RerunConversationReadsTests
     [DatabaseFact]
     public async Task TwoWorkersOnOneConversationEndWithOneMarker()
     {
-        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1), PersonOf("ZqxJoao", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoao saiu")], ZqxJoao);
         var holds = await rerun.HoldAllAsync();
         using var barrier = new Barrier(2);
         var (met, prepared) = (0, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
@@ -185,7 +185,7 @@ public sealed class RerunConversationReadsTests
     [DatabaseFact]
     public async Task MapChangedBeforeTheTransactionGivesTheItemBack()
     {
-        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
+        await using var rerun = await CreateAsync(Table(PersonOf("ZqxJoão", 1)), [("ZQXANA", $"{Cut} ZqxJoão chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], ZqxJoao);
         var holds = await rerun.HoldAllAsync();
 
         var result = await rerun.ResanitizeMeanwhileAsync(holds[1], async () => _ = await rerun.ResanitizeAsync(holds[0]));

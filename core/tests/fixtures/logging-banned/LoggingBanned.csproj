@@ -4,6 +4,8 @@
     <OutputType>Library</OutputType>
     <IsTestProject>false</IsTestProject>
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <!-- The banned symbol analyzer is what this build proves, so it runs here though test code compiles without analyzers. -->
+    <RunAnalyzers>true</RunAnalyzers>
     <!-- The performance and template analyzers would fail the same lines; silenced so the banned symbol fails alone. -->
     <NoWarn>$(NoWarn);CA1848;CA1873;CA2254;S2629</NoWarn>
   </PropertyGroup>

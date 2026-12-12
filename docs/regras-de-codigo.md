@@ -44,7 +44,10 @@ classe não mistura as duas. Logger injetado: construtor primário, nunca campo;
 
 `dotnet format` e `ruff` reprovam na CI; `.editorconfig` e o projeto Python são a única fonte de
 estilo. O `pyright` estrito impõe parâmetro anotado; revisão: retorno e variável anotados, dados
-imutáveis, esquema só na borda HTTP. Supressão: [decisão 0042](decisoes/0042-supressao-de-analisador.md).
+imutáveis, esquema só na borda HTTP. Supressão: [decisão 0042](decisoes/0042-supressao-de-analisador.md),
+com a lista no `.editorconfig` ([0077](decisoes/0077-exclusoes-de-analisador-no-editorconfig.md)).
+O código de teste do núcleo compila sem analisadores, salvo ao fim da fase
+([0076](decisoes/0076-analisadores-nos-testes-ao-fim-da-fase.md)).
 
 ## 7. Testes (lista de revisão)
 

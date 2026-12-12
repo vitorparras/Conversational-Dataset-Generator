@@ -285,7 +285,11 @@ jobs:
           --results-directory .verify-code/architecture
       - name: Verificar o formato do núcleo
         if: ${{ !cancelled() && matrix.part == 'arquitetura' }}
-        run: dotnet format core/Core.slnx --verify-no-changes --no-restore
+        # The analyzers skip the test code, as its build does (decision 0076); spacing and style do not.
+        run: |
+          dotnet format whitespace core/Core.slnx --verify-no-changes --no-restore
+          dotnet format style core/Core.slnx --verify-no-changes --no-restore
+          dotnet format analyzers core/Core.slnx --verify-no-changes --no-restore --exclude core/tests
       - name: Guardar os relatórios da perna para o job `dotnet`
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

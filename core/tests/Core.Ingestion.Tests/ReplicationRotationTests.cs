@@ -20,8 +20,8 @@ public sealed class ReplicationRotationTests
 
         var digestBefore = ReplicationDigests.OfText(new KeyDerivation(before.Key!, before.Labels), 7, "ZQX-ordem repassada");
         var digestAfter = ReplicationDigests.OfText(new KeyDerivation(after.Key!, after.Labels), 7, "ZQX-ordem repassada");
-        var senderBefore = ReplicationDigests.OfSender(new KeyDerivation(before.Key!, before.Labels), 7, "ZQX-ana");
-        var senderAfter = ReplicationDigests.OfSender(new KeyDerivation(after.Key!, after.Labels), 7, "ZQX-ana");
+        var senderBefore = ReplicationDigests.OfSender(new KeyDerivation(before.Key!, before.Labels), 7, "ZQX-zqa");
+        var senderAfter = ReplicationDigests.OfSender(new KeyDerivation(after.Key!, after.Labels), 7, "ZQX-zqa");
 
         Assert.Equal((digestBefore, senderBefore), (digestAfter, senderAfter));
     }

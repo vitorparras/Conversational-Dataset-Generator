@@ -10,8 +10,9 @@
     <Field Id="origem" Name="origin" Caption="Origem do material" Value="@Given.Origin" Autocomplete="off" Error="@ErrorOf("origin")"
            Hint="Ou marque abaixo que a origem é desconhecida." />
     <Checkbox Id="originUnknown" Caption="A origem é desconhecida" Checked="@Given.OriginUnknown" ErrorOf="@(ErrorOf("origin") is null ? null : "origem-erro")" />
-    <ChoiceGroup Name="digestAlgorithm" Legend="Algoritmo do resumo informado pela origem" Options="SubmissionTexts.DigestAlgorithms" Value="@(Given.DigestAlgorithm ?? "")" Inline="true" />
-    <Field Id="resumo-origem" Name="declaredDigest" Caption="Resumo informado pela origem" Value="@Given.DeclaredDigest" Autocomplete="off" Error="@ErrorOf("declared_digest")"
+    <ChoiceGroup Name="digestAlgorithm" Legend="Algoritmo do resumo informado pela origem" Options="SubmissionTexts.DigestAlgorithms" Value="@(Given.DigestAlgorithm ?? "")" Inline="true"
+                 ErrorOf="@(ErrorOf("declared_digest") is null ? null : "resumo-origem-erro")" />
+    <Field Id="resumo-origem" Name="declaredDigest" Caption="Resumo informado pela origem" Value="@Given.DeclaredDigest" Autocomplete="off" Spellcheck="false" Error="@ErrorOf("declared_digest")"
            Hint="Opcional. Guardado como a origem informou, sem conferência com o arquivo; o resumo que vale na cadeia de custódia é o SHA-256 calculado aqui." />
     @* The file comes last: the reading streams it and takes no field sent after it. *@
     <Field Id="arquivo" Name="file" Type="file" Caption="Arquivo" Required="true" Error="@ErrorOf(SubmissionTexts.FileField)"

@@ -9,7 +9,7 @@ namespace Core.Host.Tests.Browser.Screens;
 /// <summary>
 /// The form that registers a person (issue 599, CA-1 and CA-3) in a real Chromium, over the host with the real gates, the real route and the real registry: the person is made with the function
 /// declared and no grant of any domain, enters with the password the administration set and finds the start empty; a name already used, a name or a password that is blank and a function
-/// not chosen send the form back with the error bound to its field, with the status that says it, and with what was typed but never the password.
+/// not chosen send the form back with the error bound to its field and the focus on it (issue #1149), with the status that says it, and with what was typed but never the password.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class PeopleRegistrationTests(BrowserFixture browser, PeopleHostFixture people) : IClassFixture<PeopleHostFixture>
@@ -110,7 +110,9 @@ public sealed class PeopleRegistrationTests(BrowserFixture browser, PeopleHostFi
     [InlineData("zqx-com-espaco-no-fim ", "Anotação", "ZQX-x-senha-longa", "pessoa-nome", "O nome de uso não pode ser vazio nem ter espaço no começo ou no fim.")]
     [InlineData("zqx-sem-funcao", "", "ZQX-x-senha-longa", "pessoa-funcao", "não consta da política de acesso")]
     [InlineData("zqx-sem-senha", "Anotação", "", "pessoa-senha", "A senha não pode ser vazia.")]
-    public async Task ABlankNameAFunctionNotChosenOrABlankPasswordSendsTheFormBackWithThatFieldInErrorAndTheRestAsTyped(string name, string function, string password, string field, string reason)
+    [InlineData("zqx-sem-senha-curta", "Anotação", "zqx-senha-14cp", "pessoa-senha", "A senha precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns.")]
+    [InlineData("zqx-sem-senha-comum", "Anotação", "000000000000000", "pessoa-senha", "A senha precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns.")]
+    public async Task ABlankNameAFunctionNotChosenOrABlankShortOrCommonPasswordSendsTheFormBackWithThatFieldInErrorAndFocusedAndTheRestAsTyped(string name, string function, string password, string field, string reason)
     {
         await using var tab = await OpenAsync(browser, people.Host, people.Host.Administrator, Form);
         await FillAsync(tab.Page, name, function, password);
@@ -120,6 +122,8 @@ public sealed class PeopleRegistrationTests(BrowserFixture browser, PeopleHostFi
         Assert.Equal(400, response.Status);
         await Expect(tab.Page.Locator($"#{field}-erro")).ToContainTextAsync(reason);
         await Expect(tab.Page.Locator($"#{field}")).ToHaveAttributeAsync("aria-invalid", "true");
+        await Expect(tab.Page.Locator($"#{field}")).ToHaveAttributeAsync("aria-describedby", $"{field}-erro");
+        await Expect(tab.Page.Locator($"#{field}")).ToBeFocusedAsync();
         await Expect(tab.Page.Locator("[aria-invalid=true]")).ToHaveCountAsync(1);
         await Expect(tab.Page.Locator("#pessoa-nome")).ToHaveValueAsync(name);
         await Expect(tab.Page.Locator("#pessoa-funcao")).ToHaveValueAsync(function);

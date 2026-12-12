@@ -20,7 +20,7 @@ public sealed class ConversationDecisionMarkerTests
 
     private const int Group = 1;
 
-    private static readonly OriginalOfKind Joao = new("ZqxJoao", MarkerKind.Person);
+    private static readonly OriginalOfKind ZqxJoao = new("ZqxJoao", MarkerKind.Person);
 
     private static readonly OriginalOfKind Lapa = new("ZqxLapa", MarkerKind.Place);
 
@@ -40,7 +40,7 @@ public sealed class ConversationDecisionMarkerTests
     [Fact]
     public void PersonTakesTheMarkerAMessageHoldsForTheSameNameBeforeTheOneOfItsGroup()
     {
-        var other = Facts(1, null) with { Produced = [(ConversationMaps.Digest(Lapa), "LUGAR_4"), (ConversationMaps.Digest(Joao), OtherMarker)] };
+        var other = Facts(1, null) with { Produced = [(ConversationMaps.Digest(Lapa), "LUGAR_4"), (ConversationMaps.Digest(ZqxJoao), OtherMarker)] };
 
         var marker = PersonMarker(other, Facts(2, null, Person(Group, 11, OwnMarker)));
 
@@ -104,7 +104,7 @@ public sealed class ConversationDecisionMarkerTests
 
     /// <summary>The marker ZqxJoao, the person of the second message in group 1, takes beside the facts given; none when it takes a new one.</summary>
     private static string? PersonMarker(params MessageFacts[] all) =>
-        ConversationDecision.Decided(OwnPerson, all, Answer, NamingConversation.Steps, Swap, [Joao], new Dictionary<OriginalOfKind, string>())!.Shared.GetValueOrDefault(Joao);
+        ConversationDecision.Decided(OwnPerson, all, Answer, NamingConversation.Steps, Swap, [ZqxJoao], new Dictionary<OriginalOfKind, string>())!.Shared.GetValueOrDefault(ZqxJoao);
 
     private static MessageFacts Facts(long itemId, AuthorFacts? author, params NamedMention[] named) =>
         new(itemId, named, new HashSet<MarkerKind>(), false) { Author = author };

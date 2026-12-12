@@ -31,7 +31,7 @@ public sealed class ReviewMotiveTextsTests
     {
         var page = await RenderAsync(typeof(BatchesScreen), new Dictionary<string, object?>
         {
-            ["Rows"] = new BatchesScreen.Row[] { new(42, "zqx-dominio-a", BatchState.Rejected, motive, "zqx-bia", At, null) },
+            ["Rows"] = new BatchesScreen.Row[] { new(42, "zqx-dominio-a", BatchState.Rejected, motive, "zqx-zqb", At, null) },
             ["Granted"] = true,
         });
 
@@ -46,7 +46,7 @@ public sealed class ReviewMotiveTextsTests
     {
         var page = await RenderAsync(typeof(BatchDetailScreen), new Dictionary<string, object?>
         {
-            ["Batch"] = new BatchDetailScreen.Detail(8, "zqx-dominio-a", BatchState.Rejected, motive, "zqx-bia", At, OriginDeclared: false),
+            ["Batch"] = new BatchDetailScreen.Detail(8, "zqx-dominio-a", BatchState.Rejected, motive, "zqx-zqb", At, OriginDeclared: false),
             ["ListAddress"] = "/lotes?estado=rejeitados",
         });
 

@@ -13,12 +13,12 @@
     }
     else if (Options is null)
     {
-        <input id="@Id" class="field__input" name="@(Name ?? Id)" type="@Type" value="@Value" min="@Min" max="@Max" autocomplete="@Autocomplete" autofocus="@Autofocus" inputmode="@InputMode"
+        <input id="@Id" class="field__input" name="@(Name ?? Id)" type="@Type" value="@Value" min="@Min" max="@Max" autocomplete="@Autocomplete" autofocus="@Autofocus" inputmode="@InputMode" spellcheck="@(Spellcheck ? null : "false")"
                aria-required="@(Required ? "true" : null)" aria-invalid="@(Error is null ? null : "true")" aria-describedby="@DescribedBy" />
     }
     else
     {
-        <select id="@Id" class="field__input" name="@(Name ?? Id)" aria-required="@(Required ? "true" : null)" aria-invalid="@(Error is null ? null : "true")" aria-describedby="@DescribedBy">
+        <select id="@Id" class="field__input" name="@(Name ?? Id)" autofocus="@Autofocus" aria-required="@(Required ? "true" : null)" aria-invalid="@(Error is null ? null : "true")" aria-describedby="@DescribedBy">
             @foreach (var option in Options)
             {
                 <option value="@option.Value" selected="@(option.Value == (Value ?? ""))">@option.Caption</option>
@@ -89,6 +89,10 @@
     /// <summary>The keyboard a phone offers, such as <c>numeric</c> for a number that is not a quantity.</summary>
     [Parameter]
     public string? InputMode { get; set; }
+
+    /// <summary>Whether the browser marks the words it does not know; off for a value that is no word, such as a digest in hexadecimal.</summary>
+    [Parameter]
+    public bool Spellcheck { get; set; } = true;
 
     /// <summary>Whether the field takes the focus when the page opens: only the first field of a page made for that one task.</summary>
     [Parameter]

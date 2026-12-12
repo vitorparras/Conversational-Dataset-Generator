@@ -10,7 +10,7 @@ namespace Core.Host.Tests;
 /// </summary>
 public sealed class BatchDetailScreenPatternTests
 {
-    private static readonly BatchDetailScreen.Detail Accepted = new(7, "zqx-dominio-a", BatchState.Accepted, null, "zqx-ana", new DateTimeOffset(2026, 11, 9, 10, 0, 0, TimeSpan.Zero), true)
+    private static readonly BatchDetailScreen.Detail Accepted = new(7, "zqx-dominio-a", BatchState.Accepted, null, "zqx-zqa", new DateTimeOffset(2026, 11, 9, 10, 0, 0, TimeSpan.Zero), true)
     {
         Forms = [new("conversation", 12)],
         Replicas = new BatchDetailScreen.ReplicaCount(3, 1),
@@ -33,7 +33,7 @@ public sealed class BatchDetailScreenPatternTests
     {
         var page = await RenderAsync(Accepted with { StepsVersion = "zqx-v1", Steps = [new("destinos", 1, 1)], Items = 1, VersionedItems = 1, WithheldItems = 1 });
 
-        ScreenPattern.IsFoldedUnder(page, "Quem enviou e quando", "zqx-ana");
+        ScreenPattern.IsFoldedUnder(page, "Quem enviou e quando", "zqx-zqa");
         Assert.DoesNotContain("<dt>Enviado por</dt>", page, StringComparison.Ordinal);
         ScreenPattern.IsFolded(page, "Nenhum texto do material aparece aqui.");
         ScreenPattern.IsFolded(page, "Nada replicado é removido nem fundido: cada réplica fica marcada e aponta para a primeira ocorrência.");

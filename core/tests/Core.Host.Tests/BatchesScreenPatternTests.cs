@@ -9,7 +9,7 @@ namespace Core.Host.Tests;
 /// </summary>
 public sealed class BatchesScreenPatternTests
 {
-    private static readonly BatchesScreen.Row Row = new(43, "zqx-dominio", BatchState.Accepted, null, "zqx-ana", new DateTimeOffset(2026, 11, 9, 10, 0, 0, TimeSpan.Zero), null);
+    private static readonly BatchesScreen.Row Row = new(43, "zqx-dominio", BatchState.Accepted, null, "zqx-zqa", new DateTimeOffset(2026, 11, 9, 10, 0, 0, TimeSpan.Zero), null);
 
     [Fact]
     public async Task TheListHasNoLeadAndOnlyTheFilterIsABox()

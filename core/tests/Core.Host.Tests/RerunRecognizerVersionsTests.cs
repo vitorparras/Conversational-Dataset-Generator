@@ -17,7 +17,7 @@ public sealed class RerunRecognizerVersionsTests
         "SELECT coalesce(i.model_version, '-') || '|' || coalesce(i.contract_version, '-') || ';' || coalesce(string_agg(coalesce(q.model_version, '-') || '|' "
         + "|| coalesce(q.contract_version, '-'), ';' ORDER BY q.id) FILTER (WHERE q.id IS NOT NULL), '') FROM content.item_text i LEFT JOIN content.sanitization_rerun_item q ON q.item_id = i.id GROUP BY i.id ORDER BY i.id";
 
-    private static readonly (string, string)[] Joao = [("ZqxJoão", "PERSON"), ("ZqxJoao", "PERSON")];
+    private static readonly (string, string)[] ZqxJoao = [("ZqxJoão", "PERSON"), ("ZqxJoao", "PERSON")];
 
     private static string Kept => $"zqx-model-7|{ContractVersion.Current}";
 
@@ -42,7 +42,7 @@ public sealed class RerunRecognizerVersionsTests
     {
         var table = Table(PersonOf("ZqxCarla", 2), PersonOf("ZqxJoão", 1));
         table.ModelVersion = "zqx-model-7";
-        await using var rerun = await CreateAsync(table, [("ZQXANA", "ZqxCarla chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], Joao);
+        await using var rerun = await CreateAsync(table, [("ZQXANA", "ZqxCarla chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], ZqxJoao);
         var holds = await rerun.HoldAllAsync();
         table.ModelVersion = "zqx-model-8";
         table.Forget();

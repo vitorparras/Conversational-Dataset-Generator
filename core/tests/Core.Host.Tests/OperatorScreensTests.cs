@@ -13,9 +13,9 @@ public sealed class OperatorScreensTests
     [Fact]
     public void AFunctionTheRegistryDoesNotAcceptIsLeftOutOfTheFilter()
     {
-        var filter = OperatorScreensEndpoint.FilterOf(Query(("nome", "ana"), ("funcao", "Inexistente"), ("estado", "ativas")));
+        var filter = OperatorScreensEndpoint.FilterOf(Query(("nome", "zqa"), ("funcao", "Inexistente"), ("estado", "ativas")));
 
-        Assert.Equal(("ana", null, true), (filter.Name, filter.Function, filter.Active));
+        Assert.Equal(("zqa", null, true), (filter.Name, filter.Function, filter.Active));
     }
 
     [Fact]
@@ -30,7 +30,7 @@ public sealed class OperatorScreensTests
     public void AnAddressThatSaysSomeoneWasRegisteredMakesNoNotice()
     {
         var context = new DefaultHttpContext();
-        context.Request.QueryString = new QueryString("?nome=Maria&cadastrada=1");
+        context.Request.QueryString = new QueryString("?nome=zqx-a&cadastrada=1");
 
         Assert.Null(RegisteredNotice.Take(context));
     }
@@ -51,7 +51,7 @@ public sealed class OperatorScreensTests
     }
 
     [Theory]
-    [InlineData("Maria")]
+    [InlineData("zqx-a")]
     [InlineData("0")]
     [InlineData("-4")]
     [InlineData("+4")]

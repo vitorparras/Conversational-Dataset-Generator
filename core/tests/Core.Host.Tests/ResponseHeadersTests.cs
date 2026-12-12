@@ -61,6 +61,8 @@ public sealed class ResponseHeadersTests
 
         using var answer = await host.GetAsync(route, identifier: null, encrypted: true, Token);
 
+        // The host serves no such file and a scanner asks for no page, so the gate lets it pass to a 404 (a page asked would go to the entry with 303).
+        Assert.Equal(HttpStatusCode.NotFound, answer.StatusCode);
         AssertHeaders(answer);
     }
 

@@ -46,7 +46,7 @@ public sealed class ConversationOrderPropertiesTests
         PropertyRunner.FromProcess().Check(Gen.Int[1, 6].SelectMany(length => Gen.Int.Array[length].Select(keys => (length, keys))), generated =>
         {
             var (length, keys) = generated;
-            var chain = Enumerable.Range(0, length).Select(link => new ReadUnit($"T{link}", "ana", Units0, link == 0 ? null : link - 1, [])).ToArray();
+            var chain = Enumerable.Range(0, length).Select(link => new ReadUnit($"T{link}", "zqa", Units0, link == 0 ? null : link - 1, [])).ToArray();
             var permutation = Enumerable.Range(0, length).OrderBy(at => keys[at]).ThenBy(at => at).ToArray();
 
             var result = Conference.Confer(MaterialForm.Conversation, Read(Shuffled(chain, permutation)));

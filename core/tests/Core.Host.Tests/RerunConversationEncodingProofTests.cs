@@ -53,7 +53,7 @@ public sealed class RerunConversationEncodingProofTests
     [InlineData(1)]
     public async Task PersonWithTheFullNameRepairedInOneMessageGetsOneMarkerInEitherOrder(int first)
     {
-        const string FullName = $"{Misread} Lima";
+        const string FullName = $"{Misread} Zqxli";
         await using var rerun = await CreateAsync(
             Table(PersonOf(FullName, 1), PersonOf(Written, 1)), [("ZQXANA", $"{Cut} {FullName} chegou"), ("ZQXBETO", $"{Cut} e {Written} saiu")], (FullName, "PERSON"), (Written, "PERSON"));
 

@@ -24,7 +24,7 @@ public sealed class EmptyingAccessTests(BrowserFixture browser, EmptyingHostFixt
         var missing = await tab.Page.GotoAsync(Missing);
         var missingPage = await tab.Page.ContentAsync();
 
-        foreach (var route in new[] { Entry, EntryOf(1), ConfirmOf(1), $"{Confirm}?item=Maria" })
+        foreach (var route in new[] { Entry, EntryOf(1), ConfirmOf(1), $"{Confirm}?item=zqx-a" })
         {
             var answer = await tab.Page.GotoAsync(route);
 

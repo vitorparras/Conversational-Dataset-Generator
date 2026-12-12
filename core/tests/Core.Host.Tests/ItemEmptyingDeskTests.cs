@@ -67,7 +67,7 @@ public sealed class ItemEmptyingDeskTests
         await using var world = await EmptyingWorld.CreateAsync();
 
         var withoutFunction = await world.EmptyAsync(world.Annotator, EmptyingMotive.ContractRequirement, Protocol);
-        var badProtocol = await world.EmptyAsync(world.Curator, EmptyingMotive.ContractRequirement, "Maria da Silva");
+        var badProtocol = await world.EmptyAsync(world.Curator, EmptyingMotive.ContractRequirement, "zqx-a da zqx-b");
         var record = await world.Desk.RecordOfAsync(1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
 
         Assert.Equal((EmptyingOutcome.AuthorWithoutFunction, EmptyingOutcome.ReferenceRefused, null), (withoutFunction.Outcome, badProtocol.Outcome, record));

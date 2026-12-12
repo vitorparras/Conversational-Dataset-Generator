@@ -30,9 +30,9 @@ public sealed class ConversationMapsTests
     {
         var conversation = new NamingConversation();
 
-        var found = await new ConversationMaps().FoundAsync(conversation.Reading(ThreeItems), 2, [Ana], Token);
+        var found = await new ConversationMaps().FoundAsync(conversation.Reading(ThreeItems), 2, [ZqxAna], Token);
 
-        Assert.Equal((AnaMarker, true), (found!.Shared[Ana], found.Complete));
+        Assert.Equal((ZqxAnaMarker, true), (found!.Shared[ZqxAna], found.Complete));
         Assert.Equal([11L], conversation.MapsOpened);
     }
 
@@ -41,7 +41,7 @@ public sealed class ConversationMapsTests
     {
         var conversation = new NamingConversation();
 
-        var found = await new ConversationMaps().FoundAsync(conversation.Reading(ThreeItems), 2, [Aninha], Token);
+        var found = await new ConversationMaps().FoundAsync(conversation.Reading(ThreeItems), 2, [ZqxAninha], Token);
 
         Assert.Equal((0, false), (found!.Shared.Count, found.Complete));
         Assert.Equal([11L, 13L], conversation.MapsOpened);
@@ -53,7 +53,7 @@ public sealed class ConversationMapsTests
         var conversation = new NamingConversation();
         conversation.Maps[11] = null;
 
-        var found = await new ConversationMaps().FoundAsync(conversation.Reading(Items), 2, [Aninha], Token);
+        var found = await new ConversationMaps().FoundAsync(conversation.Reading(Items), 2, [ZqxAninha], Token);
 
         Assert.Null(found);
     }
@@ -64,10 +64,10 @@ public sealed class ConversationMapsTests
         var conversation = new NamingConversation();
         var maps = new ConversationMaps();
 
-        _ = await maps.FoundAsync(conversation.Reading(ThreeItems), 2, [Aninha], Token);
-        var again = await maps.FoundAsync(conversation.Reading(Items), 2, [Ana], Token);
+        _ = await maps.FoundAsync(conversation.Reading(ThreeItems), 2, [ZqxAninha], Token);
+        var again = await maps.FoundAsync(conversation.Reading(Items), 2, [ZqxAna], Token);
 
-        Assert.Equal(AnaMarker, again!.Shared[Ana]);
+        Assert.Equal(ZqxAnaMarker, again!.Shared[ZqxAna]);
         Assert.Equal([11L, 13L], conversation.MapsOpened);
     }
 
@@ -78,8 +78,8 @@ public sealed class ConversationMapsTests
         var maps = new ConversationMaps();
         ConversationItem[] many = [.. Enumerable.Range(1, Remembered + 1).Select(map => new ConversationItem(map, false, map))];
 
-        _ = await maps.FoundAsync(conversation.Reading(many), 0, [Aninha], Token);
-        _ = await maps.FoundAsync(conversation.Reading([new(1, false, 1)]), 0, [Aninha], Token);
+        _ = await maps.FoundAsync(conversation.Reading(many), 0, [ZqxAninha], Token);
+        _ = await maps.FoundAsync(conversation.Reading([new(1, false, 1)]), 0, [ZqxAninha], Token);
 
         Assert.Equal(2, conversation.MapsOpened.Count(map => map == 1));
     }

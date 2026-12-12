@@ -60,11 +60,11 @@ public sealed class ReplicationConfigurationTests
     {
         var material = new List<ReplicationOccurrence>
         {
-            Said(1, "ZQX-curto", "ZQX-ana", 12, 0),
-            Said(2, "ZQX-curto", "ZQX-bia", 12, 1),
-            Said(3, "ZQX-longo", "ZQX-ana", 60, 2),
-            Said(4, "ZQX-longo", "ZQX-bia", 60, 3),
-            Said(5, "ZQX-longo", "ZQX-caio", 60, 4),
+            Said(1, "ZQX-curto", "ZQX-zqa", 12, 0),
+            Said(2, "ZQX-curto", "ZQX-zqb", 12, 1),
+            Said(3, "ZQX-longo", "ZQX-zqa", 60, 2),
+            Said(4, "ZQX-longo", "ZQX-zqb", 60, 3),
+            Said(5, "ZQX-longo", "ZQX-zqxc", 60, 4),
         };
 
         Assert.Equal([3L, 4, 5], MarkedBy(material));

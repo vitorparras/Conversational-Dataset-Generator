@@ -17,7 +17,7 @@ própria operação, quando duas pessoas agem juntas, a requisição cai ou um p
 | Ameaça | Defesa | Teste |
 |---|---|---|
 | Escuta ou impostor entre o núcleo e o banco | `DatabaseConfiguration` exige canal cifrado com o servidor verificado pelo nome (VerifyFull) | `ConnectionStringAsksForAnEncryptedChannelWithTheServerVerifiedByName` |
-| Script injetado, página enquadrada ou tipo adivinhado | `TransportSecurity` põe CSP com `default-src 'none'` e `frame-ancestors 'none'`, nosniff, no-referrer e HSTS em toda resposta, inclusive na recusa por falta de sessão | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader` |
+| Script injetado, página enquadrada ou tipo adivinhado | `TransportSecurity` põe CSP com `default-src 'none'` e `frame-ancestors 'none'`, nosniff, no-referrer, HSTS e `Cache-Control: no-store` em toda resposta, inclusive na recusa por falta de sessão, no endereço que não leva a nada e no arquivo das telas | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader`; `AnAddressThatLeadsNowhereCarriesEveryHeader`; `AFileOfTheScreensCarriesEveryHeader` |
 | Outro site faz o navegador de quem opera escrever | `CrossSiteGate` recusa com 403, antes da rota, todo método além do GET cujo Sec-Fetch-Site não seja da mesma origem, inclusive a entrada | `AnActFromAnotherSiteIsRefusedWith403AndNeverReachesTheRoute`; `EveryMethodButGetFromAnotherSiteIsRefused`; `TheEntryFromAnotherSiteIsRefusedBeforeAnySessionExists` |
 | Cookie de sessão lido por script ou mandado em claro | Secure, HttpOnly e Strict; a tentativa em claro morre na negociação | `CookieOfTheEntryIsSecureHttpOnlyStrictForTheWholeHostWithNoDomainAndNoExpiry`; `AttemptInClearThatPresentsTheCookieDiesAtTheNegotiationWithNoAnswer` |
 | Senha adivinhável | `PasswordRule`: pelo menos 15 pontos de código, fora da lista de senhas comuns | `FourteenCharactersAreRefusedAsWeak`; `FourteenCodePointsAreRefusedEvenWhenTheyTakeMoreUnits`; `FifteenCharactersOutsideTheListAreAdmitted`; `PasswordOfTheListIsRefusedAsWeak` |
@@ -96,6 +96,10 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
   (`AClientThatSendsNoSiteReachesTheRoute`).
 - **Canal com o serviço de linguagem.** É local e sem TLS; quem escuta na porta prova o segredo
   ([0043](../decisoes/0043-quem-escuta-na-porta-prova-o-segredo.md)).
+- **Recusa do Kestrel antes do pipeline.** A resposta 400 a uma requisição malformada sai do
+  servidor antes de `TransportSecurity` e não traz os cabeçalhos. Não leva conteúdo, e o 400 não é
+  guardado por cache sem ordem explícita
+  ([RFC 9110, seção 15.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.1)).
 - **Exportação.** Aplicar o deslocamento de datas e declarar a unidade é da fase de exportação.
 - **Concessão por domínio e papéis.** A recusa por função usa `PersonFunctions` e os domínios
   concedidos de hoje; consolidá-los é da [fase de acesso](../roadmap/006-acesso.md).

@@ -78,7 +78,7 @@ public sealed class CustodyEmptyingEventTests
 
     [Theory]
     [InlineData("")]
-    [InlineData("Maria da Silva")]
+    [InlineData("zqx-a da zqx-b")]
     [InlineData("protocolo\n42")]
     [InlineData("ação-42")]
     [InlineData("a;b")]

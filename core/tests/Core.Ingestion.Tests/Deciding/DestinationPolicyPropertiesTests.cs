@@ -22,12 +22,15 @@ public sealed class DestinationPolicyPropertiesTests
 
     private static readonly Gen<string> AnyText = Gen.String[Gen.Char['A', 'z'], 0, 8];
 
+    // PROPN is the tag the policy reads; a random string would almost never be it (issue #1169).
+    private static readonly Gen<string> AnyPartOfSpeech = Gen.OneOf(Gen.Const("PROPN"), Gen.Const("NOUN"), AnyText);
+
     private static readonly Gen<string> AnyRole = Gen.OneOf("nsubj", "nsubj:pass", "obj", "iobj", "vocative", "csubj", "obl", "obl:arg", "nmod", "advmod", "appos", "root", "flat", string.Empty);
 
     [Fact]
     [Trait("Kind", "Property")]
     public void AKindOutsideTheListIsRemovedWhateverThePartOfSpeechAndTheRole() =>
-        PropertyRunner.FromProcess().Check(Gen.Select(OutsideTheList, AnyText, AnyText), generated =>
+        PropertyRunner.FromProcess().Check(Gen.Select(OutsideTheList, AnyPartOfSpeech, AnyText), generated =>
         {
             var (kind, partOfSpeech, role) = generated;
 
@@ -37,7 +40,7 @@ public sealed class DestinationPolicyPropertiesTests
     [Fact]
     [Trait("Kind", "Property")]
     public void NoOccurrenceIsPreservedWhateverTheKindThePartOfSpeechAndTheRole() =>
-        PropertyRunner.FromProcess().Check(Gen.Select(Gen.OneOf(Name, OutsideTheList, AnyText), Gen.OneOf(Gen.Const("PROPN"), AnyText), AnyRole), generated =>
+        PropertyRunner.FromProcess().Check(Gen.Select(Gen.OneOf(Name, OutsideTheList, AnyText), AnyPartOfSpeech, AnyRole), generated =>
         {
             var (kind, partOfSpeech, role) = generated;
 
@@ -62,7 +65,7 @@ public sealed class DestinationPolicyPropertiesTests
     [Fact]
     [Trait("Kind", "Property")]
     public void TheOffsetsAndTheFunctionNeverChangeTheDestination() =>
-        PropertyRunner.FromProcess().Check(Gen.Select(Name, AnyText, AnyRole, AnyRole, Gen.Int[0, 100]), generated =>
+        PropertyRunner.FromProcess().Check(Gen.Select(Name, AnyPartOfSpeech, AnyRole, AnyRole, Gen.Int[0, 100]), generated =>
         {
             var (kind, partOfSpeech, role, other, end) = generated;
 

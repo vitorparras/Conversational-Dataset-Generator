@@ -5,7 +5,7 @@
     @foreach (var option in Options)
     {
         <label class="choices__option">
-            <input type="radio" name="@Name" value="@option.Value" checked="@(option.Value == Value)" aria-invalid="@(Error is null ? null : "true")" />
+            <input type="radio" name="@Name" value="@option.Value" checked="@(option.Value == Value)" aria-invalid="@(DescribedBy is null ? null : "true")" />
             @option.Caption
         </label>
     }
@@ -37,6 +37,10 @@
     [Parameter]
     public string? Error { get; set; }
 
+    /// <summary>The identifier of the error the server bound to the field this group answers with, which the group then carries and announces too; none when there is no error.</summary>
+    [Parameter]
+    public string? ErrorOf { get; set; }
+
     [Parameter]
     public bool Required { get; set; }
 
@@ -46,5 +50,5 @@
 
     private string ErrorId => $"{Name}-erro";
 
-    private string? DescribedBy => Error is null ? null : ErrorId;
+    private string? DescribedBy => Error is null ? ErrorOf : ErrorId;
 }

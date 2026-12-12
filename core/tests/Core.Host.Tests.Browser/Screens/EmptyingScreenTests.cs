@@ -40,7 +40,7 @@ public sealed class EmptyingScreenTests(BrowserFixture browser, EmptyingHostFixt
         await mode.ApplyAsync(tab.Page);
         await CheckAsync(tab.Page, mode, "esvaziamento-vazio");
 
-        _ = await tab.Page.GotoAsync($"{Entry}?item=Maria");
+        _ = await tab.Page.GotoAsync($"{Entry}?item=zqx-a");
         await Expect(tab.Page.Locator("#item-erro")).ToBeVisibleAsync();
 
         await CheckAsync(tab.Page, mode, "esvaziamento-erro");
@@ -83,7 +83,7 @@ public sealed class EmptyingScreenTests(BrowserFixture browser, EmptyingHostFixt
         var mode = MediaMode.Named(name);
         await using var tab = await OpenAsync(browser, emptying.Host, emptying.Host.Curator, ConfirmOf(emptying.Case.NextItem()));
         await mode.ApplyAsync(tab.Page);
-        await FillAsync(tab.Page, string.Empty, "Maria da Silva");
+        await FillAsync(tab.Page, string.Empty, "zqx-a da zqx-b");
         _ = await SendAsync(tab.Page);
         await Expect(tab.Page.Locator("fieldset.choices .field__error")).ToBeVisibleAsync();
 

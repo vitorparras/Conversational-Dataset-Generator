@@ -38,13 +38,13 @@ public sealed class PersonListingTests : IClassFixture<PeopleDatabase>
     public async Task TheStretchOfTheNameIsFoundAnywhereInItWithNoRegardToCaseAndPercentAndUnderscoreAreNotWildcards()
     {
         var stem = Stem();
-        _ = await MakeAsync($"{stem}-Maria_Silva", "Anotação");
-        _ = await MakeAsync($"{stem}-MariaXSilva", "Anotação");
+        _ = await MakeAsync($"{stem}-Zqxma_Zqxsi", "Anotação");
+        _ = await MakeAsync($"{stem}-ZqxmaXZqxsi", "Anotação");
 
-        var inside = await ListAsync(new PersonFilter($"{stem.ToUpperInvariant()}-maria_", null, null), 1);
+        var inside = await ListAsync(new PersonFilter($"{stem.ToUpperInvariant()}-zqxma_", null, null), 1);
         var wildcard = await ListAsync(new PersonFilter($"{stem}-%", null, null), 1);
 
-        Assert.Equal([$"{stem}-Maria_Silva"], inside.Names());
+        Assert.Equal([$"{stem}-Zqxma_Zqxsi"], inside.Names());
         Assert.Empty(wildcard.Items);
     }
 
@@ -111,14 +111,14 @@ public sealed class PersonListingTests : IClassFixture<PeopleDatabase>
     public async Task TheNameOfAnIdentifierIsTheNameOfUseActiveOrNotAndNoneWhenNobodyHasIt()
     {
         var stem = Stem();
-        var id = await MakeAsync($"{stem}-Maria José", "Auditoria");
+        var id = await MakeAsync($"{stem}-Zqxá Zqxé", "Auditoria");
         var registry = await database.RegistryAsync();
         _ = await registry.DeactivateAsync(id, CustodyAuthor.System, TestContext.Current.CancellationToken);
 
         var name = await registry.NameOfAsync(id, TestContext.Current.CancellationToken);
         var nobody = await registry.NameOfAsync(long.MaxValue, TestContext.Current.CancellationToken);
 
-        Assert.Equal($"{stem}-Maria José", name);
+        Assert.Equal($"{stem}-Zqxá Zqxé", name);
         Assert.Null(nobody);
     }
 

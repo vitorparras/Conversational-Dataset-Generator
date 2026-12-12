@@ -13,8 +13,8 @@ public sealed class ReplicationTests
     [Fact]
     public void TheSameLongTextFromTwoSendersMarksBothAndBothPointToTheFirst()
     {
-        var first = Said(1, 0, "ZQX-texto", "ZQX-ana", 40, minute: 0);
-        var second = Said(2, 0, "ZQX-texto", "ZQX-bia", 40, minute: 5);
+        var first = Said(1, 0, "ZQX-texto", "ZQX-zqa", 40, minute: 0);
+        var second = Said(2, 0, "ZQX-texto", "ZQX-zqb", 40, minute: 5);
 
         var marks = Replication.Marks(Rule, [], [second, first]);
 
@@ -24,7 +24,7 @@ public sealed class ReplicationTests
     [Fact]
     public void TheSameTextFromTheSameSenderIsNotMarkedHoweverManyTimesItIsRepeated()
     {
-        var repeated = Enumerable.Range(0, 6).Select(at => Said(1, at, "ZQX-texto", "ZQX-ana", 40, minute: at)).ToList();
+        var repeated = Enumerable.Range(0, 6).Select(at => Said(1, at, "ZQX-texto", "ZQX-zqa", 40, minute: at)).ToList();
 
         Assert.Empty(Replication.Marks(Rule, [], repeated));
     }
@@ -40,7 +40,7 @@ public sealed class ReplicationTests
     [Fact]
     public void ATextAtExactlyTheMinimumLengthIsMarked()
     {
-        var marks = Replication.Marks(Rule, [], [Said(1, 0, "ZQX-texto", "ZQX-ana", 10, minute: 0), Said(1, 1, "ZQX-texto", "ZQX-bia", 10, minute: 1)]);
+        var marks = Replication.Marks(Rule, [], [Said(1, 0, "ZQX-texto", "ZQX-zqa", 10, minute: 0), Said(1, 1, "ZQX-texto", "ZQX-zqb", 10, minute: 1)]);
 
         Assert.Equal(2, marks.Count);
     }
@@ -48,7 +48,7 @@ public sealed class ReplicationTests
     [Fact]
     public void TextsThatDifferAreNotMarkedEvenFromDifferentSenders()
     {
-        var marks = Replication.Marks(Rule, [], [Said(1, 0, "ZQX-um", "ZQX-ana", 40, minute: 0), Said(1, 1, "ZQX-outro", "ZQX-bia", 40, minute: 1)]);
+        var marks = Replication.Marks(Rule, [], [Said(1, 0, "ZQX-um", "ZQX-zqa", 40, minute: 0), Said(1, 1, "ZQX-outro", "ZQX-zqb", 40, minute: 1)]);
 
         Assert.Empty(marks);
     }
@@ -56,8 +56,8 @@ public sealed class ReplicationTests
     [Fact]
     public void ARepeatedTextThatLaterComesFromAnotherSenderMarksTheOnesAlreadyKeptToo()
     {
-        var kept = new List<ReplicationOccurrence> { Said(1, 0, "ZQX-texto", "ZQX-ana", 40, minute: 0), Said(1, 1, "ZQX-texto", "ZQX-ana", 40, minute: 1) };
-        var arriving = new List<ReplicationOccurrence> { Said(2, 0, "ZQX-texto", "ZQX-bia", 40, minute: 9) };
+        var kept = new List<ReplicationOccurrence> { Said(1, 0, "ZQX-texto", "ZQX-zqa", 40, minute: 0), Said(1, 1, "ZQX-texto", "ZQX-zqa", 40, minute: 1) };
+        var arriving = new List<ReplicationOccurrence> { Said(2, 0, "ZQX-texto", "ZQX-zqb", 40, minute: 9) };
 
         var marks = Replication.Marks(Rule, kept, arriving);
 
@@ -67,8 +67,8 @@ public sealed class ReplicationTests
     [Fact]
     public void AMessageThatArrivesAfterTheFirstOccurrenceOfAnotherBatchPointsToThatFirstOne()
     {
-        var kept = new List<ReplicationOccurrence> { Said(1, 3, "ZQX-texto", "ZQX-ana", 40, minute: 0) };
-        var arriving = new List<ReplicationOccurrence> { Said(7, 0, "ZQX-texto", "ZQX-bia", 40, minute: 0) };
+        var kept = new List<ReplicationOccurrence> { Said(1, 3, "ZQX-texto", "ZQX-zqa", 40, minute: 0) };
+        var arriving = new List<ReplicationOccurrence> { Said(7, 0, "ZQX-texto", "ZQX-zqb", 40, minute: 0) };
 
         Assert.Equal([Mark(1, 3, 1, 3), Mark(7, 0, 1, 3)], Replication.Marks(Rule, kept, arriving));
     }
@@ -76,7 +76,7 @@ public sealed class ReplicationTests
     [Fact]
     public void NothingIsMarkedWhenNothingArrivesEvenIfTheKeptOnesWouldBe()
     {
-        var kept = new List<ReplicationOccurrence> { Said(1, 0, "ZQX-texto", "ZQX-ana", 40, minute: 0), Said(1, 1, "ZQX-texto", "ZQX-bia", 40, minute: 1) };
+        var kept = new List<ReplicationOccurrence> { Said(1, 0, "ZQX-texto", "ZQX-zqa", 40, minute: 0), Said(1, 1, "ZQX-texto", "ZQX-zqb", 40, minute: 1) };
 
         Assert.Empty(Replication.Marks(Rule, kept, []));
     }
@@ -85,8 +85,8 @@ public sealed class ReplicationTests
     public void ThreeSendersNeededRefusesTwoAndMarksThree()
     {
         var three = new ReplicationRule(minLength: 10, minSenders: 3);
-        var two = new List<ReplicationOccurrence> { Said(1, 0, "ZQX-texto", "ZQX-ana", 40, minute: 0), Said(1, 1, "ZQX-texto", "ZQX-bia", 40, minute: 1) };
-        var all = two.Append(Said(1, 2, "ZQX-texto", "ZQX-caio", 40, minute: 2)).ToList();
+        var two = new List<ReplicationOccurrence> { Said(1, 0, "ZQX-texto", "ZQX-zqa", 40, minute: 0), Said(1, 1, "ZQX-texto", "ZQX-zqb", 40, minute: 1) };
+        var all = two.Append(Said(1, 2, "ZQX-texto", "ZQX-zqxc", 40, minute: 2)).ToList();
 
         Assert.Empty(Replication.Marks(three, [], two));
         Assert.Equal(3, Replication.Marks(three, [], all).Count);

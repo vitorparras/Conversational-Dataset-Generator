@@ -44,20 +44,20 @@ def author_group(response: AnalyzeItemResponse, author: str) -> int:
 
 
 def test_the_texts_are_recognized_together_in_order_without_their_authors() -> None:
-    recognizer = WordRecognizer((Word("Ana Souza"),))
+    recognizer = WordRecognizer((Word("Zqa Zqxso"),))
 
-    analyse(recognizer, said("oi", "Bruno Lima"), said("solto"), language="es")
+    analyse(recognizer, said("oi", "Zqxbr Zqli"), said("solto"), language="es")
 
     assert recognizer.asked == [(("oi", "solto"), "es")]
 
 
 def test_every_occurrence_comes_back_in_its_text_with_its_group() -> None:
-    recognizer = WordRecognizer((Word("Ana Souza"), Word("ÁNA SOUZA"), Word("Bruno Lima")))
+    recognizer = WordRecognizer((Word("Zqa Zqxso"), Word("ZQÁ ZQXSO"), Word("Zqxbr Zqli")))
 
     response = analyse(
         recognizer,
-        said("\U0001f642 Ana Souza vem", AUTHOR_A),
-        said("ÁNA SOUZA confirmou com Bruno Lima", AUTHOR_B),
+        said("\U0001f642 Zqa Zqxso vem", AUTHOR_A),
+        said("ZQÁ ZQXSO confirmou com Zqxbr Zqli", AUTHOR_B),
     )
 
     places = [(o.text_index, o.start, o.end) for o in response.occurrences]
@@ -67,37 +67,37 @@ def test_every_occurrence_comes_back_in_its_text_with_its_group() -> None:
 
 
 def test_author_names_come_back_with_their_group_and_never_as_occurrences() -> None:
-    recognizer = WordRecognizer((Word("ana souza"),))
+    recognizer = WordRecognizer((Word("zqa zqxso"),))
 
     response = analyse(
         recognizer,
-        said("oi", "Ana Souza"),
-        said("falei com ana souza", AUTHOR_B),
-        said("de novo", "Ana Souza"),
+        said("oi", "Zqa Zqxso"),
+        said("falei com zqa zqxso", AUTHOR_B),
+        said("de novo", "Zqa Zqxso"),
     )
 
     assert [(o.text_index, o.start, o.end) for o in response.occurrences] == [(1, 10, 19)]
-    assert [group.author for group in response.author_groups] == ["Ana Souza", AUTHOR_B]
-    assert groups(response) == [author_group(response, "Ana Souza")]
-    assert author_group(response, AUTHOR_B) != author_group(response, "Ana Souza")
+    assert [group.author for group in response.author_groups] == ["Zqa Zqxso", AUTHOR_B]
+    assert groups(response) == [author_group(response, "Zqa Zqxso")]
+    assert author_group(response, AUTHOR_B) != author_group(response, "Zqa Zqxso")
 
 
 def test_one_word_mention_joins_the_only_longer_name_holding_it() -> None:
-    recognizer = WordRecognizer((Word("Ana"), Word("Bruno Lima")))
+    recognizer = WordRecognizer((Word("Zqa"), Word("Zqxbr Zqli")))
 
     response = analyse(
-        recognizer, said("a Ana chegou", "Ana Souza"), said("Bruno Lima viu", AUTHOR_B)
+        recognizer, said("a Zqa chegou", "Zqa Zqxso"), said("Zqxbr Zqli viu", AUTHOR_B)
     )
 
-    ana, bruno = groups(response)
-    assert ana == author_group(response, "Ana Souza")
-    assert bruno != ana
+    zqa, zqxbr = groups(response)
+    assert zqa == author_group(response, "Zqa Zqxso")
+    assert zqxbr != zqa
 
 
 def test_one_word_mention_joins_a_longer_mention_holding_it() -> None:
-    recognizer = WordRecognizer((Word("souza"), Word("Ana Souza")))
+    recognizer = WordRecognizer((Word("zqxso"), Word("Zqa Zqxso")))
 
-    response = analyse(recognizer, said("Ana Souza veio"), said("souza saiu"))
+    response = analyse(recognizer, said("Zqa Zqxso veio"), said("zqxso saiu"))
 
     name, part = groups(response)
     assert part == name
@@ -110,7 +110,7 @@ def test_a_place_before_a_one_word_mention_does_not_keep_it_from_joining() -> No
         Occurrence(13, 22, "PERSON", "PROPN", "nsubj"),
     ]
 
-    response = group_by_name([said("Recife souza Ana Souza")], [found], None)
+    response = group_by_name([said("Zqxrec zqxso Zqa Zqxso")], [found], None)
 
     assert groups(response) == [0, 1, 1]
 
@@ -124,81 +124,81 @@ def test_a_list_of_occurrences_per_text_other_than_one_each_is_refused(lists: in
 
 
 def test_one_word_mention_with_two_candidate_names_keeps_its_own_group() -> None:
-    recognizer = WordRecognizer((Word("Ana"), Word("Ana Lima")))
+    recognizer = WordRecognizer((Word("Zqa"), Word("Zqa Zqli")))
 
-    response = analyse(recognizer, said("Ana Lima e Ana", "Ana Souza"))
+    response = analyse(recognizer, said("Zqa Zqli e Zqa", "Zqa Zqxso"))
 
-    lima, ana = groups(response)
-    assert ana not in (lima, author_group(response, "Ana Souza"))
+    zqli, zqa = groups(response)
+    assert zqa not in (zqli, author_group(response, "Zqa Zqxso"))
 
 
 def test_one_word_mention_with_a_pair_of_its_text_keeps_the_pair_apart_from_the_name() -> None:
-    recognizer = WordRecognizer((Word("Ana"), Word("ana")))
+    recognizer = WordRecognizer((Word("Zqa"), Word("zqa")))
 
-    response = analyse(recognizer, said("Ana veio", "Ana Souza"), said("ana saiu"))
+    response = analyse(recognizer, said("Zqa veio", "Zqa Zqxso"), said("zqa saiu"))
 
     first, second = groups(response)
-    assert (first == second, first == author_group(response, "Ana Souza")) == (True, False)
+    assert (first == second, first == author_group(response, "Zqa Zqxso")) == (True, False)
 
 
 def test_one_word_mention_with_an_author_of_its_text_takes_the_author_group() -> None:
-    recognizer = WordRecognizer((Word("Ana"),))
+    recognizer = WordRecognizer((Word("Zqa"),))
 
-    response = analyse(recognizer, said("Ana veio", "Ana"), said("oi", "Ana Souza"))
+    response = analyse(recognizer, said("Zqa veio", "Zqa"), said("oi", "Zqa Zqxso"))
 
-    assert groups(response) == [author_group(response, "Ana")]
-    assert author_group(response, "Ana") != author_group(response, "Ana Souza")
+    assert groups(response) == [author_group(response, "Zqa")]
+    assert author_group(response, "Zqa") != author_group(response, "Zqa Zqxso")
 
 
 def test_a_word_inside_a_longer_word_is_no_candidate() -> None:
-    recognizer = WordRecognizer((Word("Ana"), Word("Anabela")))
+    recognizer = WordRecognizer((Word("Zqa"), Word("Zqabela")))
 
-    response = analyse(recognizer, said("Ana veio", "Anabela Souza"), said("Anabela saiu"))
+    response = analyse(recognizer, said("Zqa veio", "Zqabela Zqxso"), said("Zqabela saiu"))
 
-    ana, anabela = groups(response)
-    assert (anabela, ana == anabela) == (author_group(response, "Anabela Souza"), False)
+    zqa, zqabela = groups(response)
+    assert (zqabela, zqa == zqabela) == (author_group(response, "Zqabela Zqxso"), False)
 
 
 def test_a_hyphen_or_an_apostrophe_does_not_split_a_name_into_words() -> None:
-    recognizer = WordRecognizer((Word("Ana"), Word("Ávila")))
+    recognizer = WordRecognizer((Word("Zqa"), Word("Ázqxv")))
 
-    response = analyse(recognizer, said("Ana e Ávila vieram", "Ana-Maria D'Ávila"))
+    response = analyse(recognizer, said("Zqa e Ázqxv vieram", "Zqa-Zqxma D'Ázqxv"))
 
-    ana, avila = groups(response)
-    assert author_group(response, "Ana-Maria D'Ávila") not in (ana, avila)
+    zqa, azqxv = groups(response)
+    assert author_group(response, "Zqa-Zqxma D'Ázqxv") not in (zqa, azqxv)
 
 
 def test_each_pronoun_has_a_group_of_its_own() -> None:
     recognizer = WordRecognizer((Word("ela", part_of_speech="PRON"),))
 
-    response = analyse(recognizer, said("ela viu ela", "Ela Souza"), said("ela"))
+    response = analyse(recognizer, said("ela viu ela", "Ela Zqxso"), said("ela"))
 
     pronouns = groups(response)
-    assert len({*pronouns, author_group(response, "Ela Souza")}) == len(pronouns) + 1
+    assert len({*pronouns, author_group(response, "Ela Zqxso")}) == len(pronouns) + 1
 
 
 def test_a_longer_pronoun_is_no_candidate_of_a_one_word_name() -> None:
-    words = (Word("Ana"), Word("ela mesma Ana", part_of_speech="PRON"))
+    words = (Word("Zqa"), Word("ela mesma Zqa", part_of_speech="PRON"))
 
-    response = analyse(WordRecognizer(words), said("Ana veio"), said("ela mesma Ana disse"))
+    response = analyse(WordRecognizer(words), said("Zqa veio"), said("ela mesma Zqa disse"))
 
-    ana, pronoun = groups(response)
-    assert ana != pronoun
+    zqa, pronoun = groups(response)
+    assert zqa != pronoun
 
 
 def test_places_group_by_their_text_and_never_with_a_person() -> None:
     words = (
-        Word("São Paulo", kind="LOCATION"),
-        Word("sao paulo", kind="LOCATION"),
-        Word("Paulo Lima"),
+        Word("São Zqxpa", kind="LOCATION"),
+        Word("sao zqxpa", kind="LOCATION"),
+        Word("Zqxpa Zqli"),
     )
 
     response = analyse(
-        WordRecognizer(words), said("São Paulo", "Paulo"), said("sao paulo e Paulo Lima")
+        WordRecognizer(words), said("São Zqxpa", "Zqxpa"), said("sao zqxpa e Zqxpa Zqli")
     )
 
     place, again, person = groups(response)
-    assert (place == again, place == person, place == author_group(response, "Paulo")) == (
+    assert (place == again, place == person, place == author_group(response, "Zqxpa")) == (
         True,
         False,
         False,
@@ -206,33 +206,33 @@ def test_places_group_by_their_text_and_never_with_a_person() -> None:
 
 
 def test_one_word_author_never_joins_a_longer_name() -> None:
-    response = analyse(WordRecognizer((Word("Paulo Lima"),)), said("Paulo Lima veio", "Paulo"))
+    response = analyse(WordRecognizer((Word("Zqxpa Zqli"),)), said("Zqxpa Zqli veio", "Zqxpa"))
 
-    assert groups(response) != [author_group(response, "Paulo")]
+    assert groups(response) != [author_group(response, "Zqxpa")]
 
 
 def test_no_group_mixes_kinds_of_one_name() -> None:
-    recognizer = WordRecognizer((Word("Lima", kind="ORGANIZATION"), Word("LIMA")))
+    recognizer = WordRecognizer((Word("Zqli", kind="ORGANIZATION"), Word("ZQLI")))
 
-    response = analyse(recognizer, said("Lima contratou LIMA", "lima"))
+    response = analyse(recognizer, said("Zqli contratou ZQLI", "zqli"))
 
     organization, person = groups(response)
-    assert (person == author_group(response, "lima"), organization == person) == (True, False)
+    assert (person == author_group(response, "zqli"), organization == person) == (True, False)
 
 
 def test_a_longer_place_is_no_candidate_of_a_person() -> None:
-    recognizer = WordRecognizer((Word("Lima"), Word("Rua Lima", kind="LOCATION")))
+    recognizer = WordRecognizer((Word("Zqli"), Word("Rua Zqli", kind="LOCATION")))
 
-    response = analyse(recognizer, said("Lima mora na Rua Lima"))
+    response = analyse(recognizer, said("Zqli mora na Rua Zqli"))
 
     person, place = groups(response)
     assert person != place
 
 
 def test_one_word_place_never_joins_a_longer_name() -> None:
-    recognizer = WordRecognizer((Word("Lima", kind="ORGANIZATION"), Word("Ana Lima")))
+    recognizer = WordRecognizer((Word("Zqli", kind="ORGANIZATION"), Word("Zqa Zqli")))
 
-    response = analyse(recognizer, said("Ana Lima e Lima"))
+    response = analyse(recognizer, said("Zqa Zqli e Zqli"))
 
     name, organization = groups(response)
     assert organization != name
@@ -288,10 +288,10 @@ def test_item_of_another_contract_version_is_refused_without_echo(client: TestCl
 
 
 def test_item_of_another_contract_version_is_refused_before_any_text_is_read() -> None:
-    recognizer = WordRecognizer((Word("Ana"),))
+    recognizer = WordRecognizer((Word("Zqa"),))
     routes = Routes(recognizer, RequestLog(logging.getLogger("language_service")))
     request = AnalyzeItemRequest(
-        texts=[said("Ana veio")], language="pt", reference="ref-0911", contract_version="1"
+        texts=[said("Zqa veio")], language="pt", reference="ref-0911", contract_version="1"
     )
 
     with pytest.raises(RequestValidationError):

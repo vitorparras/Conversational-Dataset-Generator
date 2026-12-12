@@ -25,8 +25,13 @@ ignore=.trivyignore.yaml
 for config in trivy.yaml trivy-secret.yaml; do
   [ -e "$config" ] && { echo "$config não entra: o trivy só lê exceção de $ignore"; exit 1; }
 done
-inline=$(grep -rlIE --exclude-dir=.git --exclude-dir=.verify-code --exclude-dir=.venv \
-  --exclude-dir=bin --exclude-dir=obj '(trivy|tfsec)[:]ignore:[^[:space:]]' .)
+# .verify-code is left out at the root only, as trivy's --skip-dirs below; the others at any level.
+shopt -s dotglob nullglob
+roots=()
+for entry in ./*; do [ "$entry" = ./.verify-code ] || roots+=("$entry"); done
+shopt -u dotglob nullglob
+inline=$(grep -rlIE --exclude-dir=.git --exclude-dir=.venv --exclude-dir=bin --exclude-dir=obj \
+  '(trivy|tfsec)[:]ignore:[^[:space:]]' "${roots[@]}")
 [ $? -gt 1 ] && { echo "a busca por comentário trivy:ignore ou tfsec:ignore falhou"; exit 1; }
 inline=$(grep -vxF "./$ignore" <<< "$inline")
 if [ -n "$inline" ]; then
@@ -80,7 +85,7 @@ accepted=$(LC_ALL=C awk -v today="$(date -u +%F)" -v q="'" '
     seen["paths"] = listed
     for (key in need) if (seen[key] == "") fail("o risco " name() " não tem " key)
     printf "  %s em %s, %s %s: %s\n", seen["id"], seen["paths"], \
-      (seen["expired_at"] < today ? "venceu em" : "até"), seen["expired_at"], seen["statement"]
+      (seen["expired_at"] <= today ? "venceu em" : "até"), seen["expired_at"], seen["statement"]
     split("", seen); open = 0; items = 0; inline = 0; listed = ""; last = ""
   }
   BEGIN { need["id"]; need["paths"]; need["expired_at"]; need["statement"] }

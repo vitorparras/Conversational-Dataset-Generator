@@ -93,8 +93,13 @@ citando o commit e a execução; a noturna e a execução manual no main que rep
 "main vermelho na régua noturna", e comentam nela enquanto segue aberta. O token do job "Issue do
 main vermelho" só escreve issues deste repositório (`issues: write`).
 
+A action `restore-dotnet-tools` instala na CI as ferramentas .NET dos dois manifestos, o
+ReportGenerator e o Stryker.NET: baixa o nupkg de cada uma, recusa o que não confira com a soma
+SHA-512 fixada nela e restaura só dessa pasta local. Versão nova no manifesto pede a soma nova na
+action, ou a instalação reprova.
+
 Os jobs `dotnet` e `python` juntam os relatórios de `.verify-code/` com o ReportGenerator na
-versão de `.config/dotnet-tools.json`, que o `dotnet tool restore` instala: ele escreve o Cobertura
+versão de `.config/dotnet-tools.json`, instalado por essa action: ele escreve o Cobertura
 mesclado e o resumo por projeto ou pacote, posto no resumo do job; `tools/ci/tools_tests.py` só mede
 com o `coverage` do mesmo arquivo de requisitos instalado. Depois, `python tools/ci/floors.py
 <Cobertura mesclado> <relatórios lidos>...` reprova a área de `docs/operacao/areas/` abaixo do piso,
@@ -129,7 +134,10 @@ aviso que só ele vê se corrige no lock.
 vulnerabilidade HIGH ou CRITICAL que já tenha correção, porque a base traz toda noite achados sem
 correção; o risco aceito vem do mesmo `.trivyignore.yaml`. O pacote do sistema da imagem não tem
 caminho exato e não cabe ali: a correção vem do `apt-get upgrade` do estágio final de cada imagem,
-até que um digest novo da base a traga (#1224). A licença não reprova,
+até que um digest novo da base a traga (#1224). A dependência de linguagem achada na imagem
+tem o caminho de dentro dela, e é esse que a exceção leva, nunca o do repositório: no serviço,
+`language-service/python/lib/python3.12/site-packages/<pacote>.dist-info/METADATA`, e não o
+`uv.lock`. A licença não reprova,
 porque não há política de licenças. O SBOM CycloneDX e a tabela de licenças de cada imagem ficam
 no artefato `trivy-imagens` por 14 dias.
 

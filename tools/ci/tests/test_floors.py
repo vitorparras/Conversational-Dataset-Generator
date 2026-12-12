@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 from .. import floors
+from ..shared import common
 
 AREAS = (
     ("Registro do núcleo", "Core.Platform.Logging", "90 %", "sim", "crítica"),
@@ -41,7 +42,7 @@ class FloorsTests(unittest.TestCase):
         patch = mock.patch.dict(os.environ)
         patch.start()
         self.addCleanup(patch.stop)
-        os.environ.pop(floors.SUMMARY, None)
+        os.environ.pop(common.SUMMARY, None)
 
     def write(self, relative: str, text: str) -> Path:
         path = self.root / relative
@@ -353,7 +354,7 @@ class RefusalTests(FloorsTests):
 
     def test_the_verdict_goes_to_the_job_summary_the_ci_names(self) -> None:
         summary = self.write("summary.md", "antes\n")
-        os.environ[floors.SUMMARY] = str(summary)
+        os.environ[common.SUMMARY] = str(summary)
         self.core(LOGGING, "L.cs", "1 0")
 
         self.judge()

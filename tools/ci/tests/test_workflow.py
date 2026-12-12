@@ -3,8 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 from . import support
 
@@ -51,10 +57,12 @@ class TrivyJobTests(unittest.TestCase):
     """The scan of the whole tree: trivy, then pip-audit, on the schedule and the manual run."""
 
     def test_the_job_runs_both_scripts_and_their_exit_code_decides(self) -> None:
+        """Through retry.py: a database download that fails by the network is tried again."""
         text = job("trivy")
 
-        self.assertRegex(text, r"(?m)^        run: bash tools/ci/trivy\.sh$")
-        self.assertRegex(text, r"(?m)^        run: bash tools/ci/pip_audit\.sh$")
+        retried = r"(?m)^        run: python3 tools/ci/retry\.py -- bash tools/ci/"
+        self.assertRegex(text, retried + r"trivy\.sh$")
+        self.assertRegex(text, retried + r"pip_audit\.sh$")
 
     def test_pip_audit_is_installed_and_runs_even_after_a_trivy_finding(self) -> None:
         steps = job("trivy").split("      - ")
@@ -237,7 +245,7 @@ class CoverageTests(unittest.TestCase):
         for name, reports in READ.items():
             with self.subTest(job=name):
                 text = " ".join(job(name).split())
-                restore = text.index("retry.py -- dotnet tool restore")
+                restore = text.index(f"uses: {RESTORE_TOOLS}")
                 merge = text.index(f'dotnet reportgenerator "-reports:{reports}"')
                 floors = text.index(
                     "python tools/ci/floors.py .verify-code/coverage/Cobertura.xml "
@@ -258,7 +266,7 @@ class CoverageTests(unittest.TestCase):
                 for gone in ("--step coverage", "--previous", "actions/cache", "cobertura-"):
                     self.assertNotIn(gone, text)
                 # The gate at the top of `dotnet` exits 1 on its own; the measuring steps follow it.
-                measuring = text[text.index("dotnet tool restore") :]
+                measuring = text[text.index(RESTORE_TOOLS) :]
                 self.assertNotRegex(measuring, r"continue-on-error|\|\||set \+e")
 
 
@@ -323,6 +331,102 @@ def remote_job(name: str) -> str:
     start = text.index(f"\n  {name}:\n")
     following = re.search(r"\n  [a-z_]+:\n", text[start + 1 :])
     return text[start : start + 1 + following.start()] if following else text[start:]
+
+
+RESTORE_TOOLS = "./.github/actions/restore-dotnet-tools"
+ACTION = support.CI.parents[1] / ".github" / "actions" / "restore-dotnet-tools" / "action.yml"
+
+
+class DotnetToolsTests(unittest.TestCase):
+    """ReportGenerator and Stryker.NET come from a nupkg whose SHA-512 is pinned (#1222)."""
+
+    def test_every_tool_of_both_manifests_has_its_sum_pinned_in_the_action(self) -> None:
+        action = ACTION.read_text(encoding="utf-8")
+        for manifest in (MANIFEST, support.CI.parents[1] / "core" / "dotnet-tools.json"):
+            for name, tool in json.loads(manifest.read_text(encoding="utf-8"))["tools"].items():
+                with self.subTest(tool=name):
+                    version = re.escape(tool["version"])
+                    pin = rf'"{re.escape(name)} {version}"\) sum=[0-9a-f]{{128}} ;;'
+                    self.assertRegex(action, pin)
+
+    def test_the_sum_is_checked_before_a_restore_that_reads_only_the_local_folder(self) -> None:
+        action = ACTION.read_text(encoding="utf-8")
+        check = 'echo "$sum  $nupkg" | sha512sum -c --strict -'
+        restore = 'dotnet tool restore --configfile "$config"'
+
+        self.assertLess(action.index("curl"), action.index(check))
+        self.assertLess(action.index(check), action.index(restore))
+        self.assertIn("<clear />", action)
+        self.assertNotIn("nuget.config", action)
+
+    def run_action(self, manifest: str) -> tuple[int, str, Path]:
+        """The action's script with a curl that writes a forged nupkg and a dotnet that records."""
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, root)
+        fakes, folder = root / "bin", root / "core"
+        fakes.mkdir()
+        folder.mkdir()
+        (folder / "dotnet-tools.json").write_text(manifest, encoding="utf-8")
+        python = Path(sys.executable).as_posix()
+        scripts = {
+            "python3": f'[ "$1" = tools/ci/retry.py ] && {{ shift 2; exec "$@"; }}\n'
+            f'exec "{python}" "$@"\n',
+            "curl": 'while [ "$1" != -o ]; do shift; done; echo zqx > "$2"\n',
+            "dotnet": f'echo "$@" > "{(root / "dotnet").as_posix()}"\n',
+        }
+        for name, body in scripts.items():
+            (fakes / name).write_text(
+                "#!/usr/bin/env bash\n" + body, encoding="utf-8", newline="\n"
+            )
+            (fakes / name).chmod(0o755)
+        script = ACTION.read_text(encoding="utf-8").split("      run: |\n", 1)[1]
+        body = "\n".join(line[8:] for line in script.splitlines())
+        env = {
+            **os.environ,
+            "PATH": f"{fakes}{os.pathsep}{os.environ['PATH']}",
+            "RUNNER_TEMP": str(root),
+            "FOLDER": str(folder),
+        }
+        assert support.BASH is not None
+        done = subprocess.run(
+            [support.BASH, "-c", body],
+            cwd=support.CI.parents[1],
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        return done.returncode, done.stdout + done.stderr, root / "dotnet"
+
+    def test_a_nupkg_that_does_not_match_its_sum_is_never_restored(self) -> None:
+        manifest = '{"tools": {"dotnet-stryker": {"version": "5.0.0"}}}'
+
+        code, output, restored = self.run_action(manifest)
+
+        self.assertNotEqual(code, 0, output)
+        self.assertIn("FAILED", output)
+        self.assertFalse(restored.exists())
+
+    def test_a_version_without_a_pinned_sum_fails_before_any_download(self) -> None:
+        manifest = '{"tools": {"dotnet-stryker": {"version": "9.9.9"}}}'
+
+        code, output, restored = self.run_action(manifest)
+
+        self.assertNotEqual(code, 0, output)
+        self.assertIn("dotnet-stryker 9.9.9", output)
+        self.assertIn("não tem soma SHA-512 fixada nesta action", output)
+        self.assertFalse(restored.exists())
+
+    def test_no_job_restores_a_tool_straight_from_the_feed(self) -> None:
+        for path in (WORKFLOW, REMOTE):
+            with self.subTest(workflow=path.name):
+                self.assertNotIn("dotnet tool restore", path.read_text(encoding="utf-8"))
+
+    def test_the_mutation_installs_stryker_from_its_pinned_nupkg_before_mutating(self) -> None:
+        for text in (job("mutation_module"), remote_job("mutation_module")):
+            restore = text.index(f"uses: {RESTORE_TOOLS}")
+            self.assertIn("folder: core", text[restore : text.index("mutate.py")])
 
 
 class MutationTests(unittest.TestCase):

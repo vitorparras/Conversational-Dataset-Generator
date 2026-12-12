@@ -1,0 +1,42 @@
+name: Restaurar as ferramentas .NET
+description: >-
+  Baixa o nupkg de cada ferramenta do manifesto da pasta, confere a soma SHA-512 fixada aqui e
+  restaura só da pasta local, sem ler o nuget.org.
+
+inputs:
+  folder:
+    description: Pasta do manifesto (. lê .config/dotnet-tools.json; core lê core/dotnet-tools.json).
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Baixar, conferir a soma e restaurar da pasta local
+      shell: bash
+      env:
+        FOLDER: ${{ inputs.folder }}
+      run: |
+        set -euo pipefail
+        feed="$RUNNER_TEMP/dotnet-tools"
+        config="$RUNNER_TEMP/dotnet-tools.config"
+        mkdir -p "$feed"
+        manifest="$FOLDER/dotnet-tools.json"
+        [ -f "$manifest" ] || manifest="$FOLDER/.config/dotnet-tools.json"
+        tools=$(python3 -c 'import json, sys
+        for name, tool in json.load(open(sys.argv[1]))["tools"].items(): print(name, tool["version"])' "$manifest")
+        while read -r name version; do
+          # A soma é o packageHash da versão no catálogo do nuget.org; versão nova pede soma nova aqui.
+          case "$name $version" in
+            "dotnet-reportgenerator-globaltool 5.6.3") sum=9d5dce959722c44e85dcc188d9657ad6208bb3fe7aaa19646266edd3472922de0e7489edb12298e179a120a5d83c929c5b8750e0fd254ef371953b9a305b9568 ;;
+            "dotnet-stryker 5.0.0") sum=286dcc12fc6fade5477b4a1123851ad65f28522011cd388f878dc14a33046e14a43213345877649d75fc71eb56d682a3ec32424f339ac16260af26e5fa9330c3 ;;
+            *) echo "$name $version, de $manifest, não tem soma SHA-512 fixada nesta action"; exit 1 ;;
+          esac
+          nupkg="$feed/$name.$version.nupkg"
+          python3 tools/ci/retry.py -- curl -sSfL -o "$nupkg" "https://api.nuget.org/v3-flatcontainer/$name/$version/$name.$version.nupkg"
+          echo "$sum  $nupkg" | sha512sum -c --strict -
+        done <<< "$tools"
+        printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<configuration>' '  <packageSources>' \
+          '    <clear />' "    <add key=\"local\" value=\"$feed\" />" '  </packageSources>' \
+          '</configuration>' > "$config"
+        cd "$FOLDER"
+        dotnet tool restore --configfile "$config"

@@ -230,6 +230,11 @@ jobs:
         run: |
           python3 tools/ci/retry.py -- pip install -r tools/ci/service-requirements.txt
           python3 tools/ci/retry.py -- uv sync --locked --directory language-service
+      - name: Instalar o Stryker.NET do nupkg com a soma fixada (core/dotnet-tools.json)
+        if: startsWith(matrix.module, 'Core.')
+        uses: ./.github/actions/restore-dotnet-tools
+        with:
+          folder: core
       - env:
           MODULE: ${{ matrix.module }}
         run: python tools/ci/mutate.py --module "$MODULE" --base origin/main

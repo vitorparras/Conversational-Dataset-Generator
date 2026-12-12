@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import shutil
 import tempfile
 import unittest
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from . import support
@@ -169,8 +171,47 @@ class TrivyTests(ScanCase):
                 self.assertEqual(calls, [])
                 self.assertIn("./zqx/Dockerfile", lines)
 
+    def test_a_search_that_breaks_fails_before_any_scan(self) -> None:
+        """grep exits 2 on an error and 1 on no match: only the error stops the scan."""
+        fake = self.tools / "grep"
+        fake.write_text(
+            "#!/usr/bin/env bash\n"
+            'case " $* " in *" -rlIE "*) echo "grep: zqx: erro de leitura" >&2; exit 2 ;; esac\n'
+            'PATH=${PATH#*:} exec grep "$@"\n',
+            encoding="utf-8",
+            newline="\n",
+        )
+        fake.chmod(0o755)
 
-STATEMENT = "    statement: marcador sintético do teste\n"
+        code, lines, calls = self.scan(0, 0)
+
+        self.assertEqual(code, 1, lines)
+        self.assertEqual(calls, [])
+        self.assertIn("a busca por comentário trivy:ignore ou tfsec:ignore falhou", lines)
+
+    def test_verify_code_is_skipped_at_the_root_only_as_trivy_skips_it(self) -> None:
+        comment = "# trivy" + ":ignore:ZQX-0001\nFROM zqx\n"
+        for folder, expected in ((".verify-code", 0), ("zqx/.verify-code", 1)):
+            with self.subTest(folder=folder):
+                place = self.repo / folder
+                place.mkdir(parents=True)
+                (place / "Dockerfile").write_text(comment, encoding="utf-8")
+                self.record.unlink(missing_ok=True)
+
+                code, lines, _ = self.scan(0, 0)
+                shutil.rmtree(self.repo / folder.split("/")[0])
+
+                self.assertEqual(code, expected, lines)
+                if expected:
+                    self.assertIn(f"./{folder}/Dockerfile", lines)
+
+
+REASON = "marcador sintético do teste"
+STATEMENT = f"    statement: {REASON}\n"
+NOT_PLAIN = "o risco CVE-0000-00001 não traz statement como texto simples de uma linha"
+NOT_EXACT = "não traz um caminho exato"
+OUT_OF_FORMAT = "linha fora do formato"
+BAD_DATE = "o risco CVE-0000-00001 tem expired_at fora do formato AAAA-MM-DD"
 ENTRY = """vulnerabilities:
   - id: CVE-0000-00001
     paths: ["core/src/Zqx/packages.lock.json"]
@@ -263,7 +304,8 @@ class AcceptedRisksTests(ScanCase):
                     lines,
                 )
 
-    def refused(self, cases: dict[str, str]) -> None:
+    def refused(self, reason: str, cases: dict[str, str]) -> None:
+        """Each case fails before any scan, on a line of the file that names ``reason``."""
         for name, text in cases.items():
             with self.subTest(case=name):
                 self.record.unlink(missing_ok=True)
@@ -272,10 +314,14 @@ class AcceptedRisksTests(ScanCase):
 
                 self.assertEqual(code, 1, lines)
                 self.assertEqual(calls, [])
+                self.assertTrue(
+                    any(line.startswith(f"{IGNORE}:") and reason in line for line in lines), lines
+                )
 
     def test_only_the_block_form_is_accepted(self) -> None:
         """Trivy reads flow YAML and quoted keys too; the script would not see their fields."""
         self.refused(
+            OUT_OF_FORMAT,
             {
                 "flow entry": "misconfigurations:\n  - {id: DS-0002}\n",
                 "flow section": "misconfigurations: [{id: DS-0002}]\n",
@@ -285,66 +331,94 @@ class AcceptedRisksTests(ScanCase):
                     "    statement: marcador sintético do teste\n      - zqx/c.txt\n",
                 ),
                 "entry before a section": "  - id: DS-0002\n" + ENTRY,
-            }
+            },
         )
 
     def test_a_null_or_empty_value_counts_as_missing(self) -> None:
-        cases = {
-            f"statement {value}": ENTRY.replace("marcador sintético do teste", value)
-            for value in ('""', "''", "~", "null")
-        }
-        cases["expired_at null"] = ENTRY.replace("2099-01-01", "null")
-        cases["paths []"] = ENTRY.replace('["core/src/Zqx/packages.lock.json"]', "[]")
-        cases["paths without items"] = ENTRY.replace("      - zqx/a.txt\n      - zqx/b.txt\n", "")
-        cases["empty item"] = ENTRY.replace("      - zqx/b.txt", '      - ""')
-        self.refused(cases)
+        self.refused(
+            NOT_PLAIN,
+            {f"statement {value}": ENTRY.replace(REASON, value) for value in ('""', "''")},
+        )
+        self.refused(
+            "o risco CVE-0000-00001 não tem statement",
+            {f"statement {value}": ENTRY.replace(REASON, value) for value in ("~", "null")},
+        )
+        self.refused(
+            "o risco CVE-0000-00001 não tem expired_at",
+            {"expired_at null": ENTRY.replace("2099-01-01", "null")},
+        )
+        self.refused(
+            "o risco CVE-0000-00001 não tem paths",
+            {"paths []": ENTRY.replace('["core/src/Zqx/packages.lock.json"]', "[]")},
+        )
+        self.refused(
+            "o risco github-pat não tem paths",
+            {"paths without items": ENTRY.replace("      - zqx/a.txt\n      - zqx/b.txt\n", "")},
+        )
+        self.refused(
+            f"o risco github-pat {NOT_EXACT}",
+            {"empty item": ENTRY.replace("      - zqx/b.txt", '      - ""')},
+        )
 
     def test_the_deadline_is_a_date_and_the_path_is_exact(self) -> None:
+        self.refused(BAD_DATE, {"deadline": ENTRY.replace("2099-01-01", "amanhã")})
         self.refused(
-            {
-                "deadline": ENTRY.replace("2099-01-01", "amanhã"),
-                "wildcard": ENTRY.replace("core/src/Zqx/packages.lock.json", "**"),
-            }
+            f"{NOT_EXACT}: **",
+            {"wildcard": ENTRY.replace("core/src/Zqx/packages.lock.json", "**")},
         )
 
     def test_a_value_yaml_reads_as_more_than_one_plain_line_fails(self) -> None:
         """A block scalar or an open quote would swallow the next keys into the reason."""
         swallowed = "    paths:\n      - Dockerfile\n    expired_at: 2000-01-01\n"
         cases = {
-            f"statement {value}": ENTRY.replace("marcador sintético do teste", value, 1)
-            for value in (
-                "|",
-                ">-",
-                "&s zqx",
-                "!!str zqx",
-                "NULL",
-                "*n",
-                '"" # zqx',
-                "a: b",
-                "a #b",
-            )
+            f"statement {value}": ENTRY.replace(REASON, value, 1)
+            for value in ("|", ">-", "&s zqx", "!!str zqx", "*n", '"" # zqx', "a: b", "a #b")
         }
         cases["block scalar"] = ENTRY.replace(
             STATEMENT, "    statement: |\n  " + swallowed.replace("\n    ", "\n      ")
         )
         cases["open quote"] = ENTRY.replace(STATEMENT, '    statement: "zqx\n' + swallowed)
-        cases["key without space"] = ENTRY.replace(
-            "    expired_at: 2099-01-01", "    expired_at:2099"
+        self.refused(NOT_PLAIN, cases)
+        self.refused(
+            "o risco CVE-0000-00001 não tem statement",
+            {"statement NULL": ENTRY.replace(REASON, "NULL", 1)},
         )
-        cases["other indentation"] = ENTRY.replace(
-            "    expired_at: 2099-01-01", "     expired_at: 2099-01-01"
+        self.refused(
+            f"{OUT_OF_FORMAT}:     expired_at:2099",
+            {
+                "key without space": ENTRY.replace(
+                    "    expired_at: 2099-01-01", "    expired_at:2099"
+                )
+            },
         )
-        cases["tab"] = ENTRY.replace("    expired_at: 2099-01-01", "    expired_at:\t2099-01-01")
-        cases["repeated key"] = ENTRY.replace(STATEMENT, STATEMENT * 2)
-        self.refused(cases)
+        self.refused(
+            f"{OUT_OF_FORMAT}:      expired_at",
+            {
+                "other indentation": ENTRY.replace(
+                    "    expired_at: 2099-01-01", "     expired_at: 2099-01-01"
+                )
+            },
+        )
+        self.refused(
+            "linha com tab",
+            {"tab": ENTRY.replace("    expired_at: 2099-01-01", "    expired_at:\t2099-01-01")},
+        )
+        self.refused(
+            "o risco CVE-0000-00001 repete statement",
+            {"repeated key": ENTRY.replace(STATEMENT, STATEMENT * 2)},
+        )
 
     def test_a_path_is_exact_and_never_null(self) -> None:
         self.refused(
+            f"o risco CVE-0000-00001 {NOT_EXACT}",
             {
                 value: ENTRY.replace('"core/src/Zqx/packages.lock.json"', value)
                 for value in ("Null", "!!null", "[A-Z]ockerfile", "{Dockerfile,zqx}", "Dockerfil?")
-            }
-            | {"item !!null": ENTRY.replace("      - zqx/b.txt", "      - !!null")}
+            },
+        )
+        self.refused(
+            f"o risco github-pat {NOT_EXACT}: !!null",
+            {"item !!null": ENTRY.replace("      - zqx/b.txt", "      - !!null")},
         )
 
     def test_a_line_break_awk_does_not_see_fails(self) -> None:
@@ -356,7 +430,7 @@ class AcceptedRisksTests(ScanCase):
             f"{name} cut": ENTRY.replace(STATEMENT, "    statement: zqx" + mark + "...\n")
             for name, mark in marks
         }
-        self.refused(hidden | cut)
+        self.refused("linha com quebra que só o YAML vê (CR, NEL, LS ou PS)", hidden | cut)
 
     def test_a_crlf_file_and_a_comment_between_keys_are_accepted(self) -> None:
         text = ENTRY.replace(
@@ -369,12 +443,18 @@ class AcceptedRisksTests(ScanCase):
 
     def test_a_comment_after_a_value_or_an_id_or_date_out_of_format_fails(self) -> None:
         self.refused(
+            "o risco tem id fora do formato",
             {
                 "comment after id": ENTRY.replace("id: CVE-0000-00001", "id: CVE-0000-00001 # zqx"),
                 "quoted id": ENTRY.replace("id: CVE-0000-00001", 'id: "CVE-0000-00001"'),
+            },
+        )
+        self.refused(
+            BAD_DATE,
+            {
                 "short date": ENTRY.replace("2099-01-01", "2099-1-1"),
                 "date and more": ENTRY.replace("2099-01-01", "2099-01-01x"),
-            }
+            },
         )
 
     def test_an_expired_risk_is_listed_as_expired_and_not_counted(self) -> None:
@@ -388,6 +468,30 @@ class AcceptedRisksTests(ScanCase):
                 for line in lines
             ),
             lines,
+        )
+
+    def test_a_risk_is_expired_on_its_own_deadline_as_trivy_reads_it(self) -> None:
+        """Trivy drops the entry once its date, read as midnight UTC, has passed."""
+        today = datetime.now(UTC).date().isoformat()
+
+        code, lines, _ = self.accept(ENTRY.replace("2099-01-01", today))
+
+        self.assertEqual(code, 0, lines)
+        self.assertIn(f"riscos aceitos em {IGNORE}: 1", lines)
+        self.assertIn(
+            f"  CVE-0000-00001 em core/src/Zqx/packages.lock.json, venceu em {today}: {REASON}",
+            lines,
+        )
+
+    def test_a_risk_that_expires_tomorrow_still_applies(self) -> None:
+        tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
+
+        code, lines, _ = self.accept(ENTRY.replace("2099-01-01", tomorrow))
+
+        self.assertEqual(code, 0, lines)
+        self.assertIn(f"riscos aceitos em {IGNORE}: 2", lines)
+        self.assertIn(
+            f"  CVE-0000-00001 em core/src/Zqx/packages.lock.json, até {tomorrow}: {REASON}", lines
         )
 
     def test_the_file_of_the_repository_is_valid(self) -> None:

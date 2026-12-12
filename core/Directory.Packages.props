@@ -3,7 +3,8 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <!-- A build isolated from the network must still finish: the vulnerable packages are found by
-         tools/ci/trivy.sh, which reads the lock files, never by the restore. -->
+         tools/ci/trivy.sh, which reads the lock files, never by the restore. The audit runs on the
+         schedule only: a vulnerable package never fails a pull request (docs/decisoes/0065). -->
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
 

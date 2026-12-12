@@ -27,7 +27,7 @@ class CoreTestsByTraitTests(unittest.TestCase):
         self.tools.mkdir()
         self.calls = root / "calls"
         self.events = root / "events"
-        self.pause = ""
+        self.meet = ""
         self.codes = root / "codes"
         self.codes.write_text("", encoding="utf-8")
         fake = self.tools / "dotnet"
@@ -37,7 +37,12 @@ class CoreTestsByTraitTests(unittest.TestCase):
             'for a in "$@"; do case $a in *.csproj) p=${a##*/}; p=${p%.csproj};; esac; done\n'
             'code=$(awk -v p="$p" \'$1 == p { print $2 }\' "$DOTNET_CODES")\n'
             'echo "start $p" >> "$DOTNET_EVENTS"\n'
-            '[ -z "${DOTNET_PAUSE:-}" ] || sleep "$DOTNET_PAUSE"\n'
+            # with DOTNET_MEET=n, a run ends only after n runs started: a serial script times out
+            "for _ in $(seq 200); do\n"
+            '  [ "$(grep -c start "$DOTNET_EVENTS")" -ge "${DOTNET_MEET:-0}" ] && break\n'
+            "  sleep 0.1\n"
+            "done\n"
+            '[ "$(grep -c start "$DOTNET_EVENTS")" -ge "${DOTNET_MEET:-0}" ] || code=3\n'
             'echo "end $p" >> "$DOTNET_EVENTS"\n'
             'exit "${code:-0}"\n',
             encoding="utf-8",
@@ -71,7 +76,7 @@ class CoreTestsByTraitTests(unittest.TestCase):
             "DOTNET_CALLS": str(self.calls),
             "DOTNET_CODES": str(self.codes),
             "DOTNET_EVENTS": str(self.events),
-            "DOTNET_PAUSE": self.pause,
+            "DOTNET_MEET": self.meet,
         }
         code, output = support.run(SCRIPT, self.repo, *args, env=env)
         calls = self.calls.read_text(encoding="utf-8").splitlines() if self.calls.exists() else []
@@ -128,7 +133,7 @@ class CoreTestsByTraitTests(unittest.TestCase):
         self.assertEqual(len(calls), 3)
         self.assertIn("Zqx.A.Tests: dotnet test terminou com 2", output)
 
-    def test_with_more_processors_projects_run_side_by_side_and_each_verdict_counts(self) -> None:
+    def test_with_more_processors_a_failed_project_still_fails_the_run(self) -> None:
         for name in ("Zqx.A.Tests", "Zqx.B.Tests", "Zqx.C.Tests"):
             self.project(name, marked("Database"))
         self.processors(2)
@@ -141,18 +146,18 @@ class CoreTestsByTraitTests(unittest.TestCase):
         self.assertIn("Zqx.B.Tests: dotnet test terminou com 2", output)
         self.assertNotIn("Category=Database: testes executados em 2 projeto(s)", output)
 
-    def test_with_more_processors_every_project_passing_is_counted(self) -> None:
+    def test_with_more_processors_as_many_projects_run_side_by_side(self) -> None:
         for name in ("Zqx.A.Tests", "Zqx.B.Tests", "Zqx.C.Tests"):
             self.project(name, marked("Database"))
         self.processors(2)
-        self.pause = "0.5"
+        self.meet = "2"
 
         code, output, calls = self.run_script("Database", "out")
 
         self.assertEqual(code, 0)
         self.assertEqual(len(calls), 3)
         self.assertIn("Category=Database: testes executados em 3 projeto(s)", output)
-        # two start before either ends, and the third only after one ended
+        # two start before either ends: the fake holds each run until two started
         self.assertEqual(
             [line.split()[0] for line in self.events.read_text(encoding="utf-8").splitlines()][:3],
             ["start", "start", "end"],

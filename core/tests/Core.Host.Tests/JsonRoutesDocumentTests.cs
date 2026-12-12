@@ -103,15 +103,16 @@ public sealed class JsonRoutesDocumentTests
             _ = options.AddSchemaTransformer((schema, context, _) =>
             {
                 schema.AdditionalPropertiesAllowed |= context.JsonTypeInfo.Type == typeof(ProblemDetails);
-
-                // The compiler writes the XML documentation the descriptions come from with the line break of the system that builds it.
-                schema.Description = schema.Description?.ReplaceLineEndings("\n");
                 return Task.CompletedTask;
             });
         }));
 
         var document = await app.Services.GetRequiredKeyedService<IOpenApiDocumentProvider>(DocumentName).GetOpenApiDocumentAsync(Token);
-        return (await document.SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_1, Token)).ReplaceLineEndings("\n") + "\n";
+
+        // The compiler writes the XML documentation every description comes from, of a schema or of a route, with the line break of the system that builds it, escaped in the text.
+        // shortcut: a text with a backslash before "r" and a line break would lose the "r"; walk the descriptions of the document if one ever holds that.
+        var text = (await document.SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_1, Token)).Replace("\\r\\n", "\\n", StringComparison.Ordinal);
+        return text.ReplaceLineEndings("\n") + "\n";
     }
 
     /// <summary>The real composition of the host with every route it maps, started: its routes reach the description only when the pipeline is built.</summary>

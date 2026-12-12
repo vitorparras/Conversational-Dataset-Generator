@@ -25,7 +25,7 @@ O portão do pull request tem uma lista só: os jobs de que o job `gate` depende
 `python tools/dev/check.py` roda, na mesma ordem, os scripts shell de `tools/ci` que esses jobs
 chamam, e nomeia como "na CI" os testes de `tools/`
 ([020](020-codigo-no-repositorio.md)). Um script Python novo nesses jobs, que ele não saiba se
-nomeia ou cala, o reprova até ganhar lugar no `check.py`. O job do navegador roda só na CI.
+nomeia ou cala, o reprova até ganhar lugar nele. O job do navegador roda só na CI.
 
 A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)). O pull
 request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de

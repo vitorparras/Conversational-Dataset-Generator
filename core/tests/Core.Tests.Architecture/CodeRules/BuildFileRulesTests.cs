@@ -31,4 +31,14 @@ public sealed class BuildFileRulesTests
 
         Assert.Contains(violations, violation => violation.Line == line && violation.Message.StartsWith(message, StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void AValueThatNamesACanaryIsNoSignalOfTheGuard()
+    {
+        var path = Path.Combine(SourceTree.FixturesDirectory, Fixture);
+
+        var violations = BuildFileRules.CheckFile(path);
+
+        Assert.DoesNotContain(violations, violation => violation.Line == 24);
+    }
 }

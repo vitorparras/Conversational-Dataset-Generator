@@ -120,7 +120,7 @@ def test_a_list_of_occurrences_per_text_other_than_one_each_is_refused(lists: in
     found = [[Occurrence(0, 3, "PERSON", "PROPN", "nsubj")] for _ in range(lists)]
 
     with pytest.raises(ValueError, match=f"{lists} lists of occurrences for 2 texts"):
-        group_by_name([said("Ana veio"), said("Ana saiu")], found, None)
+        group_by_name([said("X1 veio"), said("X1 saiu")], found, None)
 
 
 def test_one_word_mention_with_two_candidate_names_keeps_its_own_group() -> None:

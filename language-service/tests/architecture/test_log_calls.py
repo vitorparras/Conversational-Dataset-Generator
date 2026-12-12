@@ -65,3 +65,24 @@ def test_extra_beside_the_request_log_in_its_own_file_is_refused(tmp_path: Path)
     violations = log_call_content(Source.read(home))
 
     assert [(v.line, v.detail) for v in violations] == [(14, EXTRA_OUTSIDE)]
+
+
+def test_extra_in_another_class_of_the_logging_file_is_refused(tmp_path: Path) -> None:
+    home = tmp_path / "language_service" / "logging_.py"
+    home.parent.mkdir()
+    fixture = (FIXTURES / "log_extra_beside_request_log.py.txt").read_text("utf-8")
+    home.write_text(fixture.replace("class RequestLog", "class OtherLog"), "utf-8")
+
+    violations = log_call_content(Source.read(home))
+
+    assert [(v.line, v.detail) for v in violations] == [(10, EXTRA_OUTSIDE), (14, EXTRA_OUTSIDE)]
+
+
+def test_a_request_log_class_in_another_package_is_refused(tmp_path: Path) -> None:
+    other = tmp_path / "other_package" / "logging_.py"
+    other.parent.mkdir()
+    other.write_text((FIXTURES / "log_extra_beside_request_log.py.txt").read_text("utf-8"), "utf-8")
+
+    violations = log_call_content(Source.read(other))
+
+    assert [(v.line, v.detail) for v in violations] == [(10, EXTRA_OUTSIDE), (14, EXTRA_OUTSIDE)]

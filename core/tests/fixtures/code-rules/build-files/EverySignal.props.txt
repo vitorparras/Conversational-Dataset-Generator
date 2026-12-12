@@ -20,4 +20,7 @@
   <PropertyGroup Condition="'$(RestorePackagesWithLockFile)' == 'false'">
     <Quiet>true</Quiet>
   </PropertyGroup>
+  <PropertyGroup>
+    <Quiet>$(NoWarn.Contains('canary'))</Quiet>
+  </PropertyGroup>
 </Project>

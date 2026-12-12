@@ -11,11 +11,18 @@ filters=(--filter-trait "Category=$category")
 # the real service has a run of its own: the other categories leave it out
 [ "$category" = RealService ] || filters+=(--filter-not-trait Category=RealService)
 
-projects=()
+projects=() orphans=0
 while IFS= read -r name; do
-  [ -f "core/tests/$name/$name.csproj" ] && projects+=("$name")
+  if [ -f "core/tests/$name/$name.csproj" ]; then
+    projects+=("$name")
+  # fixtures holds the samples of the code rules, which no project builds
+  elif [ "$name" != fixtures ]; then
+    echo "core/tests/$name tem teste marcado Category=$category e não tem $name.csproj"
+    orphans=1
+  fi
 done < <(grep -rlE --include='*.cs' '\[\w*(Fact|Theory)\b' core/tests \
   | xargs -r grep -lF "Trait(\"Category\", \"$category\")" | cut -d/ -f3 | sort -u)
+[ "$orphans" -eq 0 ] || exit 1
 if [ ${#projects[@]} -eq 0 ]; then
   echo "nenhum projeto tem teste marcado Category=$category"
   exit 1

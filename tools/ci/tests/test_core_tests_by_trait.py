@@ -41,8 +41,11 @@ class CoreTestsByTraitTests(unittest.TestCase):
         fake.chmod(0o755)
         # One project at a time, so the test that runs every project after a failure does not
         # pass by the luck of the processors of the machine.
+        self.processors(1)
+
+    def processors(self, count: int) -> None:
         nproc = self.tools / "nproc"
-        nproc.write_text("#!/usr/bin/env bash\necho 1\n", encoding="utf-8", newline="\n")
+        nproc.write_text(f"#!/usr/bin/env bash\necho {count}\n", encoding="utf-8", newline="\n")
         nproc.chmod(0o755)
 
     def project(self, name: str, source: str, csproj: bool = True) -> None:
@@ -116,7 +119,44 @@ class CoreTestsByTraitTests(unittest.TestCase):
 
         self.assertEqual(code, 1)
         self.assertEqual(len(calls), 3)
-        self.assertTrue(any("Zqx.A.Tests" in line and "2" in line for line in output))
+        self.assertIn("Zqx.A.Tests: dotnet test terminou com 2", output)
+
+    def test_with_more_processors_projects_run_side_by_side_and_each_verdict_counts(self) -> None:
+        for name in ("Zqx.A.Tests", "Zqx.B.Tests", "Zqx.C.Tests"):
+            self.project(name, marked("Database"))
+        self.processors(2)
+        self.exits(Zqx_B_Tests=2)
+
+        code, output, calls = self.run_script("Database", "out")
+
+        self.assertEqual(code, 1)
+        self.assertEqual(len(calls), 3)
+        self.assertIn("Zqx.B.Tests: dotnet test terminou com 2", output)
+        self.assertNotIn("Category=Database: testes executados em 2 projeto(s)", output)
+
+    def test_with_more_processors_every_project_passing_is_counted(self) -> None:
+        for name in ("Zqx.A.Tests", "Zqx.B.Tests", "Zqx.C.Tests"):
+            self.project(name, marked("Database"))
+        self.processors(2)
+
+        code, output, calls = self.run_script("Database", "out")
+
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 3)
+        self.assertIn("Category=Database: testes executados em 3 projeto(s)", output)
+
+    def test_a_marked_folder_without_its_project_fails_before_any_run(self) -> None:
+        self.project("Zqx.A.Tests", marked("Database"))
+        self.project("Zqx.B.Tests", marked("Database"), csproj=False)
+
+        code, output, calls = self.run_script("Database", "out")
+
+        self.assertEqual(code, 1)
+        self.assertEqual(calls, [])
+        self.assertIn(
+            "core/tests/Zqx.B.Tests tem teste marcado Category=Database e não tem Zqx.B.Tests.csproj",
+            output,
+        )
 
     def test_a_project_that_ran_no_test_of_the_category_fails_the_run(self) -> None:
         self.project("Zqx.A.Tests", marked("Database"))

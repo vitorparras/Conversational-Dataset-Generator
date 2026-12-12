@@ -5,6 +5,7 @@ that call them."""
 from __future__ import annotations
 
 import contextlib
+import inspect
 import io
 import re
 import subprocess
@@ -45,8 +46,13 @@ def bad(_ctx: Context) -> StepResult:
     return failed("bad", "broke")
 
 
-def broken(_ctx: Context) -> StepResult:
+def explode() -> None:
     raise RuntimeError("quebrou")
+
+
+def broken(_ctx: Context) -> StepResult:
+    explode()
+    return passed("broken")
 
 
 def slow(_ctx: Context) -> StepResult:
@@ -124,7 +130,16 @@ class StepCommandTests(unittest.TestCase):
         code, output = run_alone(broken)
 
         self.assertEqual(code, 1)
-        self.assertIn("ERRO — defeito do passo: RuntimeError: quebrou", output)
+        self.assertIn("ERRO — defeito do passo", output)
+        self.assertIn("RuntimeError: quebrou", output)
+
+    def test_a_defect_names_the_step_that_broke_and_the_line_that_raised(self) -> None:
+        _, output = run_alone(broken)
+
+        here = "tools/ci/tests/test_scripts.py"
+        raised = inspect.getsourcelines(explode)[1] + 1
+        self.assertIn(f"{here} (broken)", output)
+        self.assertIn(f"em {here}:{raised}:", output)
 
     def test_an_unknown_argument_is_a_usage_error(self) -> None:
         with (

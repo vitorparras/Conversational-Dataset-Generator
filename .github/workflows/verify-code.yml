@@ -489,9 +489,11 @@ jobs:
           python tools/ci/package.py
       - name: Fuzzing dos leitores de arquivo da ingestão, com os casos da noite
         if: ${{ !cancelled() }}
+        # Measured in the nights of 11 and 12/12: about 2 min to compile and 2 min per million cases. Three million
+        # stay under half the 15 minutes ReaderFuzzTests allows; 20 cover the compile, those 15 and a margin.
         timeout-minutes: 20
         env:
-          CDG_FUZZ_CASES: '1000000'
+          CDG_FUZZ_CASES: '3000000'
           CDG_FUZZ_DIR: ${{ runner.temp }}/fuzz
         # The whole solution, filtered by the trait: a project left without a test exits with 8, so the
         # reports must show that some fuzz test ran.
@@ -546,7 +548,8 @@ jobs:
           name: zap-${{ github.run_attempt }}
           path: ${{ runner.temp }}/zap
           retention-days: 14
-          if-no-files-found: error
+          # zap.sh can stop before it makes the folder, and then its own failure is the one to read.
+          if-no-files-found: warn
       - uses: ./.github/actions/install-trivy
         if: ${{ !cancelled() && steps.compose.outcome == 'success' }}
       - name: Guardar o banco de vulnerabilidades entre execuções

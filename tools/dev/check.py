@@ -60,6 +60,12 @@ STEP_SCRIPT = re.compile(r"\bpython3? (tools/ci/\w+\.py)\b")
 # the core tests and their reports, which need the CI
 CI_ONLY_SCRIPTS = ("tools/ci/core_tests_by_trait.sh", "tools/ci/core_test_reports.sh")
 IN_CI = {"tools/ci/tools_tests.py": TOOLS_SUITE}
+# the python steps of the gate this check neither runs nor names: the classifier and the retry run
+# around steps it covers, static_analysis is named by its job, and the rest read the CI reports
+UNNAMED = frozenset(
+    f"tools/ci/{name}.py"
+    for name in ("changes", "retry", "static_analysis", "floors", "tests_ran", "noqa_reason")
+)
 
 
 def docs(ctx: Context) -> StepResult:
@@ -130,6 +136,12 @@ def left_to_ci(text: str) -> dict[str, list[str]]:
     return left
 
 
+def unplaced(text: str) -> list[str]:
+    """The python steps of the gate in neither IN_CI nor UNNAMED: a new one must not pass unseen."""
+    found = (path for job in gate_texts(text) for path in STEP_SCRIPT.findall(job))
+    return sorted({path for path in found if path not in IN_CI and path not in UNNAMED})
+
+
 def ci_script(ctx: Context, path: str) -> StepResult:
     """One script as its job runs it, with the base of the pull request; named by its file."""
     name = path.rsplit("/", 1)[-1].removesuffix(".sh")
@@ -156,6 +168,14 @@ def gate_run(ctx: Context) -> tuple[list[StepResult], dict[str, list[str]]]:
     results += [timed(ci_script, ctx, path) for path in ci_scripts(gate_text())]
     for job, why in CI_JOBS.items():
         left.setdefault(why, []).append(job)
+    if new := unplaced(gate_text()):
+        results.append(
+            failed(
+                "portao",
+                f"passo do Portão sem lugar no check.py: {', '.join(new)}",
+                "ponha em IN_CI, para nomeá-lo como deixado à CI, ou em UNNAMED, com o motivo",
+            )
+        )
     return results, left
 
 

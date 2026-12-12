@@ -66,10 +66,14 @@ class CheckMainTests(unittest.TestCase):
     def left_to_ci(self, _text: str) -> dict[str, list[str]]:
         return self.left
 
+    def unplaced(self, _text: str) -> list[str]:
+        return []
+
     def run_main(self, *argv: str) -> tuple[int, list[str]]:
         out = io.StringIO()
         with (
             mock.patch.object(check, "left_to_ci", self.left_to_ci),
+            mock.patch.object(check, "unplaced", self.unplaced),
             mock.patch.object(check.scope, "compute", return_value=mock.Mock()),
             mock.patch.dict(check.SCOPED, {name: self.scoped(name) for name in check.SCOPED}),
             mock.patch.object(check, "docs", fake(self.docs)),
@@ -270,6 +274,9 @@ class GateTextTests(unittest.TestCase):
 
         self.assertEqual({check.TOOLS_SUITE: ["tools_tests"]}, left)
 
+    def test_every_python_script_of_the_real_gate_has_a_place_in_the_check(self) -> None:
+        self.assertEqual([], check.unplaced(check.gate_text()))
+
 
 class WorkflowJobsTests(unittest.TestCase):
     def test_the_scripts_left_to_the_ci_are_read_from_the_jobs_the_gate_needs(self) -> None:
@@ -324,6 +331,103 @@ class WorkflowJobsTests(unittest.TestCase):
         )
 
         self.assertEqual([], check.gate_jobs(text))
+
+    def test_a_python_script_of_the_gate_with_no_place_in_the_check_is_named(self) -> None:
+        text = (
+            "jobs:\n"
+            "  early:\n"
+            "    steps:\n"
+            "      - run: python tools/ci/new_step.py --base x\n"
+            "      - run: python tools/ci/tools_tests.py\n"
+            "      - run: python tools/ci/floors.py x\n"
+            "  night:\n"
+            "    steps:\n"
+            "      - run: python tools/ci/night_step.py\n"
+            "  gate:\n"
+            "    needs: [early]\n"
+        )
+
+        self.assertEqual(["tools/ci/new_step.py"], check.unplaced(text))
+
+
+class GateRunTests(unittest.TestCase):
+    """gate_run alone: the scoped steps, the scripts, the left to the CI and a new python step."""
+
+    TEXT = (
+        "jobs:\n"
+        "  early:\n"
+        "    steps:\n"
+        "      - run: bash tools/ci/one.sh origin/x\n"
+        "      - run: python tools/ci/tools_tests.py\n"
+        "  gate:\n"
+        "    needs: [early]\n"
+    )
+
+    def setUp(self) -> None:
+        self.built = passed(check.dotnet_steps.BUILD, "ok")
+        self.ran: list[str] = []
+        self.text = self.TEXT
+
+    def scoped(self, name: str) -> Callable[..., StepResult]:
+        def run(_ctx: Context, _reach: object) -> StepResult:
+            self.ran.append(name)
+            return self.built if name == check.dotnet_steps.BUILD else passed(name, "ok")
+
+        return run
+
+    def script(self, _ctx: Context, path: str) -> StepResult:
+        self.ran.append(path)
+        return passed(path.rsplit("/", 1)[-1].removesuffix(".sh"), "ok")
+
+    def gate_run(self) -> tuple[list[StepResult], dict[str, list[str]]]:
+        with (
+            mock.patch.object(check.scope, "compute", return_value=mock.Mock()),
+            mock.patch.dict(check.SCOPED, {name: self.scoped(name) for name in check.SCOPED}),
+            mock.patch.object(check, "gate_text", lambda: self.text),
+            mock.patch.object(check, "ci_script", self.script),
+        ):
+            return check.gate_run(mock.Mock(spec=Context))
+
+    def test_the_scoped_steps_run_in_order_then_the_scripts_of_the_gate(self) -> None:
+        results, _ = self.gate_run()
+
+        build, tests, form = (
+            check.dotnet_steps.BUILD,
+            check.dotnet_steps.TESTS,
+            check.dotnet_steps.FORMAT,
+        )
+        self.assertEqual([build, tests, form, "tools/ci/one.sh"], self.ran)
+        self.assertEqual([build, tests, form, "one"], [result.name for result in results])
+        self.assertTrue(all(result.ok for result in results))
+
+    def test_the_scripts_and_the_jobs_left_to_the_ci_are_named_by_reason(self) -> None:
+        _, left = self.gate_run()
+
+        self.assertEqual(["tools_tests"], left[check.TOOLS_SUITE])
+        named = [name for names in left.values() for name in names]
+        self.assertEqual(sorted(["tools_tests", *check.CI_JOBS]), sorted(named))
+
+    def test_a_broken_build_fails_the_tests_and_the_format_without_running_them(self) -> None:
+        self.built = failed(check.dotnet_steps.BUILD, "A não compila:")
+
+        results, _ = self.gate_run()
+
+        self.assertNotIn(check.dotnet_steps.TESTS, self.ran)
+        self.assertNotIn(check.dotnet_steps.FORMAT, self.ran)
+        self.assertEqual([False, False, False, True], [result.ok for result in results[:4]])
+        self.assertIn("o build falhou", results[1].details[0])
+
+    def test_a_new_python_script_of_the_gate_fails_naming_it(self) -> None:
+        self.text = self.TEXT.replace(
+            "      - run: python tools/ci/tools_tests.py\n",
+            "      - run: python tools/ci/tools_tests.py\n      - run: python tools/ci/novo.py\n",
+        )
+
+        results, _ = self.gate_run()
+
+        self.assertFalse(results[-1].ok)
+        self.assertEqual("portao", results[-1].name)
+        self.assertIn("tools/ci/novo.py", "\n".join(results[-1].details))
 
 
 class CiScriptsTests(unittest.TestCase):

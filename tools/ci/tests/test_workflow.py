@@ -501,7 +501,14 @@ class ZapScanTests(unittest.TestCase):
         self.assertIn("name: zap-${{ github.run_attempt }}", upload)
         self.assertRegex(upload, r"(?m)^          path: \$\{\{ runner\.temp \}\}/zap$")
         self.assertIn("retention-days: 14\n", upload)
-        self.assertIn("if-no-files-found: error", upload)
+
+    def test_a_zap_that_stops_before_the_folder_leaves_the_failure_to_zap_not_the_upload(
+        self,
+    ) -> None:
+        steps = self.steps()
+        upload = steps[next(i for i, s in enumerate(steps) if "tools/ci/zap.sh" in s) + 1]
+
+        self.assertIn("if-no-files-found: warn\n", upload)
 
     def test_zap_runs_only_at_night_or_by_hand_in_no_job_of_its_own(self) -> None:
         text = WORKFLOW.read_text(encoding="utf-8")

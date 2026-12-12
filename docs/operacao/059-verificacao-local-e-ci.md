@@ -24,7 +24,8 @@ bash tools/ci/migration_order.sh origin/main
 O portão do pull request tem uma lista só: os jobs de que o job `gate` depende.
 `python tools/dev/check.py` roda, na mesma ordem, os scripts shell de `tools/ci` que esses jobs
 chamam, e nomeia como "na CI" os testes de `tools/`
-([020](020-codigo-no-repositorio.md)). O job do navegador roda só na CI.
+([020](020-codigo-no-repositorio.md)). Um script Python novo nesses jobs, que ele não saiba se
+nomeia ou cala, o reprova até ganhar lugar nele. O job do navegador roda só na CI.
 
 A CI tem dois níveis ([decisão 0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)). O pull
 request roda o portão rápido, e o job "Portão do pull request" é o único check obrigatório de
@@ -32,7 +33,8 @@ request roda o portão rápido, e o job "Portão do pull request" é o único ch
 rodam também a mutação, o `package`, o `offline_start`, a pasta do serviço e o `trivy`; antes de
 fechar uma fase, a execução manual tem de passar. O `package` roda também o fuzzing dos leitores da
 ingestão (`ReaderFuzzTests`, `CDG_FUZZ_CASES` casos); quando reprova, o artefato `fuzz-leitores`
-guarda o arquivo que quebrou o leitor e a semente.
+guarda o arquivo que quebrou o leitor, já reduzido pelo CsCheck, e a mensagem com a semente, sem a
+pilha.
 
 Num pull request que só muda Markdown de `docs/` ou da raiz que nenhum código, teste ou ferramenta
 lê (`git grep` do caminho, da pasta e do nome em `core/`, `language-service/` e `tools/`), e em
@@ -149,7 +151,7 @@ só em `tools/ci/zap-regras.tsv`, que rebaixa a regra a IGNORE ou INFO com um mo
 ou a decisão que a aceita; o script recusa outra forma e lista cada exceção antes da varredura. O
 ZAP aceita qualquer certificado do alvo; quem confere o do núcleo contra a autoridade gerada é o
 curl de `tools/ci/compose_up.sh`. Os relatórios em HTML, JSON e Markdown ficam no artefato `zap`
-por 14 dias.
+por 14 dias; se o `zap.sh` cai antes de criar a pasta, o upload só avisa, e a falha a ler é a dele.
 
 O job `static_analysis` roda `tools/ci/static_analysis.py`, que chama o `semgrep` de
 `tools/ci/static-analysis-requirements.txt` (`pip install -r`) com as regras próprias de

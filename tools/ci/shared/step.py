@@ -9,6 +9,7 @@ import argparse
 import io
 import sys
 import time
+import traceback
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -38,6 +39,22 @@ def report(result: StepResult) -> int:
     return 0
 
 
+def relative(path: str) -> str:
+    try:
+        return Path(path).resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return path
+
+
+def defect(error: Exception) -> str:
+    """The step that broke, by file and function, and the line that raised; frame 0 is run_alone."""
+    frames = traceback.extract_tb(error.__traceback__)
+    broke, raised = frames[min(1, len(frames) - 1)], frames[-1]
+    return (
+        f"{relative(broke.filename)} ({broke.name}), em {relative(raised.filename)}:{raised.lineno}"
+    )
+
+
 def run_alone(
     run: Callable[[Context], StepResult], argv: Sequence[str] | None, purpose: str
 ) -> int:
@@ -53,6 +70,6 @@ def run_alone(
     try:
         result = run(ctx)
     except Exception as error:  # last level: a defect must still print a readable line
-        print(f"ERRO — defeito do passo: {type(error).__name__}: {error}")
+        print(f"ERRO — defeito do passo {defect(error)}: {type(error).__name__}: {error}")
         return 1
     return report(replace(result, elapsed=time.perf_counter() - started))

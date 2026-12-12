@@ -162,6 +162,19 @@ class BuildTests(unittest.TestCase):
 
         self.assertEqual(["uv", "pip", "uninstall", "--python", "python", "pip"], commands[-1])
 
+    def test_the_pip_wheel_ensurepip_bundles_leaves_the_folder_with_the_pip(self) -> None:
+        self.record(wheel=True)
+        job = self.job()
+        library = (job.folder / job.system.site_packages).parent / "ensurepip"
+        (library / "_bundled").mkdir(parents=True)
+        (library / "_bundled" / "pip-26.2.1-py3-none-any.whl").write_bytes(b"wheel")
+        (library / "__init__.py").write_text("", encoding="utf-8")
+
+        service_folder.install_packages(job, Path("python"), self.output)
+
+        self.assertFalse((library / "_bundled").exists())
+        self.assertTrue((library / "__init__.py").is_file())
+
     def test_the_pinned_backend_has_a_hash_and_is_inside_the_range_of_the_project_file(
         self,
     ) -> None:

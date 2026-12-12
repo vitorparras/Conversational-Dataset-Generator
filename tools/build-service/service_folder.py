@@ -118,13 +118,15 @@ def install_packages(job: Job, interpreter: Path, scratch: Path) -> None:
     install = ["uv", "pip", "install", "--python", interpreter, "--link-mode", "copy"]
     run([*install, "--require-hashes", "--no-deps", "--requirement", requirements])
     run([*install, "--no-deps", build_wheel(interpreter, scratch)])
-    remove_pip(interpreter)
+    remove_pip(interpreter, job.folder / job.system.site_packages)
 
 
-def remove_pip(interpreter: Path) -> None:
-    """Takes out the pip the interpreter brings: the service runs by `-m` and never installs, and
-    the packages pip vendors lag behind their fixes (#1224)."""
+def remove_pip(interpreter: Path, site_packages: Path) -> None:
+    """Takes out the pip the interpreter brings, and the wheel of it that ensurepip keeps in the
+    standard library: the service runs by `-m` and never installs, and the packages pip vendors lag
+    behind their fixes (#1224)."""
     run(["uv", "pip", "uninstall", "--python", interpreter, "pip"])
+    shutil.rmtree(site_packages.parent / "ensurepip" / "_bundled", ignore_errors=True)
 
 
 def build_wheel(interpreter: Path, scratch: Path) -> Path:

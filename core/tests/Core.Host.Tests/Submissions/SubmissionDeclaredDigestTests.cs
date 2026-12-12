@@ -1,4 +1,5 @@
 using System.Net;
+using Core.Host.Endpoints;
 using Core.Host.Submissions;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
@@ -7,7 +8,7 @@ namespace Core.Host.Tests.Submissions;
 
 /// <summary>
 /// The digest the origin informed goes with the submission to the receipt of its batch, with its algorithm (issue 1119), and one out of shape records nothing and reads no byte;
-/// the SHA-256 the submission computed stays the digest of the receipt.
+/// the SHA-256 the submission computed stays the digest of the receipt and the one that recognizes a repeat (issue #1205).
 /// </summary>
 public sealed class SubmissionDeclaredDigestTests
 {
@@ -46,8 +47,24 @@ public sealed class SubmissionDeclaredDigestTests
         fields["declaredDigest"] = Sha1;
 
         _ = await world.PostAsync(fields);
+        var listed = await world.PageAsync(ScreenPaths.Batches);
 
         Assert.Equal(new DeclaredDigest("sha1", Sha1), Assert.Single(await world.BatchesAsync()).Receipt!.Declared);
+        Assert.Contains("(SHA-1)", listed, StringComparison.Ordinal);
+        Assert.Contains($"<code>{Sha1}</code>", listed, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task TheSameDigestInformedForTwoDifferentFilesIsNoRepeat()
+    {
+        await using var world = await SubmissionWorld.CreateAsync();
+        var other = SubmissionWorld.Conversation.Replace("ZQXPRIMEIRO", "ZQXOUTRO", StringComparison.Ordinal);
+
+        var first = await world.SubmitAsync(SubmissionWorld.Request() with { DigestAlgorithm = "sha1", DeclaredDigest = Sha1 });
+        await world.AcceptReviewedAsync(first.Batch!.Value);
+        var second = await world.SubmitAsync(SubmissionWorld.Request(content: other) with { DigestAlgorithm = "sha1", DeclaredDigest = Sha1 });
+
+        Assert.Equal((SubmissionState.Accepted, SubmissionState.Accepted, null), (first.State, second.State, second.Reason?.PreviousBatch));
     }
 
     [DatabaseFact]

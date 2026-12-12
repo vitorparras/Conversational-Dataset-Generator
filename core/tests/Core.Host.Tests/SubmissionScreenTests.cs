@@ -74,8 +74,19 @@ public sealed class SubmissionScreenTests
 
         Assert.Contains("aria-describedby=\"resumo-origem-dica resumo-origem-erro\"", page, StringComparison.Ordinal);
         Assert.Contains(SubmissionTexts.FieldErrorOf("declared_digest", "invalid"), page, StringComparison.Ordinal);
-        Assert.Contains("name=\"digestAlgorithm\" value=\"sha1\" checked", page, StringComparison.Ordinal);
+        Assert.Contains("name=\"digestAlgorithm\" value=\"sha1\" checked aria-invalid=\"true\"", page, StringComparison.Ordinal);
+        Assert.Contains("role=\"radiogroup\" aria-describedby=\"resumo-origem-erro\"", page, StringComparison.Ordinal);
         Assert.Contains("value=\"zqx-resumo-digitado\"", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheDigestIsNotSpellCheckedAndItsGroupCarriesNoErrorWhileNoneIsRefused()
+    {
+        var page = await RenderAsync(new Dictionary<string, object?>());
+
+        Assert.Matches("id=\"resumo-origem\"[^>]* spellcheck=\"false\"", page);
+        Assert.DoesNotContain("resumo-origem-erro", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"digestAlgorithm\" value=\"\" checked aria-invalid", page, StringComparison.Ordinal);
     }
 
     [Theory]

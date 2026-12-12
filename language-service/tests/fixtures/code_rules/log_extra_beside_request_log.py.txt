@@ -1,0 +1,14 @@
+import logging
+
+EVENT = "analysed"
+FIELDS = "fields"
+LOGGER = logging.getLogger("service")
+
+
+class RequestLog:
+    def close(self, count: int) -> None:
+        LOGGER.info(EVENT, extra={FIELDS: {"chars": count}})
+
+
+def analyse(count: int) -> None:
+    LOGGER.info(EVENT, extra={FIELDS: {"chars": count}})

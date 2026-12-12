@@ -11,7 +11,7 @@ TESTS = Path(__file__).resolve().parents[1]
 SOURCES = production_sources(TESTS.parent / "src" / "language_service")
 FIXTURES = TESTS / "fixtures" / "code_rules"
 NOT_CONSTANT = "the event is not a constant"
-EXTRA_OUTSIDE = "extra outside language_service/logging_.py"
+EXTRA_OUTSIDE = "extra outside RequestLog in language_service/logging_.py"
 
 
 def test_production_log_calls_carry_a_constant_event_and_fixed_fields() -> None:
@@ -55,3 +55,13 @@ def test_extra_in_a_file_named_logging_in_another_package_is_refused(tmp_path: P
     violations = log_call_content(Source.read(other))
 
     assert [(v.line, v.detail) for v in violations] == [(9, EXTRA_OUTSIDE)]
+
+
+def test_extra_beside_the_request_log_in_its_own_file_is_refused(tmp_path: Path) -> None:
+    home = tmp_path / "language_service" / "logging_.py"
+    home.parent.mkdir()
+    home.write_text((FIXTURES / "log_extra_beside_request_log.py.txt").read_text("utf-8"), "utf-8")
+
+    violations = log_call_content(Source.read(home))
+
+    assert [(v.line, v.detail) for v in violations] == [(14, EXTRA_OUTSIDE)]

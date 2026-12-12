@@ -81,6 +81,13 @@ class PackageWorkflowTests(unittest.TestCase):
         self.assertIn("-p:ContinuousIntegrationBuild=true", publish)
         self.assertIn("--runtime $target --output publish/$target", publish)
 
+    def test_each_core_target_carries_the_licence_and_the_third_party_inventory(self) -> None:
+        loop = self.text[self.text.index("for target in") : self.text.index("done\n")]
+
+        carry = line_with(loop, "cp ")
+        self.assertIn("cp LICENSE THIRD-PARTY-NOTICES.md publish/$target/", carry)
+        self.assertLess(loop.index("dotnet publish"), loop.index(carry))
+
     def test_uploads_the_core_of_each_target_and_fails_when_nothing_was_published(self) -> None:
         core = self.text[: self.text.index("  servico:")]
 

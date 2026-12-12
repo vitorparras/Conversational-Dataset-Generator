@@ -30,11 +30,13 @@ jobs:
           python-version: '3.12'
       - name: Provar, em duas cópias limpas, os mesmos bytes e um executável único por alvo
         run: python tools/ci/package.py
-      - name: Publicar cada alvo com restauração travada
+      - name: Publicar cada alvo com restauração travada, a licença e o inventário de terceiros
         run: |
           for target in linux-x64 win-x64; do
             python3 tools/ci/retry.py -- dotnet restore core/src/Core.Host/Core.Host.csproj --locked-mode -p:RuntimeIdentifier=$target
             dotnet publish core/src/Core.Host/Core.Host.csproj --no-restore --configuration Release -p:ContinuousIntegrationBuild=true --runtime $target --output publish/$target
+            # Beside what the package step proves, so its comparison of the bytes stays the same.
+            cp LICENSE THIRD-PARTY-NOTICES.md publish/$target/
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

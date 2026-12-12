@@ -7,15 +7,16 @@ import contextlib
 import io
 import os
 import shutil
+import sys
 import tempfile
 import unittest
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from unittest import mock
 
 import check
 
-from ci.shared.common import Context, StepResult, failed, passed
+from ci.shared.common import CommandOutcome, Context, StepResult, failed, passed
 
 from . import support
 
@@ -46,6 +47,7 @@ class CheckMainTests(unittest.TestCase):
             self.addCleanup(patcher.stop)
         self.built = passed("build_core", "ok")
         self.docs = passed("docs", "ok")
+        self.ruff = passed("ruff_tools", "ok")
         self.left = {check.TOOLS_SUITE: ["tools_tests"]}
         self.titles = passed("titulos", "ok")
         self.scripts: list[str] = []
@@ -71,6 +73,7 @@ class CheckMainTests(unittest.TestCase):
             mock.patch.object(check.scope, "compute", return_value=mock.Mock()),
             mock.patch.dict(check.SCOPED, {name: self.scoped(name) for name in check.SCOPED}),
             mock.patch.object(check, "docs", fake(self.docs)),
+            mock.patch.object(check, "ruff_tools", fake(self.ruff)),
             mock.patch.object(check.commit_titles, "run", fake(self.titles)),
             mock.patch.object(check, "gate_text", lambda: ""),
             mock.patch.object(check, "ci_scripts", self.ci_scripts),
@@ -85,12 +88,20 @@ class CheckMainTests(unittest.TestCase):
         self.assertEqual(0, code)
         self.assertIn("tudo certo", lines[-1])
 
-    def test_the_dotnet_steps_run_first_then_the_docs_and_the_titles(self) -> None:
+    def test_the_dotnet_steps_run_first_then_the_docs_the_ruff_and_the_titles(self) -> None:
         _, lines = self.run_main()
 
         ran = [line.split()[1] for line in lines if line.startswith(("ok", "FALHA"))]
-        expected = ["build_core", "test_core", "format_core", "docs", "titulos"]
+        expected = ["build_core", "test_core", "format_core", "docs", "ruff_tools", "titulos"]
         self.assertEqual(expected, ran)
+
+    def test_the_ruff_of_the_tools_failing_fails_the_check(self) -> None:
+        self.ruff = failed("ruff_tools", "tools/dev/check.py:1:1: E501")
+
+        code, lines = self.run_main()
+
+        self.assertEqual(1, code)
+        self.assertIn("reprovado em ruff_tools", lines[-1])
 
     def test_a_commit_title_out_of_the_rule_fails_the_check(self) -> None:
         self.titles = failed("titulos", "fora do Conventional Commits: ajusta sem tipo")
@@ -196,6 +207,56 @@ class CheckMainTests(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertIn("reprovado em refuses", lines[-1])
         self.assertTrue(any("commit com atribuição" in line for line in lines))
+
+
+class RuffToolsTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.commands: list[list[str]] = []
+
+    def context(self, *outcomes: CommandOutcome) -> Context:
+        pending = list(outcomes)
+
+        def run(command: Sequence[str], _cwd: Path) -> CommandOutcome:
+            self.commands.append(list(command))
+            return pending.pop(0)
+
+        return Context(Path("repo"), Path("out"), run)
+
+    def test_the_format_and_the_check_of_the_ci_run_over_the_tools(self) -> None:
+        result = check.ruff_tools(self.context(CommandOutcome(True, ""), CommandOutcome(True, "")))
+
+        ruff = [sys.executable, "-m", "ruff"]
+        config = ["--config", "ruff.toml", "tools"]
+        self.assertTrue(result.ok)
+        expected = [[*ruff, "format", "--check", *config], [*ruff, "check", *config]]
+        self.assertEqual(expected, self.commands)
+
+    def test_a_file_out_of_the_format_fails_naming_it_and_the_check_still_runs(self) -> None:
+        unformatted = CommandOutcome(False, "Would reformat: tools/dev/x.py")
+
+        result = check.ruff_tools(self.context(unformatted, CommandOutcome(True, "")))
+
+        self.assertFalse(result.ok)
+        self.assertIn("Would reformat: tools/dev/x.py", "\n".join(result.details))
+        self.assertEqual(2, len(self.commands))
+
+    def test_a_finding_of_the_check_fails_naming_it(self) -> None:
+        finding = CommandOutcome(False, "tools/dev/x.py:3:1: F401 unused")
+
+        result = check.ruff_tools(self.context(CommandOutcome(True, ""), finding))
+
+        self.assertFalse(result.ok)
+        self.assertIn("tools/dev/x.py:3:1: F401 unused", "\n".join(result.details))
+
+    def test_both_failing_report_the_findings_of_each(self) -> None:
+        unformatted = CommandOutcome(False, "Would reformat: tools/dev/x.py")
+        finding = CommandOutcome(False, "tools/dev/y.py:3:1: F401 unused")
+
+        result = check.ruff_tools(self.context(unformatted, finding))
+
+        shown = "\n".join(result.details)
+        self.assertIn("Would reformat: tools/dev/x.py", shown)
+        self.assertIn("tools/dev/y.py:3:1: F401 unused", shown)
 
 
 class GateTextTests(unittest.TestCase):

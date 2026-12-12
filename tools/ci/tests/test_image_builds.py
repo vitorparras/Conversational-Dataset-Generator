@@ -81,7 +81,7 @@ class AptOfTheImagesTests(unittest.TestCase):
         for path in DOCKERFILES:
             for command in re.findall(r"apt-get [^;]+", " ".join(apt_lines(path))):
                 with self.subTest(file=path.name, command=command):
-                    self.assertNotRegex(command.replace(RETRIES, ""), r"\S=\S")
+                    self.assertNotRegex(re.sub(r"-o \S+", "", command), r"\S=\S")
 
 
 class ComposeImagesTests(unittest.TestCase):
@@ -90,7 +90,7 @@ class ComposeImagesTests(unittest.TestCase):
             final = path.read_text(encoding="utf-8").split("\nFROM ")[-1].replace("\\\n", " ")
             with self.subTest(file=str(path.relative_to(REPOSITORY))):
                 self.assertRegex(
-                    final, rf"apt-get {RETRIES} update;.*apt-get {RETRIES} upgrade -y;"
+                    final, rf"apt-get {RETRIES} update;.*apt-get {RETRIES} upgrade -y( -o \S+)*;"
                 )
                 self.assertIn("rm -rf /var/lib/apt/lists/*", final)
                 users = re.findall(r"\nUSER (\S+)", final[: final.index("upgrade -y")])
@@ -105,6 +105,18 @@ class ComposeImagesTests(unittest.TestCase):
         }
 
         self.assertEqual(len(bases), 1, bases)
+
+    def test_the_database_upgrade_keeps_the_server_of_the_tag_and_the_configuration_of_the_base(
+        self,
+    ) -> None:
+        text = DOCKERFILES[0].read_text(encoding="utf-8").replace("\\\n", " ")
+        upgrade = re.search(rf"apt-get {RETRIES} upgrade -y[^;]*;", text)
+
+        assert upgrade is not None
+        self.assertIn("-o Dpkg::Options::=--force-confold", upgrade.group(0))
+        hold = text.find("apt-mark hold postgresql-17 postgresql-client-17;")
+        self.assertNotEqual(-1, hold)
+        self.assertLess(hold, upgrade.start(), "the hold comes before the upgrade")
 
     def test_the_database_image_ships_no_gosu_for_the_server_never_runs_as_root(self) -> None:
         text = DOCKERFILES[0].read_text(encoding="utf-8")

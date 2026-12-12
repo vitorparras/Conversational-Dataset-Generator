@@ -6,11 +6,14 @@ with the licence it declares.
         --no-install-project
     cd .. && python tools/dev/third_party.py --site-packages ENV/Lib/site-packages
 
-On Linux the installed packages are in ENV/lib/python3.12/site-packages.
+Run it on Windows: the service packages are listed for each target by the markers of the lock, and
+the Windows environment holds those of both, while the Linux one lacks the packages only Windows
+installs and the script refuses a package it does not find installed.
 
 The core's packages come from the executable's lock and their licence from the nuspec in the NuGet
 cache, which a restore fills; the service's from its lock and their licence from the metadata
-installed in the environment above, which holds exactly what the service folder carries.
+installed in the environment above. The .NET runtime and the interpreter, which no lock holds, come
+from global.json and from the version the service folder build installs.
 """
 
 from __future__ import annotations
@@ -41,7 +44,15 @@ BUILD_ONLY = frozenset(
         "SonarAnalyzer.CSharp",
     }
 )
+# The sys_platform of each target the package is published for.
+PLATFORMS = {"linux-x64": "linux", "win-x64": "win32"}
+EVERY_TARGET = "todos"
+PLATFORM_MARKER = re.compile(r"sys_platform (==|!=) '([^']*)'")
+DOTNET_RUNTIME = "Runtime do .NET (Microsoft.NETCore.App e Microsoft.AspNetCore.App)"
+PYTHON_INTERPRETER = "CPython, na distribuição python-build-standalone"
+PYTHON_VERSION = re.compile(r'^PYTHON_VERSION = "([^"]+)"', re.MULTILINE)
 UNDECLARED = "não declarada"
+NUSPEC_FILE = re.compile(r'<license\b[^>]*\btype="file"[^>]*>\s*([^<]+?)\s*</license>')
 NUSPEC_EXPRESSION = re.compile(r"<license\b[^>]*>\s*([^<]+?)\s*</license>")
 NUSPEC_ADDRESS = re.compile(r"<licenseUrl>\s*([^<]+?)\s*</licenseUrl>")
 
@@ -51,6 +62,7 @@ class Package:
     name: str
     version: str
     licence: str = ""
+    targets: str = ""
 
 
 def core_packages(lock: Mapping[str, Any]) -> list[Package]:
@@ -65,8 +77,21 @@ def core_packages(lock: Mapping[str, Any]) -> list[Package]:
     )
 
 
-def service_packages(lock: Mapping[str, Any]) -> list[Package]:
-    """The closure of the service's dependencies and of the groups its folder carries."""
+def holds(wanted: Mapping[str, Any], platform: str) -> bool:
+    """Whether a dependency is installed on the platform; a marker other than one comparison of
+    sys_platform is refused, since the inventory would not know whether it is carried."""
+    marker = wanted.get("marker")
+    if marker is None:
+        return True
+    found = PLATFORM_MARKER.fullmatch(marker)
+    if found is None:
+        raise ValueError(f"marcador que o inventário não sabe ler: {marker}")
+    return (found.group(2) == platform) == (found.group(1) == "==")
+
+
+def service_packages(lock: Mapping[str, Any], platform: str) -> list[Package]:
+    """The closure of the service's dependencies and of the groups its folder carries, on the
+    platform."""
     locked = {package["name"]: package for package in lock["package"]}
     root = locked[SERVICE]
     pending = [*root.get("dependencies", [])]
@@ -74,6 +99,8 @@ def service_packages(lock: Mapping[str, Any]) -> list[Package]:
     found: dict[str, Package] = {}
     while pending:
         wanted = pending.pop()
+        if not holds(wanted, platform):
+            continue
         package = locked[wanted["name"]]
         extras = package.get("optional-dependencies", {})
         pending += [extra for name in wanted.get("extra", []) for extra in extras[name]]
@@ -83,7 +110,22 @@ def service_packages(lock: Mapping[str, Any]) -> list[Package]:
     return sorted(found.values())
 
 
+def with_targets(by_target: Mapping[str, Sequence[Package]]) -> list[Package]:
+    """Every package of some target, with the targets that carry it, or all of them."""
+    carried: dict[Package, list[str]] = {}
+    for target, packages in by_target.items():
+        for package in packages:
+            carried.setdefault(package, []).append(target)
+    every = len(by_target)
+    return sorted(
+        replace(p, targets=EVERY_TARGET if len(t) == every else ", ".join(t))
+        for p, t in carried.items()
+    )
+
+
 def nuget_licence(nuspec: str) -> str:
+    if in_file := NUSPEC_FILE.search(nuspec):
+        return f"no arquivo {in_file.group(1)} do pacote"
     found = NUSPEC_EXPRESSION.search(nuspec) or NUSPEC_ADDRESS.search(nuspec)
     return found.group(1) if found else UNDECLARED
 
@@ -99,12 +141,29 @@ def python_licence(metadata: PackageMetadata) -> str:
     return " / ".join(named) or UNDECLARED
 
 
-def _table(packages: Sequence[Package]) -> list[str]:
+def embedded(root: Path) -> list[Package]:
+    """What the package embeds outside the locks: the runtime of the SDK that publishes the
+    executable, self-contained, and the interpreter the service folder build installs."""
+    sdk = json.loads((root / "global.json").read_text(encoding="utf-8"))["sdk"]["version"]
+    build = (root / "tools" / "build-service" / "service_folder.py").read_text(encoding="utf-8")
+    python = PYTHON_VERSION.search(build)
+    if python is None:
+        raise LookupError("service_folder.py não declara PYTHON_VERSION")
+    return [
+        Package(DOTNET_RUNTIME, f"o do SDK {sdk}", "MIT"),
+        Package(PYTHON_INTERPRETER, python.group(1), "PSF-2.0"),
+    ]
+
+
+def _table(packages: Sequence[Package], targets: bool = False) -> list[str]:
+    if targets:
+        rows = [f"| {p.name} | {p.version} | {p.licence} | {p.targets} |" for p in packages]
+        return ["| Pacote | Versão | Licença declarada | Alvos |", "|---|---|---|---|", *rows]
     rows = [f"| {p.name} | {p.version} | {p.licence} |" for p in packages]
     return ["| Pacote | Versão | Licença declarada |", "|---|---|---|", *rows]
 
 
-def render(core: Sequence[Package], service: Sequence[Package]) -> str:
+def render(core: Sequence[Package], service: Sequence[Package], outside: Sequence[Package]) -> str:
     return "\n".join(
         [
             "# Licenças de terceiros",
@@ -114,9 +173,10 @@ def render(core: Sequence[Package], service: Sequence[Package]) -> str:
             "O que o pacote leva de terceiros, tirado dos locks: o executável do núcleo, de",
             f"`{CORE_LOCK}`, e a pasta do serviço de linguagem, de",
             f"`{SERVICE_LOCK}`. A licença é a que cada pacote declara: no nuspec, para o NuGet,",
-            "e nos metadados instalados, para o Python. O runtime do .NET, que o executável",
-            "embute, e o interpretador Python, que a pasta do serviço leva, não estão em lock e",
-            "ficam fora.",
+            "e nos metadados instalados, para o Python. Os alvos do serviço seguem os marcadores",
+            "de plataforma do lock. O runtime do .NET, que o executável embute, e o interpretador",
+            "Python, que a pasta do serviço leva, não estão em lock: vêm na última tabela, com a",
+            "licença que cada projeto declara.",
             "",
             "## Núcleo (NuGet)",
             "",
@@ -124,7 +184,11 @@ def render(core: Sequence[Package], service: Sequence[Package]) -> str:
             "",
             "## Serviço de linguagem (uv)",
             "",
-            *_table(service),
+            *_table(service, targets=True),
+            "",
+            "## Embutidos fora dos locks",
+            "",
+            *_table(outside),
             "",
         ]
     )
@@ -162,7 +226,8 @@ def python_notices(
 def _service(site_packages: Path) -> list[Package]:
     lock = tomllib.loads((ROOT / SERVICE_LOCK).read_text(encoding="utf-8"))
     installed = [d.metadata for d in distributions(path=[str(site_packages)])]
-    return python_notices(service_packages(lock), installed)
+    by_target = {t: service_packages(lock, p) for t, p in PLATFORMS.items()}
+    return python_notices(with_targets(by_target), installed)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -174,8 +239,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--nuget", type=Path, default=Path(cache))
     args = parser.parse_args(argv)
     try:
-        text = render(_core(args.nuget), _service(args.site_packages))
-    except (LookupError, OSError) as error:
+        text = render(_core(args.nuget), _service(args.site_packages), embedded(ROOT))
+    except (LookupError, OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
     (ROOT / NOTICES).write_text(text, encoding="utf-8", newline="\n")

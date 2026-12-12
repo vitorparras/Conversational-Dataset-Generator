@@ -15,6 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 import service_folder
+import sums
 import systems
 
 CHECKED_HASH = 0b11
@@ -85,6 +86,38 @@ class BuildTests(unittest.TestCase):
             service_folder.assemble(self.job())
 
         self.assertTrue((self.output / service_folder.SERVICE).is_dir())
+
+    def test_the_folder_carries_the_licence_and_the_inventory_under_its_manifest(self) -> None:
+        job = self.job()
+        listed: list[str] = []
+
+        def interpreter(_store: Path, target: Path) -> None:
+            (job.folder / job.system.interpreter).parent.mkdir(parents=True)
+            (job.folder / job.system.interpreter).write_bytes(b"")
+
+        def manifest(folder: Path) -> int:
+            listed.extend(sums.files(folder))
+            return len(listed)
+
+        with (
+            mock.patch.object(service_folder.origin, "read"),
+            mock.patch.object(service_folder.origin, "write"),
+            mock.patch.object(service_folder, "install_interpreter", side_effect=interpreter),
+            mock.patch.object(service_folder.installs, "installed"),
+            mock.patch.object(service_folder, "install_packages"),
+            mock.patch.object(service_folder.installs, "scrub"),
+            mock.patch.object(service_folder, "compile_bytecode"),
+            mock.patch.object(service_folder.sums, "write", side_effect=manifest),
+            mock.patch.object(service_folder, "smoke"),
+        ):
+            service_folder.fill(job, self.output)
+
+        for name in ("LICENSE", "THIRD-PARTY-NOTICES.md"):
+            with self.subTest(name=name):
+                self.assertIn(name, listed)
+                self.assertEqual(
+                    (service_folder.ROOT / name).read_bytes(), (job.folder / name).read_bytes()
+                )
 
     def test_bytecode_is_rewritten_as_checked_hash(self) -> None:
         source = self.output / "pkg"
@@ -161,6 +194,19 @@ class BuildTests(unittest.TestCase):
         service_folder.install_packages(self.job(), Path("python"), self.output)
 
         self.assertEqual(["uv", "pip", "uninstall", "--python", "python", "pip"], commands[-1])
+
+    def test_the_pip_wheel_ensurepip_bundles_leaves_the_folder_with_the_pip(self) -> None:
+        self.record(wheel=True)
+        job = self.job()
+        library = (job.folder / job.system.site_packages).parent / "ensurepip"
+        (library / "_bundled").mkdir(parents=True)
+        (library / "_bundled" / "pip-26.2.1-py3-none-any.whl").write_bytes(b"wheel")
+        (library / "__init__.py").write_text("", encoding="utf-8")
+
+        service_folder.install_packages(job, Path("python"), self.output)
+
+        self.assertFalse((library / "_bundled").exists())
+        self.assertTrue((library / "__init__.py").is_file())
 
     def test_the_pinned_backend_has_a_hash_and_is_inside_the_range_of_the_project_file(
         self,

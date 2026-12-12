@@ -32,7 +32,8 @@ com `server.crt`, `server.key` e `root.crt`, a autoridade que os assinou. Antes 
 `tls` copia cada arquivo para um volume com o dono e o modo que o leitor exige, e com eles os de
 `CORE_FILES_DIR`: `tls.crt`, `tls.key` e os de custódia de [024](024-arquivos-de-custodia-da-chave.md).
 As senhas vão do mesmo modo, em modo 0400, cada uma só ao volume de quem a lê, montado em
-`/run/secrets`: o banco recebe as três, o `migrate` só a do dono e o núcleo só a da aplicação. Um
+`/run/secrets`: o banco recebe as três, o `migrate` só a do dono e o núcleo só a da aplicação, e
+os dois a leem do arquivo por `Database:PasswordFile`, sem a pôr no ambiente. Um
 secret do compose não serviria: fora do Swarm ele chega com o dono e o modo que tem no host, e o
 compose ignora os que o serviço pede, como mostra o
 [código do docker/compose](https://github.com/docker/compose/blob/main/pkg/compose/secrets.go).

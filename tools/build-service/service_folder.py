@@ -4,9 +4,10 @@
     python tools/build-service/service_folder.py --system S --model M --output DIR
 
 The folder lands in DIR/language-service with the interpreter of the contract, an ORIGIN.json
-that says where it came from and a SHA256SUMS manifest. The network is needed only here: the folder
-runs without it. The interpreter comes from `uv python install`, which installs for the machine it
-runs on, so the system must be this one.
+that says where it came from, the LICENSE and the third-party inventory and a SHA256SUMS
+manifest. The network is needed only here: the folder runs without it. The interpreter comes
+from `uv python install`, which installs for the machine it runs on, so the system must be this
+one.
 """
 
 from __future__ import annotations
@@ -39,6 +40,8 @@ SYSCONFIG_DATA = "_sysconfigdata_*.py"
 CONFIGURED_PREFIX = b"/install"  # where python-build-standalone is configured
 UNSET_BYTECODE_VARIABLES = ("PYTHONDONTWRITEBYTECODE", "PYTHONPATH", "PYTHONHOME")
 OUTPUT_TAIL_LINES = 15
+# What the repository says of its own licence and of the third parties the folder carries.
+NOTICES = ("LICENSE", "THIRD-PARTY-NOTICES.md")
 
 
 class BuildError(Exception):
@@ -118,13 +121,15 @@ def install_packages(job: Job, interpreter: Path, scratch: Path) -> None:
     install = ["uv", "pip", "install", "--python", interpreter, "--link-mode", "copy"]
     run([*install, "--require-hashes", "--no-deps", "--requirement", requirements])
     run([*install, "--no-deps", build_wheel(interpreter, scratch)])
-    remove_pip(interpreter)
+    remove_pip(interpreter, job.folder / job.system.site_packages)
 
 
-def remove_pip(interpreter: Path) -> None:
-    """Takes out the pip the interpreter brings: the service runs by `-m` and never installs, and
-    the packages pip vendors lag behind their fixes (#1224)."""
+def remove_pip(interpreter: Path, site_packages: Path) -> None:
+    """Takes out the pip the interpreter brings, and the wheel of it that ensurepip keeps in the
+    standard library: the service runs by `-m` and never installs, and the packages pip vendors lag
+    behind their fixes (#1224)."""
     run(["uv", "pip", "uninstall", "--python", interpreter, "pip"])
+    shutil.rmtree(site_packages.parent / "ensurepip" / "_bundled", ignore_errors=True)
 
 
 def build_wheel(interpreter: Path, scratch: Path) -> Path:
@@ -207,6 +212,8 @@ def fill(job: Job, scratch: Path) -> int:
     install_packages(job, interpreter, scratch)
     installs.scrub(site_packages, scripts, bundled)
     compile_bytecode(interpreter, job.folder / "python")
+    for name in NOTICES:
+        shutil.copyfile(ROOT / name, job.folder / name)
     origin.write(job.folder, declared)
     count = sums.write(job.folder)
     smoke(job, interpreter, scratch)

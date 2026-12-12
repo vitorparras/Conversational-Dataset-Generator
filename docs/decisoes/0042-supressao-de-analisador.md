@@ -1,7 +1,8 @@
 # 0042 — Nenhum analisador se suprime em `core/src`
 
 > Decisão substituída por [0071](0071-analisadores-no-nivel-recomendado.md) quanto a todo o SonarAnalyzer como erro
-> e pela [0075](0075-canarios-de-arquitetura-saem.md) nos canários e na fixture por rota.
+> pela [0075](0075-canarios-de-arquitetura-saem.md) nos canários e na fixture por rota, e pela
+> [0077](0077-exclusoes-de-analisador-no-editorconfig.md) na lista das exclusões por arquivo.
 > 2026-10-16, decisão do operador; emendada em 2026-10-18, 2026-10-25 e 2026-10-29.
 
 ## Contexto

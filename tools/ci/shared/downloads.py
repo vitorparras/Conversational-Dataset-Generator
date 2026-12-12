@@ -21,7 +21,6 @@ from ci.shared.common import CommandOutcome, RunCommand, RunFor, summarize
 WAITS = (10.0, 30.0, 90.0)
 ATTEMPTS = len(WAITS) + 1
 SHOWN_LINES = 5
-ALWAYS = frozenset({"curl", "wget", "trivy", "pip-audit"})
 PIPS = frozenset({"pip", "pip3"})
 PIP_VERBS = frozenset({"install", "download"})
 UV_VERBS = frozenset({"sync", "export", "build", "venv"})
@@ -105,7 +104,7 @@ def is_download(command: Sequence[str]) -> bool:
     }
     if tool in PIPS:
         return _pip_downloads(rest)
-    return tool in ALWAYS or (tool in checks and checks[tool]())
+    return tool in checks and checks[tool]()
 
 
 def _pip_downloads(rest: Sequence[str]) -> bool:

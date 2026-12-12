@@ -58,8 +58,6 @@ class WhichCommandsDownloadTests(unittest.TestCase):
             ["uv", "python", "install", "3.12"],
             ["uv", "venv", "--quiet", "env"],
             ["uv", "build", "--wheel"],
-            ["/usr/bin/curl", "-sSfL", "https://x.invalid/y"],
-            ["wget", "https://x.invalid/y"],
             ["dotnet", "restore", "core/Core.slnx", "--locked-mode"],
             ["dotnet", "tool", "restore"],
             ["dotnet", "build", "core/Core.slnx"],
@@ -69,8 +67,6 @@ class WhichCommandsDownloadTests(unittest.TestCase):
             ["pwsh", "playwright.ps1", "install", "--with-deps", "chromium"],
             ["python", "-m", "pip", "install", "x"],
             ["gh", "run", "download", "1"],
-            ["trivy", "fs", "."],
-            ["pip-audit", "-r", "requirements.txt"],
         )
         for command in commands:
             with self.subTest(command=command):

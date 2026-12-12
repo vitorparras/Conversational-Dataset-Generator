@@ -83,6 +83,10 @@ internal sealed class RerunCase
     public Task<long> ItemAsync(string sanitized, long? batch = null, string raw = Raw) =>
         new ContentWriter(application, custody.Content).AddItemTextAsync(DomainId, batch ?? DomainId, ItemTexts.Of(raw, sanitized), TestContext.Current.CancellationToken);
 
+    /// <summary>An item of <see cref="Raw"/> of the accepted batch of the domain, as <see cref="ItemAsync"/> writes it, with the versions of the recognizer of its analysis.</summary>
+    public Task<long> AnalysedItemAsync(string sanitized, string model, string contract) => new ContentWriter(application, custody.Content).AddItemTextAsync(
+        DomainId, DomainId, ItemTexts.Of(Raw, sanitized) with { ModelVersion = model, ContractVersion = contract }, TestContext.Current.CancellationToken);
+
     /// <summary>An item of the accepted batch of the domain written before the destinations were decided: with no occurrences and no sanitization.</summary>
     public Task<long> UndecidedItemAsync() =>
         new ContentWriter(application, custody.Content).AddItemTextAsync(DomainId, DomainId, new NewItemText(Raw), TestContext.Current.CancellationToken);
@@ -310,6 +314,17 @@ internal sealed class RerunCase
 
     /// <summary>How the triggers that hold the clearance are enabled, as <see cref="ItemTexts.ClearanceTriggers"/> answers it.</summary>
     public Task<string> ClearanceTriggersAsync() => OwnerTextAsync(ItemTexts.ClearanceTriggers, 0);
+
+    /// <summary>
+    /// The versions of the recognizer the item keeps and those of each row of it in the queue, in the order they were queued, each as model|contract, with - for none, read as the owner.
+    /// </summary>
+    public Task<string> RecognizerVersionsOfAsync(long item) => OwnerTextAsync(
+        "SELECT (SELECT coalesce(model_version, '-') || '|' || coalesce(contract_version, '-') FROM content.item_text WHERE id = @item) || ';' || coalesce((SELECT "
+        + "string_agg(coalesce(model_version, '-') || '|' || coalesce(contract_version, '-'), ';' ORDER BY id) FROM content.sanitization_rerun_item WHERE item_id = @item), '')",
+        item);
+
+    /// <summary>Runs the statement given over the rows of the item in the queue, by the superuser, with every trigger on.</summary>
+    public Task ChangeQueueAsync(string statement, long item) => database.ExecuteAsSuperuserAsync(statement, ("item", item));
 
     /// <summary>Takes the clearance away from the item as a write of its text by a path that does not clear it, by the superuser, with every trigger on.</summary>
     public Task WithholdAsync(long item) => database.ExecuteAsSuperuserAsync("UPDATE content.item_text SET sanitized_text = sanitized_text WHERE id = @item", ("item", item));

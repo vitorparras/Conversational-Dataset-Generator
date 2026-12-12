@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
 from importlib.metadata import PackageMetadata, PathDistribution
@@ -74,7 +75,7 @@ class ServicePackagesTests(unittest.TestCase):
             ]
         }
 
-        found = third_party.service_packages(lock)
+        found = third_party.service_packages(lock, "linux")
 
         self.assertEqual([Package("web", "1.0"), Package("wire", "2.0")], found)
 
@@ -88,7 +89,7 @@ class ServicePackagesTests(unittest.TestCase):
             ]
         }
 
-        found = third_party.service_packages(lock)
+        found = third_party.service_packages(lock, "linux")
 
         self.assertEqual(
             [Package("nlp", "3.0"), Package("web", "1.0"), Package("wire", "2.0")], found
@@ -102,7 +103,7 @@ class ServicePackagesTests(unittest.TestCase):
             ]
         }
 
-        self.assertEqual([], third_party.service_packages(lock))
+        self.assertEqual([], third_party.service_packages(lock, "linux"))
 
     def test_an_extra_asked_for_brings_its_own_dependencies(self) -> None:
         lock = {
@@ -117,9 +118,61 @@ class ServicePackagesTests(unittest.TestCase):
             ]
         }
 
-        found = third_party.service_packages(lock)
+        found = third_party.service_packages(lock, "linux")
 
         self.assertEqual([Package("loop", "4.0"), Package("web", "1.0")], found)
+
+    def test_a_dependency_whose_marker_names_another_platform_is_not_carried(self) -> None:
+        lock = {
+            "package": [
+                project(
+                    [{"name": "cli"}, {"name": "web", "marker": "sys_platform != 'emscripten'"}],
+                    {"pt-core-news-md": []},
+                ),
+                {
+                    "name": "cli",
+                    "version": "1.0",
+                    "dependencies": [{"name": "color", "marker": "sys_platform == 'win32'"}],
+                },
+                {"name": "color", "version": "0.4"},
+                {"name": "web", "version": "2.0"},
+            ]
+        }
+
+        linux = third_party.service_packages(lock, "linux")
+        windows = third_party.service_packages(lock, "win32")
+
+        self.assertEqual([Package("cli", "1.0"), Package("web", "2.0")], linux)
+        self.assertEqual(
+            [Package("cli", "1.0"), Package("color", "0.4"), Package("web", "2.0")], windows
+        )
+
+    def test_a_marker_the_inventory_cannot_read_is_refused_naming_it(self) -> None:
+        marker = "python_full_version < '3.13'"
+        lock = {
+            "package": [
+                project([{"name": "web", "marker": marker}], {"pt-core-news-md": []}),
+                {"name": "web", "version": "1.0"},
+            ]
+        }
+
+        with self.assertRaisesRegex(ValueError, re.escape(marker)):
+            third_party.service_packages(lock, "linux")
+
+
+class TargetsTests(unittest.TestCase):
+    def test_a_package_of_every_target_says_all_and_one_of_some_names_them(self) -> None:
+        by_target = {
+            "linux-x64": [Package("web", "1.0")],
+            "win-x64": [Package("color", "0.4"), Package("web", "1.0")],
+        }
+
+        found = third_party.with_targets(by_target)
+
+        self.assertEqual(
+            [Package("color", "0.4", targets="win-x64"), Package("web", "1.0", targets="todos")],
+            found,
+        )
 
 
 class NugetLicenceTests(unittest.TestCase):
@@ -135,6 +188,14 @@ class NugetLicenceTests(unittest.TestCase):
         nuspec = "<package><metadata><licenseUrl>https://example.invalid/terms</licenseUrl></metadata></package>"
 
         self.assertEqual("https://example.invalid/terms", third_party.nuget_licence(nuspec))
+
+    def test_a_licence_in_a_file_names_the_file_and_not_a_licence(self) -> None:
+        nuspec = (
+            '<package><metadata><license type="file">LICENSE.txt</license>'
+            "<licenseUrl>https://aka.ms/deprecateLicenseUrl</licenseUrl></metadata></package>"
+        )
+
+        self.assertEqual("no arquivo LICENSE.txt do pacote", third_party.nuget_licence(nuspec))
 
     def test_a_nuspec_that_declares_nothing_says_so(self) -> None:
         self.assertEqual("não declarada", third_party.nuget_licence("<package/>"))
@@ -188,21 +249,47 @@ class PythonNoticesTests(unittest.TestCase):
             third_party.python_notices([Package("spacy", "3.8.7")], [])
 
 
+EMBEDDED = [Package("CPython", "3.12.13", "PSF-2.0")]
+
+
 class RenderTests(unittest.TestCase):
-    def test_each_package_is_a_row_with_its_version_and_licence(self) -> None:
+    def test_each_package_is_a_row_with_its_version_licence_and_targets(self) -> None:
         text = third_party.render(
-            [Package("Npgsql", "11.0.0", "PostgreSQL")], [Package("spacy", "3.8.7", "MIT")]
+            [Package("Npgsql", "11.0.0", "PostgreSQL")],
+            [Package("colorama", "0.4.6", "BSD License", "win-x64")],
+            EMBEDDED,
         )
 
         self.assertIn("| Npgsql | 11.0.0 | PostgreSQL |", text)
-        self.assertIn("| spacy | 3.8.7 | MIT |", text)
-        self.assertLess(text.index("Npgsql"), text.index("spacy"))
+        self.assertIn("| colorama | 0.4.6 | BSD License | win-x64 |", text)
+        self.assertIn("| CPython | 3.12.13 | PSF-2.0 |", text)
+        self.assertLess(text.index("Npgsql"), text.index("colorama"))
 
     def test_the_document_declares_its_authority_after_the_title(self) -> None:
-        lines = third_party.render([], []).splitlines()
+        lines = third_party.render([], [], []).splitlines()
 
         self.assertTrue(lines[0].startswith("# "))
         self.assertTrue(lines[2].startswith("> Descrição."))
+
+
+class EmbeddedTests(unittest.TestCase):
+    def test_the_runtime_comes_from_the_sdk_and_the_interpreter_from_the_folder_build(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "global.json").write_text('{"sdk": {"version": "10.0.404"}}', encoding="utf-8")
+            build = root / "tools" / "build-service"
+            build.mkdir(parents=True)
+            (build / "service_folder.py").write_text('PYTHON_VERSION = "3.12.13"\n', "utf-8")
+
+            found = third_party.embedded(root)
+
+        self.assertEqual(
+            [
+                Package(third_party.DOTNET_RUNTIME, "o do SDK 10.0.404", "MIT"),
+                Package(third_party.PYTHON_INTERPRETER, "3.12.13", "PSF-2.0"),
+            ],
+            found,
+        )
 
 
 if __name__ == "__main__":

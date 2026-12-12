@@ -14,7 +14,8 @@ Cada fase termina quando os requisitos que ela fecha estão verificados. É por 
 de término apontam para [`requisitos/`](../requisitos/) em vez de repetir o que está escrito lá.
 Antes de fechar uma fase, a execução manual da régua pesada tem de passar
 ([0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)) e a
-[revisão de segurança](../operacao/063-revisao-de-seguranca-da-fase.md) tem de estar feita;
+[revisão de segurança](../operacao/063-revisao-de-seguranca-da-fase.md) tem de estar feita, e o
+`THIRD-PARTY-NOTICES.md`, regenerado por `tools/dev/third_party.py`, tem de sair sem diferença;
 "no código" é a fase sem issue aberta
 que ainda não foi declarada concluída.
 

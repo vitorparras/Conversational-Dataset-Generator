@@ -115,6 +115,14 @@ def test_a_place_before_a_one_word_mention_does_not_keep_it_from_joining() -> No
     assert groups(response) == [0, 1, 1]
 
 
+@pytest.mark.parametrize("lists", [0, 1, 3])
+def test_a_list_of_occurrences_per_text_other_than_one_each_is_refused(lists: int) -> None:
+    found = [[Occurrence(0, 3, "PERSON", "PROPN", "nsubj")] for _ in range(lists)]
+
+    with pytest.raises(ValueError, match=f"{lists} lists of occurrences for 2 texts"):
+        group_by_name([said("Ana veio"), said("Ana saiu")], found, None)
+
+
 def test_one_word_mention_with_two_candidate_names_keeps_its_own_group() -> None:
     recognizer = WordRecognizer((Word("Ana"), Word("Ana Lima")))
 

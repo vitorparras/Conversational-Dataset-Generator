@@ -42,6 +42,8 @@ def group_by_name(
     texts: Sequence[ItemText], found: Sequence[Sequence[Occurrence]], model_version: str | None
 ) -> AnalyzeItemResponse:
     """Each occurrence of ``found``, given text by text, in its text with the group of its name."""
+    if len(found) != len(texts):
+        raise ValueError(f"{len(found)} lists of occurrences for {len(texts)} texts")
     mentions = [
         _Found(index, occurrence, _name_of(texts[index].text, index, occurrence))
         for index, occurrences in enumerate(found)

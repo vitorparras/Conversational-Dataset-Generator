@@ -91,6 +91,10 @@ internal static class DecidedItemTexts
         return Produced(sanitized, produced.Identical) with { Pseudonymized = swapped.Text, Map = [.. swapped.Entries.Select(Written)] };
     }
 
+    /// <summary>What the rerun produced, with the versions of the recognizer of the new analysis it asked, under the contract every analysis is asked under.</summary>
+    internal static Resanitized? Analysed(Resanitized? produced, string? model) =>
+        produced is null ? null : produced with { ModelVersion = DecidedMaterial.Kept(model), ContractVersion = ContractVersion.Current };
+
     /// <summary>The occurrences the item holds, as the steps read them, with no part of speech nor role.</summary>
     internal static List<DecidedOccurrence>? Held(RerunSource source) => Held(source.Occurrences);
 

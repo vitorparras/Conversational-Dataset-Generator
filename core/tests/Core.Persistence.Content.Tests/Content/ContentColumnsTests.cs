@@ -187,6 +187,8 @@ public sealed class ContentColumnsTests
                 new ClearColumn("sanitization_rerun_item", "concluded_at", ClearKind.Moment),
                 new ClearColumn("sanitization_rerun_item", "result", ClearKind.Motive),
                 new ClearColumn("sanitization_rerun_item", "refusal", ClearKind.Motive),
+                new ClearColumn("sanitization_rerun_item", "model_version", ClearKind.Motive),
+                new ClearColumn("sanitization_rerun_item", "contract_version", ClearKind.Motive),
                 new ClearColumn("reversal_request", "id", ClearKind.Identifier),
                 new ClearColumn("reversal_request", "domain_id", ClearKind.Domain),
                 new ClearColumn("reversal_request", "item_id", ClearKind.Identifier),

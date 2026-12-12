@@ -27,6 +27,12 @@ public sealed record Resanitized(string Text, string Version, string Steps, stri
     /// </summary>
     public IReadOnlySet<string>? Shared { get; init; }
 
+    /// <summary>The version of the model that answered the new analysis the rerun asked; null when it asked none or the answer gave none the row can keep.</summary>
+    public string? ModelVersion { get; init; }
+
+    /// <summary>The version of the contract the new analysis was asked under; null when the rerun asked no new analysis.</summary>
+    public string? ContractVersion { get; init; }
+
     /// <summary>The version, the counts and whether it is identical; never the text nor the trail.</summary>
     public override string ToString() => $"Resanitized {{ Version = {Version}, Counts = {string.Join(", ", Counts)}, Identical = {Identical} }}";
 }

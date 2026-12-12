@@ -150,7 +150,7 @@ só em `tools/ci/zap-regras.tsv`, que rebaixa a regra a IGNORE ou INFO com um mo
 ou a decisão que a aceita; o script recusa outra forma e lista cada exceção antes da varredura. O
 ZAP aceita qualquer certificado do alvo; quem confere o do núcleo contra a autoridade gerada é o
 curl de `tools/ci/compose_up.sh`. Os relatórios em HTML, JSON e Markdown ficam no artefato `zap`
-por 14 dias.
+por 14 dias; se o `zap.sh` cai antes de criar a pasta, o upload só avisa, e a falha a ler é a dele.
 
 O job `static_analysis` roda `tools/ci/static_analysis.py`, que chama o `semgrep` de
 `tools/ci/static-analysis-requirements.txt` (`pip install -r`) com as regras próprias de

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import shutil
 import tempfile
 import unittest
+from datetime import UTC, datetime
 from pathlib import Path
 
 from . import support
@@ -168,6 +170,40 @@ class TrivyTests(ScanCase):
                 self.assertEqual(code, 1, lines)
                 self.assertEqual(calls, [])
                 self.assertIn("./zqx/Dockerfile", lines)
+
+    def test_a_search_that_breaks_fails_before_any_scan(self) -> None:
+        """grep exits 2 on an error and 1 on no match: only the error stops the scan."""
+        fake = self.tools / "grep"
+        fake.write_text(
+            "#!/usr/bin/env bash\n"
+            'case " $* " in *" -rlIE "*) echo "grep: zqx: erro de leitura" >&2; exit 2 ;; esac\n'
+            'PATH=${PATH#*:} exec grep "$@"\n',
+            encoding="utf-8",
+            newline="\n",
+        )
+        fake.chmod(0o755)
+
+        code, lines, calls = self.scan(0, 0)
+
+        self.assertEqual(code, 1, lines)
+        self.assertEqual(calls, [])
+        self.assertIn("a busca por comentário trivy:ignore ou tfsec:ignore falhou", lines)
+
+    def test_verify_code_is_skipped_at_the_root_only_as_trivy_skips_it(self) -> None:
+        comment = "# trivy" + ":ignore:ZQX-0001\nFROM zqx\n"
+        for folder, expected in ((".verify-code", 0), ("zqx/.verify-code", 1)):
+            with self.subTest(folder=folder):
+                place = self.repo / folder
+                place.mkdir(parents=True)
+                (place / "Dockerfile").write_text(comment, encoding="utf-8")
+                self.record.unlink(missing_ok=True)
+
+                code, lines, _ = self.scan(0, 0)
+                shutil.rmtree(self.repo / folder.split("/")[0])
+
+                self.assertEqual(code, expected, lines)
+                if expected:
+                    self.assertIn(f"./{folder}/Dockerfile", lines)
 
 
 REASON = "marcador sintético do teste"
@@ -431,6 +467,19 @@ class AcceptedRisksTests(ScanCase):
                 line.startswith("  CVE-0000-00001") and "venceu em 2000-01-01" in line
                 for line in lines
             ),
+            lines,
+        )
+
+    def test_a_risk_is_expired_on_its_own_deadline_as_trivy_reads_it(self) -> None:
+        """Trivy drops the entry once its date, read as midnight UTC, has passed."""
+        today = datetime.now(UTC).date().isoformat()
+
+        code, lines, _ = self.accept(ENTRY.replace("2099-01-01", today))
+
+        self.assertEqual(code, 0, lines)
+        self.assertIn(f"riscos aceitos em {IGNORE}: 1", lines)
+        self.assertIn(
+            f"  CVE-0000-00001 em core/src/Zqx/packages.lock.json, venceu em {today}: {REASON}",
             lines,
         )
 

@@ -66,11 +66,14 @@ class CheckMainTests(unittest.TestCase):
     def left_to_ci(self, _text: str) -> dict[str, list[str]]:
         return self.left
 
+    def unplaced(self, _text: str) -> list[str]:
+        return []
+
     def run_main(self, *argv: str) -> tuple[int, list[str]]:
         out = io.StringIO()
         with (
             mock.patch.object(check, "left_to_ci", self.left_to_ci),
-            mock.patch.object(check, "unplaced", lambda _text: []),
+            mock.patch.object(check, "unplaced", self.unplaced),
             mock.patch.object(check.scope, "compute", return_value=mock.Mock()),
             mock.patch.dict(check.SCOPED, {name: self.scoped(name) for name in check.SCOPED}),
             mock.patch.object(check, "docs", fake(self.docs)),

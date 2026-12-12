@@ -8,6 +8,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// An item of the sample not cleared for the version it holds, by the services of the review: a mark at it or after it, the approval of the batch and its acceptance are refused,
 /// each telling the withheld item as the reason, and none writes anything. Every test checks first that the triggers holding the clearance fire for every role, and turns none off.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class WithheldReviewTests
 {
     private const string Position = "SELECT reviewed_position FROM content.ingestion_batch WHERE id = @id";

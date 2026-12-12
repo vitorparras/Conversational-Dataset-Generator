@@ -8,6 +8,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// Writers of the chain that reach the same link together (issue 75): the batches repeat the opening, the acceptance and the rejection that lose,
 /// so that a collision costs the caller nothing, and the batches that win are exactly the ones in the database with the chain in order.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class IngestionBatchCollisionTests
 {
     private const int Simultaneous = 8;

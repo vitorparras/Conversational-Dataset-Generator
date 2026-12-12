@@ -10,6 +10,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// What the end of the review of the sample leaves (issue 822): a finding removes the whole material of the batch with the rejection,
 /// and a review or an approval that is cancelled leaves the batch exactly as it was, open, not reviewed, and every item in place.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchSampleRemovalTests
 {
     private const string Finding = "contact_not_treated";

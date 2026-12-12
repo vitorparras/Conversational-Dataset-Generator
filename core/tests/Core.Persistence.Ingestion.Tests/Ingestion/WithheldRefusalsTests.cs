@@ -13,6 +13,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// text is read, and every test checks first that the triggers holding the clearance fire for every role, builds the withheld item by a write of its text, shows it withheld, and turns
 /// nothing off.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class WithheldRefusalsTests
 {
     private const string Motive = "sample_item_withheld";

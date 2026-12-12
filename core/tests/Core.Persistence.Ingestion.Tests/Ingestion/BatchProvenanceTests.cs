@@ -7,6 +7,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// <summary>
 /// Where an item came from (issue 80, CA-1): the batch that kept it, when the submission came and who sent it, found in the first domain given that holds it.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchProvenanceTests
 {
     private const int Other = IngestionWorld.Domain + 1;

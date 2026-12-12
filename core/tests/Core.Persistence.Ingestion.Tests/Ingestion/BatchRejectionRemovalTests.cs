@@ -9,6 +9,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// <summary>
 /// What the rejection of a batch with a motive removes (issue 80) and how the register names the states: each kind of row of the batch is gone, each state has its own name.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchRejectionRemovalTests
 {
     private const string Counted =

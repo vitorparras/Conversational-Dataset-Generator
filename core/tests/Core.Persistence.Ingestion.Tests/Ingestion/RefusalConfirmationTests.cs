@@ -8,6 +8,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// Whether a refusal of the sample would be taken at a place, asked before its confirmation is shown: only at the first item the refusal is about, with the same answer the refusal gives
 /// anywhere else, and with no event written and the batch still open.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class RefusalConfirmationTests
 {
     private const string Written = "SELECT (SELECT count(*) FROM public.custody_event) || ',' || (SELECT state FROM content.ingestion_batch WHERE id = @id)";

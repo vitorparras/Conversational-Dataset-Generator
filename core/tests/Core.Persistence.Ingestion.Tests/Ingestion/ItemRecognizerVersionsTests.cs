@@ -10,6 +10,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The versions of the model and of the contract of the recognizer, kept with each item (issue 1117, decision 0015): written in the insert of the item, none for an item that has none,
 /// and never changed after, whoever writes.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class ItemRecognizerVersionsTests
 {
     private const string MoreThanTheMost =

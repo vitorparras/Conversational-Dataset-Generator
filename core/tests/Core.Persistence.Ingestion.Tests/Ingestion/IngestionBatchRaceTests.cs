@@ -11,6 +11,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// and the database must not let the closing work from a snapshot that does not hold what the writer added.
 /// The closing that ran into such a writer is refused by the chain and leaves the batch as it was; the batches repeat it (issue 75), and the repeated one takes everything.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class IngestionBatchRaceTests
 {
     private const string AddItem =

@@ -8,6 +8,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>The batch of ingestion as the system uses it: it opens with no content, closes once, and a rejection leaves nothing of the material reachable (issue 74, criteria 1 to 5).</summary>
+[Trait("Category", "Database")]
 public sealed class IngestionBatchesTests
 {
     private const string Reason = "invalid_rows";

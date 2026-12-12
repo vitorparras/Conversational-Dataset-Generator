@@ -4,9 +4,10 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>
-/// The register reads back what the submission brought, field by field, and the batch a repeated file points to: the digest the origin informed when there is one,
-/// and the previous batch only for the one rejected as already received.
+/// The register reads back what the submission brought, field by field, and the batch a repeated file points to:
+/// the digest the origin informed when there is one, and the previous batch only for the one rejected as already received.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchReceiptReadingTests
 {
     private const string Hex40 = "0123456789abcdef0123456789abcdef01234567";

@@ -9,6 +9,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The mark of an item of the sample and the approval of the batch, by their own services (issue 822): a mark is the next place and nothing else, it is written for good,
 /// an approval writes the review and the acceptance together, only after every place was marked, and a file already accepted is not accepted twice (issue 946).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SampleMarksAndApprovalsTests
 {
     private const string Digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";

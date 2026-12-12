@@ -9,6 +9,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The refusal of the review at an item of the sample without the pseudonymized text (issue 946): it rejects the whole batch with its material, keeps who refused, the motive and when,
 /// with a reason of the chain that tells no personal data found; it holds only at the first item without the text, at a place the review reached; and the same file comes in again.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SampleRefusalsTests
 {
     private const string Motive = "sample_item_not_pseudonymized";

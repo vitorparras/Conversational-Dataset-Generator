@@ -8,6 +8,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The condition under which the material came in (issue 85): a batch opened with no condition takes the most restrictive one the installation knows (CA-1), the item has the condition of its
 /// batch, read beside it (CA-2), and a condition the installation does not know refuses the opening without leaving a batch or an event (CA-5).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchConditionTests
 {
     private const string HeldInTheTable = "SELECT condition FROM content.ingestion_batch WHERE id = @id";

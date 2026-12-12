@@ -6,10 +6,9 @@
 ## Contexto
 
 A 0042 manda desligar regra só no `.editorconfig` da raiz, com o motivo escrito logo acima, e
-lista as exclusões por arquivo: S6585 em `LineConsoleFormatter.cs`, S1200 em
-`CompositionRoot.cs`, CA2100 em `StepCommand.cs` e S2221 em `HostLaunch.cs`. A lista já não
-conferia: o `.editorconfig` desligava regra em nove seções, entre elas CA2100 em mais três arquivos
-e S6585 também em `ConfigurationFile.cs`. Com a [0071](0071-analisadores-no-nivel-recomendado.md),
+lista quatro exclusões por arquivo: S6585, S1200, CA2100 e S2221. A lista já não conferia: o
+`.editorconfig` desligava regra em nove seções, entre elas CA2100 em mais três arquivos e S6585
+também em `core/src/Core.Host/Settings/ConfigurationFile.cs`. Com a [0071](0071-analisadores-no-nivel-recomendado.md),
 S6585 e S1200 saíram do conjunto de erro, e as três exclusões delas deixaram de ter efeito
 ([#1192](https://github.com/vitorparras/Conversational-Dataset-Generator/issues/1192)). Manter a
 lista na decisão obriga a substituí-la a cada exclusão que entra ou sai.
@@ -21,10 +20,12 @@ de comentário logo acima.** Sai da 0042 a lista das exclusões por arquivo. O r
 continua: nenhuma regra se desliga fora do `.editorconfig` da raiz, e cada exclusão vive numa seção
 que nomeia o arquivo, salvo S1309, S1451 e S4055 em todo `*.cs`.
 
-Saem as três exclusões sem efeito: S6585 em `LineConsoleFormatter.cs` e em `ConfigurationFile.cs`,
-e S1200 em `CompositionRoot.cs`. As duas regras estão fora do perfil padrão do Sonar e fora das
-regras que a 0071 mantém como erro, e o próprio analisador as deixa desligadas. Nenhuma outra
-regra muda de estado.
+Saem as três exclusões sem efeito: S6585 em
+`core/src/Core.Platform/Logging/LineConsoleFormatter.cs` e em
+`core/src/Core.Host/Settings/ConfigurationFile.cs`, e S1200 em
+`core/src/Core.Host/CompositionRoot.cs`. As duas regras estão fora do perfil padrão do Sonar e
+fora das regras que a 0071 mantém como erro, e o próprio analisador as deixa desligadas. Nenhuma
+outra regra muda de estado.
 
 ## Como se impõe
 

@@ -49,6 +49,7 @@ internal static class SubmissionCase
                 ServiceOf(provider.GetRequiredService<NpgsqlDataSource>(), provider.GetRequiredService<MasterKeyReading>(), recognizer ?? new CleanRecognizer()), MaxBytes)),
         Screens = BatchScreensEndpoint.Map,
         Prepare = database => SeedAsync(database, opened),
+        Finish = static started => started.Database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry),
     };
 
     /// <summary>The key of the tests, which the container keeps and disposes with the host, as the installation keeps the reading of the master key.</summary>

@@ -27,6 +27,12 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
         + "DELETE FROM public.custody_event WHERE step = 'verify_chain' AND reason = 'verification_failed'; "
         + "ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed";
 
+    // A reading by a person names a grant of that person in force, which the database requires of it.
+    private const string GrantOf =
+        "WITH d AS (INSERT INTO public.domain (name) VALUES ('zqx-dominio-cadeia') RETURNING id) "
+        + "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+        + "SELECT @person, id, now() + interval '30 days', 'zqx-finalidade: a cadeia', 'zqx-termo/1', 'Anotação' FROM d RETURNING id";
+
     private static readonly PropertyBudget Budget = new(Cases: 15, Deadline: TimeSpan.FromMinutes(4));
 
     private static readonly Gen<CasePlan> Plans = Gen.Select(
@@ -48,11 +54,12 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
     public async Task EventChangedFromOutsideIsExactlyTheOneTheVerificationPointsAtWhateverTheChainAndTheField()
     {
         var person = await database.PersonAsync(active: true);
+        var grant = await database.CountAsOwnerAsync(GrantOf, ("person", person));
         var verifier = new CustodyVerifier(await database.DataSourceAsync(), TimeProvider.System);
         var chain = await database.ChainAsync();
         var runner = new PropertyRunner(Environment.GetEnvironmentVariable, Budget, TestContext.Current.SendDiagnosticMessage);
 
-        runner.Check(Plans, plan => OneAfterAnother(() => HoldsAsync(plan, person, chain, verifier)));
+        runner.Check(Plans, plan => OneAfterAnother(() => HoldsAsync(plan, person, grant, chain, verifier)));
     }
 
     // The runner samples on several threads, and the chain is one: a case writes, changes and verifies it, so another case at the same time would meet its changes and its links.
@@ -64,9 +71,9 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
         }
     }
 
-    private async Task HoldsAsync(CasePlan plan, long person, CustodyChain chain, CustodyVerifier verifier)
+    private async Task HoldsAsync(CasePlan plan, long person, long grant, CustodyChain chain, CustodyVerifier verifier)
     {
-        await WriteAsync(plan, person, chain);
+        await WriteAsync(plan, person, grant, chain);
         var before = await verifier.VerifyAsync(TestContext.Current.CancellationToken);
         Assert.True(before.Passed, $"A chain written only through the application must verify; it pointed at {before.FirstInconsistent}.");
 
@@ -96,7 +103,7 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
         Assert.True(restored.Passed, $"The chain put back as it was must verify; it pointed at {restored.FirstInconsistent}.");
     }
 
-    private static async Task WriteAsync(CasePlan plan, long person, CustodyChain chain)
+    private static async Task WriteAsync(CasePlan plan, long person, long grant, CustodyChain chain)
     {
         long? first = null;
         foreach (var planned in plan.Events)
@@ -104,6 +111,7 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
             var author = planned.ByPerson ? CustodyAuthor.Person(person) : CustodyAuthor.System;
             var custodyEvent = planned.Shape switch
             {
+                1 when planned.ByPerson => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.ItemText, planned.Item), CustodyStep.RawTextRead, CustodyReason.ContentRead).UnderGrant(grant),
                 1 => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.ItemText, planned.Item), CustodyStep.RawTextRead, CustodyReason.ContentRead),
                 2 when first is not null => CustodyEvent.Correction(author, new CustodyItem(CustodyItemKind.Person, planned.Item), first.Value),
                 _ => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.Person, planned.Item), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct),
@@ -133,7 +141,8 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
                 $"{Untrusted}UPDATE public.custody_event SET {AsItWas(row)} WHERE sequence = {row.Sequence}{Trusted}");
         }
 
-        // The first five fields are open to every event; a verdict may not change its step, its reason or what it corrects without breaking the shape the database requires of it.
+        // The first five fields are open to every event; a verdict may not change its step, its reason or what it corrects without breaking the shape the database requires of it, and a reading
+        // changes its step only to another reading, since the reference to its grant fits no other step.
         private static (string Name, string Set) Set(EventRow row, int field, int delta) => field switch
         {
             0 => ("item_id", $"item_id = item_id + {delta}"),
@@ -141,7 +150,7 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
             2 => ("occurred_at", $"occurred_at = occurred_at + {delta} * interval '1 microsecond'"),
             3 => ("previous_digest", $"previous_digest = pg_catalog.decode(pg_catalog.repeat('{delta + 15:x2}', 32), 'hex')"),
             4 => ("digest", $"digest = pg_catalog.decode(pg_catalog.repeat('{delta + 100:x2}', 32), 'hex')"),
-            5 => ("step", $"step = CASE WHEN step = 'person_created' THEN 'person_deactivated' ELSE 'person_created' END"),
+            5 => ("step", $"step = CASE WHEN step = 'person_created' THEN 'person_deactivated' WHEN step = 'raw_text_read' THEN 'sanitized_text_read' ELSE 'person_created' END"),
             6 => ("reason", $"reason = CASE WHEN reason = 'administrative_act' THEN 'correction_of_record' ELSE 'administrative_act' END"),
             _ => ("corrects", $"corrects = CASE WHEN corrects IS NULL THEN {row.Sequence} ELSE NULL END"),
         };

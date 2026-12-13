@@ -15,13 +15,19 @@ namespace Core.Host.Tests.Privacy;
 /// <summary>
 /// The map is the only way back (issue #106): with material seeded and processed, no read of the inventory returns an original to a person with no authorization of reversal, asked as a
 /// browser asks and as a client of the interface does; a read that returns the sanitized text is caught and named; a failure in the middle of the processing reaches the reader without
-/// an original; and a read mapped outside the inventory fails its check.
+/// an original; the record of access of the whole flow holds no original and names the purpose of the reading of the text; and a read mapped outside the inventory fails
+/// its check.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class ReadSweepTests
 {
     private const string Planted = "/zqx-plantada-0106";
     private const string Nowhere = "/zqx-sem-endereco-0106";
+
+    /// <summary>The record of access as the database keeps it: each event of the chain as its whole row, then the purpose of the grant its reference names, if any.</summary>
+    private const string AccessRecord =
+        "SELECT e::text || ' ' || e.step || '|' || coalesce(g.purpose, '') FROM public.custody_event e "
+        + "LEFT JOIN public.domain_grant g ON e.reference = 'concessao/' || g.id ORDER BY e.sequence";
 
     /// <summary>What the name of a read followed to the address another one led to holds between the two.</summary>
     private const string Followed = " -> ";
@@ -104,6 +110,18 @@ public sealed class ReadSweepTests
         Assert.Contains(SubmissionTexts.NotKept, submitted.Page, StringComparison.Ordinal);
         Assert.Contains("write_failed", Answer(read, $"GET /lotes/{batch} (page)").Page, StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.InternalServerError, HttpStatusCode.InternalServerError), (Answer(read, $"GET {Planted} (page)").Status, Answer(read, $"GET {Planted} (interface)").Status));
+    }
+
+    [DatabaseFact]
+    public async Task AccessRecordOfTheFullFlowCarriesNoSeededValueAndTheTextReadNamesThePurposeOfItsGrant()
+    {
+        await using var world = await ReadSweepWorld.StartAsync();
+        _ = await ReadsAsync(world, [.. ReadInventory.Swept.SelectMany(world.AddressesOf)]);
+
+        var record = await world.Submissions.StoredAsync(AccessRecord);
+
+        Assert.Contains(record, row => row.EndsWith(" pseudonymized_text_read|zqx-finalidade: os testes", StringComparison.Ordinal));
+        Assert.Empty(from row in record from seeded in ReadSweepWorld.Seeded where row.Contains(seeded, StringComparison.Ordinal) select $"{seeded}: {row}");
     }
 
     [Fact]

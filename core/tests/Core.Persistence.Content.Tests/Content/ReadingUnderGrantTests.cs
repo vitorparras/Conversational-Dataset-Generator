@@ -94,7 +94,8 @@ public sealed class ReadingUnderGrantTests
         _ = await world.Reader.ReadAsync(request, TestContext.Current.CancellationToken);
         _ = await world.ScalarAsync(Revoke, ("person", reader));
         _ = await world.ScalarAsync(
-            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference) VALUES (@person, 1, now() + interval '30 days', 'zqx-finalidade: a renovada', 'zqx-termo/2')",
+            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+            + "VALUES (@person, 1, now() + interval '30 days', 'zqx-finalidade: a renovada', 'zqx-termo/2', 'Anotação')",
             ("person", reader));
 
         _ = await world.Reader.ReadAsync(request, TestContext.Current.CancellationToken);

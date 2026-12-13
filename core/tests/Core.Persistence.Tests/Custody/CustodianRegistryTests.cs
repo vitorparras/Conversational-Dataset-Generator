@@ -41,12 +41,16 @@ public sealed class CustodianRegistryTests(PeopleDatabase database) : IClassFixt
     {
         var registry = await WritingAsync();
         var (previous, _) = await database.NewCuratorAsync();
-        var (next, _) = await database.NewCuratorAsync();
+        var (next, nextName) = await database.NewCuratorAsync();
+        var (other, _) = await database.NewCuratorAsync();
         _ = await registry.DeclareAsync(CustodianRole.Key, previous, Token);
 
         var declared = await registry.DeclareAsync(CustodianRole.Key, next, Token);
+        var secondInForce = await database.RefusedToOwnerAsync($"INSERT INTO public.custodian (role, person_id) VALUES ('key', {other})");
 
         Assert.Equal(CustodianOutcome.Declared, declared);
+        Assert.Equal([(CustodianRole.Key, nextName)], (await registry.InForceAsync(Token)).Select(holder => (holder.Role, holder.Name)));
+        Assert.Equal((PostgresErrorCodes.UniqueViolation, "custodian_one_in_force_per_role"), (secondInForce.SqlState, secondInForce.ConstraintName));
         Assert.Equal("ended", await database.TextAsync($"SELECT string_agg(CASE WHEN ended_at IS NULL THEN 'in force' ELSE 'ended' END, ',') FROM public.custodian WHERE person_id = {previous}"));
         Assert.Equal(
             $"{next}",

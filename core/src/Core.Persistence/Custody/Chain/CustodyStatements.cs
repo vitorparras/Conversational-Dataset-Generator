@@ -6,6 +6,7 @@ internal static class CustodyStatements
     internal const string ActorConstraint = "custody_event_actor_fkey";
     internal const string ActorActiveConstraint = "custody_event_actor_active";
     internal const string CorrectsConstraint = "custody_event_corrects_fkey";
+    internal const string ReadUnderGrantConstraint = "custody_event_read_under_grant";
 
     /// <summary>The unique previous digest, which refuses the second writer at the same link of the chain (migration 0008).</summary>
     internal const string PreviousDigestConstraint = "custody_event_previous_digest_key";

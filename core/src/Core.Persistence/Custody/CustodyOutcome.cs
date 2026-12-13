@@ -29,4 +29,7 @@ public enum CustodyOutcome
 
     /// <summary>A seal was to be recorded, but the chain has no event at the sequence it points at, or the digest of that event is not the seal's; nothing was written.</summary>
     SealNotOfTheChain,
+
+    /// <summary>A reading by a person named no grant of that person valid at that instant; nothing was written.</summary>
+    WithoutGrant,
 }

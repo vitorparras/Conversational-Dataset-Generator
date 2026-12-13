@@ -26,4 +26,7 @@ public enum ContentReadOutcome
 
     /// <summary>The item is not cleared for the version of the sanitizer it holds, so its text is withheld; nothing was read, and nothing is recorded.</summary>
     Withheld,
+
+    /// <summary>The person who reads holds no grant valid in the domain; nothing was read, and nothing is recorded.</summary>
+    WithoutGrant,
 }

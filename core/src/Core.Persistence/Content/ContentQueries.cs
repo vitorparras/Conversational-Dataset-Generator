@@ -18,6 +18,10 @@ public static partial class ContentQueries
     internal const string ReadSanitizedText = "SELECT sanitized_text, emptied_at IS NOT NULL, dek_epoch, dek_wrapped, accommodated_into, losses, "
         + "NOT EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.item_id = i.id AND c.version = i.sanitization_version) FROM content.item_text i WHERE id = @id";
 
+    /// <summary>The sealed pseudonymized text of an item, whether the item was emptied, the key of the item wrapped with its epoch, and whether it is withheld, as the sanitized text.</summary>
+    internal const string ReadPseudonymizedText = "SELECT pseudonymized_text, emptied_at IS NOT NULL, dek_epoch, dek_wrapped, accommodated_into, losses, "
+        + "NOT EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.item_id = i.id AND c.version = i.sanitization_version) FROM content.item_text i WHERE id = @id";
+
     /// <summary>The sealed occurrences of an item, whether the item was emptied, and the key of the item wrapped with its epoch.</summary>
     internal const string ReadOccurrences = "SELECT occurrences, emptied_at IS NOT NULL, dek_epoch, dek_wrapped FROM content.item_text WHERE id = @id";
 

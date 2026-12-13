@@ -39,6 +39,14 @@ internal static class DomainGrantStatements
         ORDER BY min(g.id)
         """;
 
+    /// <summary>The grant of the person valid in the domain now, whether the person is active or not, which the server judges apart; no row without one.</summary>
+    internal const string InForce = """
+        SELECT g.id FROM public.domain_grant g
+        WHERE g.person_id = @person AND g.domain_id = @domain AND g.revoked_at IS NULL AND g.expires_at > now()
+        ORDER BY g.id
+        LIMIT 1
+        """;
+
     /// <summary>The function the person holds in the domain by the grant valid there; no row without one.</summary>
     internal const string FunctionIn = """
         SELECT COALESCE(g.function_name, p.function_name) FROM public.domain_grant g JOIN public.person p ON p.id = g.person_id AND p.active

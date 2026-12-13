@@ -5,6 +5,7 @@ using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Chain.Append;
+using Core.Persistence.Domains;
 using Npgsql;
 
 namespace Core.Persistence.Ingestion;
@@ -12,7 +13,7 @@ namespace Core.Persistence.Ingestion;
 /// <summary>
 /// The reading of the pseudonymized text of an item of the sample while the batch is open (#822, #939): the event goes first, in the same transaction, and when anything refuses nothing is
 /// recorded. An item without the pseudonymized text is <see cref="ContentReadOutcome.Empty"/>, and one not cleared for its version <see cref="ContentReadOutcome.Withheld"/>, with nothing
-/// recorded and nothing opened.
+/// recorded and nothing opened; a reader without a grant valid in the domain reads nothing either, and the event names the grant read under.
 /// </summary>
 public sealed class SampleTextReader
 {
@@ -42,6 +43,12 @@ public sealed class SampleTextReader
     private async Task<CustodyResult?> ReadInAsync(CustodyScope scope, SampleReading request, StrongBox<ContentReadResult> answer, CancellationToken cancellationToken)
     {
         await ReviewStatements.DeclareDomainAsync(scope, request.DomainId, cancellationToken).ConfigureAwait(false);
+        if (await DomainGrantRegistry.InForceAsync(scope.CreateCommand, request.ReaderId, request.DomainId, cancellationToken).ConfigureAwait(false) is not { } grant)
+        {
+            answer.Value = new ContentReadResult { Outcome = ContentReadOutcome.WithoutGrant, RowId = request.ItemId };
+            return null;
+        }
+
         var step = await SampleTextStatements.StepAsync(scope, request, cancellationToken).ConfigureAwait(false);
         if (step is null)
         {
@@ -57,7 +64,7 @@ public sealed class SampleTextReader
 
         var item = new CustodyItem(CustodyItemKind.ItemText, request.ItemId);
         var appended = await CustodyAppend.AppendAsync(
-            scope, CustodyEvent.Of(CustodyAuthor.Person(request.ReaderId), item, CustodyStep.PseudonymizedTextRead, CustodyReason.ContentRead), cancellationToken).ConfigureAwait(false);
+            scope, CustodyEvent.Of(CustodyAuthor.Person(request.ReaderId), item, CustodyStep.PseudonymizedTextRead, CustodyReason.ContentRead).UnderGrant(grant), cancellationToken).ConfigureAwait(false);
         if (appended.Outcome != CustodyOutcome.Appended)
         {
             answer.Value = new ContentReadResult { Outcome = ContentReadOutcome.NotRecorded, Refusal = appended, RowId = request.ItemId };

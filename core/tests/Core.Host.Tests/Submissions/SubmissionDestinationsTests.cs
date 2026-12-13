@@ -153,6 +153,7 @@ public sealed class SubmissionDestinationsTests
     private static async Task<List<(int Item, int Start, int End, string Kind, OccurrenceDestination Destination)>> OccurrencesAsync(SubmissionWorld world, long batch)
     {
         await world.AcceptReviewedAsync(batch);
+        await world.GrantTheSubmitterAsync();
         var reader = new ItemOccurrenceReader(world.Reader);
         var items = await world.StoredAsync("SELECT id::text FROM content.item_text ORDER BY id");
         var found = new List<(int, int, int, string, OccurrenceDestination)>();

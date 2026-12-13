@@ -34,6 +34,7 @@ public sealed class SubmissionRecoverySampleTests
     {
         await using var world = await SubmissionWorld.CreateAsync(gateOpen: false, recognizer: new FakeRecognizer());
         var outcome = await world.Service.SubmitRecoverySampleAsync(SubmissionWorld.Domain, SubmissionWorld.Person, TestContext.Current.CancellationToken);
+        await world.GrantTheSubmitterAsync();
 
         var read = await world.Reader.ReadAsync(
             new ContentRead(CustodyAuthor.Person(SubmissionWorld.Person), ContentColumns.Origin, SubmissionWorld.Domain, outcome.Batch!.Value), TestContext.Current.CancellationToken);

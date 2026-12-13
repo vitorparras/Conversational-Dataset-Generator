@@ -69,6 +69,22 @@ public sealed class DomainGrantRegistry
         }
     }
 
+    /// <summary>The number of the grant of the person valid in the domain now, read in the transaction of the reading it allows; null without one.</summary>
+    /// <param name="commandOf">Makes a command in the transaction of the reading.</param>
+    /// <param name="personId">Who reads.</param>
+    /// <param name="domainId">The domain read.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    internal static async Task<long?> InForceAsync(Func<string, NpgsqlCommand> commandOf, long personId, int domainId, CancellationToken cancellationToken)
+    {
+        var command = commandOf(DomainGrantStatements.InForce);
+        await using (command.ConfigureAwait(false))
+        {
+            PersonQueries.Add(command, "person", NpgsqlDbType.Bigint, personId);
+            PersonQueries.Add(command, "domain", NpgsqlDbType.Integer, domainId);
+            return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as long?;
+        }
+    }
+
     private static async Task<IReadOnlyList<GrantedDomain>> NamesAsync(DbDataReader reader, CancellationToken cancellationToken)
     {
         var names = new List<GrantedDomain>();

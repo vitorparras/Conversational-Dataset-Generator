@@ -90,9 +90,10 @@ internal sealed class ContentWorld : IAsyncDisposable
         var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
-            "INSERT INTO public.person (name, function_name) VALUES ('zqx-active', 'Anotação'), ('zqx-gone', 'Anotação'), ('zqx-curator', 'Curadoria do acervo')",
-            "UPDATE public.person SET active = false WHERE name = 'zqx-gone'");
+            "INSERT INTO public.person (name, function_name) VALUES ('zqx-active', 'Anotação'), ('zqx-gone', 'Anotação'), ('zqx-curator', 'Curadoria do acervo')");
         await database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
+        // Deactivated after the grants, so that zqx-gone holds one and only the chain refuses what it does.
+        await database.RunAsOwnerAsync("UPDATE public.person SET active = false WHERE name = 'zqx-gone'");
         if (seeded)
         {
             await SeededBatches.SeedAsync(database, 1, 2);

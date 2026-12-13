@@ -247,6 +247,9 @@ internal sealed class SubmissionWorld : IAsyncDisposable
         return found;
     }
 
+    /// <summary>Grants the domain to the person who submits, as a reading of a text by a person asks.</summary>
+    internal Task GrantTheSubmitterAsync() => Database.RunAsOwnerAsync(SeededGrants.Granting(Person, Domain, "Anotação"));
+
     internal Task<IReadOnlyList<string>> OriginEventsAsync() => Database.FirstColumnAsOwnerAsync(
         "SELECT item_kind || ',' || item_id || ',' || step || ',' || reason FROM public.custody_event WHERE step = 'origin_read' ORDER BY sequence");
 

@@ -24,6 +24,9 @@ internal static class CustodyRefusals
     internal static CustodyResult SealNotOfTheChain() =>
         CustodyResult.Refused(CustodyOutcome.SealNotOfTheChain, "O selo não é desta cadeia: ela não tem o evento selado com o resumo que o selo traz; nada foi gravado.");
 
+    internal static CustodyResult WithoutGrant() =>
+        CustodyResult.Refused(CustodyOutcome.WithoutGrant, "A leitura não traz uma concessão vigente da pessoa que lê; nada foi gravado.");
+
     internal static CustodyResult ChainBroken() =>
         CustodyResult.Refused(CustodyOutcome.ChainBroken, "A última verificação da cadeia de custódia falhou: só verificação e leitura são gravadas até a cadeia ser restaurada; nada foi gravado.");
 }

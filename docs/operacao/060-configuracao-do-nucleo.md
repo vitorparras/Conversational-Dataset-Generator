@@ -284,10 +284,11 @@ servir: o núcleo confere as garantias do banco com o papel `app` antes do servi
 recusa iniciar, com o código 78, se faltar alguma, nomeando as que faltam. A porta vai junto, em
 `Database:Host` (`servidor:5432`). A senha vem de exatamente uma de duas chaves:
 `CDG_DATABASE__PASSWORD` (a caixa não importa), com a senha, ou `Database:PasswordFile`, com o
-caminho de um arquivo que a contém, do qual o núcleo descarta a quebra de linha final. Com as
-duas, ou com arquivo ausente, ilegível ou vazio, recusa com o mesmo código, nomeando
-`Database:PasswordFile` e nunca a senha. O arquivo mantém a senha fora do ambiente do processo, e
-é por ele que o compose da raiz a entrega.
+caminho de um arquivo de até 4096 caracteres que a contém, do qual o núcleo descarta a quebra de
+linha final. Com as duas, ou com arquivo ausente, ilegível, vazio ou maior, recusa com o mesmo
+código, nomeando `Database:PasswordFile` e sem mostrar a senha nem o valor da chave, que é sensível
+como ela. O arquivo mantém a senha fora do ambiente do processo, e é por ele que o compose da raiz
+a entrega.
 
 A conexão com o banco é sempre cifrada, e o certificado do servidor tem de valer para o nome ou
 endereço de `Database:Host` e vir de uma autoridade confiável. `Database:RootCertificateFile`,

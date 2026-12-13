@@ -161,7 +161,7 @@ public sealed class DatabaseConfigurationTests
 
         Assert.Equal(DatabaseSettingsState.Refused, settings.State);
         var problem = Assert.Single(settings.Problems);
-        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:PasswordFile", file.Path), (problem.Kind, problem.Key, problem.Found));
+        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:PasswordFile", null), (problem.Kind, problem.Key, problem.Found));
         Assert.DoesNotContain(Password, problem.Describe(), StringComparison.Ordinal);
         Assert.Null(settings.ConnectionString);
     }
@@ -177,7 +177,7 @@ public sealed class DatabaseConfigurationTests
         var settings = DatabaseConfiguration.Read(Declared(WithPasswordFile(file.Path)));
 
         var problem = Assert.Single(settings.Problems);
-        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:PasswordFile", file.Path), (problem.Kind, problem.Key, problem.Found));
+        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:PasswordFile", null), (problem.Kind, problem.Key, problem.Found));
         Assert.Null(settings.ConnectionString);
     }
 
@@ -189,7 +189,43 @@ public sealed class DatabaseConfigurationTests
         var settings = DatabaseConfiguration.Read(Declared(WithPasswordFile(absent)));
 
         var problem = Assert.Single(settings.Problems);
-        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:PasswordFile", absent), (problem.Kind, problem.Key, problem.Found));
+        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:PasswordFile", null), (problem.Kind, problem.Key, problem.Found));
+        Assert.DoesNotContain(absent, problem.Describe(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PasswordFileAboveTheCeilingIsRefusedNamingTheCeiling()
+    {
+        using var file = new PasswordFile(new string('z', DatabaseConfiguration.PasswordFileCeiling + 1));
+
+        var settings = DatabaseConfiguration.Read(Declared(WithPasswordFile(file.Path)));
+
+        var problem = Assert.Single(settings.Problems);
+        Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:PasswordFile", null), (problem.Kind, problem.Key, problem.Found));
+        Assert.Equal([$"arquivo de até {DatabaseConfiguration.PasswordFileCeiling} caracteres que contém a senha"], problem.Accepted);
+        Assert.Null(settings.ConnectionString);
+    }
+
+    [Fact]
+    public void PasswordFileAtTheCeilingGivesItsPassword()
+    {
+        var password = new string('z', DatabaseConfiguration.PasswordFileCeiling);
+        using var file = new PasswordFile(password);
+
+        var settings = DatabaseConfiguration.Read(Declared(WithPasswordFile(file.Path)));
+
+        Assert.Equal(password, new NpgsqlConnectionStringBuilder(settings.ConnectionString).Password);
+    }
+
+    [Fact]
+    public void PasswordFileIsRedactedInTheConfigurationInForce()
+    {
+        using var file = new PasswordFile(Password);
+
+        var loaded = Load(WithPasswordFile(file.Path));
+
+        var shown = Assert.Single(loaded.View.Entries, entry => entry.Key == "Database:PasswordFile");
+        Assert.Equal(EffectiveConfiguration.Redacted, shown.Value);
     }
 
     [Fact]

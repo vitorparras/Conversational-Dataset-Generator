@@ -25,14 +25,12 @@ internal static class ProgressScreensEndpoint
 
         var batch = context.Request.Query[ProgressScreen.BatchKey].ToString();
         long? batchId = long.TryParse(batch, NumberStyles.None, CultureInfo.InvariantCulture, out var typed) && typed > 0 ? typed : null;
-        var active = context.Features.Get<ScreenReach>()?.Active;
-        var domainId = active is null ? null : await desk.DomainIdOfAsync(active, context.RequestAborted);
-        if (domainId is not { } domain || RequestReader.SessionOf(context) is not { } reader || (batch.Length > 0 && batchId is null))
+        if (await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync) is not { } acting || RequestReader.SessionOf(context) is not { } reader || (batch.Length > 0 && batchId is null))
         {
             return ScreenResult.NotFound(context);
         }
 
-        var view = await desk.ReadAsync(reader, active!, domain, batchId, context.RequestAborted);
+        var view = await desk.ReadAsync(reader, acting.Name, acting.Id, batchId, context.RequestAborted);
         if (view.Outcome is ProgressOutcome.WithoutGrant or ProgressOutcome.NotFound)
         {
             return ScreenResult.NotFound(context);
@@ -45,7 +43,7 @@ internal static class ProgressScreensEndpoint
 
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(ProgressScreen.Domain)] = active,
+            [nameof(ProgressScreen.Domain)] = acting.Name,
             [nameof(ProgressScreen.Batch)] = batchId,
             [nameof(ProgressScreen.Items)] = items,
             [nameof(ProgressScreen.Batches)] = view.Batches,

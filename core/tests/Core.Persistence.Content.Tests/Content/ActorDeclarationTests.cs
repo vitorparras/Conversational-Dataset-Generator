@@ -163,9 +163,10 @@ public sealed class ActorDeclarationTests
         _ = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("zqx-bruto"), Token);
 
         var reached = (await SeenUnderAsync(world.Database.AppConnectionString, "system:event_domain", "1", ItemsOfTheBatch),
+            await SeenUnderAsync(world.Database.AppConnectionString, "system:event_domain", "1", ItemsOfTheBatch, Guid.NewGuid().ToString()),
             await SeenUnderAsync(world.Database.AppConnectionString, "system:guarantee_check", "1", ItemsOfTheBatch));
 
-        Assert.Equal(("0", "1"), reached);
+        Assert.Equal(("0", "0", "1"), reached);
     }
 
     private static async Task<string> SeenAsync(NpgsqlDataSource dataSource, ContentActor actor, int domainId)
@@ -175,14 +176,21 @@ public sealed class ActorDeclarationTests
         return (string)(await seen.ExecuteScalarAsync(Token))!;
     }
 
-    /// <summary>What a transaction sees, by the statement given or else the batches, when it declares, by hand, the actor and the domain given, an empty one meaning none.</summary>
-    private static async Task<string> SeenUnderAsync(string connectionString, string actor, string domain, string statement = Seen)
+    /// <summary>
+    /// What a transaction sees, by the statement given or else the batches, when it declares, by hand, the actor and the domain given, an empty one meaning none, and the token
+    /// of the probe given, a forged one, or else none.
+    /// </summary>
+    private static async Task<string> SeenUnderAsync(string connectionString, string actor, string domain, string statement = Seen, string probe = "")
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(Token);
         await using var transaction = await connection.BeginTransactionAsync(Token);
-        await using var declare = new NpgsqlCommand("SELECT pg_catalog.set_config('app.actor', @actor, true), pg_catalog.set_config('app.domain', @domain, true)", connection, transaction);
+        await using var declare = new NpgsqlCommand(
+            "SELECT pg_catalog.set_config('app.actor', @actor, true), pg_catalog.set_config('app.domain', @domain, true), pg_catalog.set_config('app.event_domain_probe', @probe, true)",
+            connection,
+            transaction);
         _ = declare.Parameters.AddWithValue("actor", actor);
+        _ = declare.Parameters.AddWithValue("probe", probe);
         _ = declare.Parameters.AddWithValue("domain", domain);
         _ = await declare.ExecuteScalarAsync(Token);
         await using var seen = new NpgsqlCommand(statement, connection, transaction);

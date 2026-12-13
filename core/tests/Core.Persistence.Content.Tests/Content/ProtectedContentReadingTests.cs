@@ -98,10 +98,13 @@ public sealed class ProtectedContentReadingTests
         await using var world = await ContentWorld.CreateAsync();
         var deactivated = await world.PersonAsync("zqx-gone");
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
+        var events = await world.ScalarAsync("SELECT count(*) FROM public.custody_event");
 
         var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(deactivated), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
-        Assert.Equal((ContentReadOutcome.NotFound, null, null), (result.Outcome, result.Text, result.Refusal?.Outcome));
+        Assert.Equal(
+            (ContentReadOutcome.NotFound, null, null, events),
+            (result.Outcome, result.Text, result.Refusal?.Outcome, await world.ScalarAsync("SELECT count(*) FROM public.custody_event")));
     }
 
     [DatabaseFact]

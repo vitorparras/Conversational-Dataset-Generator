@@ -25,7 +25,11 @@ GRANT CONNECT ON DATABASE cdg TO leitura;
 GRANT USAGE ON SCHEMA public TO leitura;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO leitura;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO leitura;
+REVOKE ALL ON public.event_domain_probe FROM leitura;
 ```
+
+O `REVOKE` tira do papel a tabela do segredo da sonda de domínio, que só o dono lê. Numa instalação
+onde o papel nasce antes das migrações, a própria migração tira, e o `REVOKE` fica de fora.
 
 O `ALTER DEFAULT PRIVILEGES` cobre as tabelas que uma migração futura criar. Rode-o com o papel
 que roda as migrações, ou o padrão não vale para o que ele cria.

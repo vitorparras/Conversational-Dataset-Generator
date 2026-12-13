@@ -36,8 +36,9 @@ tela. O banco impõe a mesma regra por política de linha com `FORCE`
 errada — consulta sem o filtro não devolve material de outro domínio, não devolve nada.
 
 A garantia do banco tem alcance certo. Cada transação diz quem pede, e o banco dá o domínio só a
-uma pessoa ativa com concessão em vigor nele ou a um trabalho do sistema nomeado numa lista
-fechada. Sem quem pede, ou com qualquer outro, não aparece linha alguma, nem para o dono da tabela.
+uma pessoa ativa com concessão em vigor nele, a um trabalho do sistema nomeado numa lista fechada
+ou à sonda do próprio banco que acha o domínio de um evento. Sem quem pede, ou com qualquer
+outro, não aparece linha alguma, nem para o dono da tabela.
 O banco segura o domínio e a pessoa, não a função: quem tem a função de avaliação e a concessão de
 um domínio alcança no banco as linhas desse domínio, com o texto cifrado. Limitar a avaliação a
 contagens, métricas e estado de campanha é trabalho da aplicação, e a cifra é o que sobra se ela

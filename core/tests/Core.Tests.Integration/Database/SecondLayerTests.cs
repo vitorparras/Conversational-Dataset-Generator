@@ -59,21 +59,32 @@ public sealed class SecondLayerTests
         var (database, _, second) = await WorldAsync();
         await using (database)
         {
-            await using var connection = await Sql.OpenAsync(database.AppConnectionString);
-            await using var transaction = await connection.BeginTransactionAsync(Token);
-            await using (var declare = new NpgsqlCommand("SELECT set_config('app.domain', '2', true)", connection, transaction))
-            {
-                _ = await declare.ExecuteScalarAsync(Token);
-            }
-
-            await using var read = new NpgsqlCommand(Items, connection, transaction);
-            var seen = (long)(await read.ExecuteScalarAsync(Token))!;
-            await using var write = new NpgsqlCommand(Item, connection, transaction);
-            var refused = await Assert.ThrowsAsync<PostgresException>(() => write.ExecuteNonQueryAsync(Token));
+            var refused = (await WithoutActorAsync(database.AppConnectionString), await WithoutActorAsync(database.OwnerConnectionString));
             await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
 
-            Assert.Equal((0L, PostgresErrorCodes.InsufficientPrivilege, 1L), (seen, refused.SqlState, await CountAsync(source, ContentActor.Person(second), Items)));
+            Assert.Equal(
+                ((0L, PostgresErrorCodes.InsufficientPrivilege), (0L, PostgresErrorCodes.InsufficientPrivilege), 1L),
+                (refused.Item1, refused.Item2, await CountAsync(source, ContentActor.Person(second), Items)));
         }
+    }
+
+    /// <summary>What a transaction that declares the second domain and no actor sees of the items, and the state the database answers its write of one with.</summary>
+    private static async Task<(long Seen, string Refused)> WithoutActorAsync(string connectionString)
+    {
+        await using var connection = await Sql.OpenAsync(connectionString);
+        await using var transaction = await connection.BeginTransactionAsync(Token);
+        await using (var declare = new NpgsqlCommand("SELECT set_config('app.domain', '2', true)", connection, transaction))
+        {
+            _ = await declare.ExecuteScalarAsync(Token);
+        }
+
+        await using var read = new NpgsqlCommand(Items, connection, transaction);
+        var seen = (long)(await read.ExecuteScalarAsync(Token))!;
+
+        // nosemgrep: sql-concatenation-csharp interpolates only the version of the sanitization the fixtures hold, a constant of the test.
+        await using var write = new NpgsqlCommand(Item, connection, transaction);
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => write.ExecuteNonQueryAsync(Token));
+        return (seen, refused.SqlState);
     }
 
     /// <summary>The count the statement answers, or the rows it changes, in a transaction that declares the actor in the second domain; it commits, so that a change is kept.</summary>

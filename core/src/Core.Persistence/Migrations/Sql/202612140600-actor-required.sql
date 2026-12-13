@@ -1,6 +1,16 @@
 -- The token that tells the probe of public.event_domain from a session that names the same work: only the owner reads it, and the probe declares it only for as long as it runs.
 CREATE TABLE public.event_domain_probe (token uuid NOT NULL);
 REVOKE ALL ON public.event_domain_probe FROM PUBLIC;
+-- A default privilege of the schema may have given the table to another role as it was created, the read-only role of the operation among them: taken back from all but the owner.
+DO $only_owner$
+DECLARE grantee text;
+BEGIN
+    FOR grantee IN SELECT DISTINCT g.grantee FROM information_schema.role_table_grants g
+                   WHERE g.table_schema = 'public' AND g.table_name = 'event_domain_probe' AND g.grantee <> current_user LOOP
+        EXECUTE pg_catalog.format('REVOKE ALL ON public.event_domain_probe FROM %I', grantee);
+    END LOOP;
+END
+$only_owner$;
 INSERT INTO public.event_domain_probe (token) VALUES (pg_catalog.gen_random_uuid());
 
 -- Whether the transaction runs inside the probe of public.event_domain: the token it declared is the one only the owner reads. An application session that names the same work
@@ -8,6 +18,9 @@ INSERT INTO public.event_domain_probe (token) VALUES (pg_catalog.gen_random_uuid
 CREATE FUNCTION public.event_domain_probing() RETURNS boolean
 LANGUAGE sql STABLE PARALLEL SAFE SECURITY DEFINER SET search_path = pg_catalog
 RETURN EXISTS (SELECT 1 FROM public.event_domain_probe p WHERE p.token::text = pg_catalog.current_setting('app.event_domain_probe', true));
+
+REVOKE ALL ON FUNCTION public.event_domain_probing() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.event_domain_probing() TO app;
 
 -- The domain a transaction declared is given only to the actor it declared with it (app.actor): a person, person:<id>, active and holding a grant in force in that domain, a work
 -- of the system, system:<name>, from the closed list below, or the probe of public.event_domain while it runs. Any other actor gets null, and so does a transaction that declares

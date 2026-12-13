@@ -27,7 +27,7 @@ erro que aparece na primeira execução; resultado a mais é erro que aparece qu
 
 A prova está em dois testes de banco. `ActorDeclarationTests`, em
 `core/tests/Core.Persistence.Content.Tests/Content/ActorDeclarationTests.cs`, consulta sem filtro e
-falha se aparecer item de domínio não declarado, também com a credencial de dono da tabela.
+falha se aparecer lote ou item de domínio não declarado, também com a credencial de dono da tabela.
 `SecondLayerTests`, em `core/tests/Core.Tests.Integration/Database/SecondLayerTests.cs`, desliga a
 autorização da aplicação e falha se uma pessoa alcançar ou esvaziar material do domínio de outra.
 

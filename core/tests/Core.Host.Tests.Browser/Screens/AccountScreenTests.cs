@@ -10,7 +10,7 @@ namespace Core.Host.Tests.Browser.Screens;
 /// The own account (issues 597 and 598) in a real Chromium, over the host with the real gates, the real routes and the real store of sessions: the open sessions of the one who entered, each
 /// with its start and its last use and the current one marked (CA-1 of 598); nothing of the network or of the browser, and an identifier that is never the one of the session (CA-2); and an
 /// address that names no session of the list, or the current one, answered as for an address that does not exist. The page has no violation of WCAG 2.1 A and AA in the light, in the dark,
-/// with less transparency and more contrast, and on the width of a phone, reads over the glass, and is reached by the keyboard alone.
+/// with less transparency and more contrast, on the width of a phone, at 320 px and at a zoom of 200%, reads over the glass, and is reached by the keyboard alone.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class AccountScreenTests(BrowserFixture browser, AccountHostFixture account) : IClassFixture<AccountHostFixture>
@@ -157,19 +157,23 @@ public sealed class AccountScreenTests(BrowserFixture browser, AccountHostFixtur
         await ModeCapture.SaveAsync(tabs.Current.Page, mode, "conta");
     }
 
-    [Fact]
-    public async Task TheAccountFitsThePhoneWidthWithoutScrollingSidewaysAndHasNoViolation()
+    /// <summary>The width of a phone, the narrowest one of WCAG 2.1 (1.4.10, 320 px), and a desk of 1280 px at a zoom of 200%, which leaves 640 px to the page.</summary>
+    [Theory]
+    [InlineData(PhoneWidth, PhoneHeight, "celular")]
+    [InlineData(320, 640, "largura-320")]
+    [InlineData(640, 400, "zoom-200")]
+    public async Task TheAccountFitsANarrowWidthWithoutScrollingSidewaysAndHasNoViolation(int width, int height, string capture)
     {
         await using var tabs = await TwoSessionsAsync();
-        await tabs.Current.Page.SetViewportSizeAsync(PhoneWidth, PhoneHeight);
+        await tabs.Current.Page.SetViewportSizeAsync(width, height);
         _ = await tabs.Current.Page.GotoAsync(Route);
 
         var overflow = await tabs.Current.Page.EvaluateAsync<int>(Overflow);
 
-        Assert.True(overflow <= 0, $"The page is {overflow} px wider than the phone.");
+        Assert.True(overflow <= 0, $"The page is {overflow} px wider than the {width} px it has.");
         await AccessibilityCheck.AssertNoViolationsAsync(tabs.Current.Page);
         await RealBackgroundContrast.AssertAaAsync(tabs.Current.Page);
-        await ModeCapture.SaveAsync(tabs.Current.Page, "celular", "conta");
+        await ModeCapture.SaveAsync(tabs.Current.Page, capture, "conta");
     }
 
     [Fact]

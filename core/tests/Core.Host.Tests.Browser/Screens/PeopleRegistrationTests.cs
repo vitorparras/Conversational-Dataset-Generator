@@ -65,7 +65,7 @@ public sealed class PeopleRegistrationTests(BrowserFixture browser, PeopleHostFi
         await NoticePages.ChangeFirstAsync(entered, password, PasswordScreenTests.Made("PROPRIA"));
         _ = await entered.Page.GotoAsync("/");
         await Expect(entered.Page.Locator("#sair")).ToBeVisibleAsync();
-        await Expect(entered.Page.Locator(".empty-state")).ToContainTextAsync("Nenhum domínio foi concedido a você");
+        await Expect(entered.Page.Locator(".empty-state")).ToContainTextAsync("Nenhum domínio concedido a você");
         await Expect(entered.Page.Locator("nav")).ToHaveCountAsync(0);
         Assert.Equal(StatusNotFound, (await entered.Page.GotoAsync(List))?.Status);
         Assert.Equal(StatusNotFound, (await entered.Page.GotoAsync(Form))?.Status);

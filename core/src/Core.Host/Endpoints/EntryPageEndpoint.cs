@@ -1,5 +1,6 @@
 using Core.Host.Operators;
 using Core.Host.Screens;
+using Core.Persistence.Domains;
 using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -19,7 +20,7 @@ internal static class EntryPageEndpoint
         _ = endpoints.MapGet(ScreenPaths.SignIn, ShowAsync).WithMetadata(new SessionOpen("the page that makes the session"));
         _ = endpoints.MapPost(ScreenPaths.SignIn, EnterAsync).WithMetadata(new SessionOpen("the form that makes the session"));
         _ = endpoints.MapPost(ScreenPaths.SignOut, Leave).WithMetadata(ScreenAccess.BeforeChange);
-        _ = endpoints.MapGet(ScreenPaths.Home, Start).WithMetadata(ScreenAccess.Everyone);
+        _ = endpoints.MapGet(ScreenPaths.Home, StartAsync).WithMetadata(ScreenAccess.Everyone);
     }
 
     private static async Task<IResult> ShowAsync(HttpContext context, [FromServices] SignIn? signIn, [FromServices] FirstOperatorOffer offer) =>
@@ -85,5 +86,16 @@ internal static class EntryPageEndpoint
         return PageRedirect.Of(context, ScreenPaths.SignIn);
     }
 
-    private static RazorComponentResult<ScreenFrame> Start(HttpContext context) => ScreenResult.Of(context, typeof(HomeScreen), "Início");
+    /// <summary>The start, with the grants of the one who entered; with no source of grants, or no session, none.</summary>
+    private static async Task<RazorComponentResult<ScreenFrame>> StartAsync(HttpContext context, [FromServices] DomainGrants? source)
+    {
+        var grants = RequestReader.SessionOf(context) is { } person && source is not null
+            ? await source.OwnAsync(person, context.RequestAborted).ConfigureAwait(false)
+            : Array.Empty<PersonGrant>();
+        var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [nameof(HomeScreen.Grants)] = grants,
+        };
+        return ScreenResult.Of(context, typeof(HomeScreen), "Início", screen);
+    }
 }

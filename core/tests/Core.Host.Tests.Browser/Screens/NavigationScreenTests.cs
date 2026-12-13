@@ -46,7 +46,7 @@ public sealed class NavigationScreenTests(BrowserFixture browser, NavigationHost
         await mode.ApplyAsync(tab.Page);
 
         await Expect(tab.Page.Locator(".empty-state")).ToBeVisibleAsync();
-        await Expect(tab.Page.GetByText("Nenhum domínio foi concedido a você")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText("Nenhum domínio concedido a você")).ToBeVisibleAsync();
         await Expect(tab.Page.Locator("nav")).ToHaveCountAsync(0);
         await Expect(tab.Page.Locator("#dominio")).ToHaveCountAsync(0);
         await Expect(tab.Page.Locator(".notice--error, [role=alert]")).ToHaveCountAsync(0);

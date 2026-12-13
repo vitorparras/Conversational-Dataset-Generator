@@ -34,6 +34,11 @@ de trechos por tipo. É com isso que se diagnostica, e é de propósito que não
 texto em log, reproduzir um reconhecimento errado exige reexecutar sobre o material original, cuja
 decifragem é operação auditada.
 
+No reprocessamento, o núcleo guarda na memória do processo a resposta do serviço para um lote e
+para uma conversa, até 16 de cada, e a reusa enquanto o processo vive. Quem troca o modelo do
+serviço reinicia o núcleo em seguida, para que o reprocessamento pergunte de novo e grave a versão
+do modelo novo.
+
 ## Onde o serviço mora, e a regra que não depende disso
 
 O serviço vai numa pasta dentro da do núcleo, com interpretador, ambiente e modelo montados no

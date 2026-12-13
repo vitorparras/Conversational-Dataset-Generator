@@ -24,6 +24,7 @@ internal sealed class ItemDesk
     private readonly BatchRegister register;
     private readonly EmptiedItemReader emptied;
     private readonly PersonRegistry registry;
+    private readonly DomainListing domains;
 
     private ItemDesk(IServiceProvider startup, NpgsqlDataSource source)
     {
@@ -33,12 +34,20 @@ internal sealed class ItemDesk
         register = new BatchRegister(source);
         emptied = new EmptiedItemReader(source);
         registry = new PersonRegistry(source);
+        domains = new DomainListing(source);
     }
 
     internal static ItemDesk Of(IServiceProvider provider)
     {
         var startup = provider.GetRequiredService<ServiceProvider>();
         return startup.GetService<NpgsqlDataSource>() is { } source ? new ItemDesk(startup, source) : null!;
+    }
+
+    /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>
+    internal async Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken)
+    {
+        var found = await GrantedDomains.OfAsync(domains, Enumerable.Repeat(name, 1), cancellationToken).ConfigureAwait(false);
+        return found.Keys.Select(id => (int?)id).FirstOrDefault();
     }
 
     /// <summary>The facts of an item of an accepted batch of the domain; none when the domain holds no such item.</summary>

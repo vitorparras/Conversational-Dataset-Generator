@@ -56,15 +56,15 @@ internal static class CollectionScreensEndpoint
     }
 
     // An item of another domain, of a batch not accepted, or a version the curation does not reach here answers as an address that does not exist, and reads nothing.
-    private static async Task<IResult> ItemAsync(long id, HttpContext context, [FromServices] ItemDesk? desk, [FromServices] DomainListing? listing)
+    private static async Task<IResult> ItemAsync(long id, HttpContext context, [FromServices] ItemDesk? desk)
     {
-        if (desk is null || listing is null)
+        if (desk is null)
         {
             return ScreenResult.Unavailable(context);
         }
 
         var version = context.Request.Query[ItemScreen.VersionKey].ToString();
-        var domainId = await DomainOfWorkAsync(listing, context.Features.Get<ScreenReach>()?.Active, context.RequestAborted);
+        var domainId = context.Features.Get<ScreenReach>()?.Active is { } active ? await desk.DomainIdOfAsync(active, context.RequestAborted) : null;
         if (id <= 0 || domainId is not { } domain || RequestReader.SessionOf(context) is not { } reader || version is not ("" or ItemScreen.OpenVersion)
             || await desk.FactsAsync(domain, id, context.RequestAborted) is not { } facts)
         {

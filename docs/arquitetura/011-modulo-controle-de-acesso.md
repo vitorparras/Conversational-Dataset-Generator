@@ -36,7 +36,8 @@ e motivo a cada minuto; a rota que não existe fica só no log, que nunca leva a
 A aplicação decide por política declarada, e o banco decide de novo, por política de linha que vale
 até contra o dono da tabela. Não é redundância desperdiçada: a segunda camada é o que sobra quando a
 primeira tem defeito, e a primeira é o que dá mensagem inteligível onde a segunda recusaria em
-silêncio.
+silêncio. O banco não decide pelo papel da aplicação, e sim pela pessoa que a transação declara,
+e a transação que não declara ninguém não vê nada.
 
 Consulta que esqueça o domínio não devolve material de outro domínio. Não devolve nada — e essa
 diferença entre "vazou" e "veio vazio" é o que faz o defeito aparecer em teste em vez de em

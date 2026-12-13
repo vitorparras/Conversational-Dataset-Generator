@@ -6,14 +6,17 @@ using Npgsql;
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// The database gives a transaction its domain only for the actor declared with it: a person while holding a grant in force in that domain, a work of the system by its
-/// name. Any other actor sees no row, under the owner credential too; a transaction that declares no actor still sees the domain, for the transition.
+/// The database gives a transaction its domain only for the actor declared with it: an active person while holding a grant in force in that domain, a work of the system
+/// by its name. Any other actor sees no row, under the owner credential too, and so does a transaction that declares no actor.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class ActorDeclarationTests
 {
     /// <summary>The domains of the batches seen, one batch for each domain of the world, read with no filter.</summary>
     private const string Seen = "SELECT coalesce(string_agg(domain_id::text, ',' ORDER BY id), '') FROM content.ingestion_batch";
+    /// <summary>The items of the batch 1 that a function of the owner reads under the domain of the session, counted.</summary>
+    private const string ItemsOfTheBatch = "SELECT count(*)::text FROM public.batch_item_ids(1, 1)";
+    private const string GrantsInForce = "SELECT count(*) FROM public.domain_grant WHERE person_id = @person AND domain_id = @domain AND revoked_at IS NULL AND expires_at > now()";
     private const string Revoke = "UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = @person AND domain_id = @domain";
 
     private const string Expired = "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name) "
@@ -122,6 +125,7 @@ public sealed class ActorDeclarationTests
     [InlineData("system:")]
     [InlineData("person:zqx")]
     [InlineData("person:0")]
+    [InlineData("system:event_domain")]
     public async Task ActorOffTheListSeesNothing(string actor)
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -130,11 +134,39 @@ public sealed class ActorDeclarationTests
     }
 
     [DatabaseFact]
-    public async Task TransactionWithoutActorStillSeesTheDomainForTheTransition()
+    public async Task TransactionWithoutActorSeesNothing()
     {
         await using var world = await ContentWorld.CreateAsync();
 
-        Assert.Equal("1", await SeenUnderAsync(world.Database.AppConnectionString, actor: string.Empty, domain: "1"));
+        Assert.Equal((string.Empty, string.Empty),
+            (await SeenUnderAsync(world.Database.AppConnectionString, actor: string.Empty, domain: "1"), await SeenUnderAsync(world.Database.OwnerConnectionString, actor: string.Empty, domain: "1")));
+    }
+
+    [DatabaseFact]
+    public async Task DeactivatedPersonSeesNothingEvenWithAGrantInForce()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var gone = await world.PersonAsync("zqx-gone");
+        var grants = await world.ScalarAsync(GrantsInForce, ("person", gone), ("domain", 1));
+
+        Assert.Equal((1L, string.Empty), (grants, await SeenAsync(world.DataSource, ContentActor.Person(gone), 1)));
+    }
+
+    /// <summary>
+    /// The work that finds the domain of an event is the database's own: a session that names it does not get the domain, not by reading the table and not through a function of
+    /// the owner that reads the items under the domain of the session.
+    /// </summary>
+    [DatabaseFact]
+    public async Task SessionNamingTheEventDomainWorkReachesNothingThroughAFunctionOfTheOwner()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("zqx-bruto"), Token);
+
+        var reached = (await SeenUnderAsync(world.Database.AppConnectionString, "system:event_domain", "1", ItemsOfTheBatch),
+            await SeenUnderAsync(world.Database.AppConnectionString, "system:event_domain", "1", ItemsOfTheBatch, Guid.NewGuid().ToString()),
+            await SeenUnderAsync(world.Database.AppConnectionString, "system:guarantee_check", "1", ItemsOfTheBatch));
+
+        Assert.Equal(("0", "0", "1"), reached);
     }
 
     private static async Task<string> SeenAsync(NpgsqlDataSource dataSource, ContentActor actor, int domainId)
@@ -144,17 +176,24 @@ public sealed class ActorDeclarationTests
         return (string)(await seen.ExecuteScalarAsync(Token))!;
     }
 
-    /// <summary>What a transaction sees when it declares, by hand, the actor and the domain given, an empty one meaning none.</summary>
-    private static async Task<string> SeenUnderAsync(string connectionString, string actor, string domain)
+    /// <summary>
+    /// What a transaction sees, by the statement given or else the batches, when it declares, by hand, the actor and the domain given, an empty one meaning none, and the token
+    /// of the probe given, a forged one, or else none.
+    /// </summary>
+    private static async Task<string> SeenUnderAsync(string connectionString, string actor, string domain, string statement = Seen, string probe = "")
     {
         await using var connection = new NpgsqlConnection(connectionString);
         await connection.OpenAsync(Token);
         await using var transaction = await connection.BeginTransactionAsync(Token);
-        await using var declare = new NpgsqlCommand("SELECT pg_catalog.set_config('app.actor', @actor, true), pg_catalog.set_config('app.domain', @domain, true)", connection, transaction);
+        await using var declare = new NpgsqlCommand(
+            "SELECT pg_catalog.set_config('app.actor', @actor, true), pg_catalog.set_config('app.domain', @domain, true), pg_catalog.set_config('app.event_domain_probe', @probe, true)",
+            connection,
+            transaction);
         _ = declare.Parameters.AddWithValue("actor", actor);
+        _ = declare.Parameters.AddWithValue("probe", probe);
         _ = declare.Parameters.AddWithValue("domain", domain);
         _ = await declare.ExecuteScalarAsync(Token);
-        await using var seen = new NpgsqlCommand(Seen, connection, transaction);
+        await using var seen = new NpgsqlCommand(statement, connection, transaction);
         return (string)(await seen.ExecuteScalarAsync(Token))!;
     }
 }

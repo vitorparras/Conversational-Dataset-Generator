@@ -42,7 +42,7 @@ internal static class CollectionCase
     // An item holds a pseudonymized text only with a map of its own written in the same transaction, which the batch of statements is; each domain writes in a transaction of its own.
     internal static string[] ItemsOf(int domain, int count) =>
     [
-        $"SELECT set_config('app.domain', '{domain}', true)",
+        $"SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '{domain}', true)",
         ItemTexts.VersionRow(domain),
         "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, sanitization_trail, "
         + $"sanitization_counts) SELECT {domain}, {domain}, '\x01', '\x02', '\x05', 1, '\x03', '{ItemTexts.Version}', '\x04', '{{0}}' FROM generate_series(1, {count})",

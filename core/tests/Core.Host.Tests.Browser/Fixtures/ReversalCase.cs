@@ -132,7 +132,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                 $"INSERT INTO public.domain (name) VALUES ('{Domain}')",
                 $"INSERT INTO public.derivation_label (label) VALUES {string.Join(", ", Labels.Select(label => $"('{label}')"))}",
                 .. SeededBatches.Statements(1),
-                "SELECT set_config('app.domain', '1', true)",
+                "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)",
                 ItemTexts.VersionRow(1),
             ]);
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);

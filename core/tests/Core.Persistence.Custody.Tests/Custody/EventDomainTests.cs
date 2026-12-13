@@ -23,7 +23,8 @@ public sealed class EventDomainTests
     private const string Answers = """
         SELECT public.event_domain('item_text', 1), public.event_domain('ingestion_batch', 2), public.event_domain('domain_grant', (SELECT max(id) FROM public.domain_grant)),
                public.event_domain('domain', 2), public.event_domain('person', 1), public.event_domain('item_text', 999), public.event_domain('reversal_map', 1),
-               current_setting('app.domain', true), pg_typeof(public.event_domain('domain', 2))::text, current_setting('app.actor', true)
+               current_setting('app.domain', true), pg_typeof(public.event_domain('domain', 2))::text, current_setting('app.actor', true),
+               coalesce(current_setting('app.event_domain_probe', true), '')
         """;
 
     private const string ScansOfMaterial = """
@@ -51,8 +52,9 @@ public sealed class EventDomainTests
         Assert.True(await reader.ReadAsync(Token));
 
         Assert.Equal(
-            ((int?)2, (int?)2, (int?)2, (int?)2, (int?)null, (int?)null, (int?)null, "1", "integer", "person:7"),
-            (IntOf(reader, 0), IntOf(reader, 1), IntOf(reader, 2), IntOf(reader, 3), IntOf(reader, 4), IntOf(reader, 5), IntOf(reader, 6), reader.GetString(7), reader.GetString(8), reader.GetString(9)));
+            ((int?)2, (int?)2, (int?)2, (int?)2, (int?)null, (int?)null, (int?)null, "1", "integer", "person:7", string.Empty),
+            (IntOf(reader, 0), IntOf(reader, 1), IntOf(reader, 2), IntOf(reader, 3), IntOf(reader, 4), IntOf(reader, 5), IntOf(reader, 6), reader.GetString(7), reader.GetString(8),
+                reader.GetString(9), reader.GetString(10)));
     }
 
     [DatabaseFact]
@@ -83,7 +85,7 @@ public sealed class EventDomainTests
         await database.RunAsOwnerAsync(
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-annotator', 'Anotação')");
-        await database.RunAsOwnerAsync([.. SeededBatches.Statements(1, 2), "SELECT set_config('app.domain', '2', true)", ItemTexts.VersionRow(2), Item, MapOfTheItem, Grant]);
+        await database.RunAsOwnerAsync([.. SeededBatches.Statements(1, 2), "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '2', true)", ItemTexts.VersionRow(2), Item, MapOfTheItem, Grant]);
         return database;
     }
 }

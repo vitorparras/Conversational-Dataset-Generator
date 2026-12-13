@@ -14,7 +14,7 @@ public sealed class ItemRecognizerVersionsStepTests
 
     /// <summary>The model and the contract of the item, - for none, read as the owner with the domain 1 declared, as the application reads it.</summary>
     private const string VersionsOfTheItem =
-        "WITH declared AS MATERIALIZED (SELECT pg_catalog.set_config('app.domain', '1', true), pg_catalog.set_config('app.content_scope', 'system', true)) "
+        "WITH declared AS MATERIALIZED (SELECT pg_catalog.set_config('app.actor', 'system:copy', true), pg_catalog.set_config('app.domain', '1', true), pg_catalog.set_config('app.content_scope', 'system', true)) "
         + "SELECT (SELECT coalesce(model_version, '-') || '|' || coalesce(contract_version, '-') FROM content.item_text WHERE id = 7) FROM declared";
 
     /// <summary>

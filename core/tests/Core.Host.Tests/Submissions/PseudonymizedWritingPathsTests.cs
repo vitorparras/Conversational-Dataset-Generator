@@ -59,7 +59,7 @@ public sealed class PseudonymizedWritingPathsTests
         await using var connection = new NpgsqlConnection(world.Database.OwnerConnectionString);
         await connection.OpenAsync(Token);
         await using var transaction = await connection.BeginTransactionAsync(Token);
-        await using var command = new NpgsqlCommand("SELECT set_config('app.domain', @domain, true)", connection, transaction);
+        await using var command = new NpgsqlCommand("SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', @domain, true)", connection, transaction);
         _ = command.Parameters.AddWithValue("domain", SubmissionWorld.Domain.ToString(CultureInfo.InvariantCulture));
         _ = await command.ExecuteScalarAsync(Token);
         _ = command.Parameters.AddWithValue("item", item);

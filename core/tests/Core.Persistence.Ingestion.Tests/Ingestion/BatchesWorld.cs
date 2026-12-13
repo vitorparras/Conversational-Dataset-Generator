@@ -25,7 +25,7 @@ internal sealed class BatchesWorld : IAsyncDisposable
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-active', 'Anotação'), ('zqx-gone', 'Anotação'), ('zqx-curator', 'Curadoria do acervo')");
         await database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
-        // Deactivated after the grants, so that zqx-gone holds one and only the chain refuses what it does.
+        // Deactivated after the grants, so that zqx-gone holds one: the database hides the domain from it all the same, and the chain refuses what it would record.
         await database.RunAsOwnerAsync("UPDATE public.person SET active = false WHERE name = 'zqx-gone'");
         return new BatchesWorld(database, NpgsqlDataSource.Create(database.AppConnectionString));
     }

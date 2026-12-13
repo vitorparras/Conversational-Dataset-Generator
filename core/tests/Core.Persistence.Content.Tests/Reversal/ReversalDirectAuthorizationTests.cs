@@ -94,7 +94,7 @@ public sealed class ReversalDirectAuthorizationTests
     {
         var connection = await Sql.OpenAsync(connectionString);
         await RunAsync(connection, begin);
-        await RunAsync(connection, "SELECT set_config('app.domain', '1', true)");
+        await RunAsync(connection, "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)");
         return connection;
     }
 

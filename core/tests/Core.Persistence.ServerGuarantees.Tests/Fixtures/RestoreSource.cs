@@ -36,7 +36,7 @@ public sealed class RestoreSource : IAsyncLifetime
         await world.RunAsOwnerAsync(
             "ALTER TABLE content.replication_occurrence DISABLE TRIGGER content_needs_open_batch",
             "ALTER TABLE content.replication_mark DISABLE TRIGGER content_needs_open_batch",
-            "SELECT set_config('app.domain', '1', false)",
+            "SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '1', false)",
             "INSERT INTO content.replication_occurrence (domain_id, batch_id, item_id, message_position, text_digest, sender_digest, text_length, said_at) "
             + "VALUES (1, 1, 1, 0, repeat('a', 64), repeat('b', 64), 40, now()), (1, 1, 1, 1, repeat('a', 64), repeat('c', 64), 40, now())",
             "INSERT INTO content.replication_mark (domain_id, batch_id, item_id, message_position, first_item_id, first_message_position) VALUES (1, 1, 1, 0, 1, 0), (1, 1, 1, 1, 1, 0)",

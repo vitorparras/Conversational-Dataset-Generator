@@ -115,7 +115,7 @@ internal sealed class EmptyingCase : IAsyncDisposable
     }
 
     private static string[] ItemsOf(int domain, int count) =>
-        [$"SELECT set_config('app.domain', '{domain}', true)", ItemTexts.VersionRow(domain), ContentOf(domain, count), MapsOf(domain)];
+        [$"SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '{domain}', true)", ItemTexts.VersionRow(domain), ContentOf(domain, count), MapsOf(domain)];
 
     /// <summary>The source of grants of the test: the first domain to the person of the curation and none to anyone else.</summary>
     private sealed class GrantedToTheCurator(NpgsqlDataSource source, string curator) : DomainGrants

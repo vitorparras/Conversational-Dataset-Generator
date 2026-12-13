@@ -56,7 +56,7 @@ public sealed class ReversalDeadlockTests
         await PreparedAuthorization.RunAsync(connection, "SET LOCAL deadlock_timeout = '10min'");
         await PreparedAuthorization.RunAsync(connection, "SELECT 1 FROM public.person WHERE id = @person FOR UPDATE", ("person", person));
         await PreparedAuthorization.RunAsync(connection, "SET LOCAL ROLE app");
-        await PreparedAuthorization.RunAsync(connection, "SELECT set_config('app.domain', '1', true)");
+        await PreparedAuthorization.RunAsync(connection, "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)");
     }
 
     /// <summary>Returns once another session waits on a lock, or after ten seconds.</summary>

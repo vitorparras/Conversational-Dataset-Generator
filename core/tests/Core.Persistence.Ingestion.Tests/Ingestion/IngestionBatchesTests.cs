@@ -227,7 +227,7 @@ public sealed class IngestionBatchesTests
     }
 
     [DatabaseFact]
-    public async Task PersonWhoIsNotActiveCannotOpenABatchAndTheChainSaysSo()
+    public async Task PersonWhoIsNotActiveCannotOpenABatchAndLeavesNoEvent()
     {
         await using var world = await IngestionWorld.CreateAsync();
         var gone = await world.PersonAsync("zqx-gone");
@@ -235,7 +235,7 @@ public sealed class IngestionBatchesTests
         var refused = await IngestionWorld.BatchesOf(world).OpenAsync(new BatchOpening(IngestionWorld.Domain, gone), TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            (BatchOutcome.NotRecorded, CustodyOutcome.ActorDeactivated, null),
+            (BatchOutcome.WithoutGrant, (CustodyOutcome?)null, (object?)null),
             (refused.Outcome, refused.Refusal?.Outcome, await world.ScalarAsync(IngestionWorld.Events)));
     }
 
@@ -316,7 +316,7 @@ public sealed class IngestionBatchesTests
     }
 
     [DatabaseFact]
-    public async Task ClosingByAPersonWhoIsNotActiveIsToldSoByTheChainAndLeavesTheBatchOpenWithNoNewEvent()
+    public async Task ClosingByAPersonWhoIsNotActiveFindsNoBatchAndLeavesItOpenWithNoNewEvent()
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
@@ -329,7 +329,7 @@ public sealed class IngestionBatchesTests
         var held = await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            (BatchOutcome.NotRecorded, CustodyOutcome.ActorDeactivated, BatchOutcome.NotRecorded, CustodyOutcome.ActorDeactivated, BatchState.Open, $"{OnlyTheOpening},{TheReview}"),
+            (BatchOutcome.NotFound, (CustodyOutcome?)null, BatchOutcome.NotFound, (CustodyOutcome?)null, BatchState.Open, $"{OnlyTheOpening},{TheReview}"),
             (accepted.Outcome, accepted.Refusal?.Outcome, rejected.Outcome, rejected.Refusal?.Outcome, held?.State, await world.ScalarAsync(IngestionWorld.Events) as string));
     }
 

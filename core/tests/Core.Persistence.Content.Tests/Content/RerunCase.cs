@@ -101,7 +101,7 @@ internal sealed class RerunCase
         await database.RunAsOwnerAsync(
             "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_is_born_open",
             "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
-            $"SELECT set_config('app.domain', '{DomainId}', false)",
+            $"SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '{DomainId}', false)",
             $"INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition, closed_at) SELECT {DomainId}, 'accepted', min(id), 'restrita', now() FROM public.person",
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_is_born_open",
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
@@ -429,7 +429,7 @@ internal sealed class RerunCase
     private async Task<string> OwnerTextAsync(string statement, long item)
     {
         await using var connection = await Sql.OpenAsync(database.OwnerConnectionString);
-        await using (var scope = new NpgsqlCommand("SELECT set_config('app.domain', @domain, false)", connection))
+        await using (var scope = new NpgsqlCommand("SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', @domain, false)", connection))
         {
             _ = scope.Parameters.AddWithValue("domain", DomainId.ToString(CultureInfo.InvariantCulture));
             _ = await scope.ExecuteScalarAsync(TestContext.Current.CancellationToken);

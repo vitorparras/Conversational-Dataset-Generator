@@ -13,6 +13,8 @@ public sealed class RerunNamingTests
     private static readonly Resanitized Produced = new("ZQXMARCADOR fica longe", "v-zqx", "zqx@1", "trilha-zqx", [1], [0], Identical: false)
     {
         Pseudonymized = "ZQXPSEUDO fica longe",
+        ModelVersion = "modelo-zqx-antigo",
+        ContractVersion = "contrato-zqx-antigo",
     };
 
     [Fact]

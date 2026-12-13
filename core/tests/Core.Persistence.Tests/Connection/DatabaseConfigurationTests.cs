@@ -196,20 +196,20 @@ public sealed class DatabaseConfigurationTests
     [Fact]
     public void PasswordFileAboveTheCeilingIsRefusedNamingTheCeiling()
     {
-        using var file = new PasswordFile(new string('z', DatabaseConfiguration.PasswordFileCeiling + 1));
+        using var file = new PasswordFile(new string('z', 4097));
 
         var settings = DatabaseConfiguration.Read(Declared(WithPasswordFile(file.Path)));
 
         var problem = Assert.Single(settings.Problems);
         Assert.Equal((ConfigurationProblemKind.ValueNotAccepted, "Database:PasswordFile", null), (problem.Kind, problem.Key, problem.Found));
-        Assert.Equal([$"arquivo de até {DatabaseConfiguration.PasswordFileCeiling} caracteres que contém a senha"], problem.Accepted);
+        Assert.Equal(["arquivo de até 4096 caracteres que contém a senha"], problem.Accepted);
         Assert.Null(settings.ConnectionString);
     }
 
     [Fact]
     public void PasswordFileAtTheCeilingGivesItsPassword()
     {
-        var password = new string('z', DatabaseConfiguration.PasswordFileCeiling);
+        var password = new string('z', 4096);
         using var file = new PasswordFile(password);
 
         var settings = DatabaseConfiguration.Read(Declared(WithPasswordFile(file.Path)));

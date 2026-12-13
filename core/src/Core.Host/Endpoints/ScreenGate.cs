@@ -62,7 +62,7 @@ internal static class ScreenGate
         && context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: { } route }
         && RequestReader.SessionOf(context) is { } subject
         && context.RequestServices.GetService<RefusalRecord>() is { } record
-            ? record.RecordAsync(subject, reason, route)
+            ? record.RecordAsync(subject, reason, route, LogOf(context))
             : Task.CompletedTask;
 
     /// <summary>The one answer of an address that leads nowhere the one who entered may go.</summary>
@@ -79,8 +79,9 @@ internal static class ScreenGate
 
     /// <summary>Writes a refusal to the log: the reason, the method and the template of the route, never the path asked, the person, the address or the network origin.</summary>
     internal static void LogRefusal(HttpContext context, AccessRefusal reason) =>
-        context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(ScreenGate))
-            .AccessRefused(reason, context.Request.Method, (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "sem rota");
+        LogOf(context).AccessRefused(reason, context.Request.Method, (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "sem rota");
+
+    private static ILogger LogOf(HttpContext context) => context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(ScreenGate));
 
     private static AccessRefusal ReasonOf(HttpContext context, ScreenReach reach) => (reach.PasswordExpired, context.GetEndpoint()) switch
     {

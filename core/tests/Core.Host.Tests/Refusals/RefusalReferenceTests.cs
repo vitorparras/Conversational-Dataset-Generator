@@ -21,7 +21,7 @@ public sealed partial class RefusalReferenceTests
         Assert.Matches(ChainShape(), reference);
     }
 
-    // The shape of custody_event_access_refused_shape: words of lowercase letters and hyphens, at most ten.
-    [GeneratedRegex("^[a-z-]+(/[a-z-]+){0,9}$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    // The shape of custody_event_access_refused_shape, words of lowercase letters and hyphens, at most ten, within the 64 characters every reference of the chain keeps to.
+    [GeneratedRegex("^(?=.{1,64}$)[a-z-]+(/[a-z-]+){0,9}$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ChainShape();
 }

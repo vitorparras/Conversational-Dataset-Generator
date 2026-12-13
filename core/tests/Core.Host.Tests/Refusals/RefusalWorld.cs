@@ -36,7 +36,7 @@ internal sealed class RefusalWorld : IAsyncDisposable
     internal IReadOnlyList<string> RefusalLines => [.. log.Lines.Where(line => line.Contains("Acesso negado", StringComparison.Ordinal))];
 
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the database, the source, the log and the host and lets go of them with itself.")]
-    internal static async Task<RefusalWorld> StartAsync()
+    public static async Task<RefusalWorld> StartAsync()
     {
         var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Domain}')");
@@ -49,7 +49,7 @@ internal sealed class RefusalWorld : IAsyncDisposable
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(provider => new RefusalRecord(
-                    new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<RefusalRecord>>())),
+                    new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>())),
             routes => HostRoutes.Map((WebApplication)routes, RecognizerKind.Fake),
             Token);
         return new RefusalWorld(database, host, source, log);

@@ -47,12 +47,11 @@ public sealed partial class ActiveDomainRouteTests
     public async Task ScreenActsInTheDomainChosen()
     {
         await using var screens = await ScreensAsync();
-        var session = screens.Open();
+        var reach = new ScreenReach(PersonFunctions.Curation, [Annotated, Curated]) { Active = Curated };
 
-        var page = await screens.PageAsync($"{ScreenPaths.Emptying}?{DomainPicker.Field}={Curated}", session);
+        var acting = await screens.ActingAsync(reach);
 
-        Assert.Contains($"<dd>{Curated}</dd>", page, StringComparison.Ordinal);
-        Assert.DoesNotContain($"<dd>{Annotated}</dd>", page, StringComparison.Ordinal);
+        Assert.Equal(new EmptyingScreensEndpoint.ActiveDomain(Curated, 2), acting);
     }
 
     [DatabaseFact]
@@ -93,7 +92,8 @@ public sealed partial class ActiveDomainRouteTests
         var status = await screens.StatusAsync($"{ScreenPaths.Emptying}?{DomainPicker.Field}={NotGranted}", session);
 
         Assert.Equal((Curated, HttpStatusCode.OK), (Selected(page), status));
-        Assert.DoesNotContain(NotGranted, page, StringComparison.Ordinal);
+        // The page echoes the address typed in the action of its forms; what must not appear is the domain offered as one to choose.
+        Assert.DoesNotContain($"<option value=\"{NotGranted}\"", page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -146,6 +146,13 @@ public sealed partial class ActiveDomainRouteTests
     private sealed class Screens(ScratchDatabase database, SessionedHost host, NpgsqlDataSource source, long person) : IAsyncDisposable
     {
         internal string Open() => host.Sessions.Open(person);
+
+        internal Task<EmptyingScreensEndpoint.ActiveDomain?> ActingAsync(ScreenReach reach)
+        {
+            var context = new DefaultHttpContext();
+            context.Features.Set(reach);
+            return EmptyingScreensEndpoint.ActiveAsync(context, ItemEmptyingDesk.On(source));
+        }
 
         internal Task RevokeAsync(string domain) => database.RunAsOwnerAsync(
             $"UPDATE public.domain_grant g SET revoked_at = now() FROM public.domain d WHERE d.id = g.domain_id AND d.name = '{domain}' AND g.person_id = {person}");

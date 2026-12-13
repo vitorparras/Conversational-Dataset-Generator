@@ -146,6 +146,8 @@ public sealed class EpochRotationTests
         await using var world = await ContentWorld.CreateAsync();
         await world.Database.ExecuteAsSuperuserAsync("ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_is_never_removed");
         await world.Database.ExecuteAsSuperuserAsync("DELETE FROM content.ingestion_batch");
+        await world.Database.ExecuteAsSuperuserAsync("ALTER TABLE public.domain_grant DISABLE TRIGGER domain_grant_only_revoked");
+        await world.Database.ExecuteAsSuperuserAsync("DELETE FROM public.domain_grant");
         _ = await world.ScalarAsync("DELETE FROM public.domain");
         using var epochs = SyntheticCustody.HoldingEpochs([1, 2], ContentWorld.Labels);
 

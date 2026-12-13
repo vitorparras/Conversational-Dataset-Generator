@@ -82,7 +82,7 @@ public sealed partial class ProgressScreensRouteTests
         Assert.Equal(
             [
                 ("Com texto", Hidden), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", Hidden),
-                ("Aberto", "0"), ("Aceito", Hidden), ("Rejeitado", "0"), ("Total", Hidden),
+                ("Aberto", "0"), ("Aceito", "1"), ("Rejeitado", "0"), ("Total", "1"),
             ],
             CellsOf(page));
         Assert.Contains("Contagens abaixo do limite deste domínio não aparecem", page, StringComparison.Ordinal);
@@ -103,6 +103,26 @@ public sealed partial class ProgressScreensRouteTests
         Assert.Equal([("Com texto", "6"), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", "6")], CellsOf(whole).Take(4));
         Assert.Equal([("Com texto", "5"), ("Esvaziado", Hidden), ("Com pedido de reversão", "0"), ("Total", Hidden)], CellsOf(cut).Take(4));
         Assert.DoesNotContain(CellsOf(cut), cell => cell.Value == "6");
+    }
+
+    [DatabaseFact]
+    public async Task NoSliceGivesBackACountHiddenInAnother()
+    {
+        await using var world = await EmptyingWorld.CreateAsync();
+        await world.AddItemsAsync((2 * Limit) - 1);
+        var other = await world.AddBatchAsync();
+        await world.AddItemsAsync(2, other);
+        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", 1);
+        await using var host = await StartAsync(world);
+
+        var domain = await PageAsync(host, ScreenPaths.Progress, evaluator);
+        var first = await PageAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}=1", evaluator);
+        var second = await PageAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}={other}", evaluator);
+
+        Assert.Equal([("Com texto", "10"), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", "10")], CellsOf(first));
+        Assert.Equal([("Com texto", Hidden), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", Hidden)], CellsOf(second));
+        Assert.Equal([("Com texto", Hidden), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", Hidden)], CellsOf(domain).Take(4));
+        Assert.Equal([("Aberto", "0"), ("Aceito", "2"), ("Rejeitado", "0"), ("Total", "2")], CellsOf(domain).Skip(4));
     }
 
     [DatabaseFact]

@@ -7,8 +7,8 @@ using Npgsql;
 namespace Core.Host.Endpoints;
 
 /// <summary>
-/// What the screen of the progress reads: the counts of the domain of work, under the grant of the person who asks, which the chain records, cut by the limit of the small slice the
-/// configuration declares for that domain. A domain with no limit declared shows nothing.
+/// What the screen of the progress reads: the counts of the domain of work, under the grant of the person who asks, which the chain records, the counts of items cut by the limit of
+/// the small slice the configuration declares for that domain. A domain with no limit declared shows nothing.
 /// </summary>
 internal sealed class ProgressDesk
 {
@@ -48,8 +48,14 @@ internal sealed class ProgressDesk
             return new ProgressView(read.Outcome, null, null);
         }
 
-        var items = SmallSliceRule.Of([.. ProgressScreen.Conditions.Select(condition => read.Conditions.GetValueOrDefault(condition))], limit);
-        var batches = batchId is null ? SmallSliceRule.Of([.. ProgressScreen.States.Select(state => read.Batches.GetValueOrDefault(state))], limit) : null;
+        var ofEachBatch = read.ConditionsByBatch.Values.Select(ofTheBatch => (IReadOnlyList<long>)[.. ProgressScreen.Conditions.Select(condition => ofTheBatch.GetValueOrDefault(condition))]).ToArray();
+        var items = batchId is null
+            ? SmallSliceRule.OfBatches(ofEachBatch, ProgressScreen.Conditions.Length, limit)
+            : SmallSliceRule.Of([.. ProgressScreen.Conditions.Select(condition => read.Conditions.GetValueOrDefault(condition))], limit);
+
+        // A count of batches points at no item, so it is not cut.
+        long[] states = [.. ProgressScreen.States.Select(state => read.Batches.GetValueOrDefault(state))];
+        var batches = batchId is null ? new SlicedCounts([.. states.Select(count => (long?)count)], states.Sum()) : null;
         return new ProgressView(ProgressOutcome.Read, items, batches);
     }
 

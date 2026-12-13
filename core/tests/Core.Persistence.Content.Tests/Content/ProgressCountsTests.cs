@@ -6,6 +6,7 @@ using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Ingestion;
 using Core.Persistence.Tests.Reversal;
 
 namespace Core.Persistence.Tests.Content;
@@ -42,7 +43,7 @@ public sealed class ProgressCountsTests
             Assert.DoesNotContain("content.item_text", statement, StringComparison.Ordinal);
             Assert.Empty(sealedColumns.Where(column => statement.Contains(column, StringComparison.Ordinal)));
         });
-        Assert.Equal(["Outcome", "Conditions", "Batches"], typeof(ProgressRead).GetProperties().Select(property => property.Name));
+        Assert.Equal(["Outcome", "Conditions", "ConditionsByBatch", "Batches"], typeof(ProgressRead).GetProperties().Select(property => property.Name));
         Assert.Equal(0L, await world.ScalarAsync(ReadingEvents));
     }
 
@@ -85,6 +86,27 @@ public sealed class ProgressCountsTests
         Assert.Equal(expected, ofTheDomain.Conditions);
         Assert.Equal(expected, ofItsBatch.Conditions);
         Assert.Empty(ofItsBatch.Batches);
+    }
+
+    [DatabaseFact]
+    public async Task ItemsOfOneBatchAreThoseOfThatBatchAlone()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var first = await AcceptedBatchAsync(world, 2);
+        var second = await AcceptedBatchAsync(world, 1);
+        var reader = await world.PersonAsync("zqx-active");
+        var counts = new ProgressCounts(world.DataSource);
+
+        var ofTheDomain = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Token);
+        var ofTheFirst = await counts.ReadAsync(reader, IngestionWorld.Domain, first, Token);
+        var ofTheSecond = await counts.ReadAsync(reader, IngestionWorld.Domain, second, Token);
+
+        Assert.Equal([KeyValuePair.Create(CollectionCondition.Held, 3L)], ofTheDomain.Conditions);
+        Assert.Equal([KeyValuePair.Create(BatchState.Accepted, 2L)], ofTheDomain.Batches);
+        Assert.Equal([(first, 2L), (second, 1L)], ofTheDomain.ConditionsByBatch.OrderBy(batch => batch.Key).Select(batch => (batch.Key, batch.Value[CollectionCondition.Held])));
+        Assert.Equal([KeyValuePair.Create(CollectionCondition.Held, 2L)], ofTheFirst.Conditions);
+        Assert.Equal([KeyValuePair.Create(CollectionCondition.Held, 1L)], ofTheSecond.Conditions);
+        Assert.Equal([second], ofTheSecond.ConditionsByBatch.Keys);
     }
 
     [DatabaseFact]
@@ -147,6 +169,18 @@ public sealed class ProgressCountsTests
 
     private static async Task<long> GrantIdAsync(ContentWorld world, long personId, int domainId) =>
         long.Parse(((string)(await world.ScalarAsync(GrantOf, ("person", personId), ("domain", domainId)))!)["concessao/".Length..], CultureInfo.InvariantCulture);
+
+    private static async Task<long> AcceptedBatchAsync(ContentWorld world, int items)
+    {
+        var batch = await IngestionWorld.OpenAsync(world);
+        for (var item = 0; item < items; item++)
+        {
+            _ = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
+        }
+
+        Assert.Equal(BatchOutcome.Accepted, (await IngestionWorld.AcceptAsync(world, batch)).Outcome);
+        return batch;
+    }
 
     private static Task<long> ItemAsync(ContentWorld world, int domainId) =>
         world.Writer.AddPseudonymizedItemAsync(domainId, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);

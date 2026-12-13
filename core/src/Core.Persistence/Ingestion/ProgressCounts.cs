@@ -61,10 +61,37 @@ public sealed class ProgressCounts
         }
     }
 
+    private static async Task<Dictionary<long, Dictionary<CollectionCondition, long>>> ConditionsAsync(ContentTransaction transaction, long? batchId, CancellationToken cancellationToken)
+    {
+        var command = transaction.CreateCommand(ContentQueries.ReadConditionCounts);
+        await using (command.ConfigureAwait(false))
+        {
+            _ = command.Parameters.Add(new NpgsqlParameter("batch", NpgsqlDbType.Bigint) { Value = batchId is { } asked ? asked : DBNull.Value });
+            var counts = new Dictionary<long, Dictionary<CollectionCondition, long>>();
+            var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await using (reader.ConfigureAwait(false))
+            {
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    var batch = reader.GetInt64(0);
+                    if (!counts.TryGetValue(batch, out var ofTheBatch))
+                    {
+                        ofTheBatch = [];
+                        counts[batch] = ofTheBatch;
+                    }
+
+                    ofTheBatch[ItemListing.ConditionOf(reader.GetString(1))] = reader.GetInt64(2);
+                }
+            }
+
+            return counts;
+        }
+    }
+
     private async Task<ProgressRead> ReadingAsync(long personId, int domainId, long? batchId, CancellationToken cancellationToken)
     {
         long grant;
-        Dictionary<string, long> conditions;
+        Dictionary<long, Dictionary<CollectionCondition, long>> conditions;
         Dictionary<string, long> batches;
         var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
@@ -82,7 +109,7 @@ public sealed class ProgressCounts
                 return new ProgressRead { Outcome = ProgressOutcome.NotFound };
             }
 
-            conditions = await CountsAsync(transaction, ContentQueries.ReadConditionCounts, batchId, cancellationToken).ConfigureAwait(false);
+            conditions = await ConditionsAsync(transaction, batchId, cancellationToken).ConfigureAwait(false);
         }
 
         var recorded = await chain.AppendAsync(CustodyEvent.MetricsRead(personId, domainId, grant, batchId), cancellationToken).ConfigureAwait(false);
@@ -94,7 +121,8 @@ public sealed class ProgressCounts
         return new ProgressRead
         {
             Outcome = ProgressOutcome.Read,
-            Conditions = conditions.ToDictionary(count => ItemListing.ConditionOf(count.Key), count => count.Value),
+            Conditions = conditions.Values.SelectMany(ofTheBatch => ofTheBatch).GroupBy(count => count.Key).ToDictionary(sum => sum.Key, sum => sum.Sum(count => count.Value)),
+            ConditionsByBatch = conditions.ToDictionary(ofTheBatch => ofTheBatch.Key, ofTheBatch => (IReadOnlyDictionary<CollectionCondition, long>)ofTheBatch.Value),
             Batches = batchId is null ? batches.ToDictionary(count => Enum.Parse<BatchState>(count.Key, ignoreCase: true), count => count.Value) : [],
         };
     }

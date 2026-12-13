@@ -66,6 +66,54 @@ public sealed class SmallSliceRuleTests
         Assert.Equal((long?)3, cut.Total);
     }
 
+    [Fact]
+    public void PartOfTheDomainHidesWhenItIsSmallInAnyBatch()
+    {
+        var cut = SmallSliceRule.OfBatches([[10, 2, 0], [10, 7, 0]], 3, 5);
+
+        Assert.Equal<long?>([20L, null, 0L], cut.Parts);
+        Assert.Null(cut.Total);
+    }
+
+    [Fact]
+    public void DomainLessTheBatchesShownNeverGivesBackACountHiddenInABatch()
+    {
+        long[][] batches = [[12, 3], [8, 6]];
+        var domain = SmallSliceRule.OfBatches(batches, 2, 5);
+        var cuts = batches.Select(batch => SmallSliceRule.Of(batch, 5)).ToArray();
+
+        for (var part = 0; part < 2; part++)
+        {
+            var hiddenInABatch = cuts.Any(cut => cut.Parts[part] is null);
+            Assert.True(!hiddenInABatch || domain.Parts[part] is null, $"the part {part} of the domain less the batches shown gives back a count hidden in a batch");
+        }
+
+        Assert.Equal<long?>([20L, null], domain.Parts);
+        Assert.Null(domain.Total);
+    }
+
+    [Fact]
+    public void DomainShowsWhenEveryBatchShows()
+    {
+        var cut = SmallSliceRule.OfBatches([[5, 0], [6, 7]], 2, 5);
+
+        Assert.Equal<long?>([11L, 7L], cut.Parts);
+        Assert.Equal((long?)18, cut.Total);
+    }
+
+    [Fact]
+    public void DomainWithNoBatchCountsZero()
+    {
+        var cut = SmallSliceRule.OfBatches([], 3, 5);
+
+        Assert.Equal<long?>([0L, 0L, 0L], cut.Parts);
+        Assert.Equal((long?)0, cut.Total);
+    }
+
+    [Fact]
+    public void BatchOfAnotherWidthIsADefect() =>
+        Assert.Throws<ArgumentException>(() => SmallSliceRule.OfBatches([[1, 2], [1]], 2, 5));
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

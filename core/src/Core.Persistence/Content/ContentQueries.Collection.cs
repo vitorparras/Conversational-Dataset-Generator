@@ -21,8 +21,8 @@ public static partial class ContentQueries
         + "WHERE (@item::bigint IS NULL OR c.item_id = @item) AND (@condition::text IS NULL OR c.condition = @condition) "
         + "ORDER BY c.recorded_at DESC, c.item_id DESC LIMIT @take OFFSET @skip";
 
-    /// <summary>How many of <see cref="ReadAcceptedItems"/> hold each condition, as the list of the stock names it.</summary>
-    internal const string ReadConditionCounts = "SELECT c.condition, count(*) FROM (" + ReadAcceptedItems + ") c GROUP BY 1";
+    /// <summary>How many of <see cref="ReadAcceptedItems"/> of each batch hold each condition, as the list of the stock names it.</summary>
+    internal const string ReadConditionCounts = "SELECT c.batch_id, c.condition, count(*) FROM (" + ReadAcceptedItems + ") c GROUP BY 1, 2";
 
     /// <summary>How many batches of the domain declared hold each state; only the batch given, when one is, and no row when the domain has no such batch.</summary>
     internal const string ReadBatchStateCounts = "SELECT state, count(*) FROM content.ingestion_batch WHERE (@batch::bigint IS NULL OR id = @batch) GROUP BY state";

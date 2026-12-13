@@ -31,10 +31,20 @@ public sealed class AuditComparer
         database = connection.Database ?? throw new ArgumentException("A fonte de dados não nomeia o banco.", nameof(dataSource));
     }
 
+    /// <summary>The role the application's commands run in, as the server's log names it.</summary>
+    public string ApplicationRole => applicationRole;
+
+    /// <summary>The one database the comparison takes the lines of.</summary>
+    public string Database => database;
+
     /// <summary>The differences between the layers from <paramref name="from"/> (inclusive) to <paramref name="to"/> (exclusive), and the log files cut short by the server's fall.</summary>
-    public async Task<AuditCompared> CompareAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
+    public async Task<AuditCompared> CompareAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken) =>
+        await CompareAsync(await log.ReadAsync(from, to, cancellationToken).ConfigureAwait(false), from, to, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>The differences between a reading of the log already made for the interval and the chain in the same interval, so that one reading is shown and compared.</summary>
+    public async Task<AuditCompared> CompareAsync(ServerAuditReading reading, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken)
     {
-        var reading = await log.ReadAsync(from, to, cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(reading);
         var seen = reading.Entries.Where(entry => entry.Database == database).ToList();
         var recorded = await RecordedAsync(from, to, cancellationToken).ConfigureAwait(false);
         return new AuditCompared(AuditComparison.Compare(seen, applicationRole, recorded), reading.CutOffFiles);

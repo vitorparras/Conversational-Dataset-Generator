@@ -1,8 +1,8 @@
 # 015 — Telas da administração técnica
 
 > Descrição. 2026-11-04.
-> Estado no código: A1, A4, A5, A6, A7 e A9 estão em `core/src/Core.Host/Screens/`; A2, A3 e A8
-> não existem (#600, #601, #606). Até a A2, quem administra põe a senha da pessoa, e ela nasce
+> Estado no código: A1, A4, A5, A6, A7, A8 e A9 estão em `core/src/Core.Host/Screens/`; A2 e A3
+> não existem (#600, #601). Até a A2, quem administra põe a senha da pessoa, e ela nasce
 > vencida ([006](../privacidade/006-acesso.md)). As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Função de administração técnica (política de acesso, [006](../privacidade/006-acesso.md)): quem
@@ -24,8 +24,7 @@ primeiro domínio. A primeira pessoa nasce pela tela E6 ([014](014-telas-entrada
 
 ## Observações
 
-- Rota que já existe sem tela: registro do servidor (A8). A #632 restringe o estado sem sessão a
-  vivo e apto.
+- A #632 restringe o estado sem sessão a vivo e apto.
 - A configuração se altera pela A9: submissão e aprovação por outra pessoa; só o aplicador, no
   servidor, grava o arquivo e reinicia o núcleo. Segredos, custódia da chave, certificado, escuta
   e conexão com o banco só mudam no arquivo, no servidor (requisito 032).

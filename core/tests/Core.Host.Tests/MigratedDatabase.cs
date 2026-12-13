@@ -12,7 +12,10 @@ internal static class MigratedDatabase
     private static readonly Lazy<ScratchDatabase> Shared = new(() => Task.Run(CreateAsync).GetAwaiter().GetResult());
 
     /// <summary>The variables that give a host the keys of the database; without Docker the test is skipped, as every database test is.</summary>
-    public static IReadOnlyDictionary<string, string> Variables
+    public static IReadOnlyDictionary<string, string> Variables => VariablesOf(Database);
+
+    /// <summary>The shared database itself, for a test that reads it by the application's role; without Docker the test is skipped.</summary>
+    public static ScratchDatabase Database
     {
         get
         {
@@ -21,7 +24,7 @@ internal static class MigratedDatabase
                 Assert.Skip(DockerAvailability.SkipReason);
             }
 
-            return VariablesOf(Shared.Value);
+            return Shared.Value;
         }
     }
 

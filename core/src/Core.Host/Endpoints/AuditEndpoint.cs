@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Core.Host.Endpoints;
 
 /// <summary>
-/// Lists what the database server's audit log says it saw in an interval. A route of a live session, reached by the functions that reach the screens of the chain and of the state
+/// Lists what the database server's audit log says it saw in an interval. A route of a live session, reached only by the function of audit, as the screen of the server's log is
 /// (policy 006): who has any other gets the answer of a route that does not exist.
 /// </summary>
 internal static class AuditEndpoint
@@ -23,7 +23,7 @@ internal static class AuditEndpoint
     private const string TooMany = "o intervalo tem mais de 10000 linhas de auditoria: peça um intervalo menor, de no máximo 7 dias";
 
     internal static void Map(IEndpointRouteBuilder endpoints) =>
-        _ = endpoints.MapGet(Route, ListAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Administration, PersonFunctions.Audit))
+        _ = endpoints.MapGet(Route, ListAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Audit))
             .WithName("ListServerAudit")
             .WithTags("Auditoria")
             .WithSummary("Lista o que o log de auditoria do servidor de banco diz ter visto num intervalo de no máximo 7 dias.")

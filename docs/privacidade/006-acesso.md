@@ -19,6 +19,9 @@ função, nunca global: quem anota num domínio não alcança outro.
 o que o trabalho produziu. Sem a de avaliação, mostrar o andamento exigiria conceder acesso ao texto
 ([requisito 029](../requisitos/029-metrica-sem-texto.md)).
 
+A tela do item do acervo mostra só a versão pseudonimizada do texto, também à curadoria: a
+sanitizada e a bruta não abrem nela.
+
 Reversão de pseudônimo não é alcance de função nenhuma: é ato autorizado, tratado em
 [reversão](007-reversao-da-pseudonimizacao.md).
 

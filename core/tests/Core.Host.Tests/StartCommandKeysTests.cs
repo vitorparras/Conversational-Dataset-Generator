@@ -14,12 +14,13 @@ public sealed partial class StartCommandKeysTests
 {
     private const string StartMarker = "--Host:Urls=";
 
-    private static readonly IReadOnlyList<string> Compose = DatabaseTool.ReadRepositoryLines("compose.yml");
-
-    private static readonly IReadOnlyDictionary<string, string> Example = DatabaseTool.ReadRepositoryLines(".env.example")
+    /// <summary>The values of the .env.example, by variable.</summary>
+    internal static readonly IReadOnlyDictionary<string, string> Example = DatabaseTool.ReadRepositoryLines(".env.example")
         .Where(line => !line.StartsWith('#') && line.Contains('=', StringComparison.Ordinal))
         .Select(line => line.Split('=', 2))
         .ToDictionary(pair => pair[0], pair => pair[1], StringComparer.Ordinal);
+
+    private static readonly IReadOnlyList<string> Compose = DatabaseTool.ReadRepositoryLines("compose.yml");
 
     [Theory]
     [InlineData("README.md")]
@@ -60,9 +61,12 @@ public sealed partial class StartCommandKeysTests
         Assert.Contains($"`--{SafekeepingConfiguration.HolderPath}`", text, StringComparison.Ordinal);
     }
 
-    /// <summary>The core of the compose takes its environment, the shared one of the database included, filled from the example, and the file of its password from its entrypoint.</summary>
+    /// <summary>
+    /// The core of the compose takes its environment, the shared one of the database included, filled from the example, and the file of its password from its entrypoint;
+    /// both keys of the safekeeping reach it, and a real installation refuses each one only for still holding the example's value.
+    /// </summary>
     [Fact]
-    public void TheCoreOfTheComposeFilledFromTheExampleLoadsAndDeclaresTheSafekeepingOfARealInstallation()
+    public void TheCoreOfTheComposeFilledFromTheExampleLoadsAndARealInstallationRefusesTheExampleSafekeeping()
     {
         var environment = ComposeEnvironment()
             .Concat(DatabaseTool.ReadRepositoryLines("core/entrypoint.sh").Select(line => Exported().Match(line)).Where(match => match.Success).Select(Pair))
@@ -71,7 +75,10 @@ public sealed partial class StartCommandKeysTests
         var loaded = ClosedConfiguration.Load(HostConfiguration.Schema(migrating: false, comparing: false), new EnvironmentSource(environment));
 
         Assert.Empty(loaded.Problems);
-        Assert.Empty(SafekeepingConfiguration.Refusals(loaded.Values, InstallationKind.Real));
+        var refusals = SafekeepingConfiguration.Refusals(loaded.Values, InstallationKind.Real);
+
+        Assert.Equal([SafekeepingConfiguration.LastRecoveryTestPath, SafekeepingConfiguration.HolderPath], refusals.Select(problem => problem.Key));
+        Assert.All(refusals, problem => Assert.Equal(ConfigurationProblemKind.ValueNotAccepted, problem.Kind));
     }
 
     private static string StartCommand(IReadOnlyList<string> lines)

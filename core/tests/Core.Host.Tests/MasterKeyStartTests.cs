@@ -123,14 +123,14 @@ public sealed class MasterKeyStartTests : IDisposable
         var baseAddress = HostProcess.FreeAddress();
         var cancellationToken = TestContext.Current.CancellationToken;
         var real = Installation(baseAddress, CustodyFiles.Shared.KeyPath, CustodyFiles.Shared.LabelsPath, "real");
-        var installation = real with { Arguments = [.. real.Arguments, "--Custody:LastRecoveryTest=2026-10-01", "--Custody:Holder=PESSOA_1"] };
+        var installation = real with { Arguments = [.. real.Arguments, "--Custody:LastRecoveryTest=2026-10-01", "--Custody:Holder=PESSOA_2"] };
         using var host = await HostProcess.StartAsync(installation, baseAddress, HostProcess.StartupTimeout, cancellationToken);
 
         var output = await host.StopAsync();
 
         Assert.Contains("Instalação real", output, StringComparison.Ordinal);
         Assert.Contains("LastRecoveryTest=2026-10-01", output, StringComparison.Ordinal);
-        Assert.DoesNotContain("PESSOA_1", output, StringComparison.Ordinal);
+        Assert.DoesNotContain("PESSOA_2", output, StringComparison.Ordinal);
     }
 
     [Fact]

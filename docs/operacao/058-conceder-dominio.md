@@ -33,8 +33,8 @@ mesmo tempo gravam um só.
 
 A tela mostra as concessões do domínio de trabalho, menos as de quem a abre: vigentes, vencidas e
 revogadas, com o filtro `?situacao=` no endereço. Ela pede as mesmas informações do comando e
-recusa no campo o que falta. O prazo vai no máximo até `Access:GrantMaximumDays` dias a partir de
-hoje, e a concessão que termina em até `Access:GrantNoticeLead` dias aparece como "Vence em breve"
+recusa no campo o que falta. O prazo vai no máximo até `Grants:MaximumDays` dias a partir de
+hoje, e a concessão que termina em até `Grants:NoticeLead` dias aparece como "Vence em breve"
 ([060](060-configuracao-do-nucleo.md)). Ninguém concede acesso a si: o banco recusa a linha em que
 quem concede é quem recebe.
 

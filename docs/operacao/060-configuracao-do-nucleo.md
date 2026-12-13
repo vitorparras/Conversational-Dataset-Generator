@@ -54,7 +54,7 @@ A sessão vive só na memória do núcleo: reiniciar encerra todas. `POST /sessi
 confere. Pedido sem sessão viva recebe 401 com `signIn`, a rota da entrada; levar a pessoa até lá
 sem perder o que submeteu espera a interface.
 
-`Access:GrantMaximumDays` e `Access:GrantNoticeLead` são obrigatórias ao servir, sem valor padrão, e
+`Grants:MaximumDays` e `Grants:NoticeLead` são obrigatórias ao servir, sem valor padrão, e
 levam cada uma um número inteiro de dias, de 1 a 3650. A primeira é o prazo mais longo de uma
 concessão feita na tela `/concessoes`: o último dia concedido vai no máximo até hoje mais esses
 dias.

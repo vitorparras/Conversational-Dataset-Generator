@@ -17,8 +17,8 @@ public sealed class GrantLimitsConfigurationTests
         var exit = await HostProcess.RunToExitAsync(installation, HostProcess.StartupTimeout, TestContext.Current.CancellationToken);
 
         Assert.Equal((int)ExitCode.ConfigurationRefused, exit.Code);
-        Assert.Contains("'Access:GrantMaximumDays'", exit.Error, StringComparison.Ordinal);
-        Assert.Contains("'Access:GrantNoticeLead'", exit.Error, StringComparison.Ordinal);
+        Assert.Contains("'Grants:MaximumDays'", exit.Error, StringComparison.Ordinal);
+        Assert.Contains("'Grants:NoticeLead'", exit.Error, StringComparison.Ordinal);
         Assert.Contains("não tem valor padrão", exit.Error, StringComparison.Ordinal);
     }
 

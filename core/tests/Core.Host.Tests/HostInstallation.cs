@@ -130,7 +130,7 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
     public static IReadOnlyList<string> SessionArguments => ["--Session:IdleTimeout=00:30:00", "--Session:AbsoluteTimeout=08:00:00"];
 
     /// <summary>The limits of a grant a test wants: a term of three months, and a week of notice before it ends.</summary>
-    public static IReadOnlyList<string> GrantLimitsArguments => ["--Access:GrantMaximumDays", "90", "--Access:GrantNoticeLead", "7"];
+    public static IReadOnlyList<string> GrantLimitsArguments => ["--Grants:MaximumDays=90", "--Grants:NoticeLead=7"];
 
     /// <summary>The conditions of origin a test that does not ingest wants: three synthetic names, the most restrictive first.</summary>
     public static string IngestionConditionsArgument => "--Ingestion:Conditions=restrita,intermediaria,permissiva";

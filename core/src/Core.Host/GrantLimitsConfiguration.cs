@@ -12,9 +12,9 @@ internal static class GrantLimitsConfiguration
 {
     internal const string MaximumDaysPath = SectionName + ":" + MaximumDaysKey;
     internal const string NoticeLeadPath = SectionName + ":" + NoticeLeadKey;
-    private const string SectionName = "Access";
-    private const string MaximumDaysKey = "GrantMaximumDays";
-    private const string NoticeLeadKey = "GrantNoticeLead";
+    private const string SectionName = "Grants";
+    private const string MaximumDaysKey = "MaximumDays";
+    private const string NoticeLeadKey = "NoticeLead";
     private const string Accepted = "número inteiro de dias de 1 a 3650, como 90";
     private const int LongestDays = 3650;
 

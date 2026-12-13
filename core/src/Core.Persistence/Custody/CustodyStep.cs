@@ -188,4 +188,7 @@ public enum CustodyStep
     /// sessions ended and the way the link goes; never the secret nor the address.
     /// </summary>
     PasswordResetIssued,
+
+    /// <summary>A route that exists was refused to the person of the session; the item is that person, the reason why and the reference the template of the route, never the path asked.</summary>
+    AccessRefused,
 }

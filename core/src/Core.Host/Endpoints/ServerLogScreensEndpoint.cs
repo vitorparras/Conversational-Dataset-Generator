@@ -81,7 +81,7 @@ internal static class ServerLogScreensEndpoint
             .Select(entry => new ServerLogScreen.Line(entry, AuditComparison.VerdictOf(entry, comparer.Database, differences))).ToList();
         screen[nameof(ServerLogScreen.Total)] = newest.Count;
         screen[nameof(ServerLogScreen.Page)] = number;
-        screen[nameof(ServerLogScreen.Conforms)] = !differences.Any(found => found.KnownGap is null && found.Seen > found.Recorded);
+        screen[nameof(ServerLogScreen.Conforms)] = AuditComparison.Agrees(differences);
         screen[nameof(ServerLogScreen.ApplicationRole)] = comparer.ApplicationRole;
         screen[nameof(ServerLogScreen.Database)] = comparer.Database;
         return Shown(context, screen, ServerLogScreen.Problem.None);

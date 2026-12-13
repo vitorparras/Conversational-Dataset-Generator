@@ -35,6 +35,34 @@ public sealed class ServerLogScreenTests
     }
 
     [Fact]
+    public async Task EndBeforeTheStartIsSaidOnTheField()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await AuditHost.StartAsync(cancellationToken);
+
+        using var response = await host.ScreenAsync("?de=2026-11-20&ate=2026-11-19", cancellationToken);
+        var page = await new HtmlParser().ParseDocumentAsync(await response.Content.ReadAsStringAsync(cancellationToken), cancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("true", page.QuerySelector("#registro-ate")?.GetAttribute("aria-invalid"));
+        Assert.Equal("O fim vem antes do início.", page.QuerySelector("#registro-ate-erro")?.TextContent);
+        Assert.Null(page.QuerySelector("table"));
+    }
+
+    [Fact]
+    public async Task ClosedFileCutShortIsAWarningInTheHostsLogBeforeTheChainIsAsked()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await AuditHost.StartAsync(cancellationToken);
+        host.WriteCutLog(Noon.AddMinutes(1));
+
+        using var response = await host.ScreenAsync("?de=2026-11-01&ate=2026-11-01", cancellationToken);
+
+        var trace = Assert.Single(host.Logged, line => line.Contains("postgresql-a.csv", StringComparison.Ordinal));
+        Assert.Contains("cortada", trace, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task TooManyLinesAreExplained()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

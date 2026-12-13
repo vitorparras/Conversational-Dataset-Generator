@@ -37,6 +37,12 @@ public static class AuditComparison
             : AuditLineVerdict.Conforms;
     }
 
+    /// <summary>
+    /// Whether the chain and the log agree short of the gaps already known: a line the server saw with no step, or a step the server saw no line of, as when the log lost a line,
+    /// both disagree.
+    /// </summary>
+    public static bool Agrees(IReadOnlyList<AuditDifference> differences) => differences.All(found => found.KnownGap is not null);
+
     private static bool Covers(string table, IReadOnlyList<string> commands, ServerAuditEntry entry) => entry.ObjectName == table && commands.Contains(entry.Command, StringComparer.Ordinal);
 
     private static IEnumerable<AuditDifference> ForTable(

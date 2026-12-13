@@ -134,6 +134,15 @@ public sealed class AuditComparisonTests
     }
 
     [Fact]
+    public void ChainWithAStepTheServerDidNotSeeDisagreesEvenWhenEveryLineConforms()
+    {
+        var line = Entry(App, "public.person", "INSERT");
+        var differences = AuditComparison.Compare([line], App, new Dictionary<CustodyStep, int> { [CustodyStep.PersonCreated] = 1 });
+
+        Assert.Equal((false, true), (AuditComparison.Agrees(differences), AuditComparison.Agrees([])));
+    }
+
+    [Fact]
     public void LineOfATableTheServerSawMoreThanTheChainHoldsHasNoEvent()
     {
         var seen = new[] { Entry(App, "public.person", "UPDATE"), Entry(App, "public.person", "UPDATE") };

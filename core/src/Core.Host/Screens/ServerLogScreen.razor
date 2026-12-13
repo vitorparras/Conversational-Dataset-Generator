@@ -5,7 +5,7 @@
 <h1>@Title</h1>
 <form class="filter" method="get" action="@ScreenPaths.ServerLog">
     <Field Id="registro-de" Name="@FromKey" Caption="De" Type="date" Value="@From" Error="@(Error == Problem.Start ? NotADay : null)" />
-    <Field Id="registro-ate" Name="@UntilKey" Caption="Até" Type="date" Value="@Until" Hint="No máximo 7 dias depois do início." Error="@UntilError" />
+    <Field Id="registro-ate" Name="@UntilKey" Caption="Até" Type="date" Value="@Until" Hint="No máximo 7 dias, contando o início e o fim." Error="@UntilError" />
     <div class="actions">
         <Button Id="ver" Kind="Button.Look.Secondary">Ver</Button>
     </div>
@@ -107,7 +107,7 @@ else if (Error == Problem.None)
     [Parameter]
     public int Page { get; set; } = 1;
 
-    /// <summary>Whether the chain holds a step for every line the server saw of the application, short of the gaps already known.</summary>
+    /// <summary>Whether the chain and the log agree, short of the gaps already known (<see cref="AuditComparison.Agrees"/>).</summary>
     [Parameter]
     public bool Conforms { get; set; }
 

@@ -16,6 +16,10 @@ public sealed class ActorDeclarationTests
     private const string Seen = "SELECT coalesce(string_agg(domain_id::text, ',' ORDER BY id), '') FROM content.ingestion_batch";
     private const string Revoke = "UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = @person AND domain_id = @domain";
 
+    private const string Expired = "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name) "
+        + "SELECT person_id, domain_id, now() - interval '2 days', now() - interval '1 day', purpose, term_reference, function_name FROM public.domain_grant "
+        + "WHERE person_id = @person AND domain_id = @domain";
+
     public static TheoryData<SystemWork> Works => new(Enum.GetValues<SystemWork>());
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -87,6 +91,21 @@ public sealed class ActorDeclarationTests
 
         Assert.Equal(("1", string.Empty), (before, await SeenAsync(world.DataSource, ContentActor.Person(reader), 1)));
     }
+
+    [DatabaseFact]
+    public async Task ExpiredGrantGivesNothing()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        _ = await world.ScalarAsync(Revoke, ("person", reader), ("domain", 1));
+        _ = await world.ScalarAsync(Expired, ("person", reader), ("domain", 1));
+
+        Assert.Equal(string.Empty, await SeenAsync(world.DataSource, ContentActor.Person(reader), 1));
+    }
+
+    [Fact]
+    public void PersonIsAPositiveIdentifier() =>
+        Assert.Equal(["personId", "personId"], new long[] { 0, -1 }.Select(id => Assert.Throws<ArgumentOutOfRangeException>(() => ContentActor.Person(id)).ParamName));
 
     [DatabaseTheory]
     [MemberData(nameof(Works))]

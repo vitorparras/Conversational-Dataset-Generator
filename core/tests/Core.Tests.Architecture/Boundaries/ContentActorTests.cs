@@ -31,7 +31,7 @@ public sealed class ContentActorTests
 
         var lines = ContentActorRules.Check([SourceFile.FromText(Folder + "Ingestion/IngestionBatches.cs", text)]).Select(violation => violation.Line).Order();
 
-        Assert.Equal([5, 7, 9], lines);
+        Assert.Equal([5, 7, 9, 11, 13], lines);
     }
 
     [Fact]
@@ -41,6 +41,6 @@ public sealed class ContentActorTests
 
         var lines = ContentActorRules.Check([SourceFile.FromText(Folder + "Content/ContentTransaction.cs", text)]).Select(violation => violation.Line).Order();
 
-        Assert.Equal([5, 9], lines);
+        Assert.Equal([5, 9, 11, 13], lines);
     }
 }

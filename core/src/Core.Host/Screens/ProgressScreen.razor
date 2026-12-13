@@ -1,0 +1,78 @@
+@using System.Globalization
+@using Core.Ingestion.Measuring
+@using Core.Persistence.Ingestion
+
+<h1>@Heading</h1>
+<Notice>nenhuma campanha neste domínio. Os números abaixo são do acervo.</Notice>
+<DataTable Id="itens-por-condicao" Caption="@ItemsCaption" Headers="ItemColumns">
+    <tbody role="rowgroup">
+        @for (var index = 0; index < ConditionNames.Length; index++)
+        {
+            <CountRow Columns="ItemColumns" Name="@ConditionNames[index]" Count="Items.Parts[index]" />
+        }
+        <CountRow Columns="ItemColumns" Name="Total" Count="Items.Total" />
+    </tbody>
+</DataTable>
+@if (Batches is { } batches)
+{
+    <DataTable Id="lotes-por-estado" Caption="Lotes por estado, só números" Headers="BatchColumns">
+        <tbody role="rowgroup">
+            @for (var index = 0; index < StateNames.Length; index++)
+            {
+                <CountRow Columns="BatchColumns" Name="@StateNames[index]" Count="batches.Parts[index]" />
+            }
+            <CountRow Columns="BatchColumns" Name="Total" Count="batches.Total" />
+        </tbody>
+    </DataTable>
+}
+<details class="more">
+    <summary>Por que um número pode faltar</summary>
+    <p>Contagens abaixo do limite deste domínio não aparecem, para que ninguém reconheça um item pelo número. Quando uma parte não aparece, o total também não, para não deixar descobrir a parte pela conta. Cada consulta fica registrada.</p>
+</details>
+
+@code {
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Andamento";
+
+    /// <summary>The function that reaches the page, in the domain of work.</summary>
+    internal const string Evaluation = "Avaliação";
+
+    /// <summary>The key of the batch in the address, which keeps it so that going back and sharing work.</summary>
+    internal const string BatchKey = "lote";
+
+    /// <summary>What a count below the limit of the small slice shows in its place.</summary>
+    internal const string TooSmall = "Pequeno demais para mostrar";
+
+    /// <summary>The conditions of an item, in the order of the rows.</summary>
+    internal static readonly CollectionCondition[] Conditions = [CollectionCondition.Held, CollectionCondition.Emptied, CollectionCondition.Reversal];
+
+    /// <summary>The states of a batch, in the order of the rows.</summary>
+    internal static readonly BatchState[] States = [BatchState.Open, BatchState.Accepted, BatchState.Rejected];
+
+    private static readonly string[] ConditionNames = ["Com texto", "Esvaziado", "Com pedido de reversão"];
+    private static readonly string[] StateNames = ["Aberto", "Aceito", "Rejeitado"];
+    private static readonly string[] ItemColumns = ["Condição", "Itens"];
+    private static readonly string[] BatchColumns = ["Estado", "Lotes"];
+
+    /// <summary>The domain of work, by name.</summary>
+    [Parameter, EditorRequired]
+    public string Domain { get; set; } = "";
+
+    /// <summary>The batch the counts are of; none for the domain whole.</summary>
+    [Parameter]
+    public long? Batch { get; set; }
+
+    /// <summary>The items by condition, in the order of <see cref="Conditions"/>, cut by the limit of the domain.</summary>
+    [Parameter, EditorRequired]
+    public SlicedCounts Items { get; set; } = new([], null);
+
+    /// <summary>The batches by state, in the order of <see cref="States"/>, cut by the limit of the domain; none when the counts are of one batch.</summary>
+    [Parameter]
+    public SlicedCounts? Batches { get; set; }
+
+    private string? BatchNumber => Batch?.ToString(CultureInfo.InvariantCulture);
+
+    private string Heading => BatchNumber is { } number ? $"{Title} de {Domain}, lote {number}" : $"{Title} de {Domain}";
+
+    private string ItemsCaption => BatchNumber is { } number ? $"Itens por condição no lote {number}, só números" : "Itens por condição, só números";
+}

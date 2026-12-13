@@ -219,6 +219,7 @@ internal static class CompositionRoot
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))
             .AddSingleton(provider => SampleReviewParts.DeskOf(provider, loaded.Values))
             .AddSingleton(provider => GrantDesk.Of(provider, loaded.Values))
+            .AddSingleton(provider => ProgressDesk.Of(provider, loaded.Values))
             .AddHostedService(provider => GrantEndingService.Of(provider, loaded.Values))
             .AddSingleton(_ => new ServerAuditLog(AuditConfiguration.ServerLogDirectory(loaded.Values)))
             .AddSingleton(provider => new ChainAlerts(

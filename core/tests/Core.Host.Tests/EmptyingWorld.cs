@@ -99,6 +99,18 @@ internal sealed class EmptyingWorld : IAsyncDisposable
     internal Task<EmptyingResult> EmptyAsync(long person, EmptyingMotive motive, string protocol, int domain = 1) =>
         Desk.EmptyAsync(person, new ItemEmptyingDesk.EmptyingRequest(domain, Item, motive, protocol), TestContext.Current.CancellationToken);
 
+    /// <summary>A person of the evaluation, with the name given, put in by the owner and granted each domain given with that function.</summary>
+    internal async Task<long> EvaluatorAsync(string name, params int[] domains)
+    {
+        await database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) VALUES ('{name}', 'Avaliação')");
+        var person = await PersonIdAsync(database, name);
+        await database.RunAsOwnerAsync([.. domains.Select(domain => SeededGrants.Granting(person, domain, "Avaliação"))]);
+        return person;
+    }
+
+    /// <summary>The first column of what the query given reads, as the owner reads it.</summary>
+    internal Task<IReadOnlyList<string>> StoredAsync(string query) => database.FirstColumnAsOwnerAsync(query);
+
     [SuppressMessage("Security", "CA2100", Justification = "The statement is a literal, never input.")]
     private static async Task<long> PersonIdAsync(ScratchDatabase database, string name)
     {

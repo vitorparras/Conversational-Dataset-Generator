@@ -93,7 +93,7 @@ SERVERLOG="$(mktemp -d)"; : > "$SERVERLOG/postgresql.csv"
 export DOTNET_ENVIRONMENT=Development
 CDG_DATABASE__PASSWORD="$(cat "$SECRETS/app_password")" dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
   --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Session:IdleTimeout=00:30:00 \
-  --Session:AbsoluteTimeout=08:00:00 --Ingestion:Conditions=restrita,intermediaria,permissiva --Custody:VerificationInterval=00:05:00 \
+  --Session:AbsoluteTimeout=08:00:00 --Access:GrantMaximumDays 90 --Access:GrantNoticeLead 7 --Ingestion:Conditions=restrita,intermediaria,permissiva --Custody:VerificationInterval=00:05:00 \
   --Custody:SealSituation=Manual --Custody:InstallationId="$(cat "$KEYS/instalacao")" \
   --MasterKey:File="$KEYS/chave" --MasterKey:LabelsFile="$KEYS/rotulos" --MasterKey:EpochsFile="$KEYS/epocas" \
   --Tls:CertificateFile="$KEYS/tls.crt" --Tls:KeyFile="$KEYS/tls.key" \

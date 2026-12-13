@@ -84,6 +84,8 @@ public sealed class NewInstallationProcessTests
         "--Passwords:WorkFactor=1",
         "--Session:IdleTimeout=00:30:00",
         "--Session:AbsoluteTimeout=08:00:00",
+        "--Access:GrantMaximumDays", "90",
+        "--Access:GrantNoticeLead", "7",
         "--Ingestion:Conditions=restrita,intermediaria,permissiva",
         "--Custody:VerificationInterval=00:05:00",
         "--Custody:SealSituation=Manual",

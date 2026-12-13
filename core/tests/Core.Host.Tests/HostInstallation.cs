@@ -23,6 +23,9 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
     /// <summary>Whether the arguments the host receives also give the two limits of a session, which the serving mode cannot start without.</summary>
     public bool DeclaresSessionLimits { get; init; } = true;
 
+    /// <summary>Whether the arguments the host receives also give the two limits of a grant, which the serving mode cannot start without.</summary>
+    public bool DeclaresGrantLimits { get; init; } = true;
+
     /// <summary>Whether the arguments the host receives also give the conditions of origin the installation knows, which the serving mode cannot start without.</summary>
     public bool DeclaresIngestionConditions { get; init; } = true;
 
@@ -67,6 +70,11 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
             if (DeclaresSessionLimits)
             {
                 arguments.AddRange(SessionArguments);
+            }
+
+            if (DeclaresGrantLimits)
+            {
+                arguments.AddRange(GrantLimitsArguments);
             }
 
             if (DeclaresIngestionConditions)
@@ -120,6 +128,9 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
 
     /// <summary>The limits of a session a test that does not wait for one to pass wants: long enough that none passes while it runs.</summary>
     public static IReadOnlyList<string> SessionArguments => ["--Session:IdleTimeout=00:30:00", "--Session:AbsoluteTimeout=08:00:00"];
+
+    /// <summary>The limits of a grant a test wants: a term of three months, and a week of notice before it ends.</summary>
+    public static IReadOnlyList<string> GrantLimitsArguments => ["--Access:GrantMaximumDays", "90", "--Access:GrantNoticeLead", "7"];
 
     /// <summary>The conditions of origin a test that does not ingest wants: three synthetic names, the most restrictive first.</summary>
     public static string IngestionConditionsArgument => "--Ingestion:Conditions=restrita,intermediaria,permissiva";

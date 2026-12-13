@@ -109,6 +109,8 @@ internal static partial class KeyedHost
         $"--Passwords:WorkFactor={workFactor}",
         $"--Session:IdleTimeout={idleTimeout}",
         "--Session:AbsoluteTimeout=08:00:00",
+        "--Access:GrantMaximumDays", "90",
+        "--Access:GrantNoticeLead", "7",
         "--Ingestion:Conditions=restrita,intermediaria,permissiva",
         "--Custody:VerificationInterval=00:05:00",
         "--Custody:SealSituation=Manual",

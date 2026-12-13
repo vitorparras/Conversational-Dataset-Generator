@@ -54,6 +54,13 @@ A sessão vive só na memória do núcleo: reiniciar encerra todas. `POST /sessi
 confere. Pedido sem sessão viva recebe 401 com `signIn`, a rota da entrada; levar a pessoa até lá
 sem perder o que submeteu espera a interface.
 
+`Access:GrantMaximumDays` e `Access:GrantNoticeLead` são obrigatórias ao servir, sem valor padrão, e
+levam cada uma um número inteiro de dias, de 1 a 3650. A primeira é o prazo mais longo de uma
+concessão feita na tela `/concessoes`: o último dia concedido vai no máximo até hoje mais esses
+dias.
+A segunda é a antecedência com que uma concessão vigente aparece como "Vence em breve". Faltando
+uma, a partida recusa e a nomeia; a migração não as pede.
+
 Nas rotas JSON, toda recusa é um problema (tipo application/problem+json, escopo na issue #1116),
 inclusive o 400 de um corpo que não se lê e o 413 de um corpo que não anuncia o tamanho: o motivo
 vem em `detail`, e o que a rota diz além vai em extensão com nome próprio, como `signIn`. Nenhum

@@ -173,6 +173,8 @@ services:
       CDG_Tls__KeyFile: /custody/tls.key
       CDG_Audit__ServerLogDirectory: /var/log/postgresql
       CDG_Audit__CompareInterval: "01:00:00"
+      CDG_Access__GrantMaximumDays: "90"
+      CDG_Access__GrantNoticeLead: "7"
     group_add:
       - "999"
     ports:

@@ -83,6 +83,7 @@ internal sealed class ChangeCase : IAsyncDisposable
         string[] arguments =
         [
             "--Recognizer:Kind=fake", "--Passwords:WorkFactor=1", "--Session:IdleTimeout=00:30:00", "--Session:AbsoluteTimeout=08:00:00",
+            "--Access:GrantMaximumDays", "90", "--Access:GrantNoticeLead", "7",
             "--Ingestion:Conditions=restrita,intermediaria,permissiva", "--Custody:VerificationInterval=00:05:00", "--Custody:SealSituation=Manual",
             "--Custody:InstallationId=11111111-1111-4111-8111-111111111111",
             $"--Tls:CertificateFile={SharedTlsMaterial.CertificatePath}", $"--Tls:KeyFile={SharedTlsMaterial.KeyPath}",

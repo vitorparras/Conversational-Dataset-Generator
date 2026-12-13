@@ -134,9 +134,9 @@ pequeno de cada domínio, em pares `nome=limite` separados por vírgula (`domini
 no comando do README é exemplo), com o limite inteiro de 1 em diante. Na tela `/andamento`, uma
 contagem de 1 até o limite menos um aparece como pequena demais para mostrar, e o total some quando
 alguma parte some, para não deixar recalcular a escondida; zero aparece. Nome repetido, par sem `=`
-ou limite fora disso recusam a partida, e domínio do banco sem par também, nomeado na recusa. Domínio
-criado com o núcleo no ar fica com a tela indisponível até a partida seguinte, que já exige o par
-dele. O `migrate` não a exige.
+ou limite fora disso recusam a partida, e domínio do banco sem par também, nomeado na recusa.
+Domínio criado com o núcleo no ar fica com a tela indisponível até a partida seguinte, que já exige
+o par dele. O `migrate` não a exige.
 
 `Ingestion:MaxBytes` é opcional e vale 10485760 (10 MiB): o maior arquivo, em bytes, que uma
 submissão aceita. Um arquivo maior é registrado como rejeitado (413) sem ser lido além do limite;

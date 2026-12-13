@@ -1,7 +1,8 @@
 # 019 — Telas de campanha, avaliação e parecer
 
 > Descrição. 2026-11-04.
-> Estado no código: só o andamento existe, em `/andamento`; as rotas estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: só o andamento existe, em `/andamento`; as rotas estão em
+> `core/src/Core.Host/Endpoints/`.
 
 Campanha de anotação, andamento, concordância e parecer do recorte. Nenhuma tela mostra texto:
 a métrica é sem texto (requisito 029) e consultá-la fica registrado como acesso.

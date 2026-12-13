@@ -161,6 +161,7 @@ services:
       CDG_Host__Urls: https://0.0.0.0:5000
       CDG_Passwords__WorkFactor: ${PASSWORDS_WORK_FACTOR:?defina PASSWORDS_WORK_FACTOR (operacao/060)}
       CDG_Passwords__ResetLinkLifetime: "01:00:00"
+      CDG_Passwords__ResetLinkAddress: ${PASSWORDS_RESET_LINK_ADDRESS:?defina PASSWORDS_RESET_LINK_ADDRESS (operacao/060)}
       CDG_Session__IdleTimeout: "00:30:00"
       CDG_Session__AbsoluteTimeout: "08:00:00"
       CDG_Ingestion__Conditions: ${INGESTION_CONDITIONS:?defina INGESTION_CONDITIONS (operacao/060)}

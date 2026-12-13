@@ -29,8 +29,8 @@ public sealed class PasswordDerivation
     internal Credential Derive(string password) => Derive(password, RandomNumberGenerator.GetBytes(SaltBytes), WorkFactor);
 
     /// <summary>
-    /// Whether the password gives the result stored. With nothing stored it derives all the same and answers no,
-    /// so that the time taken does not tell a person with a password from one without.
+    /// Whether the password gives the result stored. With nothing stored, or a password of another algorithm, it derives all the same and answers no,
+    /// so that the time taken does not tell a person with a password from one without, nor from one whose password a reset stopped.
     /// </summary>
     internal bool Matches(Credential? stored, string password)
     {
@@ -42,6 +42,7 @@ public sealed class PasswordDerivation
 
         if (!string.Equals(stored.Algorithm, Algorithm, StringComparison.Ordinal))
         {
+            _ = Derive(password, AbsentSalt, WorkFactor);
             return false;
         }
 

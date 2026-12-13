@@ -1,0 +1,115 @@
+using Core.Persistence.Content;
+using Core.Persistence.Content.Emptying;
+using Core.Persistence.Content.Reversal;
+using Core.Persistence.Custody;
+using Core.Persistence.Ingestion;
+using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Reversal;
+
+namespace Core.Persistence.Tests.Content;
+
+/// <summary>
+/// The list of the stock (issue 611): the items of the domain of work only, the newest first, each with its batch, entrance, form and condition, and never a word of its material
+/// nor a read of the table of the texts.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed class ItemListingTests
+{
+    private const string ReadingEvents = "SELECT count(*) FROM public.custody_event WHERE step IN ('raw_text_read', 'sanitized_text_read', 'occurrences_read', 'pseudonymized_text_read')";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task CollectionListsOnlyTheActiveDomain()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var first = await ItemAsync(world, 1);
+        var other = await ItemAsync(world, 2);
+        var last = await ItemAsync(world, 1);
+
+        var page = await new ItemListing(world.DataSource).PageAsync(1, new CollectionFilter(), Token);
+        var otherPage = await new ItemListing(world.DataSource).PageAsync(2, new CollectionFilter(), Token);
+
+        Assert.Equal([last, first], page.Select(entry => entry.Id));
+        Assert.Equal([other], otherPage.Select(entry => entry.Id));
+        Assert.All(page, entry => Assert.Equal((1L, CollectionCondition.Held), (entry.Batch, entry.Condition)));
+    }
+
+    [DatabaseFact]
+    public async Task CollectionReadsNoTextColumn()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await ItemAsync(world, 1);
+        var sealedColumns = ContentColumns.Protected.Select(column => column.Name).Distinct(StringComparer.Ordinal);
+
+        var page = await new ItemListing(world.DataSource).PageAsync(1, new CollectionFilter(), Token);
+
+        Assert.Single(page);
+        Assert.DoesNotContain("content.item_text", ContentQueries.ReadCollection, StringComparison.Ordinal);
+        Assert.Empty(sealedColumns.Where(column => ContentQueries.ReadCollection.Contains(column, StringComparison.Ordinal)));
+        Assert.Equal(["Id", "Batch", "Entrance", "Form", "Condition"], typeof(CollectionEntry).GetProperties().Select(property => property.Name));
+        Assert.Equal(0L, await world.ScalarAsync(ReadingEvents));
+    }
+
+    [DatabaseFact]
+    public async Task EmptiedItemAndItemWithAReversalWaitingAreMarkedAndFilteredByCondition()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var held = await ItemAsync(world, 1);
+        var emptied = await ItemAsync(world, 1);
+        var curator = await world.PersonAsync("zqx-curator");
+        var emptying = await world.Emptier.EmptyAsync(new ItemEmptying(CustodyAuthor.Person(curator), 1, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0611"), Token);
+        Assert.Equal(EmptyingOutcome.Emptied, emptying.Outcome);
+        var (asked, marker) = await ReversalAsks.ItemAsync(world, 1);
+        Assert.Equal(ReversalOutcome.Recorded, (await world.ReversalRequests.AskAsync(1, curator, ReversalAsks.Draft(asked, marker), Token)).Outcome);
+        var collection = new ItemListing(world.DataSource);
+
+        var all = await collection.PageAsync(1, new CollectionFilter(), Token);
+        var onlyEmptied = await collection.PageAsync(1, new CollectionFilter { Condition = CollectionCondition.Emptied }, Token);
+        var onlyReversal = await collection.PageAsync(1, new CollectionFilter { Condition = CollectionCondition.Reversal }, Token);
+
+        Assert.Equal([(asked, CollectionCondition.Reversal), (emptied, CollectionCondition.Emptied), (held, CollectionCondition.Held)], all.Select(entry => (entry.Id, entry.Condition)));
+        Assert.Equal([emptied], onlyEmptied.Select(entry => entry.Id));
+        Assert.Equal([asked], onlyReversal.Select(entry => entry.Id));
+    }
+
+    [DatabaseFact]
+    public async Task BatchOfAnotherDomainListsNothingAndThePageIsCutByTheServer()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var first = await ItemAsync(world, 1);
+        var second = await ItemAsync(world, 1);
+        var third = await ItemAsync(world, 1);
+        _ = await ItemAsync(world, 2);
+        var collection = new ItemListing(world.DataSource);
+
+        var ofItsBatch = await collection.PageAsync(1, new CollectionFilter { Batch = 1 }, Token);
+        var ofTheOtherBatch = await collection.PageAsync(1, new CollectionFilter { Batch = 2 }, Token);
+        var secondPage = await collection.PageAsync(1, new CollectionFilter { Skip = 1, Take = 1 }, Token);
+        var lastPage = await collection.PageAsync(1, new CollectionFilter { Skip = 2, Take = 2 }, Token);
+
+        Assert.Equal([third, second, first], ofItsBatch.Select(entry => entry.Id));
+        Assert.Empty(ofTheOtherBatch);
+        Assert.Equal([second], secondPage.Select(entry => entry.Id));
+        Assert.Equal([first], lastPage.Select(entry => entry.Id));
+    }
+
+    [DatabaseFact]
+    public async Task EntranceAndFormComeFromTheItemAndItsBatch()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await ItemAsync(world, 1);
+        _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment'");
+
+        var entry = Assert.Single(await new ItemListing(world.DataSource).PageAsync(1, new CollectionFilter(), Token));
+
+        Assert.Equal((item, "comment", true), (entry.Id, entry.Form, entry.Entrance > DateTimeOffset.UtcNow.AddMinutes(-5)));
+    }
+
+    [Fact]
+    public void CollectionWithoutADataSourceIsRefused() =>
+        Assert.Throws<ArgumentNullException>(() => new ItemListing(null!));
+
+    private static Task<long> ItemAsync(ContentWorld world, int domainId) =>
+        world.Writer.AddPseudonymizedItemAsync(domainId, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
+}

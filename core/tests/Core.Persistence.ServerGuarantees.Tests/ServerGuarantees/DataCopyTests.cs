@@ -18,7 +18,7 @@ public sealed class DataCopyTests
     private static readonly string[] Files =
     [
         "configuration.json", "content.batch_origin.jsonl", "content.date_shift.jsonl", "content.ingestion_batch.jsonl", "content.item_cleared.jsonl", "content.item_emptied.jsonl",
-        "content.item_marker.jsonl",
+        "content.item_listing.jsonl", "content.item_marker.jsonl",
         "content.item_text.jsonl", "content.marker_in_use.jsonl", "content.replication_mark.jsonl", "content.replication_occurrence.jsonl", "content.reversal_authorization.jsonl",
         "content.reversal_map.jsonl", "content.reversal_request.jsonl", "content.reversal_revelation.jsonl", "content.sanitization_rerun.jsonl",
         "content.sanitization_rerun_item.jsonl", "content.sanitization_version.jsonl", "manifest.json", "public.configuration_change.jsonl",
@@ -52,8 +52,8 @@ public sealed class DataCopyTests
                 "public.domain.jsonl", "public.derivation_label.jsonl", "public.derivation_label_revocation.jsonl", "public.person.jsonl", "public.person_credential.jsonl",
                 "public.person_change.jsonl", "public.domain_grant.jsonl",
                 "public.sign_in_attempt.jsonl", "public.configuration_change.jsonl", "public.custody_event.jsonl",
-                "content.ingestion_batch.jsonl", "content.batch_origin.jsonl", "content.sanitization_version.jsonl", "content.item_text.jsonl", "content.item_cleared.jsonl",
-                "content.reversal_map.jsonl",
+                "content.ingestion_batch.jsonl", "content.batch_origin.jsonl", "content.sanitization_version.jsonl", "content.item_text.jsonl", "content.item_listing.jsonl",
+                "content.item_cleared.jsonl", "content.reversal_map.jsonl",
                 "content.item_emptied.jsonl",
                 "content.replication_occurrence.jsonl", "content.replication_mark.jsonl",
                 "content.marker_in_use.jsonl", "content.item_marker.jsonl", "content.sanitization_rerun.jsonl", "content.sanitization_rerun_item.jsonl",

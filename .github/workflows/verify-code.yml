@@ -843,8 +843,11 @@ jobs:
           path: ~/.cache/trivy
           key: trivy-db-${{ github.run_id }}
           restore-keys: trivy-db-
+      # Só o download do banco é repetido: a varredura não, para que um achado cujo texto fale de rede não a rode de novo.
+      - name: Baixar o banco de vulnerabilidades do trivy, de novo se a rede cair
+        run: python3 tools/ci/retry.py -- trivy image --download-db-only --no-progress --disable-telemetry --skip-version-check
       - name: Varrer o repositório; reprovar o que .trivyignore.yaml não aceita no prazo
-        run: python3 tools/ci/retry.py -- bash tools/ci/trivy.sh
+        run: bash tools/ci/trivy.sh
       - name: Instalar uv e pip-audit nas versões fixadas
         if: ${{ !cancelled() }}
         run: python3 tools/ci/retry.py -- pip install -r tools/ci/service-requirements.txt -r tools/ci/audit-requirements.txt

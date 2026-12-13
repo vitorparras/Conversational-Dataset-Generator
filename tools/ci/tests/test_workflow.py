@@ -57,12 +57,23 @@ class TrivyJobTests(unittest.TestCase):
     """The scan of the whole tree: trivy, then pip-audit, on the schedule and the manual run."""
 
     def test_the_job_runs_both_scripts_and_their_exit_code_decides(self) -> None:
-        """Through retry.py: a database download that fails by the network is tried again."""
         text = job("trivy")
 
-        retried = r"(?m)^        run: python3 tools/ci/retry\.py -- bash tools/ci/"
-        self.assertRegex(text, retried + r"trivy\.sh$")
-        self.assertRegex(text, retried + r"pip_audit\.sh$")
+        self.assertRegex(text, r"(?m)^        run: bash tools/ci/trivy\.sh$")
+        retried = r"(?m)^        run: python3 tools/ci/retry\.py -- bash tools/ci/pip_audit\.sh$"
+        self.assertRegex(text, retried)
+
+    def test_only_the_database_download_is_tried_again_and_before_the_scan(self) -> None:
+        """A finding whose line reads like the network never makes the whole scan run again."""
+        text = job("trivy")
+        download = (
+            "run: python3 tools/ci/retry.py -- trivy image --download-db-only --no-progress"
+            " --disable-telemetry --skip-version-check"
+        )
+
+        self.assertIn(download, text)
+        self.assertLess(text.index(download), text.index("tools/ci/trivy.sh"))
+        self.assertNotRegex(text, r"retry\.py -- bash tools/ci/trivy\.sh")
 
     def test_pip_audit_is_installed_and_runs_even_after_a_trivy_finding(self) -> None:
         steps = job("trivy").split("      - ")

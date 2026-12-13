@@ -11,11 +11,16 @@
 }
 else
 {
+    @if (Total > 0)
+    {
+        <p class="status">@Counted(Total, "item", "itens") em @Counted(Batches, "lote", "lotes")</p>
+    }
     <details id="filtro" class="panel filter-box" open="@Filtered">
-        <summary class="filter-box__summary">Filtrar por condição e lote@(Filtered ? " (filtro em uso)" : null)</summary>
+        <summary class="filter-box__summary">Filtrar@(Filtered ? " (filtro em uso)" : null)</summary>
         <form class="filter" method="get">
             <Field Id="filtro-condicao" Name="@ConditionKey" Caption="Condição" Options="ConditionChoices" Value="@(ConditionOf(Condition) is null ? string.Empty : Condition)" />
-            <Field Id="filtro-lote" Name="@BatchKey" Caption="Lote" InputMode="numeric" Value="@Batch" Error="@BatchError" />
+            <Field Id="filtro-forma" Name="@FormKey" Caption="Forma" Options="FormChoices" Value="@(FormOf(Form) is null ? string.Empty : Form)" />
+            <Field Id="filtro-lote" Name="@BatchKey" Caption="Lote" InputMode="numeric" Autocomplete="off" Value="@Batch" Error="@BatchError" />
             <div class="actions">
                 <Button Id="filtrar" Kind="Button.Look.Secondary">Filtrar</Button>
                 <Button Href="?" Kind="Button.Look.Quiet">Limpar filtro</Button>
@@ -24,11 +29,7 @@ else
     </details>
 
     <Panel Id="itens" Title="Itens do acervo" Boxed="false">
-        @if (Rows.Count == 0 && Page > 1)
-        {
-            <EmptyState Title="Esta página não tem itens."><p>A lista acaba antes dela. <a href="@Address(1)">Voltar à primeira página</a>.</p></EmptyState>
-        }
-        else if (Rows.Count == 0 && Filtered)
+        @if (Rows.Count == 0 && Filtered)
         {
             <EmptyState Title="Nenhum item com esse filtro."><p>Mude ou limpe o filtro para ver os outros.</p></EmptyState>
         }
@@ -38,6 +39,10 @@ else
         }
         else
         {
+            @if (PageCount > 1)
+            {
+                <a class="skip-link" href="#paginas">Ir para as páginas</a>
+            }
             <DataTable Id="itens-tabela" Caption="Um item por linha, do mais novo ao mais antigo. Horários em UTC." Headers="Columns" Stacks="true">
                 <tbody role="rowgroup">
                     @foreach (var row in Rows)
@@ -53,7 +58,7 @@ else
                 </tbody>
             </DataTable>
         }
-        <PageSteps Caption="Páginas de itens" Page="Page" HasNext="HasNext" PageSize="Size" Address="Address" />
+        <div id="paginas"><Pager Caption="itens" Page="Page" PageCount="PageCount" PageSize="Size" Address="Address" /></div>
     </Panel>
 }
 <details class="more">
@@ -71,12 +76,14 @@ else
 
     internal const string BatchKey = "lote";
 
+    internal const string FormKey = "forma";
+
     internal const string PageKey = "pagina";
 
     /// <summary>How many items a page holds.</summary>
     internal const int Size = 50;
 
-    /// <summary>The last page the address may ask for, so the server never skips past what it can count.</summary>
+    /// <summary>The last page the server ever shows, so it never skips past what it can count.</summary>
     internal const int LastPage = 10_000;
 
     /// <summary>What the field of the batch says when what was typed is not the number of a batch.</summary>
@@ -90,6 +97,13 @@ else
     {
         new("", "Todas"), new("com-texto", "Com texto"), new("esvaziado", "Esvaziado"), new("com-pedido", "Com pedido de reversão"),
     };
+
+    private static readonly Field.Option[] FormChoices =
+    {
+        new("", "Todas"), new("conversa", "Conversa"), new("comentario", "Comentário"), new("documento", "Documento"), new("sequencia-anotada", "Sequência anotada"),
+    };
+
+    private static readonly NumberFormatInfo Format = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
 
     /// <summary>The domain of work, by name; none when no domain is granted, and the list is then empty and says why, with no filter and no pages.</summary>
     [Parameter]
@@ -106,6 +120,9 @@ else
     [Parameter]
     public string? Batch { get; set; }
 
+    [Parameter]
+    public string? Form { get; set; }
+
     /// <summary>What the server left out of the filter of the batch.</summary>
     [Parameter]
     public string? BatchError { get; set; }
@@ -113,11 +130,32 @@ else
     [Parameter]
     public int Page { get; set; } = 1;
 
+    /// <summary>How many items the filter leaves over all the pages, and in how many batches.</summary>
     [Parameter]
-    public bool HasNext { get; set; }
+    public long Total { get; set; }
+
+    [Parameter]
+    public long Batches { get; set; }
 
     /// <summary>Whether a filter is in use, or the batch refused; the box of the filter then opens by itself, and folds otherwise so the list comes first.</summary>
-    private bool Filtered => ConditionOf(Condition) is not null || !string.IsNullOrEmpty(Batch);
+    private bool Filtered => ConditionOf(Condition) is not null || FormOf(Form) is not null || !string.IsNullOrEmpty(Batch);
+
+    private int PageCount => PagesOf(Total);
+
+    /// <summary>How many pages the items take, at least one, and never more than <see cref="LastPage"/>.</summary>
+    internal static int PagesOf(long items) => (int)Math.Clamp((items + Size - 1) / Size, 1, LastPage);
+
+    /// <summary>The form the address asks for, by its code; none for any, or for a value the screen does not offer.</summary>
+    internal static string? FormOf(string? key) => key switch
+    {
+        "conversa" => "conversation",
+        "comentario" => "comment",
+        "documento" => "document",
+        "sequencia-anotada" => "labeled_sequence",
+        _ => null,
+    };
+
+    private static string Counted(long count, string one, string many) => count == 1 ? $"1 {one}" : $"{count.ToString("N0", Format)} {many}";
 
     /// <summary>The condition the address asks for; none for any, or for a value the screen does not offer.</summary>
     internal static CollectionCondition? ConditionOf(string? key) => key switch
@@ -145,7 +183,7 @@ else
     /// <summary>The address of a page with the filter in force, leaving out what is not filtered.</summary>
     private string Address(int page)
     {
-        var keys = new Dictionary<string, string?>(StringComparer.Ordinal) { [ConditionKey] = Condition, [BatchKey] = Batch };
+        var keys = new Dictionary<string, string?>(StringComparer.Ordinal) { [ConditionKey] = Condition, [FormKey] = Form, [BatchKey] = Batch };
         keys[PageKey] = page.ToString(CultureInfo.InvariantCulture);
         return QueryString.Create(keys.Where(pair => !string.IsNullOrEmpty(pair.Value))).ToUriComponent();
     }

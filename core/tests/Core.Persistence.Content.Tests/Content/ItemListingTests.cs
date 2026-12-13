@@ -106,6 +106,45 @@ public sealed class ItemListingTests
         Assert.Equal((item, "comment", true), (entry.Id, entry.Form, entry.Entrance > DateTimeOffset.UtcNow.AddMinutes(-5)));
     }
 
+    [DatabaseFact]
+    public async Task FormFilterKeepsOnlyTheItemsOfThatForm()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await ItemAsync(world, 1);
+        var comment = await ItemAsync(world, 1);
+        _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment' WHERE item_id = @item", ("item", comment));
+        var collection = new ItemListing(world.DataSource);
+
+        var comments = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Form = "comment" }, Token);
+        var documents = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Form = "document" }, Token);
+
+        Assert.Equal([comment], comments.Select(entry => entry.Id));
+        Assert.Empty(documents);
+    }
+
+    [DatabaseFact]
+    public async Task TotalsCountTheItemsAndBatchesOfTheFilterInTheDomainAlone()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await ItemAsync(world, 1);
+        _ = await ItemAsync(world, 1);
+        var comment = await ItemAsync(world, 1);
+        _ = await ItemAsync(world, 2);
+        _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment' WHERE item_id = @item", ("item", comment));
+        var collection = new ItemListing(world.DataSource);
+
+        var all = await collection.TotalsAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Skip = 1, Take = 1 }, Token);
+        var comments = await collection.TotalsAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Form = "comment" }, Token);
+        var emptied = await collection.TotalsAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Condition = CollectionCondition.Emptied }, Token);
+        var ofTheOtherBatch = await collection.TotalsAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Batch = 2 }, Token);
+
+        Assert.Equal(new CollectionTotals(3, 1), all);
+        Assert.Equal(new CollectionTotals(1, 1), comments);
+        Assert.Equal(new CollectionTotals(0, 0), emptied);
+        Assert.Equal(new CollectionTotals(0, 0), ofTheOtherBatch);
+        Assert.DoesNotContain("content.item_text", ContentQueries.ReadCollectionTotals, StringComparison.Ordinal);
+    }
+
     // The item is recorded in the list when it is written, which is while its batch is still open; the stock holds it only once the batch is accepted.
     [DatabaseFact]
     public async Task ItemOfABatchNotAcceptedIsNotListed()

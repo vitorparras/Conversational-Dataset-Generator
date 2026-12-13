@@ -15,11 +15,17 @@ public static partial class ContentQueries
         + "FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id AND b.domain_id = l.domain_id "
         + "WHERE b.state = 'accepted' AND (@batch::bigint IS NULL OR l.batch_id = @batch)";
 
-    /// <summary>A page of <see cref="ReadAcceptedItems"/>, the newest first, filtered by item and by condition when either is given.</summary>
+    /// <summary>A page of <see cref="ReadAcceptedItems"/>, the newest first, filtered by item, by condition and by form when any is given.</summary>
     internal const string ReadCollection =
-        "SELECT c.item_id, c.batch_id, c.recorded_at, c.form, c.condition FROM (" + ReadAcceptedItems + ") c "
-        + "WHERE (@item::bigint IS NULL OR c.item_id = @item) AND (@condition::text IS NULL OR c.condition = @condition) "
-        + "ORDER BY c.recorded_at DESC, c.item_id DESC LIMIT @take OFFSET @skip";
+        "SELECT c.item_id, c.batch_id, c.recorded_at, c.form, c.condition FROM (" + ReadAcceptedItems + ") c WHERE " + CollectionFiltered
+        + " ORDER BY c.recorded_at DESC, c.item_id DESC LIMIT @take OFFSET @skip";
+
+    /// <summary>How many items and how many batches <see cref="ReadCollection"/> lists over all its pages; no row when it lists none, as no other query answers a row of nothing.</summary>
+    internal const string ReadCollectionTotals =
+        "SELECT count(*), count(DISTINCT c.batch_id) FROM (" + ReadAcceptedItems + ") c WHERE " + CollectionFiltered + " HAVING count(*) > 0";
+
+    private const string CollectionFiltered =
+        "(@item::bigint IS NULL OR c.item_id = @item) AND (@condition::text IS NULL OR c.condition = @condition) AND (@form::text IS NULL OR c.form = @form)";
 
     /// <summary>How many of <see cref="ReadAcceptedItems"/> of each batch hold each condition, as the list of the stock names it.</summary>
     internal const string ReadConditionCounts = "SELECT c.batch_id, c.condition, count(*) FROM (" + ReadAcceptedItems + ") c GROUP BY 1, 2";

@@ -13,7 +13,7 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
 | I2 | Lotes | Curadoria | Estado (em curso, aceito, rejeitado), motivo, quem submeteu, tamanho; o rejeitado continua listado | Abre o lote | 3 | #608 (regra #74) |
 | I3 | Lote | Curadoria | Itens, procedência, reenvio, perda declarada, conteúdo replicado, trechos por destino (contagem) | Acompanha | 3 | #609 (regra #76–#82, #84) |
 | I4 | Revisão por amostra | Curadoria | A amostra sorteada, sem escolha de quem revisa, no texto pseudonimizado; o item sem ele ou retido aparece como tal | Registra achado; aprova ou reprova o lote | 3 | #610 (regra #83) |
-| K1 | Acervo do domínio | Curadoria | Itens com lote, condição, forma e entrada, sem texto; filtro por condição e lote; página sem total; vazio sem concessão | Filtra; abrir o item é a K2 | 6 | #611 (regra #111) |
+| K1 | Acervo do domínio | Curadoria | Itens com lote, condição, forma e entrada, sem texto; total de itens e de lotes; filtro por condição, forma e lote; vazio sem concessão | Filtra; abrir o item é a K2 | 6 | #611 (regra #111) |
 | K2 | Item | Curadoria | Lote, condição, forma, entrada e origem, sem texto; o texto pseudonimizado só a pedido; esvaziado com data e motivo | Lê e registra o acesso | 6 | #612 (regra #117) |
 | K3 | Taxonomia, glossário, critérios | Curadoria, anotação | Categorias, dimensões, glossário, decisões de critério com vigência | Só leitura | 7 | #613 |
 
@@ -26,6 +26,8 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   versão que ela mostra está na mesma 006.
 - A edição de taxonomia continua em arquivo versionado; a K3 só lê (decisão
   [0004](../decisoes/0004-taxonomia-configuravel.md)).
+- A K1 filtra pelo que o acervo já guarda. O filtro por origem e pelos estados de anotação e de
+  divergência pedidos na #611 chega com a fase 7, que traz esses dados.
 - Glossário e critérios já aparecem dentro da anotação (#132, #133); a K3 é a leitura avulsa.
 - A I1 diz, antes de aceitar o arquivo, se a porta está bloqueada por falta de ensaio.
 - Acessibilidade das listas e dos formulários: #591.

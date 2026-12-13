@@ -6,6 +6,9 @@ public sealed record CollectionFilter
     /// <summary>Only the items of this batch; null for any.</summary>
     public long? Batch { get; init; }
 
+    /// <summary>The one item to show, as its screen asks; none for every item.</summary>
+    public long? Item { get; init; }
+
     /// <summary>Only the items in this condition; null for any.</summary>
     public CollectionCondition? Condition { get; init; }
 

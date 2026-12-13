@@ -12,7 +12,7 @@ public static partial class ContentQueries
         + "CASE WHEN EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = l.item_id) THEN 'emptied' "
         + "WHEN EXISTS (SELECT 1 FROM (" + ReadReversalStanding + ") q WHERE q.item_id = l.item_id AND q.state IN ('pending', 'expired')) THEN 'reversal' "
         + "ELSE 'held' END AS condition "
-        + "FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id AND b.domain_id = l.domain_id WHERE b.state = 'accepted') c "
+        + "FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id AND b.domain_id = l.domain_id WHERE b.state = 'accepted' AND (@item::bigint IS NULL OR l.item_id = @item)) c "
         + "WHERE (@batch::bigint IS NULL OR c.batch_id = @batch) AND (@condition::text IS NULL OR c.condition = @condition) "
         + "ORDER BY c.recorded_at DESC, c.item_id DESC LIMIT @take OFFSET @skip";
 }

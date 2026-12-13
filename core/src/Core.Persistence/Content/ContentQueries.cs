@@ -132,9 +132,9 @@ public static partial class ContentQueries
     /// <summary>The first batch of the domain declared that accepted a file with the digest, which makes the next one with it a repeat.</summary>
     internal const string ReadPreviousBatch = "SELECT id FROM content.ingestion_batch WHERE state = 'accepted' AND received_digest = @digest ORDER BY id LIMIT 1";
 
-    /// <summary>Where an item came from: the batch that kept it and what the submission of that batch brought.</summary>
+    /// <summary>Where an item came from: the batch that kept it and what the submission of that batch brought, read from the listing, so that no text is read.</summary>
     internal const string ReadItemProvenance =
-        "SELECT b.id, b.opened_at, b.opened_by, b.submission FROM content.item_text i JOIN content.ingestion_batch b ON b.id = i.batch_id WHERE i.id = @id";
+        "SELECT b.id, b.opened_at, b.opened_by, b.submission FROM content.item_listing i JOIN content.ingestion_batch b ON b.id = i.batch_id WHERE i.item_id = @id";
 
     /// <summary>Closes a batch that is open, accepted or rejected with its motive; the database refuses it without the event of the closing in the same transaction.</summary>
     internal const string CloseIngestionBatch = "UPDATE content.ingestion_batch SET state = @state, motive = @motive WHERE id = @id AND state = 'open'";

@@ -55,6 +55,7 @@ public sealed class ItemListing
             var command = transaction.CreateCommand(ContentQueries.ReadCollection);
             await using (command.ConfigureAwait(false))
             {
+                _ = command.Parameters.Add(new NpgsqlParameter("item", NpgsqlDbType.Bigint) { Value = filter.Item is { } item ? item : DBNull.Value });
                 _ = command.Parameters.Add(new NpgsqlParameter("batch", NpgsqlDbType.Bigint) { Value = filter.Batch is { } batch ? batch : DBNull.Value });
                 _ = command.Parameters.Add(new NpgsqlParameter("condition", NpgsqlDbType.Text) { Value = filter.Condition is { } condition ? CodeOf(condition) : DBNull.Value });
                 _ = command.Parameters.Add(new NpgsqlParameter("take", NpgsqlDbType.Integer) { Value = filter.Take });

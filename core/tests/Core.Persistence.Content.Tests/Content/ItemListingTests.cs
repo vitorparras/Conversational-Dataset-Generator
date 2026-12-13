@@ -115,7 +115,7 @@ public sealed class ItemListingTests
         var waiting = await ItemAsync(world, 1);
         await world.Database.RunAsOwnerAsync(
             "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
-            "SELECT set_config('app.domain', '1', false)",
+            "SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '1', false)",
             "INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition) SELECT 1, 'open', min(id), 'restrita' FROM public.person",
             "SELECT set_config('app.domain', '', false)",
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");

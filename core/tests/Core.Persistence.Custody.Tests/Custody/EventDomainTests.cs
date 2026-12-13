@@ -83,7 +83,7 @@ public sealed class EventDomainTests
         await database.RunAsOwnerAsync(
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-annotator', 'Anotação')");
-        await database.RunAsOwnerAsync([.. SeededBatches.Statements(1, 2), "SELECT set_config('app.domain', '2', true)", ItemTexts.VersionRow(2), Item, MapOfTheItem, Grant]);
+        await database.RunAsOwnerAsync([.. SeededBatches.Statements(1, 2), "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '2', true)", ItemTexts.VersionRow(2), Item, MapOfTheItem, Grant]);
         return database;
     }
 }

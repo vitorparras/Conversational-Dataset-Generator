@@ -70,7 +70,7 @@ internal sealed class EmptyingWorld : IAsyncDisposable
         await database.RunAsOwnerAsync([.. SeededGrants.FollowingTheRegistry, OtherCurator, OtherCuratorGrants]);
         await database.RunAsOwnerAsync(
         [
-            .. SeededBatches.Statements(1, 2), "SELECT set_config('app.domain', '1', true)", ItemTexts.VersionRow(1), WithContent, MapOfTheItem,
+            .. SeededBatches.Statements(1, 2), "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)", ItemTexts.VersionRow(1), WithContent, MapOfTheItem,
         ]);
         long[] people =
         [
@@ -91,7 +91,7 @@ internal sealed class EmptyingWorld : IAsyncDisposable
     /// <summary>Puts, as the owner, more items with content and a map of their own in a batch of the first domain, the one of the world unless another is given.</summary>
     internal Task AddItemsAsync(int count, long batch = 1) =>
         database.RunAsOwnerAsync(
-            "SELECT set_config('app.domain', '1', true)",
+            "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)",
             "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, sanitization_trail, "
             + $"sanitization_counts) SELECT 1, {batch}, '\x01', '\x02', '\x05', 1, '\x03', '{ItemTexts.Version}', '\x04', '{{0}}' FROM generate_series(1, {count})",
             "INSERT INTO content.reversal_map (domain_id, batch_id, item_id, entries, dek_epoch, dek_wrapped) SELECT domain_id, batch_id, id, '\x06', 1, '\x07' FROM content.item_text t "

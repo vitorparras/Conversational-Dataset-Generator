@@ -110,7 +110,7 @@ public sealed class ContentEpochCheckTests
         await using var database = await MigratedAsync();
         await SeedAsync(database, (1, 2));
         await database.RunAsOwnerAsync(
-            "SELECT set_config('app.domain', '1', true)",
+            "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)",
             "INSERT INTO content.item_text (domain_id, batch_id, emptied_at) VALUES (1, 1, now())");
 
         var result = await CheckAsync(database, EpochsSource.Providing(2));
@@ -127,7 +127,7 @@ public sealed class ContentEpochCheckTests
         foreach (var (domain, epoch) in rows)
         {
             await database.RunAsOwnerAsync(
-                $"SELECT set_config('app.domain', '{domain}', true)",
+                $"SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '{domain}', true)",
                 $"INSERT INTO content.item_text (domain_id, batch_id, raw_text, dek_epoch, dek_wrapped) VALUES ({domain}, {domain}, '\\x01', {epoch}, '\\x01')");
         }
     }

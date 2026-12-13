@@ -15,7 +15,7 @@ public sealed class ItemClearedStepTests
 
     /// <summary>The step the reading of the sample takes at the item, with the domain 1 declared, as the application reads it.</summary>
     private const string StepOfTheItem =
-        "WITH declared AS MATERIALIZED (SELECT pg_catalog.set_config('app.domain', '1', true)) SELECT public.batch_sample_step(41, 1, 7) FROM declared";
+        "WITH declared AS MATERIALIZED (SELECT pg_catalog.set_config('app.actor', 'system:copy', true), pg_catalog.set_config('app.domain', '1', true)) SELECT public.batch_sample_step(41, 1, 7) FROM declared";
 
     /// <summary>
     /// A batch open with its sample drawn and not reviewed, and in it an item with the raw, the sanitized and the pseudonymized text under a version, written as the superuser with the

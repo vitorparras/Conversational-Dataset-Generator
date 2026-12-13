@@ -26,7 +26,7 @@ internal static class EventsCase
             [
                 $"INSERT INTO public.domain (name) VALUES ('{Domain}')",
                 .. SeededBatches.Statements(1),
-                "SELECT set_config('app.domain', '1', true)",
+                "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)",
                 ItemTexts.VersionRow(1),
                 "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, sanitization_trail, "
                 + $"sanitization_counts) VALUES (1, 1, '\x01', '\x02', '\x05', 1, '\x03', '{ItemTexts.Version}', '\x04', '{{0}}')",

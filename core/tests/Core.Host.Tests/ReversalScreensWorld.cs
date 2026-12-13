@@ -91,7 +91,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 "INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo'), ('zqx-curadora-2', 'Curadoria do acervo'), ('zqx-curadora-b', 'Curadoria do acervo')",
                 $"INSERT INTO public.derivation_label (label) VALUES {string.Join(", ", Labels.Select(label => $"('{label}')"))}",
                 .. SeededBatches.Statements(1),
-                "SELECT set_config('app.domain', '1', true)",
+                "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)",
                 ItemTexts.VersionRow(1),
             ]);
         await database.RunAsOwnerAsync(Grants);

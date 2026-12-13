@@ -27,7 +27,7 @@ internal sealed class PreparedAuthorization : IAsyncDisposable
         await using (var connection = await Sql.OpenAsync(world.Database.AppConnectionString))
         {
             await RunAsync(connection, "BEGIN ISOLATION LEVEL SERIALIZABLE");
-            await RunAsync(connection, "SELECT set_config('app.domain', '1', true)");
+            await RunAsync(connection, "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)");
             await RunAsync(connection, ReversalRows.Authorization, ("domain", 1), ("request", request), ("person", personId), ("term", "7 days"));
             await RunAsync(connection, $"PREPARE TRANSACTION '{name}'");
         }

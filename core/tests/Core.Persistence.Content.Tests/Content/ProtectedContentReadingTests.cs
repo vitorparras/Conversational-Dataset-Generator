@@ -93,7 +93,7 @@ public sealed class ProtectedContentReadingTests
     }
 
     [DatabaseFact]
-    public async Task ReadingThatTheChainDoesNotRecordReturnsNoText()
+    public async Task ReadingByAPersonWhoIsNotActiveFindsNoItemAndReturnsNoText()
     {
         await using var world = await ContentWorld.CreateAsync();
         var deactivated = await world.PersonAsync("zqx-gone");
@@ -101,7 +101,7 @@ public sealed class ProtectedContentReadingTests
 
         var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(deactivated), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
-        Assert.Equal((ContentReadOutcome.NotRecorded, null, CustodyOutcome.ActorDeactivated), (result.Outcome, result.Text, result.Refusal?.Outcome));
+        Assert.Equal((ContentReadOutcome.NotFound, null, null), (result.Outcome, result.Text, result.Refusal?.Outcome));
     }
 
     [DatabaseFact]

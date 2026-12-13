@@ -68,7 +68,7 @@ internal sealed class RerunCase : IAsyncDisposable
     /// <summary>Adds, as the owner, one more item of the accepted batch, sanitized by the older version, as one accepted after the request.</summary>
     public Task AcceptedLaterAsync() =>
         Host.Database.RunAsOwnerAsync(
-            "SELECT set_config('app.domain', '1', true)",
+            "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)",
             "WITH later AS (INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, "
             + $"sanitization_trail, sanitization_counts) VALUES (1, 1, '\x01', '\x02', '\x05', 1, '\x03', '{ItemTexts.Version}', '\x04', '{{0}}') RETURNING domain_id, batch_id, id) "
             + "INSERT INTO content.reversal_map (domain_id, batch_id, item_id, entries, dek_epoch, dek_wrapped) SELECT domain_id, batch_id, id, '\x06', 1, '\x07' FROM later");
@@ -80,7 +80,7 @@ internal sealed class RerunCase : IAsyncDisposable
             [
                 $"INSERT INTO public.domain (name) VALUES ('{Domain}')",
                 .. SeededBatches.Statements(1),
-                "SELECT set_config('app.domain', '1', true)",
+                "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)",
                 ItemTexts.VersionRow(1),
                 "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, sanitization_trail, "
                 + $"sanitization_counts) SELECT 1, 1, '\x01', '\x02', '\x05', 1, '\x03', '{ItemTexts.Version}', '\x04', '{{0}}' FROM generate_series(1, {Items})",

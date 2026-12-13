@@ -155,7 +155,7 @@ public sealed class SampleRefusalsTests
     }
 
     [DatabaseFact]
-    public async Task ARefusalByAReviewerWhoIsNotActiveIsNotRecordedAndWritesNothing()
+    public async Task ARefusalByAReviewerWhoIsNotActiveFindsNoBatchAndWritesNothing()
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await DrawnAsync(world, await IngestionWorld.OpenAsync(world), strip: 2, marked: 1);
@@ -164,7 +164,7 @@ public sealed class SampleRefusalsTests
 
         var refused = await new SampleRefusals(world.DataSource).RefuseAsync(new BatchRefusing(IngestionWorld.Domain, batch, await world.PersonAsync("zqx-gone"), 2), Token);
 
-        Assert.Equal((BatchReviewOutcome.NotRecorded, CustodyOutcome.ActorDeactivated), (refused.Outcome, refused.Refusal?.Outcome));
+        Assert.Equal((BatchReviewOutcome.NotFound, (CustodyOutcome?)null), (refused.Outcome, refused.Refusal?.Outcome));
         Assert.Equal(
             ("open,-", material, events),
             ((string)(await world.AsSuperuserAsync(State, ("id", batch)))!, await world.AsSuperuserAsync(Material, ("id", batch)), await world.AsSuperuserAsync(Written)));

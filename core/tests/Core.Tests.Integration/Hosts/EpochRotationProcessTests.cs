@@ -17,7 +17,7 @@ public sealed class EpochRotationProcessTests
 {
     private const string Label = "texto-bruto/1/v1";
     private const string Rotated = "SELECT count(*) FROM public.custody_event WHERE step = 'epoch_rotated' AND item_kind = 'content_epoch' AND item_id = 2";
-    private const string EpochOfTheRow = "SELECT set_config('app.domain', '1', false); SELECT dek_epoch FROM content.item_text";
+    private const string EpochOfTheRow = "SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '1', false); SELECT dek_epoch FROM content.item_text";
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(120);
 
     [DatabaseFact]
@@ -70,7 +70,7 @@ public sealed class EpochRotationProcessTests
         await SeededBatches.SeedAsync(database, 1);
         await using var connection = await Sql.OpenAsync(database.OwnerConnectionString);
         await using var command = new NpgsqlCommand(
-            "SELECT set_config('app.domain', '1', false); "
+            "SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '1', false); "
             + "INSERT INTO content.item_text (domain_id, batch_id, raw_text, dek_epoch, dek_wrapped) VALUES (1, 1, '\\x01', @epoch, @wrapped)",
             connection);
         _ = command.Parameters.AddWithValue("epoch", wrapped.Epoch);

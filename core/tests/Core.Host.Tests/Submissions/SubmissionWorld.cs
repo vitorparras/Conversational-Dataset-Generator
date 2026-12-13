@@ -215,7 +215,7 @@ internal sealed class SubmissionWorld : IAsyncDisposable
         {
             await using var connection = await DataSource.OpenConnectionAsync(TestContext.Current.CancellationToken);
             await using var transaction = await connection.BeginTransactionAsync(TestContext.Current.CancellationToken);
-            await using var command = new NpgsqlCommand("SELECT set_config('app.domain', @domain, true), set_config('app.content_scope', 'system', true)", connection, transaction);
+            await using var command = new NpgsqlCommand("SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', @domain, true), set_config('app.content_scope', 'system', true)", connection, transaction);
             _ = command.Parameters.AddWithValue("domain", domain.ToString(System.Globalization.CultureInfo.InvariantCulture));
             _ = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
             command.CommandText = count;
@@ -235,7 +235,7 @@ internal sealed class SubmissionWorld : IAsyncDisposable
         await using var connection = new NpgsqlConnection(Database.OwnerConnectionString);
         await connection.OpenAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        await using var command = new NpgsqlCommand("SELECT set_config('app.domain', @domain, true), set_config('app.content_scope', 'system', true)", connection, transaction);
+        await using var command = new NpgsqlCommand("SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', @domain, true), set_config('app.content_scope', 'system', true)", connection, transaction);
         _ = command.Parameters.AddWithValue("domain", domain.ToString(System.Globalization.CultureInfo.InvariantCulture));
         _ = await command.ExecuteScalarAsync(cancellationToken);
         command.CommandText = select;

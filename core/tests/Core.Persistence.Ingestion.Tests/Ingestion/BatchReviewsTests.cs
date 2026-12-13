@@ -212,7 +212,7 @@ public sealed class BatchReviewsTests
     }
 
     [DatabaseFact]
-    public async Task ADrawAskedByAPersonWhoIsNotActiveIsNotRecordedAndNoSampleIsWritten()
+    public async Task ADrawAskedByAPersonWhoIsNotActiveFindsNoBatchAndNoSampleIsWritten()
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
@@ -223,7 +223,7 @@ public sealed class BatchReviewsTests
         var refused = await Reviews(world).DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, gone), TestContext.Current.CancellationToken);
         var read = await Reviews(world).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
-        Assert.Equal((BatchReviewOutcome.NotRecorded, CustodyOutcome.ActorDeactivated), (refused.Outcome, refused.Refusal?.Outcome));
+        Assert.Equal((BatchReviewOutcome.NotFound, null), (refused.Outcome, refused.Refusal?.Outcome));
         Assert.Null(read!.Sample);
         Assert.Equal(events, await world.ScalarAsync(IngestionWorld.Events));
     }

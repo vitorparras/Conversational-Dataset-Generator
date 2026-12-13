@@ -93,7 +93,8 @@ internal static class CompositionRoot
             .AddSingleton(ItemEmptyingServices.DeskOf)
             .AddSingleton(RerunDesk.Of)
             .AddSingleton(ReversalDesk.Of)
-            .AddSingleton(ItemDesk.Of);
+            .AddSingleton(ItemDesk.Of)
+            .AddSingleton(provider => provider.GetService<ServiceProvider>()?.GetService<NpgsqlDataSource>() is { } source ? new CustodianRegistry(source) : null!);
         // The trace id changes with each request and would tell apart refusals meant to read the same; no log names it.
         _ = builder.Services.ConfigureHttpJsonOptions(HostJson.Strict)
             .AddProblemDetails(options => options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions.Remove("traceId"))
@@ -270,7 +271,6 @@ internal static class CompositionRoot
         _ = builder.Services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new DomainListing(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new Persistence.Ingestion.ItemListing(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new Persistence.Custody.AccessSeries(source) : null!)
-            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new CustodianRegistry(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new PersonEmails(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>())

@@ -1,7 +1,8 @@
 # 021 — Telas de auditoria
 
 > Descrição. 2026-11-04.
-> Estado no código: nenhuma tela existe; as rotas estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: a A8 está em `core/src/Core.Host/Screens/`; a U1 não existe (#631). As rotas
+> estão em `core/src/Core.Host/Endpoints/`.
 
 Função de auditoria: consulta de eventos e acessos sem conteúdo (requisitos 021 e 023). As demais
 telas da função estão no documento 015, listadas abaixo.

@@ -137,9 +137,10 @@ public sealed partial class ProgressScreensRouteTests
         _ = await PageAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}=1", evaluator);
 
         Assert.Equal(
-            [$"{evaluator} domain 1 concessao/{grant}", $"{evaluator} domain 1 concessao/{grant}/lote/1"],
+            [$"{evaluator} domain 1 concessao/{grant} true", $"{evaluator} domain 1 concessao/{grant}/lote/1 true"],
             await world.StoredAsync(
-                "SELECT actor_person_id || ' ' || item_kind || ' ' || item_id || ' ' || reference FROM public.custody_event WHERE step = 'metrics_read' ORDER BY sequence"));
+                "SELECT actor_person_id || ' ' || item_kind || ' ' || item_id || ' ' || reference || ' ' || (occurred_at > now() - interval '1 minute') FROM public.custody_event "
+                + "WHERE step = 'metrics_read' ORDER BY sequence"));
     }
 
     [DatabaseFact]

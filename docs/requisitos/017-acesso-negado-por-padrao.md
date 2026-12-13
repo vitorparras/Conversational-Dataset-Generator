@@ -27,7 +27,10 @@ troca vazamento silencioso por erro visível no primeiro uso legítimo.
 
 A prova é um teste que percorre todas as operações expostas e falha quando alguma atende a um pedido
 sem concessão correspondente: `EveryMappedRouteDeniesASessionWithoutGrant`, em
-`core/tests/Core.Host.Tests/Refusals/DeniedByDefaultWalkTests.cs`.
+`core/tests/Core.Host.Tests/Refusals/DeniedByDefaultWalkTests.cs`. O banco nega de novo, sem a
+aplicação: `SecondLayerTests`, em `core/tests/Core.Tests.Integration/Database/SecondLayerTests.cs`,
+prova que a pessoa sem concessão não alcança nada e que a transação que não diz quem pede é
+recusada.
 
 ## O que não exige
 

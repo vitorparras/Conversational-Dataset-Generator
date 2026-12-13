@@ -25,8 +25,11 @@ erro que aparece na primeira execução; resultado a mais é erro que aparece qu
 - Dado uma métrica calculada, quando se pergunta a que domínio ela pertence, então a resposta é um
   domínio, ou um conjunto declarado deles.
 
-A prova é um teste que executa as consultas do sistema sem recorte e falha se alguma devolver item,
-previsto em testes/dominios/isolamento e ainda inexistente.
+A prova está em dois testes de banco. `ActorDeclarationTests`, em
+`core/tests/Core.Persistence.Content.Tests/Content/ActorDeclarationTests.cs`, consulta sem filtro e
+falha se aparecer item de domínio não declarado, também com a credencial de dono da tabela.
+`SecondLayerTests`, em `core/tests/Core.Tests.Integration/Database/SecondLayerTests.cs`, desliga a
+autorização da aplicação e falha se uma pessoa alcançar ou esvaziar material do domínio de outra.
 
 ## O que não exige
 

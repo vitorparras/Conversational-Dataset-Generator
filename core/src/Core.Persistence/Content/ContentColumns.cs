@@ -35,6 +35,9 @@ public static class ContentColumns
     /// <summary>The table that holds the id of each item emptied, so that the refusals of the database do not read the texts.</summary>
     public static string ItemEmptied => "item_emptied";
 
+    /// <summary>The table of what the list of the stock shows of each item (its batch, entrance and form), so that the list does not read the texts.</summary>
+    public static string ItemListing => "item_listing";
+
     /// <summary>The table of the clearances: an item is read only when cleared for the version of the sanitizer it was written with.</summary>
     public static string ItemCleared => "item_cleared";
 
@@ -140,6 +143,12 @@ public static class ContentColumns
         new(ItemEmptied, IdColumn, ClearKind.Identifier),
         new(ItemEmptied, DomainColumn, ClearKind.Domain),
         new(ItemEmptied, ItemColumn, ClearKind.Identifier),
+        new(ItemListing, IdColumn, ClearKind.Identifier),
+        new(ItemListing, DomainColumn, ClearKind.Domain),
+        new(ItemListing, ItemColumn, ClearKind.Identifier),
+        new(ItemListing, BatchColumn, ClearKind.Identifier),
+        new(ItemListing, "recorded_at", ClearKind.Moment),
+        new(ItemListing, "accommodated_into", ClearKind.Motive),
         new(ItemCleared, IdColumn, ClearKind.Identifier),
         new(ItemCleared, DomainColumn, ClearKind.Domain),
         new(ItemCleared, ItemColumn, ClearKind.Identifier),

@@ -37,6 +37,8 @@ public static partial class ContentQueries
 
     internal const string ReadCopyReversalMap = "SELECT pg_catalog.to_jsonb(t)::text FROM content.reversal_map t ORDER BY id";
 
+    internal const string ReadCopyItemListing = "SELECT pg_catalog.to_jsonb(t)::text FROM content.item_listing t ORDER BY id";
+
     internal const string ReadCopyItemEmptied = "SELECT pg_catalog.to_jsonb(t)::text FROM content.item_emptied t ORDER BY id";
 
     /// <summary>Writes the occurrences of a batch of the domain declared, in the order given; the identifier and the transaction are the database's.</summary>

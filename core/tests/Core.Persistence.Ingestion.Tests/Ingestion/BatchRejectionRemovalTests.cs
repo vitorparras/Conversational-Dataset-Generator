@@ -7,14 +7,14 @@ using Npgsql;
 namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>
-/// What the rejection of a batch with a motive removes (issue 80) and how the register names the states: each kind of row of the batch is gone, each state has its own name.
+/// What the rejection of a batch with a motive removes (issue 80), the row of each item in the list of the stock with it (issue 611), and how the register names the states: each kind of row of the batch is gone, each state has its own name.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class BatchRejectionRemovalTests
 {
     private const string Counted =
         "SELECT (SELECT count(*) FROM content.replication_mark) || ',' || (SELECT count(*) FROM content.replication_occurrence) || ',' || "
-        + "(SELECT count(*) FROM content.reversal_map) || ',' || (SELECT count(*) FROM content.item_text)";
+        + "(SELECT count(*) FROM content.reversal_map) || ',' || (SELECT count(*) FROM content.item_text) || ',' || (SELECT count(*) FROM content.item_listing)";
 
     private static readonly DateTimeOffset Said = new(2031, 5, 6, 9, 0, 0, TimeSpan.Zero);
 
@@ -36,7 +36,7 @@ public sealed class BatchRejectionRemovalTests
 
         var rejected = await IngestionWorld.RejectAsync(world, batch, "invalid_rows");
 
-        Assert.Equal((BatchOutcome.Rejected, "1,1,2,2", "0,0,1,1"), (rejected.Outcome, before, await CountedAsync(world)));
+        Assert.Equal((BatchOutcome.Rejected, "1,1,2,2,2", "0,0,1,1,1"), (rejected.Outcome, before, await CountedAsync(world)));
     }
 
     [DatabaseFact]

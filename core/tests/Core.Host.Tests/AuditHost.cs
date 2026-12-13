@@ -78,12 +78,12 @@ internal sealed class AuditHost : IAsyncDisposable
         File.WriteAllLines(Path.Combine(directory, "postgresql-b.csv"), [AuditLine(first.AddSeconds(2), "DELETE")]);
     }
 
-    /// <summary>One csvlog line of an audited statement, with a marker in the statement that no answer may carry.</summary>
-    public static string AuditLine(DateTimeOffset at, string command, string zone = "UTC")
+    /// <summary>One csvlog line of an audited statement of the class given, with a marker in the statement that no answer may carry.</summary>
+    public static string AuditLine(DateTimeOffset at, string command, string zone = "UTC", string kind = "WRITE")
     {
         var t = at.UtcDateTime;
         var time = string.Create(CultureInfo.InvariantCulture, $"{t.Year:D4}-{t.Month:D2}-{t.Day:D2} {t.Hour:D2}:{t.Minute:D2}:{t.Second:D2}.{t.Millisecond:D3}");
-        var message = $"AUDIT: SESSION,1,1,WRITE,{command},TABLE,public.person,/* zqx-text */ {command} public.person,<not logged>";
+        var message = $"AUDIT: SESSION,1,1,{kind},{command},TABLE,public.person,/* zqx-text */ {command} public.person,<not logged>";
         return $"{time} {zone},\"app\",\"cdg\",90,\"127.0.0.1:1\",6ae775a3.5a,1,\"{command}\",{time} {zone},3/2,750,LOG,00000,\"{message}\",,,,,,,,,\"\",\"client backend\",,0";
     }
 

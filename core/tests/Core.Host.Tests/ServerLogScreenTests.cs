@@ -57,9 +57,13 @@ public sealed class ServerLogScreenTests
         host.WriteCutLog(Noon.AddMinutes(1));
 
         using var response = await host.ScreenAsync("?de=2026-11-01&ate=2026-11-01", cancellationToken);
+        var page = await new HtmlParser().ParseDocumentAsync(await response.Content.ReadAsStringAsync(cancellationToken), cancellationToken);
 
         var trace = Assert.Single(host.Logged, line => line.Contains("postgresql-a.csv", StringComparison.Ordinal));
         Assert.Contains("cortada", trace, StringComparison.Ordinal);
+        // The host of this test has no chain to reach, so the screen goes on past the cut file and stops at the chain, with the page of a service unavailable.
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "Falha ao abrir a página"), (response.StatusCode, page.QuerySelector("h1")?.TextContent));
+        Assert.Null(page.QuerySelector("table"));
     }
 
     [Fact]
@@ -93,9 +97,22 @@ public sealed class ServerLogScreenTests
         Assert.Equal(
             "Erro: registro do servidor indisponível. Peça a quem administra o servidor que confira o registro de leitura e escrita.",
             page.QuerySelector(".notice[role=alert] p")?.TextContent);
+        Assert.Null(page.QuerySelector("form.filter"));
         Assert.DoesNotContain("-03", body, StringComparison.Ordinal);
         Assert.Contains(host.Logged, line => line.Contains("postgresql-a.csv", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task OperationOfAReadingSaysOnlyLeitura() =>
+        Assert.Equal("Leitura", await OperationShownAsync("READ", "SELECT"));
+
+    [Fact]
+    public async Task OperationOfAWritingSaysOnlyEscrita() =>
+        Assert.Equal("Escrita", await OperationShownAsync("WRITE", "UPDATE"));
+
+    [Fact]
+    public async Task OperationOfAnotherClassSaysTheClassAsTheServerWroteIt() =>
+        Assert.Equal("DDL", await OperationShownAsync("DDL", "CREATE TABLE"));
 
     [Fact]
     public async Task FilterAndPageLiveInTheAddress()
@@ -126,5 +143,20 @@ public sealed class ServerLogScreenTests
             ["/auditoria/servidor?de=2026-11-01&ate=2026-11-02&pagina=1", "/auditoria/servidor?de=2026-11-01&ate=2026-11-02&pagina=3"],
             page.QuerySelectorAll("nav.pager a").Select(link => link.GetAttribute("href")));
         Assert.Equal("Página 2 de 3, 50 por página", page.QuerySelector("nav.pager [aria-current=page]")?.TextContent);
+    }
+
+    private static async Task<string> OperationShownAsync(string kind, string command)
+    {
+        var line = new ServerLogScreen.Line(new ServerAuditEntry(Noon, "app", "cdg", kind, command, "TABLE", "public.person"), AuditLineVerdict.Conforms);
+        var page = await ScreenPattern.DocumentAsync(typeof(ServerLogScreen), new Dictionary<string, object?>
+        {
+            [nameof(ServerLogScreen.From)] = "2026-11-01",
+            [nameof(ServerLogScreen.Until)] = "2026-11-01",
+            [nameof(ServerLogScreen.Lines)] = new[] { line },
+            [nameof(ServerLogScreen.Total)] = 1,
+            [nameof(ServerLogScreen.ApplicationRole)] = "app",
+            [nameof(ServerLogScreen.Database)] = "cdg",
+        });
+        return Assert.Single(ScreenPattern.RowsOf(page))[3];
     }
 }

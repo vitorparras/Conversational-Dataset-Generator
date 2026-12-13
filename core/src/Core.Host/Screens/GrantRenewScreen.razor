@@ -1,0 +1,37 @@
+@using Core.Host.Domains
+@using Core.Host.Endpoints
+
+<h1>Renovar o acesso de @Line.Grantee</h1>
+<FactList>
+    <Fact Term="Função">@Line.Function</Fact>
+    <Fact Term="Vale até">@GrantLine.Shown(Line.LastDay)</Fact>
+    <Fact Term="Finalidade">@Line.Purpose</Fact>
+    <Fact Term="Termo">@Line.Term</Fact>
+</FactList>
+<form class="form" method="post" action="@ScreenPaths.GrantRenewOf(Line.Id)" novalidate>
+    @if (Refusal is { Field: null } whole)
+    {
+        <Notice Kind="Notice.Tone.Error">@whole.Reason</Notice>
+    }
+    <Field Id="renovar-ate" Name="@GrantRefusal.UntilField" Caption="Novo fim" Type="date" Value="@Until" Required="true" Autofocus="true"
+           Hint="A concessão atual termina agora, e a nova vale até o fim do dia escolhido." Error="@(Refusal?.Field == GrantRefusal.UntilField ? Refusal.Reason : null)" />
+    <div class="actions">
+        <Button Id="renovar-renovar" Kind="Button.Look.Primary">Renovar</Button>
+        <Button Href="@ScreenPaths.Grants" Kind="Button.Look.Secondary">Voltar</Button>
+    </div>
+</form>
+
+@code {
+    internal const string Title = "Renovar o acesso";
+
+    /// <summary>The grant in force being renewed.</summary>
+    [Parameter, EditorRequired]
+    public GrantLine Line { get; set; } = null!;
+
+    /// <summary>The day typed, given back when the server refuses the form.</summary>
+    [Parameter]
+    public string? Until { get; set; }
+
+    [Parameter]
+    public GrantRefusal? Refusal { get; set; }
+}

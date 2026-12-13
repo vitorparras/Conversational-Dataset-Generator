@@ -98,6 +98,20 @@ public sealed class SessionStore
         }
     }
 
+    /// <summary>Ends the session if it started before the instant given, as a revocation of a grant asks of a session opened before it; returns whether it ended one.</summary>
+    public bool CloseOpenedBefore(string? identifier, DateTimeOffset instant)
+    {
+        if (identifier is null)
+        {
+            return false;
+        }
+
+        lock (gate)
+        {
+            return sessions.TryGetValue(identifier, out var entry) && entry.Start < instant && sessions.Remove(identifier);
+        }
+    }
+
     /// <summary>
     /// The sessions of the person that are still open, the oldest first, with the one that asked marked as current. Reading them does not use them: no inactivity limit starts again.
     /// Only the listing identifier of each leaves, never the identifier of the session.

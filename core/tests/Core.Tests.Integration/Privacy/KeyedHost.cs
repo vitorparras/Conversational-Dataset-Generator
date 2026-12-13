@@ -111,6 +111,8 @@ internal static partial class KeyedHost
         "--Passwords:ResetLinkAddress=https://cdg.example",
         $"--Session:IdleTimeout={idleTimeout}",
         "--Session:AbsoluteTimeout=08:00:00",
+        "--Grants:MaximumDays=90",
+        "--Grants:NoticeLead=7",
         "--Ingestion:Conditions=restrita,intermediaria,permissiva",
         "--Custody:VerificationInterval=00:05:00",
         "--Custody:SealSituation=Manual",

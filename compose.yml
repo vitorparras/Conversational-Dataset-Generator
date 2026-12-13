@@ -175,6 +175,8 @@ services:
       CDG_Tls__KeyFile: /custody/tls.key
       CDG_Audit__ServerLogDirectory: /var/log/postgresql
       CDG_Audit__CompareInterval: "01:00:00"
+      CDG_Grants__MaximumDays: ${GRANTS_MAXIMUM_DAYS:?defina GRANTS_MAXIMUM_DAYS (operacao/060)}
+      CDG_Grants__NoticeLead: ${GRANTS_NOTICE_LEAD:?defina GRANTS_NOTICE_LEAD (operacao/060)}
     group_add:
       - "999"
     ports:

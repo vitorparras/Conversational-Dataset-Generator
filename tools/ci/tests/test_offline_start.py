@@ -223,6 +223,11 @@ class OfflineStartTests(unittest.TestCase):
         self.assertIn('export CDG_Audit__ServerLogDirectory="$custody/serverlog"', script)
         self.assertIn("CDG_Audit__CompareInterval=01:00:00", script)
 
+    def test_the_script_gives_the_host_the_limits_of_a_grant(self) -> None:
+        script = START_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("CDG_Grants__MaximumDays=90 CDG_Grants__NoticeLead=7", script)
+
     def test_the_server_has_no_network_and_the_host_joins_its_namespace(self) -> None:
         runner = DockerRunner(evidence())
 

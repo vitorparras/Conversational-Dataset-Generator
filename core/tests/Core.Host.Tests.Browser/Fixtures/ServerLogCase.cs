@@ -26,19 +26,21 @@ internal static class ServerLogCase
             {
                 var chain = NpgsqlDataSource.Create(setup.Database.AppConnectionString);
                 var database = new NpgsqlConnectionStringBuilder(setup.Database.AppConnectionString).Database!;
-                var at = DateTimeOffset.UtcNow.AddMinutes(-1);
-                File.WriteAllLines(Path.Combine(directory, "postgresql-a.csv"),
-                [
-                    Line(at, "app", database, "WRITE", "INSERT", "public.person"),
-                    Line(at.AddSeconds(1), OtherRole, database, "WRITE", "UPDATE", "public.person"),
-                    Line(at.AddSeconds(2), "app", database, "READ", "SELECT", "public.custody_event"),
-                ]);
+                File.WriteAllLines(Path.Combine(directory, "postgresql-a.csv"), Lines(DateTimeOffset.UtcNow.AddMinutes(-1), database));
                 _ = services.AddSingleton(new ServerAuditLog(directory)).AddSingleton(new AuditComparer(chain, directory));
             },
             Screens = ServerLogScreensEndpoint.Map,
             Disposing = () => Directory.Delete(directory, recursive: true),
         };
     }
+
+    /// <summary>The three lines of the log, one second apart from the instant.</summary>
+    private static string[] Lines(DateTimeOffset at, string database) =>
+    [
+        Line(at, "app", database, "WRITE", "INSERT", "public.person"),
+        Line(at.AddSeconds(1), OtherRole, database, "WRITE", "UPDATE", "public.person"),
+        Line(at.AddSeconds(2), "app", database, "READ", "SELECT", "public.custody_event"),
+    ];
 
     /// <summary>One csvlog line of an audited statement, as the server writes it.</summary>
     private static string Line(DateTimeOffset at, string role, string database, string kind, string command, string table)

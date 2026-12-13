@@ -26,6 +26,11 @@ public sealed class ServerLogListingTests
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         var page = await new HtmlParser().ParseDocumentAsync(body, cancellationToken);
 
+        foreach (var shape in page.QuerySelectorAll(".mark__shape"))
+        {
+            shape.Remove();
+        }
+
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.DoesNotContain("zqx-text", body, StringComparison.Ordinal);
         Assert.Equal(

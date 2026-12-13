@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Core.Ingestion.Contracts.Reversal;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Custody;
@@ -69,7 +70,7 @@ public sealed class ReversalRequestsTests
         var second = await SecondCuratorAsync(world);
         var request = await AskedAsync(world);
         await ReversalRows.ExpiredAsync(world, (1, request), second);
-        Assert.Equal(ReversalState.Expired, (await world.ReversalRequestReader.ReadAsync(1, request, Token))!.State);
+        Assert.Equal(ReversalState.Expired, (await world.ReversalRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token))!.State);
         var until = DateTimeOffset.UtcNow.AddDays(7);
         var before = (await world.ScalarAsync(DatabaseMoment))!;
 
@@ -78,7 +79,7 @@ public sealed class ReversalRequestsTests
         var again = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, request, second), until.AddDays(1), Token);
 
         Assert.Equal((ReversalOutcome.Recorded, ReversalOutcome.Closed), (renewed.Outcome, again.Outcome));
-        var read = await world.ReversalRequestReader.ReadAsync(1, request, Token);
+        var read = await world.ReversalRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token);
         Assert.Equal((ReversalState.Authorized, until.ToUnixTimeMilliseconds(), second), (read!.State, read.ValidUntil?.ToUnixTimeMilliseconds(), read.AuthorizedBy));
         var past = DateTimeOffset.UtcNow.AddDays(-1).ToString("u", CultureInfo.InvariantCulture)[..10];
         var rows = ((string)(await world.OwnerInDomainAsync(1, Authorizations))!).Split(';');
@@ -110,7 +111,7 @@ public sealed class ReversalRequestsTests
 
         Assert.All(acts, act => Assert.Equal((ReversalOutcome.NotRecorded, CustodyOutcome.ChainBroken), (act.Outcome, act.Refusal?.Outcome)));
         Assert.Equal((0L, 1L, events), (await CountAsync(world, CountAuthorizations), await CountAsync(world, CountRequests), await CountAsync(world, CountEvents)));
-        Assert.Equal(ReversalState.Pending, (await world.ReversalRequestReader.ReadAsync(1, request, Token))!.State);
+        Assert.Equal(ReversalState.Pending, (await world.ReversalRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token))!.State);
     }
 
     [DatabaseFact]
@@ -201,7 +202,7 @@ public sealed class ReversalRequestsTests
             Assert.Equal(ReversalRefusal, refused.SqlState);
         }
 
-        Assert.Equal((0L, ReversalState.Pending), (await CountAsync(world, CountAuthorizations), (await world.ReversalRequestReader.ReadAsync(1, request, Token))!.State));
+        Assert.Equal((0L, ReversalState.Pending), (await CountAsync(world, CountAuthorizations), (await world.ReversalRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token))!.State));
     }
 
     [DatabaseFact]

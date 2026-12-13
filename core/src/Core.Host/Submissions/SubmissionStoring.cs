@@ -91,7 +91,7 @@ internal static class SubmissionStoring
             var written = await SubmissionSwapping.WriteAsync(new(intake, logger), kept, new(decided, positions, sanitized), cancellationToken).ConfigureAwait(false);
             if (kept.Form == MaterialForm.Conversation && intake.Marking is { } marking)
             {
-                await marking.MarkAsync(kept.DomainId, kept.BatchId, written, cancellationToken).ConfigureAwait(false);
+                await marking.MarkAsync(new ReplicationTarget(ContentActor.Person(kept.AuthorId), kept.DomainId, kept.BatchId), written, cancellationToken).ConfigureAwait(false);
             }
 
             return Keeping.Kept;
@@ -232,7 +232,7 @@ internal static class SubmissionStoring
         /// <param name="cancellationToken">Cancels the writing.</param>
         internal async Task<Keeping> KeepAsync(Kept kept, CancellationToken cancellationToken)
         {
-            var closing = new BatchClosing(kept.DomainId, kept.BatchId, CustodyAuthor.System);
+            var closing = new BatchClosing(kept.DomainId, kept.BatchId, CustodyAuthor.System) { Submitter = kept.AuthorId };
             var stored = await StoreAsync(Intake, kept, Logger, cancellationToken).ConfigureAwait(false);
             stored = stored == Keeping.Kept ? await SubmissionCleaning.RecordedAsync(Batches, Intake.Cleaner.Version, kept, cancellationToken).ConfigureAwait(false) : stored;
             if (stored == Keeping.Kept)

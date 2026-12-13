@@ -7,6 +7,7 @@ using Core.Host.Screens;
 using Core.Host.Submissions;
 using Core.Host.Tests.Analysis;
 using Core.Ingestion;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
@@ -40,7 +41,7 @@ public sealed class SubmissionPathTests
         await using var world = await SubmissionWorld.CreateAsync();
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request());
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var entry = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal((SubmissionState.Accepted, BatchState.Open, 2L), (outcome.State, entry!.State, await world.ItemRowsAsync()));
     }
@@ -52,7 +53,7 @@ public sealed class SubmissionPathTests
         var request = SubmissionWorld.Request() with { DeclaredForm = MaterialForm.Comment };
 
         var outcome = await world.SubmitAsync(request);
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var entry = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal((SubmissionState.Rejected, BatchState.Rejected, outcome.Reason!.Code, 0L), (outcome.State, entry!.State, entry.Reason, await world.ItemRowsAsync()));
     }
@@ -63,7 +64,7 @@ public sealed class SubmissionPathTests
         await using var world = await SubmissionWorld.CreateAsync();
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request(content: "isto nao e um arquivo de conversa"));
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var entry = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal((SubmissionState.Rejected, BatchState.Rejected, outcome.Reason!.Code, 0L), (outcome.State, entry!.State, entry.Reason, await world.ItemRowsAsync()));
     }
@@ -91,7 +92,7 @@ public sealed class SubmissionPathTests
         var service = new SubmissionService(intake, new IngestionBatches(world.DataSource, conditions), world.DataSource, NullLogger.Instance);
 
         var outcome = await service.SubmitAsync(SubmissionWorld.Request(), TestContext.Current.CancellationToken);
-        var entry = await service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var entry = await service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (SubmissionKind.Unavailable, "write_failed", BatchState.Rejected, "write_failed", 0L),

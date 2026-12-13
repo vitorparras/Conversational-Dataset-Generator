@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
@@ -29,7 +30,7 @@ public sealed class BatchDeclaredDigestTests
         var receipt = new SubmissionReceipt(Hex32, 1234, Hex64) { Declared = new DeclaredDigest(algorithm, digest) };
 
         var opened = await IngestionWorld.BatchesOf(world).OpenAsync(new BatchOpening(1, 1, null, new SubmissionOpening(receipt, OriginDeclaration.Unknown)), TestContext.Current.CancellationToken);
-        var entry = await new BatchRegister(world.DataSource).ReadAsync([1], opened.BatchId!.Value, TestContext.Current.CancellationToken);
+        var entry = await new BatchRegister(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [1], opened.BatchId!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal(new DeclaredDigest(algorithm, digest), entry!.Receipt!.Declared);
     }
@@ -41,7 +42,7 @@ public sealed class BatchDeclaredDigestTests
         var receipt = new SubmissionReceipt(Hex32, 1234, Hex64);
 
         var opened = await IngestionWorld.BatchesOf(world).OpenAsync(new BatchOpening(1, 1, null, new SubmissionOpening(receipt, OriginDeclaration.Unknown)), TestContext.Current.CancellationToken);
-        var entry = await new BatchRegister(world.DataSource).ReadAsync([1], opened.BatchId!.Value, TestContext.Current.CancellationToken);
+        var entry = await new BatchRegister(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [1], opened.BatchId!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal((receipt, (DeclaredDigest?)null), (entry!.Receipt, entry.Receipt!.Declared));
     }

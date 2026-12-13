@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -29,12 +30,12 @@ public sealed class BatchPreviousTests
         Assert.Equal(
             [accepted, null, null, null, null, elsewhere],
             [
-                await register.PreviousAsync(IngestionWorld.Domain, Digest('a'), token),
-                await register.PreviousAsync(IngestionWorld.Domain, Digest('b'), token),
-                await register.PreviousAsync(IngestionWorld.Domain, Digest('c'), token),
-                await register.PreviousAsync(IngestionWorld.Domain, Digest('e'), token),
-                await register.PreviousAsync(IngestionWorld.Domain, Digest('d'), token),
-                await register.PreviousAsync(Other, Digest('d'), token),
+                await register.PreviousAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, Digest('a'), token),
+                await register.PreviousAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, Digest('b'), token),
+                await register.PreviousAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, Digest('c'), token),
+                await register.PreviousAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, Digest('e'), token),
+                await register.PreviousAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, Digest('d'), token),
+                await register.PreviousAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Other, Digest('d'), token),
             ]);
     }
 
@@ -47,8 +48,8 @@ public sealed class BatchPreviousTests
         Assert.Equal(
             ["digest", "digest"],
             [
-                Param(() => register.PreviousAsync(1, null!, CancellationToken.None)),
-                Param(() => register.PreviousAsync(1, string.Empty, CancellationToken.None)),
+                Param(() => register.PreviousAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, null!, CancellationToken.None)),
+                Param(() => register.PreviousAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, string.Empty, CancellationToken.None)),
             ]);
     }
 

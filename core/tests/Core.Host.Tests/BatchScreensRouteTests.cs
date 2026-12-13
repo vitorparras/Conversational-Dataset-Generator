@@ -174,6 +174,8 @@ public sealed class BatchScreensRouteTests
                 "INSERT INTO public.domain (name) VALUES ('zqx-dominio-a'), ('zqx-dominio-b')",
                 "INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo')",
                 "INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora', 'Anotação')");
+            // The people hold their grants in the database too, which gives the domain to no one else; the gate of the world still decides first.
+            await database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
             await database.RunAsOwnerAsync(SeededBatches.Statements(1, 2));
             if (twentyMore)
             {

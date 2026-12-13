@@ -51,17 +51,18 @@ internal sealed class ItemDesk
     }
 
     /// <summary>The facts of an item of an accepted batch of the domain; none when the domain holds no such item.</summary>
-    internal async Task<ItemFacts?> FactsAsync(int domainId, long itemId, CancellationToken cancellationToken)
+    internal async Task<ItemFacts?> FactsAsync(long reader, int domainId, long itemId, CancellationToken cancellationToken)
     {
-        var rows = await listing.PageAsync(domainId, new CollectionFilter { Item = itemId, Take = 1 }, cancellationToken).ConfigureAwait(false);
+        var actor = ContentActor.Person(reader);
+        var rows = await listing.PageAsync(actor, domainId, new CollectionFilter { Item = itemId, Take = 1 }, cancellationToken).ConfigureAwait(false);
         if (rows is not [var entry])
         {
             return null;
         }
 
-        var origin = await register.ProvenanceAsync([domainId], itemId, cancellationToken).ConfigureAwait(false);
+        var origin = await register.ProvenanceAsync(actor, [domainId], itemId, cancellationToken).ConfigureAwait(false);
         var sender = origin is null ? null : (await registry.NamesOfAsync([origin.SubmittedBy], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(origin.SubmittedBy, Removed);
-        var record = entry.Condition == CollectionCondition.Emptied ? await emptied.ReadAsync(domainId, itemId, cancellationToken).ConfigureAwait(false) : null;
+        var record = entry.Condition == CollectionCondition.Emptied ? await emptied.ReadAsync(actor, domainId, itemId, cancellationToken).ConfigureAwait(false) : null;
         return new ItemFacts(entry, origin?.SubmittedAt, sender, record);
     }
 
@@ -81,7 +82,7 @@ internal sealed class ItemDesk
 
         var content = CompositionRoot.ContentOf(reading, await RegisteredLabels.ReadAsync(source, cancellationToken).ConfigureAwait(false));
         return await CompositionRoot.ReadingOf(source, content)
-            .ReadAsync(new ContentRead(CustodyAuthor.Person(reader), ContentColumns.PseudonymizedText, domainId, itemId), cancellationToken)
+            .ReadAsync(new ContentRead(ContentActor.Person(reader), ContentColumns.PseudonymizedText, domainId, itemId), cancellationToken)
             .ConfigureAwait(false);
     }
 

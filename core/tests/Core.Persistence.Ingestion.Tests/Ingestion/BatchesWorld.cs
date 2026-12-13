@@ -23,9 +23,10 @@ internal sealed class BatchesWorld : IAsyncDisposable
         var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
-            "INSERT INTO public.person (name, function_name) VALUES ('zqx-active', 'Anotação'), ('zqx-gone', 'Anotação'), ('zqx-curator', 'Curadoria do acervo')",
-            "UPDATE public.person SET active = false WHERE name = 'zqx-gone'");
+            "INSERT INTO public.person (name, function_name) VALUES ('zqx-active', 'Anotação'), ('zqx-gone', 'Anotação'), ('zqx-curator', 'Curadoria do acervo')");
         await database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
+        // Deactivated after the grants, so that zqx-gone holds one and only the chain refuses what it does.
+        await database.RunAsOwnerAsync("UPDATE public.person SET active = false WHERE name = 'zqx-gone'");
         return new BatchesWorld(database, NpgsqlDataSource.Create(database.AppConnectionString));
     }
 
@@ -67,7 +68,7 @@ internal sealed class BatchesWorld : IAsyncDisposable
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]
     public async Task<object?> InDomainAsync(int domainId, string statement, params (string Name, object Value)[] parameters)
     {
-        await using var transaction = await ContentTransaction.BeginAsync(DataSource, domainId, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), domainId, TestContext.Current.CancellationToken);
         await using var command = transaction.CreateCommand(statement);
         foreach (var (name, value) in parameters)
         {

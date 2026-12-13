@@ -30,7 +30,7 @@ internal sealed class FidelityWorld : IAsyncDisposable
         this.database = database;
         DataSource = dataSource;
         this.custody = custody;
-        RealWriter = new ContentWriter(dataSource, custody.Content);
+        RealWriter = new ContentWriter(dataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck));
         Writer = new SeededWriter(RealWriter);
         Reader = new ProtectedContentReader(dataSource, custody.Content, new CustodyChain(dataSource));
         Registry = new PersonRegistry(dataSource);
@@ -43,7 +43,7 @@ internal sealed class FidelityWorld : IAsyncDisposable
     public NpgsqlDataSource DataSource { get; }
 
     /// <summary>The writer as the system has it, which adds content only to a batch that is open; <see cref="Writer" /> adds into a batch accepted at creation.</summary>
-    public ContentWriter RealWriter { get; }
+    public ActingWriter RealWriter { get; }
 
     public SeededWriter Writer { get; }
 
@@ -99,7 +99,7 @@ internal sealed class FidelityWorld : IAsyncDisposable
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]
     public async Task<object?> InDomainAsync(int domainId, string statement, params (string Name, object Value)[] parameters)
     {
-        await using var transaction = await ContentTransaction.BeginAsync(DataSource, domainId, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), domainId, TestContext.Current.CancellationToken);
         await using var command = transaction.CreateCommand(statement);
         foreach (var (name, value) in parameters)
         {
@@ -131,7 +131,7 @@ internal sealed class FidelityWorld : IAsyncDisposable
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]
     public static async Task<object?> InSystemScopeAsync(NpgsqlDataSource source, int domainId, string statement)
     {
-        await using var transaction = await ContentTransaction.BeginSystemAsync(source, domainId, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginSystemAsync(source, SystemWork.GuaranteeCheck, domainId, TestContext.Current.CancellationToken);
         await using var command = transaction.CreateCommand(statement);
         var result = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
         return result is DBNull ? null : result;

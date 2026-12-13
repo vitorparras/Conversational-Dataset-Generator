@@ -99,7 +99,7 @@ public sealed class SamplePseudonymizedAnswerTests
         var outcomes = new List<BatchReviewOutcome>();
         for (var place = 1; place <= 3; place++)
         {
-            outcomes.Add((await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, place), TestContext.Current.CancellationToken)).Outcome);
+            outcomes.Add((await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, IngestionWorld.Person, place), TestContext.Current.CancellationToken)).Outcome);
         }
 
         Assert.Equal([BatchReviewOutcome.Marked, BatchReviewOutcome.Marked, BatchReviewOutcome.Marked], outcomes);
@@ -112,7 +112,7 @@ public sealed class SamplePseudonymizedAnswerTests
         var batch = await DrawnAsync(world, IngestionWorld.Domain);
         _ = await world.AsSuperuserAsync(StripAt, ("id", batch), ("place", 3));
         var marks = new SampleMarks(world.DataSource);
-        var marking = new BatchMarking(IngestionWorld.Domain, batch, 1);
+        var marking = new BatchMarking(IngestionWorld.Domain, batch, IngestionWorld.Person, 1);
 
         var first = await marks.MarkAsync(marking, TestContext.Current.CancellationToken);
         var repeated = await marks.MarkAsync(marking, TestContext.Current.CancellationToken);

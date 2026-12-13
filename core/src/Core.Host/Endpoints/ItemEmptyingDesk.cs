@@ -1,5 +1,5 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
-using Core.Persistence.Custody;
 using Core.Persistence.Domains;
 using Npgsql;
 
@@ -36,10 +36,12 @@ internal sealed class ItemEmptyingDesk
     }
 
     /// <summary>The record of the emptying of the item; none when the item was not emptied, is not in the domain or does not exist: the record does not tell them apart.</summary>
+    /// <param name="reader">The person of the session, who reads.</param>
     /// <param name="domainId">The domain the item is looked for in.</param>
     /// <param name="itemId">The identifier of the item.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    internal Task<EmptiedItem?> RecordOfAsync(int domainId, long itemId, CancellationToken cancellationToken) => records.ReadAsync(domainId, itemId, cancellationToken);
+    internal Task<EmptiedItem?> RecordOfAsync(long reader, int domainId, long itemId, CancellationToken cancellationToken) =>
+        records.ReadAsync(ContentActor.Person(reader), domainId, itemId, cancellationToken);
 
     /// <summary>Empties the item in the name of the person of the session, with the motive and the protocol of the request; the answer says how it ended.</summary>
     /// <param name="entered">The identifier of the one who entered, the person of the session; never one a request says.</param>
@@ -48,7 +50,7 @@ internal sealed class ItemEmptyingDesk
     internal Task<EmptyingResult> EmptyAsync(long entered, EmptyingRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return emptier.EmptyAsync(new ItemEmptying(CustodyAuthor.Person(entered), request.DomainId, request.ItemId, request.Motive, request.Reference), cancellationToken);
+        return emptier.EmptyAsync(new ItemEmptying(ContentActor.Person(entered), request.DomainId, request.ItemId, request.Motive, request.Reference), cancellationToken);
     }
 
     /// <summary>What the confirmation of the emptying sends: the item of the domain, why, and the protocol that asked.</summary>

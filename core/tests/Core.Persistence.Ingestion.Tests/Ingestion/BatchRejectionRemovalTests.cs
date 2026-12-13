@@ -31,7 +31,7 @@ public sealed class BatchRejectionRemovalTests
         var item = await IngestionWorld.AddItemAsync(world, batch);
         _ = await IngestionWorld.AddMapAsync(world, batch, item);
         var occurrence = new StoredOccurrence(item, 0, new string('a', 64), new string('b', 64), 40, Said);
-        await new ReplicationStore(world.DataSource).RecordAsync(new ReplicationTarget(IngestionWorld.Domain, batch), [occurrence], [new StoredMark(item, 0, item, 0)], token);
+        await new ReplicationStore(world.DataSource).RecordAsync(new ReplicationTarget(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch), [occurrence], [new StoredMark(item, 0, item, 0)], token);
         var before = await CountedAsync(world);
 
         var rejected = await IngestionWorld.RejectAsync(world, batch, "invalid_rows");
@@ -55,9 +55,9 @@ public sealed class BatchRejectionRemovalTests
         Assert.Equal(
             [open, accepted, rejected],
             [
-                Assert.Single(await register.ListAsync(new BatchFilter { Domains = domains, State = BatchState.Open }, token)).Id,
-                Assert.Single(await register.ListAsync(new BatchFilter { Domains = domains, State = BatchState.Accepted }, token)).Id,
-                Assert.Single(await register.ListAsync(new BatchFilter { Domains = domains, State = BatchState.Rejected }, token)).Id,
+                Assert.Single(await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, State = BatchState.Open }, token)).Id,
+                Assert.Single(await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, State = BatchState.Accepted }, token)).Id,
+                Assert.Single(await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, State = BatchState.Rejected }, token)).Id,
             ]);
     }
 

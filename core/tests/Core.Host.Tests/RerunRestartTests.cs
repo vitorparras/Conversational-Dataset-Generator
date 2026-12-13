@@ -1,6 +1,7 @@
 using System.Globalization;
 using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Custody;
@@ -56,7 +57,7 @@ public sealed class RerunRestartTests
         var second = await queue.TakeAsync(SubmissionWorld.Domain, steps.Version, cancellationToken) ?? throw new InvalidOperationException("No second item was queued.");
         var curator = await CuratorAsync(world);
         var emptied = await new ContentEmptier(source).EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(curator), SubmissionWorld.Domain, second.ItemId, EmptyingMotive.RemovalRequestedBySubject, "PROT-2026/0097"), cancellationToken);
+            new ItemEmptying(ContentActor.Person(curator), SubmissionWorld.Domain, second.ItemId, EmptyingMotive.RemovalRequestedBySubject, "PROT-2026/0097"), cancellationToken);
         Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
         return (asked.RerunId!.Value, first.ItemId, second.ItemId);
     }

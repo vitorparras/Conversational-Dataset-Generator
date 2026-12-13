@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
@@ -118,7 +119,7 @@ public sealed class ItemClearanceCustodyTests
         var curator = await world.PersonAsync("zqx-curator");
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.Emptier.EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(curator), IngestionWorld.Domain, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token));
+            new ItemEmptying(ContentActor.Person(curator), IngestionWorld.Domain, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token));
 
         Assert.Equal(("CE005", "item_cleared", 0L), (refused.SqlState, refused.TableName, await ClearancesAsync(world)));
     }

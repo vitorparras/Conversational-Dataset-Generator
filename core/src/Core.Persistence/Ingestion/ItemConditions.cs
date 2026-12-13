@@ -17,19 +17,21 @@ public sealed class ItemConditions
     }
 
     /// <summary>The condition of an item of the stock; null when the domain holds no such item among the ones that can be read (the item of a batch not accepted is not one).</summary>
+    /// <param name="actor">Who reads it.</param>
     /// <param name="domainId">The domain of the item.</param>
     /// <param name="itemId">The item.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<string?> OfAsync(int domainId, long itemId, CancellationToken cancellationToken)
+    public Task<string?> OfAsync(ContentActor actor, int domainId, long itemId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(itemId);
-        return ReadingAsync(domainId, itemId, cancellationToken);
+        return ReadingAsync(actor, domainId, itemId, cancellationToken);
     }
 
-    private async Task<string?> ReadingAsync(int domainId, long itemId, CancellationToken cancellationToken)
+    private async Task<string?> ReadingAsync(ContentActor actor, int domainId, long itemId, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var command = transaction.CreateCommand(ContentQueries.ReadItemCondition);

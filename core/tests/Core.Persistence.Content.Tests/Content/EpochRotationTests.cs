@@ -32,9 +32,9 @@ public sealed class EpochRotationTests
 
         var wrappedAfter = await world.StoredAsync(1, "SELECT dek_wrapped FROM content.item_text WHERE id = @id", first);
         var reading = world.ReaderWith(epochs);
-        var raw = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, first), TestContext.Current.CancellationToken);
-        var entries = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.Entries, 1, map), TestContext.Current.CancellationToken);
-        var other = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 2, second), TestContext.Current.CancellationToken);
+        var raw = await reading.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.Rotation), ContentColumns.RawText, 1, first), TestContext.Current.CancellationToken);
+        var entries = await reading.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.Rotation), ContentColumns.Entries, 1, map), TestContext.Current.CancellationToken);
+        var other = await reading.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.Rotation), ContentColumns.RawText, 2, second), TestContext.Current.CancellationToken);
         var epochsNow = (await world.InDomainAsync(1, Epochs), await world.InDomainAsync(1, MapEpochs), await world.InDomainAsync(2, Epochs));
         Assert.Equal((3, ("2", "2", "2"), false), (rewrapped, epochsNow, wrappedBefore.SequenceEqual(wrappedAfter)));
         Assert.Equal((Raw, Entries, Raw), (raw.Text, entries.Text, other.Text));
@@ -118,7 +118,7 @@ public sealed class EpochRotationTests
         var kept = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
         var curator = await world.PersonAsync("zqx-curator");
         _ = await world.Emptier.EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(curator), 1, gone, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), TestContext.Current.CancellationToken);
+            new ItemEmptying(ContentActor.Person(curator), 1, gone, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), TestContext.Current.CancellationToken);
         using var epochs = SyntheticCustody.HoldingEpochs([1, 2], ContentWorld.Labels);
 
         var rewrapped = await new EpochRotation(world.DataSource, epochs.Keys).RotateAsync(TestContext.Current.CancellationToken);

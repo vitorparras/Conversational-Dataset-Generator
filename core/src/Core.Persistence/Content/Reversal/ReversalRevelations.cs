@@ -82,7 +82,7 @@ public sealed class ReversalRevelations
         ListedReversal? request = null;
         var recorded = await ReversalAttempts.RetriedAsync(dataSource, async scope =>
         {
-            await DeclareAsync(scope, act.DomainId, cancellationToken).ConfigureAwait(false);
+            await ContentTransaction.DeclareAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
             request = await ReversalStanding.ReadAsync(scope, act.RequestId, cancellationToken).ConfigureAwait(false);
             return await JudgeAsync(scope, act, request, cancellationToken).ConfigureAwait(false);
         }, time, cancellationToken).ConfigureAwait(false);
@@ -94,7 +94,7 @@ public sealed class ReversalRevelations
     /// <summary>Opens the map of the item, now that the revelation is committed, and finds the original of the marker in it; the reading is an event of its own, before the value.</summary>
     private async Task<ReversalRevelation> OpenAsync(ReversalAct act, ListedReversal request, CancellationToken cancellationToken)
     {
-        var (at, map) = await InDomainAsync(act.DomainId, async scope => (
+        var (at, map) = await InDomainAsync(ContentActor.Person(act.PersonId), act.DomainId, async scope => (
             (await ReversalStanding.ReadAsync(scope, request.Id, cancellationToken).ConfigureAwait(false))?.RevealedAt,
             await ScalarAsync(scope, (ContentQueries.ReadMapOfItem, [new("item", NpgsqlDbType.Bigint, request.ItemId)]), cancellationToken).ConfigureAwait(false)),
             cancellationToken).ConfigureAwait(false);
@@ -103,7 +103,7 @@ public sealed class ReversalRevelations
             return new ReversalRevelation(ReversalOutcome.Emptied) { RevealedAt = at };
         }
 
-        var read = await ReadMapAsync(new ContentRead(CustodyAuthor.Person(act.PersonId), ContentColumns.Entries, act.DomainId, mapId), cancellationToken).ConfigureAwait(false);
+        var read = await ReadMapAsync(new ContentRead(ContentActor.Person(act.PersonId), ContentColumns.Entries, act.DomainId, mapId), cancellationToken).ConfigureAwait(false);
         return read.Outcome == ContentReadOutcome.Read
             ? new ReversalRevelation(ReversalOutcome.Recorded) { RevealedAt = at, Identity = MapEntryJson.OriginalOf(read.Text!, request.Marker) }
             : new ReversalRevelation(ReversalOutcome.NotRecorded) { RevealedAt = at, Refusal = read.Refusal };
@@ -116,9 +116,9 @@ public sealed class ReversalRevelations
     private Task<ContentReadResult> ReadMapAsync(ContentRead map, CancellationToken cancellationToken) =>
         ConflictRetry.RunAsync(() => reader.ReadAsync(map, cancellationToken), read => read.Refusal?.Outcome == CustodyOutcome.Conflict, ReversalAttempts.Plan(time), cancellationToken);
 
-    private async Task<T> InDomainAsync<T>(int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
+    private async Task<T> InDomainAsync<T>(ContentActor actor, int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             return await read(transaction.AsCustodyScope()).ConfigureAwait(false);

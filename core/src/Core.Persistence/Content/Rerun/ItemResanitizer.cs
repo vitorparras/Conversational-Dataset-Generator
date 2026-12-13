@@ -93,7 +93,7 @@ public sealed class ItemResanitizer
     private async Task<(RerunResult, CustodyResult?)> TreatInAsync(
         CustodyScope scope, RerunHold hold, (RerunSource Source, Answer Answer)? askedBefore, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        await DeclareAsync(scope, hold.DomainId, cancellationToken).ConfigureAwait(false);
+        await ContentTransaction.DeclareAsync(scope, ContentActor.Of(SystemWork.SanitizationRerun), hold.DomainId, cancellationToken).ConfigureAwait(false);
         var found = await RerunItemSource.ReadAsync(scope, hold.ItemId, cancellationToken).ConfigureAwait(false);
         if (found is not [{ } stored])
         {

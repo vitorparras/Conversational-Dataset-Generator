@@ -30,7 +30,7 @@ public sealed class KeyLossReadingTests
         using var others = SyntheticCustody.Holding(ContentWorld.Labels.Where(label => label != unloaded));
 
         var result = await world.ReaderWith(others).ReadAsync(
-            new ContentRead(CustodyAuthor.System, isRaw ? ContentColumns.RawText : ContentColumns.Entries, 1, isRaw ? item : map), TestContext.Current.CancellationToken);
+            new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), isRaw ? ContentColumns.RawText : ContentColumns.Entries, 1, isRaw ? item : map), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.LabelMissing, unloaded, null, 0L), (result.Outcome, result.Label, result.Text, await world.ScalarAsync(EventCount)));
     }
@@ -43,8 +43,8 @@ public sealed class KeyLossReadingTests
         using var none = SyntheticCustody.Holding("mapa-reversao/2/v1");
         var reader = world.ReaderWith(none);
 
-        var missing = await reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item + 100), TestContext.Current.CancellationToken);
-        var empty = await reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, 1, item), TestContext.Current.CancellationToken);
+        var missing = await reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item + 100), TestContext.Current.CancellationToken);
+        var empty = await reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.SanitizedText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.NotFound, ContentReadOutcome.Empty), (missing.Outcome, empty.Outcome));
     }
@@ -59,8 +59,8 @@ public sealed class KeyLossReadingTests
         var kept = await world.Writer.AddReversalMapAsync(2, other, Entries, TestContext.Current.CancellationToken);
         await DeclareAsync(world, "mapa-reversao/1/v1");
 
-        var refused = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.Entries, 1, lost), TestContext.Current.CancellationToken);
-        var read = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.Entries, 2, kept), TestContext.Current.CancellationToken);
+        var refused = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.Entries, 1, lost), TestContext.Current.CancellationToken);
+        var read = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.Entries, 2, kept), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.KeyLossDeclared, "mapa-reversao/1/v1", null), (refused.Outcome, refused.Label, refused.Text));
         Assert.Equal((ContentReadOutcome.Read, Entries), (read.Outcome, read.Text));
@@ -75,11 +75,11 @@ public sealed class KeyLossReadingTests
         var first = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), token);
         var second = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), token);
 
-        var one = await world.Reader.ReadFirstAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, RowId: 0), token);
-        var next = await world.Reader.ReadFirstAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, first), token);
-        var none = await world.Reader.ReadFirstAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, second), token);
+        var one = await world.Reader.ReadFirstAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, RowId: 0), token);
+        var next = await world.Reader.ReadFirstAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, first), token);
+        var none = await world.Reader.ReadFirstAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, second), token);
         await DeclareAsync(world, "texto-bruto/1/v1");
-        var lost = await world.Reader.ReadFirstAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, first), token);
+        var lost = await world.Reader.ReadFirstAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, first), token);
 
         Assert.Equal(
             (ContentReadOutcome.Read, first, ContentReadOutcome.Read, second, ContentReadOutcome.NotFound, 0L, ContentReadOutcome.KeyLossDeclared, second),
@@ -93,7 +93,7 @@ public sealed class KeyLossReadingTests
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
         await DeclareAsync(world, "texto-bruto/1/v1");
 
-        var raw = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+        var raw = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.KeyLossDeclared, "texto-bruto/1/v1", null), (raw.Outcome, raw.Label, raw.Text));
         Assert.Equal(0L, await world.ScalarAsync("SELECT count(*) FROM public.custody_event WHERE step = 'raw_text_read'"));
@@ -107,8 +107,8 @@ public sealed class KeyLossReadingTests
         var map = await world.Writer.AddReversalMapAsync(2, item, Entries, TestContext.Current.CancellationToken);
         await DeclareAsync(world, "master");
 
-        var raw = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 2, item), TestContext.Current.CancellationToken);
-        var entries = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.Entries, 2, map), TestContext.Current.CancellationToken);
+        var raw = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 2, item), TestContext.Current.CancellationToken);
+        var entries = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.Entries, 2, map), TestContext.Current.CancellationToken);
 
         Assert.Equal(("master", "master", ContentReadOutcome.KeyLossDeclared, ContentReadOutcome.KeyLossDeclared), (raw.Label, entries.Label, raw.Outcome, entries.Outcome));
     }

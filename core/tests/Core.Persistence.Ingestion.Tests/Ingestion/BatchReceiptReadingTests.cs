@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -64,5 +65,5 @@ public sealed class BatchReceiptReadingTests
     }
 
     private static Task<BatchEntry?> ReadAsync(BatchesWorld world, long batch) =>
-        new BatchRegister(world.DataSource).ReadAsync([IngestionWorld.Domain], batch, TestContext.Current.CancellationToken);
+        new BatchRegister(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [IngestionWorld.Domain], batch, TestContext.Current.CancellationToken);
 }

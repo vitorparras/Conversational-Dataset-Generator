@@ -96,7 +96,7 @@ public sealed partial class SubmissionPseudonymizingTests
             world.Batches, world.DataSource, NullLogger.Instance);
 
         var outcome = await unavailable.SubmitAsync(SubmissionWorld.Request(), Token);
-        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch!.Value, Token);
 
         // The batch submitted before holds its rows, so the reading sees the items it looks at; the item whose analysis failed is never written, so no row of its batch holds a
         // pseudonymized text, nor the sanitized one in its place, and none of its markers is held.
@@ -115,7 +115,7 @@ public sealed partial class SubmissionPseudonymizingTests
         using var cancelling = new CancellationTokenSource();
 
         var outcome = await CancelledBy(world, cancelling, afterTheItems).SubmitAsync(Conversation(("ZQXANA", "ZQX-FAKE-PERSON-1 viu"), ("ZQXBETO", "ZQX-FAKE-NOTHING de novo")), cancelling.Token);
-        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch!.Value, Token);
 
         // The markers are held for the batch before the first item and stay held when it is rejected, so that no other batch is given them (0057): none when the swap was cancelled,
         // the three of the conversation (its two authors and the mention) when the cancellation came after the items.
@@ -150,7 +150,7 @@ public sealed partial class SubmissionPseudonymizingTests
 
         // Whatever the failure of the swap, the batch is rejected as a write that failed, never left open behind an error of the server.
         var outcome = await service.SubmitAsync(request, Token);
-        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch!.Value, Token);
         Assert.Equal((BatchState.Rejected, SubmissionStoring.WriteFailed, "0,0,0"), (detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows))));
 
         var batch = Assert.Single(await world.StoredAsync("SELECT max(id)::text FROM content.ingestion_batch"));
@@ -176,7 +176,7 @@ public sealed partial class SubmissionPseudonymizingTests
         var outcome = await new SubmissionService(intake, world.Batches, world.DataSource, log).SubmitAsync(Conversation(("ZQXANA", "ZQX-FAKE-PERSON-1 viu")), Token);
 
         // The batch is rejected for the motive of the contract, with nothing sealed, and the caller hears that the write failed.
-        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch!.Value, Token);
         Assert.Equal((SubmissionKind.Unavailable, SubmissionStoring.WriteFailed), (outcome.Kind, outcome.Code));
         Assert.Equal((BatchState.Rejected, "pseudonym_of_removed", "0,0,0"), (detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows))));
         Assert.Equal(

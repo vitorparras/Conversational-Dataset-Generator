@@ -94,7 +94,7 @@ public sealed class RestoreRehearsalTests
 
     private static async Task<object?> InDomainCountAsync(RestoredCopy restored)
     {
-        await using var transaction = await ContentTransaction.BeginAsync(restored.App, 1, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(restored.App, ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken);
         await using var command = transaction.CreateCommand("SELECT count(*)::text FROM content.item_text WHERE emptied_at IS NULL");
         return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
     }

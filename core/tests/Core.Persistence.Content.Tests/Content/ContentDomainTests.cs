@@ -56,7 +56,7 @@ public sealed partial class ContentDomainTests
     {
         await using var database = await WithTwoDomainsAsync();
         await using var dataSource = NpgsqlDataSource.Create(database.AppConnectionString);
-        await using var transaction = await ContentTransaction.BeginAsync(dataSource, 1, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken);
         // nosemgrep: sql-concatenation-csharp interpolates only the name of the table this test creates, a constant.
         await using var insert = transaction.CreateCommand($"INSERT INTO {Table} (domain_id, body) VALUES (2, 'x')");
 
@@ -380,14 +380,14 @@ public sealed partial class ContentDomainTests
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
 
         _ = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
-            () => ContentTransaction.BeginAsync(dataSource, 0, TestContext.Current.CancellationToken));
+            () => ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 0, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task MissingDataSourceIsRefusedBeforeAnyConnectionOpens()
     {
         _ = await Assert.ThrowsAsync<ArgumentNullException>(
-            () => ContentTransaction.BeginAsync(null!, 1, TestContext.Current.CancellationToken));
+            () => ContentTransaction.BeginAsync(null!, ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken));
     }
 
     [DatabaseFact]
@@ -397,9 +397,9 @@ public sealed partial class ContentDomainTests
         await using var dataSource = SingleConnectionSource(database.AppConnectionString);
 
         _ = await Assert.ThrowsAsync<PostgresException>(
-            () => ContentTransaction.OpenAsync(dataSource, 1, "SELECT 1 / 0 WHERE @domain IS NOT NULL", TestContext.Current.CancellationToken));
+            () => ContentTransaction.OpenAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, "SELECT 1 / 0 WHERE @domain IS NOT NULL", TestContext.Current.CancellationToken));
 
-        await using var next = await ContentTransaction.BeginAsync(dataSource, 1, TestContext.Current.CancellationToken);
+        await using var next = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken);
         Assert.NotNull(next);
     }
 
@@ -408,10 +408,10 @@ public sealed partial class ContentDomainTests
     {
         await using var database = await WithTwoDomainsAsync();
         await using var dataSource = SingleConnectionSource(database.AppConnectionString);
-        var first = await ContentTransaction.BeginAsync(dataSource, 1, TestContext.Current.CancellationToken);
+        var first = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken);
         await first.DisposeAsync();
 
-        await using var next = await ContentTransaction.BeginAsync(dataSource, 1, TestContext.Current.CancellationToken);
+        await using var next = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken);
         Assert.NotNull(next);
     }
 
@@ -421,7 +421,7 @@ public sealed partial class ContentDomainTests
         await using var database = await WithTwoDomainsAsync();
         await using (var dataSource = NpgsqlDataSource.Create(database.OwnerConnectionString))
         {
-            var writing = await ContentTransaction.BeginAsync(dataSource, 1, TestContext.Current.CancellationToken);
+            var writing = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken);
             // nosemgrep: sql-concatenation-csharp interpolates only the name of the table this test creates, a constant.
             await using var insert = writing.CreateCommand($"INSERT INTO {Table} (domain_id, body) VALUES (1, 'a3')");
             _ = await insert.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
@@ -477,7 +477,7 @@ public sealed partial class ContentDomainTests
     private static async Task InsertAsync(string connectionString, int domain, params string[] bodies)
     {
         await using var dataSource = NpgsqlDataSource.Create(connectionString);
-        await using var transaction = await ContentTransaction.BeginAsync(dataSource, domain, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), domain, TestContext.Current.CancellationToken);
         foreach (var body in bodies)
         {
             // nosemgrep: sql-concatenation-csharp interpolates a table constant and literals the test itself passes.
@@ -491,7 +491,7 @@ public sealed partial class ContentDomainTests
     private static async Task<IReadOnlyList<string>> BodiesAsync(string connectionString, int domain)
     {
         await using var dataSource = NpgsqlDataSource.Create(connectionString);
-        await using var transaction = await ContentTransaction.BeginAsync(dataSource, domain, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), domain, TestContext.Current.CancellationToken);
         // nosemgrep: sql-concatenation-csharp interpolates only the name of the table this test creates, a constant.
         await using var select = transaction.CreateCommand($"SELECT body FROM {Table} ORDER BY body");
         await using var reader = await select.ExecuteReaderAsync(TestContext.Current.CancellationToken);

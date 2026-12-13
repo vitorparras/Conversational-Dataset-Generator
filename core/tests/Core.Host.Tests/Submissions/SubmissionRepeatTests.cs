@@ -1,6 +1,7 @@
 using System.Globalization;
 using Core.Host.Submissions;
 using Core.Ingestion;
+using Core.Persistence.Content;
 using Core.Persistence.Custody;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
@@ -24,7 +25,7 @@ public sealed class SubmissionRepeatTests
         var first = await world.SubmitAsync(SubmissionWorld.Request());
         await world.AcceptReviewedAsync(first.Batch!.Value);
         var again = await world.SubmitAsync(SubmissionWorld.Request());
-        var detail = await world.Service.DetailAsync(Granted, again.Batch!.Value, TestContext.Current.CancellationToken);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, again.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal((SubmissionState.Accepted, SubmissionState.Rejected, ReasonCodes.AlreadyReceived, first.Batch), (first.State, again.State, again.Reason!.Code, again.Reason.PreviousBatch));
         Assert.Equal((BatchState.Rejected, ReasonCodes.AlreadyReceived, first.Batch, first.Sha256), (detail!.State, detail.Reason, detail.PreviousBatch, detail.Receipt!.Digest));
@@ -40,7 +41,7 @@ public sealed class SubmissionRepeatTests
         var (both, turnedBack) = (sent.Select(each => each.Outcome).ToArray(), sent.Sum(each => each.TurnedBack));
         await world.AcceptReviewedAsync(both[0].Batch!.Value);
         await ReviewedBatches.ReviewCleanAsync(world.DataSource, SubmissionWorld.Domain, both[1].Batch!.Value, SubmissionWorld.Person);
-        var repeated = await world.Batches.AcceptAsync(new BatchClosing(SubmissionWorld.Domain, both[1].Batch!.Value, CustodyAuthor.System), TestContext.Current.CancellationToken);
+        var repeated = await world.Batches.AcceptAsync(new BatchClosing(SubmissionWorld.Domain, both[1].Batch!.Value, CustodyAuthor.System) { Submitter = SubmissionWorld.Person }, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (SubmissionState.Accepted, SubmissionState.Accepted, BatchOutcome.AlreadyReceived, 2L + turnedBack),
@@ -88,11 +89,11 @@ public sealed class SubmissionRepeatTests
         await using var world = await SubmissionWorld.CreateAsync();
         var outcome = await world.SubmitAsync(SubmissionWorld.Request());
         await world.AcceptReviewedAsync(outcome.Batch!.Value);
-        var batch = await world.Service.DetailAsync(Granted, outcome.Batch.Value, TestContext.Current.CancellationToken);
+        var batch = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch.Value, TestContext.Current.CancellationToken);
         var item = long.Parse(Assert.Single(await world.StoredAsync("SELECT id::text FROM content.item_text ORDER BY id LIMIT 1")), CultureInfo.InvariantCulture);
 
-        var provenance = await new BatchRegister(world.DataSource).ProvenanceAsync(Granted, item, TestContext.Current.CancellationToken);
-        var hidden = await new BatchRegister(world.DataSource).ProvenanceAsync([SubmissionWorld.OtherDomain], item, TestContext.Current.CancellationToken);
+        var provenance = await new BatchRegister(world.DataSource).ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, item, TestContext.Current.CancellationToken);
+        var hidden = await new BatchRegister(world.DataSource).ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.OtherDomain], item, TestContext.Current.CancellationToken);
 
         Assert.Equal(new ItemProvenance(outcome.Batch.Value, batch!.SubmittedAt, SubmissionWorld.Person, outcome.Submission), provenance);
         Assert.Null(hidden);
@@ -104,7 +105,7 @@ public sealed class SubmissionRepeatTests
         await using var world = await SubmissionWorld.CreateAsync();
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request(content: "isto nao e um arquivo de conversa"));
-        var listed = await world.Service.ListAsync(new BatchFilter { Domains = Granted, State = BatchState.Rejected }, TestContext.Current.CancellationToken);
+        var listed = await world.Service.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = Granted, State = BatchState.Rejected }, TestContext.Current.CancellationToken);
 
         var entry = Assert.Single(listed);
         Assert.Equal((outcome.Batch, outcome.Reason!.Code, SubmissionWorld.Person), (entry.Id, entry.Reason, entry.SubmittedBy));

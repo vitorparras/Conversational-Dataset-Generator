@@ -211,7 +211,7 @@ public sealed class WithheldRerunTests : IClassFixture<RerunDatabase>
     }
 
     private static Task<ContentReadResult> CommonAsync(RerunCase rerun, long item) =>
-        rerun.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, rerun.DomainId, item), Token);
+        rerun.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.SanitizationRerun), ContentColumns.SanitizedText, rerun.DomainId, item), Token);
 
     /// <summary>The rerun ended as expected, the item is cleared for no version, and the common reading of its sanitized text is told it is withheld.</summary>
     private static async Task AssertWithheldAfterAsync(RerunCase rerun, long item, (RerunOutcome Expected, RerunOutcome Actual) outcome) =>

@@ -5,7 +5,6 @@ using Core.Host.Tests.Analysis;
 using Core.Ingestion;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Reading;
-using Core.Persistence.Custody;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -96,7 +95,7 @@ public sealed class SubmissionDestinationsTests
         await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request());
-        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch!.Value, Token);
 
         Assert.Equal(
             (SubmissionKind.Unavailable, AnalysisUnavailable, BatchState.Rejected, AnalysisUnavailable, 0L),
@@ -109,7 +108,7 @@ public sealed class SubmissionDestinationsTests
         await using var world = await SubmissionWorld.CreateAsync(recognizer: AnsweringRecognizer.Unavailable(UnavailabilityReason.MalformedResponse));
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request());
-        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch!.Value, Token);
 
         Assert.Equal(
             (SubmissionKind.Unavailable, AnalysisUnavailable, BatchState.Rejected, AnalysisUnavailable, 0L),
@@ -124,7 +123,7 @@ public sealed class SubmissionDestinationsTests
         var content = SubmissionWorld.Messages(("ZQXUM", "ZQXUM ZQX-FAKE-PERSON"), ("ZQXDOIS", "ZQXDOIS ZQX-FAKE-PERSON"), ("ZQXTRES", "ZQXTRES ZQX-FAKE-PERSON"));
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request(content));
-        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch!.Value, Token);
 
         Assert.Equal(3, Assert.Single(recognizer.AskedItems).Texts.Count);
         Assert.Equal(
@@ -139,7 +138,7 @@ public sealed class SubmissionDestinationsTests
         await using var world = await SubmissionWorld.CreateAsync(recognizer: new CancellingRecognizer(cancelling));
 
         var outcome = await world.Service.SubmitAsync(SubmissionWorld.Request(Reversed), cancelling.Token);
-        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch!.Value, Token);
 
         Assert.Equal(
             (true, SubmissionKind.Unavailable, SubmissionStoring.SubmissionCancelled, BatchState.Rejected, SubmissionStoring.SubmissionCancelled, 0L),
@@ -153,13 +152,12 @@ public sealed class SubmissionDestinationsTests
     private static async Task<List<(int Item, int Start, int End, string Kind, OccurrenceDestination Destination)>> OccurrencesAsync(SubmissionWorld world, long batch)
     {
         await world.AcceptReviewedAsync(batch);
-        await world.GrantTheSubmitterAsync();
         var reader = new ItemOccurrenceReader(world.Reader);
         var items = await world.StoredAsync("SELECT id::text FROM content.item_text ORDER BY id");
         var found = new List<(int, int, int, string, OccurrenceDestination)>();
         foreach (var (id, position) in items.Select((id, position) => (long.Parse(id, System.Globalization.CultureInfo.InvariantCulture), position)))
         {
-            var read = await reader.ReadAsync(CustodyAuthor.Person(SubmissionWorld.Person), SubmissionWorld.Domain, id, Token);
+            var read = await reader.ReadAsync(ContentActor.Person(SubmissionWorld.Person), SubmissionWorld.Domain, id, Token);
             found.AddRange(read.Occurrences!.Select(occurrence => (position, occurrence.Start, occurrence.End, occurrence.Kind, occurrence.Destination)));
         }
 

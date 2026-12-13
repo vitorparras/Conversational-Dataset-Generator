@@ -39,7 +39,7 @@ public sealed class WithheldCountTests
         _ = await world.AsSuperuserAsync(WithholdItem, ("id", third));
         Assert.Equal(2L, await WithheldAsync(world, batch));
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, Token);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, Token);
 
         Assert.Equal((2L, 3L), (counts.WithheldItems, counts.Items));
     }
@@ -53,7 +53,7 @@ public sealed class WithheldCountTests
         _ = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         Assert.Equal(0L, await WithheldAsync(world, batch));
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, Token);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, Token);
 
         Assert.Equal((0L, 2L), (counts.WithheldItems, counts.Items));
     }
@@ -67,12 +67,12 @@ public sealed class WithheldCountTests
         var emptied = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         Assert.Equal(BatchOutcome.Accepted, (await IngestionWorld.AcceptAsync(world, batch)).Outcome);
         var emptying = await new ContentEmptier(world.DataSource).EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(await world.PersonAsync("zqx-curator")), IngestionWorld.Domain, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0999"), Token);
+            new ItemEmptying(ContentActor.Person(await world.PersonAsync("zqx-curator")), IngestionWorld.Domain, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0999"), Token);
 
         // The emptying writes the texts, so the emptied item holds no clearance: only the count of the detail leaves it out.
         Assert.Equal((EmptyingOutcome.Emptied, 1L), (emptying.Outcome, await WithheldAsync(world, batch)));
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, Token);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, Token);
 
         Assert.Equal((0L, 1L), (counts.WithheldItems, counts.Items));
     }
@@ -87,7 +87,7 @@ public sealed class WithheldCountTests
         Assert.Equal(1L, await WithheldAsync(world, batch));
 
         var undeclared = (long)(await world.AsSuperuserAsync(Count, ("batch", batch), ("domain", IngestionWorld.Domain)))!;
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, Token);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, Token);
 
         Assert.Equal((0L, 1L), (undeclared, counts.WithheldItems));
     }
@@ -103,7 +103,7 @@ public sealed class WithheldCountTests
         _ = await IngestionWorld.AddPseudonymizedItemAsync(world, cleared);
         Assert.Equal((1L, 0L), (await WithheldAsync(world, held), await WithheldAsync(world, cleared)));
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, cleared, Token);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, cleared, Token);
 
         Assert.Equal((0L, 1L), (counts.WithheldItems, counts.Items));
     }
@@ -130,7 +130,7 @@ public sealed class WithheldCountTests
         var batch = await IngestionWorld.OpenAsync(world);
         var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         _ = await world.AsSuperuserAsync(WithholdItem, ("id", item));
-        await using var transaction = await ContentTransaction.BeginAsync(world.DataSource, IngestionWorld.Domain, Token);
+        await using var transaction = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, Token);
 
         var before = await ScalarAsync(transaction, Scope);
         var counted = await ScalarAsync(transaction, Count, batch);

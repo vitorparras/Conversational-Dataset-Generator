@@ -217,7 +217,7 @@ public sealed class RestoredRerunAndMarkersTests
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of this test and the names of its tables, never input.")]
     private static async Task<object?> InDomainAsync(NpgsqlDataSource app, string statement)
     {
-        await using var transaction = await ContentTransaction.BeginAsync(app, 1, Token);
+        await using var transaction = await ContentTransaction.BeginAsync(app, ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
         await using var command = transaction.CreateCommand(statement);
         var result = await command.ExecuteScalarAsync(Token);
         await transaction.CommitAsync(Token);
@@ -229,7 +229,7 @@ public sealed class RestoredRerunAndMarkersTests
     private static async Task OwnerInDomainAsync(RestoredCopy restored, string? before, string statement, params (string Name, object Value)[] parameters)
     {
         await using var owner = NpgsqlDataSource.Create(restored.Database.OwnerConnectionString);
-        await using var transaction = await ContentTransaction.BeginAsync(owner, 1, Token);
+        await using var transaction = await ContentTransaction.BeginAsync(owner, ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
         foreach (var text in new[] { before, statement }.OfType<string>())
         {
             await using var command = transaction.CreateCommand(text);

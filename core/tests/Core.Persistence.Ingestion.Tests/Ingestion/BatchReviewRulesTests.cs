@@ -106,7 +106,7 @@ public sealed class BatchReviewRulesTests
         var marks = new SampleMarks(dataSource);
 
         var refused = new List<string?> { (await Assert.ThrowsAsync<ArgumentNullException>(() => marks.MarkAsync(null!, TestContext.Current.CancellationToken))).ParamName };
-        foreach (var request in new[] { new BatchMarking(0, 1, 1), new BatchMarking(1, 0, 1), new BatchMarking(1, 1, 0) })
+        foreach (var request in new[] { new BatchMarking(0, 1, 1, 1), new BatchMarking(1, 0, 1, 1), new BatchMarking(1, 1, 1, 0) })
         {
             refused.Add((await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => marks.MarkAsync(request, TestContext.Current.CancellationToken))).ParamName);
         }

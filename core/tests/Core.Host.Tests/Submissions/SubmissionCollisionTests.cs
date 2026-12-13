@@ -1,5 +1,6 @@
 using Core.Boundary.Fake;
 using Core.Host.Submissions;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -27,7 +28,7 @@ public sealed class SubmissionCollisionTests
 
         var kept = outcomes.Count(outcome => outcome.Kind == SubmissionKind.Done);
         var told = outcomes.Count(outcome => outcome.Kind == SubmissionKind.Collided);
-        var entries = await world.Service.ListAsync(new BatchFilter { Domains = [SubmissionWorld.Domain], Take = 100 }, TestContext.Current.CancellationToken);
+        var entries = await world.Service.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [SubmissionWorld.Domain], Take = 100 }, TestContext.Current.CancellationToken);
         var open = entries.Count(entry => entry.State == BatchState.Open);
         var rejected = entries.Where(entry => entry.State == BatchState.Rejected).Select(entry => entry.Reason).ToArray();
         var chain = string.Join(',', await world.Database.FirstColumnAsOwnerAsync(ChainInOrder));
@@ -48,7 +49,7 @@ public sealed class SubmissionCollisionTests
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request(SubmissionWorld.Messages(("ZQXANA", "ZQX-FAKE-PERSON-1 viu"), ("ZQXBETO", "e saiu"))));
 
-        var detail = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
         Assert.Equal((SubmissionKind.Collided, BatchState.Rejected, SubmissionStoring.Collision, 0L), (outcome.Kind, detail!.State, detail.Reason, await world.ItemRowsAsync()));
     }
 
@@ -65,7 +66,7 @@ public sealed class SubmissionCollisionTests
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request(SubmissionWorld.Messages(("ZQXANA", "ZQX-FAKE-PERSON-1 viu"), ("ZQXBETO", "e saiu"))));
 
-        var detail = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
         Assert.Equal((SubmissionKind.Collided, BatchState.Rejected, SubmissionStoring.Collision, 0L), (outcome.Kind, detail!.State, detail.Reason, await world.ItemRowsAsync()));
     }
 

@@ -149,7 +149,7 @@ public sealed class SampleRefusalGuardTests
         var marks = new SampleMarks(world.DataSource);
         for (var place = 1; place <= marked; place++)
         {
-            Assert.Equal(BatchReviewOutcome.Marked, (await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, place), Token)).Outcome);
+            Assert.Equal(BatchReviewOutcome.Marked, (await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, IngestionWorld.Person, place), Token)).Outcome);
         }
 
         foreach (var place in stripped)

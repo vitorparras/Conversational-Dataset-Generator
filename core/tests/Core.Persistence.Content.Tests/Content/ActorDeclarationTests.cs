@@ -1,0 +1,141 @@
+using System.Globalization;
+using Core.Persistence.Content;
+using Core.Persistence.Tests.Fixtures;
+using Npgsql;
+
+namespace Core.Persistence.Tests.Content;
+
+/// <summary>
+/// The database gives a transaction its domain only for the actor declared with it: a person while holding a grant in force in that domain, a work of the system by its
+/// name. Any other actor sees no row, under the owner credential too; a transaction that declares no actor still sees the domain, for the transition.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed class ActorDeclarationTests
+{
+    /// <summary>The domains of the batches seen, one batch for each domain of the world, read with no filter.</summary>
+    private const string Seen = "SELECT coalesce(string_agg(domain_id::text, ',' ORDER BY id), '') FROM content.ingestion_batch";
+    private const string Revoke = "UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = @person AND domain_id = @domain";
+
+    public static TheoryData<SystemWork> Works => new(Enum.GetValues<SystemWork>());
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task PersonWithAGrantSeesTheDomainWithoutAFilter()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+
+        Assert.Equal(("1", "2"), (await SeenAsync(world.DataSource, ContentActor.Person(reader), 1), await SeenAsync(world.DataSource, ContentActor.Person(reader), 2)));
+    }
+
+    [DatabaseFact]
+    public async Task TransactionWithoutDomainSeesNothing()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+
+        Assert.Equal(string.Empty, await SeenUnderAsync(world.Database.AppConnectionString, string.Create(CultureInfo.InvariantCulture, $"person:{reader}"), domain: string.Empty));
+    }
+
+    [DatabaseFact]
+    public async Task TwoPeopleInSequenceOnOneConnectionDoNotSeeEachOther()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var first = await world.PersonAsync("zqx-active");
+        var second = await world.PersonAsync("zqx-curator");
+        _ = await world.ScalarAsync(Revoke, ("person", first), ("domain", 2));
+        _ = await world.ScalarAsync(Revoke, ("person", second), ("domain", 1));
+        await using var oneConnection = NpgsqlDataSource.Create(
+            new NpgsqlConnectionStringBuilder(world.Database.AppConnectionString) { Pooling = true, MaxPoolSize = 1, Timeout = 3 }.ConnectionString);
+
+        var seen = (await SeenAsync(oneConnection, ContentActor.Person(first), 1), await SeenAsync(oneConnection, ContentActor.Person(second), 1),
+            await SeenAsync(oneConnection, ContentActor.Person(second), 2), await SeenAsync(oneConnection, ContentActor.Person(first), 2));
+
+        Assert.Equal(("1", string.Empty, "2", string.Empty), seen);
+    }
+
+    [DatabaseFact]
+    public async Task OwnerCredentialFollowsTheSameRule()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        _ = await world.ScalarAsync(Revoke, ("person", reader), ("domain", 2));
+        await using var owner = NpgsqlDataSource.Create(world.Database.OwnerConnectionString);
+
+        Assert.Equal(("1", string.Empty), (await SeenAsync(owner, ContentActor.Person(reader), 1), await SeenAsync(owner, ContentActor.Person(reader), 2)));
+    }
+
+    [DatabaseFact]
+    public async Task PersonWithoutAGrantSeesNothingEvenDeclaringTheDomain()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        _ = await world.ScalarAsync(Revoke, ("person", reader), ("domain", 1));
+
+        Assert.Equal(string.Empty, await SeenAsync(world.DataSource, ContentActor.Person(reader), 1));
+    }
+
+    [DatabaseFact]
+    public async Task RevokedGrantClosesTheDatabaseOnTheNextTransaction()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        var before = await SeenAsync(world.DataSource, ContentActor.Person(reader), 1);
+
+        _ = await world.ScalarAsync(Revoke, ("person", reader), ("domain", 1));
+
+        Assert.Equal(("1", string.Empty), (before, await SeenAsync(world.DataSource, ContentActor.Person(reader), 1)));
+    }
+
+    [DatabaseTheory]
+    [MemberData(nameof(Works))]
+    public async Task SystemWorkDeclaredByNameStillRuns(SystemWork work)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await world.ScalarAsync("UPDATE public.domain_grant SET revoked_at = now()");
+
+        Assert.Equal("1", await SeenAsync(world.DataSource, ContentActor.Of(work), 1));
+    }
+
+    [DatabaseTheory]
+    [InlineData("system:zqx-unknown")]
+    [InlineData("system:")]
+    [InlineData("person:zqx")]
+    [InlineData("person:0")]
+    public async Task ActorOffTheListSeesNothing(string actor)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        Assert.Equal(string.Empty, await SeenUnderAsync(world.Database.AppConnectionString, actor, domain: "1"));
+    }
+
+    [DatabaseFact]
+    public async Task TransactionWithoutActorStillSeesTheDomainForTheTransition()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        Assert.Equal("1", await SeenUnderAsync(world.Database.AppConnectionString, actor: string.Empty, domain: "1"));
+    }
+
+    private static async Task<string> SeenAsync(NpgsqlDataSource dataSource, ContentActor actor, int domainId)
+    {
+        await using var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, Token);
+        await using var seen = transaction.CreateCommand(Seen);
+        return (string)(await seen.ExecuteScalarAsync(Token))!;
+    }
+
+    /// <summary>What a transaction sees when it declares, by hand, the actor and the domain given, an empty one meaning none.</summary>
+    private static async Task<string> SeenUnderAsync(string connectionString, string actor, string domain)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(Token);
+        await using var transaction = await connection.BeginTransactionAsync(Token);
+        await using var declare = new NpgsqlCommand("SELECT pg_catalog.set_config('app.actor', @actor, true), pg_catalog.set_config('app.domain', @domain, true)", connection, transaction);
+        _ = declare.Parameters.AddWithValue("actor", actor);
+        _ = declare.Parameters.AddWithValue("domain", domain);
+        _ = await declare.ExecuteScalarAsync(Token);
+        await using var seen = new NpgsqlCommand(Seen, connection, transaction);
+        return (string)(await seen.ExecuteScalarAsync(Token))!;
+    }
+}

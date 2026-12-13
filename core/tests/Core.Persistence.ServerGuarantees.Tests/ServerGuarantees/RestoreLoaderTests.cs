@@ -223,8 +223,8 @@ public sealed class RestoreLoaderTests
         var first = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx", "texto sanitizado sintetico zqx"), token);
         _ = await world.Writer.AddReversalMapAsync(1, first, "mapa sintetico zqx", token);
         var second = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("segundo texto sintetico zqx"), token);
-        _ = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, first), token);
-        _ = await new ContentEmptier(world.DataSource).EmptyAsync(new ItemEmptying(CustodyAuthor.Person(flow), 1, second, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), token);
+        _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, first), token);
+        _ = await new ContentEmptier(world.DataSource).EmptyAsync(new ItemEmptying(ContentActor.Person(flow), 1, second, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), token);
         _ = await world.Registry.DeactivateAsync(flow, curator, token);
         _ = await new CustodyVerifier(world.DataSource, TimeProvider.System).VerifyAsync(token);
         _ = await world.Verifier().VerifyAsync(token);

@@ -82,7 +82,7 @@ internal sealed class EncryptedSample
         var after = 0L;
         for (var passedOver = 0; passedOver <= MostPassedOver; passedOver++)
         {
-            var read = await ReadAfterAsync(reader, new ContentRead(CustodyAuthor.System, column, domain, after), cancellationToken).ConfigureAwait(false);
+            var read = await ReadAfterAsync(reader, new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), column, domain, after), cancellationToken).ConfigureAwait(false);
             if (Judged(read, passedOver) is { } verdict)
             {
                 return verdict;

@@ -12,7 +12,7 @@ public sealed class ContentTransactionGuardTests
     [Fact]
     public async Task OpeningAtAnIsolationWithASourceThatIsMissingIsRefusedByTheDataSourceParameter()
     {
-        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => ContentTransaction.BeginAsync(null!, 1, IsolationLevel.Serializable, CancellationToken.None));
+        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => ContentTransaction.BeginAsync(null!, ContentActor.Of(SystemWork.GuaranteeCheck), 1, IsolationLevel.Serializable, CancellationToken.None));
 
         Assert.Equal("dataSource", refused.ParamName);
     }
@@ -25,7 +25,7 @@ public sealed class ContentTransactionGuardTests
     {
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
 
-        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ContentTransaction.BeginAsync(dataSource, domainId, IsolationLevel.Serializable, CancellationToken.None));
+        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), domainId, IsolationLevel.Serializable, CancellationToken.None));
 
         Assert.Equal(("domainId", domainId), (refused.ParamName, refused.ActualValue));
     }
@@ -33,7 +33,7 @@ public sealed class ContentTransactionGuardTests
     [Fact]
     public async Task OpeningAtAnIsolationTellsTheSourceBeforeTheDomain()
     {
-        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => ContentTransaction.BeginAsync(null!, 0, IsolationLevel.Serializable, CancellationToken.None));
+        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => ContentTransaction.BeginAsync(null!, ContentActor.Of(SystemWork.GuaranteeCheck), 0, IsolationLevel.Serializable, CancellationToken.None));
 
         Assert.Equal("dataSource", refused.ParamName);
     }
@@ -53,7 +53,7 @@ public sealed class ContentTransactionGuardTests
     public async Task ChangingToADomainThatIsNotPositiveIsRefusedByTheDomainParameterAndLeavesTheDomainDeclared(int domainId)
     {
         await using var world = await ContentWorld.CreateAsync();
-        var transaction = await ContentTransaction.BeginAsync(world.DataSource, 1, TestContext.Current.CancellationToken);
+        var transaction = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken);
         await using (transaction.ConfigureAwait(false))
         {
             var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => transaction.ChangeDomainAsync(domainId, TestContext.Current.CancellationToken));

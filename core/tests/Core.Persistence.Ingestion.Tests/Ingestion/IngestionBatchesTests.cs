@@ -1,4 +1,5 @@
 using System.Reflection;
+using Core.Persistence.Content;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Ingestion;
@@ -38,7 +39,7 @@ public sealed class IngestionBatchesTests
     {
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var batches = new IngestionBatches(dataSource, TestConditions.Known);
-        var closing = new BatchClosing(1, 1, CustodyAuthor.System);
+        var closing = new BatchClosing(1, 1, CustodyAuthor.System) { Submitter = IngestionWorld.Person };
 
         var refused = new[] { string.Empty, new string('a', 63), new string('a', 65), new string('A', 64), new string('g', 64), "texto livre zqx" }
             .Select(version => Record.Exception(() => { _ = batches.SanitizedAsync(closing, version, TestContext.Current.CancellationToken); }));
@@ -54,7 +55,7 @@ public sealed class IngestionBatchesTests
         var version = new string('a', 64);
 
         var none = Record.Exception(() => { _ = batches.SanitizedAsync(null!, version, TestContext.Current.CancellationToken); });
-        var refused = new[] { new BatchClosing(0, 1, CustodyAuthor.System), new BatchClosing(1, 0, CustodyAuthor.System) }
+        var refused = new[] { new BatchClosing(0, 1, CustodyAuthor.System) { Submitter = IngestionWorld.Person }, new BatchClosing(1, 0, CustodyAuthor.System) { Submitter = IngestionWorld.Person } }
             .Select(closing => Record.Exception(() => { _ = batches.SanitizedAsync(closing, version, TestContext.Current.CancellationToken); }));
 
         Assert.Equal("closing", Assert.IsType<ArgumentNullException>(none).ParamName);
@@ -62,11 +63,28 @@ public sealed class IngestionBatchesTests
     }
 
     [Fact]
-    public async Task MotiveThatIsNotAWordOfTheClosedFormIsRefusedBeforeAnyConnectionOpens()
+    public async Task ClosingByTheSystemThatNamesNoSubmitterIsRefusedBeforeAnyConnectionOpens()
     {
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var batches = new IngestionBatches(dataSource, TestConditions.Known);
         var closing = new BatchClosing(1, 1, CustodyAuthor.System);
+
+        var refused = new[]
+        {
+            Record.Exception(() => { _ = batches.AcceptAsync(closing, TestContext.Current.CancellationToken); }),
+            Record.Exception(() => { _ = batches.RejectAsync(closing, Reason, TestContext.Current.CancellationToken); }),
+            Record.Exception(() => { _ = batches.SanitizedAsync(closing, new string('a', 64), TestContext.Current.CancellationToken); }),
+        };
+
+        Assert.All(refused, failure => Assert.Equal("closing", Assert.IsType<ArgumentException>(failure).ParamName));
+    }
+
+    [Fact]
+    public async Task MotiveThatIsNotAWordOfTheClosedFormIsRefusedBeforeAnyConnectionOpens()
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        var batches = new IngestionBatches(dataSource, TestConditions.Known);
+        var closing = new BatchClosing(1, 1, CustodyAuthor.System) { Submitter = IngestionWorld.Person };
 
         var refused = await Task.WhenAll(
             new[] { string.Empty, "Upper", "1starts_with_digit", "has space", "with-dash", new string('a', 64), "texto livre zqx" }
@@ -81,7 +99,7 @@ public sealed class IngestionBatchesTests
         await using var world = await IngestionWorld.CreateAsync();
 
         var batch = await IngestionWorld.OpenAsync(world);
-        var held = await IngestionWorld.BatchesOf(world).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var held = await IngestionWorld.BatchesOf(world).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (new IngestionBatch(BatchState.Open, null, IngestionWorld.Person, TestConditions.Strictest), Unreachable),
@@ -129,7 +147,7 @@ public sealed class IngestionBatchesTests
         _ = await IngestionWorld.AddMapAsync(world, batch, item);
 
         var rejected = await IngestionWorld.RejectAsync(world, batch, Reason);
-        var held = await IngestionWorld.BatchesOf(world).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var held = await IngestionWorld.BatchesOf(world).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (BatchOutcome.Rejected, new IngestionBatch(BatchState.Rejected, Reason, IngestionWorld.Person, TestConditions.Strictest), Unreachable),
@@ -175,13 +193,13 @@ public sealed class IngestionBatchesTests
         var batch = await IngestionWorld.OpenAsync(world);
         var batches = IngestionWorld.BatchesOf(world);
 
-        var elsewhere = await batches.AcceptAsync(new BatchClosing(2, batch, CustodyAuthor.System), TestContext.Current.CancellationToken);
+        var elsewhere = await batches.AcceptAsync(new BatchClosing(2, batch, CustodyAuthor.System) { Submitter = IngestionWorld.Person }, TestContext.Current.CancellationToken);
         var missing = await IngestionWorld.AcceptAsync(world, 9_999);
 
         Assert.Equal(
             (BatchOutcome.NotFound, BatchOutcome.NotFound, OnlyTheOpening),
             (elsewhere.Outcome, missing.Outcome, await world.ScalarAsync(IngestionWorld.Events) as string));
-        Assert.Null(await batches.ReadAsync(2, batch, TestContext.Current.CancellationToken));
+        Assert.Null(await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 2, batch, TestContext.Current.CancellationToken));
     }
 
     [DatabaseFact]
@@ -221,8 +239,8 @@ public sealed class IngestionBatchesTests
                 Param(() => batches.OpenAsync(new BatchOpening(0, 1), CancellationToken.None)),
                 Param(() => batches.OpenAsync(new BatchOpening(1, 0), CancellationToken.None)),
                 Param(() => batches.AcceptAsync(null!, CancellationToken.None)),
-                Param(() => batches.ReadAsync(0, 1, CancellationToken.None)),
-                Param(() => batches.ReadAsync(1, 0, CancellationToken.None)),
+                Param(() => batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 0, 1, CancellationToken.None)),
+                Param(() => batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, 0, CancellationToken.None)),
                 Assert.Throws<ArgumentNullException>(() => new IngestionBatches(null!, TestConditions.Known)).ParamName,
             ]);
     }
@@ -233,8 +251,8 @@ public sealed class IngestionBatchesTests
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var batches = new IngestionBatches(dataSource, TestConditions.Known);
         var none = new BatchClosing(1, 1, null!);
-        var noDomain = new BatchClosing(0, 1, CustodyAuthor.System);
-        var noBatch = new BatchClosing(1, 0, CustodyAuthor.System);
+        var noDomain = new BatchClosing(0, 1, CustodyAuthor.System) { Submitter = IngestionWorld.Person };
+        var noBatch = new BatchClosing(1, 0, CustodyAuthor.System) { Submitter = IngestionWorld.Person };
 
         Assert.Equal(
             ["closing", "closing.Author", "closing.DomainId", "closing.BatchId", "closing", "closing.Author", "closing.DomainId", "closing.BatchId"],
@@ -281,8 +299,8 @@ public sealed class IngestionBatchesTests
                 new IngestionBatch(BatchState.Accepted, null, IngestionWorld.Person, TestConditions.Strictest),
                 new IngestionBatch(BatchState.Rejected, Reason, IngestionWorld.Person, TestConditions.Strictest)),
             (
-                await batches.ReadAsync(IngestionWorld.Domain, accepted, TestContext.Current.CancellationToken),
-                await batches.ReadAsync(IngestionWorld.Domain, rejected, TestContext.Current.CancellationToken)));
+                await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, accepted, TestContext.Current.CancellationToken),
+                await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, rejected, TestContext.Current.CancellationToken)));
     }
 
     [DatabaseFact]
@@ -296,7 +314,7 @@ public sealed class IngestionBatchesTests
 
         var accepted = await batches.AcceptAsync(closing, TestContext.Current.CancellationToken);
         var rejected = await batches.RejectAsync(closing, Reason, TestContext.Current.CancellationToken);
-        var held = await batches.ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var held = await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (BatchOutcome.NotRecorded, CustodyOutcome.ActorDeactivated, BatchOutcome.NotRecorded, CustodyOutcome.ActorDeactivated, BatchState.Open, $"{OnlyTheOpening},{TheReview}"),

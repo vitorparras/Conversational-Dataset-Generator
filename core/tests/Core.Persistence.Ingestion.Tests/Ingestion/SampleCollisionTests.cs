@@ -76,7 +76,7 @@ public sealed class SampleCollisionTests
         var marks = new SampleMarks(world.DataSource);
         for (var place = 1; place <= places; place++)
         {
-            Assert.Equal(BatchReviewOutcome.Marked, (await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, place), TestContext.Current.CancellationToken)).Outcome);
+            Assert.Equal(BatchReviewOutcome.Marked, (await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, IngestionWorld.Person, place), TestContext.Current.CancellationToken)).Outcome);
         }
     }
 }

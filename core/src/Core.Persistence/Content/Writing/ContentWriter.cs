@@ -36,32 +36,36 @@ public sealed partial class ContentWriter
     }
 
     /// <summary>Adds an item to a batch of the domain, which must be open, and answers its identifier.</summary>
+    /// <param name="writer">Who the transaction of the writing acts for.</param>
     /// <param name="domainId">The domain the item belongs to.</param>
     /// <param name="batchId">The batch the item comes in with; the database refuses a batch that is not open, or that is of another domain.</param>
     /// <param name="item">The texts of the item.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    public Task<long> AddItemTextAsync(int domainId, long batchId, NewItemText item, CancellationToken cancellationToken)
+    public Task<long> AddItemTextAsync(ContentActor writer, int domainId, long batchId, NewItemText item, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(item);
-        return AddItemAsync(domainId, batchId, item, cancellationToken);
+        return AddItemAsync(writer, domainId, batchId, item, cancellationToken);
     }
 
     /// <summary>Adds the map that reverses the pseudonyms of an item of the domain, in the batch of the item, and answers its identifier.</summary>
+    /// <param name="writer">Who the transaction of the writing acts for.</param>
     /// <param name="domainId">The domain of the item and of the map.</param>
     /// <param name="map">The batch, the item the map belongs to and what each pseudonym replaced.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    internal Task<long> AddReversalMapAsync(int domainId, NewReversalMap map, CancellationToken cancellationToken)
+    internal Task<long> AddReversalMapAsync(ContentActor writer, int domainId, NewReversalMap map, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(map.Entries);
-        return AddMapAsync(domainId, map, cancellationToken);
+        return AddMapAsync(writer, domainId, map, cancellationToken);
     }
 
-    private async Task<long> AddItemAsync(int domainId, long batchId, NewItemText item, CancellationToken cancellationToken)
+    private async Task<long> AddItemAsync(ContentActor writer, int domainId, long batchId, NewItemText item, CancellationToken cancellationToken)
     {
         using var sealing = protectedContent.Begin(ContentColumns.ItemKey, domainId);
         var insertion = new Insertion(ContentQueries.InsertItemText, ItemParameters(batchId, item, sealing), IsolationLevel.ReadCommitted) { ClearedFor = item.Sanitization?.Version };
-        return await InsertAsync(domainId, insertion, cancellationToken).ConfigureAwait(false);
+        return await InsertAsync(writer, domainId, insertion, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The texts of the item sealed once, and the parameters of its row made anew for each attempt, since a parameter belongs to one command.</summary>
@@ -105,7 +109,7 @@ public sealed partial class ContentWriter
     private static NpgsqlParameter Count(string name, IReadOnlyList<ItemOccurrence>? occurrences, OccurrenceDestination destination) =>
         new(name, NpgsqlDbType.Integer) { Value = occurrences?.Count(occurrence => occurrence.Destination == destination) ?? 0 };
 
-    private async Task<long> AddMapAsync(int domainId, NewReversalMap map, CancellationToken cancellationToken)
+    private async Task<long> AddMapAsync(ContentActor writer, int domainId, NewReversalMap map, CancellationToken cancellationToken)
     {
         using var sealing = protectedContent.Begin(ContentColumns.MapKey, domainId);
         var sealedEntries = sealing.Seal(ContentColumns.Entries, map.Entries);
@@ -113,7 +117,7 @@ public sealed partial class ContentWriter
             ContentQueries.InsertReversalMap,
             () => [Batch(map.BatchId), new NpgsqlParameter("item", NpgsqlDbType.Bigint) { Value = map.ItemId }, Bytes("entries", sealedEntries), .. KeyOf(sealing)],
             IsolationLevel.Serializable);
-        return await InsertAsync(domainId, insertion, cancellationToken).ConfigureAwait(false);
+        return await InsertAsync(writer, domainId, insertion, cancellationToken).ConfigureAwait(false);
     }
 
     private static NpgsqlParameter Batch(long batchId) => new("batch", NpgsqlDbType.Bigint) { Value = batchId };
@@ -133,9 +137,9 @@ public sealed partial class ContentWriter
     private static NpgsqlParameter Text(string name, string? value) =>
         new(name, NpgsqlDbType.Text) { Value = (object?)value ?? DBNull.Value };
 
-    private Task<long> InsertAsync(int domainId, Insertion insertion, CancellationToken cancellationToken) =>
+    private Task<long> InsertAsync(ContentActor writer, int domainId, Insertion insertion, CancellationToken cancellationToken) =>
         WriteAsync(
-            (domainId, insertion.Isolation),
+            (writer, domainId, insertion.Isolation),
             async transaction =>
             {
                 var id = (long)(await ScalarAsync(transaction, domainId, insertion.Statement, insertion.Parameters(), cancellationToken).ConfigureAwait(false))!;
@@ -150,7 +154,7 @@ public sealed partial class ContentWriter
             cancellationToken);
 
     /// <summary>A map is written serializable, like the emptying that reads it: the database stops one of the two, and the map is written again, finding the item emptied.</summary>
-    private async Task<T> WriteAsync<T>((int DomainId, IsolationLevel Isolation) on, Func<ContentTransaction, Task<T>> work, CancellationToken cancellationToken)
+    private async Task<T> WriteAsync<T>((ContentActor Writer, int DomainId, IsolationLevel Isolation) on, Func<ContentTransaction, Task<T>> work, CancellationToken cancellationToken)
     {
         try
         {
@@ -167,7 +171,7 @@ public sealed partial class ContentWriter
 
     /// <summary>One attempt of the writing; a refusal because another writing committed first comes back, so that the next attempt sees it and writes everything again after it.</summary>
     private async Task<(T? Value, ExceptionDispatchInfo? Refused)> AttemptAsync<T>(
-        (int DomainId, IsolationLevel Isolation) on, Func<ContentTransaction, Task<T>> work, CancellationToken cancellationToken)
+        (ContentActor Writer, int DomainId, IsolationLevel Isolation) on, Func<ContentTransaction, Task<T>> work, CancellationToken cancellationToken)
     {
         try
         {
@@ -179,9 +183,9 @@ public sealed partial class ContentWriter
         }
     }
 
-    private async Task<T> InTransactionAsync<T>((int DomainId, IsolationLevel Isolation) on, Func<ContentTransaction, Task<T>> work, CancellationToken cancellationToken)
+    private async Task<T> InTransactionAsync<T>((ContentActor Writer, int DomainId, IsolationLevel Isolation) on, Func<ContentTransaction, Task<T>> work, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, on.DomainId, on.Isolation, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, on.Writer, on.DomainId, on.Isolation, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             return await work(transaction).ConfigureAwait(false);

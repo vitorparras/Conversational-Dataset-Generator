@@ -79,7 +79,7 @@ public sealed class RecoveryRehearsalProcessTests
         await using var app = NpgsqlDataSource.Create(database.AppConnectionString);
         await SeededBatches.SeedAsync(database, 1, 2);
         var keys = new ItemKeys(new KeyDerivation(reading.Key!, labels), reading.Epochs);
-        var writer = new SeededWriter(new ContentWriter(app, new ProtectedContent(labels, keys, new HashSet<string>(Labels, StringComparer.Ordinal))));
+        var writer = new SeededWriter(new ContentWriter(app, new ProtectedContent(labels, keys, new HashSet<string>(Labels, StringComparer.Ordinal))).As(ContentActor.Of(SystemWork.GuaranteeCheck)));
         foreach (var domain in (int[])[1, 2])
         {
             var item = ItemTexts.PseudonymizedItem(Raw, null, "texto pseudonimizado sintetico zqx-9931") with

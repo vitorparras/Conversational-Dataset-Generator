@@ -43,7 +43,7 @@ public sealed class IngestionBatchRaceTests
         _ = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         await ReviewedBatches.ReviewCleanAsync(world.DataSource, IngestionWorld.Domain, batch, IngestionWorld.Person);
 
-        var closing = new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System);
+        var closing = new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System) { Submitter = IngestionWorld.Person };
         var first = await ChainContention.WhilePendingAsync(world, () => IngestionWorld.BatchesOf(world).AcceptAsync(closing, TestContext.Current.CancellationToken));
 
         Assert.Equal((BatchOutcome.Accepted, "1"), (first.Outcome, await world.ScalarAsync(Counted) as string));
@@ -55,7 +55,7 @@ public sealed class IngestionBatchRaceTests
     private static async Task<BatchResult> CloseWhileAWriterCommitsAsync(BatchesWorld world, long batch, Func<Task<BatchResult>> close)
     {
         var token = TestContext.Current.CancellationToken;
-        var writer = await ContentTransaction.BeginAsync(world.DataSource, IngestionWorld.Domain, token);
+        var writer = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, token);
         await using (writer)
         {
             await using (var insert = writer.CreateCommand(AddItem))
@@ -92,7 +92,7 @@ public sealed class IngestionBatchRaceTests
 
     private static async Task<long> ItemsInTheBatchAsync(BatchesWorld world, long batch)
     {
-        await using var transaction = await ContentTransaction.BeginSystemAsync(world.DataSource, IngestionWorld.Domain, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginSystemAsync(world.DataSource, SystemWork.GuaranteeCheck, IngestionWorld.Domain, TestContext.Current.CancellationToken);
         await using var command = transaction.CreateCommand(InTheBatch);
         _ = command.Parameters.AddWithValue("batch", batch);
         return (long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;

@@ -122,7 +122,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
         const int domain = SubmissionWorld.Domain;
         var marker = ItemTexts.Marker();
         var item = ItemTexts.Of("zqx-bruto", "zqx-limpo", $"zqx {marker} zqx") with { Map = [new NewMapEntry(marker, Original, false, OccurrenceDestination.Pseudonymize)] };
-        var written = await new ContentWriter(Submissions.DataSource, Submissions.Content).AddPseudonymizedItemAsync(domain, domain, item, Token);
+        var written = await new ContentWriter(Submissions.DataSource, Submissions.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(domain, domain, item, Token);
         return (Assert.NotNull(written.ItemId), marker);
     }
 

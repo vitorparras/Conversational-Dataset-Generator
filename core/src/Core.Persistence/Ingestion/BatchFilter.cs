@@ -1,8 +1,13 @@
+using Core.Persistence.Content;
+
 namespace Core.Persistence.Ingestion;
 
 /// <summary>Which batches to list: those of the domains given, by state and by the moment of the submission, in a page the server cuts.</summary>
 public sealed record BatchFilter
 {
+    /// <summary>Who lists, which the database holds to the grants in force.</summary>
+    public required ContentActor Actor { get; init; }
+
     /// <summary>The domains whose batches may be seen; a batch of another is never listed.</summary>
     public required IReadOnlyCollection<int> Domains { get; init; }
 

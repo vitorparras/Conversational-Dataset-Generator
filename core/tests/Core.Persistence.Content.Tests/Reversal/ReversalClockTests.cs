@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Content;
@@ -29,7 +30,7 @@ public sealed class ReversalClockTests
         var authorized = await requests.AuthorizeAsync(new ReversalAct(1, request, second), DateTimeOffset.UtcNow.AddDays(1), Token);
 
         Assert.Equal(ReversalOutcome.Recorded, authorized.Outcome);
-        Assert.Equal(ReversalState.Authorized, (await world.ReversalRequestReader.ReadAsync(1, request, Token))!.State);
+        Assert.Equal(ReversalState.Authorized, (await world.ReversalRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token))!.State);
     }
 
     [DatabaseFact]

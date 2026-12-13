@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
@@ -107,7 +108,7 @@ public sealed class GuaranteeVerifierTests
         _ = await world.Writer.AddReversalMapAsync(1, item, "mapa sintetico zqx", token);
         await world.MakeCuratorAsync();
         var person = (long)(await world.InDomainAsync(1, "SELECT id FROM public.person WHERE name = 'zqx-active'"))!;
-        var request = new ItemEmptying(CustodyAuthor.Person(person), 1, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042");
+        var request = new ItemEmptying(ContentActor.Person(person), 1, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042");
         _ = await new ContentEmptier(world.DataSource).EmptyAsync(request, token);
 
         var verification = await world.Verifier().VerifyAsync(token);

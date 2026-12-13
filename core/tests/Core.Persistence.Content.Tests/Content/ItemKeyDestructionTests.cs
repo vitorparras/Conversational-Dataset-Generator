@@ -57,7 +57,7 @@ public sealed class ItemKeyDestructionTests
         var secretOfTwoUnderTheNumberOne = new Dictionary<int, byte[]> { [1] = SyntheticCustody.SecretOf(2), [2] = SyntheticCustody.SecretOf(2) };
         using var guessed = SyntheticCustody.HoldingSecrets(secretOfTwoUnderTheNumberOne, ContentWorld.Labels);
         var withTheNewSecret = Assert.Throws<EnvelopeRefusedException>(() => guessed.Content.Open(ContentColumns.RawText, 1, copiedContent, copy));
-        var stillRead = await world.ReaderWith(epoch2).ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, kept), TestContext.Current.CancellationToken);
+        var stillRead = await world.ReaderWith(epoch2).ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, kept), TestContext.Current.CancellationToken);
 
         Assert.Equal((1, "outro texto zqx"), (rewrapped, stillRead.Text));
         Assert.Contains("not among the loaded ones", withoutOldEpoch.Message, StringComparison.Ordinal);
@@ -73,7 +73,7 @@ public sealed class ItemKeyDestructionTests
     {
         var curator = await world.PersonAsync("zqx-curator");
         var emptied = await world.Emptier.EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(curator), 1, item, EmptyingMotive.ContractRequirement, Protocol), TestContext.Current.CancellationToken);
+            new ItemEmptying(ContentActor.Person(curator), 1, item, EmptyingMotive.ContractRequirement, Protocol), TestContext.Current.CancellationToken);
         return emptied.Outcome;
     }
 }

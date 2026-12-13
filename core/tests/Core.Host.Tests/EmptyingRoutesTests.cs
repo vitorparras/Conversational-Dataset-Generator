@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
@@ -50,7 +51,7 @@ public sealed partial class EmptyingRoutesTests
 
         using var refused = await host.SendAsync(Post(("item", "1"), ("motivo", Removal), ("protocolo", Protocol)), host.Sessions.Open(world.Annotator), encrypted: true, cancellationToken);
 
-        Assert.Equal((HttpStatusCode.NotFound, null), (refused.StatusCode, await world.Desk.RecordOfAsync(1, EmptyingWorld.Item, cancellationToken)));
+        Assert.Equal((HttpStatusCode.NotFound, null), (refused.StatusCode, await world.Desk.RecordOfAsync(world.Curator, 1, EmptyingWorld.Item, cancellationToken)));
     }
 
     [DatabaseFact]
@@ -118,7 +119,7 @@ public sealed partial class EmptyingRoutesTests
         Assert.Contains("O item foi esvaziado.", shown, StringComparison.Ordinal);
         Assert.Contains("zqx-curator", shown, StringComparison.Ordinal);
         Assert.Contains(Protocol, shown, StringComparison.Ordinal);
-        Assert.Equal(EmptyingMotive.RemovalRequestedBySubject, (await world.Desk.RecordOfAsync(1, EmptyingWorld.Item, cancellationToken))?.Motive);
+        Assert.Equal(EmptyingMotive.RemovalRequestedBySubject, (await world.Desk.RecordOfAsync(world.Curator, 1, EmptyingWorld.Item, cancellationToken))?.Motive);
     }
 
     [DatabaseFact]
@@ -155,7 +156,7 @@ public sealed partial class EmptyingRoutesTests
 
         Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         Assert.Contains(refusal, page, StringComparison.Ordinal);
-        Assert.Null(await world.Desk.RecordOfAsync(1, EmptyingWorld.Item, cancellationToken));
+        Assert.Null(await world.Desk.RecordOfAsync(world.Curator, 1, EmptyingWorld.Item, cancellationToken));
     }
 
     [DatabaseFact]

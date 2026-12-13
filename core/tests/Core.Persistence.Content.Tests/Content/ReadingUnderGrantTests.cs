@@ -34,7 +34,7 @@ public sealed class ReadingUnderGrantTests
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
         _ = await world.ScalarAsync(Revoke, ("person", reader));
 
-        var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.Person(reader), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+        var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(reader), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.WithoutGrant, null, 0L), (result.Outcome, result.Text, await world.ScalarAsync(Events)));
     }
@@ -46,7 +46,7 @@ public sealed class ReadingUnderGrantTests
         var reader = await world.PersonAsync("zqx-active");
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
 
-        var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.Person(reader), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+        var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(reader), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.Read, await world.ScalarAsync(GrantOf, ("person", reader))), (result.Outcome, await world.ScalarAsync(References)));
     }
@@ -90,7 +90,7 @@ public sealed class ReadingUnderGrantTests
         await using var world = await ContentWorld.CreateAsync();
         var reader = await world.PersonAsync("zqx-active");
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
-        var request = new ContentRead(CustodyAuthor.Person(reader), ContentColumns.RawText, 1, item);
+        var request = new ContentRead(ContentActor.Person(reader), ContentColumns.RawText, 1, item);
         _ = await world.Reader.ReadAsync(request, TestContext.Current.CancellationToken);
         _ = await world.ScalarAsync(Revoke, ("person", reader));
         _ = await world.ScalarAsync(
@@ -110,7 +110,7 @@ public sealed class ReadingUnderGrantTests
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
         _ = await world.ScalarAsync("UPDATE public.domain_grant SET revoked_at = now()");
 
-        var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+        var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.Read, Raw, "none"), (result.Outcome, result.Text, await world.ScalarAsync(References)));
     }
@@ -121,7 +121,7 @@ public sealed class ReadingUnderGrantTests
         await using var world = await ContentWorld.CreateAsync();
         var reader = await world.PersonAsync("zqx-active");
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
-        _ = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.Person(reader), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+        _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(reader), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
         var recorded = await world.ScalarAsync(References);
 
         var changed = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync("UPDATE public.custody_event SET reference = NULL"));

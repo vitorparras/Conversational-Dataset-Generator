@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Custody;
 using Core.Persistence.People;
@@ -44,7 +45,7 @@ public sealed class RestoreSource : IAsyncLifetime
             "ALTER TABLE content.replication_mark ENABLE ALWAYS TRIGGER content_needs_open_batch");
         Assert.Equal(PersonOutcome.Done, (await world.Registry.ChangeFunctionAsync(1, PersonFunctions.Curation, CustodyAuthor.System, token)).Outcome);
         await world.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
-        var emptying = new ItemEmptying(CustodyAuthor.Person(1), 2, second, EmptyingMotive.RemovalRequestedBySubject, "PROT-2026/0042");
+        var emptying = new ItemEmptying(ContentActor.Person(1), 2, second, EmptyingMotive.RemovalRequestedBySubject, "PROT-2026/0042");
         Assert.Equal(EmptyingOutcome.Emptied, (await new ContentEmptier(world.DataSource).EmptyAsync(emptying, token)).Outcome);
         Assert.Equal(PersonOutcome.Done, (await world.Registry.ChangeFunctionAsync(1, "Anotação", CustodyAuthor.System, token)).Outcome);
         await world.RunAsOwnerAsync(

@@ -25,7 +25,7 @@ public static class ReviewedBatches
             var marks = new SampleMarks(dataSource);
             var place = 1;
             while (place <= drawn.Sample!.Count
-                && (await marks.MarkAsync(new BatchMarking(domainId, batchId, place), TestContext.Current.CancellationToken)).Outcome == BatchReviewOutcome.Marked)
+                && (await marks.MarkAsync(new BatchMarking(domainId, batchId, reviewerId, place), TestContext.Current.CancellationToken)).Outcome == BatchReviewOutcome.Marked)
             {
                 place++;
             }

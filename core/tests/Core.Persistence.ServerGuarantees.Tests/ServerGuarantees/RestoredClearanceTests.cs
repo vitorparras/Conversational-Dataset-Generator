@@ -59,7 +59,7 @@ public sealed class RestoredClearanceTests
 
     private static async Task<object?> InDomainAsync(NpgsqlDataSource app, string statement)
     {
-        await using var transaction = await ContentTransaction.BeginAsync(app, 1, Token);
+        await using var transaction = await ContentTransaction.BeginAsync(app, ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
         await using var command = transaction.CreateCommand(statement);
         var result = await command.ExecuteScalarAsync(Token);
         await transaction.CommitAsync(Token);

@@ -89,7 +89,7 @@ public sealed class RestoredReversalTests
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of this test and the names of its tables, never input.")]
     private static async Task<object?> InDomainAsync(NpgsqlDataSource app, string statement)
     {
-        await using var transaction = await ContentTransaction.BeginAsync(app, 1, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(app, ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken);
         await using var command = transaction.CreateCommand(statement);
         var result = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
         await transaction.CommitAsync(TestContext.Current.CancellationToken);

@@ -25,12 +25,12 @@ public sealed class ContentEmptyingRaceTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var (curator, item) = await ItemAsync(world);
-        var writing = await ContentTransaction.BeginAsync(world.DataSource, 1, IsolationLevel.Serializable, TestContext.Current.CancellationToken);
+        var writing = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, IsolationLevel.Serializable, TestContext.Current.CancellationToken);
         await using (writing.ConfigureAwait(false))
         {
             await InsertMapAsync(writing, item);
 
-            var emptied = await world.Emptier.EmptyAsync(new ItemEmptying(CustodyAuthor.Person(curator), 1, item, EmptyingMotive.ContractRequirement, Protocol), TestContext.Current.CancellationToken);
+            var emptied = await world.Emptier.EmptyAsync(new ItemEmptying(ContentActor.Person(curator), 1, item, EmptyingMotive.ContractRequirement, Protocol), TestContext.Current.CancellationToken);
             var commit = await Record.ExceptionAsync(() => writing.CommitAsync(TestContext.Current.CancellationToken));
 
             var emptyingWon = emptied.Outcome == EmptyingOutcome.Emptied;
@@ -44,7 +44,7 @@ public sealed class ContentEmptyingRaceTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var (_, item) = await ItemAsync(world);
-        var emptying = await ContentTransaction.BeginAsync(world.DataSource, 1, TestContext.Current.CancellationToken);
+        var emptying = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken);
         await using (emptying.ConfigureAwait(false))
         {
             _ = await ScalarAsync(emptying, LockItem, item);

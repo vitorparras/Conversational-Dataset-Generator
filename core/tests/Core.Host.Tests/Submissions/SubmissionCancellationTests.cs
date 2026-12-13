@@ -1,5 +1,6 @@
 using Core.Host.Submissions;
 using Core.Ingestion;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,7 +23,7 @@ public sealed class SubmissionCancellationTests
         using var cancelling = new CancellationTokenSource();
 
         var outcome = await CancelledBy(world, cancelling).SubmitAsync(SubmissionWorld.Request(), cancelling.Token);
-        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (SubmissionKind.Unavailable, SubmissionStoring.SubmissionCancelled, BatchState.Rejected, SubmissionStoring.SubmissionCancelled),

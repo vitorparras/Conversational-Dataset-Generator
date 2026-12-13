@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -25,8 +26,8 @@ public sealed class BatchProvenanceTests
         _ = await IngestionWorld.AcceptAsync(world, bare);
         var register = new BatchRegister(world.DataSource);
 
-        var traced = await register.ProvenanceAsync([IngestionWorld.Domain], item, token);
-        var untraced = await register.ProvenanceAsync([IngestionWorld.Domain], bareItem, token);
+        var traced = await register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [IngestionWorld.Domain], item, token);
+        var untraced = await register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [IngestionWorld.Domain], bareItem, token);
 
         Assert.Equal((batch, IngestionWorld.Person, new string('a', 32), bare, null), (traced!.BatchId, traced.SubmittedBy, traced.Submission, untraced!.BatchId, untraced.Submission));
         Assert.InRange(traced.SubmittedAt, DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddHours(1));
@@ -45,11 +46,11 @@ public sealed class BatchProvenanceTests
         Assert.Equal(
             [null, null, null, batch, batch],
             [
-                (await register.ProvenanceAsync([Other], item, token))?.BatchId,
-                (await register.ProvenanceAsync([], item, token))?.BatchId,
-                (await register.ProvenanceAsync([IngestionWorld.Domain], item + 100, token))?.BatchId,
-                (await register.ProvenanceAsync([Other, IngestionWorld.Domain, IngestionWorld.Domain], item, token))?.BatchId,
-                (await register.ProvenanceAsync([IngestionWorld.Domain, Other], item, token))?.BatchId,
+                (await register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [Other], item, token))?.BatchId,
+                (await register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [], item, token))?.BatchId,
+                (await register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [IngestionWorld.Domain], item + 100, token))?.BatchId,
+                (await register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [Other, IngestionWorld.Domain, IngestionWorld.Domain], item, token))?.BatchId,
+                (await register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [IngestionWorld.Domain, Other], item, token))?.BatchId,
             ]);
     }
 
@@ -63,7 +64,7 @@ public sealed class BatchProvenanceTests
         _ = await IngestionWorld.AcceptInAsync(world, Other, batch);
         var register = new BatchRegister(world.DataSource);
 
-        Assert.Equal([null, batch], [(await register.ProvenanceAsync([IngestionWorld.Domain], item, token))?.BatchId, (await register.ProvenanceAsync([Other], item, token))?.BatchId]);
+        Assert.Equal([null, batch], [(await register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [IngestionWorld.Domain], item, token))?.BatchId, (await register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [Other], item, token))?.BatchId]);
     }
 
     [Fact]
@@ -75,9 +76,9 @@ public sealed class BatchProvenanceTests
         Assert.Equal(
             ["domains", "itemId", "itemId"],
             [
-                Param(() => register.ProvenanceAsync(null!, 1, CancellationToken.None)),
-                Param(() => register.ProvenanceAsync([1], 0, CancellationToken.None)),
-                Param(() => register.ProvenanceAsync([1], -1, CancellationToken.None)),
+                Param(() => register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), null!, 1, CancellationToken.None)),
+                Param(() => register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [1], 0, CancellationToken.None)),
+                Param(() => register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [1], -1, CancellationToken.None)),
             ]);
     }
 

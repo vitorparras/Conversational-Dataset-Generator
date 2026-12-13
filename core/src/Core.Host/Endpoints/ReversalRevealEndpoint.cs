@@ -1,4 +1,5 @@
 using Core.Host.Screens;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Reversal;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -22,7 +23,7 @@ internal static class ReversalRevealEndpoint
 
     internal static Task<IResult> ConfirmAsync(HttpContext context, long id, [FromServices] ReversalDesk? desk) => ReversalScreensEndpoint.ActingAsync(context, desk, async acting =>
     {
-        if (await acting.Access.Reader.ReadAsync(acting.Domain.Id, id, context.RequestAborted) is not { } request || request.RequestedBy != acting.Actor)
+        if (await acting.Access.Reader.ReadAsync(ContentActor.Person(acting.Actor), acting.Domain.Id, id, context.RequestAborted) is not { } request || request.RequestedBy != acting.Actor)
         {
             return ScreenResult.NotFound(context);
         }
@@ -42,7 +43,7 @@ internal static class ReversalRevealEndpoint
             return PageRedirect.Of(context, ScreenPaths.ReversalMineOf(id));
         }
 
-        if (revealed.Outcome == ReversalOutcome.NotFound || await acting.Access.Reader.ReadAsync(acting.Domain.Id, id, context.RequestAborted) is not { } request)
+        if (revealed.Outcome == ReversalOutcome.NotFound || await acting.Access.Reader.ReadAsync(ContentActor.Person(acting.Actor), acting.Domain.Id, id, context.RequestAborted) is not { } request)
         {
             return ScreenResult.NotFound(context);
         }

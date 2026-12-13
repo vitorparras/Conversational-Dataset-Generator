@@ -1,6 +1,7 @@
 using Core.Boundary.Contracts;
 using Core.Host.Submissions;
 using Core.Host.Tests.Analysis;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
@@ -34,7 +35,7 @@ public sealed class SubmissionPartsTests
         var batches = SubmissionParts.BatchesOf(world.DataSource, Values);
 
         var opened = await batches.OpenAsync(new BatchOpening(SubmissionWorld.Domain, SubmissionWorld.Person), TestContext.Current.CancellationToken);
-        var read = await batches.ReadAsync(SubmissionWorld.Domain, opened.BatchId!.Value, TestContext.Current.CancellationToken);
+        var read = await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, opened.BatchId!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal("zqx_sigilosa", read!.Condition);
     }
@@ -59,7 +60,7 @@ public sealed class SubmissionPartsTests
         await using var host = Hosted(startup);
 
         var opened = await host.GetRequiredService<IngestionBatches>().OpenAsync(new BatchOpening(SubmissionWorld.Domain, SubmissionWorld.Person), TestContext.Current.CancellationToken);
-        var entry = await host.GetRequiredService<BatchRegister>().ReadAsync([SubmissionWorld.Domain], opened.BatchId!.Value, TestContext.Current.CancellationToken);
+        var entry = await host.GetRequiredService<BatchRegister>().ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], opened.BatchId!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal((BatchState.Open, SubmissionWorld.Person), (entry!.State, entry.SubmittedBy));
     }

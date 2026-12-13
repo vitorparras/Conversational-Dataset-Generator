@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Content;
@@ -104,6 +105,6 @@ public sealed class ItemRecognizerVersionsTests
         using var custody = SyntheticCustody.Holding(Labels);
         var batch = await IngestionWorld.OpenAsync(world);
         var item = ItemTexts.Of("texto bruto zqx") with { ModelVersion = model, ContractVersion = contract };
-        return await new ContentWriter(world.DataSource, custody.Content).AddItemTextAsync(IngestionWorld.Domain, batch, item, TestContext.Current.CancellationToken);
+        return await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(IngestionWorld.Domain, batch, item, TestContext.Current.CancellationToken);
     }
 }

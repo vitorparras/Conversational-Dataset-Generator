@@ -81,19 +81,19 @@ internal sealed class RerunCase
 
     /// <summary>An item of <see cref="Raw"/>, or of the raw text given, of the accepted batch of the domain or of the batch given, sanitized by the list the tests of the content write with.</summary>
     public Task<long> ItemAsync(string sanitized, long? batch = null, string raw = Raw) =>
-        new ContentWriter(application, custody.Content).AddItemTextAsync(DomainId, batch ?? DomainId, ItemTexts.Of(raw, sanitized), TestContext.Current.CancellationToken);
+        new ContentWriter(application, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(DomainId, batch ?? DomainId, ItemTexts.Of(raw, sanitized), TestContext.Current.CancellationToken);
 
     /// <summary>An item of <see cref="Raw"/> of the accepted batch of the domain, as <see cref="ItemAsync"/> writes it, with the versions of the recognizer of its analysis.</summary>
-    public Task<long> AnalysedItemAsync(string sanitized, string model, string contract) => new ContentWriter(application, custody.Content).AddItemTextAsync(
+    public Task<long> AnalysedItemAsync(string sanitized, string model, string contract) => new ContentWriter(application, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(
         DomainId, DomainId, ItemTexts.Of(Raw, sanitized) with { ModelVersion = model, ContractVersion = contract }, TestContext.Current.CancellationToken);
 
     /// <summary>An item of the accepted batch of the domain written before the destinations were decided: with no occurrences and no sanitization.</summary>
     public Task<long> UndecidedItemAsync() =>
-        new ContentWriter(application, custody.Content).AddItemTextAsync(DomainId, DomainId, new NewItemText(Raw), TestContext.Current.CancellationToken);
+        new ContentWriter(application, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(DomainId, DomainId, new NewItemText(Raw), TestContext.Current.CancellationToken);
 
     /// <summary>A pseudonymized item of the accepted batch of the domain, with its map and its markers, as the writer answers it: written, or the markers held already.</summary>
     public Task<PseudonymizedWrite> PseudonymizedAsync(NewItemText item, long? batch = null) =>
-        new ContentWriter(application, custody.Content).AddPseudonymizedItemAsync(DomainId, batch ?? DomainId, item, TestContext.Current.CancellationToken);
+        new ContentWriter(application, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(DomainId, batch ?? DomainId, item, TestContext.Current.CancellationToken);
 
     /// <summary>A second accepted batch of the domain, seeded by the owner as the first one is, for an item of another conversation.</summary>
     public async Task<long> AnotherBatchAsync()
@@ -127,12 +127,12 @@ internal sealed class RerunCase
 
     /// <summary>The progress of the request, which must be there.</summary>
     public async Task<RerunProgress> ProgressAsync(long rerunId) =>
-        await Queue.ProgressAsync(DomainId, rerunId, TestContext.Current.CancellationToken) ?? throw new InvalidOperationException("The request was not found.");
+        await Queue.ProgressAsync(ContentActor.Of(SystemWork.GuaranteeCheck), DomainId, rerunId, TestContext.Current.CancellationToken) ?? throw new InvalidOperationException("The request was not found.");
 
     /// <summary>The sanitized text of the item, read by the reader of production.</summary>
     public async Task<string?> SanitizedAsync(long item) =>
         (await new ProtectedContentReader(application, custody.Content, new CustodyChain(application)).ReadAsync(
-            new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, DomainId, item), TestContext.Current.CancellationToken)).Text;
+            new ContentRead(ContentActor.Of(SystemWork.SanitizationRerun), ContentColumns.SanitizedText, DomainId, item), TestContext.Current.CancellationToken)).Text;
 
     /// <summary>The pseudonymized text of the item, read as the owner and opened with the key of the item, as no reading of production opens it yet; none when it has none.</summary>
     public async Task<string?> PseudonymizedTextAsync(long item)
@@ -191,13 +191,13 @@ internal sealed class RerunCase
 
     /// <summary>The version the detail of the batch names, read by the counts of production.</summary>
     public async Task<string?> VersionAsync() =>
-        (await new BatchCounts(application).ReadAsync(DomainId, DomainId, TestContext.Current.CancellationToken)).SanitizationVersion;
+        (await new BatchCounts(application).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), DomainId, DomainId, TestContext.Current.CancellationToken)).SanitizationVersion;
 
     /// <summary>Empties the item, by the curator.</summary>
     public async Task EmptyAsync(long item)
     {
         var emptied = await new ContentEmptier(application).EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(await CuratorAsync()), DomainId, item, EmptyingMotive.ContractRequirement, "PROT-2026/0846"), TestContext.Current.CancellationToken);
+            new ItemEmptying(ContentActor.Person(await CuratorAsync()), DomainId, item, EmptyingMotive.ContractRequirement, "PROT-2026/0846"), TestContext.Current.CancellationToken);
         Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
     }
 
@@ -357,7 +357,7 @@ internal sealed class RerunCase
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]
     public async Task AsApplicationAsync(string before, string statement, long item)
     {
-        await using var transaction = await ContentTransaction.BeginAsync(application, DomainId, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(application, ContentActor.Of(SystemWork.GuaranteeCheck), DomainId, TestContext.Current.CancellationToken);
         foreach (var text in new[] { before, statement }.Where(text => text.Length > 0))
         {
             await using var command = transaction.CreateCommand(text);
@@ -371,7 +371,7 @@ internal sealed class RerunCase
     /// <summary>A transaction of another request, left open, that queued the item to the version the items hold, as a second worker of the curation would.</summary>
     public async Task<(ContentTransaction Transaction, long RerunId)> QueuedElsewhereAsync(long item)
     {
-        var transaction = await ContentTransaction.BeginAsync(application, DomainId, TestContext.Current.CancellationToken);
+        var transaction = await ContentTransaction.BeginAsync(application, ContentActor.Of(SystemWork.GuaranteeCheck), DomainId, TestContext.Current.CancellationToken);
         await using var request = transaction.CreateCommand(
             "WITH rerun AS (INSERT INTO content.sanitization_rerun (domain_id, target_version, requested_by) VALUES (@domain, @version, @person) RETURNING id) "
             + "INSERT INTO content.sanitization_rerun_item (domain_id, rerun_id, item_id) SELECT @domain, id, @item FROM rerun RETURNING rerun_id");
@@ -385,7 +385,7 @@ internal sealed class RerunCase
     /// <summary>A transaction of another worker, left open, that locks every row of the queue of the domain, so that a statement over them waits until it ends.</summary>
     public async Task<ContentTransaction> QueueLockedAsync()
     {
-        var transaction = await ContentTransaction.BeginAsync(application, DomainId, TestContext.Current.CancellationToken);
+        var transaction = await ContentTransaction.BeginAsync(application, ContentActor.Of(SystemWork.GuaranteeCheck), DomainId, TestContext.Current.CancellationToken);
         await using var locking = transaction.CreateCommand("SELECT count(*) FROM (SELECT 1 FROM content.sanitization_rerun_item FOR UPDATE) AS locked");
         _ = await locking.ExecuteScalarAsync(TestContext.Current.CancellationToken);
         return transaction;
@@ -394,7 +394,7 @@ internal sealed class RerunCase
     /// <summary>A transaction of another worker, left open, that locks the entry of the item in the queue, so that a statement over it waits until it ends.</summary>
     public async Task<ContentTransaction> EntryLockedAsync(long item)
     {
-        var transaction = await ContentTransaction.BeginAsync(application, DomainId, TestContext.Current.CancellationToken);
+        var transaction = await ContentTransaction.BeginAsync(application, ContentActor.Of(SystemWork.GuaranteeCheck), DomainId, TestContext.Current.CancellationToken);
         await using var locking = transaction.CreateCommand("SELECT id FROM content.sanitization_rerun_item WHERE item_id = @item FOR UPDATE");
         _ = locking.Parameters.AddWithValue("item", item);
         _ = await locking.ExecuteScalarAsync(TestContext.Current.CancellationToken);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Tests.Content;
@@ -69,7 +70,7 @@ public sealed class ReversalRefusalsTests
             ($"reversal_request|{request}|reversal_authorization_refused|reversal_self||3", $"reversal_request|{request}|reversal_authorization_refused|reversal_function||1",
                 $"reversal_request|{request}|reversal_authorization_refused|reversal_function||3"),
             (ownEvent, annotatorEvent, await LastEventAsync(world)));
-        Assert.Equal((0L, ReversalState.Pending), (await CountAsync(world, CountAuthorizations), (await world.ReversalRequestReader.ReadAsync(1, request, Token))!.State));
+        Assert.Equal((0L, ReversalState.Pending), (await CountAsync(world, CountAuthorizations), (await world.ReversalRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token))!.State));
     }
 
     [DatabaseFact]
@@ -86,7 +87,7 @@ public sealed class ReversalRefusalsTests
 
         Assert.Equal((ReversalOutcome.Recorded, ReversalOutcome.Closed), (declined.Outcome, authorized.Outcome));
         Assert.Equal($"reversal_request|{request}|reversal_declined|administrative_act||{second}", declinedEvent);
-        Assert.Equal((events, ReversalState.Declined), (await CountAsync(world, CountEvents), (await world.ReversalRequestReader.ReadAsync(1, request, Token))!.State));
+        Assert.Equal((events, ReversalState.Declined), (await CountAsync(world, CountEvents), (await world.ReversalRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token))!.State));
         var refused = await Assert.ThrowsAsync<PostgresException>(() => ReversalRows.AuthorizeAsync(world, (1, request), second, "30 days"));
         Assert.Equal(("CE007", 0L), (refused.SqlState, await CountAsync(world, CountAuthorizations)));
     }

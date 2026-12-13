@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -38,7 +39,7 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         RerunResult[] answers = [new(RerunOutcome.Queued, rerunId), new(RerunOutcome.AlreadyOpen, rerunId), new(RerunOutcome.NotRecorded)];
         Assert.Contains(answers[0], requests);
         Assert.All(requests, request => Assert.Contains(request, answers));
-        var situation = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+        var situation = await rerun.Queue.SituationAsync(ContentActor.Of(SystemWork.GuaranteeCheck), rerun.DomainId, TestContext.Current.CancellationToken);
         Assert.Equal((1L, rerunId), ((await rerun.ProgressAsync(rerunId)).Queued, situation.OpenRerunId));
     }
 
@@ -65,7 +66,7 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
 
         var second = await rerun.RequestAsync();
 
-        var situation = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+        var situation = await rerun.Queue.SituationAsync(ContentActor.Of(SystemWork.GuaranteeCheck), rerun.DomainId, TestContext.Current.CancellationToken);
         var progress = await rerun.ProgressAsync(first.RerunId!.Value);
         Assert.Equal((RerunOutcome.AlreadyOpen, first.RerunId, first.RerunId, 2L), (second.Outcome, second.RerunId, situation.OpenRerunId, progress.Queued));
         Assert.Equal($"{RequestEvent};{RequestEvent}", await rerun.RequestEventsOfAsync(first.RerunId.Value));
@@ -136,7 +137,7 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         var requested = await rerun.RequestAsync();
 
         Assert.Equal(new RerunResult(RerunOutcome.NothingToRerun), requested);
-        Assert.Null((await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken)).OpenRerunId);
+        Assert.Null((await rerun.Queue.SituationAsync(ContentActor.Of(SystemWork.GuaranteeCheck), rerun.DomainId, TestContext.Current.CancellationToken)).OpenRerunId);
     }
 
     [DatabaseFact]
@@ -147,7 +148,7 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         _ = await rerun.ItemAsync(Sanitized);
         var requested = await rerun.RequestAsync();
 
-        var situation = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+        var situation = await rerun.Queue.SituationAsync(ContentActor.Of(SystemWork.GuaranteeCheck), rerun.DomainId, TestContext.Current.CancellationToken);
 
         Assert.Equal([new VersionItems(ItemTexts.Version, 2, 2)], situation.Versions);
         Assert.Equal((requested.RerunId, RerunCase.Target), (situation.OpenRerunId, situation.OpenVersion));
@@ -159,13 +160,13 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         var rerun = await database.CaseAsync();
         _ = await rerun.ItemAsync(Sanitized);
         _ = await rerun.RequestAsync();
-        var none = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+        var none = await rerun.Queue.SituationAsync(ContentActor.Of(SystemWork.GuaranteeCheck), rerun.DomainId, TestContext.Current.CancellationToken);
         _ = await rerun.ItemAsync(Sanitized);
         _ = await rerun.ItemAsync(Sanitized);
 
-        var two = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+        var two = await rerun.Queue.SituationAsync(ContentActor.Of(SystemWork.GuaranteeCheck), rerun.DomainId, TestContext.Current.CancellationToken);
         _ = await rerun.RequestAsync();
-        var joined = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+        var joined = await rerun.Queue.SituationAsync(ContentActor.Of(SystemWork.GuaranteeCheck), rerun.DomainId, TestContext.Current.CancellationToken);
 
         Assert.Equal((0L, 2L, 0L), (none.Outside, two.Outside, joined.Outside));
     }
@@ -178,7 +179,7 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         var requested = await rerun.RequestAsync(ItemTexts.Steps);
         _ = Assert.NotNull((await rerun.PseudonymizedAsync(PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)[0]))).ItemId);
 
-        var situation = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+        var situation = await rerun.Queue.SituationAsync(ContentActor.Of(SystemWork.GuaranteeCheck), rerun.DomainId, TestContext.Current.CancellationToken);
 
         Assert.Equal([new VersionItems(ItemTexts.Version, 2, 1)], situation.Versions);
         Assert.Equal((requested.RerunId, 0L), (situation.OpenRerunId, situation.Outside));
@@ -192,7 +193,7 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         _ = await rerun.UndecidedItemAsync();
         _ = await rerun.UndecidedItemAsync();
 
-        var situation = await rerun.Queue.SituationAsync(rerun.DomainId, TestContext.Current.CancellationToken);
+        var situation = await rerun.Queue.SituationAsync(ContentActor.Of(SystemWork.GuaranteeCheck), rerun.DomainId, TestContext.Current.CancellationToken);
 
         Assert.Equal([new VersionItems(ItemTexts.Version, 1, 1), new VersionItems(null, 2, 2)], situation.Versions);
         Assert.Null(situation.OpenRerunId);

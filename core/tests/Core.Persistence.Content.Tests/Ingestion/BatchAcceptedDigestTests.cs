@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Custody;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
@@ -26,7 +27,7 @@ public sealed class BatchAcceptedDigestTests
 
         var accepted = await AcceptAsync(world.DataSource, batches, first, cancellationToken);
         var refused = await AcceptAsync(world.DataSource, batches, second, cancellationToken);
-        var stillOpen = await batches.ReadAsync(1, second.BatchId!.Value, cancellationToken);
+        var stillOpen = await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, second.BatchId!.Value, cancellationToken);
         var rejected = await batches.RejectAsync(Closing(second), BatchMotives.AlreadyReceived, cancellationToken);
 
         Assert.Equal((BatchOutcome.Accepted, BatchOutcome.AlreadyReceived, BatchState.Open, BatchOutcome.Rejected), (accepted.Outcome, refused.Outcome, stillOpen!.State, rejected.Outcome));

@@ -9,7 +9,7 @@ public sealed class ContentSystemTransactionGuardTests
     [Fact]
     public async Task ASourceThatIsMissingIsRefusedByTheDataSourceParameter()
     {
-        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => ContentTransaction.BeginSystemAsync(null!, 1, CancellationToken.None));
+        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => ContentTransaction.BeginSystemAsync(null!, SystemWork.GuaranteeCheck, 1, CancellationToken.None));
 
         Assert.Equal("dataSource", refused.ParamName);
     }
@@ -22,7 +22,7 @@ public sealed class ContentSystemTransactionGuardTests
     {
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
 
-        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ContentTransaction.BeginSystemAsync(dataSource, domainId, CancellationToken.None));
+        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ContentTransaction.BeginSystemAsync(dataSource, SystemWork.GuaranteeCheck, domainId, CancellationToken.None));
 
         Assert.Equal(("domainId", domainId), (refused.ParamName, refused.ActualValue));
     }
@@ -30,7 +30,7 @@ public sealed class ContentSystemTransactionGuardTests
     [Fact]
     public async Task ASourceThatIsMissingIsToldBeforeADomainThatIsNotPositive()
     {
-        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => ContentTransaction.BeginSystemAsync(null!, 0, CancellationToken.None));
+        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => ContentTransaction.BeginSystemAsync(null!, SystemWork.GuaranteeCheck, 0, CancellationToken.None));
 
         Assert.Equal("dataSource", refused.ParamName);
     }

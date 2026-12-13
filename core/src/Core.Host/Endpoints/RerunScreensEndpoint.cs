@@ -34,7 +34,7 @@ internal static class RerunScreensEndpoint
             {
                 [nameof(RerunScreen.Domain)] = domain.Name,
                 [nameof(RerunScreen.Current)] = desk.Version,
-                [nameof(RerunScreen.Situation)] = await desk.SituationAsync(domain.Id, context.RequestAborted),
+                [nameof(RerunScreen.Situation)] = await desk.SituationAsync(RequestReader.ReaderOf(context), domain.Id, context.RequestAborted),
             })
             : ScreenResult.NotFound(context);
     }
@@ -52,7 +52,7 @@ internal static class RerunScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var situation = await desk.SituationAsync(domain.Id, context.RequestAborted);
+        var situation = await desk.SituationAsync(RequestReader.ReaderOf(context), domain.Id, context.RequestAborted);
         return RerunScreen.Queues(situation, desk.Version) == 0 ? PageRedirect.Of(context, ScreenPaths.Rerun) : Confirmation(context, domain, desk.Version, situation);
     }
 
@@ -90,7 +90,7 @@ internal static class RerunScreensEndpoint
         }
 
         // Another confirmation may have queued every item meanwhile; a page that would queue none leads to the situation, as the confirmation does.
-        var situation = await desk.SituationAsync(domain.Id, context.RequestAborted);
+        var situation = await desk.SituationAsync(RequestReader.ReaderOf(context), domain.Id, context.RequestAborted);
         return RerunScreen.Queues(situation, desk.Version) == 0
             ? PageRedirect.Of(context, ScreenPaths.Rerun)
             : Confirmation(context, domain, desk.Version, situation, StatusCodes.Status503ServiceUnavailable);
@@ -103,7 +103,7 @@ internal static class RerunScreensEndpoint
             return ScreenResult.Unavailable(context);
         }
 
-        return await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync) is { } domain && await desk.ProgressAsync(domain.Id, id, context.RequestAborted) is { } followed
+        return await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync) is { } domain && await desk.ProgressAsync(RequestReader.ReaderOf(context), domain.Id, id, context.RequestAborted) is { } followed
             ? ScreenResult.Of(context, typeof(RerunProgressScreen), RerunProgressScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 [nameof(RerunProgressScreen.Id)] = id,

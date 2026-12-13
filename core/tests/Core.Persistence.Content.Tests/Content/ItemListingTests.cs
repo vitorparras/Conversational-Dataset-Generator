@@ -27,8 +27,8 @@ public sealed class ItemListingTests
         var other = await ItemAsync(world, 2);
         var last = await ItemAsync(world, 1);
 
-        var page = await new ItemListing(world.DataSource).PageAsync(1, new CollectionFilter(), Token);
-        var otherPage = await new ItemListing(world.DataSource).PageAsync(2, new CollectionFilter(), Token);
+        var page = await new ItemListing(world.DataSource).PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter(), Token);
+        var otherPage = await new ItemListing(world.DataSource).PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 2, new CollectionFilter(), Token);
 
         Assert.Equal([last, first], page.Select(entry => entry.Id));
         Assert.Equal([other], otherPage.Select(entry => entry.Id));
@@ -42,7 +42,7 @@ public sealed class ItemListingTests
         _ = await ItemAsync(world, 1);
         var sealedColumns = ContentColumns.Protected.Select(column => column.Name).Distinct(StringComparer.Ordinal);
 
-        var page = await new ItemListing(world.DataSource).PageAsync(1, new CollectionFilter(), Token);
+        var page = await new ItemListing(world.DataSource).PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter(), Token);
 
         Assert.Single(page);
         Assert.DoesNotContain("content.item_text", ContentQueries.ReadCollection, StringComparison.Ordinal);
@@ -58,15 +58,15 @@ public sealed class ItemListingTests
         var held = await ItemAsync(world, 1);
         var emptied = await ItemAsync(world, 1);
         var curator = await world.PersonAsync("zqx-curator");
-        var emptying = await world.Emptier.EmptyAsync(new ItemEmptying(CustodyAuthor.Person(curator), 1, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0611"), Token);
+        var emptying = await world.Emptier.EmptyAsync(new ItemEmptying(ContentActor.Person(curator), 1, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0611"), Token);
         Assert.Equal(EmptyingOutcome.Emptied, emptying.Outcome);
         var (asked, marker) = await ReversalAsks.ItemAsync(world, 1);
         Assert.Equal(ReversalOutcome.Recorded, (await world.ReversalRequests.AskAsync(1, curator, ReversalAsks.Draft(asked, marker), Token)).Outcome);
         var collection = new ItemListing(world.DataSource);
 
-        var all = await collection.PageAsync(1, new CollectionFilter(), Token);
-        var onlyEmptied = await collection.PageAsync(1, new CollectionFilter { Condition = CollectionCondition.Emptied }, Token);
-        var onlyReversal = await collection.PageAsync(1, new CollectionFilter { Condition = CollectionCondition.Reversal }, Token);
+        var all = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter(), Token);
+        var onlyEmptied = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Condition = CollectionCondition.Emptied }, Token);
+        var onlyReversal = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Condition = CollectionCondition.Reversal }, Token);
 
         Assert.Equal([(asked, CollectionCondition.Reversal), (emptied, CollectionCondition.Emptied), (held, CollectionCondition.Held)], all.Select(entry => (entry.Id, entry.Condition)));
         Assert.Equal([emptied], onlyEmptied.Select(entry => entry.Id));
@@ -83,10 +83,10 @@ public sealed class ItemListingTests
         _ = await ItemAsync(world, 2);
         var collection = new ItemListing(world.DataSource);
 
-        var ofItsBatch = await collection.PageAsync(1, new CollectionFilter { Batch = 1 }, Token);
-        var ofTheOtherBatch = await collection.PageAsync(1, new CollectionFilter { Batch = 2 }, Token);
-        var secondPage = await collection.PageAsync(1, new CollectionFilter { Skip = 1, Take = 1 }, Token);
-        var lastPage = await collection.PageAsync(1, new CollectionFilter { Skip = 2, Take = 2 }, Token);
+        var ofItsBatch = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Batch = 1 }, Token);
+        var ofTheOtherBatch = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Batch = 2 }, Token);
+        var secondPage = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Skip = 1, Take = 1 }, Token);
+        var lastPage = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Skip = 2, Take = 2 }, Token);
 
         Assert.Equal([third, second, first], ofItsBatch.Select(entry => entry.Id));
         Assert.Empty(ofTheOtherBatch);
@@ -101,7 +101,7 @@ public sealed class ItemListingTests
         var item = await ItemAsync(world, 1);
         _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment'");
 
-        var entry = Assert.Single(await new ItemListing(world.DataSource).PageAsync(1, new CollectionFilter(), Token));
+        var entry = Assert.Single(await new ItemListing(world.DataSource).PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter(), Token));
 
         Assert.Equal((item, "comment", true), (entry.Id, entry.Form, entry.Entrance > DateTimeOffset.UtcNow.AddMinutes(-5)));
     }
@@ -121,7 +121,7 @@ public sealed class ItemListingTests
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
         _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET batch_id = (SELECT max(id) FROM content.ingestion_batch) WHERE item_id = @item", ("item", waiting));
 
-        var page = await new ItemListing(world.DataSource).PageAsync(1, new CollectionFilter(), Token);
+        var page = await new ItemListing(world.DataSource).PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter(), Token);
 
         Assert.Equal([accepted], page.Select(entry => entry.Id));
     }

@@ -6,6 +6,7 @@ using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Pseudonymizing;
 using Core.Ingestion.Sanitizing;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
@@ -73,10 +74,10 @@ internal sealed class RerunWorld : IAsyncDisposable
 
     /// <summary>Where the request stands, read by the queue of production.</summary>
     internal async Task<RerunProgress> ProgressAsync(long rerun) =>
-        await Queue.ProgressAsync(SubmissionWorld.Domain, rerun, Token) ?? throw new InvalidOperationException("The request was not found.");
+        await Queue.ProgressAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, rerun, Token) ?? throw new InvalidOperationException("The request was not found.");
 
     /// <summary>The version the detail of the batch names, read by the counts of production.</summary>
-    internal async Task<string?> VersionAsync() => (await new BatchCounts(Submissions.DataSource).ReadAsync(SubmissionWorld.Domain, Batch, Token)).SanitizationVersion;
+    internal async Task<string?> VersionAsync() => (await new BatchCounts(Submissions.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, Batch, Token)).SanitizationVersion;
 
     /// <summary>The content of the world opened for the worker, as the host opens it with the key.</summary>
     internal Task<RerunService.Access> OpenAsync(CancellationToken cancellationToken) =>

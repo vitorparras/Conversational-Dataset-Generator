@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -19,7 +20,7 @@ public sealed class BatchConditionTests
         await using var world = await IngestionWorld.CreateAsync();
 
         var batch = await IngestionWorld.OpenAsync(world);
-        var held = await IngestionWorld.BatchesOf(world).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var held = await IngestionWorld.BatchesOf(world).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.Equal((TestConditions.Strictest, TestConditions.Strictest), (held!.Condition, await world.InDomainAsync(IngestionWorld.Domain, HeldInTheTable, ("id", batch)) as string));
     }
@@ -49,8 +50,8 @@ public sealed class BatchConditionTests
         Assert.Equal(
             (TestConditions.Middle, TestConditions.Loosest),
             (
-                (await batches.ReadAsync(IngestionWorld.Domain, accepted, TestContext.Current.CancellationToken))!.Condition,
-                (await batches.ReadAsync(IngestionWorld.Domain, rejected, TestContext.Current.CancellationToken))!.Condition));
+                (await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, accepted, TestContext.Current.CancellationToken))!.Condition,
+                (await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, rejected, TestContext.Current.CancellationToken))!.Condition));
     }
 
     [DatabaseFact]
@@ -126,7 +127,7 @@ public sealed class BatchConditionTests
 
         Assert.Equal(
             (TestConditions.Strictest, TestConditions.Loosest),
-            (await items.OfAsync(IngestionWorld.Domain, strictItem, token), await items.OfAsync(IngestionWorld.Domain, looseItem, token)));
+            (await items.OfAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, strictItem, token), await items.OfAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, looseItem, token)));
     }
 
     [DatabaseFact]
@@ -161,10 +162,10 @@ public sealed class BatchConditionTests
         Assert.Equal(
             (null, null, null, TestConditions.Strictest),
             (
-                await items.OfAsync(IngestionWorld.Domain, item, token),
-                await items.OfAsync(IngestionWorld.Domain + 1, acceptedItem, token),
-                await items.OfAsync(IngestionWorld.Domain, 9_999, token),
-                await items.OfAsync(IngestionWorld.Domain, acceptedItem, token)));
+                await items.OfAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, item, token),
+                await items.OfAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain + 1, acceptedItem, token),
+                await items.OfAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, 9_999, token),
+                await items.OfAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, acceptedItem, token)));
     }
 
     [Fact]
@@ -176,8 +177,8 @@ public sealed class BatchConditionTests
         Assert.Equal(
             ["domainId", "itemId", "dataSource"],
             [
-                Param(() => items.OfAsync(0, 1, CancellationToken.None)),
-                Param(() => items.OfAsync(1, 0, CancellationToken.None)),
+                Param(() => items.OfAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 0, 1, CancellationToken.None)),
+                Param(() => items.OfAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, 0, CancellationToken.None)),
                 Assert.Throws<ArgumentNullException>(() => new ItemConditions(null!)).ParamName,
             ]);
     }

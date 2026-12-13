@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -21,7 +22,7 @@ public sealed class BatchRegisterTests
         var batch = await OpenInAsync(world, IngestionWorld.Domain, 'a', 10);
         _ = await IngestionWorld.RejectAsync(world, batch, Reason);
 
-        var listed = await Register(world).ListAsync(new BatchFilter { Domains = [IngestionWorld.Domain] }, TestContext.Current.CancellationToken);
+        var listed = await Register(world).ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [IngestionWorld.Domain] }, TestContext.Current.CancellationToken);
 
         var entry = Assert.Single(listed);
         Assert.Equal((batch, BatchState.Rejected, Reason, IngestionWorld.Person, 10L), (entry.Id, entry.State, entry.Reason, entry.SubmittedBy, entry.Receipt!.Bytes));
@@ -40,10 +41,10 @@ public sealed class BatchRegisterTests
             $"{mine}|{theirs}|0|{theirs},{mine}",
             string.Join(
                 '|',
-                Seen(await register.ListAsync(new BatchFilter { Domains = [IngestionWorld.Domain] }, token)),
-                Seen(await register.ListAsync(new BatchFilter { Domains = [Other] }, token)),
-                (await register.ListAsync(new BatchFilter { Domains = [] }, token)).Count,
-                Seen(await register.ListAsync(new BatchFilter { Domains = [IngestionWorld.Domain, Other] }, token))));
+                Seen(await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [IngestionWorld.Domain] }, token)),
+                Seen(await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [Other] }, token)),
+                (await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [] }, token)).Count,
+                Seen(await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [IngestionWorld.Domain, Other] }, token))));
     }
 
     [DatabaseFact]
@@ -62,12 +63,12 @@ public sealed class BatchRegisterTests
             $"{accepted}|{open}|0|0|0|2",
             string.Join(
                 '|',
-                Seen(await register.ListAsync(new BatchFilter { Domains = domains, State = BatchState.Accepted }, token)),
-                Seen(await register.ListAsync(new BatchFilter { Domains = domains, State = BatchState.Open }, token)),
-                (await register.ListAsync(new BatchFilter { Domains = domains, State = BatchState.Rejected }, token)).Count,
-                (await register.ListAsync(new BatchFilter { Domains = domains, From = now.AddDays(1) }, token)).Count,
-                (await register.ListAsync(new BatchFilter { Domains = domains, Until = now.AddDays(-1) }, token)).Count,
-                (await register.ListAsync(new BatchFilter { Domains = domains, From = now.AddDays(-1), Until = now.AddDays(1) }, token)).Count));
+                Seen(await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, State = BatchState.Accepted }, token)),
+                Seen(await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, State = BatchState.Open }, token)),
+                (await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, State = BatchState.Rejected }, token)).Count,
+                (await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, From = now.AddDays(1) }, token)).Count,
+                (await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, Until = now.AddDays(-1) }, token)).Count,
+                (await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, From = now.AddDays(-1), Until = now.AddDays(1) }, token)).Count));
     }
 
     [DatabaseFact]
@@ -85,10 +86,10 @@ public sealed class BatchRegisterTests
             $"{third},{second},{first}|{second}|{first}|0",
             string.Join(
                 '|',
-                Seen(await register.ListAsync(new BatchFilter { Domains = domains }, token)),
-                Seen(await register.ListAsync(new BatchFilter { Domains = domains, Skip = 1, Take = 1 }, token)),
-                Seen(await register.ListAsync(new BatchFilter { Domains = domains, Skip = 2, Take = 5 }, token)),
-                (await register.ListAsync(new BatchFilter { Domains = domains, Skip = 3 }, token)).Count));
+                Seen(await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains }, token)),
+                Seen(await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, Skip = 1, Take = 1 }, token)),
+                Seen(await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, Skip = 2, Take = 5 }, token)),
+                (await register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, Skip = 3 }, token)).Count));
     }
 
     [DatabaseFact]
@@ -103,10 +104,10 @@ public sealed class BatchRegisterTests
             $"{batch}|none|none|none",
             string.Join(
                 '|',
-                (await register.ReadAsync([Other, IngestionWorld.Domain], batch, token))!.Id,
-                Name(await register.ReadAsync([Other], batch, token)),
-                Name(await register.ReadAsync([], batch, token)),
-                Name(await register.ReadAsync([IngestionWorld.Domain], 9_999, token))));
+                (await register.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [Other, IngestionWorld.Domain], batch, token))!.Id,
+                Name(await register.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [Other], batch, token)),
+                Name(await register.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [], batch, token)),
+                Name(await register.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [IngestionWorld.Domain], 9_999, token))));
     }
 
     [Fact]
@@ -121,12 +122,12 @@ public sealed class BatchRegisterTests
             [
                 Assert.Throws<ArgumentNullException>(() => new BatchRegister(null!)).ParamName,
                 Param(() => register.ListAsync(null!, CancellationToken.None)),
-                Param(() => register.ListAsync(new BatchFilter { Domains = domains, Skip = -1 }, CancellationToken.None)),
-                Param(() => register.ListAsync(new BatchFilter { Domains = domains, Skip = BatchRegister.MostSkipped + 1 }, CancellationToken.None)),
-                Param(() => register.ListAsync(new BatchFilter { Domains = domains, Take = 0 }, CancellationToken.None)),
-                Param(() => register.ListAsync(new BatchFilter { Domains = domains, Take = BatchRegister.MostTaken + 1 }, CancellationToken.None)),
-                Param(() => register.ReadAsync(domains, 0, CancellationToken.None)),
-                Param(() => register.ReadAsync(null!, 1, CancellationToken.None)),
+                Param(() => register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, Skip = -1 }, CancellationToken.None)),
+                Param(() => register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, Skip = BatchRegister.MostSkipped + 1 }, CancellationToken.None)),
+                Param(() => register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, Take = 0 }, CancellationToken.None)),
+                Param(() => register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, Take = BatchRegister.MostTaken + 1 }, CancellationToken.None)),
+                Param(() => register.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), domains, 0, CancellationToken.None)),
+                Param(() => register.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), null!, 1, CancellationToken.None)),
             ]);
     }
 

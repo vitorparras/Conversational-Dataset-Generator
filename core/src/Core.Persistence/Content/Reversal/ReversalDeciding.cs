@@ -41,7 +41,7 @@ internal sealed class ReversalDeciding
 
     private static async Task<(ReversalResult, CustodyEvent?)> DecideInAsync(CustodyScope scope, ReversalAct act, DateTimeOffset? until, CancellationToken cancellationToken)
     {
-        await DeclareAsync(scope, act.DomainId, cancellationToken).ConfigureAwait(false);
+        await ContentTransaction.DeclareAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
         var now = await ReversalStanding.NowAsync(scope, cancellationToken).ConfigureAwait(false);
         if (await ReversalStanding.ReadAsync(scope, act.RequestId, cancellationToken).ConfigureAwait(false) is not { } request)
         {

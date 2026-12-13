@@ -71,7 +71,7 @@ internal static class EmptyingScreensEndpoint
             return;
         }
 
-        var record = await at.Desk.RecordOfAsync(at.Domain.Id, item, context.RequestAborted);
+        var record = await at.Desk.RecordOfAsync(RequestReader.ReaderOf(context), at.Domain.Id, item, context.RequestAborted);
 
         screen[nameof(EmptyingScreen.Shown)] = new EmptyingScreen.Item(item, record is null ? null : Shown(record));
         screen[nameof(EmptyingScreen.JustEmptied)] = record is not null && context.Request.Query.ContainsKey(EmptyingScreen.DoneField);

@@ -60,7 +60,7 @@ public sealed class BatchReviewGuardsTests
     {
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
 
-        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => new BatchReviews(dataSource, 3).ReadAsync(domain, batch, TestContext.Current.CancellationToken));
+        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => new BatchReviews(dataSource, 3).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), domain, batch, TestContext.Current.CancellationToken));
 
         Assert.Equal(name, refused.ParamName);
     }
@@ -71,7 +71,7 @@ public sealed class BatchReviewGuardsTests
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var reviews = new BatchReviews(dataSource, 3);
 
-        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = reviews.ReadAsync(0, 1, TestContext.Current.CancellationToken); });
+        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = reviews.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 0, 1, TestContext.Current.CancellationToken); });
 
         Assert.Equal("domainId", refused.ParamName);
     }
@@ -125,7 +125,7 @@ public sealed class BatchReviewGuardsTests
     private static async Task<string> RowsAsync(BatchesWorld world, long batch)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var transaction = await ContentTransaction.BeginAsync(world.DataSource, IngestionWorld.Domain, cancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, cancellationToken);
         await using (var scope = transaction.CreateCommand("SELECT set_config('app.content_scope', 'system', true)"))
         {
             _ = await scope.ExecuteScalarAsync(cancellationToken);

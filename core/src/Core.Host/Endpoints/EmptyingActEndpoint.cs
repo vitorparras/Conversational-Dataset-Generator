@@ -28,7 +28,7 @@ internal static class EmptyingActEndpoint
         }
 
         var typed = context.Request.Query[EmptyingScreen.ItemField].ToString();
-        if (!EmptyingScreensEndpoint.TryItem(typed, out var item) || await desk.RecordOfAsync(domain.Id, item, context.RequestAborted) is not null)
+        if (!EmptyingScreensEndpoint.TryItem(typed, out var item) || await desk.RecordOfAsync(RequestReader.ReaderOf(context), domain.Id, item, context.RequestAborted) is not null)
         {
             return PageRedirect.Of(context, EmptyingScreensEndpoint.Back(typed));
         }

@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -44,7 +45,7 @@ public sealed class BatchDeclaredFormTests
         var batch = opened.BatchId!.Value;
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync("UPDATE content.ingestion_batch SET source_form = 'comment' WHERE id = @id", ("id", batch)));
-        var entry = await new BatchRegister(world.DataSource).ReadAsync([IngestionWorld.Domain], batch, TestContext.Current.CancellationToken);
+        var entry = await new BatchRegister(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [IngestionWorld.Domain], batch, TestContext.Current.CancellationToken);
 
         Assert.Equal(("CE006", "document", "conversation"), (refused.SqlState, entry?.DeclaredForm, entry?.SourceForm));
     }

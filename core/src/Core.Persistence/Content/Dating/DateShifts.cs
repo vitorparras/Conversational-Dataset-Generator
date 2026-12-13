@@ -32,11 +32,12 @@ public sealed class DateShifts
     /// The shift of the domain, drawn and kept the first time and read every time after; when two draw at once the second loses to the first and reads it. A row that does not open
     /// answers the loss, and nothing is drawn over it.
     /// </summary>
+    /// <param name="actor">Who the shift is established for.</param>
     /// <param name="domainId">The domain whose shift it is.</param>
     /// <param name="cancellationToken">Cancels the reading and the keeping.</param>
-    public async Task<DateShiftReading> EstablishAsync(int domainId, CancellationToken cancellationToken)
+    public async Task<DateShiftReading> EstablishAsync(ContentActor actor, int domainId, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var reading = DateShiftRule.Establish(await StoredAsync(transaction, domainId, cancellationToken).ConfigureAwait(false));

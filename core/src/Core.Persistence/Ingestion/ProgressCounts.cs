@@ -93,7 +93,7 @@ public sealed class ProgressCounts
         long grant;
         Dictionary<long, Dictionary<CollectionCondition, long>> conditions;
         Dictionary<string, long> batches;
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             // The grant is looked up first, so that a person without one leaves no reading of the content tables.

@@ -108,7 +108,7 @@ public sealed class ReversalDatabaseRefusalsTests
     private static Task<ReversalResult> RunStraightAsync(ContentWorld world, (string Statement, Bound[] Values) statement) =>
         ReversalAttempts.RetriedAsync(world.DataSource, async scope =>
         {
-            await DeclareAsync(scope, 1, Token);
+            await ContentTransaction.DeclareAsync(scope, ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
             _ = await ScalarAsync(scope, statement, Token);
             return (new ReversalResult(ReversalOutcome.Recorded), null);
         }, TimeProvider.System, Token);

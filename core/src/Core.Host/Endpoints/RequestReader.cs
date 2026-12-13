@@ -18,4 +18,7 @@ internal static class RequestReader
     /// <summary>The person the session of the cookie belongs to, which this use keeps alive, or nothing when there is no cookie or the store does not know it.</summary>
     internal static long? SessionOf(HttpContext context) =>
         context.RequestServices.GetRequiredService<SessionStore>().Resolve(SessionCookie.Read(context.Request));
+
+    /// <summary>The person of the session of a screen the gate let through, which always has one.</summary>
+    internal static long ReaderOf(HttpContext context) => SessionOf(context) ?? throw new InvalidOperationException("A screen of a domain is reached only with a session.");
 }

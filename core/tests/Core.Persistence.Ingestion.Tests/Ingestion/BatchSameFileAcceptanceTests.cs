@@ -47,5 +47,5 @@ public sealed class BatchSameFileAcceptanceTests
     }
 
     private static Task<BatchResult> AcceptAsync(BatchesWorld world, long batch) =>
-        IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System), TestContext.Current.CancellationToken);
+        IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System) { Submitter = IngestionWorld.Person }, TestContext.Current.CancellationToken);
 }

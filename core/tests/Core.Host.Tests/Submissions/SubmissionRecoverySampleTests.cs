@@ -24,7 +24,7 @@ public sealed class SubmissionRecoverySampleTests
 
         var outcome = await world.Service.SubmitRecoverySampleAsync(SubmissionWorld.Domain, SubmissionWorld.Person, TestContext.Current.CancellationToken);
 
-        var kept = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var kept = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
         Assert.Equal((SubmissionKind.Done, SubmissionState.Accepted, BatchState.Open), (outcome.Kind, outcome.State, kept!.State));
         Assert.Equal("2,true", Assert.Single(await world.StoredAsync(Sealed)));
     }
@@ -34,10 +34,9 @@ public sealed class SubmissionRecoverySampleTests
     {
         await using var world = await SubmissionWorld.CreateAsync(gateOpen: false, recognizer: new FakeRecognizer());
         var outcome = await world.Service.SubmitRecoverySampleAsync(SubmissionWorld.Domain, SubmissionWorld.Person, TestContext.Current.CancellationToken);
-        await world.GrantTheSubmitterAsync();
 
         var read = await world.Reader.ReadAsync(
-            new ContentRead(CustodyAuthor.Person(SubmissionWorld.Person), ContentColumns.Origin, SubmissionWorld.Domain, outcome.Batch!.Value), TestContext.Current.CancellationToken);
+            new ContentRead(ContentActor.Person(SubmissionWorld.Person), ContentColumns.Origin, SubmissionWorld.Domain, outcome.Batch!.Value), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.Read, "amostra sintética do ensaio de recuperação"), (read.Outcome, read.Text));
     }

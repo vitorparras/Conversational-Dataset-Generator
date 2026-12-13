@@ -25,13 +25,14 @@ public sealed class SampleMarks
         ArgumentNullException.ThrowIfNull(request);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.DomainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.BatchId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ReviewerId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.Place);
         return MarkingAsync(request, cancellationToken);
     }
 
     private async Task<BatchReviewResult> MarkingAsync(BatchMarking request, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, request.DomainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(request.ReviewerId), request.DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var scope = transaction.AsCustodyScope();

@@ -24,11 +24,12 @@ public sealed class ReversalRequestReader
     }
 
     /// <summary>A request of the domain, with where it stands now; none when the domain holds no such request.</summary>
+    /// <param name="actor">Who reads it.</param>
     /// <param name="domainId">The domain of the request.</param>
     /// <param name="requestId">The request.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<ListedReversal?> ReadAsync(int domainId, long requestId, CancellationToken cancellationToken) =>
-        InDomainAsync(domainId, scope => ReversalStanding.ReadAsync(scope, requestId, cancellationToken), cancellationToken);
+    public Task<ListedReversal?> ReadAsync(ContentActor actor, int domainId, long requestId, CancellationToken cancellationToken) =>
+        InDomainAsync(actor, domainId, scope => ReversalStanding.ReadAsync(scope, requestId, cancellationToken), cancellationToken);
 
     /// <summary>A page of the requests the listing asks for, the newest first; a page below the first is the first.</summary>
     /// <param name="listing">Whose requests, narrowed how, and which page.</param>
@@ -42,7 +43,7 @@ public sealed class ReversalRequestReader
             new("item", NpgsqlDbType.Bigint, listing.ItemId), new("state", NpgsqlDbType.Text, listing.State?.ToString()),
             new("size", NpgsqlDbType.Integer, ReversalPage.Size), new("skip", NpgsqlDbType.Integer, (Math.Max(listing.Page, 1) - 1) * ReversalPage.Size),
         ];
-        return InDomainAsync(listing.DomainId, async scope =>
+        return InDomainAsync(ContentActor.Person(listing.PersonId), listing.DomainId, async scope =>
         {
             var rows = await RowsAsync(
                 scope, ContentQueries.ReadReversalRequests, narrowed, row => (Listed: ReversalStanding.Listed(row), Total: row.GetInt64(row.FieldCount - 1)), cancellationToken)
@@ -62,14 +63,14 @@ public sealed class ReversalRequestReader
 
     private async Task<ReversalJustification> ReadTextInAsync(ReversalAct act, CancellationToken cancellationToken)
     {
-        var read = await reader.ReadAsync(new ContentRead(CustodyAuthor.Person(act.PersonId), ContentColumns.ReversalRequestText, act.DomainId, act.RequestId), cancellationToken)
+        var read = await reader.ReadAsync(new ContentRead(ContentActor.Person(act.PersonId), ContentColumns.ReversalRequestText, act.DomainId, act.RequestId), cancellationToken)
             .ConfigureAwait(false);
         return read.Outcome == ContentReadOutcome.Read ? ReversalStanding.Opened(read.Outcome, read.Text!) : new ReversalJustification(read.Outcome);
     }
 
-    private async Task<T> InDomainAsync<T>(int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
+    private async Task<T> InDomainAsync<T>(ContentActor actor, int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             return await read(transaction.AsCustodyScope()).ConfigureAwait(false);

@@ -19,18 +19,20 @@ public sealed class ItemListing
     }
 
     /// <summary>A page of the items of the domain, the newest first.</summary>
+    /// <param name="actor">Who reads the list.</param>
     /// <param name="domainId">The domain of work.</param>
     /// <param name="filter">The batch, the condition and the page.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<IReadOnlyList<CollectionEntry>> PageAsync(int domainId, CollectionFilter filter, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<CollectionEntry>> PageAsync(ContentActor actor, int domainId, CollectionFilter filter, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
         ArgumentNullException.ThrowIfNull(filter);
         ArgumentOutOfRangeException.ThrowIfNegative(filter.Skip);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(filter.Skip, MostSkipped);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(filter.Take);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(filter.Take, MostTaken);
-        return ReadingAsync(domainId, filter, cancellationToken);
+        return ReadingAsync(actor, domainId, filter, cancellationToken);
     }
 
     private static string CodeOf(CollectionCondition condition) => condition switch
@@ -47,9 +49,9 @@ public sealed class ItemListing
         _ => CollectionCondition.Held,
     };
 
-    private async Task<IReadOnlyList<CollectionEntry>> ReadingAsync(int domainId, CollectionFilter filter, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<CollectionEntry>> ReadingAsync(ContentActor actor, int domainId, CollectionFilter filter, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var command = transaction.CreateCommand(ContentQueries.ReadCollection);

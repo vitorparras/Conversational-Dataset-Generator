@@ -85,7 +85,7 @@ internal static class IngestionWorld
     public static async Task<BatchResult> AcceptInAsync(BatchesWorld world, int domain, long batch)
     {
         await ReviewedBatches.ReviewCleanAsync(world.DataSource, domain, batch, Person);
-        return await BatchesOf(world).AcceptAsync(new BatchClosing(domain, batch, CustodyAuthor.System), TestContext.Current.CancellationToken);
+        return await BatchesOf(world).AcceptAsync(new BatchClosing(domain, batch, CustodyAuthor.System) { Submitter = Person }, TestContext.Current.CancellationToken);
     }
 
     /// <summary>Adds the map of the item to the batch with a statement of its own, and answers its identifier.</summary>
@@ -103,5 +103,5 @@ internal static class IngestionWorld
 
     /// <summary>The batch of the domain of the tests, closed by the system as rejected for the motive.</summary>
     public static Task<BatchResult> RejectAsync(BatchesWorld world, long batch, string motive) =>
-        BatchesOf(world).RejectAsync(new BatchClosing(Domain, batch, CustodyAuthor.System), motive, TestContext.Current.CancellationToken);
+        BatchesOf(world).RejectAsync(new BatchClosing(Domain, batch, CustodyAuthor.System) { Submitter = Person }, motive, TestContext.Current.CancellationToken);
 }

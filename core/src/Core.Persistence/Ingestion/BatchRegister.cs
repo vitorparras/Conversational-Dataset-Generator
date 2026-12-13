@@ -70,21 +70,23 @@ public sealed class BatchRegister
     }
 
     /// <summary>One batch, found in the first of the domains given that holds it; null when none does.</summary>
+    /// <param name="actor">Who reads it.</param>
     /// <param name="domains">The domains that may be seen.</param>
     /// <param name="batchId">The batch.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<BatchEntry?> ReadAsync(IEnumerable<int> domains, long batchId, CancellationToken cancellationToken)
+    public Task<BatchEntry?> ReadAsync(ContentActor actor, IEnumerable<int> domains, long batchId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(domains);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
-        return ReadingAsync(domains, batchId, cancellationToken);
+        return ReadingAsync(actor, domains, batchId, cancellationToken);
     }
 
-    private async Task<BatchEntry?> ReadingAsync(IEnumerable<int> domains, long batchId, CancellationToken cancellationToken)
+    private async Task<BatchEntry?> ReadingAsync(ContentActor actor, IEnumerable<int> domains, long batchId, CancellationToken cancellationToken)
     {
         foreach (var domain in domains.Distinct())
         {
-            var found = await ReadOneAsync(domain, batchId, cancellationToken).ConfigureAwait(false);
+            var found = await ReadOneAsync(actor, domain, batchId, cancellationToken).ConfigureAwait(false);
             if (found is not null)
             {
                 return found;
@@ -95,18 +97,20 @@ public sealed class BatchRegister
     }
 
     /// <summary>The first batch of the domain that accepted a file with the digest; null when none did, and then a file with it is not a repeat.</summary>
+    /// <param name="actor">Who submits the file.</param>
     /// <param name="domainId">The domain.</param>
     /// <param name="digest">The SHA-256 of the file, in lowercase hexadecimal.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<long?> PreviousAsync(int domainId, string digest, CancellationToken cancellationToken)
+    public Task<long?> PreviousAsync(ContentActor actor, int domainId, string digest, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentException.ThrowIfNullOrEmpty(digest);
-        return PreviousInAsync(domainId, digest, cancellationToken);
+        return PreviousInAsync(actor, domainId, digest, cancellationToken);
     }
 
-    private async Task<long?> PreviousInAsync(int domainId, string digest, CancellationToken cancellationToken)
+    private async Task<long?> PreviousInAsync(ContentActor actor, int domainId, string digest, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var command = transaction.CreateCommand(ContentQueries.ReadPreviousBatch);
@@ -119,21 +123,23 @@ public sealed class BatchRegister
     }
 
     /// <summary>Where an item came from, found in the first of the domains given that holds it: its batch, when the submission came and who sent it; null when none does.</summary>
+    /// <param name="actor">Who reads it.</param>
     /// <param name="domains">The domains that may be seen.</param>
     /// <param name="itemId">The item.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<ItemProvenance?> ProvenanceAsync(IEnumerable<int> domains, long itemId, CancellationToken cancellationToken)
+    public Task<ItemProvenance?> ProvenanceAsync(ContentActor actor, IEnumerable<int> domains, long itemId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(domains);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(itemId);
-        return ProvenancesAsync(domains, itemId, cancellationToken);
+        return ProvenancesAsync(actor, domains, itemId, cancellationToken);
     }
 
-    private async Task<ItemProvenance?> ProvenancesAsync(IEnumerable<int> domains, long itemId, CancellationToken cancellationToken)
+    private async Task<ItemProvenance?> ProvenancesAsync(ContentActor actor, IEnumerable<int> domains, long itemId, CancellationToken cancellationToken)
     {
         foreach (var domain in domains.Distinct())
         {
-            var found = await ProvenanceRead.InAsync(dataSource, domain, itemId, cancellationToken).ConfigureAwait(false);
+            var found = await ProvenanceRead.InAsync(dataSource, (actor, domain), itemId, cancellationToken).ConfigureAwait(false);
             if (found is not null)
             {
                 return found;
@@ -145,16 +151,16 @@ public sealed class BatchRegister
 
     private async Task<IReadOnlyList<BatchEntry>> ListOneAsync(int domain, BatchFilter filter, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domain, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, filter.Actor, domain, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             return await ListInAsync(transaction, domain, filter, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private async Task<BatchEntry?> ReadOneAsync(int domain, long batchId, CancellationToken cancellationToken)
+    private async Task<BatchEntry?> ReadOneAsync(ContentActor actor, int domain, long batchId, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domain, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domain, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var found = await ReadInAsync(transaction, domain, batchId, cancellationToken).ConfigureAwait(false);

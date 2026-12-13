@@ -92,14 +92,16 @@ public sealed partial class IngestionBatches
     }
 
     /// <summary>The batch as the database holds it in the domain, whatever its state; null when the domain holds no such batch.</summary>
+    /// <param name="actor">Who reads it.</param>
     /// <param name="domainId">The domain of the batch.</param>
     /// <param name="batchId">The batch.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<IngestionBatch?> ReadAsync(int domainId, long batchId, CancellationToken cancellationToken)
+    public Task<IngestionBatch?> ReadAsync(ContentActor actor, int domainId, long batchId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
-        return ReadingAsync(domainId, batchId, cancellationToken);
+        return ReadingAsync(actor, domainId, batchId, cancellationToken);
     }
 
     /// <summary>Records in the chain that the items of an open batch were sanitized under a version of the list of steps; nothing of the batch itself changes.</summary>
@@ -111,13 +113,13 @@ public sealed partial class IngestionBatches
         Check(batch);
         var sanitized = CustodyEvent.BatchSanitized(batch.Author, batch.BatchId, version);
         return ConflictRetry.RunAsync(
-            () => CustodyTransaction.RunAsync(dataSource, scope => SanitizedInAsync(scope, batch.DomainId, sanitized, cancellationToken), cancellationToken),
+            () => CustodyTransaction.RunAsync(dataSource, scope => SanitizedInAsync(scope, batch, sanitized, cancellationToken), cancellationToken),
             result => result?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
     }
 
-    private static async Task<CustodyResult?> SanitizedInAsync(CustodyScope scope, int domainId, CustodyEvent sanitized, CancellationToken cancellationToken)
+    private static async Task<CustodyResult?> SanitizedInAsync(CustodyScope scope, BatchClosing batch, CustodyEvent sanitized, CancellationToken cancellationToken)
     {
-        await DeclareDomainAsync(scope, domainId, cancellationToken).ConfigureAwait(false);
+        await ContentTransaction.DeclareAsync(scope, batch.Actor, batch.DomainId, cancellationToken).ConfigureAwait(false);
         var appended = await CustodyAppend.AppendAsync(scope, sanitized, cancellationToken).ConfigureAwait(false);
         return await CustodyAppend.CommitIfAppendedAsync(scope, appended, cancellationToken).ConfigureAwait(false);
     }
@@ -128,22 +130,16 @@ public sealed partial class IngestionBatches
         ArgumentNullException.ThrowIfNull(closing.Author);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(closing.DomainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(closing.BatchId);
+        if (closing.Author.PersonId is null && closing.Submitter is null)
+        {
+            throw new ArgumentException("A closing by the system names the person whose submission it is.", nameof(closing));
+        }
     }
 
     private static BatchResult Answered(CustodyResult? recorded, BatchOutcome done, long batchId) =>
         recorded?.Outcome == CustodyOutcome.Appended
             ? new BatchResult { Outcome = done, BatchId = batchId, Sequence = recorded.Sequence }
             : new BatchResult { Outcome = BatchOutcome.NotRecorded, Refusal = recorded };
-
-    private static async Task DeclareDomainAsync(CustodyScope scope, int domainId, CancellationToken cancellationToken)
-    {
-        var command = scope.CreateCommand(ContentTransaction.Declare);
-        await using (command.ConfigureAwait(false))
-        {
-            _ = command.Parameters.AddWithValue("domain", domainId.ToString(CultureInfo.InvariantCulture));
-            _ = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-        }
-    }
 
     private Task<BatchResult> OpeningAsync(BatchOpening opening, CancellationToken cancellationToken) =>
         ConflictRetry.RunAsync(() => OpenOnceAsync(opening, cancellationToken), result => result.Collided, plan, cancellationToken);
@@ -159,7 +155,7 @@ public sealed partial class IngestionBatches
     private static async Task<CustodyResult?> OpenInAsync(
         CustodyScope scope, BatchOpening opening, StrongBox<(long Batch, BatchOutcome? Failure)> run, CancellationToken cancellationToken)
     {
-        await DeclareDomainAsync(scope, opening.DomainId, cancellationToken).ConfigureAwait(false);
+        await ContentTransaction.DeclareAsync(scope, ContentActor.Person(opening.AuthorId), opening.DomainId, cancellationToken).ConfigureAwait(false);
         try
         {
             run.Value = (await BatchInsertion.InsertAsync(scope, opening, cancellationToken).ConfigureAwait(false), null);
@@ -206,7 +202,7 @@ public sealed partial class IngestionBatches
     /// <summary>The state is looked at first, so that a batch that does not exist or is closed leaves no event; the event comes before the change, which the database refuses without it.</summary>
     private static async Task<CustodyResult?> CloseInAsync(CustodyScope scope, Closing closing, StrongBox<BatchOutcome?> early, CancellationToken cancellationToken)
     {
-        await DeclareDomainAsync(scope, closing.Request.DomainId, cancellationToken).ConfigureAwait(false);
+        await ContentTransaction.DeclareAsync(scope, closing.Request.Actor, closing.Request.DomainId, cancellationToken).ConfigureAwait(false);
         if (await BatchStateReading.ClosingRefusalAsync(scope, closing.Request.BatchId, closing.State, cancellationToken).ConfigureAwait(false) is { } refused)
         {
             early.Value = refused;
@@ -232,9 +228,9 @@ public sealed partial class IngestionBatches
         return await CustodyAppend.CommitIfAppendedAsync(scope, appended, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<IngestionBatch?> ReadingAsync(int domainId, long batchId, CancellationToken cancellationToken)
+    private async Task<IngestionBatch?> ReadingAsync(ContentActor actor, int domainId, long batchId, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             return await BatchStateReading.ReadAsync(transaction.AsCustodyScope(), batchId, cancellationToken).ConfigureAwait(false);

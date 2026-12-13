@@ -75,7 +75,7 @@ public sealed class ProtectedContentReader
 
     /// <summary>Reads the sanitized text, cleared or not, of the item while the hold given lasts by the clock, recorded as every reading of it. Only the rerun calls it, to compare.</summary>
     internal Task<ContentReadResult> ReadHeldSanitizedAsync(int domainId, long itemId, long entry, DateTimeOffset until, DateTimeOffset now, CancellationToken cancellationToken) =>
-        ReadingAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, domainId, itemId), first: false, new Lookup(ContentQueries.ReadHeldSanitizedText, itemId, First: false, [
+        ReadingAsync(new ContentRead(ContentActor.Of(SystemWork.SanitizationRerun), ContentColumns.SanitizedText, domainId, itemId), first: false, new Lookup(ContentQueries.ReadHeldSanitizedText, itemId, First: false, [
             new NpgsqlParameter("entry", entry), new NpgsqlParameter("held", until), new NpgsqlParameter("now", now)]), cancellationToken);
 
     private async Task<ContentReadResult> ReadingAsync(ContentRead request, bool first, Lookup? held, CancellationToken cancellationToken)
@@ -93,7 +93,7 @@ public sealed class ProtectedContentReader
             return refused with { RowId = stored.RowId };
         }
 
-        var pending = CustodyEvent.Of(request.Author, new CustodyItem(reading.Kind, stored.RowId), reading.Step, reading.Reason);
+        var pending = CustodyEvent.Of(request.Actor.Author, new CustodyItem(reading.Kind, stored.RowId), reading.Step, reading.Reason);
         var recorded = await chain.AppendAsync(stored.Grant is { } grant ? pending.UnderGrant(grant) : pending, cancellationToken).ConfigureAwait(false);
         return recorded.Outcome == CustodyOutcome.Appended
             ? new ContentReadResult
@@ -113,10 +113,10 @@ public sealed class ProtectedContentReader
     // The grant is looked up before the content, so that a person without one leaves no reading of the table in the server's log.
     private async Task<StoredValue> FetchAsync(ContentRead request, ColumnReading reading, Lookup lookup, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, request.DomainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, request.Actor, request.DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            var reader = reading.UnderGrant ? request.Author.PersonId : null;
+            var reader = reading.UnderGrant ? request.Actor.Author.PersonId : null;
             var grant = reader is { } person ? await DomainGrantRegistry.InForceAsync(transaction.CreateCommand, person, request.DomainId, cancellationToken).ConfigureAwait(false) : null;
             return reader is not null && grant is null
                 ? StoredValue.WithoutGrant

@@ -1,6 +1,7 @@
 using System.Net;
 using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -211,5 +212,5 @@ public sealed class SampleReviewRefusalTests
         world.Submissions.Database.ExecuteAsSuperuserAsync(StripAt, ("id", world.Batch), ("place", place));
 
     private static async Task<string?> MotiveAsync(SampleReviewWorld world) =>
-        (await new BatchRegister(world.Submissions.DataSource).ReadAsync([SubmissionWorld.Domain], world.Batch, TestContext.Current.CancellationToken))?.Reason;
+        (await new BatchRegister(world.Submissions.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], world.Batch, TestContext.Current.CancellationToken))?.Reason;
 }

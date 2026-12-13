@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Content;
@@ -77,7 +78,7 @@ public sealed class ReversalTermBoundTests
         var longer = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, request, second), new DateTimeOffset(lastDay.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero), Token);
 
         Assert.Equal((ReversalOutcome.LongerThanAsked, 0L, events), (longer.Outcome, await CountAsync(world, CountAuthorizations), await CountAsync(world, CountEvents)));
-        Assert.Equal(ReversalState.Pending, (await world.ReversalRequestReader.ReadAsync(1, request, Token))!.State);
+        Assert.Equal(ReversalState.Pending, (await world.ReversalRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token))!.State);
     }
 
     [DatabaseFact]
@@ -90,7 +91,7 @@ public sealed class ReversalTermBoundTests
 
         var shortened = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, request, second), until, Token);
 
-        var read = await world.ReversalRequestReader.ReadAsync(1, request, Token);
+        var read = await world.ReversalRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token);
         Assert.Equal((ReversalOutcome.Recorded, ReversalState.Authorized, (DateTimeOffset?)until), (shortened.Outcome, read!.State, read.ValidUntil));
     }
 

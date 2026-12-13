@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Domains;
@@ -210,7 +211,7 @@ public sealed class DomainLabelProcessTests
         var keys = new ItemKeys(new KeyDerivation(reading.Key!, reading.Labels), reading.Epochs);
         await using var app = NpgsqlDataSource.Create(database.AppConnectionString);
         await SeededBatches.SeedAsync(database, 1);
-        var writer = new SeededWriter(new ContentWriter(app, new ProtectedContent(reading.Labels, keys, new HashSet<string>(first, StringComparer.Ordinal))));
+        var writer = new SeededWriter(new ContentWriter(app, new ProtectedContent(reading.Labels, keys, new HashSet<string>(first, StringComparer.Ordinal))).As(ContentActor.Of(SystemWork.GuaranteeCheck)));
         _ = await writer.AddItemTextAsync(1, ItemTexts.Of("zqx-texto"), TestContext.Current.CancellationToken);
     }
 

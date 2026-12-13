@@ -48,7 +48,7 @@ public sealed class PseudonymizedBatchTests
 
         // The closing event is there and the review is clean: what is missing is only the event of the pseudonymization, which the batches of production append with the acceptance.
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAfterAsync(AcceptedEvent, IngestionWorld.Domain, Accept, ("event", batch), ("id", batch)));
-        var accepted = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System), Token);
+        var accepted = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System) { Submitter = IngestionWorld.Person }, Token);
 
         Assert.Equal((WithoutEvent, BatchOutcome.Accepted), (refused.SqlState, accepted.Outcome));
     }
@@ -62,7 +62,7 @@ public sealed class PseudonymizedBatchTests
         var pseudonymized = await IngestionWorld.OpenAsync(world);
         _ = Assert.NotNull((await world.RealWriter.AddPseudonymizedItemAsync(IngestionWorld.Domain, pseudonymized, PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)), Token)).ItemId);
 
-        var unreviewed = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, pseudonymized, CustodyAuthor.System), Token);
+        var unreviewed = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, pseudonymized, CustodyAuthor.System) { Submitter = IngestionWorld.Person }, Token);
         var refusedEvents = await PseudonymizationEventsAsync(world);
         var accepted = new[] { await IngestionWorld.AcceptAsync(world, plain), await IngestionWorld.AcceptAsync(world, pseudonymized) };
 
@@ -89,7 +89,7 @@ public sealed class PseudonymizedBatchTests
             new NewMapEntry(markers[0], PseudonymizedTexts.OriginalOf(markers[0]), false, OccurrenceDestination.Pseudonymize),
             new NewMapEntry(markers[1], "zqx-credencial-sintetica", false, OccurrenceDestination.Remove),
         ]);
-        var closing = new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System);
+        var closing = new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System) { Submitter = IngestionWorld.Person };
 
         // The writer never seals the entry; the submission then rejects the batch for it with the motive the register understands.
         _ = await Assert.ThrowsAsync<ArgumentException>(() => world.RealWriter.AddPseudonymizedItemAsync(IngestionWorld.Domain, batch, item, Token));
@@ -107,7 +107,7 @@ public sealed class PseudonymizedBatchTests
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
         var markers = PseudonymizedTexts.Draw(2);
-        var closing = new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System);
+        var closing = new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System) { Submitter = IngestionWorld.Person };
         var first = await world.RealWriter.AddPseudonymizedItemAsync(IngestionWorld.Domain, batch, PseudonymizedTexts.Holding(markers[0]), Token);
         var removed = PseudonymizedTexts.WithMap([new NewMapEntry(markers[1], "zqx-credencial-sintetica", false, OccurrenceDestination.Remove)]);
 

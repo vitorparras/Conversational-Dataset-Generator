@@ -1,5 +1,3 @@
-using Core.Persistence.Custody;
-
 namespace Core.Persistence.Content.Reading;
 
 /// <summary>
@@ -23,13 +21,13 @@ public sealed class ItemOccurrenceReader
     /// <param name="domainId">The domain the item belongs to.</param>
     /// <param name="itemId">The item.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<ItemOccurrencesRead> ReadAsync(CustodyAuthor author, int domainId, long itemId, CancellationToken cancellationToken)
+    public Task<ItemOccurrencesRead> ReadAsync(ContentActor author, int domainId, long itemId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(author);
         return ReadingAsync(author, domainId, itemId, cancellationToken);
     }
 
-    private async Task<ItemOccurrencesRead> ReadingAsync(CustodyAuthor author, int domainId, long itemId, CancellationToken cancellationToken)
+    private async Task<ItemOccurrencesRead> ReadingAsync(ContentActor author, int domainId, long itemId, CancellationToken cancellationToken)
     {
         var read = await reader.ReadAsync(new ContentRead(author, ContentColumns.Occurrences, domainId, itemId), cancellationToken).ConfigureAwait(false);
         return new ItemOccurrencesRead(read, read.Outcome == ContentReadOutcome.Read ? OccurrenceJson.Read(read.Text!) : null);

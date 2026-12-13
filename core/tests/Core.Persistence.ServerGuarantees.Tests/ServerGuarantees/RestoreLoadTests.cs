@@ -390,7 +390,7 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
 
         internal async Task<object?> InDomainAsync(int domain, string statement)
         {
-            await using var transaction = await ContentTransaction.BeginAsync(App, domain, TestContext.Current.CancellationToken);
+            await using var transaction = await ContentTransaction.BeginAsync(App, ContentActor.Of(SystemWork.GuaranteeCheck), domain, TestContext.Current.CancellationToken);
             await using var command = transaction.CreateCommand(statement);
             return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
         }

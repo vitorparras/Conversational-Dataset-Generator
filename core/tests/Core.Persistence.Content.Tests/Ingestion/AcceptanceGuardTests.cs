@@ -126,7 +126,7 @@ public sealed class AcceptanceGuardTests
         var marks = new SampleMarks(world.DataSource);
         for (var place = 1; place <= marked; place++)
         {
-            Assert.Equal(BatchReviewOutcome.Marked, (await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, place), Token)).Outcome);
+            Assert.Equal(BatchReviewOutcome.Marked, (await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, IngestionWorld.Person, place), Token)).Outcome);
         }
 
         var reviewed = await new BatchReviews(world.DataSource, 3).ReviewAsync(new BatchReviewing(IngestionWorld.Domain, batch, IngestionWorld.Person), Token);

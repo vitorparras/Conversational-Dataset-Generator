@@ -1,5 +1,6 @@
 using Core.Host.Operators;
 using Core.Host.Screens;
+using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Microsoft.AspNetCore.Mvc;
@@ -29,12 +30,13 @@ internal static class BatchDetailPage
         }
 
         var granted = await GrantedDomains.OfScreenAsync(listing, context);
-        if (await register.ReadAsync(granted.Keys, id, context.RequestAborted) is not { } entry)
+        var reader = ContentActor.Person(RequestReader.ReaderOf(context));
+        if (await register.ReadAsync(reader, granted.Keys, id, context.RequestAborted) is not { } entry)
         {
             return ScreenResult.NotFound(context);
         }
 
-        var numbers = await counts.ReadAsync(entry.DomainId, entry.Id, context.RequestAborted);
+        var numbers = await counts.ReadAsync(reader, entry.DomainId, entry.Id, context.RequestAborted);
         var names = await staff.Registry.NamesOfAsync(Enumerable.Repeat(entry.SubmittedBy, 1), context.RequestAborted);
         var who = names.TryGetValue(entry.SubmittedBy, out var name) ? name : Removed;
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)

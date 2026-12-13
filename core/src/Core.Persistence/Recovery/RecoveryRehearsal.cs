@@ -72,7 +72,7 @@ public sealed class RecoveryRehearsal
 
     private async Task<List<Sample?>> SamplesAsync(int domain, string statement, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginSystemAsync(dataSource, domain, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginSystemAsync(dataSource, SystemWork.RecoveryRehearsal, domain, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var command = transaction.CreateCommand(statement);

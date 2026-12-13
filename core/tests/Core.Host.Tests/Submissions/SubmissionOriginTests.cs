@@ -17,7 +17,7 @@ public sealed class SubmissionOriginTests
         await using var world = await SubmissionWorld.CreateAsync();
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request());
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var entry = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal(("declared", "declared"), (outcome.Origin, entry!.OriginState));
         Assert.DoesNotContain(SubmissionWorld.Origin, $"{outcome}{entry}", StringComparison.Ordinal);
@@ -30,7 +30,7 @@ public sealed class SubmissionOriginTests
         await using var world = await SubmissionWorld.CreateAsync();
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request() with { Origin = null, OriginUnknown = true });
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var entry = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal((SubmissionKind.Done, "unknown", "unknown"), (outcome.Kind, outcome.Origin, entry!.OriginState));
         Assert.Equal(0L, await world.OriginRowsAsync());
@@ -68,10 +68,9 @@ public sealed class SubmissionOriginTests
         await using var world = await SubmissionWorld.CreateAsync();
         var outcome = await world.SubmitAsync(SubmissionWorld.Request());
         var before = string.Join(";", await world.OriginEventsAsync());
-        await world.GrantTheSubmitterAsync();
 
         var read = await world.Reader.ReadAsync(
-            new ContentRead(CustodyAuthor.Person(SubmissionWorld.Person), ContentColumns.Origin, SubmissionWorld.Domain, outcome.Batch!.Value), TestContext.Current.CancellationToken);
+            new ContentRead(ContentActor.Person(SubmissionWorld.Person), ContentColumns.Origin, SubmissionWorld.Domain, outcome.Batch!.Value), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             ("", ContentReadOutcome.Read, SubmissionWorld.Origin, $"ingestion_batch,{outcome.Batch},origin_read,content_read"),

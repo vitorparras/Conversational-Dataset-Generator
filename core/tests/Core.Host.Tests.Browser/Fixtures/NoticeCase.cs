@@ -66,13 +66,18 @@ internal sealed class NoticeCase : IAsyncDisposable
                         .AddSingleton(provider => new PasswordChange(
                             provider.GetRequiredService<OperatorAdministration>().Credentials,
                             provider.GetRequiredService<SessionStore>(),
-                            new SignInDelay(TimeProvider.System)));
+                            new SignInDelay(TimeProvider.System)))
+                        .AddSingleton(new PasswordDerivation(1))
+                        .AddSingleton(provider => new PersonEmails(provider.GetRequiredService<NpgsqlDataSource>()));
+                    _ = ResetParts.Add(services, new Dictionary<string, string>(StringComparer.Ordinal) { [PasswordConfiguration.ResetLinkLifetimePath] = "01:00:00" });
                 },
                 Screens = routes =>
                 {
                     NoticeScreensEndpoint.Map(routes);
                     DomainScreensEndpoint.Map(routes);
                     OperatorsEndpoint.Map(routes);
+                    OperatorResetEndpoint.Map(routes);
+                    PasswordDefineEndpoint.Map(routes);
                     AccountScreensEndpoint.Map(routes);
                     SessionEndpoint.Map(routes);
                 },

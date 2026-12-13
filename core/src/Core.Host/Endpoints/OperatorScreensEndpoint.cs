@@ -25,6 +25,7 @@ internal static class OperatorScreensEndpoint
         _ = endpoints.MapGet(ScreenPaths.OperatorNew, Form).WithMetadata(Access);
         _ = endpoints.MapPost(ScreenPaths.OperatorNew, OperatorRegistration.RegisterAsync).WithMetadata(Access);
         OperatorEmailEndpoint.Map(endpoints);
+        OperatorResetEndpoint.Map(endpoints);
     }
 
     /// <summary>With no database declared there is nobody to list, and the page says it is the host that cannot, as the route of JSON does.</summary>

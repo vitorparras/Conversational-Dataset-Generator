@@ -9,5 +9,6 @@ internal static class EntryRoutes
     {
         EntryPageEndpoint.Map(endpoints);
         FirstOperatorEndpoint.Map(endpoints);
+        PasswordDefineEndpoint.Map(endpoints);
     }
 }

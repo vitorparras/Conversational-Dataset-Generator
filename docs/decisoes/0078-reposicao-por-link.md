@@ -18,7 +18,8 @@ e a cadeia de custódia recebe o ato, com quem repôs, para quem, quantas sessõ
 entrega.
 
 O link leva um segredo de 32 bytes do gerador criptográfico. O banco guarda só o resumo SHA-256 dele,
-e o segredo não vai à cadeia, ao log nem ao endereço de uma página. Vale uma vez, até o prazo que a
+e o segredo não vai à cadeia nem ao log. Ele viaja no endereço do link, mas a página que o recebe
+não o repete no endereço da resposta nem o manda a outro site. Vale uma vez, até o prazo que a
 instalação declara em `Passwords:ResetLinkLifetime`, sem valor padrão e de no máximo um dia, e só o
 mais novo da pessoa vale. Código usado, vencido, trocado por um mais novo ou inventado recebe a mesma
 resposta, a da página que não existe.

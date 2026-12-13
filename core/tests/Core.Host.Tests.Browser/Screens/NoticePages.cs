@@ -54,12 +54,25 @@ internal static class NoticePages
         }
     }
 
-    /// <summary>Sets the password of the person again by the route of the administration, in the session of the tab, which must be one of an administrator.</summary>
-    public static async Task ResetPasswordAsync(BrowserTab administrator, long personId, string password)
+    /// <summary>Resets the password of the person on the page of the reset, in the session of the tab, which must be one of an administrator, and answers the link handed over.</summary>
+    public static async Task<string> ResetPasswordAsync(BrowserTab administrator, long personId)
     {
-        var address = new Uri(new Uri(administrator.Page.Url), $"/people/{personId}/password").AbsoluteUri;
-        var answer = await administrator.Page.Context.APIRequest.PutAsync(address, new() { DataObject = new { password } });
-        Assert.Equal(200, answer.Status);
+        _ = await administrator.Page.GotoAsync($"/pessoas/{personId}/reposicao");
+        await administrator.Page.GetByRole(AriaRole.Button, new() { Name = "Repor a senha" }).ClickAsync();
+        var link = administrator.Page.GetByLabel(new Regex("^Link para .+ definir a senha$"));
+        await Expect(link).ToBeVisibleAsync();
+        return await link.InputValueAsync();
+    }
+
+    /// <summary>Opens the link in a context of its own, with no session, as the person does, and defines the password given.</summary>
+    public static async Task DefineByLinkAsync(BrowserFixture browser, string link, string password)
+    {
+        var address = new Uri(link);
+        await using var tab = await browser.OpenAtAsync(new Uri(address.GetLeftPart(UriPartial.Authority)), address.PathAndQuery);
+        await tab.Page.GetByLabel("Nova senha", new() { Exact = true }).FillAsync(password);
+        await tab.Page.GetByLabel("Repita a nova senha").FillAsync(password);
+        await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Definir a senha" }).ClickAsync();
+        await Expect(tab.Page.GetByText("Senha definida, e o link deixou de valer.")).ToBeVisibleAsync();
     }
 
     /// <summary>The change of the password another person set, on the page the entry leads to, which then leads to the own account.</summary>

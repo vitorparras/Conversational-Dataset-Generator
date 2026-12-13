@@ -12,7 +12,7 @@ using Npgsql;
 namespace Core.Host.Tests.Browser.Fixtures;
 
 /// <summary>
-/// The host of the screens of the people (issue 599) with the real routes, the real registration and the real registry: besides the four people of the run, one of each function that
+/// The host of the screens of the people (issue 599) with the real routes, the real registration, the real reset by a link with no e-mail declared, and the real registry: besides the four people of the run, one of each function that
 /// reaches a different part of the menu, it holds the people of <see cref="Listed"/>, enough of them for three pages of the list, with their functions turning among the six of the
 /// policy and every tenth one deactivated. Everything the host writes in its log is kept in <see cref="Log"/>, so that a test can look for a password in it.
 /// </summary>
@@ -53,10 +53,18 @@ internal sealed class PeopleCase : IAsyncDisposable
                     .AddSingleton(provider => new PasswordChange(
                         provider.GetRequiredService<OperatorAdministration>().Credentials,
                         provider.GetRequiredService<SessionStore>(),
-                        new SignInDelay(TimeProvider.System))),
+                        new SignInDelay(TimeProvider.System)))
+                    .AddSingleton(provider => new PasswordResetLinks(provider.GetRequiredService<NpgsqlDataSource>(), new PasswordDerivation(1), TimeSpan.FromHours(1), TimeProvider.System))
+                    .AddSingleton(provider => new ResetMail(null, (_, _) => Task.CompletedTask, provider.GetRequiredService<ILogger<ResetMail>>()))
+                    .AddSingleton(provider => new CredentialReset(
+                        provider.GetRequiredService<PasswordResetLinks>(),
+                        provider.GetRequiredService<PersonEmails>(),
+                        provider.GetRequiredService<SessionStore>(),
+                        provider.GetRequiredService<ResetMail>())),
                 Screens = routes =>
                 {
                     OperatorScreensEndpoint.Map(routes);
+                    PasswordDefineEndpoint.Map(routes);
                     AccountScreensEndpoint.Map(routes);
                 },
                 Prepare = SeedAsync,

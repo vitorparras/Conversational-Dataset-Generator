@@ -1,6 +1,7 @@
 using Core.Host.Endpoints;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
+using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -30,6 +31,8 @@ internal static class BatchCase
             await database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Granted}'), ('{Other}')");
             await database.RunAsOwnerAsync(SeededBatches.Statements(1, 2));
         },
+        // The database reads a domain only for a person with a grant in force there (#115): the curation holds it in the domain granted, and in none without the grant.
+        Finish = started => granting ? SeededGrants.GrantAsync(started.Database, started.CuratorId, Granted, PersonFunctions.Curation) : Task.CompletedTask,
     };
 
     /// <summary>The first domain granted to whoever enters, whatever the function; the function still decides what the gate opens.</summary>

@@ -1,3 +1,5 @@
+using Core.Persistence.Content;
+
 namespace Core.Persistence.Ingestion;
 
 /// <summary>
@@ -38,6 +40,9 @@ public sealed record BatchOpening
 
     /// <summary>The person who opens it.</summary>
     public long AuthorId { get; }
+
+    /// <summary>Who the transaction acts for when it is not the person who opens the batch, as the synthetic sample of the recovery does; null when it is that person.</summary>
+    public ContentActor? Actor { get; init; }
 
     /// <summary>The condition the material comes under; null when none is declared.</summary>
     public string? Condition { get; init; }

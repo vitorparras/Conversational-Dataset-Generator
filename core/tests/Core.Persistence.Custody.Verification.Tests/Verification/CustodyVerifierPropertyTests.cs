@@ -27,7 +27,7 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
         + "DELETE FROM public.custody_event WHERE step = 'verify_chain' AND reason = 'verification_failed'; "
         + "ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed";
 
-    // A reading by a person names a grant of that person in force, which the database requires of it.
+    // A reading by a person names a grant of that person in force in the domain read, which the database requires of it.
     private const string GrantOf =
         "WITH d AS (INSERT INTO public.domain (name) VALUES ('zqx-dominio-cadeia') RETURNING id) "
         + "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
@@ -111,7 +111,8 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
             var author = planned.ByPerson ? CustodyAuthor.Person(person) : CustodyAuthor.System;
             var custodyEvent = planned.Shape switch
             {
-                1 when planned.ByPerson => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.ItemText, planned.Item), CustodyStep.RawTextRead, CustodyReason.ContentRead).UnderGrant(grant),
+                // The reading of a person is of an item in the domain of the grant, which the database requires of it; the grant itself is such an item.
+                1 when planned.ByPerson => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.DomainGrant, grant), CustodyStep.RawTextRead, CustodyReason.ContentRead).UnderGrant(grant),
                 1 => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.ItemText, planned.Item), CustodyStep.RawTextRead, CustodyReason.ContentRead),
                 2 when first is not null => CustodyEvent.Correction(author, new CustodyItem(CustodyItemKind.Person, planned.Item), first.Value),
                 _ => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.Person, planned.Item), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct),

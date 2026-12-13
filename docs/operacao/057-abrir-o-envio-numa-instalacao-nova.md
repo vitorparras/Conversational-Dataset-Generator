@@ -27,7 +27,10 @@ Antes: o esquema ([016](016-migracao-do-esquema.md)), a custódia da chave
 O passo 1 leva, depois dos dois ids, os mesmos argumentos e a mesma senha com que o núcleo parte em
 [023](023-iniciar-o-nucleo-publicado.md), porque sobe o serviço de linguagem para analisar a
 amostra. Ele não abre a porta HTTP e termina sozinho. O id do domínio e o da pessoa são os que
-`create-domain` e `create-person` disseram.
+`create-domain` e `create-person` disseram. A pessoa fica como autora do lote, mas o banco recebe
+o passo 1 como o trabalho do sistema que ensaia a recuperação, da lista fechada, e não pede
+concessão do domínio a ela. Nenhuma requisição HTTP declara esse trabalho
+(`SubmissionFormActorTests`).
 
 O passo 2 imprime a linha do passo 4 pronta, e o 5 imprime o recibo do 6. O 5 usa a cópia de guarda
 da chave, dos rótulos e das épocas; numa demonstração, que não tem cópia de guarda, os arquivos de

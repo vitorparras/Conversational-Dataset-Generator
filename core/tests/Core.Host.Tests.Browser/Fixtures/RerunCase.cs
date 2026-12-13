@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Core.Host.Endpoints;
 using Core.Persistence.Content.Rerun;
+using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -37,6 +38,7 @@ internal sealed class RerunCase : IAsyncDisposable
                         .AddSingleton(provider => new ServiceCollection().AddSingleton(provider.GetRequiredService<NpgsqlDataSource>()).BuildServiceProvider()),
                 Screens = BatchRoutes.Map,
                 Prepare = SeedAsync,
+                Finish = static started => SeededGrants.GrantAsync(started.Database, started.CuratorId, Domain, PersonFunctions.Curation),
             },
             cancellationToken);
         return new RerunCase(host);

@@ -82,7 +82,7 @@ public sealed class ReversalRevelations
         ListedReversal? request = null;
         var recorded = await ReversalAttempts.RetriedAsync(dataSource, async scope =>
         {
-            await ContentTransaction.DeclareAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
+            await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
             request = await ReversalStanding.ReadAsync(scope, act.RequestId, cancellationToken).ConfigureAwait(false);
             return await JudgeAsync(scope, act, request, cancellationToken).ConfigureAwait(false);
         }, time, cancellationToken).ConfigureAwait(false);

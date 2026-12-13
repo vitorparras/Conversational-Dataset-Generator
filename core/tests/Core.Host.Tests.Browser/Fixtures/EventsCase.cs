@@ -1,6 +1,7 @@
 using Core.Host.Endpoints;
 using Core.Persistence.Custody;
 using Core.Persistence.Domains;
+using Core.Persistence.Tests.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -20,7 +21,17 @@ internal static class EventsCase
             .AddSingleton(provider => new AccessSeries(provider.GetRequiredService<NpgsqlDataSource>()))
             .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>())),
         Screens = EventsScreensEndpoint.Map,
-        Prepare = static database => database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Domain}')"),
+        // The reading names the item 1, which the database finds in the domain of the grant (#115); the item is the one of an accepted batch, written as the owner.
+        Prepare = static database => database.RunAsOwnerAsync(
+            [
+                $"INSERT INTO public.domain (name) VALUES ('{Domain}')",
+                .. SeededBatches.Statements(1),
+                "SELECT set_config('app.domain', '1', true)",
+                ItemTexts.VersionRow(1),
+                "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, sanitization_trail, "
+                + $"sanitization_counts) VALUES (1, 1, '\x01', '\x02', '\x05', 1, '\x03', '{ItemTexts.Version}', '\x04', '{{0}}')",
+                "INSERT INTO content.reversal_map (domain_id, batch_id, item_id, entries, dek_epoch, dek_wrapped) SELECT domain_id, batch_id, id, '\x06', 1, '\x07' FROM content.item_text",
+            ]),
         Finish = static started => started.Database.RunAsOwnerAsync(
             "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
             + $"SELECT p.id, d.id, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', p.function_name FROM public.person p, public.domain d WHERE p.name = '{started.Curator}'",

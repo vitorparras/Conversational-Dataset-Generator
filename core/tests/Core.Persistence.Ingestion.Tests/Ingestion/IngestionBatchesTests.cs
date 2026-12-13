@@ -214,6 +214,18 @@ public sealed class IngestionBatchesTests
         Assert.Equal((BatchOutcome.AuthorUnknown, BatchOutcome.DomainUnknown, null), (person.Outcome, domain.Outcome, await world.ScalarAsync(IngestionWorld.Events)));
     }
 
+    /// <summary>The policy of the batch refuses a person who holds no grant in force in the domain; the opening answers so, with no batch and no event (#115).</summary>
+    [DatabaseFact]
+    public async Task PersonWhoHoldsNoGrantInTheDomainCannotOpenABatchAndLeavesNoEvent()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        _ = await world.ScalarAsync("UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = @person", ("person", IngestionWorld.Person));
+
+        var refused = await IngestionWorld.BatchesOf(world).OpenAsync(new BatchOpening(IngestionWorld.Domain, IngestionWorld.Person), TestContext.Current.CancellationToken);
+
+        Assert.Equal((BatchOutcome.WithoutGrant, null), (refused.Outcome, await world.ScalarAsync(IngestionWorld.Events)));
+    }
+
     [DatabaseFact]
     public async Task PersonWhoIsNotActiveCannotOpenABatchAndTheChainSaysSo()
     {

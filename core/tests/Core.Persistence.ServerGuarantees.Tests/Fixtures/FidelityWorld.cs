@@ -118,6 +118,7 @@ internal sealed class FidelityWorld : IAsyncDisposable
     public async Task LeaveABatchOpenAsync()
     {
         var token = TestContext.Current.CancellationToken;
+        await database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         var opened = await new IngestionBatches(DataSource, TestConditions.Known).OpenAsync(new BatchOpening(1, 1), token);
         Assert.Equal((BatchOutcome.Opened, 3L), (opened.Outcome, opened.BatchId));
         var first = await RealWriter.AddPseudonymizedItemAsync(

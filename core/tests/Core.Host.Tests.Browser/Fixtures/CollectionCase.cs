@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Core.Host.Endpoints;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
+using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -34,6 +35,8 @@ internal static class CollectionCase
             await database.RunAsOwnerAsync(ItemsOf(1, Items));
             await database.RunAsOwnerAsync(ItemsOf(2, 1));
         },
+        // The database reads a domain only for a person with a grant in force there (#115): the curation holds it in the domain granted alone.
+        Finish = static started => SeededGrants.GrantAsync(started.Database, started.CuratorId, Granted, PersonFunctions.Curation),
     };
 
     // An item holds a pseudonymized text only with a map of its own written in the same transaction, which the batch of statements is; each domain writes in a transaction of its own.

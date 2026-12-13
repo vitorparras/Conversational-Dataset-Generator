@@ -61,5 +61,5 @@ public sealed class BatchAcceptedDigestTests
         return await batches.AcceptAsync(Closing(opened), cancellationToken);
     }
 
-    private static BatchClosing Closing(BatchResult opened) => new(1, opened.BatchId!.Value, CustodyAuthor.System);
+    private static BatchClosing Closing(BatchResult opened) => new(1, opened.BatchId!.Value, CustodyAuthor.System) { Submitter = 1 };
 }

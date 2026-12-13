@@ -112,7 +112,7 @@ public sealed class ContentTransaction : IAsyncDisposable
     }
 
     /// <summary>Declares the actor and the domain in a transaction that the chain opened, which the content tables then answer as one opened here.</summary>
-    internal static async Task DeclareAsync(CustodyScope scope, ContentActor actor, int domainId, CancellationToken cancellationToken)
+    internal static async Task DeclareInScopeAsync(CustodyScope scope, ContentActor actor, int domainId, CancellationToken cancellationToken)
     {
         var declaration = scope.CreateCommand(Declare);
         await using (declaration.ConfigureAwait(false))

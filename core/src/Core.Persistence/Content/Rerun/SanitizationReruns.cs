@@ -142,7 +142,7 @@ public sealed class SanitizationReruns
     private static async Task<(RerunResult, CustodyResult?)> RequestInAsync(CustodyScope scope, (RerunRequest Request, DateTimeOffset Now) asked, CancellationToken cancellationToken)
     {
         var (request, now) = asked;
-        await ContentTransaction.DeclareAsync(scope, ContentActor.Person(request.PersonId), request.DomainId, cancellationToken).ConfigureAwait(false);
+        await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(request.PersonId), request.DomainId, cancellationToken).ConfigureAwait(false);
         var superseded = await RowsAsync(scope, ContentQueries.CloseRerunSuperseded, Over(request.Version, now), row => (row.GetInt64(0), row.GetString(1)), cancellationToken)
             .ConfigureAwait(false);
         var recorded = await RecordEachAsync(scope, superseded, CustodyReason.SanitizationSuperseded, cancellationToken).ConfigureAwait(false);

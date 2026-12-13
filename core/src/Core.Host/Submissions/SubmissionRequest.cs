@@ -1,4 +1,5 @@
 using Core.Ingestion;
+using Core.Persistence.Content;
 
 namespace Core.Host.Submissions;
 
@@ -49,5 +50,12 @@ internal sealed record SubmissionRequest
         SourceFormat = RecoverySample.Format,
         Origin = "amostra sintética do ensaio de recuperação",
         Content = RecoverySample.Open(),
+        OfTheRehearsal = true,
     };
+
+    /// <summary>Who the writings of the submission act for: the person who sends it or, for the synthetic sample of the recovery alone, the rehearsal, which no form sets.</summary>
+    internal ContentActor Actor => OfTheRehearsal ? ContentActor.Of(SystemWork.RecoveryRehearsal) : ContentActor.Person(AuthorId);
+
+    // Set by the request of the recovery sample only, which the command asks for; the form of the screen builds its request without it (#115).
+    private bool OfTheRehearsal { get; init; }
 }

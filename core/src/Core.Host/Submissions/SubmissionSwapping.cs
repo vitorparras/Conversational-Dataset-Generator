@@ -34,7 +34,7 @@ internal static class SubmissionSwapping
     {
         var intake = writing.Intake;
         var writer = intake.Writer!;
-        var author = ContentActor.Person(kept.AuthorId);
+        var author = kept.Actor;
         var written = new List<(long Item, ReadUnit Unit)>();
         var step = DrawStep;
         try

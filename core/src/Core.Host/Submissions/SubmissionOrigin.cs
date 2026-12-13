@@ -63,6 +63,7 @@ internal static class SubmissionOrigin
             {
                 DeclaredForm = LossCodes.Code(request.DeclaredForm),
                 SourceForm = SourceOf(intake, request),
+                Actor = request.Actor,
             }
             : null;
 

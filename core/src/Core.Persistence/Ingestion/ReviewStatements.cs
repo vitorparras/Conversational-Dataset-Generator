@@ -28,7 +28,7 @@ internal static class ReviewStatements
     internal static NpgsqlParameter Id(string name, long value) => new(name, NpgsqlDbType.Bigint) { Value = value };
 
     internal static Task DeclareDomainAsync(CustodyScope scope, long personId, int domainId, CancellationToken cancellationToken) =>
-        ContentTransaction.DeclareAsync(scope, ContentActor.Person(personId), domainId, cancellationToken);
+        ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(personId), domainId, cancellationToken);
 
     internal static async Task<int> ChangeAsync(CustodyScope scope, string statement, CancellationToken cancellationToken, params NpgsqlParameter[] parameters)
     {

@@ -39,7 +39,7 @@ internal static class BatchSubmissionReply
         SubmissionKind.Invalid => Shown(context, offer, read, nameof(SubmissionScreen.Errors), ErrorsOf(outcome.Fields!), StatusCodes.Status400BadRequest),
         SubmissionKind.Blocked => Shown(context, offer, read, nameof(SubmissionScreen.BlockedBy), outcome.BlockedBy, StatusCodes.Status503ServiceUnavailable),
         SubmissionKind.Unavailable => Troubled(context, offer, read, SubmissionScreen.Troubles.NotKept),
-        SubmissionKind.NotRecorded when outcome.Failure == BatchOutcome.DomainUnknown => ScreenResult.NotFound(context),
+        SubmissionKind.NotRecorded when outcome.Failure is BatchOutcome.DomainUnknown or BatchOutcome.WithoutGrant => ScreenResult.NotFound(context),
         SubmissionKind.NotRecorded => Troubled(context, offer, read, SubmissionScreen.Troubles.NotRecorded),
         SubmissionKind.Collided => Troubled(context, offer, read, SubmissionScreen.Troubles.Collided),
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome.Kind, "The kind of the outcome is not one the service answers."),

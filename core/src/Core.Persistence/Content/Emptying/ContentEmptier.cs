@@ -91,7 +91,7 @@ public sealed class ContentEmptier
 
     private static async Task<CustodyResult?> EmptyInAsync(CustodyScope scope, ItemEmptying request, StrongBox<EmptyingOutcome> judgment, CancellationToken cancellationToken)
     {
-        await ContentTransaction.DeclareAsync(scope, request.Author, request.DomainId, cancellationToken).ConfigureAwait(false);
+        await ContentTransaction.DeclareInScopeAsync(scope, request.Author, request.DomainId, cancellationToken).ConfigureAwait(false);
         judgment.Value = await JudgedAsync(scope, request, cancellationToken).ConfigureAwait(false);
         var appended = await CustodyAppend.AppendAsync(scope, EventOf(request, judgment.Value), cancellationToken).ConfigureAwait(false);
         if (appended.Outcome == CustodyOutcome.Appended && judgment.Value == EmptyingOutcome.Emptied && !await ClearAsync(scope, request.ItemId, cancellationToken).ConfigureAwait(false))

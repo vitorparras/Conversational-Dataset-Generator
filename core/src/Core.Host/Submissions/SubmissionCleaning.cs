@@ -51,7 +51,7 @@ internal static class SubmissionCleaning
     {
         try
         {
-            var batch = new BatchClosing(kept.DomainId, kept.BatchId, CustodyAuthor.Person(kept.AuthorId));
+            var batch = new BatchClosing(kept.DomainId, kept.BatchId, CustodyAuthor.Person(kept.AuthorId)) { ActingFor = kept.Actor };
             var recorded = await batches.SanitizedAsync(batch, version, cancellationToken).ConfigureAwait(false);
             if (recorded?.Outcome == CustodyOutcome.Appended)
             {

@@ -1,6 +1,5 @@
 using Core.Ingestion;
 using Core.Ingestion.Entrance;
-using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 
 namespace Core.Host.Submissions;
@@ -27,7 +26,7 @@ internal static class SubmissionJudgement
     /// <param name="batch">The batch the file was opened as.</param>
     /// <param name="judged">The judgement that let the file through, with the material accepted.</param>
     internal static SubmissionStoring.Kept KeptOf(SubmissionRequest request, SubmissionResult received, long batch, Judged judged) =>
-        new(request.DomainId, batch, received.Material!, request.DeclaredForm, judged.Accepted!, request.AuthorId);
+        new(request.DomainId, batch, received.Material!, request.DeclaredForm, judged.Accepted!, request.AuthorId) { Actor = request.Actor };
 
     /// <summary>The reason of a repeat when a file already accepted in the domain has the digest; none when no batch accepted it.</summary>
     /// <param name="register">Finds the batch of the domain that accepted the same file.</param>
@@ -36,7 +35,7 @@ internal static class SubmissionJudgement
     /// <param name="cancellationToken">Cancels the reading.</param>
     internal static async Task<SubmissionReason?> PreviousAsync(BatchRegister register, SubmissionRequest request, string digest, CancellationToken cancellationToken)
     {
-        var previous = await register.PreviousAsync(ContentActor.Person(request.AuthorId), request.DomainId, digest, cancellationToken).ConfigureAwait(false);
+        var previous = await register.PreviousAsync(request.Actor, request.DomainId, digest, cancellationToken).ConfigureAwait(false);
         return previous is null ? null : RepeatOf(previous);
     }
 

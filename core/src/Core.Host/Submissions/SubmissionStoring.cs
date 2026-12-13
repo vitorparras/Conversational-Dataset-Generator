@@ -91,7 +91,7 @@ internal static class SubmissionStoring
             var written = await SubmissionSwapping.WriteAsync(new(intake, logger), kept, new(decided, positions, sanitized), cancellationToken).ConfigureAwait(false);
             if (kept.Form == MaterialForm.Conversation && intake.Marking is { } marking)
             {
-                await marking.MarkAsync(new ReplicationTarget(ContentActor.Person(kept.AuthorId), kept.DomainId, kept.BatchId), written, cancellationToken).ConfigureAwait(false);
+                await marking.MarkAsync(new ReplicationTarget(kept.Actor, kept.DomainId, kept.BatchId), written, cancellationToken).ConfigureAwait(false);
             }
 
             return Keeping.Kept;
@@ -215,7 +215,11 @@ internal static class SubmissionStoring
     /// <param name="Form">The form the material is accommodated into, which says what each item declares it lost.</param>
     /// <param name="Accepted">The material as the conference of the form accepted it, whose texts are analysed.</param>
     /// <param name="AuthorId">The person who submitted the file, who the batch records as having sanitized it.</param>
-    internal sealed record Kept(int DomainId, long BatchId, ReadMaterial Material, MaterialForm Form, Material Accepted, long AuthorId);
+    internal sealed record Kept(int DomainId, long BatchId, ReadMaterial Material, MaterialForm Form, Material Accepted, long AuthorId)
+    {
+        /// <summary>Who the writings act for: the person who submitted, unless the submission names another, as the synthetic sample of the recovery does.</summary>
+        internal ContentActor Actor { get; init; } = ContentActor.Person(AuthorId);
+    }
 
     /// <summary>What keeps a file: the batches that accept and reject, the writer of the items, and the log that says a batch was left open.</summary>
     /// <param name="Batches">Accepts and rejects the batch.</param>
@@ -232,7 +236,7 @@ internal static class SubmissionStoring
         /// <param name="cancellationToken">Cancels the writing.</param>
         internal async Task<Keeping> KeepAsync(Kept kept, CancellationToken cancellationToken)
         {
-            var closing = new BatchClosing(kept.DomainId, kept.BatchId, CustodyAuthor.System) { Submitter = kept.AuthorId };
+            var closing = new BatchClosing(kept.DomainId, kept.BatchId, CustodyAuthor.System) { Submitter = kept.AuthorId, ActingFor = kept.Actor };
             var stored = await StoreAsync(Intake, kept, Logger, cancellationToken).ConfigureAwait(false);
             stored = stored == Keeping.Kept ? await SubmissionCleaning.RecordedAsync(Batches, Intake.Cleaner.Version, kept, cancellationToken).ConfigureAwait(false) : stored;
             if (stored == Keeping.Kept)

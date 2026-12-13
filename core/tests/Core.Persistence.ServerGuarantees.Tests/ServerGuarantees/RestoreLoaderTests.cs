@@ -217,6 +217,7 @@ public sealed class RestoreLoaderTests
         var curator = CustodyAuthor.Person((long)(await world.InDomainAsync(1, "SELECT id FROM public.person WHERE name = 'zqx-active'"))!);
         var created = await world.Registry.CreateAsync(new NewPerson("zqx-flow", PersonFunctions.Curation), curator, token);
         var flow = created.PersonId!.Value;
+        await world.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         _ = await world.Credentials(workFactor: 1).SetPasswordAsync(flow, "senha-sintetica-zqx", curator, token);
         Assert.Equal(CustodyOutcome.Appended, (await new SignInAttempts(world.DataSource).AcceptedAsync(flow, IPAddress.Parse("203.0.113.9"), token)).Outcome);
         var first = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx", "texto sanitizado sintetico zqx"), token);

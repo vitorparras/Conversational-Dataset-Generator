@@ -11,7 +11,7 @@
         <button id="cabecalho-abrir" class="button button--secondary header__toggle" type="button" aria-expanded="false" aria-controls="cabecalho-menu">Menu@(ToggleNote)</button>
     }
     <div id="cabecalho-menu" class="header__menu">
-        <DomainPicker Granted="Granted" />
+        <DomainPicker Granted="Granted" Active="@Active" />
         @if (Unread > 0)
         {
             <a class="header__notices" href="@ScreenPaths.Notices">@Unread @(Unread == 1 ? "aviso não lido" : "avisos não lidos")</a>
@@ -38,6 +38,10 @@
     /// <summary>The domains granted; with none, the header has no selector.</summary>
     [Parameter]
     public IEnumerable<string> Granted { get; set; } = Enumerable.Empty<string>();
+
+    /// <summary>The domain of work, which the selector marks.</summary>
+    [Parameter]
+    public string? Active { get; set; }
 
     [Parameter]
     public string? Current { get; set; }

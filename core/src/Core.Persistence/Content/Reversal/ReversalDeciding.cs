@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Domains;
 using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
@@ -51,7 +52,7 @@ internal sealed class ReversalDeciding
         {
             RequestedBy = request.RequestedBy,
             AuthorizedBy = act.PersonId,
-            AuthorizerIsCuration = await ReversalStanding.IsCurationAsync(scope, act.PersonId, cancellationToken).ConfigureAwait(false),
+            AuthorizerIsCuration = await DomainFunction.IsCurationAsync(scope, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false),
             ValidUntil = until,
             TermDays = request.TermDays,
             Now = now,

@@ -100,8 +100,8 @@ public sealed class DomainGrantCustodyTests(PeopleDatabase database) : IClassFix
         var (_, person, domain) = await SceneAsync();
 
         var refusal = await database.RefusedToOwnerAsync(
-            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference) " +
-            $"SELECT {person.Id}, id, now() + interval '30 days', {purposeAndTerm} FROM public.domain WHERE name = '{domain}'");
+            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, function_name, purpose, term_reference) " +
+            $"SELECT {person.Id}, id, now() + interval '30 days', 'Curadoria do acervo', {purposeAndTerm} FROM public.domain WHERE name = '{domain}'");
 
         Assert.Equal((PostgresErrorCodes.CheckViolation, constraint), (refusal.SqlState, refusal.ConstraintName));
     }
@@ -115,7 +115,7 @@ public sealed class DomainGrantCustodyTests(PeopleDatabase database) : IClassFix
         var taken = await OldGrantAsync(person.Id, domain);
 
         Assert.Equal(1, taken);
-        Assert.Equal([domain], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
+        Assert.Equal([GrantsDatabase.Curating(domain)], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
     }
 
     [DatabaseFact]

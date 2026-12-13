@@ -38,13 +38,14 @@ internal static class GrantsDatabase
     {
         await using var connection = await Sql.OpenAsync((await database.ScratchAsync()).OwnerConnectionString);
         await using var command = new NpgsqlCommand(
-            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference) " +
-            "SELECT @person, id, now() - interval '2 days', now() - interval '1 day', @purpose, @term FROM public.domain WHERE name = @domain",
+            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name) " +
+            "SELECT @person, id, now() - interval '2 days', now() - interval '1 day', @purpose, @term, @function FROM public.domain WHERE name = @domain",
             connection);
         _ = command.Parameters.AddWithValue("person", personId);
         _ = command.Parameters.AddWithValue("domain", domain);
         _ = command.Parameters.AddWithValue("purpose", Purpose);
         _ = command.Parameters.AddWithValue("term", Term);
+        _ = command.Parameters.AddWithValue("function", PersonFunctions.Curation);
         Assert.Equal(1, await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
     }
 
@@ -54,8 +55,11 @@ internal static class GrantsDatabase
     /// <summary>The reference to the term every grant of the tests carries, synthetic.</summary>
     internal const string Term = "zqx-termo/1";
 
-    /// <summary>A grant until the day so many days from today, with the purpose and the term of the tests.</summary>
-    internal static DomainGrantTerms Terms(int days) => new(Today(days), Purpose, Term);
+    /// <summary>A grant of the curation until the day so many days from today, with the purpose and the term of the tests.</summary>
+    internal static DomainGrantTerms Terms(int days) => new(Today(days), Purpose, Term, PersonFunctions.Curation);
+
+    /// <summary>The domain as read for a person who curates there.</summary>
+    internal static GrantedDomain Curating(string domain) => new(domain, PersonFunctions.Curation);
 
     internal static DateOnly Today(int days = 0) => DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime).AddDays(days);
 

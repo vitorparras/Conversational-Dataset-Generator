@@ -1,11 +1,15 @@
 using Core.Host.Operators;
 using Core.Host.Screens;
+using Core.Persistence.Domains;
+using Core.Persistence.People;
+using Core.Platform.Sessions;
 
 namespace Core.Host.Endpoints;
 
 /// <summary>
 /// Stands after the session gate and holds to the access policy (006) every request to a route behind the session, screen, page or JSON, and every request for a page. It reads the function
-/// of whoever entered from the registry, and the domains granted from the <see cref="DomainGrants"/> registered, and keeps them for the page, whose menu asks the same question.
+/// of whoever entered from the registry, and the domains granted from the <see cref="DomainGrants"/> registered, and keeps them for the page, whose menu asks the same question; a function
+/// that works in a domain is the one of the grant of the domain of work, which <see cref="ActiveOf"/> chooses.
 /// A screen the function does not reach, a route that declares no access, page or not, and a page asked of a route that does not exist get one answer, from
 /// <see cref="NotFoundAsync"/>: 404, with the page of an address that leads nowhere when a page was asked for and with no body otherwise, so nothing tells them apart.
 /// </summary>
@@ -89,8 +93,31 @@ internal static class ScreenGate
         }
 
         var grants = context.RequestServices.GetService<DomainGrants>();
-        var granted = grants is null ? DomainGrants.None : await grants.GrantedToAsync(entered, context.RequestAborted).ConfigureAwait(false);
+        IReadOnlyList<GrantedDomain> granted = grants is null || function is null
+            ? new List<GrantedDomain>()
+            : await grants.GrantsToAsync(entered, function, context.RequestAborted).ConfigureAwait(false);
+        var active = ActiveOf(context, granted);
+        var held = active is not null && PersonFunctions.HoldsADomain(function) ? active.Function : function;
         var unread = await administration.Notices.UnreadCountAsync(entered, context.RequestAborted).ConfigureAwait(false);
-        return new ScreenReach(function, granted) { Unread = unread };
+        return new ScreenReach(held, granted.Select(grant => grant.Name).ToList()) { Unread = unread, Active = active?.Name };
+    }
+
+    /// <summary>
+    /// The domain of work: the one the selector sends, if granted, which the session keeps from then on; else the one the session kept, while it is granted; else the first granted.
+    /// A domain not granted changes nothing.
+    /// </summary>
+    private static GrantedDomain? ActiveOf(HttpContext context, IReadOnlyList<GrantedDomain> granted)
+    {
+        var sessions = context.RequestServices.GetRequiredService<SessionStore>();
+        var identifier = SessionCookie.Read(context.Request);
+        var asked = context.Request.Query[DomainPicker.Field].ToString();
+        if (granted.FirstOrDefault(grant => string.Equals(grant.Name, asked, StringComparison.Ordinal)) is { } chosen)
+        {
+            sessions.Choose(identifier, chosen.Name);
+            return chosen;
+        }
+
+        var kept = sessions.DomainOf(identifier);
+        return granted.FirstOrDefault(grant => string.Equals(grant.Name, kept, StringComparison.Ordinal)) ?? (granted.Count > 0 ? granted[0] : null);
     }
 }

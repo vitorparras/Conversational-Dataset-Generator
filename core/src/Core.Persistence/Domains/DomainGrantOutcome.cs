@@ -12,6 +12,9 @@ public enum DomainGrantOutcome
     /// <summary>No person has the name, or, to grant, the person is deactivated.</summary>
     PersonUnknown,
 
+    /// <summary>The person holds the administration of the system or the audit, which hold no domain and get no grant.</summary>
+    FunctionWithoutDomain,
+
     /// <summary>No domain has the name.</summary>
     DomainUnknown,
 
@@ -24,7 +27,9 @@ public enum DomainGrantOutcome
     /// <summary>The person holds no valid grant in the domain to revoke.</summary>
     NotGranted,
 
-    /// <summary>The purpose is blank or longer than the table takes, or the reference to the term is not in the shape of a protocol number.</summary>
+    /// <summary>
+    /// The purpose is blank or longer than the table takes, the reference to the term is not in the shape of a protocol number, or the function is not one that works in a domain.
+    /// </summary>
     TermsInvalid,
 
     /// <summary>The chain of custody refused the event, or kept meeting another writer at the same link, so neither the event nor the grant was written.</summary>

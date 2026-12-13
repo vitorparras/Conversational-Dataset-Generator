@@ -16,5 +16,9 @@ internal sealed class RegisteredDomainGrants : DomainGrants
     }
 
     internal override async Task<IEnumerable<string>> GrantedToAsync(long entered, CancellationToken cancellationToken) =>
-        await registry.GrantedToAsync(entered, cancellationToken).ConfigureAwait(false);
+        (await registry.GrantedToAsync(entered, cancellationToken).ConfigureAwait(false)).Select(granted => granted.Name);
+
+    /// <summary>The domains granted with the function of each grant, or the one of the registry for a grant from before the function, as the table reads them.</summary>
+    internal override Task<IReadOnlyList<GrantedDomain>> GrantsToAsync(long entered, string registered, CancellationToken cancellationToken) =>
+        registry.GrantedToAsync(entered, cancellationToken);
 }

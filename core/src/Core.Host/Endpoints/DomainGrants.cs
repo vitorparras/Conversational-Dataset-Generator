@@ -1,3 +1,5 @@
+using Core.Persistence.Domains;
+
 namespace Core.Host.Endpoints;
 
 /// <summary>
@@ -13,4 +15,11 @@ internal abstract class DomainGrants
     /// <param name="entered">The identifier of the one who entered, the person of the session.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
     internal abstract Task<IEnumerable<string>> GrantedToAsync(long entered, CancellationToken cancellationToken);
+
+    /// <summary>The domains granted to the person with the function held in each, in the order of <see cref="GrantedToAsync"/>; a source that knows no function gives the one of the registry.</summary>
+    /// <param name="entered">The identifier of the one who entered, the person of the session.</param>
+    /// <param name="registered">The function of the person in the registry.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    internal virtual async Task<IReadOnlyList<GrantedDomain>> GrantsToAsync(long entered, string registered, CancellationToken cancellationToken) =>
+        (await GrantedToAsync(entered, cancellationToken).ConfigureAwait(false)).Select(name => new GrantedDomain(name, registered)).ToList();
 }

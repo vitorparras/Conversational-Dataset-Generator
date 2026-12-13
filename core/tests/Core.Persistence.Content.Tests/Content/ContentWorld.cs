@@ -92,6 +92,7 @@ internal sealed class ContentWorld : IAsyncDisposable
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-active', 'Anotação'), ('zqx-gone', 'Anotação'), ('zqx-curator', 'Curadoria do acervo')",
             "UPDATE public.person SET active = false WHERE name = 'zqx-gone'");
+        await database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         if (seeded)
         {
             await SeededBatches.SeedAsync(database, 1, 2);

@@ -80,5 +80,6 @@ public static class AuditMap
         [CustodyStep.DomainGrantRevoked] = "a revogação da concessão é escrita com a credencial do dono (não a da aplicação) em tabela que o mapa não compara: a cadeia guarda o evento",
         [CustodyStep.AccessRefused] = "a recusa de uma rota não cria nem altera linha: grava só o evento na cadeia",
         [CustodyStep.CustodianDeclared] = "a declaração do responsável é escrita com a credencial do dono (não a da aplicação) em tabela que o mapa não compara: a cadeia guarda o evento",
+        [CustodyStep.MetricsRead] = "a leitura das contagens é um SELECT de agregados em tabelas de conteúdo, sem nenhuma coluna de texto: a cadeia guarda o evento da leitura",
     };
 }

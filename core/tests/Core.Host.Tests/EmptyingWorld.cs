@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Core.Host.Endpoints;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Tests.Fixtures;
@@ -84,20 +85,39 @@ internal sealed class EmptyingWorld : IAsyncDisposable
         await database.DisposeAsync();
     }
 
-    /// <summary>Puts, as the owner, more items with content and a map of their own in the batch of the first domain, after the one of the world.</summary>
-    internal Task AddItemsAsync(int count) =>
+    /// <summary>Puts, as the owner, more items with content and a map of their own in a batch of the first domain, the one of the world unless another is given.</summary>
+    internal Task AddItemsAsync(int count, long batch = 1) =>
         database.RunAsOwnerAsync(
             "SELECT set_config('app.domain', '1', true)",
             "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, sanitization_trail, "
-            + $"sanitization_counts) SELECT 1, 1, '\x01', '\x02', '\x05', 1, '\x03', '{ItemTexts.Version}', '\x04', '{{0}}' FROM generate_series(1, {count})",
+            + $"sanitization_counts) SELECT 1, {batch}, '\x01', '\x02', '\x05', 1, '\x03', '{ItemTexts.Version}', '\x04', '{{0}}' FROM generate_series(1, {count})",
             "INSERT INTO content.reversal_map (domain_id, batch_id, item_id, entries, dek_epoch, dek_wrapped) SELECT domain_id, batch_id, id, '\x06', 1, '\x07' FROM content.item_text t "
             + "WHERE NOT EXISTS (SELECT 1 FROM content.reversal_map m WHERE m.item_id = t.id)");
 
     /// <summary>Runs the statements as the owner, in one transaction, over the database of the world.</summary>
     internal Task RunAsOwnerAsync(params string[] statements) => database.RunAsOwnerAsync(statements);
 
+    /// <summary>Seeds, as the owner, another batch accepted in the first domain, and answers its identifier.</summary>
+    internal async Task<long> AddBatchAsync()
+    {
+        await database.RunAsOwnerAsync(SeededBatches.Statements(1));
+        return long.Parse((await StoredAsync("SELECT pg_sequence_last_value(pg_get_serial_sequence('content.ingestion_batch', 'id'))::text")).Single(), CultureInfo.InvariantCulture);
+    }
+
     internal Task<EmptyingResult> EmptyAsync(long person, EmptyingMotive motive, string protocol, int domain = 1) =>
         Desk.EmptyAsync(person, new ItemEmptyingDesk.EmptyingRequest(domain, Item, motive, protocol), TestContext.Current.CancellationToken);
+
+    /// <summary>A person of the evaluation, with the name given, put in by the owner and granted each domain given with that function.</summary>
+    internal async Task<long> EvaluatorAsync(string name, params int[] domains)
+    {
+        await database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) VALUES ('{name}', 'Avaliação')");
+        var person = await PersonIdAsync(database, name);
+        await database.RunAsOwnerAsync([.. domains.Select(domain => SeededGrants.Granting(person, domain, "Avaliação"))]);
+        return person;
+    }
+
+    /// <summary>The first column of what the query given reads, as the owner reads it.</summary>
+    internal Task<IReadOnlyList<string>> StoredAsync(string query) => database.FirstColumnAsOwnerAsync(query);
 
     [SuppressMessage("Security", "CA2100", Justification = "The statement is a literal, never input.")]
     private static async Task<long> PersonIdAsync(ScratchDatabase database, string name)

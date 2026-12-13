@@ -114,6 +114,7 @@ internal static partial class KeyedHost
         "--Grants:MaximumDays=90",
         "--Grants:NoticeLead=7",
         "--Ingestion:Conditions=restrita,intermediaria,permissiva",
+        "--Metrics:SmallSliceLimits=zqx-domain-a=5,zqx-domain-b=5",
         "--Custody:VerificationInterval=00:05:00",
         "--Custody:SealSituation=Manual",
         "--Custody:InstallationId=11111111-1111-4111-8111-111111111111",

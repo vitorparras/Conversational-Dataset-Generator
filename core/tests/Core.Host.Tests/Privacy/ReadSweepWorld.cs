@@ -69,6 +69,9 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
     /// <summary>The first item of the approved batch, the one the reversal was asked for.</summary>
     internal long Item { get; private set; }
 
+    /// <summary>The person of the evaluation granted the domain, who reaches its counts and no text.</summary>
+    internal long Evaluator { get; private set; }
+
     /// <summary>The request of reversal the curator asked, never authorized.</summary>
     internal long Reversal { get; private set; }
 
@@ -85,7 +88,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
     {
         var submissions = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer(), use: (new Sanitizer(RerunWorld.Before, new TextBoundaries()), null));
         await submissions.Database.RunAsOwnerAsync(
-            "INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo'), ('zqx-revisora', 'Curadoria do acervo')",
+            "INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo'), ('zqx-revisora', 'Curadoria do acervo'), ('zqx-avaliadora', 'Avaliação')",
             $"INSERT INTO public.derivation_label (label) VALUES {string.Join(", ", Labels.Select(label => $"('{label}')"))}");
         await submissions.Database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         var people = await submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name IN ('zqx-curadora', 'zqx-revisora') ORDER BY name");
@@ -99,6 +102,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
         await world.ReviewAsync(open, 1, approve: false);
         var items = await submissions.StoredAsync("SELECT id::text FROM content.item_text ORDER BY id");
         world.Item = long.Parse(items[0], CultureInfo.InvariantCulture);
+        world.Evaluator = long.Parse((await submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-avaliadora'"))[0], CultureInfo.InvariantCulture);
         world.Reversal = await world.AskReversalAsync(curator, 0, world.Item);
         world.OthersReversal = await world.AskReversalAsync(other, 1, long.Parse(items[1], CultureInfo.InvariantCulture));
         world.Refusable = [await world.RefusableAsync("leu", SampleReviewWithheldRefusalTests.WithholdAt), await world.RefusableAsync("andou", SampleReviewRefusalTests.StripAt)];
@@ -123,10 +127,11 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
         _ => [Filled(pattern, 1)],
     };
 
-    /// <summary>What a read answers the curator with, asked as a browser asks or as a client of the interface does.</summary>
+    /// <summary>What a read answers the curator, or the person given, with, asked as a browser asks or as a client of the interface does.</summary>
     /// <param name="address">The address read.</param>
     /// <param name="browser">Whether the read asks for a page.</param>
-    internal async Task<Reply> ReadAsync(string address, bool browser)
+    /// <param name="person">The person who reads; the curator when none.</param>
+    internal async Task<Reply> ReadAsync(string address, bool browser, long? person = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(address, UriKind.Relative));
         if (browser)
@@ -134,7 +139,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
             request.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);
         }
 
-        using var response = await Host.SendAsync(request, Host.Sessions.Open(Curator), encrypted: true, Token);
+        using var response = await Host.SendAsync(request, Host.Sessions.Open(person ?? Curator), encrypted: true, Token);
         return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
     }
 
@@ -213,6 +218,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
                     ["Ingestion:ReviewSampleSize"] = SampleSize.ToString(CultureInfo.InvariantCulture),
                 }))
                 .AddSingleton(SubmissionServiceHolder.Of(service, 1_000_000))
+                .AddSingleton(new ProgressDesk(held, new Dictionary<string, int> { [SubmissionWorld.NameOf(SubmissionWorld.Domain)] = 1 }))
                 .AddSingleton<DomainGrants>(new GrantsByName(SubmissionWorld.NameOf(SubmissionWorld.Domain))),
             routes =>
             {
@@ -220,6 +226,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
                 ScreenGate.Use((IApplicationBuilder)routes);
                 BatchRoutes.Map(routes);
                 EmptyingScreensEndpoint.Map(routes);
+                ProgressScreensEndpoint.Map(routes);
                 planted?.Invoke(routes);
             },
             Token);

@@ -93,4 +93,7 @@ public enum CustodyReason
 
     /// <summary>The route declares no access, so nobody reaches it.</summary>
     NoAccessDeclared,
+
+    /// <summary>Counts of a domain were read, and no text of it.</summary>
+    CountsRead,
 }

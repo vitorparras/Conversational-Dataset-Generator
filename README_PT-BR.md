@@ -102,6 +102,7 @@ CDG_DATABASE__PASSWORD="$(cat "$SECRETS/app_password")" dotnet run --project cor
   --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Passwords:ResetLinkLifetime=01:00:00 \
   --Passwords:ResetLinkAddress=https://127.0.0.1:5080 --Session:IdleTimeout=00:30:00 --Session:AbsoluteTimeout=08:00:00 \
   --Grants:MaximumDays=90 --Grants:NoticeLead=7 --Ingestion:Conditions=restrita,intermediaria,permissiva --Ingestion:ReviewSampleSize=5 \
+  --Metrics:SmallSliceLimits=dominio-a=10,dominio-b=5 \
   --Custody:VerificationInterval=00:05:00 \
   --Custody:SealSituation=Manual --Custody:InstallationId="$(cat "$KEYS/instalacao")" \
   --MasterKey:File="$KEYS/chave" --MasterKey:LabelsFile="$KEYS/rotulos" --MasterKey:EpochsFile="$KEYS/epocas" \

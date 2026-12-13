@@ -124,6 +124,30 @@ public sealed class ReadSweepTests
         Assert.Empty(from row in record from seeded in ReadSweepWorld.Seeded where row.Contains(seeded, StringComparison.Ordinal) select $"{seeded}: {row}");
     }
 
+    // The evaluation is refused at every read of the material, asked both ways, and its own screen of counts answers a page with no original of the material.
+    [DatabaseFact]
+    public async Task EvaluationReachesNoTextByAnyRoute()
+    {
+        await using var world = await ReadSweepWorld.StartAsync();
+        var addresses = ReadInventory.Swept.SelectMany(world.AddressesOf).ToList();
+
+        var refused = new List<(string Name, Reply Reply)>();
+        foreach (var (address, browser) in addresses.SelectMany(address => new[] { (address, true), (address, false) }))
+        {
+            refused.Add(($"GET {address} ({(browser ? "page" : "interface")})", await world.ReadAsync(address, browser, world.Evaluator)));
+        }
+
+        var progress = await world.ReadAsync(ScreenPaths.Progress, browser: true, world.Evaluator);
+
+        Assert.NotEmpty(addresses);
+        Assert.Empty(from answer in refused where answer.Reply.Status != HttpStatusCode.NotFound select $"{answer.Name}: {(int)answer.Reply.Status} {answer.Reply.Location}");
+        Assert.Empty(Leaks(refused));
+        Assert.Equal(HttpStatusCode.OK, progress.Status);
+        Assert.Contains("Itens por condição, só números", progress.Page, StringComparison.Ordinal);
+        Assert.Empty(Leaks([("GET /andamento (page)", progress)]));
+        Assert.Equal(0, ReadSweepWorld.Marker().Count(progress.Page));
+    }
+
     [Fact]
     public void ContentReadOutsideTheInventoryFailsTheCheck()
     {

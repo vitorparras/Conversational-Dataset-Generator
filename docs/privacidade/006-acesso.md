@@ -72,3 +72,9 @@ de métrica igualmente: sem isso não se responde quem viu o quê. O registro é
 servidor, de modo que a aplicação não consegue omitir o próprio acesso, e é acrescentável como o
 resto da cadeia. A finalidade não é copiada para cada evento: o evento de leitura leva a referência
 `concessao/<id>` da concessão vigente da pessoa, e o banco recusa a leitura sem ela.
+
+A consulta de métrica grava na cadeia o passo de leitura de métrica, com a concessão e, quando há,
+o lote; sem concessão não lê nada nem grava nada. Provam isso os testes de banco
+`ProgressCountsTests` e `ProgressScreensRouteTests`;
+`ReadSweepTests.EvaluationReachesNoTextByAnyRoute` prova que a avaliação é recusada em toda via de
+texto.

@@ -120,6 +120,18 @@ public sealed class MigrationModeTests
     }
 
     [Fact]
+    public async Task ModeDoesNotNeedTheLimitsOfTheSmallSliceThatTheServingModeCannotStartWithout()
+    {
+        using var closed = new ClosedPort();
+        var installation = Migrating(Database($"127.0.0.1:{closed.Number}")) with { DeclaresSmallSliceLimits = false };
+
+        var exit = await HostProcess.RunToExitAsync(installation, HostProcess.StartupTimeout, TestContext.Current.CancellationToken);
+
+        Assert.Equal((int)ExitCode.MigrationNotConnected, exit.Code);
+        Assert.DoesNotContain("Metrics:SmallSliceLimits", exit.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ModeDoesNotNeedTheSealSituationThatTheServingModeCannotStartWithout()
     {
         using var closed = new ClosedPort();

@@ -40,7 +40,7 @@ public sealed class ItemListing
         _ => "held",
     };
 
-    private static CollectionCondition ConditionOf(string code) => code switch
+    internal static CollectionCondition ConditionOf(string code) => code switch
     {
         "emptied" => CollectionCondition.Emptied,
         "reversal" => CollectionCondition.Reversal,

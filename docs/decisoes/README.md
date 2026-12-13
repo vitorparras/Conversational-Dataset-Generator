@@ -94,6 +94,7 @@ deliberada e justificada.
 | [0077](0077-exclusoes-de-analisador-no-editorconfig.md) | A lista das exclusões de analisador é o `.editorconfig` | Decisão vigente |
 | [0078](0078-exemplo-da-0018-com-identificador-sintetico.md) | O exemplo da 0018 usa identificador sintético | Decisão vigente |
 | [0079](0079-reposicao-por-link.md) | A reposição de senha emite um link de uso único | Decisão vigente |
+| [0080](0080-supressao-complementar-do-recorte-pequeno.md) | O recorte pequeno esconde também o que permite recalculá-lo | Decisão vigente |
 
 ## Formato
 

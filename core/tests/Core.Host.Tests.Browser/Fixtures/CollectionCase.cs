@@ -37,7 +37,7 @@ internal static class CollectionCase
     };
 
     // An item holds a pseudonymized text only with a map of its own written in the same transaction, which the batch of statements is; each domain writes in a transaction of its own.
-    private static string[] ItemsOf(int domain, int count) =>
+    internal static string[] ItemsOf(int domain, int count) =>
     [
         $"SELECT set_config('app.domain', '{domain}', true)",
         ItemTexts.VersionRow(domain),

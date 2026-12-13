@@ -61,3 +61,26 @@ BEGIN
     RETURN answer;
 END
 $domain$;
+
+-- The reading of a person names a grant of that same person, in force at the instant of the reading and of the domain of the item read, which public.event_domain finds; the reading
+-- of counts names the domain itself, so the same rule covers it. Any other is refused, and so is the reading with none. The 202612140300 as it was, with the domain of every item.
+CREATE OR REPLACE FUNCTION public.custody_event_read_under_grant() RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $grant$
+BEGIN
+    IF NEW.actor_person_id IS NOT NULL
+        AND NEW.step IN ('raw_text_read', 'sanitized_text_read', 'pseudonymized_text_read', 'occurrences_read', 'origin_read', 'metrics_read')
+        AND (NEW.reference IS NULL OR NEW.reference ~ '^concessao/[1-9][0-9]{0,17}(/lote/[1-9][0-9]{0,17})?$')
+        AND NOT public.restore_window_is_open()
+        AND NOT EXISTS (SELECT 1 FROM public.domain_grant g
+                        WHERE split_part(NEW.reference, '/', 2) = g.id::text AND g.person_id = NEW.actor_person_id AND g.revoked_at IS NULL AND g.expires_at > now()
+                            AND g.domain_id = public.event_domain(NEW.item_kind, NEW.item_id)) THEN
+        RAISE EXCEPTION 'the reading of a person names no grant of that person in force in the domain read'
+            USING ERRCODE = 'check_violation', CONSTRAINT = 'custody_event_read_under_grant', SCHEMA = 'public', TABLE = 'custody_event';
+    END IF;
+
+    RETURN NEW;
+END
+$grant$;

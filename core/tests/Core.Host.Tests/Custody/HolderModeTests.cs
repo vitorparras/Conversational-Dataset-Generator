@@ -12,7 +12,7 @@ namespace Core.Host.Tests.Custody;
 /// </summary>
 public sealed class HolderModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-7731;Database=d;Timeout=2;Pooling=false";
+    private const string NeverPrinted = "ZQX-never-printed-7731";
 
     [Theory]
     [InlineData("declare-custodian --role key --person 7", true)]
@@ -63,7 +63,8 @@ public sealed class HolderModeTests
     [Fact]
     public async Task DatabaseThatCannotBeReachedFailsWithItsOwnCodeAndNeverPrintsTheCredential()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        var unreachable = new NpgsqlConnectionStringBuilder { Host = "127.0.0.1", Port = 1, Username = "u", Password = NeverPrinted, Database = "d", Timeout = 2, Pooling = false };
+        await using var dataSource = NpgsqlDataSource.Create(unreachable);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
@@ -71,7 +72,7 @@ public sealed class HolderModeTests
 
         Assert.Equal((ExitCode.CustodianFailed, string.Empty), (exit, output.ToString()));
         Assert.Contains("nada foi gravado", error.ToString(), StringComparison.Ordinal);
-        Assert.DoesNotContain("ZQX-never-printed-7731", error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(NeverPrinted, error.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

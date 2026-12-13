@@ -123,6 +123,11 @@ repetido ou que não seja de letras minúsculas, algarismos e sublinhado recusam
 `migrate` não a exige. Lote aberto sem condição declarada recebe a primeira da lista, e
 a tela `/configuracao` mostra a lista em vigor, de onde veio, com a mais restrita marcada.
 
+`Ingestion:ReviewSampleSize` é opcional, sem valor padrão, e leva quantos itens a revisão de um
+lote sorteia no máximo ([requisito 035](../requisitos/035-revisao-do-lote-por-amostra.md)): um
+inteiro a partir de 1, senão recusa a partida. Sem ela, a tela da revisão recusa o sorteio; o lote
+com menos itens que o tamanho tem todos na amostra.
+
 `Ingestion:MaxBytes` é opcional e vale 10485760 (10 MiB): o maior arquivo, em bytes, que uma
 submissão aceita. Um arquivo maior é registrado como rejeitado (413) sem ser lido além do limite;
 o valor tem de ser inteiro, de 1 a 16777216 (16 MiB), senão recusa a partida. O serviço de

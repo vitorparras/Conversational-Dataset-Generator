@@ -215,6 +215,16 @@ public sealed partial class ComposeFileTests
         Assert.Equal(["migrate:", Completed, "language-service:", Completed], dependencies);
     }
 
+    /// <summary>Without a size the draw of the sample is refused (issue 1027), so a batch of the compose never reaches its review.</summary>
+    [Fact]
+    public void TheCoreTakesTheSizeOfTheReviewSampleFromTheOperator()
+    {
+        var environment = ComposeEntries.Under(ComposeEntries.Service(Lines, "core"), "environment");
+
+        Assert.Contains(environment, entry => entry.StartsWith("CDG_Ingestion__ReviewSampleSize: ${INGESTION_REVIEW_SAMPLE_SIZE:?", StringComparison.Ordinal));
+        Assert.Contains(Example, line => Regex.IsMatch(line, @"^INGESTION_REVIEW_SAMPLE_SIZE=[1-9]\d*$"));
+    }
+
     [Fact]
     public void OnlyTheDatabaseAndTheCorePublishAPortAndOnlyOnLoopback()
     {

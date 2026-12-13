@@ -49,7 +49,7 @@
     [Parameter]
     public GrantRefusal? Refusal { get; set; }
 
-    private string? ErrorAt(string field) => Refusal?.Field == field ? Refusal.Reason : null;
+    private string? ErrorAt(string field) => Refusal is { } refused && refused.Field == field ? refused.Reason : null;
 
     // The field refused takes the focus; with none refused, the person, where the form begins.
     private bool Focused(string field) => (Refusal?.Field ?? GrantRefusal.GranteeField) == field;

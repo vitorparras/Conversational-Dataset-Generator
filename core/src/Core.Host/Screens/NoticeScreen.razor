@@ -20,7 +20,10 @@ else
                 @foreach (var notice in Notices)
                 {
                     <tr role="row">
-                        <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain" id="aviso-@notice.Id">@NoticeText.Of(notice)</th>
+                        <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain" id="aviso-@notice.Id">@NoticeText.Of(notice)@if (notice.Code == NoticeCode.GrantEnding)
+                        {
+                            <text> Para renovar, abra <a href="@ScreenPaths.Grants">Concessões</a>.</text>
+                        }</th>
                         <td data-header="@Columns[1]" role="cell"><Moment At="notice.CreatedAt" /></td>
                         <td data-header="@Columns[2]" role="cell">
                             <form method="post" action="@NoticeScreensEndpoint.ReadPath(notice.Id)">

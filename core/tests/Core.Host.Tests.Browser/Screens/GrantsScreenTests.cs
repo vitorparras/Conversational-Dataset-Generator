@@ -89,7 +89,8 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/concessoes/\d+/revogar$", RegexOptions.None, Patience));
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync($"Revogar o acesso de {ToRevoke} a {Domain}?");
-        Assert.Equal("revogar-pergunta", await tab.Page.EvaluateAsync<string>(FocusedId));
+        // The question takes the focus from its autofocus, which can come after the heading is seen on a loaded machine.
+        await Expect(tab.Page.Locator("#revogar-pergunta")).ToBeFocusedAsync();
         await Expect(tab.Page.Locator("table")).ToHaveCountAsync(0);
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
 

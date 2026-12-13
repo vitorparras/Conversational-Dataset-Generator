@@ -4,7 +4,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The server takes the item kind domain_grant and the steps domain_granted, with the reference to the term, and domain_grant_revoked, without one, written by the system for an
+/// The server takes the item kind domain_grant and the steps domain_granted, with the reference to the term, and domain_grant_revoked, without one, written by the system or by a person for an
 /// administrative act, and refuses every event of the two steps with another shape.
 /// </summary>
 [Trait("Category", "Database")]
@@ -43,14 +43,16 @@ public sealed class CustodyDomainGrantListTests(CustodyDatabase database) : ICla
         Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_emptying_shape"), (refused.SqlState, refused.ConstraintName));
     }
 
+    /// <summary>The curation grants and revokes through the screen as a person (#601), so the event of a grant is the person's too.</summary>
     [DatabaseFact]
-    public async Task APersonAsTheAuthorOfAGrantIsRefused()
+    public async Task APersonAsTheAuthorOfAGrantIsTaken()
     {
         var person = await database.PersonAsync(active: true);
 
-        var refused = await database.RefusedToOwnerAsync(Row($"{person}, false, 'domain_grant', 15008, 'domain_granted', 'administrative_act', 'zqx-termo-1'"));
+        await database.RunAsOwnerAsync(Row($"{person}, false, 'domain_grant', 15008, 'domain_granted', 'administrative_act', 'zqx-termo-1'"));
+        await database.RunAsOwnerAsync(Row($"{person}, false, 'domain_grant', 15008, 'domain_grant_revoked', 'administrative_act', NULL"));
 
-        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_grant_shape"), (refused.SqlState, refused.ConstraintName));
+        Assert.Equal(2L, await database.CountAsOwnerAsync($"SELECT count(*) FROM public.custody_event WHERE item_kind = 'domain_grant' AND item_id = 15008 AND actor_person_id = {person}"));
     }
 
     private static string Row(string values) => Insert + values + ")";

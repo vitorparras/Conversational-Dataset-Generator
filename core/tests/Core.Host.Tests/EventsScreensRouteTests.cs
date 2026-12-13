@@ -170,12 +170,18 @@ public sealed partial class EventsScreensRouteTests
 
         var page = await PageAsync(host, $"{ScreenPaths.Events}?pessoa=zqx-annotator&dominio=&de={FortyOneDaysAgo}&ate={Today}&recusas=sim", world.Auditor);
         var refused = await PageAsync(host, $"{ScreenPaths.Events}?de=zqx&ate={Today}", world.Auditor);
+        var lastDay = await PageAsync(host, $"{ScreenPaths.Events}?de={Today}&ate=9999-12-31", world.Auditor);
+        var reversed = await PageAsync(host, $"{ScreenPaths.Events}?de={Today}&ate={FortyOneDaysAgo}", world.Auditor);
 
         Assert.Contains("value=\"zqx-annotator\"", page, StringComparison.Ordinal);
         Assert.Contains($"value=\"{FortyOneDaysAgo}\"", page, StringComparison.Ordinal);
         Assert.Contains($"pessoa=zqx-annotator&de={FortyOneDaysAgo}&ate={Today}&recusas=sim&pagina=2", page, StringComparison.Ordinal);
         Assert.Contains("Escreva a data como dia, mês e ano.", refused, StringComparison.Ordinal);
         Assert.Equal(0, Lines().Count(refused));
+        Assert.Contains("Escreva a data como dia, mês e ano.", lastDay, StringComparison.Ordinal);
+        Assert.Equal(0, Lines().Count(lastDay));
+        Assert.Contains("O fim vem antes do início.", reversed, StringComparison.Ordinal);
+        Assert.Equal(0, Lines().Count(reversed));
     }
 
     private static async Task<EmptyingWorld> WorldAsync()

@@ -162,8 +162,11 @@
         ({ } first, { } last) => (first, last.AddDays(1), Problem.None),
     };
 
+    /// <summary>The last day of the calendar is refused too, since the interval ends at the start of the day after it.</summary>
     private static DateTimeOffset? DayOf(string? typed) =>
-        DateOnly.TryParseExact(typed, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero) : null;
+        DateOnly.TryParseExact(typed, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) && day < DateOnly.MaxValue
+            ? new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero)
+            : null;
 
     /// <summary>The refusals of one person are the series of that person, with the route and the motive of each.</summary>
     private bool Series => Refusals && Actor.Length > 0;

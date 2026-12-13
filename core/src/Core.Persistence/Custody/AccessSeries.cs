@@ -16,13 +16,13 @@ public sealed class AccessSeries
 
     private static readonly CustodyStep[] Refusals =
     [
-        CustodyStep.AccessRefused, CustodyStep.ReversalRequestRefused, CustodyStep.ReversalAuthorizationRefused, CustodyStep.ReversalDenied, CustodyStep.ItemEmptyingRefused,
+        CustodyStep.AccessRefused, CustodyStep.ReversalRequestRefused, CustodyStep.ReversalAuthorizationRefused, CustodyStep.ReversalDenied, CustodyStep.ItemEmptyingRefused
     ];
 
     private static readonly CustodyStep[] Accesses =
     [
         CustodyStep.RawTextRead, CustodyStep.SanitizedTextRead, CustodyStep.PseudonymizedTextRead, CustodyStep.OccurrencesRead, CustodyStep.OriginRead,
-        CustodyStep.ReversalEntriesRead, CustodyStep.ReversalRequestRead, CustodyStep.ReversalRevealed, CustodyStep.DomainGranted, CustodyStep.DomainGrantRevoked, .. Refusals,
+        CustodyStep.ReversalEntriesRead, CustodyStep.ReversalRequestRead, CustodyStep.ReversalRevealed, CustodyStep.DomainGranted, CustodyStep.DomainGrantRevoked, .. Refusals
     ];
 
     private static readonly FrozenDictionary<string, CustodyStep> Steps = Enum.GetValues<CustodyStep>().ToFrozenDictionary(CustodyNames.Of, StringComparer.Ordinal);

@@ -125,4 +125,10 @@ public enum ExitCode
 
     /// <summary>The grant or the revocation of a domain could not talk to the database and wrote nothing.</summary>
     DomainGrantFailed = 45,
+
+    /// <summary>The declaration of a custodian was refused, the person unknown, inactive or holding the other guard, and wrote nothing.</summary>
+    CustodianRefused = 46,
+
+    /// <summary>The declaration of a custodian could not talk to the database and wrote nothing.</summary>
+    CustodianFailed = 47,
 }

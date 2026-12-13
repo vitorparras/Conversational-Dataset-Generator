@@ -139,6 +139,19 @@ public sealed partial class ChainScreenTests(BrowserFixture browser, IntactChain
     }
 
     [Fact]
+    public async Task CustodiansPanelPassesTheAccessibilityCheck()
+    {
+        await using var tab = await OpenAsync(intact.Host, intact.Host.Administrator);
+        var panel = tab.Page.Locator("section[aria-labelledby=responsaveis-titulo]");
+
+        await Expect(panel.GetByRole(AriaRole.Heading, new() { Name = "Responsáveis", Level = 2 })).ToBeVisibleAsync();
+        await Expect(panel.Locator("tbody tr").Nth(1)).ToContainTextAsync("Não declarado");
+        await Expect(panel.Locator("[role=status] code")).ToHaveTextAsync("declare-custodian --role database --person");
+        await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
+        await RealBackgroundContrast.AssertAaAsync(tab.Page);
+    }
+
+    [Fact]
     public async Task TheKeyboardAloneReachesTheHeaderTheMenuTheRequestAndTheHistoryInOrderWithTheFocusSeen()
     {
         await using var tab = await OpenAsync(intact.Host, intact.Host.Auditor);

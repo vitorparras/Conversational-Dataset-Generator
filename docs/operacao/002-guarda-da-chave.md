@@ -30,7 +30,8 @@ Duas exigências se somam às da decisão, e nenhuma a contraria:
   salvaguarda
 - **Quem detém a cópia não guarda a credencial do banco.** É separação de pessoas, e a
   [política de acesso](../privacidade/006-acesso.md) depende dela para afirmar que quem administra o
-  banco obtém bytes
+  banco obtém bytes. Quem guarda a chave se declara com `declare-custodian --role key`
+  ([010](010-credencial-de-dono-do-banco.md#quem-responde-por-ela))
 
 ## Partir a chave entre pessoas foi recusado
 

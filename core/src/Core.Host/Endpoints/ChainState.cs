@@ -19,7 +19,7 @@ internal static class ChainState
     /// </summary>
     internal static async Task<ChainVerificationShown?> ReadAsync(ChainSources sources, CancellationToken cancellationToken)
     {
-        var (verification, declared, _, time, loggers) = sources;
+        var (verification, declared, _, time, loggers, _) = sources;
         if (verification.Reader is not { } reader)
         {
             return null;
@@ -51,7 +51,7 @@ internal static class ChainState
     /// </summary>
     internal static async Task<AskedVerification> VerifyAsync(ChainSources sources, string? session, ChainSeal? seal, CancellationToken cancellationToken)
     {
-        var (verification, _, sessions, time, _) = sources;
+        var (verification, _, sessions, time, _, _) = sources;
         if (verification.Limit.Admit(session ?? string.Empty, time.GetUtcNow()) is { } left)
         {
             return new AskedVerification(null, (int)Math.Ceiling(left.TotalSeconds));

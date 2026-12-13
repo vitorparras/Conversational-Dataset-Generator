@@ -1,4 +1,5 @@
 using Core.Host.Endpoints;
+using Core.Persistence.Custody;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -23,6 +24,9 @@ internal static class ChainCase
         "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason, reference) "
         + "SELECT true, 'custody_chain', max(sequence), 'verify_chain', 'verification_failed', 'seal/count-below' FROM public.custody_event";
 
+    /// <summary>The guard of the key held by the first person of the run, written as the command would and without its event; the credential of the owner is left undeclared.</summary>
+    public const string KeyHolder = "INSERT INTO public.custodian (role, person_id) SELECT 'key', min(id) FROM public.person WHERE active";
+
     public static ScreenParts Parts(bool broken, bool sealFailed, CancellationToken cancellationToken) => new()
     {
         Services = (services, setup) =>
@@ -33,12 +37,14 @@ internal static class ChainCase
                 .AddSingleton(new SealDeclaration(SealSituation.External, null))
                 .AddSingleton<SealWarningState>()
                 .AddSingleton(provider => new ChainAlerts(null, (_, _) => Task.CompletedTask, provider.GetRequiredService<ILogger<ChainAlerts>>()))
-                .AddSingleton(provider => new ChainVerificationService(provider));
+                .AddSingleton(provider => new ChainVerificationService(provider))
+                .AddSingleton(_ => new CustodianRegistry(startup.GetRequiredService<NpgsqlDataSource>()));
         },
         Screens = ChainScreensEndpoint.Map,
         Finish = async host =>
         {
             await RecordAsync(host, broken, cancellationToken);
+            await host.Database.ExecuteAsSuperuserAsync(KeyHolder);
             if (sealFailed)
             {
                 await host.Database.ExecuteAsSuperuserAsync(SealFailure);

@@ -171,7 +171,7 @@ public sealed class ChainCheckTests(BrowserFixture browser, IntactChainHostFixtu
 
     private static Dictionary<string, string> Html() => new() { ["Accept"] = "text/html" };
 
-    private static int Rows(string page) => Regex.Count(page, "<tr", RegexOptions.None, TimeSpan.FromSeconds(1)) - 1;
+    private static int Rows(string page) => Regex.Count(page[page.IndexOf("id=\"historico-titulo\"", StringComparison.Ordinal)..], "<tr", RegexOptions.None, TimeSpan.FromSeconds(1)) - 1;
 
     private Task<BrowserTab> OpenCheckAsync(ScreenHost host, string name) => SignedAtAsync(host, name, Check);
 

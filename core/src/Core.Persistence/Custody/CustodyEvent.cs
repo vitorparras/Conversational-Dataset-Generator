@@ -503,6 +503,15 @@ public sealed record CustodyEvent
             : throw new ArgumentException("A route is refused because it is not reached or because it declares no access.", nameof(reason));
     }
 
+    /// <summary>The event of the declaration of who answers for a keep of the custody, written by the system: the item is the declaration and the reference the role, never a name.</summary>
+    /// <param name="custodianId">The identifier of the declaration.</param>
+    /// <param name="role">The role, as the table of the custodians names it.</param>
+    internal static CustodyEvent CustodianDeclared(long custodianId, string role)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(custodianId);
+        return WithReference(new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Custodian, custodianId), CustodyStep.CustodianDeclared, CustodyReason.AdministrativeAct), role);
+    }
+
     /// <summary>The event of a request of the rerun of the sanitization, by the person who asked; the item is the request and the reference the version it reruns to.</summary>
     internal static CustodyEvent SanitizationRerun(long personId, long rerunId, string version) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.SanitizationRerun, rerunId), CustodyStep.SanitizationRerun, CustodyReason.AdministrativeAct)

@@ -55,7 +55,10 @@ public sealed class RestoreSource : IAsyncLifetime
             "INSERT INTO public.person_change (person_id, kind, actor_id) VALUES (2, 'deactivated', 1)",
             "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
             + "VALUES (2, 1, now() + interval '30 days', 'zqx-finalidade', 'zqx-termo/1', 'Anotação')",
-            "UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = 2");
+            "UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = 2",
+            "INSERT INTO public.custodian (role, person_id) VALUES ('key', 1)",
+            "UPDATE public.custodian SET ended_at = now() WHERE person_id = 1",
+            "INSERT INTO public.custodian (role, person_id) VALUES ('database', 1)");
         await world.RunAsOwnerAsync(
             "INSERT INTO public.sign_in_attempt (network) VALUES ('203.0.113.0/24')",
             "INSERT INTO public.sign_in_attempt (network) VALUES (NULL)");
@@ -68,6 +71,7 @@ public sealed class RestoreSource : IAsyncLifetime
             ["public.person_credential"] = await OwnerRowsAsync("public.person_credential", "person_id"),
             ["public.person_change"] = await OwnerRowsAsync("public.person_change", "id"),
             ["public.domain_grant"] = await OwnerRowsAsync("public.domain_grant", "id"),
+            ["public.custodian"] = await OwnerRowsAsync("public.custodian", "id"),
             ["public.sign_in_attempt"] = await OwnerRowsAsync("public.sign_in_attempt", "id"),
             ["public.configuration_change"] = await OwnerRowsAsync("public.configuration_change", "id"),
             ["public.custody_event"] = await OwnerRowsAsync("public.custody_event", "sequence"),

@@ -1,3 +1,4 @@
+using Core.Persistence.Custody;
 using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,4 +10,5 @@ internal sealed record ChainSources(
     [FromServices] SealDeclaration Declared,
     [FromServices] SessionStore Sessions,
     [FromServices] TimeProvider Time,
-    [FromServices] ILoggerFactory Loggers);
+    [FromServices] ILoggerFactory Loggers,
+    [FromServices] CustodianRegistry? Holders = null);

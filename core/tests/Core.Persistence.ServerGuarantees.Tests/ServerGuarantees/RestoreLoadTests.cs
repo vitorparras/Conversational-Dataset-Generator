@@ -34,7 +34,7 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
         foreach (var table in new[]
         {
             "public.domain", "public.derivation_label", "public.derivation_label_revocation", "public.person", "public.person_credential", "public.person_change", "public.domain_grant",
-            "public.sign_in_attempt", "public.configuration_change",
+            "public.custodian", "public.sign_in_attempt", "public.configuration_change",
         })
         {
             _ = await destination.LoadAsync(table, source.Copy[table]);
@@ -60,6 +60,7 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
             ("public.person_credential", "person_id"),
             ("public.person_change", "id"),
             ("public.domain_grant", "id"),
+            ("public.custodian", "id"),
             ("public.sign_in_attempt", "id"),
             ("public.configuration_change", "id"),
         })

@@ -25,6 +25,9 @@ internal sealed class ScreenReach
     /// <summary>The reach of no function and no domain, which opens only the pages of everyone.</summary>
     internal static ScreenReach Nothing { get; } = new(function: null, DomainGrants.None);
 
+    /// <summary>The reach of a session the gate has just ended, opened before a grant of the person was revoked: it opens nothing, and the gate sends back to the entry.</summary>
+    internal static ScreenReach Ended { get; } = new(function: null, DomainGrants.None);
+
     /// <summary>The domains granted, which the selector of the header lists.</summary>
     internal IEnumerable<string> Granted { get; }
 

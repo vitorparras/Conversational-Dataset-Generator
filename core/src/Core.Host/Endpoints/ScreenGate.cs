@@ -9,7 +9,8 @@ namespace Core.Host.Endpoints;
 /// <summary>
 /// Stands after the session gate and holds to the access policy (006) every request to a route behind the session, screen, page or JSON, and every request for a page. It reads the function
 /// of whoever entered from the registry, and the domains granted from the <see cref="DomainGrants"/> registered, and keeps them for the page, whose menu asks the same question; a function
-/// that works in a domain is the one of the grant of the domain of work, which <see cref="ActiveOf"/> chooses.
+/// that works in a domain is the one of the grant of the domain of work, which <see cref="ActiveOf"/> chooses. A session opened before the last revocation of a grant of
+/// the person, by the screen or by the command, ends at its next request (#114).
 /// A screen the function does not reach, a route that declares no access, page or not, and a page asked of a route that does not exist get one answer, from
 /// <see cref="NotFoundAsync"/>: 404, with the page of an address that leads nowhere when a page was asked for and with no body otherwise, so nothing tells them apart.
 /// </summary>
@@ -27,6 +28,12 @@ internal static class ScreenGate
             }
 
             var reach = await ReachOfAsync(context).ConfigureAwait(false);
+            if (ReferenceEquals(reach, ScreenReach.Ended))
+            {
+                await SessionGate.RefuseAsync(context).ConfigureAwait(false);
+                return;
+            }
+
             context.Features.Set(reach);
             await (endpoint is not null && reach.Opens(access) ? next(context) : RefuseAsync(context, reach)).ConfigureAwait(false);
         });
@@ -77,7 +84,10 @@ internal static class ScreenGate
         _ => AccessRefusal.NotReached,
     };
 
-    /// <summary>With no database declared there is no registry, so no function and no screen but the pages of everyone.</summary>
+    /// <summary>
+    /// With no database declared there is no registry, so no function and no screen but the pages of everyone. A session opened before the last revocation of a grant of the person
+    /// is ended here, and the reach is <see cref="ScreenReach.Ended"/>, which the gate answers as a session that ended: back to the entry.
+    /// </summary>
     internal static async Task<ScreenReach> ReachOfAsync(HttpContext context)
     {
         var subject = RequestReader.SessionOf(context);
@@ -93,9 +103,15 @@ internal static class ScreenGate
         }
 
         var grants = context.RequestServices.GetService<DomainGrants>();
-        IReadOnlyList<GrantedDomain> granted = grants is null || function is null
-            ? new List<GrantedDomain>()
-            : await grants.GrantsToAsync(entered, function, context.RequestAborted).ConfigureAwait(false);
+        var inForce = grants is null || function is null
+            ? new DomainGrantsInForce(new List<GrantedDomain>(), LastCut: null)
+            : await grants.InForceAsync(entered, function, context.RequestAborted).ConfigureAwait(false);
+        if (inForce.LastCut is { } cut && context.RequestServices.GetRequiredService<SessionStore>().CloseOpenedBefore(SessionCookie.Read(context.Request), cut))
+        {
+            return ScreenReach.Ended;
+        }
+
+        var granted = inForce.Domains;
         var active = ActiveOf(context, granted);
         var held = active is not null && PersonFunctions.HoldsADomain(function) ? active.Function : function;
         var unread = await administration.Notices.UnreadCountAsync(entered, context.RequestAborted).ConfigureAwait(false);

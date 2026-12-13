@@ -37,8 +37,11 @@ public sealed class BuildFileRulesTests
     {
         var path = Path.Combine(SourceTree.FixturesDirectory, Fixture);
 
+        var canary = Array.FindIndex(File.ReadAllLines(path), line => line.Contains("'canary'", StringComparison.Ordinal)) + 1;
+
         var violations = BuildFileRules.CheckFile(path);
 
-        Assert.DoesNotContain(violations, violation => violation.Line == 24);
+        Assert.NotEqual(0, canary);
+        Assert.DoesNotContain(violations, violation => violation.Line == canary || violation.Message.Contains("canary", StringComparison.Ordinal));
     }
 }

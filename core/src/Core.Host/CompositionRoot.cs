@@ -122,6 +122,7 @@ internal static class CompositionRoot
         AddServerGuarantees(services, database);
         _ = services
             .AddSingleton<IStartupCheck>(_ => new ServerLogCheck(AuditConfiguration.ServerLogDirectory(loaded.Values)))
+            .AddSingleton<IStartupCheck>(p => new SmallSliceLimitCheck(new DomainListing(p.GetRequiredService<NpgsqlDataSource>()), MetricsConfiguration.Limits(loaded.Values)))
             .AddSingleton(TimeProvider.System)
             .AddLogging(logging => HostLogFile.WithFile(logging, fileLog))
             .AddRedaction(PlatformLogging.EraseSensitiveData);

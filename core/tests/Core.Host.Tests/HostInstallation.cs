@@ -29,6 +29,9 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
     /// <summary>Whether the arguments the host receives also give the conditions of origin the installation knows, which the serving mode cannot start without.</summary>
     public bool DeclaresIngestionConditions { get; init; } = true;
 
+    /// <summary>Whether the arguments the host receives also give the limit of the small slice of each domain, which the serving mode cannot start without.</summary>
+    public bool DeclaresSmallSliceLimits { get; init; } = true;
+
     /// <summary>Whether the arguments the host receives also give the interval of the verification of the chain, which the serving mode cannot start without.</summary>
     public bool DeclaresVerificationInterval { get; init; } = true;
 
@@ -80,6 +83,11 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
             if (DeclaresIngestionConditions)
             {
                 arguments.Add(IngestionConditionsArgument);
+            }
+
+            if (DeclaresSmallSliceLimits)
+            {
+                arguments.Add(SmallSliceLimitsArgument);
             }
 
             if (DeclaresVerificationInterval)
@@ -140,6 +148,9 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
 
     /// <summary>The conditions of origin a test that does not ingest wants: three synthetic names, the most restrictive first.</summary>
     public static string IngestionConditionsArgument => "--Ingestion:Conditions=restrita,intermediaria,permissiva";
+
+    /// <summary>The limits of the small slice a test wants: one for each synthetic domain the worlds of the tests create before the host starts.</summary>
+    public static string SmallSliceLimitsArgument => "--Metrics:SmallSliceLimits=zqx-domain-a=5,zqx-domain-b=5";
 
     /// <summary>The interval of the verification of the chain a test that does not wait for one wants: long enough that none runs again while it runs.</summary>
     public static string VerificationIntervalArgument => "--Custody:VerificationInterval=00:05:00";

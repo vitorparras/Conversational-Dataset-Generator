@@ -10,7 +10,7 @@ namespace Core.Host;
 internal static class HostRefusals
 {
     /// <summary>
-    /// What the values of the language service, of the safekeeping declaration, of the work factor, of the addresses, of the conditions, of the server of e-mail and of the audit folder
+    /// What the values of the language service, of the safekeeping declaration, of the work factor, of the addresses, of the conditions, of the limits of the small slice, of the server of e-mail and of the audit folder
     /// refuse, together.
     /// </summary>
     internal static IReadOnlyList<ConfigurationProblem> Of(IReadOnlyDictionary<string, string> values, TimeSpan? analyzeTimeout) =>
@@ -22,6 +22,7 @@ internal static class HostRefusals
         .. GrantLimitsConfiguration.Refusals(values),
         .. ChangeDeadlineConfiguration.Refusals(values),
         .. AdmissionConfiguration.Refusals(values),
+        .. MetricsConfiguration.Refusals(values),
         .. ReplicationConfiguration.Refusals(values),
         .. VerificationConfiguration.Refusals(values),
         .. SealConfiguration.Refusals(values),

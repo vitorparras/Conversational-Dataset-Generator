@@ -33,7 +33,10 @@ internal static class CollectionScreensEndpoint
         var domainId = active is null ? null : (await GrantedDomains.OfAsync(listing, [active], context.RequestAborted)).Keys.Select(id => (int?)id).FirstOrDefault();
         var filter = new CollectionFilter
         {
-            Batch = batchId, Condition = CollectionScreen.ConditionOf(condition), Skip = (page - 1) * CollectionScreen.Size, Take = CollectionScreen.Size + 1,
+            Batch = batchId,
+            Condition = CollectionScreen.ConditionOf(condition),
+            Skip = (page - 1) * CollectionScreen.Size,
+            Take = CollectionScreen.Size + 1,
         };
         var rows = domainId is { } id ? await collection.PageAsync(id, filter, context.RequestAborted) : [];
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)

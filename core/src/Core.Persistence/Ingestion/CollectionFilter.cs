@@ -1,0 +1,17 @@
+namespace Core.Persistence.Ingestion;
+
+/// <summary>Which items of the domain of work to list, in a page the server cuts.</summary>
+public sealed record CollectionFilter
+{
+    /// <summary>Only the items of this batch; null for any.</summary>
+    public long? Batch { get; init; }
+
+    /// <summary>Only the items in this condition; null for any.</summary>
+    public CollectionCondition? Condition { get; init; }
+
+    /// <summary>How many items of the newest to leave out.</summary>
+    public int Skip { get; init; }
+
+    /// <summary>How many items the page holds.</summary>
+    public int Take { get; init; } = 50;
+}

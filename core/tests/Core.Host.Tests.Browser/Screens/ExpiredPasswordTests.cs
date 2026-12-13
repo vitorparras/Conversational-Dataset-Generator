@@ -1,16 +1,18 @@
 using System.Text.RegularExpressions;
 using Core.Host.Tests.Browser.Fixtures;
+using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Microsoft.Playwright;
+using Npgsql;
 using static Core.Host.Tests.Browser.Screens.NoticePages;
 using static Microsoft.Playwright.Assertions;
 
 namespace Core.Host.Tests.Browser.Screens;
 
 /// <summary>
-/// A password another person set (issue 1133) in a real Chromium, over the host with the real gates and the real act of the administration: the entry leads to the change of the password,
-/// which says why and offers no way back; any other page leads there again and a route of JSON is refused; once the person changes it, the screens of the function open, on the phone
-/// and on the desktop.
+/// A password another person set (issue 1133) in a real Chromium, over the host with the real gates and a password the administration set after a reset: the entry leads to
+/// the change of the password, which says why and offers no way back; any other page leads there again and a route of JSON is refused; once the person changes it, the screens of the
+/// function open, on the phone and on the desktop.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class ExpiredPasswordTests(BrowserFixture browser, SoundNoticeHostFixture sound) : IClassFixture<SoundNoticeHostFixture>
@@ -65,9 +67,15 @@ public sealed class ExpiredPasswordTests(BrowserFixture browser, SoundNoticeHost
     {
         var host = sound.Host;
         var person = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
-        await using (var administrator = await ScreenSession.SignedInAsync(browser, host, host.Administrator))
+        await using (var source = NpgsqlDataSource.Create(host.Database.AppConnectionString))
         {
-            await ResetPasswordAsync(administrator, person.Id, given);
+            // A reset leaves its notice, which waits until the screens of the function open; then the administration sets the password, as the registration does.
+            var reset = await new PasswordResetLinks(source, new PasswordDerivation(1), TimeSpan.FromHours(1), TimeProvider.System).IssueAsync(
+                new LinkRequest(person.Id, host.AdministratorId, SessionsEnded: 0, LinkVia.Manual), TestContext.Current.CancellationToken);
+            Assert.Equal(PersonOutcome.Done, reset.Result.Outcome);
+            var set = await new PersonCredentials(source, new PasswordDerivation(1)).SetPasswordAsync(
+                person.Id, given, CustodyAuthor.Person(host.AdministratorId), TestContext.Current.CancellationToken);
+            Assert.Equal(PersonOutcome.Done, set.Outcome);
         }
 
         return await EnterAsync(browser, host, person.Name, given);

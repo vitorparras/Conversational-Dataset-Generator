@@ -66,13 +66,25 @@ internal sealed class NoticeCase : IAsyncDisposable
                         .AddSingleton(provider => new PasswordChange(
                             provider.GetRequiredService<OperatorAdministration>().Credentials,
                             provider.GetRequiredService<SessionStore>(),
-                            new SignInDelay(TimeProvider.System)));
+                            new SignInDelay(TimeProvider.System)))
+                        .AddSingleton(new PasswordDerivation(1))
+                        .AddSingleton(provider => new PersonEmails(provider.GetRequiredService<NpgsqlDataSource>()))
+                        .AddSingleton(provider => new PasswordResetLinks(provider.GetRequiredService<NpgsqlDataSource>(), new PasswordDerivation(1), TimeSpan.FromHours(1), TimeProvider.System))
+                        .AddSingleton(provider => new ResetMail(null, (_, _) => Task.CompletedTask, provider.GetRequiredService<ILoggerFactory>()))
+                        .AddSingleton(provider => new CredentialReset(
+                            provider.GetRequiredService<PasswordResetLinks>(),
+                            provider.GetRequiredService<PersonEmails>(),
+                            provider.GetRequiredService<SessionStore>(),
+                            provider.GetRequiredService<ResetMail>(),
+                            PasswordDefineEndpoint.LinkPageOf(ScreenHost.AddressOf(provider))));
                 },
                 Screens = routes =>
                 {
                     NoticeScreensEndpoint.Map(routes);
                     DomainScreensEndpoint.Map(routes);
                     OperatorsEndpoint.Map(routes);
+                    OperatorResetEndpoint.Map(routes);
+                    PasswordDefineEndpoint.Map(routes);
                     AccountScreensEndpoint.Map(routes);
                     SessionEndpoint.Map(routes);
                 },

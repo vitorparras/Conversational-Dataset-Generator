@@ -56,6 +56,10 @@ internal static class PersonRefusals
     internal static PersonResult NotFound() =>
         PersonResult.Refused(PersonOutcome.NotFound, "Não há pessoa com esse identificador.");
 
+    /// <summary>One answer for every code that defines nothing, used, expired, superseded or made up, so that none tells which.</summary>
+    internal static PersonResult LinkNotValid() =>
+        PersonResult.Refused(PersonOutcome.NotFound, "O link não vale.");
+
     internal static PersonResult Deactivated() =>
         PersonResult.Refused(PersonOutcome.Deactivated, "A pessoa está desativada.");
 

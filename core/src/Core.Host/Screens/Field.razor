@@ -13,7 +13,7 @@
     }
     else if (Options is null)
     {
-        <input id="@Id" class="field__input" name="@(Name ?? Id)" type="@Type" value="@Value" min="@Min" max="@Max" autocomplete="@Autocomplete" autofocus="@Autofocus" inputmode="@InputMode" spellcheck="@(Spellcheck ? null : "false")"
+        <input id="@Id" class="field__input" name="@(Name ?? Id)" type="@Type" value="@Value" readonly="@ReadOnly" min="@Min" max="@Max" autocomplete="@Autocomplete" autofocus="@Autofocus" inputmode="@InputMode" spellcheck="@(Spellcheck ? null : "false")"
                aria-required="@(Required ? "true" : null)" aria-invalid="@(Error is null ? null : "true")" aria-describedby="@DescribedBy" />
     }
     else
@@ -61,7 +61,7 @@
     [Parameter]
     public int Rows { get; set; }
 
-    /// <summary>Whether the text of the box can be selected and copied but not changed.</summary>
+    /// <summary>Whether the text of the field or of the box can be selected and copied but not changed.</summary>
     [Parameter]
     public bool ReadOnly { get; set; }
 

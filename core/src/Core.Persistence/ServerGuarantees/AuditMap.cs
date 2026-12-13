@@ -17,7 +17,7 @@ public static class AuditMap
     [
         new("public.person", [Insert], [CustodyStep.PersonCreated]),
         new("public.person", [Update], [CustodyStep.PersonDeactivated, CustodyStep.PersonFunctionChanged]),
-        new("public.person_credential", [Insert, Update], [CustodyStep.PersonPasswordSet, CustodyStep.PasswordChanged, CustodyStep.CredentialRecomputed]),
+        new("public.person_credential", [Insert, Update], [CustodyStep.PersonPasswordSet, CustodyStep.PasswordChanged, CustodyStep.CredentialRecomputed, CustodyStep.PasswordResetIssued]),
         new("public.sign_in_attempt", [Insert], [CustodyStep.SignInAccepted, CustodyStep.SignInRefused]),
         new(
             "public.person_change",

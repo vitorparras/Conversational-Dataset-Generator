@@ -41,19 +41,6 @@ public sealed class PersonCredentials
         return ReplaceAsync(personId, new Replacement(password, author, Recorded: null), cancellationToken);
     }
 
-    /// <summary>Sets the password as <see cref="SetPasswordAsync"/> does and tells the person in the same transaction, so that a notice that cannot be written leaves the password as it was.</summary>
-    /// <param name="personId">The person whose password is set.</param>
-    /// <param name="password">The password; it must follow <see cref="PasswordRule"/>.</param>
-    /// <param name="reset">Who acts and how many sessions the act ends.</param>
-    /// <param name="cancellationToken">Cancels the operation.</param>
-    public Task<PersonResult> ResetPasswordAsync(long personId, string password, PasswordReset reset, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(password);
-        ArgumentNullException.ThrowIfNull(reset);
-        ArgumentOutOfRangeException.ThrowIfNegative(reset.SessionsEnded);
-        return ReplaceAsync(personId, new Replacement(password, reset.Author, Recorded: null, reset.SessionsEnded), cancellationToken);
-    }
-
     /// <summary>
     /// Changes the password of an active person who gave the one they had, which the caller has checked, and records the act as theirs, with how many of their other
     /// sessions it ends and no value of any password; a refusal writes nothing.
@@ -128,7 +115,7 @@ public sealed class PersonCredentials
     }
 
     /// <summary>A refusal of the server may carry the row that failed, which here is the salt and the result; only the code of the refusal leaves.</summary>
-    private static async Task<T> WithoutRowAsync<T>(Func<Task<T>> write)
+    internal static async Task<T> WithoutRowAsync<T>(Func<Task<T>> write)
     {
         try
         {
@@ -140,7 +127,7 @@ public sealed class PersonCredentials
         }
     }
 
-    private static void Bind(NpgsqlCommand command, long personId, Credential credential)
+    internal static void Bind(NpgsqlCommand command, long personId, Credential credential)
     {
         PersonQueries.Add(command, "id", NpgsqlDbType.Bigint, personId);
         PersonQueries.Add(command, "algorithm", NpgsqlDbType.Text, credential.Algorithm);
@@ -163,19 +150,15 @@ public sealed class PersonCredentials
             {
                 Bind(command, personId, credential);
                 PersonQueries.Add(command, "actor", NpgsqlDbType.Bigint, replacement.Author.PersonId);
-                PersonQueries.Add(command, "sessions", NpgsqlDbType.Integer, replacement.SessionsTold);
             },
             replacement.Recorded?.Step ?? CustodyStep.PersonPasswordSet,
             personId,
             replacement.Recorded);
         return await WithoutRowAsync(() => dataSource.WriteChainedAsync(statement, replacement.Author, cancellationToken)).ConfigureAwait(false)
-            ?? await WhyNotSetAsync(personId, cancellationToken).ConfigureAwait(false);
+            ?? await dataSource.WhyNotWrittenAsync(personId, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<PersonResult> WhyNotSetAsync(long personId, CancellationToken cancellationToken) =>
-        await dataSource.ReadActiveAsync(personId, cancellationToken).ConfigureAwait(false) is null ? PersonRefusals.NotFound() : PersonRefusals.Deactivated();
-
-    private sealed record Replacement(string Password, CustodyAuthor Author, CustodyEvent? Recorded, int? SessionsTold = null);
+    private sealed record Replacement(string Password, CustodyAuthor Author, CustodyEvent? Recorded);
 
     private async Task<PasswordOutcome> CheckAsync(long personId, string password, CancellationToken cancellationToken)
     {

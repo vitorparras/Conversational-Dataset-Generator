@@ -165,6 +165,10 @@ internal static class CompositionRoot
             settings.Recognizer, new Sanitizer(StepsOf(), new TextBoundaries()), SwapOf());
     }
 
+    /// <summary>The links of reset over the database, which last the lifetime the installation declares.</summary>
+    internal static PasswordResetLinks ResetLinksOf(NpgsqlDataSource source, PasswordDerivation derivation, IReadOnlyDictionary<string, string> values, TimeProvider time) =>
+        new(source, derivation, PasswordConfiguration.ResetLinkLifetime(values), time);
+
     /// <summary>The rehearsal of the recovery over a source that was read, opening content with the labels the database registers.</summary>
     internal static RecoveryRehearsal RehearsalOf(NpgsqlDataSource source, MasterKeyReading reading, IReadOnlySet<string> known) => new(source, ContentOf(reading, known), TimeProvider.System);
     /// <summary>The record of the rehearsal in the chain of the production, and the load of a restored copy.</summary>
@@ -231,6 +235,16 @@ internal static class CompositionRoot
             .AddSingleton(provider => Settings.ChangeParts.Of(provider) is { } p ? new Settings.ConfigurationChangeDesk(loaded, p.Changes, p.Registry) : null!)
             .AddSingleton(provider => Settings.ChangeParts.Of(provider) is { } p ? new Settings.ChangeDecisionDesk(loaded, p.Changes, p.Registry, provider.GetRequiredService<TimeProvider>()) : null!);
         _ = SafekeepingConfiguration.Declaration(loaded.Values) is { } declaration ? builder.Services.AddSingleton(declaration) : builder.Services;
+        _ = builder.Services
+            .AddSingleton(provider => new ResetMail(
+                MailConfiguration.Declaration(loaded.Values), MailSending.Over(loaded.Values, provider.GetRequiredService<TimeProvider>()), provider.GetRequiredService<ILoggerFactory>()))
+            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
+                ? ResetLinksOf(source, provider.GetRequiredService<PasswordDerivation>(), loaded.Values, provider.GetRequiredService<TimeProvider>())
+                : null!)
+            .AddSingleton(provider => provider.GetService<PasswordResetLinks>() is { } links
+                ? new CredentialReset(links, provider.GetRequiredService<PersonEmails>(), provider.GetRequiredService<SessionStore>(), provider.GetRequiredService<ResetMail>(),
+                PasswordDefineEndpoint.LinkPageOf(PasswordConfiguration.ResetLinkAddress(loaded.Values)))
+                : null!);
         return builder;
     }
 
@@ -249,6 +263,7 @@ internal static class CompositionRoot
             .AddHostedService(provider => new ConfigurationInForce(provider))
             .AddHostedService(provider => new RerunService(provider, new SanitizationRerun(new Sanitizer(StepsOf(), new TextBoundaries()))));
         _ = builder.Services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new DomainListing(source) : null!)
+            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new Persistence.Ingestion.ItemListing(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new PersonEmails(source) : null!);
         _ = builder.Services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new OperatorAdministration(
             new PersonRegistry(source), CredentialsOf(source, provider.GetRequiredService<PasswordDerivation>()), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)) : null!);

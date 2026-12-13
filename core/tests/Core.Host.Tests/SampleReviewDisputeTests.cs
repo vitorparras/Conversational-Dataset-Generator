@@ -1,4 +1,5 @@
 using System.Net;
+using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
@@ -79,7 +80,8 @@ public sealed class SampleReviewDisputeTests
 
         Assert.Contains("ZQXTEXTO", read.Page, StringComparison.Ordinal);
         Assert.Equal(BatchState.Accepted, (await world.StateAsync())!.State);
-        Assert.Contains(log.Lines, line => line.Contains(world.ReviewRoute, StringComparison.Ordinal));
+        // The log saw the read: the line of the endpoint, since the line of each request, which carries the query, is left out (decision 0079).
+        Assert.Contains(log.Lines, line => line.Contains($"GET {ScreenPaths.BatchReview}", StringComparison.Ordinal));
         Assert.DoesNotContain(log.Lines, line => line.Contains("ZQXTEXTO", StringComparison.Ordinal));
         Assert.DoesNotContain("ZQXTEXTO", closed.Page, StringComparison.Ordinal);
     }

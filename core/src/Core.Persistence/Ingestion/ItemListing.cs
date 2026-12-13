@@ -1,0 +1,81 @@
+using Core.Persistence.Content;
+using Npgsql;
+using NpgsqlTypes;
+
+namespace Core.Persistence.Ingestion;
+
+/// <summary>The list of the stock of one domain: the items of its accepted batches, read in the transaction of that domain, so the row policy hides every other.</summary>
+public sealed class ItemListing
+{
+    private const int MostTaken = 101;
+    private const int MostSkipped = 1_000_000;
+    private readonly NpgsqlDataSource dataSource;
+
+    /// <summary>The list is read through the data source built with the application's credential.</summary>
+    public ItemListing(NpgsqlDataSource dataSource)
+    {
+        ArgumentNullException.ThrowIfNull(dataSource);
+        this.dataSource = dataSource;
+    }
+
+    /// <summary>A page of the items of the domain, the newest first.</summary>
+    /// <param name="domainId">The domain of work.</param>
+    /// <param name="filter">The batch, the condition and the page.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public Task<IReadOnlyList<CollectionEntry>> PageAsync(int domainId, CollectionFilter filter, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentOutOfRangeException.ThrowIfNegative(filter.Skip);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(filter.Skip, MostSkipped);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(filter.Take);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(filter.Take, MostTaken);
+        return ReadingAsync(domainId, filter, cancellationToken);
+    }
+
+    private static string CodeOf(CollectionCondition condition) => condition switch
+    {
+        CollectionCondition.Emptied => "emptied",
+        CollectionCondition.Reversal => "reversal",
+        _ => "held",
+    };
+
+    private static CollectionCondition ConditionOf(string code) => code switch
+    {
+        "emptied" => CollectionCondition.Emptied,
+        "reversal" => CollectionCondition.Reversal,
+        _ => CollectionCondition.Held,
+    };
+
+    private async Task<IReadOnlyList<CollectionEntry>> ReadingAsync(int domainId, CollectionFilter filter, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var command = transaction.CreateCommand(ContentQueries.ReadCollection);
+            await using (command.ConfigureAwait(false))
+            {
+                _ = command.Parameters.Add(new NpgsqlParameter("batch", NpgsqlDbType.Bigint) { Value = filter.Batch is { } batch ? batch : DBNull.Value });
+                _ = command.Parameters.Add(new NpgsqlParameter("condition", NpgsqlDbType.Text) { Value = filter.Condition is { } condition ? CodeOf(condition) : DBNull.Value });
+                _ = command.Parameters.Add(new NpgsqlParameter("take", NpgsqlDbType.Integer) { Value = filter.Take });
+                _ = command.Parameters.Add(new NpgsqlParameter("skip", NpgsqlDbType.Integer) { Value = filter.Skip });
+                var entries = new List<CollectionEntry>();
+                var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                await using (reader.ConfigureAwait(false))
+                {
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        entries.Add(new(
+                            reader.GetInt64(0),
+                            reader.GetInt64(1),
+                            reader.GetFieldValue<DateTimeOffset>(2),
+                            await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(3),
+                            ConditionOf(reader.GetString(4))));
+                    }
+                }
+
+                return entries;
+            }
+        }
+    }
+}

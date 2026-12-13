@@ -9,6 +9,7 @@ internal static class ReadInventory
     /// <summary>Every read of the host: the pattern, and why it is left out of the sweep; none when the sweep calls it.</summary>
     internal static readonly IReadOnlyDictionary<string, string?> Reads = new Dictionary<string, string?>(StringComparer.Ordinal)
     {
+        ["/acervo"] = null,
         ["/lotes"] = null,
         ["/lotes/novo"] = null,
         ["/lotes/{id:long}"] = null,
@@ -30,6 +31,7 @@ internal static class ReadInventory
         ["/"] = "The home page: the menu of the screens the function reaches.",
         ["/entrada"] = "The sign-in form, read before any session.",
         ["/primeira-pessoa"] = "The form that makes the first person, while nobody is registered.",
+        ["/senha/definir"] = "The form that defines a password by a link, read before any session.",
         ["/session"] = "Answers whether the session stands, with no body.",
         ["/minha-conta"] = "The account of the person who asks.",
         ["/minha-conta/email"] = "The address of the person who asks.",
@@ -39,6 +41,7 @@ internal static class ReadInventory
         ["/pessoas"] = "The people of the installation, by name and function.",
         ["/pessoas/nova"] = "The form that registers a person.",
         ["/pessoas/{id}/email"] = "The address of a person.",
+        ["/pessoas/{id}/reposicao"] = "The confirmation that resets the password of a person, by name.",
         ["/avisos"] = "The notices of the installation to the person.",
         ["/dominios"] = "The domains, by name.",
         ["/concessoes"] = "The grants of the domain, by person, function and last day; the purpose and the term only on the renewal.",

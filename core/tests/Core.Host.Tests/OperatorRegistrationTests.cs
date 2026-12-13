@@ -71,12 +71,12 @@ public sealed class OperatorRegistrationTests
     }
 
     [Fact]
-    public void APersonMadeWhosePasswordWasNotSetIsAnswered500WithTheRouteThatSetsItAgain()
+    public void APersonMadeWhosePasswordWasNotSetIsAnswered500WithTheResetThatLetsThemSetIt()
     {
         var registered = OperatorAnswer.Registered(new PersonResult { Outcome = PersonOutcome.Done, PersonId = 42 }, new PersonResult { Outcome = PersonOutcome.ChainBusy });
 
         Assert.Equal((null, 500, null), (registered.Id, registered.Status, registered.Refusal!.Field));
-        Assert.Contains("PUT /people/42/password", registered.Refusal.Reason, StringComparison.Ordinal);
+        Assert.Contains("id 42 e a senha não foi definida; reponha a senha dela pela tela Pessoas", registered.Refusal.Reason, StringComparison.Ordinal);
     }
 
     [Fact]

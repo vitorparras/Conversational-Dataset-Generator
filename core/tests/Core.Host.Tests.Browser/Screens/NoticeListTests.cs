@@ -35,9 +35,8 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
             }
 
             await using var administrator = await ScreenSession.SignedInAsync(browser, host, host.Administrator);
-            await ResetPasswordAsync(administrator, person.Id, NewPassword);
+            await DefineByLinkAsync(browser, host, await ResetPasswordAsync(administrator, person.Id), NewPassword);
             await using var again = await EnterAsync(browser, host, person.Name, NewPassword);
-            await ChangeFirstAsync(again, NewPassword, PasswordScreenTests.Made("PROPRIA"));
 
             _ = await again.Page.GotoAsync(List);
 
@@ -60,13 +59,31 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
         }
     }
 
+    /// <summary>The person whose password was reset defines it by the link and, on the next entry, the start already says there is a notice to read (issue 600).</summary>
+    [Fact]
+    public async Task ResetNoticeIsShownOnTheNextEntry()
+    {
+        var host = sound.Host;
+        var person = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
+        await using (var administrator = await ScreenSession.SignedInAsync(browser, host, host.Administrator))
+        {
+            await DefineByLinkAsync(browser, host, await ResetPasswordAsync(administrator, person.Id), NewPassword);
+        }
+
+        await using var again = await EnterAsync(browser, host, person.Name, NewPassword);
+        _ = await again.Page.GotoAsync("/");
+
+        await Expect(again.Page.Locator("main .notice")).ToContainTextAsync("Você tem 1 aviso não lido.");
+        await Expect(again.Page.Locator(".header__notices")).ToHaveTextAsync("1 aviso não lido");
+    }
+
     [Fact]
     public async Task Ca2WhoSetsThePasswordOfAnotherIsNotToldAndTheNoticeIsOnlyOfThePersonWhosePasswordItWas()
     {
         var host = sound.Host;
         var person = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
         await using var administrator = await ScreenSession.SignedInAsync(browser, host, host.Administrator);
-        await ResetPasswordAsync(administrator, person.Id, NewPassword);
+        _ = await ResetPasswordAsync(administrator, person.Id);
 
         _ = await administrator.Page.GotoAsync(List);
 

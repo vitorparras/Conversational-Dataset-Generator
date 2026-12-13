@@ -73,7 +73,7 @@ public sealed class GrantRootTests
         await service.StartAsync(Token);
         await clock.TimerCreated.WaitAsync(Patience, Token);
         var first = log.Lines.ToList();
-        clock.Advance(GrantEndingService.Retry);
+        clock.Advance(TimeSpan.FromMinutes(15));
         await UntilAsync(() => log.Lines.Count == 2);
         await service.StopAsync(Token);
 

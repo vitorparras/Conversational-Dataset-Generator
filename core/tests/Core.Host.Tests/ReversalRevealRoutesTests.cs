@@ -162,6 +162,7 @@ public sealed class ReversalRevealRoutesTests
 
         Assert.Contains($"href=\"{ScreenPaths.ReversalRevealOf(request)}\">Revelar a identidade</a>", mine.Page, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, confirm.Status);
+        Assert.Contains($"id=\"{ActiveDomain.Field}\" name=\"{ActiveDomain.Field}\" value=\"{SubmissionWorld.NameOf(SubmissionWorld.Domain)}\"", confirm.Page, StringComparison.Ordinal);
         Assert.Contains($"<h1>Revelar <code>{marker}</code>?</h1>", confirm.Page, StringComparison.Ordinal);
         Assert.Contains("<li>A revelação fica registrada antes de a identidade aparecer.</li>", confirm.Page, StringComparison.Ordinal);
         Assert.Contains("<li>Ela aparece uma só vez. Voltar ou recarregar não a mostra de novo.</li>", confirm.Page, StringComparison.Ordinal);

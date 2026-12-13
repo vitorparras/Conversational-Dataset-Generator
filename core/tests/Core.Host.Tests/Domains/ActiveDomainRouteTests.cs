@@ -61,10 +61,12 @@ public sealed partial class ActiveDomainRouteTests
         await using var screens = await ScreensAsync();
         var session = screens.Open();
         _ = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Curated}", session);
+        var form = await screens.PageAsync($"{ScreenPaths.EmptyingConfirm}?{EmptyingScreen.ItemField}=1", session);
 
         var (elsewhere, page) = await screens.PostAsync(Annotated, session);
         var (here, _) = await screens.PostAsync(Curated, session);
 
+        Assert.Contains($"id=\"{ActiveDomain.Field}\" name=\"{ActiveDomain.Field}\" value=\"{Curated}\"", form, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.Conflict, elsewhere);
         Assert.NotEqual(HttpStatusCode.Conflict, here);
         Assert.Matches($"id=\"dominio-mudou\"[^>]*>[^<]*<strong>{Curated}</strong>", page);

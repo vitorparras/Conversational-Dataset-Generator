@@ -636,7 +636,9 @@ public sealed class ReversalRoutesTests
         var first = await world.GetAsync(ScreenPaths.ReversalMine);
         var chosen = await world.GetAsync($"{ScreenPaths.ReversalMine}?{DomainPicker.Field}={other}");
         var followed = await world.GetAsync($"{ScreenPaths.ReversalMineOf(request)}?{DomainPicker.Field}={other}");
+        var deciding = await world.GetAsync(ScreenPaths.ReversalDecideOf(request), world.Second);
 
+        Assert.Contains($"id=\"{ActiveDomain.Field}\" name=\"{ActiveDomain.Field}\" value=\"{SubmissionWorld.NameOf(SubmissionWorld.Domain)}\"", deciding.Page, StringComparison.Ordinal);
         Assert.Contains($"id=\"{ActiveDomain.Field}\" name=\"{ActiveDomain.Field}\" value=\"{other}\"", asking.Page, StringComparison.Ordinal);
         Assert.Contains(ScreenPaths.ReversalMineOf(request), first.Page, StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (chosen.Status, followed.Status));

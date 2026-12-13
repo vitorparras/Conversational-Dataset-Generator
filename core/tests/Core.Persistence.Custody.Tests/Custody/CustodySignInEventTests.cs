@@ -14,12 +14,12 @@ public sealed class CustodySignInEventTests
         + "and the access of the clearance to an item, "
         + "the request of a reversal, its refusal, its authorization, the refusal of it, its decline, its revelation and the denial of it, "
         + "the submission of a change of configuration, the decision on it and its being in force and its never being applied, "
-        + "the grant of a domain and its revocation, and the reset of a password by a link have an event of their own; "
+        + "the grant of a domain and its revocation, the reset of a password by a link and the refusal of a route have an event of their own; "
         + "use Correction, Verification, Emptied, EmptyingRefused, EpochRotated, DomainCreated, DomainLabelRotated, DomainLabelRevoked, DomainRewrapped, SealRecorded, SignInAccepted, "
         + "SignInRefused, KeyLossDeclared, RecoveryRehearsed, GuaranteesVerified, OwnerWindowOpened, OwnerWindowClosed, Restored, RestoreRehearsed, BatchOpened, BatchAccepted, "
         + "BatchRejected, BatchSampled, BatchReviewed, BatchSanitized, BatchPseudonymized, SanitizationRerun, ItemResanitized, ItemCleared, "
         + "ReversalRequested, ReversalRequestRefused, ReversalRequestRefusedByScope, ReversalAuthorized, ReversalAuthorizationRefused, ReversalDeclined, ReversalRevealed, ReversalDenied, "
-        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked or PasswordResetIssued.";
+        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued or AccessRefused.";
 
     [Fact]
     public void AcceptedEntryIsThePersonsAboutThatAttemptForAcceptedCredentials()

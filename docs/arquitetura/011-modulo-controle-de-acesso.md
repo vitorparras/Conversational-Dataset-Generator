@@ -27,7 +27,9 @@ sobre quem, quando e com que escopo.
 Consome a identidade de quem pediu e o que foi pedido. Produz uma decisão e o registro dela: quem,
 quando, qual item, sob qual finalidade declarada. Fala com todos os módulos e com a custódia — a
 negativa é registrada tanto quanto a permissão, porque uma sequência de negativas é informação de
-segurança, não ruído.
+segurança, não ruído. A recusa de uma rota que existe, para uma sessão, entra na cadeia como evento
+da pessoa sobre si mesma, com o motivo fechado e o modelo da rota sem as chaves, um por pessoa, rota
+e motivo a cada minuto; a rota que não existe fica só no log, que nunca leva a pessoa.
 
 ## Duas camadas, não uma
 

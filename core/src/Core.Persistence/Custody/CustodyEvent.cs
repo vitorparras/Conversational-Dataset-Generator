@@ -495,6 +495,22 @@ public sealed record CustodyEvent
         };
     }
 
+    /// <summary>The event of a route that exists refused to the person of the session, about themselves: the reference is the template of the route without its keys, never the path asked.</summary>
+    /// <param name="personId">The person of the session.</param>
+    /// <param name="reason">Either <see cref="CustodyReason.RouteNotReached" /> or <see cref="CustodyReason.NoAccessDeclared" />.</param>
+    /// <param name="routeTemplate">The template of the route, as routing declares it, such as <c>/lotes/{id:long}/revisao</c>.</param>
+    public static CustodyEvent AccessRefused(long personId, CustodyReason reason, string routeTemplate)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(personId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(routeTemplate);
+        return reason is CustodyReason.RouteNotReached or CustodyReason.NoAccessDeclared
+            ? new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Person, personId), CustodyStep.AccessRefused, reason)
+            {
+                Reference = string.Join('/', routeTemplate.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(KeyName)),
+            }
+            : throw new ArgumentException("A route is refused because it is not reached or because it declares no access.", nameof(reason));
+    }
+
     /// <summary>The event of a request of the rerun of the sanitization, by the person who asked; the item is the request and the reference the version it reruns to.</summary>
     internal static CustodyEvent SanitizationRerun(long personId, long rerunId, string version) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.SanitizationRerun, rerunId), CustodyStep.SanitizationRerun, CustodyReason.AdministrativeAct)
@@ -575,4 +591,7 @@ public sealed record CustodyEvent
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.DomainRewrapped, CustodyReason.AdministrativeAct);
     }
+
+    /// <summary>A segment of a template as the chain keeps it: a key by its name alone, without braces, constraint nor default.</summary>
+    private static string KeyName(string segment) => segment.StartsWith('{') ? segment.Trim('{', '}', '*').Split(':', '=', '?')[0] : segment;
 }

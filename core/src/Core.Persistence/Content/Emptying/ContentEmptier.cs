@@ -2,8 +2,8 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
-using Core.Persistence.Domains;
 using Core.Persistence.Custody.Chain.Append;
+using Core.Persistence.Domains;
 using Npgsql;
 using NpgsqlTypes;
 

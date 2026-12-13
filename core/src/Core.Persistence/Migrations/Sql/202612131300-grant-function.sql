@@ -42,7 +42,7 @@ LANGUAGE plpgsql
 AS $domainless$
 BEGIN
     IF EXISTS (SELECT 1 FROM public.person WHERE id = NEW.person_id AND function_name IN ('Administração técnica', 'Auditoria'))
-        AND NOT (EXISTS (SELECT 1 FROM public.restore_window WHERE state = 'opened') AND NOT EXISTS (SELECT 1 FROM public.restore_window WHERE state = 'closed')) THEN
+        AND NOT public.restore_window_is_open() THEN
         RAISE EXCEPTION 'a person of a function without domain gets no grant' USING ERRCODE = 'check_violation';
     END IF;
 

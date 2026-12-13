@@ -50,6 +50,6 @@ public sealed class CustodiansPanelTests
     {
         ["History"] = Array.Empty<RecordedVerification>(),
         ["Protection"] = "zqx-proteção",
-        ["Custodians"] = custodians,
+        ["Holders"] = custodians,
     });
 }

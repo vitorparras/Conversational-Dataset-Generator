@@ -13,7 +13,7 @@ namespace Core.Host.Tests.Custody;
 /// code of the refusal, writing nothing and naming nobody.
 /// </summary>
 [Trait("Category", "Database")]
-public sealed class CustodianCommandTests
+public sealed class HolderCommandTests
 {
     private const string Holder = "zqx-guardia";
 
@@ -39,7 +39,7 @@ public sealed class CustodianCommandTests
     {
         using var output = new StringWriter();
         using var error = new StringWriter();
-        var code = await CustodianMode.WriteAsync(owner, new CustodianMode.Request(role, person), new DomainGenerationMode.Words(output, error));
+        var code = await HolderMode.WriteAsync(owner, new HolderMode.Request(role, person), new DomainGenerationMode.Words(output, error));
         return (code, $"{output}{error}");
     }
 }

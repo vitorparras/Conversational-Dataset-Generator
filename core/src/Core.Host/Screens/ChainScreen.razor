@@ -55,7 +55,7 @@ else
             <Button Id="selo-emitir" Href="@ScreenPaths.Seal" Kind="Button.Look.Secondary">Selo: emitir e confirmar</Button>
         }
     </div>
-    if (Custodians is not null)
+    if (Holders is not null)
     {
         <section aria-labelledby="responsaveis-titulo">
             <h2 id="responsaveis-titulo">Responsáveis</h2>
@@ -66,15 +66,15 @@ else
                     <Notice Kind="Notice.Tone.Info">falta declarar quem tem a @guard.ToLowerInvariant(). No servidor, rode <code>declare-custodian --role @word --person</code> com o número da pessoa.</Notice>
                 }
             }
-            <DataTable Id="responsaveis-tabela" Caption="Quem responde por cada guarda" Headers="CustodianColumns">
+            <DataTable Id="responsaveis-tabela" Caption="Quem responde por cada guarda" Headers="HolderColumns">
                 <tbody role="rowgroup">
                     @foreach (var (role, guard, _) in Guards)
                     {
                         var holder = HolderOf(role);
                         <tr role="row">
-                            <th data-header="@CustodianColumns[0]" scope="row" role="rowheader" class="data-table__plain">@guard</th>
-                            <td data-header="@CustodianColumns[1]" role="cell">@if (holder is null) { <StateMark Kind="StateMark.Tone.Waiting">Não declarado</StateMark> } else { @holder.Name }</td>
-                            <td data-header="@CustodianColumns[2]" role="cell">@if (holder is null) { @("–") } else { <Moment At="holder.Since" /> }</td>
+                            <th data-header="@HolderColumns[0]" scope="row" role="rowheader" class="data-table__plain">@guard</th>
+                            <td data-header="@HolderColumns[1]" role="cell">@if (holder is null) { <StateMark Kind="StateMark.Tone.Waiting">Não declarado</StateMark> } else { @holder.Name }</td>
+                            <td data-header="@HolderColumns[2]" role="cell">@if (holder is null) { @("–") } else { <Moment At="holder.Since" /> }</td>
                         </tr>
                     }
                 </tbody>
@@ -104,7 +104,7 @@ else
         <summary>Como funciona</summary>
         <p>Nada nesta tela refaz a cadeia.</p>
         <p>Enquanto há incidente aberto, nenhum evento entra na cadeia além de uma verificação.</p>
-        @if (Custodians is not null)
+        @if (Holders is not null)
         {
             <p>A guarda da chave e a credencial de dono do banco ficam com pessoas diferentes. A troca se declara no servidor, e a anterior fica no histórico.</p>
         }
@@ -118,7 +118,7 @@ else
 
     private static readonly string[] Columns = { "Quando", "Resultado", "Eventos lidos", "Pedida por" };
 
-    private static readonly string[] CustodianColumns = { "Guarda", "Pessoa", "Desde" };
+    private static readonly string[] HolderColumns = { "Guarda", "Pessoa", "Desde" };
 
     /// <summary>Each guard with its name on the screen and its word in the command.</summary>
     private static readonly (CustodianRole Role, string Guard, string Word)[] Guards =
@@ -168,9 +168,9 @@ else
 
     /// <summary>Who holds each guard now; null when the host reads no registry of custodians, and then the page shows no panel.</summary>
     [Parameter]
-    public IReadOnlyList<Custodian>? Custodians { get; set; }
+    public IReadOnlyList<Custodian>? Holders { get; set; }
 
-    private Custodian? HolderOf(CustodianRole role) => Custodians?.FirstOrDefault(holder => holder.Role == role);
+    private Custodian? HolderOf(CustodianRole role) => Holders?.FirstOrDefault(holder => holder.Role == role);
 
     private static RenderFragment Mark(StateMark.Tone tone, string text) => @<StateMark Kind="tone">@text</StateMark>;
 

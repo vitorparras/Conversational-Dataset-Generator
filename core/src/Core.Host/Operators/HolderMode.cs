@@ -11,22 +11,22 @@ namespace Core.Host.Operators;
 /// The mode asked for with <c>declare-custodian --role key|database --person &lt;número&gt;</c> (#1261): run once with the owner credential, it declares the person who holds the guard
 /// of the key or the owner credential of the database, ending the previous holder without erasing it, with its event in the chain of custody. The words never name the person.
 /// </summary>
-internal static class CustodianMode
+internal static class HolderMode
 {
     private const string Word = "declare-custodian";
     private const string RoleOption = "--role";
-    private const string PersonOption = "--person";
+    private const string HolderOption = "--person";
 
     internal static bool Requested(string[] args) => args is [Word, ..];
 
     internal static async Task<HostLaunch> RunAsync(string[] args, TextWriter output, TextWriter error)
     {
         var (role, afterRole) = DomainCreationMode.Split(args, RoleOption);
-        var (person, rest) = DomainCreationMode.Split([Word, .. afterRole], PersonOption);
-        var request = RequestOf(role, person);
+        var (holder, rest) = DomainCreationMode.Split([Word, .. afterRole], HolderOption);
+        var request = RequestOf(role, holder);
         if (request is null)
         {
-            await error.WriteLineAsync($"{Word} recusado: informe {RoleOption} key ou {RoleOption} database e {PersonOption} com o número da pessoa, uma vez cada").ConfigureAwait(false);
+            await error.WriteLineAsync($"{Word} recusado: informe {RoleOption} key ou {RoleOption} database e {HolderOption} com o número da pessoa, uma vez cada").ConfigureAwait(false);
             return HostLaunch.Ended(ExitCode.ConfigurationRefused);
         }
 
@@ -46,7 +46,7 @@ internal static class CustodianMode
     {
         try
         {
-            var outcome = await new CustodianRegistry(dataSource).DeclareAsync(request.Role, request.Person, CancellationToken.None).ConfigureAwait(false);
+            var outcome = await new CustodianRegistry(dataSource).DeclareAsync(request.Role, request.Holder, CancellationToken.None).ConfigureAwait(false);
             if (outcome == CustodianOutcome.Declared)
             {
                 await words.Output.WriteLineAsync($"{Word}: responsável pela {GuardOf(request.Role)} declarado; o anterior, se havia, fica no histórico").ConfigureAwait(false);
@@ -63,7 +63,7 @@ internal static class CustodianMode
         }
     }
 
-    private static Request? RequestOf(string? role, string? person)
+    private static Request? RequestOf(string? role, string? holder)
     {
         CustodianRole? guard = role switch
         {
@@ -71,7 +71,7 @@ internal static class CustodianMode
             "database" => CustodianRole.Database,
             _ => null,
         };
-        var number = long.TryParse(person, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0;
+        var number = long.TryParse(holder, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0;
         return guard is { } known && number ? new Request(known, id) : null;
     }
 
@@ -94,5 +94,5 @@ internal static class CustodianMode
     }
 
     /// <summary>What the command asks: the guard and the number of the person.</summary>
-    internal sealed record Request(CustodianRole Role, long Person);
+    internal sealed record Request(CustodianRole Role, long Holder);
 }

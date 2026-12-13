@@ -10,7 +10,7 @@ namespace Core.Host.Tests.Custody;
 /// The declare-custodian mode (#1261) is asked for by the first argument alone, takes the guard and the number of the person once each, refuses without touching the database when
 /// either does not hold or the owner credential is missing, fails with a code of its own when the database does not answer, and never prints the credential.
 /// </summary>
-public sealed class CustodianModeTests
+public sealed class HolderModeTests
 {
     private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-7731;Database=d;Timeout=2;Pooling=false";
 
@@ -23,7 +23,7 @@ public sealed class CustodianModeTests
     {
         ArgumentNullException.ThrowIfNull(line);
 
-        Assert.Equal(requested, CustodianMode.Requested(Words(line)));
+        Assert.Equal(requested, HolderMode.Requested(Words(line)));
     }
 
     [Theory]
@@ -42,7 +42,7 @@ public sealed class CustodianModeTests
         using var output = new StringWriter();
         using var error = new StringWriter();
 
-        var launch = await CustodianMode.RunAsync(Words(line), output, error);
+        var launch = await HolderMode.RunAsync(Words(line), output, error);
 
         Assert.Equal((ExitCode.ConfigurationRefused, string.Empty), (await launch.RunAsync(), output.ToString()));
         Assert.Contains("recusado: informe --role key ou --role database e --person com o número da pessoa, uma vez cada", error.ToString(), StringComparison.Ordinal);
@@ -67,7 +67,7 @@ public sealed class CustodianModeTests
         using var output = new StringWriter();
         using var error = new StringWriter();
 
-        var exit = await CustodianMode.WriteAsync(dataSource, new CustodianMode.Request(CustodianRole.Key, 7), new DomainGenerationMode.Words(output, error));
+        var exit = await HolderMode.WriteAsync(dataSource, new HolderMode.Request(CustodianRole.Key, 7), new DomainGenerationMode.Words(output, error));
 
         Assert.Equal((ExitCode.CustodianFailed, string.Empty), (exit, output.ToString()));
         Assert.Contains("nada foi gravado", error.ToString(), StringComparison.Ordinal);

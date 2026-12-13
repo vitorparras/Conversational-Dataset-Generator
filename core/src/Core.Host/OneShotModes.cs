@@ -51,9 +51,9 @@ internal static class OneShotModes
             return RecoveryRecordMode.RunAsync(args, Console.Out, Console.Error);
         }
 
-        if (CustodianMode.Requested(args))
+        if (HolderMode.Requested(args))
         {
-            return CustodianMode.RunAsync(args, Console.Out, Console.Error);
+            return HolderMode.RunAsync(args, Console.Out, Console.Error);
         }
 
         if (CopyDataMode.Requested(args))

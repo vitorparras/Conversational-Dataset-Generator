@@ -11,4 +11,4 @@ internal sealed record ChainSources(
     [FromServices] SessionStore Sessions,
     [FromServices] TimeProvider Time,
     [FromServices] ILoggerFactory Loggers,
-    [FromServices] CustodianRegistry? Custodians = null);
+    [FromServices] CustodianRegistry? Holders = null);

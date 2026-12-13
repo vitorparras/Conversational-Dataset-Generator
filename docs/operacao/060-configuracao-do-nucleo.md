@@ -67,8 +67,9 @@ sem perder o que submeteu espera a interface.
 levam cada uma um número inteiro de dias, de 1 a 3650. A primeira é o prazo mais longo de uma
 concessão feita na tela `/concessoes`: o último dia concedido vai no máximo até hoje mais esses
 dias.
-A segunda é a antecedência com que uma concessão vigente aparece como "Vence em breve". Faltando
-uma, a partida recusa e a nomeia; a migração não as pede.
+A segunda é a antecedência com que uma concessão vigente aparece como "Vence em breve" e com
+que o núcleo, uma vez por dia, avisa quem a concedeu; a concessão feita pelo comando avisa a
+curadoria do domínio. Faltando uma, a partida recusa e a nomeia; a migração não as pede.
 
 Nas rotas JSON, toda recusa é um problema (tipo application/problem+json, escopo na issue #1116),
 inclusive o 400 de um corpo que não se lê e o 413 de um corpo que não anuncia o tamanho: o motivo

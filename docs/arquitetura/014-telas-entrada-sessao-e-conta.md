@@ -31,4 +31,11 @@ Telas que toda pessoa usa, qualquer que seja a função. Seguem os padrões da
 - A troca da própria senha (C2) não estava documentada: a 0029 previa só a reposição
   administrativa, que é a tela A2 de [015](015-telas-administracao-tecnica.md), por link temporário.
 - A lista de avisos vem vazia para quem não tem concessão, nunca como erro.
+- A C1 lista todas as concessões da pessoa, vigentes, vencidas e revogadas, com domínio,
+  função, último dia, finalidade, termo e situação em palavras; sem concessão, a lista vazia não
+  sugere nada. Só leitura: renovar e revogar são da curadoria.
+- O aviso de concessão a vencer vai a quem concedeu, uma vez por concessão, com a antecedência de
+  `Grants:NoticeLead` ([060](../operacao/060-configuracao-do-nucleo.md)); a concessão feita pelo
+  comando avisa a curadoria do domínio. Ele chega na E5, com período, finalidade e o caminho para
+  renovar.
 - Acessibilidade: #591. Teste de navegador: #590.

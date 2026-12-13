@@ -1,0 +1,148 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Ingestion
+
+<h1>@(Domain is null ? Title : $"{Title} de {Domain}")</h1>
+@if (Domain is null)
+{
+    <Panel Id="itens" Title="Itens do acervo" Boxed="false">
+        <EmptyState Title="Nenhum item para mostrar."><p>Você não tem concessão em nenhum domínio. Quem administra o sistema é quem concede.</p></EmptyState>
+    </Panel>
+}
+else
+{
+    <details id="filtro" class="panel filter-box" open="@Filtered">
+        <summary class="filter-box__summary">Filtrar por condição e lote@(Filtered ? " (filtro em uso)" : null)</summary>
+        <form class="filter" method="get">
+            <Field Id="filtro-condicao" Name="@ConditionKey" Caption="Condição" Options="ConditionChoices" Value="@(ConditionOf(Condition) is null ? string.Empty : Condition)" />
+            <Field Id="filtro-lote" Name="@BatchKey" Caption="Lote" InputMode="numeric" Value="@Batch" Error="@BatchError" />
+            <div class="actions">
+                <Button Id="filtrar" Kind="Button.Look.Secondary">Filtrar</Button>
+                <Button Href="?" Kind="Button.Look.Quiet">Limpar filtro</Button>
+            </div>
+        </form>
+    </details>
+
+    <Panel Id="itens" Title="Itens do acervo" Boxed="false">
+        @if (Rows.Count == 0 && Filtered)
+        {
+            <EmptyState Title="Nenhum item com esse filtro."><p>Mude ou limpe o filtro para ver os outros.</p></EmptyState>
+        }
+        else if (Rows.Count == 0)
+        {
+            <EmptyState Title="Nenhum item neste domínio."><p>Os itens chegam pelos lotes.</p></EmptyState>
+        }
+        else
+        {
+            <DataTable Id="itens-tabela" Caption="Um item por linha, do mais novo ao mais antigo. Horários em UTC." Headers="Columns" Stacks="true">
+                <tbody role="rowgroup">
+                    @foreach (var row in Rows)
+                    {
+                        <tr role="row">
+                            <th data-header="@Columns[0]" scope="row" role="rowheader">Item&nbsp;@row.Id.ToString(CultureInfo.InvariantCulture)</th>
+                            <td data-header="@Columns[1]" role="cell"><a href="@ScreenPaths.BatchOf(row.Batch)">Lote&nbsp;@row.Batch.ToString(CultureInfo.InvariantCulture)</a></td>
+                            <td data-header="@Columns[2]" role="cell"><StateMark Kind="ToneOf(row.Condition)">@CaptionOf(row.Condition)</StateMark></td>
+                            <td data-header="@Columns[3]" role="cell">@(row.Form is { } form ? BatchDetailTexts.FormNameOf(form) : NoForm)</td>
+                            <td data-header="@Columns[4]" role="cell"><Moment At="row.Entrance" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </DataTable>
+        }
+        <PageSteps Caption="Páginas de itens" Page="Page" HasNext="HasNext" PageSize="Size" Address="Address" />
+    </Panel>
+}
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>Os itens dos lotes aceitos no domínio de trabalho escolhido no cabeçalho, do mais novo ao mais antigo, cada um com o lote, a condição, a forma e a entrada.</p>
+    <p>Um item de outro domínio não aparece aqui, nem pelo filtro de lote. Nenhum texto do material aparece na lista.</p>
+</details>
+
+@code {
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Acervo";
+
+    /// <summary>The keys of the filter and of the page in the address, which keeps both so that going back and sharing work (decision 0051).</summary>
+    internal const string ConditionKey = "condicao";
+
+    internal const string BatchKey = "lote";
+
+    internal const string PageKey = "pagina";
+
+    /// <summary>How many items a page holds.</summary>
+    internal const int Size = 50;
+
+    /// <summary>The last page the address may ask for, so the server never skips past what it can count.</summary>
+    internal const int LastPage = 10_000;
+
+    /// <summary>What the field of the batch says when what was typed is not the number of a batch.</summary>
+    internal const string NotABatch = "Escreva o número do lote; ele ficou de fora do filtro.";
+
+    private const string NoForm = "Não declarada";
+
+    private static readonly string[] Columns = { "Item", "Lote", "Condição", "Forma", "Entrada" };
+
+    private static readonly Field.Option[] ConditionChoices =
+    {
+        new("", "Todas"), new("com-texto", "Com texto"), new("esvaziado", "Esvaziado"), new("com-pedido", "Com pedido de reversão"),
+    };
+
+    /// <summary>The domain of work, by name; none when no domain is granted, and the list is then empty and says why, with no filter and no pages.</summary>
+    [Parameter]
+    public string? Domain { get; set; }
+
+    /// <summary>The items of this page alone, cut by the server.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CollectionEntry> Rows { get; set; } = Array.Empty<CollectionEntry>();
+
+    /// <summary>The filter as it is in the address, given back to its fields.</summary>
+    [Parameter]
+    public string? Condition { get; set; }
+
+    [Parameter]
+    public string? Batch { get; set; }
+
+    /// <summary>What the server left out of the filter of the batch.</summary>
+    [Parameter]
+    public string? BatchError { get; set; }
+
+    [Parameter]
+    public int Page { get; set; } = 1;
+
+    [Parameter]
+    public bool HasNext { get; set; }
+
+    /// <summary>Whether a filter is in use, or the batch refused; the box of the filter then opens by itself, and folds otherwise so the list comes first.</summary>
+    private bool Filtered => ConditionOf(Condition) is not null || !string.IsNullOrEmpty(Batch);
+
+    /// <summary>The condition the address asks for; none for any, or for a value the screen does not offer.</summary>
+    internal static CollectionCondition? ConditionOf(string? key) => key switch
+    {
+        "com-texto" => CollectionCondition.Held,
+        "esvaziado" => CollectionCondition.Emptied,
+        "com-pedido" => CollectionCondition.Reversal,
+        _ => null,
+    };
+
+    private static StateMark.Tone ToneOf(CollectionCondition condition) => condition switch
+    {
+        CollectionCondition.Emptied => StateMark.Tone.Hidden,
+        CollectionCondition.Reversal => StateMark.Tone.Waiting,
+        _ => StateMark.Tone.Good,
+    };
+
+    private static string CaptionOf(CollectionCondition condition) => condition switch
+    {
+        CollectionCondition.Emptied => "Esvaziado",
+        CollectionCondition.Reversal => "Com pedido de reversão",
+        _ => "Com texto",
+    };
+
+    /// <summary>The address of a page with the filter in force, leaving out what is not filtered.</summary>
+    private string Address(int page)
+    {
+        var keys = new Dictionary<string, string?>(StringComparer.Ordinal) { [ConditionKey] = Condition, [BatchKey] = Batch };
+        keys[PageKey] = page.ToString(CultureInfo.InvariantCulture);
+        return QueryString.Create(keys.Where(pair => !string.IsNullOrEmpty(pair.Value))).ToUriComponent();
+    }
+}

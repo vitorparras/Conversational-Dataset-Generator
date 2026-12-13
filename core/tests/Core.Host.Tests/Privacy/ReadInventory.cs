@@ -9,6 +9,7 @@ internal static class ReadInventory
     /// <summary>Every read of the host: the pattern, and why it is left out of the sweep; none when the sweep calls it.</summary>
     internal static readonly IReadOnlyDictionary<string, string?> Reads = new Dictionary<string, string?>(StringComparer.Ordinal)
     {
+        ["/acervo"] = null,
         ["/lotes"] = null,
         ["/lotes/novo"] = null,
         ["/lotes/{id:long}"] = null,

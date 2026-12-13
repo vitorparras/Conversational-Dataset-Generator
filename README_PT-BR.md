@@ -67,6 +67,14 @@ KEYS="$(mktemp -d)"; ( umask 077; head -c 32 /dev/urandom | base64 > "$KEYS/chav
   -subj /CN=localhost -days 30 -keyout tls.key -out tls.crt 2> /dev/null )
 ```
 
+No Windows o `umask` não fecha os arquivos aos outros usuários, e a partida do núcleo recusa;
+deixe os arquivos de chave só ao seu usuário, como pede a [024](docs/operacao/024-arquivos-de-custodia-da-chave.md):
+
+```
+( cd "$KEYS" && for f in chave rotulos epocas tls.key; do
+  MSYS_NO_PATHCONV=1 icacls "$f" /inheritance:r /grant:r "$USERNAME:F" > /dev/null; done )
+```
+
 O banco, com as três senhas de `tools/database/new_secrets.sh`, de 32 caracteres cada, em arquivos
 fechados aos outros; as outras variáveis vêm do `.env.example`, e as do shell valem sobre ele:
 
@@ -103,7 +111,9 @@ CDG_DATABASE__PASSWORD="$(cat "$SECRETS/app_password")" dotnet run --project cor
 ```
 
 `ITERACOES` é marcador do fator de trabalho das senhas
-([0047](docs/decisoes/0047-fator-de-trabalho-das-senhas.md)). Em seguida vêm a primeira pessoa
+([0047](docs/decisoes/0047-fator-de-trabalho-das-senhas.md)). A instalação real escreve `real` no
+lugar de `demonstracao` e declara também `--Custody:LastRecoveryTest` e `--Custody:Holder`
+([024](docs/operacao/024-arquivos-de-custodia-da-chave.md)). Em seguida vêm a primeira pessoa
 ([028](docs/operacao/028-criar-primeira-pessoa.md)), as telas em `https://127.0.0.1:5080/` e a
 abertura do envio ([057](docs/operacao/057-abrir-o-envio-numa-instalacao-nova.md)). O que cada chave
 aceita e recusa: [060](docs/operacao/060-configuracao-do-nucleo.md); o banco e o serviço de

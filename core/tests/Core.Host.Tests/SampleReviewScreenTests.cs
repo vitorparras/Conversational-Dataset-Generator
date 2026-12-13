@@ -118,6 +118,16 @@ public sealed class SampleReviewScreenTests
         Assert.DoesNotContain("menos itens que o tamanho declarado", full, StringComparison.Ordinal);
     }
 
+    /// <summary>The size of the sample is one key of the installation, not a setting of the domain.</summary>
+    [Fact]
+    public async Task TheHelpSaysTheSizeOfTheSampleIsTheOneTheInstallationDeclares()
+    {
+        var page = await ReviewAsync(Drawn(reviewed: 0));
+
+        Assert.Contains("com o tamanho que a instalação declara", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("o domínio declara", page, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

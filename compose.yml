@@ -169,6 +169,9 @@ services:
       CDG_Custody__VerificationInterval: "00:05:00"
       CDG_Custody__SealSituation: Manual
       CDG_Custody__InstallationId: ${INSTALLATION_ID:?defina INSTALLATION_ID (um UUID, operacao/060)}
+      # A real installation demands both, and the core refuses an empty value, so the compose demands them of every kind.
+      CDG_Custody__LastRecoveryTest: ${CUSTODY_LAST_RECOVERY_TEST:?defina CUSTODY_LAST_RECOVERY_TEST (AAAA-MM-DD, operacao/060)}
+      CDG_Custody__Holder: ${CUSTODY_HOLDER:?defina CUSTODY_HOLDER (quem detém a cópia de guarda, operacao/060)}
       CDG_MasterKey__File: /custody/chave
       CDG_MasterKey__LabelsFile: /custody/rotulos
       CDG_MasterKey__EpochsFile: /custody/epocas

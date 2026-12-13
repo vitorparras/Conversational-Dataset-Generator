@@ -225,6 +225,17 @@ public sealed partial class ComposeFileTests
         Assert.Contains(Example, line => Regex.IsMatch(line, @"^INGESTION_REVIEW_SAMPLE_SIZE=[1-9]\d*$"));
     }
 
+    /// <summary>The compose has no condition on the kind, and the core refuses an empty value, so the declaration a real installation demands is required of every one.</summary>
+    [Theory]
+    [InlineData("CDG_Custody__LastRecoveryTest: ${CUSTODY_LAST_RECOVERY_TEST:?")]
+    [InlineData("CDG_Custody__Holder: ${CUSTODY_HOLDER:?")]
+    public void TheCoreTakesTheDeclarationOfTheSafekeepingCopyFromTheOperator(string entry)
+    {
+        var environment = ComposeEntries.Under(ComposeEntries.Service(Lines, "core"), "environment");
+
+        Assert.Contains(environment, line => line.StartsWith(entry, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void OnlyTheDatabaseAndTheCorePublishAPortAndOnlyOnLoopback()
     {
@@ -270,7 +281,8 @@ public sealed partial class ComposeFileTests
             script.IndexOf("umask 077") < script.FindIndex(line => line.StartsWith("mkdir", StringComparison.Ordinal)),
             "a pasta nasce fechada, para que os nomes dos arquivos não fiquem listáveis");
         Assert.Contains("for name in postgres_password owner_password app_password; do", script);
-        Assert.Contains("  [ -e \"$folder/$name\" ] || openssl rand -hex 16 > \"$folder/$name\"", script);
+        Assert.Contains("  if [ ! -e \"$folder/$name\" ]; then", script);
+        Assert.Contains("    value=\"$(openssl rand -hex 16)\"", script);
     }
 
     [Fact]

@@ -33,7 +33,7 @@ nome da instalação (`(DEMONSTRAÇÃO)`), na tela `/estado-do-sistema`, no deta
 sessão de Administração técnica ou Auditoria; sem sessão, só `alive` e `ready`) e numa linha de
 aviso na partida.
 A instalação real também declara `Custody:LastRecoveryTest` (data ISO) e `Custody:Holder`, e sem os
-dois a partida recusa.
+dois a partida recusa. Valor vazio é recusado em qualquer instalação, também numa chave opcional.
 
 `Passwords:WorkFactor` é obrigatória ao servir, sem valor padrão, e leva o fator de trabalho da
 derivação das senhas, um número inteiro de iterações que quem instala escolhe: de 600000 a 10000000

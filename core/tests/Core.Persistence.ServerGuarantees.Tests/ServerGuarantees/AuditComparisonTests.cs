@@ -124,6 +124,55 @@ public sealed class AuditComparisonTests
         Assert.Empty(AuditComparison.Compare(seen, App, new Dictionary<CustodyStep, int>()));
     }
 
+    [Fact]
+    public void LineWhoseRoleAndTableAgreeWithTheChainConformsEvenWhenAnotherTableOfTheSameStepDiffers()
+    {
+        var line = Entry(App, "public.person", "INSERT");
+        var differences = AuditComparison.Compare([line], App, new Dictionary<CustodyStep, int> { [CustodyStep.PersonCreated] = 1 });
+
+        Assert.Equal(AuditLineVerdict.Conforms, AuditComparison.VerdictOf(line, "cdg", differences));
+    }
+
+    [Fact]
+    public void ChainWithAStepTheServerDidNotSeeDisagreesEvenWhenEveryLineConforms()
+    {
+        var line = Entry(App, "public.person", "INSERT");
+        var differences = AuditComparison.Compare([line], App, new Dictionary<CustodyStep, int> { [CustodyStep.PersonCreated] = 1 });
+
+        Assert.Equal((false, true), (AuditComparison.Agrees(differences), AuditComparison.Agrees([])));
+    }
+
+    [Fact]
+    public void LineOfATableTheServerSawMoreThanTheChainHoldsHasNoEvent()
+    {
+        var seen = new[] { Entry(App, "public.person", "UPDATE"), Entry(App, "public.person", "UPDATE") };
+        var differences = AuditComparison.Compare(seen, App, new Dictionary<CustodyStep, int> { [CustodyStep.PersonDeactivated] = 1 });
+
+        Assert.Equal(AuditLineVerdict.WithoutEvent, AuditComparison.VerdictOf(seen[0], "cdg", differences));
+    }
+
+    [Fact]
+    public void LineOfAnotherRoleOnAMappedTableHasNoEventWhileTheApplicationsLineOfTheSameTableConforms()
+    {
+        var (other, own) = (Entry("owner", "public.person", "UPDATE"), Entry(App, "public.person", "UPDATE"));
+        var differences = AuditComparison.Compare([other, own], App, new Dictionary<CustodyStep, int> { [CustodyStep.PersonDeactivated] = 1 });
+
+        Assert.Equal(
+            (AuditLineVerdict.WithoutEvent, AuditLineVerdict.Conforms), (AuditComparison.VerdictOf(other, "cdg", differences), AuditComparison.VerdictOf(own, "cdg", differences)));
+    }
+
+    [Fact]
+    public void LineOnATableOutsideTheMapOrOfAnotherDatabaseIsNotCompared()
+    {
+        var outside = Entry(App, "public.custody_event", "INSERT");
+        var elsewhere = Entry(App, "public.person", "UPDATE") with { Database = "zqx-outro" };
+        var differences = AuditComparison.Compare([Entry(App, "public.person", "UPDATE")], App, new Dictionary<CustodyStep, int>());
+
+        Assert.Equal(
+            (AuditLineVerdict.NotCompared, AuditLineVerdict.NotCompared),
+            (AuditComparison.VerdictOf(outside, "cdg", differences), AuditComparison.VerdictOf(elsewhere, "cdg", differences)));
+    }
+
     private static ServerAuditEntry Entry(string role, string table, string command) =>
         new(Noon, role, "cdg", command == "SELECT" ? "READ" : "WRITE", command, "TABLE", table);
 }

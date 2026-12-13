@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Core.Host.Endpoints;
+using Core.Host.Screens;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -46,7 +47,7 @@ public sealed class ScreenAccessDeclarationTests
     }
 
     [Fact]
-    public async Task AuditLogRouteRequiresAdministrationOrAudit()
+    public async Task AdministrationNoLongerReadsTheServerLog()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var declared = Assert.Single(MappedRoutes.Read(), route => route.Pattern == AuditEndpoint.Route);
@@ -54,8 +55,22 @@ public sealed class ScreenAccessDeclarationTests
 
         using var listing = await host.GetAsync(AuditEndpoint.Route, host.SeedSession(), encrypted: true, cancellationToken);
 
-        Assert.Equal([PersonFunctions.Administration, PersonFunctions.Audit], FunctionsOf(declared));
+        Assert.Equal([PersonFunctions.Audit], FunctionsOf(declared));
         Assert.Equal(HttpStatusCode.NotFound, listing.StatusCode);
+    }
+
+    [Fact]
+    public async Task ServerLogScreenRequiresAudit()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var declared = Assert.Single(MappedRoutes.Read(), route => route.Pattern == ScreenPaths.ServerLog);
+        await using var host = await StartAsync(ServerLogScreensEndpoint.Map, cancellationToken);
+
+        using var screen = await host.GetAsync(ScreenPaths.ServerLog, host.SeedSession(), encrypted: true, cancellationToken);
+
+        Assert.Equal([PersonFunctions.Audit], FunctionsOf(declared));
+        Assert.Equal((ServerLogScreen.Title, 92), (declared.Access?.Caption, declared.Access?.Place ?? 0));
+        Assert.Equal(HttpStatusCode.NotFound, screen.StatusCode);
     }
 
     [Fact]

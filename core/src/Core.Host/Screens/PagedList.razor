@@ -17,20 +17,7 @@ else
             <li>@ItemContent(item)</li>
         }
     </ul>
-    @if (PageCount > 1)
-    {
-        <nav class="pager" aria-label="Páginas de @Caption.ToLowerInvariant()">
-            @if (Page > 1)
-            {
-                <a href="@Address(Page - 1)" rel="prev">Anterior</a>
-            }
-            <span aria-current="page">Página @Page de @PageCount, @PageSize por página</span>
-            @if (Page < PageCount)
-            {
-                <a href="@Address(Page + 1)" rel="next">Próxima</a>
-            }
-        </nav>
-    }
+    <Pager Caption="@Caption" Page="Page" PageCount="PageCount" PageSize="PageSize" Address="Address" />
 }
 
 @code {
@@ -52,7 +39,7 @@ else
     [Parameter]
     public int Page { get; set; } = 1;
 
-    /// <summary>How many pages the filter leaves: with one there is nowhere to go and no pager is shown, and a way with no page behind it is never shown as dead text.</summary>
+    /// <summary>How many pages the filter leaves, which <see cref="Pager"/> shows.</summary>
     [Parameter]
     public int PageCount { get; set; } = 1;
 

@@ -1,0 +1,176 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.ServerGuarantees
+
+<h1>@Title</h1>
+<form class="filter" method="get" action="@ScreenPaths.ServerLog">
+    <Field Id="registro-de" Name="@FromKey" Caption="De" Type="date" Value="@From" Error="@(Error == Problem.Start ? NotADay : null)" />
+    <Field Id="registro-ate" Name="@UntilKey" Caption="Até" Type="date" Value="@Until" Hint="No máximo 7 dias, contando o início e o fim." Error="@UntilError" />
+    <div class="actions">
+        <Button Id="ver" Kind="Button.Look.Secondary">Ver</Button>
+    </div>
+</form>
+@if (Error == Problem.TooMany)
+{
+    <Notice Kind="Notice.Tone.Error">o intervalo tem mais de 10000 linhas. Escolha um período menor.</Notice>
+}
+else if (Error == Problem.Unreadable)
+{
+    <Notice Kind="Notice.Tone.Error">registro do servidor indisponível. Peça a quem administra o servidor que confira o registro de leitura e escrita.</Notice>
+}
+else if (Error == Problem.None)
+{
+    <p class="status">
+        @if (Conforms)
+        {
+            <StateMark Kind="StateMark.Tone.Good">Confere com a cadeia</StateMark>
+        }
+        else
+        {
+            <StateMark Kind="StateMark.Tone.Bad">Com diferença</StateMark>
+        }
+        @Total.ToString("N0", Format) linhas
+    </p>
+    @if (Lines.Count == 0)
+    {
+        <EmptyState Title="Nenhuma linha nesse intervalo."><p>Escolha outro período.</p></EmptyState>
+    }
+    else
+    {
+        <DataTable Id="registro-tabela" Caption="@Caption" Headers="Columns">
+            <tbody role="rowgroup">
+                @foreach (var line in Lines)
+                {
+                    <tr role="row">
+                        <th data-header="@Columns[0]" scope="row" role="rowheader"><Moment At="line.Entry.At" /></th>
+                        <td data-header="@Columns[1]" role="cell">@(line.Entry.Role == ApplicationRole ? "aplicação" : line.Entry.Role)</td>
+                        <td data-header="@Columns[2]" role="cell">@TableOf(line.Entry)</td>
+                        <td data-header="@Columns[3]" role="cell">@OperationOf(line.Entry)</td>
+                        <td data-header="@Columns[4]" role="cell">@VerdictOf(line.Verdict)</td>
+                    </tr>
+                }
+            </tbody>
+        </DataTable>
+        <Pager Caption="linhas do registro" Page="Page" PageCount="PageCount" PageSize="PageSize" Address="Address" />
+    }
+}
+
+@code {
+    internal const string Title = "Registro do servidor";
+    internal const string FromKey = "de";
+    internal const string UntilKey = "ate";
+    internal const string PageKey = "pagina";
+    internal const int PageSize = 50;
+
+    /// <summary>The most days the interval takes, both ends counted, which keeps one answer within what the server's log is read in.</summary>
+    private const int MaxDays = 7;
+
+    private const string NotADay = "Escreva a data como dia, mês e ano.";
+
+    private static readonly string[] Columns = ["Quando", "Papel", "Tabela", "Operação", "Na cadeia"];
+
+    private static readonly NumberFormatInfo Format = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
+
+    /// <summary>What kept the lines from being shown: a field the server refused, more lines than an answer carries, or a log that cannot be read.</summary>
+    public enum Problem
+    {
+        None,
+        Start,
+        End,
+        Reversed,
+        TooLong,
+        TooMany,
+        Unreadable,
+    }
+
+    /// <summary>A line of the server's log and what the chain says of it.</summary>
+    public sealed record Line(ServerAuditEntry Entry, AuditLineVerdict Verdict);
+
+    /// <summary>The first and the last day as the address carries them, still text, given back as typed.</summary>
+    [Parameter]
+    public string? From { get; set; }
+
+    [Parameter]
+    public string? Until { get; set; }
+
+    [Parameter]
+    public Problem Error { get; set; }
+
+    /// <summary>The lines of this page alone, the newest first.</summary>
+    [Parameter]
+    public IReadOnlyList<Line> Lines { get; set; } = [];
+
+    /// <summary>How many lines the whole interval holds.</summary>
+    [Parameter]
+    public int Total { get; set; }
+
+    [Parameter]
+    public int Page { get; set; } = 1;
+
+    /// <summary>Whether the chain and the log agree, short of the gaps already known (<see cref="AuditComparison.Agrees"/>).</summary>
+    [Parameter]
+    public bool Conforms { get; set; }
+
+    /// <summary>The role and the database of the application, which the lines are compared by; the role is shown by name, and another database is said.</summary>
+    [Parameter]
+    public string ApplicationRole { get; set; } = "";
+
+    [Parameter]
+    public string Database { get; set; } = "";
+
+    /// <summary>
+    /// The interval the two days ask for, in universal time, from the start of the first day to the end of the last, both counted; or what the server refuses of them, said at
+    /// the field it is about.
+    /// </summary>
+    internal static (DateTimeOffset Start, DateTimeOffset End, Problem Problem) IntervalOf(string? from, string? until) => (DayOf(from), DayOf(until)) switch
+    {
+        (null, _) => (default, default, Problem.Start),
+        (_, null) => (default, default, Problem.End),
+        ({ } first, { } last) when last < first => (default, default, Problem.Reversed),
+        ({ } first, { } last) when last >= first.AddDays(MaxDays) => (default, default, Problem.TooLong),
+        ({ } first, { } last) => (first, last.AddDays(1), Problem.None),
+    };
+
+    private static DateTimeOffset? DayOf(string? typed) =>
+        DateOnly.TryParseExact(typed, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero) : null;
+
+    private string? UntilError => Error switch
+    {
+        Problem.End => NotADay,
+        Problem.Reversed => "O fim vem antes do início.",
+        Problem.TooLong => $"O intervalo passa de {MaxDays} dias. Escolha um fim até {DayOf(From)!.Value.AddDays(MaxDays - 1).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}.",
+        _ => null,
+    };
+
+    private string Caption => $"Linhas de {DayOf(From)?.ToString("dd/MM", CultureInfo.InvariantCulture)} a {DayOf(Until)?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, a mais nova no alto";
+
+    private int PageCount => Math.Max(1, (Total + PageSize - 1) / PageSize);
+
+    private string TableOf(ServerAuditEntry entry)
+    {
+        var table = string.IsNullOrEmpty(entry.ObjectName) ? "–" : entry.ObjectName;
+        return entry.Database == Database ? table : $"{table} (banco {entry.Database})";
+    }
+
+    private static string OperationOf(ServerAuditEntry entry) => entry.Class switch
+    {
+        "READ" => $"Leitura ({entry.Command})",
+        "WRITE" => $"Escrita ({entry.Command})",
+        _ => $"{entry.Class} ({entry.Command})",
+    };
+
+    private static RenderFragment VerdictOf(AuditLineVerdict verdict) => verdict switch
+    {
+        AuditLineVerdict.Conforms => @<StateMark Kind="StateMark.Tone.Good">Confere</StateMark>,
+        AuditLineVerdict.WithoutEvent => @<StateMark Kind="StateMark.Tone.Bad">Sem evento na cadeia</StateMark>,
+        _ => @<StateMark>Não se compara</StateMark>,
+    };
+
+    /// <summary>The address of a page with the interval in force (decision 0051).</summary>
+    private string Address(int page) => ScreenPaths.ServerLog + QueryString.Create(new Dictionary<string, string?>(StringComparer.Ordinal)
+    {
+        [FromKey] = From,
+        [UntilKey] = Until,
+        [PageKey] = page.ToString(CultureInfo.InvariantCulture),
+    }).ToUriComponent();
+}

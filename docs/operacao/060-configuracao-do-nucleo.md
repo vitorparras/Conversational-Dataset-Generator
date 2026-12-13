@@ -85,8 +85,9 @@ pasta onde o servidor de banco escreve o registro `csv` (o `/var/log/postgresql`
 com fuso, como `2026-11-01T12:00:00Z`, `from` antes de `to` e no máximo 7 dias) lista, de uma sessão
 viva, o que o servidor registrou no intervalo: hora, papel, banco, classe, comando e objeto, nunca o
 texto do comando; mais de 10000 linhas, ou um intervalo maior, é 400 com o que se aceita em
-`detail`. Que a
-sessão seja de quem tem a função Auditoria é decisão da fase 6.
+`detail`. Só a
+sessão de quem tem a função Auditoria lê a rota. A tela `/auditoria/servidor` mostra as mesmas
+linhas, cada uma comparada com a cadeia.
 
 O servidor de banco precisa registrar `log_statement = mod`, `log_timezone = UTC` e
 `pgaudit.log_relation = on` (a imagem de `tools/database` já faz), e a partida recusa o que falta:

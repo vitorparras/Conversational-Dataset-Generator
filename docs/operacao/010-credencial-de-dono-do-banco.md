@@ -19,7 +19,8 @@ prática, a credencial da aplicação.
 
 ## Quando sai
 
-Em migração de esquema e para declarar quem responde por ela e pela chave (abaixo). Restauração não precisa dela se o procedimento de
+Em migração de esquema, na primeira concessão de um domínio novo e para declarar quem responde
+por ela e pela chave (abaixo). Restauração não precisa dela se o procedimento de
 [006](006-restauracao.md) recriar o banco com as garantias já no lugar; precisar de dono para
 restaurar é sinal de que o procedimento está errado, não de que a regra deve ceder.
 

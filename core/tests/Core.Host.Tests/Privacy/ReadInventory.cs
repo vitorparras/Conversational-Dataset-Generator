@@ -46,6 +46,7 @@ internal static class ReadInventory
         ["/custody/verification"] = "The result of the check of the chain.",
         ["/custodia/selo"] = "The seal of the chain, by digest.",
         ["/audit/server"] = "The server log, which the audit guarantee keeps without the parameters of a statement.",
+        ["/auditoria/servidor"] = "The server log on a screen, without the text of a statement.",
         ["/configuracao"] = "The configuration in force, with no secret.",
         ["/configuracao/alteracoes"] = "The changes of configuration asked for.",
         ["/status"] = "The state of the parts.",

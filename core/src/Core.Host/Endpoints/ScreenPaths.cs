@@ -15,6 +15,7 @@ internal static class ScreenPaths
     internal const string ConfigurationDecision = "/configuracao/alteracoes/decisao";
     internal const string Domains = "/dominios";
     internal const string Chain = "/custodia";
+    internal const string ServerLog = "/auditoria/servidor";
     internal const string ChainCheck = "/custodia/verificar";
     internal const string Seal = "/custodia/selo";
     internal const string SealIssue = "/custodia/selo/emitir";

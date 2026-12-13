@@ -6,10 +6,14 @@ using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace Core.Host.Tests;
 
-/// <summary>The host composition with the session gate and the audit route, serving in process over a folder that stands for the server's log.</summary>
+/// <summary>
+/// The host composition with the session gate, the audit route and the screen of the server's log, serving in process over a folder that stands for the server's log. The chain the screen
+/// compares with is the database given, or one never reached, for the answers the screen gives before it asks the chain.
+/// </summary>
 internal sealed class AuditHost : IAsyncDisposable
 {
     private readonly WebApplication app;
@@ -32,7 +36,7 @@ internal sealed class AuditHost : IAsyncDisposable
     /// <summary>The identifier of a live session, as the cookie carries it.</summary>
     public string Session { get; }
 
-    public static async Task<AuditHost> StartAsync(CancellationToken cancellationToken)
+    public static async Task<AuditHost> StartAsync(CancellationToken cancellationToken, NpgsqlDataSource? chain = null)
     {
         var directory = Path.Combine(Path.GetTempPath(), $"cdg-audit-host-{Guid.NewGuid():N}");
         _ = Directory.CreateDirectory(directory);
@@ -42,7 +46,8 @@ internal sealed class AuditHost : IAsyncDisposable
         var sessions = new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System);
         var recorded = new RecordedLog();
         _ = builder.Logging.AddProvider(recorded);
-        _ = builder.Services.AddSingleton(sessions).AddSingleton(new ServerAuditLog(directory));
+        _ = builder.Services.AddSingleton(sessions).AddSingleton(new ServerAuditLog(directory))
+            .AddSingleton(new AuditComparer(chain ?? NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=app;Database=cdg"), directory));
         var app = builder.Build();
         _ = app.Use(async (context, next) =>
         {
@@ -51,6 +56,7 @@ internal sealed class AuditHost : IAsyncDisposable
         });
         SessionGate.Use(app);
         AuditEndpoint.Map(app);
+        ServerLogScreensEndpoint.Map(app);
         await app.StartAsync(cancellationToken);
         return new AuditHost(app, address, directory, sessions.Open(personId: 1), recorded);
     }
@@ -81,9 +87,14 @@ internal sealed class AuditHost : IAsyncDisposable
         return $"{time} {zone},\"app\",\"cdg\",90,\"127.0.0.1:1\",6ae775a3.5a,1,\"{command}\",{time} {zone},3/2,750,LOG,00000,\"{message}\",,,,,,,,,\"\",\"client backend\",,0";
     }
 
-    public async Task<HttpResponseMessage> GetAsync(string query, bool withSession, CancellationToken cancellationToken)
+    public Task<HttpResponseMessage> GetAsync(string query, bool withSession, CancellationToken cancellationToken) => SendAsync(AuditEndpoint.Route + query, withSession, cancellationToken);
+
+    /// <summary>The screen of the server's log for the query given, asked by the live session.</summary>
+    public Task<HttpResponseMessage> ScreenAsync(string query, CancellationToken cancellationToken) => SendAsync(ScreenPaths.ServerLog + query, withSession: true, cancellationToken);
+
+    private async Task<HttpResponseMessage> SendAsync(string address, bool withSession, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(AuditEndpoint.Route + query, UriKind.Relative));
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(address, UriKind.Relative));
         if (withSession)
         {
             request.Headers.Add("Cookie", $"{SessionCookie.Name}={Session}");

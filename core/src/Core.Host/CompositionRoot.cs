@@ -214,11 +214,11 @@ internal static class CompositionRoot
                 MailConfiguration.Declaration(loaded.Values),
                 MailSending.Over(loaded.Values, provider.GetRequiredService<TimeProvider>()),
                 provider.GetRequiredService<ILogger<ChainAlerts>>()))
+            .AddSingleton(provider => new AuditComparer(
+                provider.GetRequiredService<ServiceProvider>().GetRequiredService<NpgsqlDataSource>(), AuditConfiguration.ServerLogDirectory(loaded.Values)))
             .AddSingleton<AuditComparisonState>();
         _ = builder.Services.AddHostedService(provider => new AuditComparisonService(new AuditComparisonPlan(AuditConfiguration.CompareInterval(loaded.Values),
-                (from, to, token) => new AuditComparer(
-                    provider.GetRequiredService<ServiceProvider>().GetRequiredService<NpgsqlDataSource>(), AuditConfiguration.ServerLogDirectory(loaded.Values))
-                    .CompareAsync(from, to, token),
+                (from, to, token) => provider.GetRequiredService<AuditComparer>().CompareAsync(from, to, token),
                 provider.GetRequiredService<ILogger<AuditComparisonService>>()),
             provider.GetRequiredService<AuditComparisonState>(), provider.GetRequiredService<TimeProvider>()));
         _ = builder.Services.AddSingleton(provider => new SessionStore(SessionConfiguration.Lifetimes(loaded.Values), provider.GetRequiredService<TimeProvider>()));

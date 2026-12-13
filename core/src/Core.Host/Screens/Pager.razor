@@ -1,0 +1,35 @@
+@if (PageCount > 1)
+{
+    <nav class="pager" aria-label="Páginas de @Caption.ToLowerInvariant()">
+        @if (Page > 1)
+        {
+            <a href="@Address(Page - 1)" rel="prev">Anterior</a>
+        }
+        <span aria-current="page">Página @Page de @PageCount, @PageSize por página</span>
+        @if (Page < PageCount)
+        {
+            <a href="@Address(Page + 1)" rel="next">Próxima</a>
+        }
+    </nav>
+}
+
+@code {
+    /// <summary>What the pages hold, which names them for a reader of screens.</summary>
+    [Parameter, EditorRequired]
+    public string Caption { get; set; } = "";
+
+    [Parameter]
+    public int Page { get; set; } = 1;
+
+    /// <summary>How many pages the filter leaves: with one there is nowhere to go and no pager is shown, and a way with no page behind it is never shown as dead text.</summary>
+    [Parameter]
+    public int PageCount { get; set; } = 1;
+
+    /// <summary>The fixed size the screen declares.</summary>
+    [Parameter]
+    public int PageSize { get; set; }
+
+    /// <summary>The address of a page, which keeps the page and the filter in the address so that going back and sharing work.</summary>
+    [Parameter, EditorRequired]
+    public Func<int, string> Address { get; set; } = _ => "";
+}

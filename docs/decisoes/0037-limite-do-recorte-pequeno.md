@@ -37,13 +37,3 @@ taxonomia — e é por isso que ela é versionada junto.
 Declarar o limite é decisão de quem define o domínio, com o acervo à vista, e fica registrada na
 configuração em vigor, que é consultável
 ([requisito 032](../requisitos/032-configuracao-falha-fechada.md)).
-
-## Nota
-
-No núcleo, o limite de cada domínio vive na chave `Metrics:SmallSliceLimits`, descrita na
-[060](../operacao/060-configuracao-do-nucleo.md).
-
-A regra vale para contagens de itens; contagens de lotes não são recortadas. Uma contagem de itens
-de 1 até o limite menos 1 some, e o zero aparece. Quando uma contagem some, somem também o total e
-todo recorte que permita recalculá-la por soma ou subtração: uma condição pequena em algum lote
-some também do domínio inteiro, e com ela o total do domínio.

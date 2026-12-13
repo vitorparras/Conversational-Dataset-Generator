@@ -132,7 +132,7 @@ com menos itens que o tamanho tem todos na amostra.
 `Metrics:SmallSliceLimits` é obrigatória ao servir, sem valor padrão, e leva o limite do recorte
 pequeno de cada domínio, em pares `nome=limite` separados por vírgula (`dominio-a=10,dominio-b=5`
 no comando do README é exemplo), com o limite inteiro de 1 em diante. Na tela `/andamento`, as
-contagens seguem a nota da [0037](../decisoes/0037-limite-do-recorte-pequeno.md). Nome repetido, par sem `=`
+contagens seguem a [0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md). Nome repetido, par sem `=`
 ou limite fora disso recusam a partida, e domínio do banco sem par também, nomeado na recusa.
 Domínio criado com o núcleo no ar fica com a tela indisponível até a partida seguinte, que já exige
 o par dele. O `migrate` não a exige.

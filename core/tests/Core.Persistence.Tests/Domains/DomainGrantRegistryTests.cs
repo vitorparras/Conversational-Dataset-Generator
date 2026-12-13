@@ -181,22 +181,6 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
     }
 
     [DatabaseFact]
-    public async Task TheApplicationOnlyReadsTheGrants()
-    {
-        var (writing, person, domain) = await SceneAsync();
-        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
-
-        var refused = new[]
-        {
-            await database.RefusedToAppAsync($"INSERT INTO public.domain_grant (person_id, domain_id, expires_at) SELECT {person.Id}, domain_id, expires_at FROM public.domain_grant LIMIT 1"),
-            await database.RefusedToAppAsync($"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {person.Id}"),
-            await database.RefusedToAppAsync($"DELETE FROM public.domain_grant WHERE person_id = {person.Id}"),
-        };
-
-        Assert.All(refused, refusal => Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, refusal.SqlState));
-    }
-
-    [DatabaseFact]
     public async Task TheOwnerNeitherRemovesNorEmptiesNorChangesAGrantNorRevokesItTwice()
     {
         var (writing, person, domain) = await SceneAsync();

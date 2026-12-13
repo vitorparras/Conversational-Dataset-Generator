@@ -57,6 +57,10 @@ A política de linha das tabelas de conteúdo vale contra o dono
 vê linha alguma. Ela pode declarar um, como a aplicação, para migrar ou restaurar dado de um
 domínio; cada uso é janela registrada, como qualquer outro.
 
+Ela também faz a primeira concessão de um domínio novo, pelo comando `grant-domain`
+([058](058-conceder-dominio.md)): sem essa concessão, ninguém tem a Curadoria do acervo no domínio
+para conceder as outras pela tela.
+
 ## Por que a janela importa depois
 
 A [verificação da custódia](../privacidade/005-verificacao-da-custodia.md) distingue acidente de

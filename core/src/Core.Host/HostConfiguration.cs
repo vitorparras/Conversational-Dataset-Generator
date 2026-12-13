@@ -67,6 +67,7 @@ internal static class HostConfiguration
                 SafekeepingConfiguration.Section,
                 migrating ? PasswordConfiguration.SectionWhenMigrating : PasswordConfiguration.Section,
                 migrating ? SessionConfiguration.SectionWhenMigrating : SessionConfiguration.Section,
+                migrating ? GrantLimitsConfiguration.SectionWhenMigrating : GrantLimitsConfiguration.Section,
                 migrating ? AdmissionConfiguration.SectionWhenMigrating : AdmissionConfiguration.Section,
                 ReplicationConfiguration.Section,
                 migrating ? VerificationConfiguration.SectionWhenMigrating : VerificationConfiguration.Section,

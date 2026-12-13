@@ -47,7 +47,7 @@ public sealed class CustodyVerifierDomainGrantTests
     private static async Task AppendGrantAndRevocationAsync(CustodyDatabase database)
     {
         var chain = await database.ChainAsync();
-        foreach (var custodyEvent in new[] { CustodyEvent.DomainGranted(41, "zqx-termo/7"), CustodyEvent.DomainGrantRevoked(41) })
+        foreach (var custodyEvent in new[] { CustodyEvent.DomainGranted(CustodyAuthor.System, 41, "zqx-termo/7"), CustodyEvent.DomainGrantRevoked(CustodyAuthor.System, 41) })
         {
             Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(custodyEvent, TestContext.Current.CancellationToken)).Outcome);
         }

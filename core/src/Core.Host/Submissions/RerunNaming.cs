@@ -50,7 +50,7 @@ internal static class RerunNaming
     }
 
     /// <summary>What the rerun produced, with the versions of the recognizer of the analysis the names were grouped by; as it is when the maps named them, with no analysis.</summary>
-    private static Resanitized? Recognized(Resanitized? produced, NamingOutcome named) =>
+    internal static Resanitized? Recognized(Resanitized? produced, NamingOutcome named) =>
         produced is null ? null : produced with { ModelVersion = named.ModelVersion, ContractVersion = named.ContractVersion };
 
     /// <summary>What the steps in force make of what the item holds.</summary>

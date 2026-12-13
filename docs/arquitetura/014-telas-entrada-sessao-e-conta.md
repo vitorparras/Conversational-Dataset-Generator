@@ -38,6 +38,6 @@ Telas que toda pessoa usa, qualquer que seja a função. Seguem os padrões da
   `Grants:NoticeLead` ([060](../operacao/060-configuracao-do-nucleo.md)), a quem concedeu, se essa
   pessoa está ativa e cura o domínio por concessão vigente; senão, e na concessão feita pelo
   comando, à curadoria ativa do domínio, fora a própria pessoa concedida. Sem ninguém a avisar, a
-  concessão só é contada no registro do serviço. Ele chega na E5, com período, finalidade e o caminho para
-  renovar.
+  concessão só é contada no registro do serviço. Ele chega na E5, com período, finalidade e o
+  caminho para renovar.
 - Acessibilidade: #591. Teste de navegador: #590.

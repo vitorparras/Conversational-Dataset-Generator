@@ -64,7 +64,7 @@ public sealed class RerunRestartTests
     /// <summary>A person of the curation, who empties the item.</summary>
     private static async Task<long> CuratorAsync(RerunWorld world)
     {
-        await world.Submissions.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo')");
+        await world.Submissions.Database.RunAsOwnerAsync(["INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo')", .. SeededGrants.FollowingTheRegistry]);
         var id = await world.Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curadora'");
         return long.Parse(id[0], CultureInfo.InvariantCulture);
     }

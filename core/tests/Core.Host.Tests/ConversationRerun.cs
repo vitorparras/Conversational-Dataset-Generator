@@ -9,6 +9,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Custody;
+using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
 namespace Core.Host.Tests;
@@ -200,7 +201,7 @@ internal sealed class ConversationRerun : IAsyncDisposable
     /// <summary>Empties the item, as the curation does at the request of the person it speaks of.</summary>
     internal async Task EmptyAsync(long item)
     {
-        await World.Submissions.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo')");
+        await World.Submissions.Database.RunAsOwnerAsync(["INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo')", .. SeededGrants.FollowingTheRegistry]);
         var curators = await World.Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curadora'");
         var curator = long.Parse(Assert.Single(curators), CultureInfo.InvariantCulture);
         var emptied = await new ContentEmptier(World.Submissions.DataSource).EmptyAsync(

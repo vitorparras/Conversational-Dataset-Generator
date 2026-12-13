@@ -96,6 +96,24 @@ public sealed class ReversalRoutesTests
     }
 
     [DatabaseFact]
+    public async Task CurationOfAnotherDomainCannotAskOrAuthorizeTheReversal()
+    {
+        await using var world = await StartAsync();
+        var (request, _) = await world.AskedAsync();
+        var (item, marker) = await world.ItemAsync();
+        var draft = new ReversalRequestDraft { Item = item.ToString(CultureInfo.InvariantCulture), Marker = marker, Term = "30", Reason = "zqx-motivo", Use = "zqx-uso" };
+        using var access = await world.Desk.OpenAsync(Token) ?? throw new InvalidOperationException("The key was not read.");
+
+        var asked = await access.Requests.AskAsync(SubmissionWorld.Domain, world.Other, draft, Token);
+        var authorized = await access.Requests.AuthorizeAsync(new ReversalAct(SubmissionWorld.Domain, request, world.Other), world.Clock.GetUtcNow().AddDays(1), Token);
+
+        Assert.Equal((ReversalOutcome.NotCuration, ReversalOutcome.NotCuration), (asked.Outcome, authorized.Outcome));
+        Assert.Equal(
+            ($"reversal_request|{request}|reversal_authorization_refused|reversal_function||{world.Other}|true", "1", "0"),
+            (await world.ScalarAsync(LastEvent), await world.ScalarAsync(CountRequests), await world.ScalarAsync(CountAuthorizations)));
+    }
+
+    [DatabaseFact]
     public async Task IncompleteRequestFormReturnsWithTheErrorsAndAsksNothing()
     {
         await using var world = await StartAsync();

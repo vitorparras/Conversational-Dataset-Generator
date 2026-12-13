@@ -2,6 +2,7 @@ using System.Globalization;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Tests.Content;
+using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Reversal;
 
@@ -41,8 +42,12 @@ internal static class ReversalAsks
         return Assert.NotNull(asked.Id);
     }
 
-    public static async Task<long> SecondCuratorAsync(ContentWorld world, string name = "zqx-curator-2") =>
-        (long)(await world.ScalarAsync("INSERT INTO public.person (name, function_name) VALUES (@name, 'Curadoria do acervo') RETURNING id", ("name", name)))!;
+    public static async Task<long> SecondCuratorAsync(ContentWorld world, string name = "zqx-curator-2")
+    {
+        var id = (long)(await world.ScalarAsync("INSERT INTO public.person (name, function_name) VALUES (@name, 'Curadoria do acervo') RETURNING id", ("name", name)))!;
+        await world.Database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
+        return id;
+    }
 
     public static async Task<long> CountAsync(ContentWorld world, string statement) => (long)(await world.OwnerInDomainAsync(1, statement))!;
 

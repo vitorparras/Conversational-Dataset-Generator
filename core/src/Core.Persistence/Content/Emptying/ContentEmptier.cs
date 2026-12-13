@@ -2,8 +2,8 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Domains;
 using Core.Persistence.Custody.Chain.Append;
-using Core.Persistence.People;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -15,7 +15,6 @@ namespace Core.Persistence.Content.Emptying;
 /// </summary>
 public sealed class ContentEmptier
 {
-    private const string FunctionOfPerson = "SELECT function_name FROM public.person WHERE id = @id";
 
     private readonly NpgsqlDataSource dataSource;
 
@@ -114,10 +113,13 @@ public sealed class ContentEmptier
         return await CustodyAppend.CommitIfAppendedAsync(scope, appended, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>The function comes first, so that an attempt without it is recorded whatever the item is; the item is looked for only for someone who may empty.</summary>
+    /// <summary>
+    /// The function comes first, the one held in the domain of the item, so that an attempt without it is recorded whatever the item is; the item is looked for only for someone
+    /// who may empty.
+    /// </summary>
     private static async Task<EmptyingOutcome> JudgedAsync(CustodyScope scope, ItemEmptying request, CancellationToken cancellationToken)
     {
-        if (!await HoldsTheFunctionAsync(scope, request.Author, cancellationToken).ConfigureAwait(false))
+        if (!(request.Author.PersonId is { } person && await DomainFunction.IsCurationAsync(scope, person, request.DomainId, cancellationToken).ConfigureAwait(false)))
         {
             return EmptyingOutcome.AuthorWithoutFunction;
         }
@@ -125,9 +127,4 @@ public sealed class ContentEmptier
         var alreadyEmptied = await ScalarAsync(scope, ContentQueries.ReadItemEmptied, request.ItemId, cancellationToken).ConfigureAwait(false);
         return alreadyEmptied is true ? EmptyingOutcome.AlreadyEmptied : EmptyingOutcome.Emptied;
     }
-
-    private static async Task<bool> HoldsTheFunctionAsync(CustodyScope scope, CustodyAuthor author, CancellationToken cancellationToken) =>
-        author.PersonId is { } person
-        && await ScalarAsync(scope, FunctionOfPerson, person, cancellationToken).ConfigureAwait(false) is string function
-        && string.Equals(function, PersonFunctions.Curation, StringComparison.Ordinal);
 }

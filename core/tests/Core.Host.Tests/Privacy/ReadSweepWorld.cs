@@ -14,6 +14,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
+using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
 using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Builder;
@@ -86,6 +87,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
         await submissions.Database.RunAsOwnerAsync(
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo'), ('zqx-revisora', 'Curadoria do acervo')",
             $"INSERT INTO public.derivation_label (label) VALUES {string.Join(", ", Labels.Select(label => $"('{label}')"))}");
+        await submissions.Database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         var people = await submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name IN ('zqx-curadora', 'zqx-revisora') ORDER BY name");
         var (curator, other) = (long.Parse(people[0], CultureInfo.InvariantCulture), long.Parse(people[1], CultureInfo.InvariantCulture));
         var accepted = await SubmittedAsync(submissions, "viu");

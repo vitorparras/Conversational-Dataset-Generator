@@ -188,4 +188,7 @@ public enum CustodyStep
     /// sessions ended and the way the link goes; never the secret nor the address.
     /// </summary>
     PasswordResetIssued,
+
+    /// <summary>A person was declared to answer for the key of the reversal or for the owner credential, by the system with the owner credential: the item is the declaration and the reference the role, never a name.</summary>
+    CustodianDeclared,
 }

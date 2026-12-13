@@ -1,5 +1,6 @@
 @using Core.Host.Endpoints
 @using System.Globalization
+@using Core.Persistence.Custody
 @using Core.Persistence.Custody.Verification
 
 <h1>@Title</h1>
@@ -54,6 +55,32 @@ else
             <Button Id="selo-emitir" Href="@ScreenPaths.Seal" Kind="Button.Look.Secondary">Selo: emitir e confirmar</Button>
         }
     </div>
+    if (Holders is not null)
+    {
+        <section aria-labelledby="responsaveis-titulo">
+            <h2 id="responsaveis-titulo">Responsáveis</h2>
+            @foreach (var (role, guard, word) in Guards)
+            {
+                if (HolderOf(role) is null)
+                {
+                    <Notice Kind="Notice.Tone.Info">falta declarar quem tem a @guard.ToLowerInvariant(). No servidor, rode <code>declare-custodian --role @word --person</code> com o número da pessoa.</Notice>
+                }
+            }
+            <DataTable Id="responsaveis-tabela" Caption="Quem responde por cada guarda" Headers="HolderColumns">
+                <tbody role="rowgroup">
+                    @foreach (var (role, guard, _) in Guards)
+                    {
+                        var holder = HolderOf(role);
+                        <tr role="row">
+                            <th data-header="@HolderColumns[0]" scope="row" role="rowheader" class="data-table__plain">@guard</th>
+                            <td data-header="@HolderColumns[1]" role="cell">@if (holder is null) { <StateMark Kind="StateMark.Tone.Waiting">Não declarado</StateMark> } else { @holder.Name }</td>
+                            <td data-header="@HolderColumns[2]" role="cell">@if (holder is null) { @("–") } else { <Moment At="holder.Since" /> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </DataTable>
+        </section>
+    }
     if (History.Count > 0)
     {
         <section aria-labelledby="historico-titulo">
@@ -77,6 +104,10 @@ else
         <summary>Como funciona</summary>
         <p>Nada nesta tela refaz a cadeia.</p>
         <p>Enquanto há incidente aberto, nenhum evento entra na cadeia além de uma verificação.</p>
+        @if (Holders is not null)
+        {
+            <p>A guarda da chave e a credencial de dono do banco ficam com pessoas diferentes. A troca se declara no servidor, e a anterior fica no histórico.</p>
+        }
         <p>O selo externo protege isto: @Protection</p>
     </details>
 }
@@ -86,6 +117,15 @@ else
     internal const string Title = "Custódia";
 
     private static readonly string[] Columns = { "Quando", "Resultado", "Eventos lidos", "Pedida por" };
+
+    private static readonly string[] HolderColumns = { "Guarda", "Pessoa", "Desde" };
+
+    /// <summary>Each guard with its name on the screen and its word in the command.</summary>
+    private static readonly (CustodianRole Role, string Guard, string Word)[] Guards =
+    {
+        (CustodianRole.Key, "Chave da reversão", "key"),
+        (CustodianRole.Database, "Credencial de dono do banco", "database"),
+    };
 
     /// <summary>The numbers as Portuguese writes them, built on the invariant culture: the host runs with invariant globalization, which has no culture to look up by name.</summary>
     private static readonly NumberFormatInfo Format = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
@@ -125,6 +165,12 @@ else
     /// <summary>Whether the page follows a verification the one who entered asked for, which it says it finished.</summary>
     [Parameter]
     public bool Asked { get; set; }
+
+    /// <summary>Who holds each guard now; null when the host reads no registry of custodians, and then the page shows no panel.</summary>
+    [Parameter]
+    public IReadOnlyList<Custodian>? Holders { get; set; }
+
+    private Custodian? HolderOf(CustodianRole role) => Holders?.FirstOrDefault(holder => holder.Role == role);
 
     private static RenderFragment Mark(StateMark.Tone tone, string text) => @<StateMark Kind="tone">@text</StateMark>;
 

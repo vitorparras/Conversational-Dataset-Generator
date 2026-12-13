@@ -44,6 +44,7 @@ internal static class ChainScreensEndpoint
             [nameof(ChainScreen.SealWarning)] = shown.Warning,
             [nameof(ChainScreen.Asked)] = context.Request.Query.ContainsKey(AskedMark),
             [nameof(ChainScreen.SealAction)] = SealScreensEndpoint.Offered(context, sources.Declared),
+            [nameof(ChainScreen.Holders)] = sources.Holders is { } holders ? await holders.InForceAsync(context.RequestAborted) : null,
         };
         return ScreenResult.Of(context, typeof(ChainScreen), ChainScreen.Title, screen);
     }

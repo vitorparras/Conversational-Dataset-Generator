@@ -47,4 +47,7 @@ public enum CustodyItemKind
 
     /// <summary>A grant of a domain to a person, by its identifier: what the grant and its revocation are about.</summary>
     DomainGrant,
+
+    /// <summary>A declaration of who answers for one of the keeps of the custody, by its identifier.</summary>
+    Custodian,
 }

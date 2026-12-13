@@ -31,7 +31,7 @@ internal static class SealVerificationEndpoint
     /// <summary>With no database declared, or one that cannot be read, the answer is 503: the chain was not compared with anything.</summary>
     private static async Task<IResult> VerifyAsync([FromBody] SealAsked asked, HttpContext context, [AsParameters] ChainSources sources, CancellationToken cancellationToken)
     {
-        var (verification, declared, _, time, loggers) = sources;
+        var (verification, declared, _, time, loggers, _) = sources;
         var reading = ChainSeal.Read(asked.Seal);
         if (reading.Seal is not { } seal)
         {

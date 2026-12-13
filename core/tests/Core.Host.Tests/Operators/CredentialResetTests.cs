@@ -160,7 +160,7 @@ public sealed class CredentialResetTests
         var defined = await world.Links.DefineAsync(CodeIn(reset.Link!), Chosen, Token);
 
         Assert.Equal(PersonOutcome.Done, defined.Outcome);
-        Assert.DoesNotContain(Chosen, reset.ToString(), StringComparison.Ordinal);
+        Assert.All(await world.PasswordTracesAsync(), row => Assert.DoesNotContain(Chosen, row, StringComparison.Ordinal));
         Assert.Equal(PasswordOutcome.Accepted, await world.Credentials.VerifyAsync(subject, Chosen, Token));
         Assert.False(await world.Credentials.PasswordExpiredAsync(subject, Token));
     }
@@ -227,6 +227,12 @@ public sealed class CredentialResetTests
         /// <summary>The references of the issues of links in the chain, which carry the sessions and the channel and nothing of the link.</summary>
         internal Task<IReadOnlyList<string>> IssuedReferencesAsync() =>
             database.FirstColumnAsOwnerAsync("SELECT reference FROM public.custody_event WHERE step = 'password_reset_issued' ORDER BY id");
+
+        /// <summary>Every row an administration screen reads about a person: the credential, the notices and the events of the chain.</summary>
+        internal Task<IReadOnlyList<string>> PasswordTracesAsync() =>
+            database.FirstColumnAsOwnerAsync(
+                "SELECT row_to_json(c)::text FROM public.person_credential c UNION ALL SELECT row_to_json(n)::text FROM public.person_notice n "
+                + "UNION ALL SELECT row_to_json(e)::text FROM public.custody_event e");
 
         /// <summary>From here on the database refuses every notice, whatever it says.</summary>
         internal Task RefuseNoticesAsync() =>

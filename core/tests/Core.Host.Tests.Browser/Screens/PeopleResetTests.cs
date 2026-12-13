@@ -3,6 +3,7 @@ using Core.Host.Tests.Browser.Accessibility;
 using Core.Host.Tests.Browser.Fixtures;
 using Core.Persistence.People;
 using Microsoft.Playwright;
+using Npgsql;
 using static Core.Host.Tests.Browser.Screens.PeoplePages;
 using static Microsoft.Playwright.Assertions;
 
@@ -25,6 +26,11 @@ public sealed class PeopleResetTests(BrowserFixture browser, PeopleHostFixture p
     public async Task ResetAsksConfirmationOnItsOwnPage()
     {
         var (name, id) = await NewPersonAsync();
+        await using (var source = NpgsqlDataSource.Create(people.Host.Database.AppConnectionString))
+        {
+            await new PersonEmails(source).SetAsync(id, "zqx-repor@example.test", TestContext.Current.CancellationToken);
+        }
+
         await using var tab = await OpenAsync(browser, people.Host, people.Host.Administrator, $"{List}?nome={name}");
 
         await tab.Page.GetByRole(AriaRole.Link, new() { Name = $"Repor a senha de {name}" }).ClickAsync();
@@ -33,6 +39,7 @@ public sealed class PeopleResetTests(BrowserFixture browser, PeopleHostFixture p
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = $"Repor a senha de {name}?", Level = 1 })).ToBeVisibleAsync();
         await Expect(tab.Page.GetByRole(AriaRole.Button, new() { Name = "Repor a senha" })).ToBeVisibleAsync();
         await Expect(tab.Page.GetByRole(AriaRole.Link, new() { Name = "Voltar sem repor" })).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText("aparece nesta página uma única vez, para entrega em mão")).ToBeVisibleAsync();
         await using var entered = await NoticePages.EnterAsync(browser, people.Host, name, people.Host.Password);
     }
 

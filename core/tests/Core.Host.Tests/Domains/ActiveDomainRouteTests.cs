@@ -40,8 +40,32 @@ public sealed partial class ActiveDomainRouteTests
         var annotating = await screens.StatusAsync(ScreenPaths.Emptying, session);
         var curating = await screens.StatusAsync($"{ScreenPaths.Emptying}?{DomainPicker.Field}={Curated}", session);
 
-        // The gate answers 404 to a screen not reached; past it, the screen answers 503, as no desk of its own is composed here.
-        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.ServiceUnavailable), (annotating, curating));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.OK), (annotating, curating));
+    }
+
+    [DatabaseFact]
+    public async Task ScreenActsInTheDomainChosen()
+    {
+        await using var screens = await ScreensAsync();
+        var session = screens.Open();
+
+        var page = await screens.PageAsync($"{ScreenPaths.Emptying}?{DomainPicker.Field}={Curated}", session);
+
+        Assert.Contains($"<dd>{Curated}</dd>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain($"<dd>{Annotated}</dd>", page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task DomainChosenAndThenRevokedGivesWayToTheOneStillGranted()
+    {
+        await using var screens = await ScreensAsync();
+        var session = screens.Open();
+        _ = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Curated}", session);
+
+        await screens.RevokeAsync(Curated);
+        var status = await screens.StatusAsync(ScreenPaths.Emptying, session);
+
+        Assert.Equal(HttpStatusCode.NotFound, status);
     }
 
     [DatabaseFact]
@@ -68,7 +92,7 @@ public sealed partial class ActiveDomainRouteTests
         var page = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={NotGranted}", session);
         var status = await screens.StatusAsync($"{ScreenPaths.Emptying}?{DomainPicker.Field}={NotGranted}", session);
 
-        Assert.Equal((Curated, HttpStatusCode.ServiceUnavailable), (Selected(page), status));
+        Assert.Equal((Curated, HttpStatusCode.OK), (Selected(page), status));
         Assert.DoesNotContain(NotGranted, page, StringComparison.Ordinal);
     }
 
@@ -82,7 +106,7 @@ public sealed partial class ActiveDomainRouteTests
         var kept = await screens.StatusAsync(ScreenPaths.Emptying, chosen);
         var untouched = await screens.StatusAsync(ScreenPaths.Emptying, other);
 
-        Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.NotFound), (kept, untouched));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (kept, untouched));
     }
 
     /// <summary>The domain the selector of the page marks as the one of work; none when the page has no selector or marks nothing.</summary>
@@ -108,7 +132,7 @@ public sealed partial class ActiveDomainRouteTests
             new PersonNotices(source));
         var host = await SessionedHost.StartAsync(
             services => services.AddSingleton(new ServiceCollection().BuildServiceProvider()).AddSingleton(staff).AddSingleton(new BatchRegister(source))
-                .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)),
+                .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)).AddSingleton(ItemEmptyingDesk.On(source)),
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
@@ -122,6 +146,9 @@ public sealed partial class ActiveDomainRouteTests
     private sealed class Screens(ScratchDatabase database, SessionedHost host, NpgsqlDataSource source, long person) : IAsyncDisposable
     {
         internal string Open() => host.Sessions.Open(person);
+
+        internal Task RevokeAsync(string domain) => database.RunAsOwnerAsync(
+            $"UPDATE public.domain_grant g SET revoked_at = now() FROM public.domain d WHERE d.id = g.domain_id AND d.name = '{domain}' AND g.person_id = {person}");
 
         internal async Task<HttpStatusCode> StatusAsync(string path, string session)
         {

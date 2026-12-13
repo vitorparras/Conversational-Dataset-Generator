@@ -99,6 +99,24 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
     }
 
     [DatabaseFact]
+    public async Task OldGrantAnswersTheFunctionInItsDomainByTheRegistry()
+    {
+        var (_, person, domain) = await SceneAsync();
+        await using var insert = owner!.CreateCommand(
+            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at) "
+            + "SELECT @person, id, '2026-12-01T00:00:00Z', now() + interval '30 days' FROM public.domain WHERE name = @domain RETURNING domain_id");
+        _ = insert.Parameters.AddWithValue("person", person.Id);
+        _ = insert.Parameters.AddWithValue("domain", domain);
+        var domainId = (int)(await insert.ExecuteScalarAsync(Token))!;
+
+        await using var asked = owner.CreateCommand(DomainGrantStatements.FunctionIn);
+        _ = asked.Parameters.AddWithValue("person", person.Id);
+        _ = asked.Parameters.AddWithValue("domain", domainId);
+
+        Assert.Equal(PersonFunctions.Curation, await asked.ExecuteScalarAsync(Token));
+    }
+
+    [DatabaseFact]
     public async Task GrantEndsAtTheEndOfTheDayInAnotherTimeZone()
     {
         var (_, person, domain) = await SceneAsync();

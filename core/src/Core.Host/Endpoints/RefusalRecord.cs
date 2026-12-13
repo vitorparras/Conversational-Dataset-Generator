@@ -22,24 +22,40 @@ internal sealed class RefusalRecord
         this.time = time;
     }
 
-    /// <summary>Records the refusal, unless one of the same person, route and reason went to the chain less than a minute ago; the log is the one of the gate that refused.</summary>
+    /// <summary>
+    /// Records the refusal, unless one of the same person, route and reason went to the chain less than a minute ago; the log is the one of the gate that refused. A refusal the chain
+    /// did not take, or that failed to reach it, leaves its minute open to the next.
+    /// </summary>
     internal async Task RecordAsync(long subject, AccessRefusal reason, string route, ILogger log)
     {
-        // shortcut: the minute is taken before the chain answers, so a refusal the chain does not take keeps the others of that minute out too (the log says so); mark it after the write if that loss matters.
-        if (!minute.Admits(subject, route, reason, time.GetUtcNow()))
+        // The minute is held while the chain writes, so two refusals at once do not both go, and given back unless the chain took the refusal.
+        var now = time.GetUtcNow();
+        if (!minute.Admits(subject, route, reason, now))
         {
             return;
         }
 
-        // Not the token of the request: a client that drops the connection does not take its refusal out of the chain.
-        var result = await ConflictRetry.RunAsync(
-            () => chain.AppendAsync(CustodyEvent.AccessRefused(subject, ChainReasonOf(reason), route), CancellationToken.None),
-            appended => appended.Outcome == CustodyOutcome.Conflict,
-            Retries,
-            CancellationToken.None).ConfigureAwait(false);
-        if (result.Outcome != CustodyOutcome.Appended)
+        var appended = false;
+        try
         {
-            log.RefusalNotRecorded(result.Outcome, reason, route);
+            // Not the token of the request: a client that drops the connection does not take its refusal out of the chain.
+            var result = await ConflictRetry.RunAsync(
+                () => chain.AppendAsync(CustodyEvent.AccessRefused(subject, ChainReasonOf(reason), route), CancellationToken.None),
+                attempt => attempt.Outcome == CustodyOutcome.Conflict,
+                Retries,
+                CancellationToken.None).ConfigureAwait(false);
+            appended = result.Outcome == CustodyOutcome.Appended;
+            if (!appended)
+            {
+                log.RefusalNotRecorded(result.Outcome, reason, route);
+            }
+        }
+        finally
+        {
+            if (!appended)
+            {
+                minute.Release(subject, route, reason, now);
+            }
         }
     }
 

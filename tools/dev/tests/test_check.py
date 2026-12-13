@@ -349,6 +349,19 @@ class WorkflowJobsTests(unittest.TestCase):
 
         self.assertEqual(["tools/ci/new_step.py"], check.unplaced(text))
 
+    def test_a_python_script_called_with_an_option_before_its_path_is_named_too(self) -> None:
+        text = (
+            "jobs:\n"
+            "  early:\n"
+            "    steps:\n"
+            "      - run: python3 -u tools/ci/new_step.py\n"
+            "      - run: python -X utf8 -u tools/ci/other_step.py --base x\n"
+            "  gate:\n"
+            "    needs: [early]\n"
+        )
+
+        self.assertEqual(["tools/ci/new_step.py", "tools/ci/other_step.py"], check.unplaced(text))
+
 
 class GateRunTests(unittest.TestCase):
     """gate_run alone: the scoped steps, the scripts, the left to the CI and a new python step."""

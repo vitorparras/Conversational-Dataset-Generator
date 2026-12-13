@@ -62,7 +62,7 @@ public sealed partial class StartCommandKeysTests
 
     /// <summary>The core of the compose takes its environment, the shared one of the database included, filled from the example, and the file of its password from its entrypoint.</summary>
     [Fact]
-    public void TheCoreOfTheComposeFilledFromTheExampleServesAsARealInstallation()
+    public void TheCoreOfTheComposeFilledFromTheExampleLoadsAndDeclaresTheSafekeepingOfARealInstallation()
     {
         var environment = ComposeEnvironment()
             .Concat(DatabaseTool.ReadRepositoryLines("core/entrypoint.sh").Select(line => Exported().Match(line)).Where(match => match.Success).Select(Pair))
@@ -93,7 +93,7 @@ public sealed partial class StartCommandKeysTests
     }
 
     private static KeyValuePair<string, string?> Pair(Match match) =>
-        KeyValuePair.Create<string, string?>(match.Groups[1].Value, Required().Replace(match.Groups[2].Value.Trim('"'), name => Example[name.Groups[1].Value]));
+        KeyValuePair.Create<string, string?>(match.Groups[1].Value, Required().Replace(match.Groups[2].Value.Trim('"'), name => Example.GetValueOrDefault(name.Groups[1].Value, string.Empty)));
 
     [GeneratedRegex(@"--([A-Za-z]+:[A-Za-z]+)=")]
     private static partial Regex Argument();
@@ -107,7 +107,7 @@ public sealed partial class StartCommandKeysTests
     [GeneratedRegex(@"^export (CDG_\w+)=(.+)$")]
     private static partial Regex Exported();
 
-    // Only the form the compose refuses to start without; a default in its place would reach the core unfilled.
+    // Only the form the compose refuses to start without; a default in its place would reach the core unfilled; a variable the example lacks reaches it empty, and the core refuses it by name.
     [GeneratedRegex(@"\$\{(\w+):\?[^}]*\}")]
     private static partial Regex Required();
 }

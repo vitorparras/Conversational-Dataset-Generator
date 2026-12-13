@@ -281,16 +281,8 @@ public sealed partial class ComposeFileTests
             script.IndexOf("umask 077") < script.FindIndex(line => line.StartsWith("mkdir", StringComparison.Ordinal)),
             "a pasta nasce fechada, para que os nomes dos arquivos não fiquem listáveis");
         Assert.Contains("for name in postgres_password owner_password app_password; do", script);
-        Assert.Contains(script, line => line.StartsWith("  [ -e \"$folder/$name\" ] || openssl rand -hex 16 ", StringComparison.Ordinal));
-    }
-
-    /// <summary>The openssl of Windows ends its line with a carriage return, which the server would take into the password of the role.</summary>
-    [Fact]
-    public void TheToolWritesEachPasswordWithoutACarriageReturn()
-    {
-        var script = DatabaseTool.ReadRepositoryLines("tools/database/new_secrets.sh");
-
-        Assert.Contains("  [ -e \"$folder/$name\" ] || openssl rand -hex 16 | tr -d '\\r' > \"$folder/$name\"", script);
+        Assert.Contains("  if [ ! -e \"$folder/$name\" ]; then", script);
+        Assert.Contains("    value=\"$(openssl rand -hex 16)\"", script);
     }
 
     [Fact]

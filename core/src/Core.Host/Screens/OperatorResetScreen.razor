@@ -1,0 +1,81 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+
+@if (Reset is { } done)
+{
+    <h1>Senha de @Subject.Name reposta</h1>
+    <Notice Kind="Notice.Tone.Success">A senha antiga deixou de valer, e @SessionsText(done.SessionsEnded).</Notice>
+    @if (done.Link is { } link)
+    {
+        @if (done.MailFailed)
+        {
+            <Notice Kind="Notice.Tone.Error" Lead="E-mail não enviado">O envio falhou; entregue o link abaixo em mão.</Notice>
+        }
+        <Field Id="link-reposicao" Caption="@($"Link para {Subject.Name} definir a senha")" Value="@link" ReadOnly="true" Autocomplete="off" Spellcheck="false"
+               Hint="Entregue em mão. Ele vale uma única vez e por tempo limitado. Esta é a única vez que ele aparece." />
+    }
+    else
+    {
+        <p>O link para definir a senha foi enviado ao e-mail de @Subject.Name. Ele não aparece aqui.</p>
+    }
+    <div class="actions">
+        <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Secondary">Voltar às pessoas</Button>
+    </div>
+}
+else if (Subject.Active)
+{
+    <h1>Repor a senha de @Subject.Name?</h1>
+    <ul>
+        <li>A senha atual deixa de valer e as sessões abertas de @Subject.Name são encerradas.</li>
+        <li>@(Subject.Mails ? "O link para definir a senha nova vai ao e-mail cadastrado." : "O link para definir a senha nova aparece nesta página uma única vez, para entrega em mão.")</li>
+        <li>Você não escolhe nem vê a senha nova.</li>
+    </ul>
+    <form method="post" action="@OperatorResetEndpoint.Of(Subject.Id)" data-wait="repor-espera" novalidate>
+        <WaitNotice Id="repor-espera" Text="Repondo a senha. A resposta pode levar alguns segundos." />
+        <div class="actions">
+            <Button Id="repor-senha" Kind="Button.Look.Danger">Repor a senha</Button>
+            <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Quiet">Voltar sem repor</Button>
+        </div>
+    </form>
+    <details class="more">
+        <summary>Como funciona</summary>
+        <p>A reposição fica registrada na cadeia de custódia: quem repôs, para quem, quantas sessões encerrou e o canal do link, nunca o link.</p>
+        <p>O link vale uma única vez e por tempo limitado. Uma reposição nova anula o link anterior.</p>
+        <p>Na próxima entrada, @Subject.Name vê um aviso da reposição.</p>
+    </details>
+}
+else
+{
+    <h1>Repor a senha de @Subject.Name</h1>
+    <EmptyState Title="Pessoa desativada, sem senha a repor.">
+        <p>Quem está desativado não entra mais no sistema.</p>
+    </EmptyState>
+    <div class="actions">
+        <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Secondary">Voltar às pessoas</Button>
+    </div>
+}
+
+@code {
+    /// <summary>The title of the page, which the list of people leads to.</summary>
+    internal const string Title = "Repor a senha";
+
+    /// <summary>The person whose password is reset: the name, whether active, and whether the link goes by e-mail.</summary>
+    public sealed record Shown(long Id, string Name, bool Active, bool Mails);
+
+    [Parameter, EditorRequired]
+    public Shown Subject { get; set; } = null!;
+
+    /// <summary>What a reset gave: the sessions it ended, the link only when it goes by hand, and whether it goes by hand because the e-mail failed.</summary>
+    public sealed record Answer(int SessionsEnded, string? Link, bool MailFailed);
+
+    /// <summary>What the reset gave, when the page answers it.</summary>
+    [Parameter]
+    public Answer? Reset { get; set; }
+
+    private static string SessionsText(int ended) => ended switch
+    {
+        0 => "nenhuma sessão estava aberta",
+        1 => "1 sessão foi encerrada",
+        _ => string.Create(CultureInfo.InvariantCulture, $"{ended} sessões foram encerradas"),
+    };
+}

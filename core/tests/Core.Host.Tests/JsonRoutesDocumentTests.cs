@@ -29,7 +29,6 @@ public sealed class JsonRoutesDocumentTests
         "POST analysis",
         "GET audit/server",
         "POST people/{id}/deactivate",
-        "PUT people/{id}/password",
         "POST session",
         "DELETE session",
         "GET session",

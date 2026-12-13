@@ -7,6 +7,9 @@ using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Configuration;
 using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -33,6 +36,10 @@ internal sealed class ScreenHost : IAsyncDisposable
         this.disposing = disposing;
         Address = new Uri(app.Urls.Single());
     }
+
+    /// <summary>The address the host listens on, as a service built after the start sees it: the public address of the links of reset in the cases.</summary>
+    public static Uri AddressOf(IServiceProvider provider) =>
+        new(provider.GetRequiredService<IServer>().Features.GetRequiredFeature<IServerAddressesFeature>().Addresses.Single());
 
     /// <summary>The password every person of the run has, made up for it.</summary>
     public string Password => people.Password;

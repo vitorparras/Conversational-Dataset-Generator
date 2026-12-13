@@ -182,4 +182,10 @@ public enum CustodyStep
 
     /// <summary>A grant of a domain was revoked, by the system with the owner credential: the item is the grant, with no reference.</summary>
     DomainGrantRevoked,
+
+    /// <summary>
+    /// The administration reset the password of a person with a link of one use: the password in force stopped and the sessions ended. The item is the person and the reference how many
+    /// sessions ended and the way the link goes; never the secret nor the address.
+    /// </summary>
+    PasswordResetIssued,
 }

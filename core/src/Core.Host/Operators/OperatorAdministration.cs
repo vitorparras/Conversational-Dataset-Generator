@@ -5,14 +5,11 @@ using Core.Platform.Sessions;
 namespace Core.Host.Operators;
 
 /// <summary>
-/// What the people of the registry may do through the routes of a session: make a person with a password, deactivate one and set a password again. Whoever acts is the person of the session,
-/// and only a person who holds the administration function acts; the function is read from the registry at each request, so that a person deactivated meanwhile no longer does.
+/// What the people of the registry may do through the routes of a session: make a person with a password and deactivate one; the reset of a password is the one of
+/// <see cref="CredentialReset"/>. Whoever acts is the person of the session, and only a person who holds the administration function acts; the function is read from the registry at each request, so that a person deactivated meanwhile no longer does.
 /// </summary>
 internal sealed class OperatorAdministration
 {
-    // Static, so it lives with the process and is never disposed: the host has one administration over one store of sessions.
-    private static readonly SemaphoreSlim Resetting = new(1, 1);
-
     private readonly SessionStore sessions;
 
     /// <summary>The administration works over the registry and the store of passwords the entry also reads, ends sessions in the store given and lists the notices given.</summary>
@@ -77,32 +74,5 @@ internal sealed class OperatorAdministration
         }
 
         return result;
-    }
-
-    /// <summary>Sets the password of the person again by the author, telling them how many sessions were open unless they set their own, and only once it is written ends those sessions.</summary>
-    internal async Task<PersonResult> SetPasswordAsync(long author, long subject, string password, CancellationToken cancellationToken)
-    {
-        var by = CustodyAuthor.Person(author);
-
-        // One at a time, so that the sessions counted are the ones ended and no two notices tell of the same session.
-        await Resetting.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            // Not cancelled once begun: a write applied must end the sessions, whatever the caller does meanwhile.
-            var result = author == subject
-                ? await Credentials.SetPasswordAsync(subject, password, by, CancellationToken.None).ConfigureAwait(false)
-                : await Credentials.ResetPasswordAsync(subject, password, new PasswordReset(by, sessions.ListOf(subject, currentIdentifier: null).Count), CancellationToken.None)
-                    .ConfigureAwait(false);
-            if (result.Outcome == PersonOutcome.Done)
-            {
-                _ = sessions.CloseOf(subject);
-            }
-
-            return result;
-        }
-        finally
-        {
-            _ = Resetting.Release();
-        }
     }
 }

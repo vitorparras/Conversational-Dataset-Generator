@@ -22,7 +22,14 @@ public sealed class RetiredJsonRoutesTests
     [InlineData("GET", "/ingestion/batches")]
     [InlineData("GET", "/ingestion/batches/1")]
     [InlineData("POST", "/people")]
-    public async Task ARetiredRouteAskedWithALiveSessionReachesNoEndpointAndAnswers404(string method, string route)
+    public async Task ARetiredRouteAskedWithALiveSessionReachesNoEndpointAndAnswers404(string method, string route) =>
+        Assert.Equal((HttpStatusCode.NotFound, null), await AskedAsync(method, route));
+
+    /// <summary>The route that put the password of another person (#600) is gone: whoever administers resets by a link, and never chooses the password.</summary>
+    [Fact]
+    public async Task PasswordRouteOfAnotherPersonIsGone() => Assert.Equal((HttpStatusCode.NotFound, null), await AskedAsync("PUT", "/people/1/password"));
+
+    private static async Task<(HttpStatusCode Status, string? Reached)> AskedAsync(string method, string route)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         Endpoint? reached = null;
@@ -38,6 +45,6 @@ public sealed class RetiredJsonRoutesTests
 
         using var response = await host.SendAsync(new HttpRequestMessage(new HttpMethod(method), new Uri(route, UriKind.Relative)), host.SeedSession(), encrypted: true, cancellationToken);
 
-        Assert.Equal((HttpStatusCode.NotFound, null), (response.StatusCode, reached?.DisplayName));
+        return (response.StatusCode, reached?.DisplayName);
     }
 }

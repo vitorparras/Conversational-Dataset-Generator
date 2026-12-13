@@ -11,12 +11,12 @@ namespace Core.Host.Tests;
 public sealed class SessionRoutesInventoryTests
 {
     /// <summary>
-    /// The only routes that answer with no session: the entry (page, form and JSON), the first person (page and form, only while nobody is registered), the status, and the script and
-    /// style of the screens the entry page needs.
+    /// The only routes that answer with no session: the entry (page, form and JSON), the first person (page and form, only while nobody is registered), the definition of the password
+    /// by the link of a reset (page and form, only with a link that counts), the status, and the script and style of the screens the entry page needs.
     /// </summary>
     private static readonly string[] Exceptions =
     [
-        "GET /entrada", "POST /entrada", "GET /primeira-pessoa", "POST /primeira-pessoa", "POST /session", "GET /status", "GET /screens/client.css", "GET /screens/client.js",
+        "GET /entrada", "POST /entrada", "GET /primeira-pessoa", "POST /primeira-pessoa", "GET /senha/definir", "POST /senha/definir", "POST /session", "GET /status", "GET /screens/client.css", "GET /screens/client.js",
     ];
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class SessionRoutesInventoryTests
             "GET /lotes/{id:long}", "GET /lotes/{id:long}/revisao", "GET /lotes/{id:long}/revisao/itens/{place:int}/achado",
             "GET /lotes/{id:long}/revisao/itens/{place:int}/retido", "GET /lotes/{id:long}/revisao/itens/{place:int}/sem-pseudonimizado",
             "GET /minha-conta", "GET /minha-conta/email", "GET /minha-conta/senha",
-            "GET /minha-conta/sessoes/encerrar", "GET /minha-conta/sessoes/encerrar-outras", "GET /pessoas", "GET /pessoas/nova", "GET /pessoas/{id}/email",
+            "GET /minha-conta/sessoes/encerrar", "GET /minha-conta/sessoes/encerrar-outras", "GET /pessoas", "GET /pessoas/nova", "GET /pessoas/{id}/email", "GET /pessoas/{id}/reposicao",
             "GET /reversao/autorizar", "GET /reversao/autorizar/{id:long}", "GET /reversao/meus-pedidos", "GET /reversao/meus-pedidos/{id:long}",
             "GET /reversao/meus-pedidos/{id:long}/revelar", "GET /reversao/pedir",
             "GET /sanitizacao", "GET /sanitizacao/reexecucoes/{id:long}", "GET /sanitizacao/reexecutar", "GET /session",
@@ -71,12 +71,12 @@ public sealed class SessionRoutesInventoryTests
                 "POST /people/{id}/deactivate",
                 "POST /pessoas/nova",
                 "POST /pessoas/{id}/email",
+                "POST /pessoas/{id}/reposicao",
                 "POST /reversao/autorizar/{id:long}",
                 "POST /reversao/meus-pedidos/{id:long}/revelar",
                 "POST /reversao/pedir",
                 "POST /saida",
                 "POST /sanitizacao/reexecutar",
-                "PUT /people/{id}/password",
             ],
             gated);
     }

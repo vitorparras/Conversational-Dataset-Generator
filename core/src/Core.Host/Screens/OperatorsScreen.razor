@@ -29,6 +29,7 @@
         @if (context.Active)
         {
             <Button Href="@OperatorEmailEndpoint.Of(context.Id)" Kind="Button.Look.Quiet">E-mail de @context.Name</Button>
+            <Button Href="@OperatorResetEndpoint.Of(context.Id)" Kind="Button.Look.Quiet">Repor a senha de @context.Name</Button>
         }
     </ItemContent>
 </PagedList>

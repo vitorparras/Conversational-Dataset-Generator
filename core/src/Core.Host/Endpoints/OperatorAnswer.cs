@@ -62,5 +62,5 @@ internal static class OperatorAnswer
     internal static IResult Forbidden(string reason) => Results.Problem(reason, statusCode: StatusCodes.Status403Forbidden);
 
     private static string Unfinished(long id) =>
-        $"A pessoa foi criada com o id {id} e a senha não foi definida; defina-a pela rota PUT {OperatorsEndpoint.Route}/{id}/password.";
+        $"A pessoa foi criada com o id {id} e a senha não foi definida; reponha a senha dela pela tela Pessoas, para que ela mesma a defina.";
 }

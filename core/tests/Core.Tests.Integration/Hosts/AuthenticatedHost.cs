@@ -235,6 +235,8 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
             ["Host:Urls"] = address.GetLeftPart(UriPartial.Authority),
             ["Installation:Kind"] = "demonstracao",
             ["Passwords:WorkFactor"] = setup.WorkFactor.ToString(CultureInfo.InvariantCulture),
+            ["Passwords:ResetLinkLifetime"] = "01:00:00",
+            ["Passwords:ResetLinkAddress"] = "https://cdg.example",
             ["Session:IdleTimeout"] = "00:30:00",
             ["Session:AbsoluteTimeout"] = "08:00:00",
             ["Ingestion:Conditions"] = "restrita,intermediaria,permissiva",

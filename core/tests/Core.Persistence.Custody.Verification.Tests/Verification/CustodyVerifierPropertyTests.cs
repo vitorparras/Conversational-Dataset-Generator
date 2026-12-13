@@ -55,11 +55,12 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
     {
         var person = await database.PersonAsync(active: true);
         var grant = await database.CountAsOwnerAsync(GrantOf, ("person", person));
+        var domain = (int)await database.CountAsOwnerAsync("SELECT domain_id::bigint FROM public.domain_grant WHERE id = @grant", ("grant", grant));
         var verifier = new CustodyVerifier(await database.DataSourceAsync(), TimeProvider.System);
         var chain = await database.ChainAsync();
         var runner = new PropertyRunner(Environment.GetEnvironmentVariable, Budget, TestContext.Current.SendDiagnosticMessage);
 
-        runner.Check(Plans, plan => OneAfterAnother(() => HoldsAsync(plan, person, grant, chain, verifier)));
+        runner.Check(Plans, plan => OneAfterAnother(() => HoldsAsync(plan, person, grant, domain, chain, verifier)));
     }
 
     // The runner samples on several threads, and the chain is one: a case writes, changes and verifies it, so another case at the same time would meet its changes and its links.
@@ -71,9 +72,9 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
         }
     }
 
-    private async Task HoldsAsync(CasePlan plan, long person, long grant, CustodyChain chain, CustodyVerifier verifier)
+    private async Task HoldsAsync(CasePlan plan, long person, long grant, int domain, CustodyChain chain, CustodyVerifier verifier)
     {
-        await WriteAsync(plan, person, grant, chain);
+        await WriteAsync(plan, person, grant, domain, chain);
         var before = await verifier.VerifyAsync(TestContext.Current.CancellationToken);
         Assert.True(before.Passed, $"A chain written only through the application must verify; it pointed at {before.FirstInconsistent}.");
 
@@ -103,7 +104,7 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
         Assert.True(restored.Passed, $"The chain put back as it was must verify; it pointed at {restored.FirstInconsistent}.");
     }
 
-    private static async Task WriteAsync(CasePlan plan, long person, long grant, CustodyChain chain)
+    private static async Task WriteAsync(CasePlan plan, long person, long grant, int domain, CustodyChain chain)
     {
         long? first = null;
         foreach (var planned in plan.Events)
@@ -111,8 +112,8 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
             var author = planned.ByPerson ? CustodyAuthor.Person(person) : CustodyAuthor.System;
             var custodyEvent = planned.Shape switch
             {
-                // The reading of a person is of an item in the domain of the grant, which the database requires of it; the grant itself is such an item.
-                1 when planned.ByPerson => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.DomainGrant, grant), CustodyStep.RawTextRead, CustodyReason.ContentRead).UnderGrant(grant),
+                // The reading of a person is of the domain of the grant, which the database requires of it; the reading of the counts names the domain itself.
+                1 when planned.ByPerson => CustodyEvent.MetricsRead(person, domain, grant, null),
                 1 => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.ItemText, planned.Item), CustodyStep.RawTextRead, CustodyReason.ContentRead),
                 2 when first is not null => CustodyEvent.Correction(author, new CustodyItem(CustodyItemKind.Person, planned.Item), first.Value),
                 _ => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.Person, planned.Item), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct),

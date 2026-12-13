@@ -18,7 +18,8 @@ namespace Core.Persistence.Ingestion;
 public sealed partial class IngestionBatches
 {
     private const string AuthorConstraint = "ingestion_batch_opened_by_fkey";
-    private const string Registered = "SELECT EXISTS (SELECT 1 FROM public.person WHERE id = @author), EXISTS (SELECT 1 FROM public.domain WHERE id = @domain)";
+    private const string Registered =
+        "SELECT EXISTS (SELECT 1 FROM public.person WHERE id = @author), EXISTS (SELECT 1 FROM public.domain WHERE id = @domain), public.declared_domain() IS NOT NULL";
     internal const string AcceptedDigestIndex = "ingestion_batch_accepted_digest";
 
     private readonly NpgsqlDataSource dataSource;
@@ -157,7 +158,7 @@ public sealed partial class IngestionBatches
         CustodyScope scope, BatchOpening opening, StrongBox<(long Batch, BatchOutcome? Failure)> run, CancellationToken cancellationToken)
     {
         await ContentTransaction.DeclareInScopeAsync(scope, opening.Actor ?? ContentActor.Person(opening.AuthorId), opening.DomainId, cancellationToken).ConfigureAwait(false);
-        if (await UnregisteredAsync(scope, opening, cancellationToken).ConfigureAwait(false) is { } unknown)
+        if (await RefusedBeforeTheRowAsync(scope, opening, cancellationToken).ConfigureAwait(false) is { } unknown)
         {
             run.Value = (0, unknown);
             return null;
@@ -172,12 +173,6 @@ public sealed partial class IngestionBatches
             run.Value = (0, refused.ConstraintName == AuthorConstraint ? BatchOutcome.AuthorUnknown : BatchOutcome.DomainUnknown);
             return null;
         }
-        catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.InsufficientPrivilege)
-        {
-            // The policy of the batch refuses the row when the person holds no grant in force in the domain (#115).
-            run.Value = (0, BatchOutcome.WithoutGrant);
-            return null;
-        }
 
         var appended = await CustodyAppend.AppendAsync(scope, CustodyEvent.BatchOpened(opening.AuthorId, run.Value.Batch), cancellationToken).ConfigureAwait(false);
         if (appended.Outcome == CustodyOutcome.Appended && opening.RejectedFor is { } motive)
@@ -190,8 +185,11 @@ public sealed partial class IngestionBatches
         return await CustodyAppend.CommitIfAppendedAsync(scope, appended, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Which of the person and the domain is not registered, read before the row, since the policy of the batch would refuse it first; none when both are.</summary>
-    private static async Task<BatchOutcome?> UnregisteredAsync(CustodyScope scope, BatchOpening opening, CancellationToken cancellationToken)
+    /// <summary>
+    /// The refusal of the row read before it, since the policy of the batch would refuse it first, with no outcome of its own: the person or the domain not registered, or the domain
+    /// the database does not give to the actor declared (#115); none when the row may be written.
+    /// </summary>
+    private static async Task<BatchOutcome?> RefusedBeforeTheRowAsync(CustodyScope scope, BatchOpening opening, CancellationToken cancellationToken)
     {
         var command = scope.CreateCommand(Registered);
         await using (command.ConfigureAwait(false))
@@ -207,7 +205,12 @@ public sealed partial class IngestionBatches
                     return BatchOutcome.AuthorUnknown;
                 }
 
-                return reader.GetBoolean(1) ? null : BatchOutcome.DomainUnknown;
+                if (!reader.GetBoolean(1))
+                {
+                    return BatchOutcome.DomainUnknown;
+                }
+
+                return reader.GetBoolean(2) ? null : BatchOutcome.WithoutGrant;
             }
         }
     }

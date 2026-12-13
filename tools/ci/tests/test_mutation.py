@@ -178,14 +178,14 @@ class MutationStepTests(fixture.MutationFixture):
         self.assertFalse(result.ok)
         self.assertEqual(runner.commands, [])
 
-    def test_an_unrestorable_stryker_fails_naming_the_manifest(self) -> None:
+    def test_the_core_run_restores_no_tool_from_the_feed(self) -> None:
+        """The CI action restored Stryker from the checked local folder; nothing reads nuget.org."""
         runner = healthy()
-        runner.failing = ("restore",)
 
-        result = self.run_step(runner)
+        self.run_step(runner)
 
-        self.assertFalse(result.ok)
-        self.assertIn("core/dotnet-tools.json não está disponível", result.details[1])
+        self.assertEqual(runner.called("restore"), [])
+        self.assertTrue(runner.called("stryker"))
 
     def test_a_missing_stryker_report_fails_naming_the_module(self) -> None:
         runner = healthy()

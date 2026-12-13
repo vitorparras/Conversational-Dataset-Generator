@@ -1,0 +1,56 @@
+@using Core.Host.Domains
+@using Core.Host.Endpoints
+@using Core.Persistence.People
+
+<h1>Conceder acesso a @Domain</h1>
+<form class="form" method="post" action="@ScreenPaths.GrantNew" novalidate>
+    @if (Refusal is { Field: null } whole)
+    {
+        <Notice Kind="Notice.Tone.Error">@whole.Reason</Notice>
+    }
+    <p class="field__hint">Todos os campos são obrigatórios.</p>
+    <Field Id="nova-pessoa" Name="@GrantRefusal.GranteeField" Caption="Pessoa" Value="@Typed?.Grantee" Required="true" Autocomplete="off" Spellcheck="false"
+           Hint="O nome de uso, como a pessoa entra." Autofocus="@Focused(GrantRefusal.GranteeField)" Error="@ErrorAt(GrantRefusal.GranteeField)" />
+    <Field Id="nova-funcao" Name="@GrantRefusal.FunctionField" Caption="Função neste domínio" Value="@Typed?.Function" Required="true" Options="Choices"
+           Autofocus="@Focused(GrantRefusal.FunctionField)" Error="@ErrorAt(GrantRefusal.FunctionField)" />
+    <Field Id="nova-ate" Name="@GrantRefusal.UntilField" Caption="Até" Type="date" Value="@Typed?.Until" Required="true"
+           Hint="@($"Vale até o fim do dia escolhido, no máximo {MaximumDays} dias a partir de hoje.")" Autofocus="@Focused(GrantRefusal.UntilField)"
+           Error="@ErrorAt(GrantRefusal.UntilField)" />
+    <Field Id="nova-finalidade" Name="@GrantRefusal.PurposeField" Caption="Finalidade" Value="@Typed?.Purpose" Required="true" Rows="3" Autocomplete="off"
+           Autofocus="@Focused(GrantRefusal.PurposeField)" Error="@ErrorAt(GrantRefusal.PurposeField)" />
+    <Field Id="nova-termo" Name="@GrantRefusal.TermField" Caption="Termo" Value="@Typed?.Term" Required="true" Autocomplete="off" Spellcheck="false"
+           Hint="A referência do termo assinado: letras, dígitos e . _ / -, até 64 caracteres." Autofocus="@Focused(GrantRefusal.TermField)"
+           Error="@ErrorAt(GrantRefusal.TermField)" />
+    <div class="actions">
+        <Button Id="nova-conceder" Kind="Button.Look.Primary">Conceder</Button>
+        <Button Href="@ScreenPaths.Grants" Kind="Button.Look.Secondary">Voltar</Button>
+    </div>
+</form>
+
+@code {
+    /// <summary>The title of the page; the form has no entry in the menu, the list leads to it.</summary>
+    internal const string Title = "Conceder acesso";
+
+    private static readonly List<Field.Option> Choices =
+        new(PersonFunctions.Accepted.Where(PersonFunctions.HoldsADomain).Select(function => new Field.Option(function, function)).Prepend(new Field.Option("", "Escolha a função")));
+
+    [Parameter, EditorRequired]
+    public string Domain { get; set; } = "";
+
+    /// <summary>The longest term, in days from today, which the hint of the last day says.</summary>
+    [Parameter, EditorRequired]
+    public int MaximumDays { get; set; }
+
+    /// <summary>What was typed, given back when the server refuses the form.</summary>
+    [Parameter]
+    public GrantRequest? Typed { get; set; }
+
+    /// <summary>Why the server refused, at its field or about the whole.</summary>
+    [Parameter]
+    public GrantRefusal? Refusal { get; set; }
+
+    private string? ErrorAt(string field) => Refusal?.Field == field ? Refusal.Reason : null;
+
+    // The field refused takes the focus; with none refused, the person, where the form begins.
+    private bool Focused(string field) => (Refusal?.Field ?? GrantRefusal.GranteeField) == field;
+}

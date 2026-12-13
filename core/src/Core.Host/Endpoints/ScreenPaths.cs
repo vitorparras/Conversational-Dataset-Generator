@@ -14,6 +14,12 @@ internal static class ScreenPaths
     internal const string ConfigurationChanges = "/configuracao/alteracoes";
     internal const string ConfigurationDecision = "/configuracao/alteracoes/decisao";
     internal const string Domains = "/dominios";
+
+    /// <summary>The list of the grants of the domain of work, and the form that grants, renews and revokes one (#601).</summary>
+    internal const string Grants = "/concessoes";
+    internal const string GrantNew = "/concessoes/nova";
+    internal const string GrantRenew = "/concessoes/{id:long}/renovar";
+    internal const string GrantRevoke = "/concessoes/{id:long}/revogar";
     internal const string Chain = "/custodia";
     internal const string ServerLog = "/auditoria/servidor";
     internal const string ChainCheck = "/custodia/verificar";
@@ -80,4 +86,10 @@ internal static class ScreenPaths
 
     /// <summary>The address where another person of the curation decides a request.</summary>
     internal static string ReversalDecideOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/reversao/autorizar/{id}");
+
+    /// <summary>The address where the curation renews a grant.</summary>
+    internal static string GrantRenewOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/concessoes/{id}/renovar");
+
+    /// <summary>The address where the curation confirms the revocation of a grant.</summary>
+    internal static string GrantRevokeOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/concessoes/{id}/revogar");
 }

@@ -21,6 +21,7 @@ internal static class HostRoutes
         SystemScreensEndpoint.Map(app, recognizer);
         ConfigurationChangeScreensEndpoint.Map(app);
         DomainScreensEndpoint.Map(app);
+        GrantScreensEndpoint.Map(app);
         ChainScreensEndpoint.Map(app);
         SealScreensEndpoint.Map(app);
         NoticeScreensEndpoint.Map(app);

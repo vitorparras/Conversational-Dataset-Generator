@@ -1,0 +1,30 @@
+@using Core.Host.Domains
+@using Core.Host.Endpoints
+
+<h1>Revogar o acesso de @Line.Grantee a @Domain?</h1>
+<form class="form" method="post" action="@ScreenPaths.GrantRevokeOf(Line.Id)">
+    @if (NotWritten)
+    {
+        <Notice Kind="Notice.Tone.Error">Nada foi revogado: a concessão já não está vigente, ou a gravação não se completou. Volte à lista e confira.</Notice>
+    }
+    <p>@Line.Grantee deixa de alcançar @Domain no próximo pedido, e todas as sessões dela terminam agora. Os outros domínios dela continuam.</p>
+    <div class="actions">
+        <Button Id="revogar-revogar" Kind="Button.Look.Danger">Revogar</Button>
+        <Button Href="@ScreenPaths.Grants" Kind="Button.Look.Secondary">Voltar</Button>
+    </div>
+</form>
+
+@code {
+    internal const string Title = "Revogar o acesso";
+
+    [Parameter, EditorRequired]
+    public string Domain { get; set; } = "";
+
+    /// <summary>The grant in force whose revocation is confirmed here.</summary>
+    [Parameter, EditorRequired]
+    public GrantLine Line { get; set; } = null!;
+
+    /// <summary>Whether the revocation sent did not go through, as when another revoked the grant first.</summary>
+    [Parameter]
+    public bool NotWritten { get; set; }
+}

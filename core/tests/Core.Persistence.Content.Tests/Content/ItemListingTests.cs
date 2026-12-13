@@ -106,6 +106,26 @@ public sealed class ItemListingTests
         Assert.Equal((item, "comment", true), (entry.Id, entry.Form, entry.Entrance > DateTimeOffset.UtcNow.AddMinutes(-5)));
     }
 
+    // The item is recorded in the list when it is written, which is while its batch is still open; the stock holds it only once the batch is accepted.
+    [DatabaseFact]
+    public async Task ItemOfABatchNotAcceptedIsNotListed()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var accepted = await ItemAsync(world, 1);
+        var waiting = await ItemAsync(world, 1);
+        await world.Database.RunAsOwnerAsync(
+            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
+            "SELECT set_config('app.domain', '1', false)",
+            "INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition) SELECT 1, 'open', min(id), 'restrita' FROM public.person",
+            "SELECT set_config('app.domain', '', false)",
+            "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
+        _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET batch_id = (SELECT max(id) FROM content.ingestion_batch) WHERE item_id = @item", ("item", waiting));
+
+        var page = await new ItemListing(world.DataSource).PageAsync(1, new CollectionFilter(), Token);
+
+        Assert.Equal([accepted], page.Select(entry => entry.Id));
+    }
+
     [Fact]
     public void CollectionWithoutADataSourceIsRefused() =>
         Assert.Throws<ArgumentNullException>(() => new ItemListing(null!));

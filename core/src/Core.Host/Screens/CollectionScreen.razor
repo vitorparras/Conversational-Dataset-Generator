@@ -24,7 +24,11 @@ else
     </details>
 
     <Panel Id="itens" Title="Itens do acervo" Boxed="false">
-        @if (Rows.Count == 0 && Filtered)
+        @if (Rows.Count == 0 && Page > 1)
+        {
+            <EmptyState Title="Esta página não tem itens."><p>A lista acaba antes dela. <a href="@Address(1)">Voltar à primeira página</a>.</p></EmptyState>
+        }
+        else if (Rows.Count == 0 && Filtered)
         {
             <EmptyState Title="Nenhum item com esse filtro."><p>Mude ou limpe o filtro para ver os outros.</p></EmptyState>
         }

@@ -96,6 +96,26 @@ public sealed partial class CollectionScreensRouteTests
     }
 
     [DatabaseFact]
+    public async Task APageHoldsFiftyItemsAndTheNextOneTheRest()
+    {
+        await using var world = await EmptyingWorld.CreateAsync();
+        await world.AddItemsAsync(CollectionScreen.Size);
+        await using var host = await StartAsync(world);
+
+        var first = await PageAsync(host, ScreenPaths.Collection, world.Curator);
+        var second = await PageAsync(host, $"{ScreenPaths.Collection}?pagina=2", world.Curator);
+        var beyond = await PageAsync(host, $"{ScreenPaths.Collection}?pagina=3", world.Curator);
+
+        Assert.Equal((50, 1), (ItemHeader().Count(first), ItemHeader().Count(second)));
+        Assert.Contains("Item 51</th>", first, StringComparison.Ordinal);
+        Assert.Contains(ItemRow, second, StringComparison.Ordinal);
+        Assert.Contains("href=\"?pagina=2\" rel=\"next\"", first, StringComparison.Ordinal);
+        Assert.DoesNotContain("rel=\"next\"", second, StringComparison.Ordinal);
+        Assert.Contains("Esta página não tem itens.", beyond, StringComparison.Ordinal);
+        Assert.DoesNotContain("Nenhum item neste domínio.", beyond, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task EmptiedItemIsMarked()
     {
         await using var world = await EmptyingWorld.CreateAsync();
@@ -176,6 +196,9 @@ public sealed partial class CollectionScreensRouteTests
 
     [GeneratedRegex("action=\"[^\"]*\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex AddressOfTheSelector();
+
+    [GeneratedRegex("role=\"rowheader\">Item", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ItemHeader();
 
     [GeneratedRegex("(value=\"|lote=)(1|999)", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex TypedBatch();

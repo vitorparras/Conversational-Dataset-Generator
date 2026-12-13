@@ -12,7 +12,7 @@ namespace Core.Host.Tests;
 /// </summary>
 public sealed partial class StartCommandKeysTests
 {
-    private const string StartLine = "dotnet run --project core/src/Core.Host -- --Host:Urls=";
+    private const string StartMarker = "--Host:Urls=";
 
     private static readonly IReadOnlyList<string> Compose = DatabaseTool.ReadRepositoryLines("compose.yml");
 
@@ -24,9 +24,10 @@ public sealed partial class StartCommandKeysTests
     [Theory]
     [InlineData("README.md")]
     [InlineData("README_PT-BR.md")]
-    public void TheStartCommandOfTheReadmeGivesEveryKeyTheCoreDemandsToServe(string readme)
+    [InlineData("docs/operacao/023-iniciar-o-nucleo-publicado.md")]
+    public void TheStartCommandGivesEveryKeyTheCoreDemandsToServe(string document)
     {
-        var command = StartCommand(DatabaseTool.ReadRepositoryLines(readme));
+        var command = StartCommand(DatabaseTool.ReadRepositoryLines(document));
         var arguments = Argument().Matches(command).Select(match => $"--{match.Groups[1].Value}=zqx");
         var environment = Variable().Matches(command).Select(match => KeyValuePair.Create<string, string?>(match.Groups[1].Value, "zqx"));
 
@@ -34,6 +35,18 @@ public sealed partial class StartCommandKeysTests
 
         Assert.Contains("--Installation:Kind=demonstracao", command, StringComparison.Ordinal);
         Assert.Empty(loaded.Problems.Where(problem => problem.Kind == ConfigurationProblemKind.MissingKey).Select(problem => problem.Key));
+    }
+
+    /// <summary>The key is optional to the schema, but without it the draw of every sample is refused.</summary>
+    [Theory]
+    [InlineData("README.md")]
+    [InlineData("README_PT-BR.md")]
+    [InlineData("docs/operacao/023-iniciar-o-nucleo-publicado.md")]
+    public void TheStartCommandGivesTheSizeOfTheReviewSample(string document)
+    {
+        var command = StartCommand(DatabaseTool.ReadRepositoryLines(document));
+
+        Assert.Matches($@"(--{AdmissionConfiguration.SampleSizePath}|CDG_Ingestion__ReviewSampleSize)=[1-9]\d*\s", command);
     }
 
     [Theory]
@@ -63,10 +76,10 @@ public sealed partial class StartCommandKeysTests
 
     private static string StartCommand(IReadOnlyList<string> lines)
     {
-        var start = lines.ToList().FindIndex(line => line.Contains(StartLine, StringComparison.Ordinal));
+        var start = lines.ToList().FindIndex(line => line.Contains("Core.Host ", StringComparison.Ordinal) && line.Contains(StartMarker, StringComparison.Ordinal));
         var end = lines.Skip(start).TakeWhile(line => line.EndsWith('\\')).Count();
 
-        Assert.True(start >= 0, "o README traz o comando de partida");
+        Assert.True(start >= 0, "o documento traz o comando de partida");
         return string.Join('\n', lines.Skip(start).Take(end + 1));
     }
 

@@ -1,6 +1,7 @@
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Chain.Append;
+using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -146,7 +147,9 @@ public sealed class BatchSampleTextTests
                     // An item without the pseudonymized text gets the reading of the sanitized one, and a withheld one that of the pseudonymized: only the door, not a missing event, keeps it shut.
                     var custodyStep = step is "pseudonymized_text_read" or "withheld" ? CustodyStep.PseudonymizedTextRead : CustodyStep.SanitizedTextRead;
                     var custodyItem = new CustodyItem(CustodyItemKind.ItemText, item);
-                    _ = await CustodyAppend.AppendAsync(scope, CustodyEvent.Of(CustodyAuthor.Person(request.ReaderId), custodyItem, custodyStep, CustodyReason.ContentRead), token);
+                    var grant = await DomainGrantRegistry.InForceAsync(scope.CreateCommand, request.ReaderId, request.DomainId, token);
+                    var reading = CustodyEvent.Of(CustodyAuthor.Person(request.ReaderId), custodyItem, custodyStep, CustodyReason.ContentRead).UnderGrant(grant!.Value);
+                    _ = await CustodyAppend.AppendAsync(scope, reading, token);
                 }
 
                 var held = await SampleTextStatements.SealedAsync(scope, request, token);

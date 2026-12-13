@@ -56,6 +56,7 @@ internal static class CustodyTransaction
         (PostgresErrorCodes.ForeignKeyViolation, CustodyStatements.ActorConstraint) => CustodyRefusals.ActorUnknown(),
         (PostgresErrorCodes.CheckViolation, CustodyStatements.ActorActiveConstraint) => CustodyRefusals.ActorDeactivated(),
         (PostgresErrorCodes.ForeignKeyViolation, CustodyStatements.CorrectsConstraint) => CustodyRefusals.CorrectedNotFound(),
+        (PostgresErrorCodes.CheckViolation, CustodyStatements.ReadUnderGrantConstraint) => CustodyRefusals.WithoutGrant(),
         (CustodyStatements.ImmutableSqlState, _) => CustodyRefusals.Immutable(),
         (CustodyStatements.ChainBrokenSqlState, _) => CustodyRefusals.ChainBroken(),
         (CustodyStatements.PassedAfterFailureSqlState, _) => CustodyRefusals.PassedAfterFailure(),

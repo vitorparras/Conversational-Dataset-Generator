@@ -43,7 +43,7 @@ else
                     @foreach (var row in Rows)
                     {
                         <tr role="row">
-                            <th data-header="@Columns[0]" scope="row" role="rowheader">Item&nbsp;@row.Id.ToString(CultureInfo.InvariantCulture)</th>
+                            <th data-header="@Columns[0]" scope="row" role="rowheader"><a href="@ScreenPaths.CollectionItemOf(row.Id)">Item&nbsp;@row.Id.ToString(CultureInfo.InvariantCulture)</a></th>
                             <td data-header="@Columns[1]" role="cell"><a href="@ScreenPaths.BatchOf(row.Batch)">Lote&nbsp;@row.Batch.ToString(CultureInfo.InvariantCulture)</a></td>
                             <td data-header="@Columns[2]" role="cell"><StateMark Kind="ToneOf(row.Condition)">@CaptionOf(row.Condition)</StateMark></td>
                             <td data-header="@Columns[3]" role="cell">@(row.Form is { } form ? BatchDetailTexts.FormNameOf(form) : NoForm)</td>
@@ -128,14 +128,14 @@ else
         _ => null,
     };
 
-    private static StateMark.Tone ToneOf(CollectionCondition condition) => condition switch
+    internal static StateMark.Tone ToneOf(CollectionCondition condition) => condition switch
     {
         CollectionCondition.Emptied => StateMark.Tone.Hidden,
         CollectionCondition.Reversal => StateMark.Tone.Waiting,
         _ => StateMark.Tone.Good,
     };
 
-    private static string CaptionOf(CollectionCondition condition) => condition switch
+    internal static string CaptionOf(CollectionCondition condition) => condition switch
     {
         CollectionCondition.Emptied => "Esvaziado",
         CollectionCondition.Reversal => "Com pedido de reversão",

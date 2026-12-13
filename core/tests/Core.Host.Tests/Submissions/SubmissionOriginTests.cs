@@ -68,6 +68,7 @@ public sealed class SubmissionOriginTests
         await using var world = await SubmissionWorld.CreateAsync();
         var outcome = await world.SubmitAsync(SubmissionWorld.Request());
         var before = string.Join(";", await world.OriginEventsAsync());
+        await world.GrantTheSubmitterAsync();
 
         var read = await world.Reader.ReadAsync(
             new ContentRead(CustodyAuthor.Person(SubmissionWorld.Person), ContentColumns.Origin, SubmissionWorld.Domain, outcome.Batch!.Value), TestContext.Current.CancellationToken);

@@ -1,0 +1,117 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Emptying
+@using Core.Persistence.Content.Reading
+@using Core.Persistence.Ingestion
+
+<h1>Item @Entry.Id.ToString(CultureInfo.InvariantCulture)</h1>
+<p class="status"><StateMark Kind="CollectionScreen.ToneOf(Entry.Condition)">@CollectionScreen.CaptionOf(Entry.Condition)</StateMark></p>
+@if (Emptied is { } emptied)
+{
+    <Panel Boxed="false" Id="item-fatos" Title="Fatos do item">
+        <FactList>
+            <Fact Term="Esvaziado em"><Moment At="emptied.At" /></Fact>
+            <Fact Term="Motivo">@EmptyingMotives.CaptionOf(emptied.Motive)</Fact>
+            <Fact Term="Lote"><a href="@ScreenPaths.BatchOf(Entry.Batch)">Lote @Entry.Batch.ToString(CultureInfo.InvariantCulture)</a></Fact>
+            <Fact Term="Texto">@NoText</Fact>
+        </FactList>
+    </Panel>
+}
+else
+{
+    @if (Outcome is ContentReadOutcome.Read)
+    {
+        <Notice Kind="Notice.Tone.Info">@ReadDone</Notice>
+        <Panel Id="item-texto" Title="Versão pseudonimizada">
+            <blockquote class="sample__text">@Text</blockquote>
+        </Panel>
+    }
+    else if (Outcome is { } outcome)
+    {
+        <Notice Kind="@(outcome == ContentReadOutcome.Withheld ? Notice.Tone.Pending : Notice.Tone.Error)">@Unopened(outcome)</Notice>
+    }
+    <Panel Boxed="false" Id="item-fatos" Title="Fatos do item">
+        <FactList>
+            <Fact Term="Lote"><a href="@ScreenPaths.BatchOf(Entry.Batch)">Lote @Entry.Batch.ToString(CultureInfo.InvariantCulture)</a></Fact>
+            <Fact Term="Forma">@(Entry.Form is { } form ? BatchDetailTexts.FormNameOf(form) : NoForm)</Fact>
+            <Fact Term="Entrada"><Moment At="Entry.Entrance" /></Fact>
+            @if (SubmittedAt is { } submitted)
+            {
+                <Fact Term="Origem">Enviado por @SubmittedBy, em <Moment At="submitted" /></Fact>
+            }
+        </FactList>
+    </Panel>
+    @if (Outcome is null)
+    {
+        <form class="form" method="get">
+            <p id="item-nota" class="field__hint">@ReadNote</p>
+            <div class="actions">
+                <Button Id="abrir-texto" Kind="Button.Look.Primary" Name="@VersionKey" Value="@OpenVersion" DescribedBy="item-nota">Abrir o texto</Button>
+            </div>
+        </form>
+    }
+}
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>Os fatos do item vêm do acervo e do lote, sem nenhum texto do material. O texto só abre pelo botão, na versão pseudonimizada, e cada abertura fica no registro de acesso com a sua concessão.</p>
+    <p>Um item esvaziado mostra quando e por qual motivo, e o texto dele não existe mais. Horários em UTC.</p>
+</details>
+
+@code {
+    /// <summary>The title of the page.</summary>
+    internal const string Title = "Item do acervo";
+
+    /// <summary>The key of the version in the address, and the one version the screen opens.</summary>
+    internal const string VersionKey = "versao";
+
+    internal const string OpenVersion = "pseudonimizada";
+
+    /// <summary>What the person reads before opening the text.</summary>
+    internal const string ReadNote = "Esta leitura fica registrada com a finalidade da sua concessão.";
+
+    /// <summary>What the person reads over the text opened.</summary>
+    internal const string ReadDone = "Esta leitura ficou registrada com a finalidade da sua concessão.";
+
+    /// <summary>What stands for the text of an item emptied.</summary>
+    internal const string NoText = "Nenhum: o item foi esvaziado e o texto não existe mais.";
+
+    /// <summary>Why the text of an item withheld was not opened.</summary>
+    internal const string WithheldNote = "A versão pseudonimizada está retida até a nova revisão da amostra, e o texto não foi aberto.";
+
+    private const string NoForm = "Não declarada";
+
+    /// <summary>The row of the item in the stock, which holds no text.</summary>
+    [Parameter, EditorRequired]
+    public CollectionEntry Entry { get; set; } = null!;
+
+    /// <summary>When the batch of the item was submitted; none when its origin is not read.</summary>
+    [Parameter]
+    public DateTimeOffset? SubmittedAt { get; set; }
+
+    /// <summary>Who submitted the batch of the item, by name.</summary>
+    [Parameter]
+    public string? SubmittedBy { get; set; }
+
+    /// <summary>When, why and by whom the item was emptied; none while it holds its text.</summary>
+    [Parameter]
+    public EmptiedItem? Emptied { get; set; }
+
+    /// <summary>How the reading of the text ended; none when the text was not asked.</summary>
+    [Parameter]
+    public ContentReadOutcome? Outcome { get; set; }
+
+    /// <summary>The pseudonymized text, when it was read.</summary>
+    [Parameter]
+    public string? Text { get; set; }
+
+    private static string Unopened(ContentReadOutcome outcome) => outcome switch
+    {
+        ContentReadOutcome.WithoutGrant => "Sua concessão neste domínio não está vigente, e o texto não foi aberto. Quem administra o sistema é quem concede.",
+        ContentReadOutcome.Withheld => WithheldNote,
+        ContentReadOutcome.NotRecorded => "A leitura não pôde ser registrada, e o texto não foi aberto. Tente de novo.",
+        ContentReadOutcome.LabelMissing or ContentReadOutcome.KeyLossDeclared => "A chave deste item não está disponível, e o texto não foi aberto.",
+        ContentReadOutcome.Emptied => "O item foi esvaziado, e o texto não existe mais.",
+        ContentReadOutcome.Read or ContentReadOutcome.NotFound or ContentReadOutcome.Empty => "O item não tem versão pseudonimizada.",
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "The outcome has no words on the screen."),
+    };
+}

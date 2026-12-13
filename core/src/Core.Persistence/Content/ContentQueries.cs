@@ -18,6 +18,10 @@ public static partial class ContentQueries
     internal const string ReadSanitizedText = "SELECT sanitized_text, emptied_at IS NOT NULL, dek_epoch, dek_wrapped, accommodated_into, losses, "
         + "NOT EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.item_id = i.id AND c.version = i.sanitization_version) FROM content.item_text i WHERE id = @id";
 
+    /// <summary>The sealed pseudonymized text of an item, whether the item was emptied, the key of the item wrapped with its epoch, and whether it is withheld, as the sanitized text.</summary>
+    internal const string ReadPseudonymizedText = "SELECT pseudonymized_text, emptied_at IS NOT NULL, dek_epoch, dek_wrapped, accommodated_into, losses, "
+        + "NOT EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.item_id = i.id AND c.version = i.sanitization_version) FROM content.item_text i WHERE id = @id";
+
     /// <summary>The sealed occurrences of an item, whether the item was emptied, and the key of the item wrapped with its epoch.</summary>
     internal const string ReadOccurrences = "SELECT occurrences, emptied_at IS NOT NULL, dek_epoch, dek_wrapped FROM content.item_text WHERE id = @id";
 
@@ -128,9 +132,9 @@ public static partial class ContentQueries
     /// <summary>The first batch of the domain declared that accepted a file with the digest, which makes the next one with it a repeat.</summary>
     internal const string ReadPreviousBatch = "SELECT id FROM content.ingestion_batch WHERE state = 'accepted' AND received_digest = @digest ORDER BY id LIMIT 1";
 
-    /// <summary>Where an item came from: the batch that kept it and what the submission of that batch brought.</summary>
+    /// <summary>Where an item came from: the batch that kept it and what the submission of that batch brought, read from the listing, so that no text is read.</summary>
     internal const string ReadItemProvenance =
-        "SELECT b.id, b.opened_at, b.opened_by, b.submission FROM content.item_text i JOIN content.ingestion_batch b ON b.id = i.batch_id WHERE i.id = @id";
+        "SELECT b.id, b.opened_at, b.opened_by, b.submission FROM content.item_listing i JOIN content.ingestion_batch b ON b.id = i.batch_id WHERE i.item_id = @id";
 
     /// <summary>Closes a batch that is open, accepted or rejected with its motive; the database refuses it without the event of the closing in the same transaction.</summary>
     internal const string CloseIngestionBatch = "UPDATE content.ingestion_batch SET state = @state, motive = @motive WHERE id = @id AND state = 'open'";

@@ -3,6 +3,7 @@ using System.Data.Common;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Domains;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -12,6 +13,7 @@ namespace Core.Persistence.Content.Reading;
 /// The one way protected content is read: the chain records who read which item, at which step, and only then is the content opened.
 /// A reading the chain does not record returns no text, and a reading that finds nothing records nothing, because nothing was read.
 /// The event names the item and the step and never the content. A reading of what is sealed under a key whose loss was declared, or under a label not loaded, is refused first and records nothing.
+/// A person reads a text, its occurrences or an origin only under the grant valid in the domain at that instant, which the event names; without one nothing is read nor recorded.
 /// </summary>
 public sealed class ProtectedContentReader
 {
@@ -24,11 +26,12 @@ public sealed class ProtectedContentReader
     // Not static: the mutation reuses the test process, and a static initializer that already ran is never mutated.
     private readonly FrozenDictionary<ProtectedColumn, ColumnReading> readings = new Dictionary<ProtectedColumn, ColumnReading>
     {
-        [ContentColumns.RawText] = new(CustodyItemKind.ItemText, CustodyStep.RawTextRead, ContentQueries.ReadRawText, ContentQueries.ReadFirstRawText),
-        [ContentColumns.SanitizedText] = new(CustodyItemKind.ItemText, CustodyStep.SanitizedTextRead, ContentQueries.ReadSanitizedText),
-        [ContentColumns.Occurrences] = new(CustodyItemKind.ItemText, CustodyStep.OccurrencesRead, ContentQueries.ReadOccurrences),
+        [ContentColumns.RawText] = new(CustodyItemKind.ItemText, CustodyStep.RawTextRead, ContentQueries.ReadRawText, ContentQueries.ReadFirstRawText) { UnderGrant = true },
+        [ContentColumns.SanitizedText] = new(CustodyItemKind.ItemText, CustodyStep.SanitizedTextRead, ContentQueries.ReadSanitizedText) { UnderGrant = true },
+        [ContentColumns.PseudonymizedText] = new(CustodyItemKind.ItemText, CustodyStep.PseudonymizedTextRead, ContentQueries.ReadPseudonymizedText) { UnderGrant = true },
+        [ContentColumns.Occurrences] = new(CustodyItemKind.ItemText, CustodyStep.OccurrencesRead, ContentQueries.ReadOccurrences) { UnderGrant = true },
         [ContentColumns.Entries] = new(CustodyItemKind.ReversalMap, CustodyStep.ReversalEntriesRead, ContentQueries.ReadReversalEntries, ContentQueries.ReadFirstEntries),
-        [ContentColumns.Origin] = new(CustodyItemKind.IngestionBatch, CustodyStep.OriginRead, ContentQueries.ReadBatchOrigin),
+        [ContentColumns.Origin] = new(CustodyItemKind.IngestionBatch, CustodyStep.OriginRead, ContentQueries.ReadBatchOrigin) { UnderGrant = true },
         [ContentColumns.ReversalRequestText] = new(CustodyItemKind.ReversalRequest, CustodyStep.ReversalRequestRead, ContentQueries.ReadReversalRequestText)
         {
             Reason = CustodyReason.AdministrativeAct,
@@ -79,7 +82,7 @@ public sealed class ProtectedContentReader
     {
         var reading = readings.GetValueOrDefault(request.Column) ?? throw new ArgumentException("The column is not a protected column of the content.", nameof(request));
         var statement = first ? reading.First ?? throw new ArgumentException("The column has no first reading.", nameof(request)) : reading.Query;
-        var stored = await FetchAsync(request, held ?? new Lookup(statement, request.RowId, first), cancellationToken).ConfigureAwait(false);
+        var stored = await FetchAsync(request, reading, held ?? new Lookup(statement, request.RowId, first), cancellationToken).ConfigureAwait(false);
         if (!stored.Found || stored.Envelope is null || stored.Withheld)
         {
             return new ContentReadResult { Outcome = Unread(stored) };
@@ -90,8 +93,8 @@ public sealed class ProtectedContentReader
             return refused with { RowId = stored.RowId };
         }
 
-        var recorded = await chain.AppendAsync(CustodyEvent.Of(request.Author, new CustodyItem(reading.Kind, stored.RowId), reading.Step, reading.Reason), cancellationToken)
-            .ConfigureAwait(false);
+        var pending = CustodyEvent.Of(request.Author, new CustodyItem(reading.Kind, stored.RowId), reading.Step, reading.Reason);
+        var recorded = await chain.AppendAsync(stored.Grant is { } grant ? pending.UnderGrant(grant) : pending, cancellationToken).ConfigureAwait(false);
         return recorded.Outcome == CustodyOutcome.Appended
             ? new ContentReadResult
             {
@@ -107,12 +110,17 @@ public sealed class ProtectedContentReader
     private Task<ContentReadResult?> RefusedBeforeRecordingAsync(StoredValue stored, CancellationToken cancellationToken) =>
         SealedValueRefusal.OfAsync(dataSource, protectedContent, stored.Envelope!, stored.Key!, cancellationToken);
 
-    private async Task<StoredValue> FetchAsync(ContentRead request, Lookup lookup, CancellationToken cancellationToken)
+    // The grant is looked up before the content, so that a person without one leaves no reading of the table in the server's log.
+    private async Task<StoredValue> FetchAsync(ContentRead request, ColumnReading reading, Lookup lookup, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, request.DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            return await ReadStoredAsync(transaction, lookup, cancellationToken).ConfigureAwait(false);
+            var reader = reading.UnderGrant ? request.Author.PersonId : null;
+            var grant = reader is { } person ? await DomainGrantRegistry.InForceAsync(transaction.CreateCommand, person, request.DomainId, cancellationToken).ConfigureAwait(false) : null;
+            return reader is not null && grant is null
+                ? StoredValue.WithoutGrant
+                : (await ReadStoredAsync(transaction, lookup, cancellationToken).ConfigureAwait(false)) with { Grant = grant };
         }
     }
 
@@ -174,6 +182,7 @@ public sealed class ProtectedContentReader
 
     private static ContentReadOutcome Unread(StoredValue stored) => stored switch
     {
+        { LacksGrant: true } => ContentReadOutcome.WithoutGrant,
         { Found: false } => ContentReadOutcome.NotFound,
         { Emptied: true } => ContentReadOutcome.Emptied,
         { Withheld: true, Envelope: not null } => ContentReadOutcome.Withheld,
@@ -183,6 +192,9 @@ public sealed class ProtectedContentReader
     private sealed record ColumnReading(CustodyItemKind Kind, CustodyStep Step, string Query, string? First = null)
     {
         public CustodyReason Reason { get; init; } = CustodyReason.ContentRead;
+
+        /// <summary>Whether a person reads it only under a grant valid in the domain.</summary>
+        public bool UnderGrant { get; init; }
     }
 
     private sealed record Lookup(string Statement, long Id, bool First, NpgsqlParameter[]? Bound = null);
@@ -191,5 +203,13 @@ public sealed class ProtectedContentReader
     {
         /// <summary>Whether the item is not cleared for the version it holds, which only the reading of the sanitized text asks.</summary>
         public bool Withheld { get; init; }
+
+        /// <summary>The grant the person reads under; null for the system.</summary>
+        public long? Grant { get; init; }
+
+        /// <summary>Whether the person who reads holds no grant valid in the domain, so nothing was looked up.</summary>
+        public bool LacksGrant { get; init; }
+
+        public static StoredValue WithoutGrant { get; } = new(Found: false, 0, null, Emptied: false) { LacksGrant = true };
     }
 }

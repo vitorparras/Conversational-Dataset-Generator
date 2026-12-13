@@ -170,6 +170,14 @@ public sealed record CustodyEvent
         return WithReference(new CustodyEvent(author, new CustodyItem(CustodyItemKind.DomainGrant, grantId), CustodyStep.DomainGranted, CustodyReason.AdministrativeAct), termReference);
     }
 
+    /// <summary>The same reading, naming the grant it happened under, which holds the purpose: the reference is <c>concessao/</c> and the number of the grant.</summary>
+    /// <param name="grantId">The identifier of the grant valid when the person read.</param>
+    internal CustodyEvent UnderGrant(long grantId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(grantId);
+        return this with { Reference = string.Create(CultureInfo.InvariantCulture, $"concessao/{grantId}") };
+    }
+
     /// <summary>The event of the revocation of a grant, by the system for the command or by the person who revoked through the screen: the item is the grant revoked, with no reference.</summary>
     /// <param name="author">The system, or the person who revoked.</param>
     /// <param name="grantId">The identifier of the grant revoked.</param>

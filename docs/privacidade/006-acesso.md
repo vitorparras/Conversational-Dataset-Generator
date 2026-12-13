@@ -67,4 +67,5 @@ que pode ter sido reescrita depois.
 Quem, quando, qual item, sob qual finalidade. Leitura na tela de anotação também entra, e consulta
 de métrica igualmente: sem isso não se responde quem viu o quê. O registro é gravado por extensão do
 servidor, de modo que a aplicação não consegue omitir o próprio acesso, e é acrescentável como o
-resto da cadeia.
+resto da cadeia. A finalidade não é copiada para cada evento: o evento de leitura leva a referência
+`concessao/<id>` da concessão vigente da pessoa, e o banco recusa a leitura sem ela.

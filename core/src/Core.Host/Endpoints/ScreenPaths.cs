@@ -40,6 +40,7 @@ internal static class ScreenPaths
     internal const string Emptying = "/esvaziamento";
     internal const string EmptyingConfirm = "/esvaziamento/confirmar";
     internal const string Collection = "/acervo";
+    internal const string CollectionItem = "/acervo/itens/{id:long}";
     internal const string Batches = "/lotes";
     internal const string BatchNew = "/lotes/novo";
     internal const string BatchDetail = "/lotes/{id:long}";
@@ -59,6 +60,9 @@ internal static class ScreenPaths
     internal const string ReversalReveal = "/reversao/meus-pedidos/{id:long}/revelar";
     internal const string ReversalAuthorize = "/reversao/autorizar";
     internal const string ReversalDecide = "/reversao/autorizar/{id:long}";
+
+    /// <summary>The address of an item of the stock.</summary>
+    internal static string CollectionItemOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/acervo/itens/{id}");
 
     /// <summary>The address of the detail of a batch.</summary>
     internal static string BatchOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/lotes/{id}");

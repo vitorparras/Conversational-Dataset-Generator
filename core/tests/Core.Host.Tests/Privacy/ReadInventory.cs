@@ -10,6 +10,7 @@ internal static class ReadInventory
     internal static readonly IReadOnlyDictionary<string, string?> Reads = new Dictionary<string, string?>(StringComparer.Ordinal)
     {
         ["/acervo"] = null,
+        ["/acervo/itens/{id:long}"] = null,
         ["/lotes"] = null,
         ["/lotes/novo"] = null,
         ["/lotes/{id:long}"] = null,

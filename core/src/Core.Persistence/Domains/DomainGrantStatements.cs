@@ -74,6 +74,14 @@ internal static class DomainGrantStatements
         ORDER BY (g.revoked_at IS NULL AND g.expires_at > now()) DESC, g.expires_at, g.id
         """;
 
+    /// <summary>The grant of the person valid in the domain now, whether the person is active or not, which the server judges apart; no row without one.</summary>
+    internal const string InForce = """
+        SELECT g.id FROM public.domain_grant g
+        WHERE g.person_id = @person AND g.domain_id = @domain AND g.revoked_at IS NULL AND g.expires_at > now()
+        ORDER BY g.id
+        LIMIT 1
+        """;
+
     /// <summary>Every grant of the person, those in force first, the one that ends first at the top, then the expired and the revoked; never another person's.</summary>
     internal const string OfPerson = """
         SELECT d.name, COALESCE(g.function_name, p.function_name), g.expires_at, g.revoked_at, g.purpose, g.term_reference, g.expires_at <= now()

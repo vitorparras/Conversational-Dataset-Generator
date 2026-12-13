@@ -103,7 +103,7 @@ public sealed class AccountGrantsRouteTests
         var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
             $"INSERT INTO public.domain (name) VALUES ('{Domain}'), ('{Elsewhere}')",
-            $"INSERT INTO public.person (name, function_name) VALUES ('{Person}', 'Anotação'), ('{Other}', 'Anotação')");
+            $"INSERT INTO public.person (name, function_name) VALUES ('{Person}', 'Avaliação'), ('{Other}', 'Anotação')");
         return database;
     }
 

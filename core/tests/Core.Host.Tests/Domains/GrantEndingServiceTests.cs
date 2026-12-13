@@ -7,14 +7,14 @@ using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Sessions;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 
 namespace Core.Host.Tests.Domains;
 
 /// <summary>
 /// The daily warning of a grant ending (#596, #113 CA-3), run by the service of the root over a database of its own: the curator who granted by the screen sees, in the own notices, whose
-/// access to which domain and function ends on which day, since when it holds and for which purpose (#1286), with the way to renew it; a grant far from its end warns nobody.
+/// access to which domain and function ends on which day, since when it holds and for which purpose (#1286), with the way to renew it. The lead is the one of Grants:NoticeLead and not the
+/// longest term: a grant whose end is at the lead warns, one a day beyond it warns nobody.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class GrantEndingServiceTests
@@ -36,13 +36,21 @@ public sealed class GrantEndingServiceTests
         await database.RunAsOwnerAsync(
             $"INSERT INTO public.domain (name) VALUES ('{Domain}')",
             $"INSERT INTO public.person (name, function_name) VALUES ('{Curator}', 'Curadoria do acervo'), ('{Grantee}', 'Anotação'), ('{Far}', 'Anotação')",
-            Grant(Grantee, "current_date + 4"),
-            Grant(Far, "current_date + 31"));
+            Grant(Grantee, $"current_date + {LeadDays}"),
+            Grant(Far, $"current_date + {LeadDays + 1}"));
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
         var notices = new PersonNotices(source);
         var curator = (await new PersonRegistry(source).IdOfAsync(Curator, Token))!.Value;
 
-        using (var service = new GrantEndingService(notices, LeadDays, TimeProvider.System, NullLogger<GrantEndingService>.Instance))
+        await using var startup = new ServiceCollection().AddSingleton(source).BuildServiceProvider();
+        await using var root = new ServiceCollection().AddSingleton(startup).AddSingleton(TimeProvider.System).AddLogging().BuildServiceProvider();
+        var values = new Dictionary<string, string>
+        {
+            [GrantLimitsConfiguration.MaximumDaysPath] = "90",
+            [GrantLimitsConfiguration.NoticeLeadPath] = LeadDays.ToString(CultureInfo.InvariantCulture),
+        };
+
+        using (var service = GrantEndingService.Of(root, values))
         {
             await service.StartAsync(Token);
             await UntilWarnedAsync(notices, curator);
@@ -50,7 +58,7 @@ public sealed class GrantEndingServiceTests
         }
 
         var page = await NoticesPageAsync(source, curator);
-        var lastDay = DateTime.UtcNow.AddDays(3).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        var lastDay = DateTime.UtcNow.AddDays(LeadDays - 1).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         var since = DateTime.UtcNow.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         Assert.Contains($"O acesso de {Grantee} a {Domain} como Anotação termina em {lastDay}. Vale desde {since}, para a finalidade: {Purpose}.", page, StringComparison.Ordinal);
         Assert.Contains($"Para renovar, abra <a href=\"{ScreenPaths.Grants}\">Concessões</a>.", page, StringComparison.Ordinal);

@@ -119,6 +119,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
         "/reversao/autorizar/{id:long}" => [Filled(pattern, Reversal), Filled(pattern, OthersReversal)],
         _ when pattern.StartsWith("/reversao/", StringComparison.Ordinal) => [Filled(pattern, Reversal)],
         _ when pattern.StartsWith("/esvaziamento", StringComparison.Ordinal) => [pattern, $"{pattern}?item={Item}"],
+        "/acervo/itens/{id:long}" => [Filled(pattern, Item), $"{Filled(pattern, Item)}?versao=pseudonimizada"],
         _ => [Filled(pattern, 1)],
     };
 

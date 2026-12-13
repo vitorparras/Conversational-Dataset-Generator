@@ -25,7 +25,7 @@ public sealed partial class CollectionScreensRouteTests
     private const string Missing = "/zqx-nao-existe-6110";
     private const string First = "zqx-domain-a";
     private const string Second = "zqx-domain-b";
-    private const string ItemRow = "Item 1</th>";
+    private const string ItemRow = "Item 1</a></th>";
     private const string NoneFiltered = "Nenhum item com esse filtro.";
 
     private const string InTheSecond = $"{ScreenPaths.Collection}?{DomainPicker.Field}={Second}";
@@ -84,6 +84,7 @@ public sealed partial class CollectionScreensRouteTests
         var secondPage = await PageAsync(host, $"{ScreenPaths.Collection}?lote=1&pagina=2", world.Curator);
 
         Assert.Contains(ItemRow, all, StringComparison.Ordinal);
+        Assert.Contains($"<a href=\"{ScreenPaths.CollectionItemOf(EmptyingWorld.Item)}\">Item 1</a>", all, StringComparison.Ordinal);
         Assert.Contains(ItemRow, ofTheBatch, StringComparison.Ordinal);
         Assert.Contains("<option value=\"com-texto\" selected", ofTheBatch, StringComparison.Ordinal);
         Assert.DoesNotContain(ItemRow, emptiedOnly, StringComparison.Ordinal);
@@ -107,7 +108,7 @@ public sealed partial class CollectionScreensRouteTests
         var beyond = await PageAsync(host, $"{ScreenPaths.Collection}?pagina=3", world.Curator);
 
         Assert.Equal((50, 1), (ItemHeader().Count(first), ItemHeader().Count(second)));
-        Assert.Contains("Item 51</th>", first, StringComparison.Ordinal);
+        Assert.Contains("Item 51</a></th>", first, StringComparison.Ordinal);
         Assert.Contains(ItemRow, second, StringComparison.Ordinal);
         Assert.Contains("href=\"?pagina=2\" rel=\"next\"", first, StringComparison.Ordinal);
         Assert.DoesNotContain("rel=\"next\"", second, StringComparison.Ordinal);
@@ -197,7 +198,7 @@ public sealed partial class CollectionScreensRouteTests
     [GeneratedRegex("action=\"[^\"]*\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex AddressOfTheSelector();
 
-    [GeneratedRegex("role=\"rowheader\">Item", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex("role=\"rowheader\"><a href=\"/acervo/itens/[0-9]+\">Item", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ItemHeader();
 
     [GeneratedRegex("(value=\"|lote=)(1|999)", RegexOptions.None, matchTimeoutMilliseconds: 1000)]

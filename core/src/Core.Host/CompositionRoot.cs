@@ -90,7 +90,8 @@ internal static class CompositionRoot
             .AddSingleton(ItemEmptyingServices.GrantsOf)
             .AddSingleton(ItemEmptyingServices.DeskOf)
             .AddSingleton(RerunDesk.Of)
-            .AddSingleton(ReversalDesk.Of);
+            .AddSingleton(ReversalDesk.Of)
+            .AddSingleton(ItemDesk.Of);
         // The trace id changes with each request and would tell apart refusals meant to read the same; no log names it.
         _ = builder.Services.ConfigureHttpJsonOptions(HostJson.Strict)
             .AddProblemDetails(options => options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions.Remove("traceId"))

@@ -29,7 +29,7 @@ internal static class EventsScreensEndpoint
 
         var query = context.Request.Query;
         var today = DateOnly.FromDateTime((clock ?? TimeProvider.System).GetUtcNow().UtcDateTime);
-        var person = query[EventsScreen.PersonKey].ToString().Trim();
+        var person = query[EventsScreen.ActorKey].ToString().Trim();
         var domain = query[EventsScreen.DomainKey].ToString();
         var refusals = query[EventsScreen.RefusalsKey] == EventsScreen.Yes;
         var from = Typed(query[EventsScreen.FromKey], today.AddDays(-EventsScreen.DefaultDays + 1));
@@ -49,7 +49,7 @@ internal static class EventsScreensEndpoint
         var rows = problem == EventsScreen.Problem.None ? await series.PageAsync(filter, context.RequestAborted) : [];
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(EventsScreen.Person)] = person,
+            [nameof(EventsScreen.Actor)] = person,
             [nameof(EventsScreen.Domain)] = known ? domain : string.Empty,
             [nameof(EventsScreen.Domains)] = domains,
             [nameof(EventsScreen.From)] = from,

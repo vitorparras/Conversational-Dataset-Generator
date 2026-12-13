@@ -93,6 +93,7 @@ deliberada e justificada.
 | [0076](0076-analisadores-nos-testes-ao-fim-da-fase.md) | Analisadores no código de teste só ao fim da fase | Decisão vigente |
 | [0077](0077-exclusoes-de-analisador-no-editorconfig.md) | A lista das exclusões de analisador é o `.editorconfig` | Decisão vigente |
 | [0078](0078-exemplo-da-0018-com-identificador-sintetico.md) | O exemplo da 0018 usa identificador sintético | Decisão vigente |
+| [0078](0078-reposicao-por-link.md) | A reposição de senha emite um link de uso único | Decisão vigente |
 
 ## Formato
 

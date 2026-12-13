@@ -42,6 +42,10 @@ na instalação real e de 1 a 10000000 na demonstração
 marcador. A recusa nomeia a chave e o limite; a tela `/configuracao` mostra o valor em vigor e de
 onde veio.
 
+`Passwords:ResetLinkLifetime` é obrigatória ao servir, sem valor padrão, e leva o prazo do link de
+reposição de senha, uma duração maior que zero de no máximo `1.00:00:00`, escrita como as da sessão
+([0078](../decisoes/0078-reposicao-por-link.md)). Faltando ou fora disso, a partida recusa e a nomeia.
+
 `Session:IdleTimeout` e `Session:AbsoluteTimeout` são obrigatórias ao servir, sem valor padrão, e
 levam cada uma uma duração maior que zero (`00:30:00`, horas:minutos:segundos, ou `1.00:00:00`, com
 dias), de no máximo `01:00:00` a primeira e `1.00:00:00` a segunda, os tetos do nível AAL2 da

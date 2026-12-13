@@ -233,12 +233,13 @@ internal static class CompositionRoot
         _ = SafekeepingConfiguration.Declaration(loaded.Values) is { } declaration ? builder.Services.AddSingleton(declaration) : builder.Services;
         _ = builder.Services
             .AddSingleton(provider => new ResetMail(
-                MailConfiguration.Declaration(loaded.Values), MailSending.Over(loaded.Values, provider.GetRequiredService<TimeProvider>()), provider.GetRequiredService<ILogger<ResetMail>>()))
+                MailConfiguration.Declaration(loaded.Values), MailSending.Over(loaded.Values, provider.GetRequiredService<TimeProvider>()), provider.GetRequiredService<ILoggerFactory>()))
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? ResetLinksOf(source, provider.GetRequiredService<PasswordDerivation>(), loaded.Values, provider.GetRequiredService<TimeProvider>())
                 : null!)
             .AddSingleton(provider => provider.GetService<PasswordResetLinks>() is { } links
-                ? new CredentialReset(links, provider.GetRequiredService<PersonEmails>(), provider.GetRequiredService<SessionStore>(), provider.GetRequiredService<ResetMail>())
+                ? new CredentialReset(links, provider.GetRequiredService<PersonEmails>(), provider.GetRequiredService<SessionStore>(), provider.GetRequiredService<ResetMail>(),
+                PasswordDefineEndpoint.LinkPageOf(PasswordConfiguration.ResetLinkAddress(loaded.Values)))
                 : null!);
         return builder;
     }

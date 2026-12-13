@@ -16,24 +16,26 @@ internal sealed class CredentialReset
     private readonly PersonEmails emails;
     private readonly SessionStore sessions;
     private readonly ResetMail mail;
+    private readonly string page;
 
-    internal CredentialReset(PasswordResetLinks links, PersonEmails emails, SessionStore sessions, ResetMail mail)
+    /// <summary>The reset over its parts; the page is the address of the definition up to the code, which every link ends with.</summary>
+    internal CredentialReset(PasswordResetLinks links, PersonEmails emails, SessionStore sessions, ResetMail mail, string page)
     {
         this.links = links;
         this.emails = emails;
         this.sessions = sessions;
         this.mail = mail;
+        this.page = page;
     }
 
     /// <summary>Whether a reset can send its link by e-mail at all.</summary>
     internal bool Mails => mail.Ready;
 
     /// <summary>
-    /// Resets the password of the subject by the author. The address given is the page of the definition up to the code, which the link ends with.
+    /// Resets the password of the subject by the author.
     /// </summary>
-    internal async Task<LinkReset> ResetAsync(long author, long subject, string page, CancellationToken cancellationToken)
+    internal async Task<LinkReset> ResetAsync(long author, long subject, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(page);
         var address = mail.Ready ? await emails.AddressOfAsync(subject, cancellationToken).ConfigureAwait(false) : null;
         var (issued, ended) = await IssueAsync(new LinkRequest(subject, author, SessionsEnded: 0, address is null ? LinkVia.Manual : LinkVia.Email), cancellationToken).ConfigureAwait(false);
         if (issued.Code is not { } code)

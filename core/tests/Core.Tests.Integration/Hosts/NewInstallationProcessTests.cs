@@ -83,6 +83,7 @@ public sealed class NewInstallationProcessTests
         "--Installation:Kind=demonstracao",
         "--Passwords:WorkFactor=1",
         "--Passwords:ResetLinkLifetime=01:00:00",
+        "--Passwords:ResetLinkAddress=https://cdg.example",
         "--Session:IdleTimeout=00:30:00",
         "--Session:AbsoluteTimeout=08:00:00",
         "--Ingestion:Conditions=restrita,intermediaria,permissiva",

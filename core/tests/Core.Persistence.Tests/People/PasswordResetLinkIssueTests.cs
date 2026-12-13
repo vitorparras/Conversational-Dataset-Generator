@@ -28,7 +28,7 @@ public sealed class PasswordResetLinkIssueTests : IClassFixture<PeopleDatabase>
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
-    public async Task IssuingALinkStopsTheCurrentPasswordAndTellsThePerson()
+    public async Task IssuingALinkStopsTheCurrentPassword()
     {
         var (person, admin) = await PeopleAsync();
 

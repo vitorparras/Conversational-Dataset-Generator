@@ -57,6 +57,19 @@ public sealed class PeopleDatabase : IAsyncDisposable
     internal async Task<LoggedCredentials> LoggedCredentialsAsync(int workFactor) =>
         new((await ScratchAsync()).AppConnectionString, workFactor);
 
+    /// <summary>Waits until some session of the database waits on a lock; only the superuser sees the wait of every role.</summary>
+    internal async Task WaitOnALockAsync()
+    {
+        await using var watcher = await Sql.OpenAsync((await ScratchAsync()).SuperuserConnectionString);
+        await using var count = new NpgsqlCommand("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", watcher);
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while ((long)(await count.ExecuteScalarAsync(TestContext.Current.CancellationToken))! == 0)
+        {
+            Assert.True(DateTimeOffset.UtcNow < deadline, "No session waited on the lock.");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+    }
+
     /// <summary>The credential as the table holds it, or null when the person has none.</summary>
     internal async Task<CredentialRow?> CredentialOfAsync(long personId)
     {

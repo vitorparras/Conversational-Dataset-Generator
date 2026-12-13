@@ -46,6 +46,11 @@ onde veio.
 reposição de senha, uma duração maior que zero de no máximo `1.00:00:00`, escrita como as da sessão
 ([0079](../decisoes/0079-reposicao-por-link.md)). Faltando ou fora disso, a partida recusa e a nomeia.
 
+`Passwords:ResetLinkAddress` é obrigatória ao servir, sem valor padrão, e leva o endereço público
+que o link de reposição abre, absoluto em `https`, sem usuário, consulta nem fragmento, como
+`https://cdg.example`. O link nunca sai do endereço que a requisição traz, porque é ele que dá a
+entrada à pessoa. Faltando ou fora disso, a partida recusa e a nomeia.
+
 `Session:IdleTimeout` e `Session:AbsoluteTimeout` são obrigatórias ao servir, sem valor padrão, e
 levam cada uma uma duração maior que zero (`00:30:00`, horas:minutos:segundos, ou `1.00:00:00`, com
 dias), de no máximo `01:00:00` a primeira e `1.00:00:00` a segunda, os tetos do nível AAL2 da

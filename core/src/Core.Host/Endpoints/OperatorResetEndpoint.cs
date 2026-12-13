@@ -52,7 +52,7 @@ internal static class OperatorResetEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var done = await reset.ResetAsync(author, id, PasswordDefineEndpoint.LinkPageOf(context.Request), context.RequestAborted);
+        var done = await reset.ResetAsync(author, id, context.RequestAborted);
         return done.Result.Outcome switch
         {
             PersonOutcome.Done => Page(context, new OperatorResetScreen.Shown(id, name, Active: true, done.Channel == ResetChannel.Mailed), done),

@@ -7,9 +7,20 @@ namespace Core.Host.Operators;
 /// The message that takes the link of a reset to the address of the person, from the sender declared. With no server declared, or one over <see cref="MailTransport.Tls"/>, which the
 /// sending does not speak, nothing is sent and the link is handed over by hand. A failure is written with its type alone, never the address, the link nor the answer of the server.
 /// </summary>
-internal sealed class ResetMail(MailServer? server, Func<MailMessage, CancellationToken, Task> send, ILogger<ResetMail> logger)
+internal sealed class ResetMail
 {
     internal const string Subject = "Definir a senha";
+
+    private readonly MailServer? server;
+    private readonly Func<MailMessage, CancellationToken, Task> send;
+    private readonly ILoggerFactory logs;
+
+    internal ResetMail(MailServer? server, Func<MailMessage, CancellationToken, Task> send, ILoggerFactory logs)
+    {
+        this.server = server;
+        this.send = send;
+        this.logs = logs;
+    }
 
     /// <summary>Whether a message can be sent at all; when not, no screen promises one.</summary>
     internal bool Ready => server is { Transport: not MailTransport.Tls };
@@ -30,7 +41,7 @@ internal sealed class ResetMail(MailServer? server, Func<MailMessage, Cancellati
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
-            logger.ResetLinkNotSent(failure.GetType().Name);
+            logs.CreateLogger<ResetMail>().ResetLinkNotSent(failure.GetType().Name);
             return false;
         }
     }

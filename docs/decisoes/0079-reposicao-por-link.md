@@ -22,7 +22,9 @@ dele, e o segredo não vai à cadeia nem ao log. Ele viaja no endereço do link,
 recebe não o repete no endereço da resposta nem o manda a outro site. Vale uma vez, até o prazo que
 a instalação declara em `Passwords:ResetLinkLifetime`, sem valor padrão e de no máximo um dia, e só
 o mais novo da pessoa vale. Código usado, vencido, trocado por um mais novo ou inventado recebe a
-mesma resposta, a da página que não existe.
+mesma resposta, a da página que não existe. O link aponta para o endereço público que a
+instalação declara em `Passwords:ResetLinkAddress`, também sem valor padrão, e nunca para o host
+que a requisição traz.
 
 Com servidor de e-mail declarado e endereço cadastrado, o link vai por e-mail
 ([política 009](../privacidade/009-endereco-de-email-de-quem-opera.md)). Sem um deles, a tela da

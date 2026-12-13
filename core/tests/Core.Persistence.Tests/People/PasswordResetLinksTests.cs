@@ -1,10 +1,12 @@
 using System.Buffers.Text;
+using System.Data;
 using System.Security.Cryptography;
 using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.Notices;
 using Microsoft.Extensions.Time.Testing;
+using Npgsql;
 
 namespace Core.Persistence.Tests.People;
 
@@ -136,6 +138,64 @@ public sealed class PasswordResetLinksTests : IClassFixture<PeopleDatabase>
             $"password_reset_issued|{admin};person_password_set|{person}",
             await database.TextAsync(
                 $"SELECT string_agg(concat_ws('|', step, actor_person_id), ';' ORDER BY sequence) FROM public.custody_event WHERE item_id = {person} AND step IN ('password_reset_issued', 'person_password_set')"));
+    }
+
+    [DatabaseFact]
+    public async Task ALinkSupersededWhileItDefinesSetsNoPassword()
+    {
+        var (person, code) = await IssuedAsync();
+        var (admin, links) = ((await PeopleAsync()).Admin, await LinksAsync());
+        var newer = RandomNumberGenerator.GetBytes(32);
+
+        // A newer issue holds the credential of the person, uncommitted, while the older link defines: the definition waits, and when the issue commits it sets nothing.
+        await using var connection = await (await database.ApplicationAsync()).OpenConnectionAsync(Token);
+        await using var issue = await connection.BeginTransactionAsync(IsolationLevel.Serializable, Token);
+        await using (var command = new NpgsqlCommand(ResetLinkStatements.Issue, connection, issue))
+        {
+            BindIssue(command, person, admin, newer);
+            Assert.Equal(person, (long)(await command.ExecuteScalarAsync(Token))!);
+        }
+
+        var defining = links.DefineAsync(code, Fresh, Token);
+        await database.WaitOnALockAsync();
+        await issue.CommitAsync(Token);
+        var defined = await defining;
+
+        Assert.NotEqual(PersonOutcome.Done, defined.Outcome);
+        Assert.NotEqual(PasswordOutcome.Accepted, await (await database.CredentialsAsync(Factor)).VerifyAsync(person, Fresh, Token));
+        AssertUniform(await links.DefineAsync(code, Other, Token));
+        Assert.Equal(PersonOutcome.Done, (await links.DefineAsync(Base64Url.EncodeToString(newer), Other, Token)).Outcome);
+        Assert.Equal(PasswordOutcome.Accepted, await (await database.CredentialsAsync(Factor)).VerifyAsync(person, Other, Token));
+    }
+
+    [DatabaseFact]
+    public async Task TwoDefinitionsAtOnceOfOneLinkSetOnePassword()
+    {
+        var (person, code) = await IssuedAsync();
+        var links = await LinksAsync();
+
+        var both = await Task.WhenAll(links.DefineAsync(code, Fresh, Token), links.DefineAsync(code, Other, Token));
+        var credentials = await database.CredentialsAsync(Factor);
+        var accepted = new[] { Fresh, Other }.Where((password, at) => both[at].Outcome == PersonOutcome.Done).ToList();
+
+        Assert.Single(accepted);
+        Assert.Equal(PasswordOutcome.Accepted, await credentials.VerifyAsync(person, accepted[0], Token));
+        Assert.NotEqual(PasswordOutcome.Accepted, await credentials.VerifyAsync(person, accepted[0] == Fresh ? Other : Fresh, Token));
+    }
+
+    // The parameters of the issue as the store binds them, for a link whose secret the test keeps.
+    private void BindIssue(NpgsqlCommand command, long person, long admin, byte[] secret)
+    {
+        var now = clock.GetUtcNow();
+        _ = command.Parameters.AddWithValue("id", person);
+        _ = command.Parameters.AddWithValue("actor", admin);
+        _ = command.Parameters.AddWithValue("salt", RandomNumberGenerator.GetBytes(16));
+        _ = command.Parameters.AddWithValue("derived", RandomNumberGenerator.GetBytes(32));
+        _ = command.Parameters.AddWithValue("digest", SHA256.HashData(secret));
+        _ = command.Parameters.AddWithValue("now", now);
+        _ = command.Parameters.AddWithValue("expires", now.AddHours(1));
+        _ = command.Parameters.AddWithValue("via", "manual");
+        _ = command.Parameters.AddWithValue("sessions", 0);
     }
 
     private static void AssertUniform(PersonResult result) =>

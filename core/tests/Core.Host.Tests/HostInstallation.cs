@@ -58,7 +58,7 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
     {
         get
         {
-            var arguments = new List<string>(ServiceArguments) { ResetLinkLifetimeArgument };
+            var arguments = new List<string>(ServiceArguments) { ResetLinkLifetimeArgument, ResetLinkAddressArgument };
             if (DeclaresWorkFactor)
             {
                 arguments.Add(WorkFactorArgument);
@@ -120,6 +120,9 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
 
     /// <summary>The argument that gives the lifetime of a link of reset, declared apart from the work factor so a refusal of the factor names the factor.</summary>
     public static string ResetLinkLifetimeArgument => "--Passwords:ResetLinkLifetime=01:00:00";
+
+    /// <summary>The argument that gives the public address the links of reset lead to, a reserved name no request reaches.</summary>
+    public static string ResetLinkAddressArgument => "--Passwords:ResetLinkAddress=https://cdg.example";
 
     /// <summary>The limits of a session a test that does not wait for one to pass wants: long enough that none passes while it runs.</summary>
     public static IReadOnlyList<string> SessionArguments => ["--Session:IdleTimeout=00:30:00", "--Session:AbsoluteTimeout=08:00:00"];

@@ -20,8 +20,8 @@ internal static class PasswordDefineEndpoint
         _ = endpoints.MapPost(ScreenPaths.LinkDefine, DefineAsync).WithMetadata(new SessionOpen("the form that defines the password by a link"));
     }
 
-    /// <summary>The address of the link up to the code, on the host the request reached, which the administrator uses and the person opens.</summary>
-    internal static string LinkPageOf(HttpRequest request) => $"{request.Scheme}://{request.Host}{request.PathBase}{ScreenPaths.LinkDefine}?{PasswordDefineScreen.CodeKey}=";
+    /// <summary>The address of the link up to the code, on the public address the installation declares and never on the host a request names.</summary>
+    internal static string LinkPageOf(Uri address) => $"{address.GetLeftPart(UriPartial.Path).TrimEnd('/')}{ScreenPaths.LinkDefine}?{PasswordDefineScreen.CodeKey}=";
 
     private static async Task<IResult> ShowAsync(HttpContext context, [FromServices] PasswordResetLinks? links)
     {

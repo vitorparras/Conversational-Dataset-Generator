@@ -7,9 +7,9 @@ using Npgsql;
 namespace Core.Host.Domains;
 
 /// <summary>
-/// The modes asked for with <c>grant-domain --person &lt;nome&gt; --domain &lt;nome&gt; --until AAAA-MM-DD --purpose &lt;texto&gt; --term &lt;referência&gt;</c> and
+/// The modes asked for with <c>grant-domain --person &lt;nome&gt; --domain &lt;nome&gt; --function &lt;função&gt; --until AAAA-MM-DD --purpose &lt;texto&gt; --term &lt;referência&gt;</c> and
 /// <c>revoke-domain-grant --person &lt;nome&gt; --domain &lt;nome&gt;</c> (#1091, #1134): run once with the owner credential, they grant a domain to a person until the end of a day,
-/// for the purpose and under the term given, and revoke it, each with its event in the chain of custody. Renewing is granting again after the end or the revocation.
+/// with the function held there, for the purpose and under the term given, and revoke it, each with its event in the chain of custody. Renewing is granting again after the end or the revocation.
 /// The words name neither the person nor the domain, and never repeat the purpose.
 /// </summary>
 internal static class DomainGrantMode
@@ -21,6 +21,7 @@ internal static class DomainGrantMode
     private const string UntilOption = "--until";
     private const string PurposeOption = "--purpose";
     private const string TermOption = "--term";
+    private const string FunctionOption = "--function";
     private const string DayFormat = "yyyy-MM-dd";
 
     internal static bool Requested(string[] args) => args is [GrantWord or RevokeWord, ..];
@@ -30,7 +31,7 @@ internal static class DomainGrantMode
         var (request, rest) = Parsed(args);
         if (request is null)
         {
-            var until = args[0] == GrantWord ? $", e {UntilOption} AAAA-MM-DD, {PurposeOption} e {TermOption}" : string.Empty;
+            var until = args[0] == GrantWord ? $", e {FunctionOption}, {UntilOption} AAAA-MM-DD, {PurposeOption} e {TermOption}" : string.Empty;
             await error.WriteLineAsync($"{args[0]} recusado: informe {GranteeOption} e {DomainOption} uma vez, com o valor{until}").ConfigureAwait(false);
             return HostLaunch.Ended(ExitCode.ConfigurationRefused);
         }
@@ -76,14 +77,15 @@ internal static class DomainGrantMode
 
         var (text, afterUntil) = DomainCreationMode.Split([word, .. afterDomain], UntilOption);
         var (purpose, afterPurpose) = DomainCreationMode.Split([word, .. afterUntil], PurposeOption);
-        var (term, rest) = DomainCreationMode.Split([word, .. afterPurpose], TermOption);
+        var (term, afterTerm) = DomainCreationMode.Split([word, .. afterPurpose], TermOption);
+        var (function, rest) = DomainCreationMode.Split([word, .. afterTerm], FunctionOption);
         var day = DateOnly.TryParseExact(text, DayFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var until);
         if (person is null || domain is null || !day)
         {
             return (null, rest);
         }
 
-        return (purpose is null || term is null ? null : new Request(word, person, domain, new DomainGrantTerms(until, purpose, term)), rest);
+        return (purpose is null || term is null || function is null ? null : new Request(word, person, domain, new DomainGrantTerms(until, purpose, term, function)), rest);
     }
 
     private static async Task<ExitCode> ReportAsync(Request request, DomainGrantOutcome outcome, DomainGenerationMode.Words words)
@@ -115,7 +117,12 @@ internal static class DomainGrantMode
         }
         if (outcome == DomainGrantOutcome.TermsInvalid)
         {
-            return $"{PurposeOption} não pode ficar em branco nem passar de 500 caracteres, e {TermOption} leva até 64 letras, dígitos e os sinais . _ / -";
+            return $"{PurposeOption} não pode ficar em branco nem passar de 500 caracteres, {TermOption} leva até 64 letras, dígitos e os sinais . _ / -, "
+                + $"e {FunctionOption} é Anotação, Arbitragem, Curadoria do acervo ou Avaliação";
+        }
+        if (outcome == DomainGrantOutcome.FunctionWithoutDomain)
+        {
+            return "a pessoa tem Administração técnica ou Auditoria no cadastro, funções sem domínio, e não recebe concessão";
         }
         if (outcome == DomainGrantOutcome.ChainRefused)
         {

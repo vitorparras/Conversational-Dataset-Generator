@@ -1,10 +1,11 @@
 using Core.Persistence.Domains;
+using Core.Persistence.People;
 using Npgsql;
 
 namespace Core.Persistence.Tests.Domains;
 
 /// <summary>
-/// A grant without a purpose in words, or without a reference to the term in the shape of a protocol number, is refused before the database: the data source here answers
+/// A grant without a purpose in words, without a reference to the term in the shape of a protocol number, or without a function that works in a domain, is refused before the database: the data source here answers
 /// nothing, so a refusal that reached it would fail instead.
 /// </summary>
 public sealed class DomainGrantTermsTests
@@ -23,7 +24,7 @@ public sealed class DomainGrantTermsTests
         await using var dataSource = NpgsqlDataSource.Create(Unreachable);
 
         var outcome = await new DomainGrantRegistry(dataSource).GrantAsync(
-            "zqx-pessoa", "zqx-dominio", new DomainGrantTerms(new DateOnly(2099, 1, 1), purpose, term), TestContext.Current.CancellationToken);
+            "zqx-pessoa", "zqx-dominio", new DomainGrantTerms(new DateOnly(2099, 1, 1), purpose, term, PersonFunctions.Curation), TestContext.Current.CancellationToken);
 
         Assert.Equal(DomainGrantOutcome.TermsInvalid, outcome);
     }
@@ -34,7 +35,22 @@ public sealed class DomainGrantTermsTests
         await using var dataSource = NpgsqlDataSource.Create(Unreachable);
 
         var outcome = await new DomainGrantRegistry(dataSource).GrantAsync(
-            "zqx-pessoa", "zqx-dominio", new DomainGrantTerms(new DateOnly(2099, 1, 1), new string('z', 501), "zqx-termo-1"), TestContext.Current.CancellationToken);
+            "zqx-pessoa", "zqx-dominio", new DomainGrantTerms(new DateOnly(2099, 1, 1), new string('z', 501), "zqx-termo-1", PersonFunctions.Curation), TestContext.Current.CancellationToken);
+
+        Assert.Equal(DomainGrantOutcome.TermsInvalid, outcome);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Administração técnica")]
+    [InlineData("Auditoria")]
+    [InlineData("zqx-funcao")]
+    public async Task AGrantOfAFunctionThatWorksInNoDomainIsRefusedBeforeTheDatabase(string function)
+    {
+        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+
+        var outcome = await new DomainGrantRegistry(dataSource).GrantAsync(
+            "zqx-pessoa", "zqx-dominio", new DomainGrantTerms(new DateOnly(2099, 1, 1), "zqx-finalidade", "zqx-termo-1", function), TestContext.Current.CancellationToken);
 
         Assert.Equal(DomainGrantOutcome.TermsInvalid, outcome);
     }

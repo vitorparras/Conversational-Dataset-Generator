@@ -18,6 +18,7 @@ public sealed class DomainGrantRegistry
     private const int DomainColumn = 1;
     private const int FutureColumn = 2;
     private const int ChangedColumn = 3;
+    private const int DomainlessColumn = 4;
 
     private static readonly RetryPlan Retries = RetryPlan.Fixed(5, TimeSpan.FromMilliseconds(100));
 
@@ -31,10 +32,10 @@ public sealed class DomainGrantRegistry
         this.dataSource = dataSource;
     }
 
-    /// <summary>Grants the domain to the active person until the end of the day given, with the purpose and the term declared.</summary>
+    /// <summary>Grants the domain to the active person until the end of the day given, with the purpose, the term and the function declared.</summary>
     /// <param name="person">The name of the person.</param>
     /// <param name="domain">The name of the domain.</param>
-    /// <param name="terms">The last day the grant is valid, its purpose and the reference to the term.</param>
+    /// <param name="terms">The last day the grant is valid, its purpose, the reference to the term and the function held in the domain.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
     public Task<DomainGrantOutcome> GrantAsync(string person, string domain, DomainGrantTerms terms, CancellationToken cancellationToken)
     {
@@ -51,10 +52,10 @@ public sealed class DomainGrantRegistry
     public Task<DomainGrantOutcome> RevokeAsync(string person, string domain, CancellationToken cancellationToken) =>
         WriteCheckedAsync(DomainGrantStatements.Revoke, new Target(person, domain, Terms: null), DomainGrantOutcome.Revoked, cancellationToken);
 
-    /// <summary>The names of the domains granted to the person, valid and not revoked, the oldest grant first; empty when none is.</summary>
+    /// <summary>The domains granted to the person, valid and not revoked, each with the function held there, the oldest grant first; empty when none is.</summary>
     /// <param name="personId">The identifier of the person.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<IReadOnlyList<string>> GrantedToAsync(long personId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<GrantedDomain>> GrantedToAsync(long personId, CancellationToken cancellationToken)
     {
         var command = dataSource.CreateCommand(DomainGrantStatements.GrantedTo);
         await using (command.ConfigureAwait(false))
@@ -68,12 +69,12 @@ public sealed class DomainGrantRegistry
         }
     }
 
-    private static async Task<IReadOnlyList<string>> NamesAsync(DbDataReader reader, CancellationToken cancellationToken)
+    private static async Task<IReadOnlyList<GrantedDomain>> NamesAsync(DbDataReader reader, CancellationToken cancellationToken)
     {
-        var names = new List<string>();
+        var names = new List<GrantedDomain>();
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            names.Add(reader.GetString(0));
+            names.Add(new GrantedDomain(reader.GetString(0), reader.GetString(1)));
         }
 
         return names;
@@ -129,6 +130,9 @@ public sealed class DomainGrantRegistry
                 PersonQueries.Add(command, "until", NpgsqlDbType.Date, terms.Until);
                 PersonQueries.Add(command, "purpose", NpgsqlDbType.Text, terms.Purpose);
                 PersonQueries.Add(command, "term", NpgsqlDbType.Text, terms.TermReference);
+                PersonQueries.Add(command, "function", NpgsqlDbType.Text, terms.Function);
+                PersonQueries.Add(command, "administration", NpgsqlDbType.Text, PersonFunctions.Administration);
+                PersonQueries.Add(command, "audit", NpgsqlDbType.Text, PersonFunctions.Audit);
             }
 
             var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -137,25 +141,30 @@ public sealed class DomainGrantRegistry
                 _ = await reader.NextResultAsync(cancellationToken).ConfigureAwait(false);
                 _ = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
                 return await reader.IsDBNullAsync(ChangedColumn, cancellationToken).ConfigureAwait(false)
-                    ? (RefusalOf(reader.GetBoolean(PersonColumn), reader.GetBoolean(DomainColumn), reader.GetBoolean(FutureColumn), done), null)
+                    ? (RefusalOf(reader, done), null)
                     : (done, reader.GetInt64(ChangedColumn));
             }
         }
     }
 
-    private static DomainGrantOutcome RefusalOf(bool person, bool domain, bool future, DomainGrantOutcome attempted)
+    private static DomainGrantOutcome RefusalOf(DbDataReader row, DomainGrantOutcome attempted)
     {
-        if (!person)
+        if (!row.GetBoolean(PersonColumn))
         {
             return DomainGrantOutcome.PersonUnknown;
         }
 
-        if (!domain)
+        if (row.GetBoolean(DomainlessColumn))
+        {
+            return DomainGrantOutcome.FunctionWithoutDomain;
+        }
+
+        if (!row.GetBoolean(DomainColumn))
         {
             return DomainGrantOutcome.DomainUnknown;
         }
 
-        if (!future)
+        if (!row.GetBoolean(FutureColumn))
         {
             return DomainGrantOutcome.DayPast;
         }

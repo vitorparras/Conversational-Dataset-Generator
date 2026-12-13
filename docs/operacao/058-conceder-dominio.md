@@ -9,7 +9,7 @@ há tela de concessão (#112), ela nasce de um comando rodado uma vez, com a cre
 ([016](016-migracao-do-esquema.md)):
 
 ```
-./Core.Host grant-domain --person <nome> --domain <nome> --until AAAA-MM-DD --purpose <texto> --term <referência>
+./Core.Host grant-domain --person <nome> --domain <nome> --function <função> --until AAAA-MM-DD --purpose <texto> --term <referência>
 ./Core.Host revoke-domain-grant --person <nome> --domain <nome>
 ```
 
@@ -17,6 +17,12 @@ A concessão vale até o fim do dia de `--until`, no fuso do servidor, e é obri
 a pessoa ativa. `--purpose` é a finalidade em palavras, até 500 caracteres, e `--term` é a
 referência ao termo que a pessoa assumiu ([006 de privacidade](../privacidade/006-acesso.md)): até
 64 letras, dígitos e os sinais `. _ / -`, para que não caiba nome. Os dois são obrigatórios.
+
+`--function` é a função da pessoa naquele domínio, também obrigatória: `Anotação`, `Arbitragem`,
+`Curadoria do acervo` ou `Avaliação`. A mesma pessoa pode anotar num domínio e curar em outro; em
+cada um vale a função da concessão de lá. Administração técnica e Auditoria não têm domínio: o
+banco recusa concessão a quem tem uma delas no cadastro. A concessão feita antes dessa exigência
+fica sem função e vale com a função do cadastro até o prazo.
 
 A tela lê as concessões a cada pedido: a revogação, o fim do prazo e a desativação da pessoa cortam
 o acesso no pedido seguinte, sem reiniciar o núcleo. Dois `grant-domain` iguais ao
@@ -31,7 +37,7 @@ espere o fim do prazo. Cada concessão é uma linha nova; a antiga fica como est
 
 A tabela `public.domain_grant` só cresce. O comando grava quem concedeu e quando, quem revogou e
 quando; a única mudança aceita numa linha é a revogação, uma vez. Nem o dono apaga ou altera uma
-concessão, nem a finalidade e o termo dela. A tabela entra na cópia de dados ([005](005-backup.md))
+concessão, nem a finalidade, o termo e a função dela. A tabela entra na cópia de dados ([005](005-backup.md))
 e na restauração ([006](006-restauracao.md)).
 
 A concessão e a revogação entram na cadeia de custódia na mesma transação da linha: o evento leva o
@@ -45,7 +51,8 @@ evento. A saída do comando não traz o nome da pessoa, o do domínio nem a fina
 - **0**: concedido ou revogado.
 - **44**: recusado, nada gravado: pessoa ou domínio sem esse nome, pessoa desativada, dia já
   passado, concessão já vigente (para conceder) ou nenhuma vigente (para revogar), finalidade em
-  branco ou longa demais, termo fora do formato, ou a cadeia recusou o evento.
+  branco ou longa demais, termo fora do formato, função que não é de domínio, pessoa com
+  Administração técnica ou Auditoria no cadastro, ou a cadeia recusou o evento.
 - **45**: o banco não respondeu.
 - **78**: faltou `--person` ou `--domain`, um deles veio repetido, ou, para conceder, faltou ou veio
-  repetido `--until`, `--purpose` ou `--term`, ou `--until` não veio como AAAA-MM-DD.
+  repetido `--function`, `--until`, `--purpose` ou `--term`, ou `--until` não veio como AAAA-MM-DD.

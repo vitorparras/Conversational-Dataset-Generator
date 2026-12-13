@@ -6,7 +6,8 @@ namespace Core.Persistence.People;
 
 /// <summary>
 /// The notices of the people: what the system tells a person without any message leaving it. A notice has a code from a closed list and, for a password set again, the number of
-/// sessions that ended, and is written with the act it tells of; marking it as read takes it from the list of that person and keeps the row.
+/// sessions that ended, and is written with the act it tells of, or, for a grant that ends (#596), the grant it points to, written once by the daily round; marking it as read takes it
+/// from the list of that person and keeps the row.
 /// A person lists and marks only their own: another person's identifier finds nothing.
 /// </summary>
 public sealed class PersonNotices
@@ -15,6 +16,12 @@ public sealed class PersonNotices
     private const int CodeColumn = 1;
     private const int SessionsColumn = 2;
     private const int CreatedColumn = 3;
+    private const int DomainColumn = 4;
+    private const int GranteeColumn = 5;
+    private const int FunctionColumn = 6;
+    private const int GrantedColumn = 7;
+    private const int ExpiresColumn = 8;
+    private const int PurposeColumn = 9;
     private const string PersonParameter = "person";
     private readonly NpgsqlDataSource dataSource;
 
@@ -52,6 +59,18 @@ public sealed class PersonNotices
         }
     }
 
+    /// <summary>Tells each grant in force that ends within the lead to who answers for it (#113 CA-3), once per grant; returns how many notices were written.</summary>
+    public async Task<int> NotifyEndingGrantsAsync(int leadDays, CancellationToken cancellationToken)
+    {
+        var command = dataSource.CreateCommand(NoticeStatements.NotifyEnding);
+        await using (command.ConfigureAwait(false))
+        {
+            PersonQueries.Add(command, "lead", NpgsqlDbType.Integer, leadDays);
+            PersonQueries.Add(command, "curation", NpgsqlDbType.Text, PersonFunctions.Curation);
+            return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>How many notices of the person were not read.</summary>
     public async Task<int> UnreadCountAsync(long personId, CancellationToken cancellationToken)
     {
@@ -67,6 +86,7 @@ public sealed class PersonNotices
     {
         NoticeStatements.PasswordReset => NoticeCode.PasswordReset,
         NoticeStatements.DomainReadOnly => NoticeCode.DomainReadOnly,
+        NoticeStatements.GrantEnding => NoticeCode.GrantEnding,
         _ => throw new InvalidOperationException("The database holds a notice code the code does not know."),
     };
 
@@ -77,9 +97,22 @@ public sealed class PersonNotices
         {
             var sessions = await reader.IsDBNullAsync(SessionsColumn, cancellationToken).ConfigureAwait(false) ? (int?)null : reader.GetInt32(SessionsColumn);
             var created = await reader.GetFieldValueAsync<DateTimeOffset>(CreatedColumn, cancellationToken).ConfigureAwait(false);
-            notices.Add(new PersonNotice(reader.GetInt64(IdColumn), CodeOf(reader.GetString(CodeColumn)), sessions, created));
+            notices.Add(new PersonNotice(reader.GetInt64(IdColumn), CodeOf(reader.GetString(CodeColumn)), sessions, created, await GrantOfAsync(reader, cancellationToken).ConfigureAwait(false)));
         }
 
         return notices;
+    }
+
+    private static async Task<EndingGrant?> GrantOfAsync(NpgsqlDataReader reader, CancellationToken cancellationToken)
+    {
+        if (await reader.IsDBNullAsync(DomainColumn, cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        var purpose = await reader.IsDBNullAsync(PurposeColumn, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(PurposeColumn);
+        var granted = await reader.GetFieldValueAsync<DateTimeOffset>(GrantedColumn, cancellationToken).ConfigureAwait(false);
+        var expires = await reader.GetFieldValueAsync<DateTimeOffset>(ExpiresColumn, cancellationToken).ConfigureAwait(false);
+        return new EndingGrant(reader.GetString(DomainColumn), reader.GetString(GranteeColumn), reader.GetString(FunctionColumn), granted, expires, purpose);
     }
 }

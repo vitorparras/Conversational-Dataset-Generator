@@ -115,7 +115,7 @@ internal sealed class GrantDesk
             _ => GrantSituation.InForce,
         };
         var revokedOn = record.RevokedAt is { } revoked ? DateOnly.FromDateTime(revoked.UtcDateTime) : (DateOnly?)null;
-        return new GrantLine(record.Id, record.Person, record.Function, DateOnly.FromDateTime(record.ExpiresAt.UtcDateTime).AddDays(-1), situation, revokedOn, record.Purpose, record.TermReference);
+        return new GrantLine(record.Id, record.Person, record.Function, GrantLine.LastDayOf(record.ExpiresAt), situation, revokedOn, record.Purpose, record.TermReference);
     }
 
     private GrantRefusal? FieldRefusalOf(GrantRequest request)

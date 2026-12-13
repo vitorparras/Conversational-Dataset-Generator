@@ -7,4 +7,6 @@ public enum NoticeCode
     PasswordReset,
     /// <summary>The last verification of the chain failed and the domains stopped accepting writes.</summary>
     DomainReadOnly,
+    /// <summary>A grant reaches the lead before its end; the notice carries the grant.</summary>
+    GrantEnding,
 }

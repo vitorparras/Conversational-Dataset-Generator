@@ -25,4 +25,9 @@ internal abstract class DomainGrants
     /// <param name="cancellationToken">Cancels the reading.</param>
     internal virtual async Task<DomainGrantsInForce> InForceAsync(long entered, string registered, CancellationToken cancellationToken) =>
         new((await GrantedToAsync(entered, cancellationToken).ConfigureAwait(false)).Select(name => new GrantedDomain(name, registered)).ToList(), LastCut: null);
+
+    /// <summary>Every grant of the person, in force, expired and revoked, for the own account (#596); a source that keeps no history gives none.</summary>
+    /// <param name="entered">The identifier of the one who entered, the person of the session.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    internal virtual Task<IReadOnlyList<PersonGrant>> OwnAsync(long entered, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<PersonGrant>>(Array.Empty<PersonGrant>());
 }

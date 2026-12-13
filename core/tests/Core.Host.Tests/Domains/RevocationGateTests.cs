@@ -25,6 +25,7 @@ public sealed class RevocationGateTests
 {
     private const string DomainA = "zqx-dominio-a";
     private const string DomainB = "zqx-dominio-b";
+    private const string DomainC = "zqx-dominio-c";
     private const string Curator = "zqx-curadora";
     private const string Granter = "zqx-concedente";
 
@@ -74,6 +75,7 @@ public sealed class RevocationGateTests
         await using var host = await HostAsync(database);
         _ = await CommandAsync(database, "grant-domain", DomainA);
         _ = await CommandAsync(database, "grant-domain", DomainB);
+        _ = await CommandAsync(database, "grant-domain", DomainC);
         var old = host.Open();
         var both = await host.PageAsync(old);
 
@@ -83,7 +85,7 @@ public sealed class RevocationGateTests
 
         Assert.Equal((true, true), (both.Contains(DomainA, StringComparison.Ordinal), both.Contains(DomainB, StringComparison.Ordinal)));
         Assert.Equal(HttpStatusCode.SeeOther, refused.StatusCode);
-        Assert.Equal((false, true), (again.Contains(DomainA, StringComparison.Ordinal), again.Contains(DomainB, StringComparison.Ordinal)));
+        Assert.Equal((false, true, true), (again.Contains(DomainA, StringComparison.Ordinal), again.Contains(DomainB, StringComparison.Ordinal), again.Contains(DomainC, StringComparison.Ordinal)));
     }
 
     [DatabaseFact]
@@ -105,7 +107,7 @@ public sealed class RevocationGateTests
     {
         var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
-            $"INSERT INTO public.domain (name) VALUES ('{DomainA}'), ('{DomainB}')",
+            $"INSERT INTO public.domain (name) VALUES ('{DomainA}'), ('{DomainB}'), ('{DomainC}')",
             $"INSERT INTO public.person (name, function_name) VALUES ('{Curator}', 'Curadoria do acervo'), ('{Granter}', 'Curadoria do acervo')");
         await database.RunAsOwnerAsync(SeededBatches.Statements(1));
         return database;

@@ -142,12 +142,12 @@ public sealed class GrantScreensRouteTests
 
         Assert.Equal(HttpStatusCode.SeeOther, revoked.StatusCode);
         Assert.Contains("Vence em breve", page, StringComparison.Ordinal);
-        Assert.Contains("Vencida", page, StringComparison.Ordinal);
+        Assert.Matches($"(?s)>{Annotator}</th>(?:(?!</tr>).)*Vencida</span>", page);
         Assert.Contains($"Revogada em {GrantLine.Shown(today)}", page, StringComparison.Ordinal);
         Assert.Contains(GrantLine.Shown(today.AddDays(3)), page, StringComparison.Ordinal);
         Assert.DoesNotContain("zqx-finalidade", page, StringComparison.Ordinal);
         Assert.DoesNotContain(">" + Curator + "<", page, StringComparison.Ordinal);
-        Assert.Contains("Vencida", filtered, StringComparison.Ordinal);
+        Assert.Matches($"(?s)>{Annotator}</th>(?:(?!</tr>).)*Vencida</span>", filtered);
         Assert.DoesNotContain("Vence em breve", filtered, StringComparison.Ordinal);
         Assert.DoesNotContain("Revogada em", filtered, StringComparison.Ordinal);
     }

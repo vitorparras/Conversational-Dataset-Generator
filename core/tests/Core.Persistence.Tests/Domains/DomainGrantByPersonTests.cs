@@ -34,6 +34,21 @@ public sealed class DomainGrantByPersonTests(PeopleDatabase database) : IClassFi
     }
 
     [DatabaseFact]
+    public async Task NoOneRevokesOrRenewsTheirOwnGrant()
+    {
+        var (screen, curator, person, domain) = await SceneAsync();
+        _ = await screen.GrantAsync(person.Id, curator.Name, domain, GrantsDatabase.Terms(30), Token);
+
+        var revoked = await screen.RevokeAsync(curator.Id, curator.Name, domain, Token);
+        var renewed = await screen.RenewAsync(curator.Id, curator.Name, domain, GrantsDatabase.Today(60), Token);
+        var refusal = await database.RefusedToOwnerAsync($"UPDATE public.domain_grant SET revoked_by_person = person_id, revoked_at = now() WHERE person_id = {curator.Id}");
+
+        Assert.Equal((DomainGrantOutcome.ToSelf, DomainGrantOutcome.ToSelf), (revoked, renewed));
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "domain_grant_never_to_self"), (refusal.SqlState, refusal.ConstraintName));
+        Assert.Equal("1,0", await database.TextAsync($"SELECT concat_ws(',', count(*), count(revoked_at)) FROM public.domain_grant WHERE person_id = {curator.Id}"));
+    }
+
+    [DatabaseFact]
     public async Task GrantKeepsWhoGrantedAsAPerson()
     {
         var (screen, curator, person, domain) = await SceneAsync();
@@ -56,7 +71,7 @@ public sealed class DomainGrantByPersonTests(PeopleDatabase database) : IClassFi
         Assert.Equal(DomainGrantOutcome.Revoked, revoked);
         Assert.Equal(
             $"{curator.Id},true",
-            await database.TextAsync($"SELECT concat_ws(',', revoked_by_person, revoked_at IS NOT NULL) FROM public.domain_grant WHERE person_id = {person.Id}"));
+            await database.TextAsync($"SELECT concat_ws(',', revoked_by_person, (revoked_at IS NOT NULL)::text) FROM public.domain_grant WHERE person_id = {person.Id}"));
         Assert.Equal($"{curator.Id},domain_granted;{curator.Id},domain_grant_revoked", await database.TextAsync(EventsOf(person.Id)));
     }
 
@@ -70,11 +85,11 @@ public sealed class DomainGrantByPersonTests(PeopleDatabase database) : IClassFi
 
         Assert.Equal(DomainGrantOutcome.Renewed, renewed);
         Assert.Equal(
-            $"{GrantsDatabase.Text(GrantsDatabase.Today(30))},{curator.Id},{GrantsDatabase.Purpose},{GrantsDatabase.Term},Curadoria do acervo,true;"
-            + $"{GrantsDatabase.Text(GrantsDatabase.Today(60))},,{GrantsDatabase.Purpose},{GrantsDatabase.Term},Curadoria do acervo,false",
+            $"{curator.Id},{GrantsDatabase.Text(GrantsDatabase.Today(30))},{curator.Id},{GrantsDatabase.Purpose},{GrantsDatabase.Term},Curadoria do acervo,true;"
+            + $"{curator.Id},{GrantsDatabase.Text(GrantsDatabase.Today(60))},,{GrantsDatabase.Purpose},{GrantsDatabase.Term},Curadoria do acervo,false",
             await database.TextAsync(
-                "SELECT string_agg(concat_ws(',', (g.expires_at - interval '1 day')::date, g.revoked_by_person, g.purpose, g.term_reference, g.function_name, " +
-                "g.revoked_at IS NOT NULL AND EXISTS (SELECT 1 FROM public.domain_grant n WHERE n.person_id = g.person_id AND n.granted_at = g.revoked_at)), ';' ORDER BY g.id) " +
+                "SELECT string_agg(concat_ws(',', g.granted_by_person, (g.expires_at - interval '1 day')::date, COALESCE(g.revoked_by_person::text, ''), g.purpose, g.term_reference, g.function_name, " +
+                "(g.revoked_at IS NOT NULL AND EXISTS (SELECT 1 FROM public.domain_grant n WHERE n.person_id = g.person_id AND n.granted_at = g.revoked_at))::text), ';' ORDER BY g.id) " +
                 $"FROM public.domain_grant g WHERE g.person_id = {person.Id}"));
         Assert.Equal($"{curator.Id},domain_granted;{curator.Id},domain_grant_revoked;{curator.Id},domain_granted", await database.TextAsync(EventsOf(person.Id)));
         Assert.Null((await screen.InForceAsync(person.Id, Token)).LastCut);

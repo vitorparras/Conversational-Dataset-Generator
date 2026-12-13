@@ -14,7 +14,6 @@ internal static class NoticeText
     {
         NoticeCode.PasswordReset => PasswordReset(notice.SessionsEnded ?? 0),
         NoticeCode.DomainReadOnly => "A escrita nos domínios foi suspensa porque a cadeia de custódia não conferiu na última verificação. A leitura continua.",
-
         NoticeCode.GrantEnding => notice.Grant is { } grant ? GrantEnding(grant) : "Um acesso que você acompanha está perto do fim, mas a concessão não pôde ser lida.",
         _ => throw new ArgumentOutOfRangeException(nameof(notice), notice.Code, "The notice has a code the screen has no words for."),
     };

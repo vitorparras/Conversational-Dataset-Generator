@@ -54,12 +54,12 @@ internal static class DomainGrantStatements
 
     /// <summary>
     /// The domains granted with the function of each, the one of the registry for a grant written before grants declared one, and in every row how long ago the last revocation of a grant
-    /// of the person that cut the access was: a renewal, whose new grant begins at the instant the old one was revoked, is not one. A person with no grant gives one row with no domain.
+    /// of the person that cut the access was: a renewal, whose new grant, another one, begins at the instant the old one was revoked, is not one. A person with no grant gives one row with no domain.
     /// </summary>
     internal const string GrantedTo = """
         SELECT granted.name, granted.function_name, now() - cut.at FROM
             (SELECT max(r.revoked_at) AS at FROM public.domain_grant r WHERE r.person_id = @person AND r.revoked_at IS NOT NULL
-                AND NOT EXISTS (SELECT 1 FROM public.domain_grant n WHERE n.person_id = r.person_id AND n.domain_id = r.domain_id AND n.granted_at = r.revoked_at)) cut
+                AND NOT EXISTS (SELECT 1 FROM public.domain_grant n WHERE n.person_id = r.person_id AND n.domain_id = r.domain_id AND n.granted_at = r.revoked_at AND n.id <> r.id)) cut
             LEFT JOIN LATERAL (
                 SELECT d.name, (pg_catalog.array_agg(COALESCE(g.function_name, p.function_name) ORDER BY g.id))[1] AS function_name, min(g.id) AS first
                 FROM public.domain_grant g JOIN public.domain d ON d.id = g.domain_id JOIN public.person p ON p.id = g.person_id AND p.active
@@ -74,7 +74,7 @@ internal static class DomainGrantStatements
     /// </summary>
     internal const string History = """
         SELECT g.id, p.name, COALESCE(g.function_name, p.function_name), g.granted_at, g.expires_at, g.revoked_at, g.purpose, g.term_reference,
-               EXISTS (SELECT 1 FROM public.domain_grant n WHERE n.person_id = g.person_id AND n.domain_id = g.domain_id AND n.granted_at = g.revoked_at)
+               EXISTS (SELECT 1 FROM public.domain_grant n WHERE n.person_id = g.person_id AND n.domain_id = g.domain_id AND n.granted_at = g.revoked_at AND n.id <> g.id)
         FROM public.domain_grant g JOIN public.domain d ON d.id = g.domain_id AND d.name = @domain JOIN public.person p ON p.id = g.person_id
         WHERE g.person_id <> @except
         ORDER BY (g.revoked_at IS NULL AND g.expires_at > now()) DESC, g.expires_at, g.id

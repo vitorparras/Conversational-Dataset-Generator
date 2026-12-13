@@ -26,8 +26,12 @@ internal sealed record ActiveDomain(string Name, int Id)
 
     /// <summary>Whether the request posts a form whose page names a domain other than the one of work; a form that names none is the act of the domain of work.</summary>
     internal static async Task<bool> PostedElsewhereAsync(HttpContext context, string? active) =>
-        await RequestReader.FormAsync(context).ConfigureAwait(false) is { } form && form.TryGetValue(Field, out var page)
+        IsPlainForm(context.Request) && await RequestReader.FormAsync(context).ConfigureAwait(false) is { } form && form.TryGetValue(Field, out var page)
         && !string.Equals(page.ToString(), active, StringComparison.Ordinal);
+
+    // A multipart body is read as a stream by its own route, the sending of a batch: reading it here would spend it and buffer the file.
+    private static bool IsPlainForm(HttpRequest request) =>
+        request.ContentType?.StartsWith("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase) == true;
 
     /// <summary>The answer to an act posted from the page of another domain, with 409: nothing was done, and in which domain the person works now.</summary>
     internal static RazorComponentResult<ScreenFrame> Changed(HttpContext context)

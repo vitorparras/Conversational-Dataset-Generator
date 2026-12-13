@@ -650,16 +650,16 @@ public sealed class ReversalRoutesTests
     {
         await using var world = await StartAsync();
         var (request, _) = await world.AskedAsync();
-        var (absent, absentOther) = (await world.GetAsync(Missing), await world.GetAsync(Missing, world.Other));
+        var (absent, absentSecond, absentOther) = (await world.GetAsync(Missing), await world.GetAsync(Missing, world.Second), await world.GetAsync(Missing, world.Other));
 
         var answers = new[]
         {
-            await world.GetAsync(ScreenPaths.ReversalMineOf(request + 100)), await world.GetAsync(ScreenPaths.ReversalDecideOf(request + 100), world.Second),
-            await world.GetAsync(ScreenPaths.ReversalMineOf(request), world.Second),
+            (await world.GetAsync(ScreenPaths.ReversalMineOf(request + 100)), absent), (await world.GetAsync(ScreenPaths.ReversalDecideOf(request + 100), world.Second), absentSecond),
+            (await world.GetAsync(ScreenPaths.ReversalMineOf(request), world.Second), absentSecond),
         };
         var theirs = new[] { await world.GetAsync(ScreenPaths.ReversalMineOf(request), world.Other), await world.GetAsync(ScreenPaths.ReversalDecideOf(request), world.Other) };
 
-        Assert.All(answers, answer => Assert.Equal((HttpStatusCode.NotFound, WithoutAddress(absent.Page)), (answer.Status, WithoutAddress(answer.Page))));
+        Assert.All(answers, pair => Assert.Equal((HttpStatusCode.NotFound, WithoutAddress(pair.Item2.Page)), (pair.Item1.Status, WithoutAddress(pair.Item1.Page))));
         Assert.All(theirs, answer => Assert.Equal((HttpStatusCode.NotFound, WithoutAddress(absentOther.Page)), (answer.Status, WithoutAddress(answer.Page))));
     }
 

@@ -194,6 +194,19 @@ public sealed class SubmissionScreensRouteTests
     }
 
     [DatabaseFact]
+    public async Task SubmissionCarryingTheFieldOfAnotherDomainIsStillReadByItsOwnRouteAndAccepted()
+    {
+        await using var world = await World.StartAsync();
+        var fields = Fields();
+        fields[ActiveDomain.Field] = "zqx-outro-dominio";
+
+        var (status, location, _) = await world.PostAsync(fields);
+
+        var batch = Assert.Single(await world.BatchesAsync());
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.BatchOf(batch.Id)), (status, location));
+    }
+
+    [DatabaseFact]
     public async Task BatchDetailCountsByFormDestinationAndReplica()
     {
         await using var world = await World.StartAsync(replication: new ReplicationRule(minLength: 10, minSenders: 2));

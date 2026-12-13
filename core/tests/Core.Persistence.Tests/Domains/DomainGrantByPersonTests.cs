@@ -109,7 +109,7 @@ public sealed class DomainGrantByPersonTests(PeopleDatabase database) : IClassFi
         Assert.Equal(DomainGrantOutcome.NotGranted, revoked);
         Assert.Equal(
             $"{GrantsDatabase.Text(GrantsDatabase.Today(60))}",
-            await database.TextAsync($"SELECT (expires_at - interval '1 day')::date FROM public.domain_grant WHERE person_id = {person.Id} AND revoked_at IS NULL"));
+            await database.TextAsync($"SELECT (expires_at - interval '1 day')::date::text FROM public.domain_grant WHERE person_id = {person.Id} AND revoked_at IS NULL"));
     }
 
     [DatabaseFact]

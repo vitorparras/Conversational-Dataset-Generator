@@ -47,7 +47,8 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
     public async Task GrantIsMadeByKeyboardAndPassesTheAccessibilityCheck()
     {
         await using var tab = await OpenAsync($"{Route}/nova");
-        var last = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var last = Enumerable.Range(1, MaximumDays).Select(today.AddDays).First(day => day.Day == day.Month);
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         var keyboard = tab.Page.Keyboard;
 
@@ -59,8 +60,9 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
         await keyboard.PressAsync("Tab");
         Assert.Equal("nova-ate", await tab.Page.EvaluateAsync<string>(FocusedId));
 
-        // The tab opens in Brazilian Portuguese, so the segments of the date are day, month and year, each one passed on once its digits are typed; after the year, one Tab
-        // reaches the button of the calendar, still inside the field, and the next one the purpose.
+        // The order of the segments of a date follows the language of the browser itself, which the tab does not set: a day whose number is the one of its month reads the
+        // same in day, month and year and in month, day and year. Each segment passes on once its digits are typed; after the year, one Tab reaches the button of the
+        // calendar, still inside the field, and the next one the purpose.
         await keyboard.TypeAsync(last.ToString("ddMMyyyy", CultureInfo.InvariantCulture));
         await Expect(tab.Page.Locator("#nova-ate")).ToHaveValueAsync(last.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         await keyboard.PressAsync("Tab");

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Persistence.Domains;
@@ -126,10 +127,13 @@ internal static class ScreenGate
         }
 
         var grants = context.RequestServices.GetService<DomainGrants>();
+        var asked = Stopwatch.GetTimestamp();
         var inForce = grants is null || function is null
             ? new DomainGrantsInForce(new List<GrantedDomain>(), SinceLastCut: null)
             : await grants.InForceAsync(entered, function, context.RequestAborted).ConfigureAwait(false);
-        if (inForce.SinceLastCut is { } ago && context.RequestServices.GetRequiredService<SessionStore>().CloseOpenedBefore(SessionCookie.Read(context.Request), ago))
+        // The time the answer took is added to how long ago the cut was, so a session opened after the cut is never taken for one opened before it.
+        if (inForce.SinceLastCut is { } ago
+            && context.RequestServices.GetRequiredService<SessionStore>().CloseOpenedBefore(SessionCookie.Read(context.Request), ago + Stopwatch.GetElapsedTime(asked)))
         {
             return ScreenReach.Ended;
         }

@@ -201,7 +201,7 @@ public sealed class ScreenGateTests
 
         Assert.Equal(HttpStatusCode.OK, start.StatusCode);
         Assert.Contains("class=\"empty-state\"", page, StringComparison.Ordinal);
-        Assert.Contains("Nenhum domínio concedido a você", page, StringComparison.Ordinal);
+        Assert.Contains("Nenhum domínio concedido a você", WebUtility.HtmlDecode(page), StringComparison.Ordinal);
         Assert.DoesNotContain("<nav", page, StringComparison.Ordinal);
         Assert.DoesNotContain(DomainPicker.Field, page, StringComparison.Ordinal);
     }

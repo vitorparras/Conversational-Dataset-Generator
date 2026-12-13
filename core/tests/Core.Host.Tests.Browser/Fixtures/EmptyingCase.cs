@@ -61,7 +61,7 @@ internal sealed class EmptyingCase : IAsyncDisposable
                 Finish = async started =>
                 {
                     _ = await started.AddPersonAsync(ungranted, PersonFunctions.Curation, cancellationToken);
-                    await started.Database.RunAsOwnerAsync(SeededGrants.Granting(started.CuratorId, 1, PersonFunctions.Curation));
+                    await SeededGrants.GrantAsync(started.Database, started.CuratorId, Domain, PersonFunctions.Curation);
                 },
             },
             cancellationToken);

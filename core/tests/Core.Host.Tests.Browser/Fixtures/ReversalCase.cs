@@ -75,8 +75,8 @@ internal sealed class ReversalCase : IAsyncDisposable
                 Finish = async started =>
                 {
                     secondId = await started.AddPersonAsync(second, PersonFunctions.Curation, cancellationToken);
-                    await started.Database.RunAsOwnerAsync(
-                        SeededGrants.Granting(started.CuratorId, 1, PersonFunctions.Curation), SeededGrants.Granting(secondId, 1, PersonFunctions.Curation));
+                    await SeededGrants.GrantAsync(started.Database, started.CuratorId, Domain, PersonFunctions.Curation);
+                    await SeededGrants.GrantAsync(started.Database, secondId, Domain, PersonFunctions.Curation);
                 },
             },
             cancellationToken);

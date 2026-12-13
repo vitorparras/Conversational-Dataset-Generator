@@ -13,18 +13,22 @@ internal static class NoticeStatements
         """;
 
     /// <summary>
-    /// The notice of each grant in force that ends within the lead, to who granted it through the screen or, for a grant of the command, to each active person who curates the domain by
-    /// a grant in force, the grantee aside; a notice already written for the grant and the person is not written again, read or not.
+    /// The notice of each grant in force that ends within the lead, to who granted it through the screen while that person is active and curates the domain by a grant in force or,
+    /// for a grant of the command or of a person who no longer does, to each active person who curates the domain by a grant in force, the grantee aside; a notice already written
+    /// for the grant and the person is not written again, read or not. Answers how many of those grants had nobody to tell.
     /// </summary>
     internal const string NotifyEnding = """
-        INSERT INTO public.person_notice (person_id, code, grant_id)
-        SELECT DISTINCT COALESCE(g.granted_by_person, c.person_id), 'grant_ending', g.id FROM public.domain_grant g
-            LEFT JOIN LATERAL (SELECT cg.person_id FROM public.domain_grant cg JOIN public.person cp ON cp.id = cg.person_id AND cp.active
-                               WHERE g.granted_by_person IS NULL AND cg.domain_id = g.domain_id AND cg.person_id <> g.person_id AND cg.revoked_at IS NULL AND cg.expires_at > now()
-                                 AND COALESCE(cg.function_name, cp.function_name) = @curation) c ON true
-        WHERE g.revoked_at IS NULL AND g.expires_at > now() AND g.expires_at <= now() + make_interval(days => @lead)
-          AND COALESCE(g.granted_by_person, c.person_id) IS NOT NULL AND NOT public.restore_window_is_open()
-        ON CONFLICT DO NOTHING
+        WITH curating AS (SELECT cg.person_id, cg.domain_id FROM public.domain_grant cg JOIN public.person cp ON cp.id = cg.person_id AND cp.active
+                          WHERE cg.revoked_at IS NULL AND cg.expires_at > now() AND COALESCE(cg.function_name, cp.function_name) = @curation),
+             ending AS (SELECT g.id, g.person_id, g.domain_id, k.person_id AS grantor FROM public.domain_grant g
+                            LEFT JOIN curating k ON k.person_id = g.granted_by_person AND k.domain_id = g.domain_id
+                        WHERE g.revoked_at IS NULL AND g.expires_at > now() AND g.expires_at <= now() + make_interval(days => @lead) AND NOT public.restore_window_is_open()),
+             told AS (SELECT e.id, COALESCE(e.grantor, c.person_id) AS person_id FROM ending e
+                          LEFT JOIN curating c ON e.grantor IS NULL AND c.domain_id = e.domain_id AND c.person_id <> e.person_id),
+             made AS (INSERT INTO public.person_notice (person_id, code, grant_id)
+                      SELECT DISTINCT person_id, 'grant_ending', id FROM told WHERE person_id IS NOT NULL
+                      ON CONFLICT DO NOTHING RETURNING 1)
+        SELECT count(*)::integer FROM told WHERE person_id IS NULL
         """;
     internal const string UnreadCount = "SELECT count(*) FROM public.person_notice WHERE person_id = @person AND read_at IS NULL";
     internal const string MarkRead =

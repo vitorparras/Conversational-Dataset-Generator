@@ -59,7 +59,7 @@ public sealed class PersonNotices
         }
     }
 
-    /// <summary>Tells each grant in force that ends within the lead to who answers for it (#113 CA-3), once per grant; returns how many notices were written.</summary>
+    /// <summary>Tells each grant in force that ends within the lead to who answers for it (#113 CA-3), once per grant; returns how many of those grants had nobody to tell.</summary>
     public async Task<int> NotifyEndingGrantsAsync(int leadDays, CancellationToken cancellationToken)
     {
         var command = dataSource.CreateCommand(NoticeStatements.NotifyEnding);
@@ -67,7 +67,7 @@ public sealed class PersonNotices
         {
             PersonQueries.Add(command, "lead", NpgsqlDbType.Integer, leadDays);
             PersonQueries.Add(command, "curation", NpgsqlDbType.Text, PersonFunctions.Curation);
-            return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            return (int)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
         }
     }
 

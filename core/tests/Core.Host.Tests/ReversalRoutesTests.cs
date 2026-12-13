@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
+using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content.Reversal;
@@ -622,6 +623,24 @@ public sealed class ReversalRoutesTests
         Assert.Contains($"Recusado</span> <code>", mine.Page, StringComparison.Ordinal);
         Assert.Contains($"</code> no item {item}</p>", mine.Page, StringComparison.Ordinal);
         Assert.Equal("0", await world.ScalarAsync(CountAuthorizations));
+    }
+
+    [DatabaseFact]
+    public async Task ReversalWorksInTheDomainChosenAndNotInTheFirstGranted()
+    {
+        await using var world = await StartAsync();
+        var (request, _) = await world.AskedAsync();
+        var other = SubmissionWorld.NameOf(SubmissionWorld.OtherDomain);
+
+        var asking = await world.GetAsync($"{ScreenPaths.ReversalAsk}?{DomainPicker.Field}={other}");
+        var first = await world.GetAsync(ScreenPaths.ReversalMine);
+        var chosen = await world.GetAsync($"{ScreenPaths.ReversalMine}?{DomainPicker.Field}={other}");
+        var followed = await world.GetAsync($"{ScreenPaths.ReversalMineOf(request)}?{DomainPicker.Field}={other}");
+
+        Assert.Contains($"id=\"{ActiveDomain.Field}\" name=\"{ActiveDomain.Field}\" value=\"{other}\"", asking.Page, StringComparison.Ordinal);
+        Assert.Contains(ScreenPaths.ReversalMineOf(request), first.Page, StringComparison.Ordinal);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (chosen.Status, followed.Status));
+        Assert.DoesNotContain(ScreenPaths.ReversalMineOf(request), chosen.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]

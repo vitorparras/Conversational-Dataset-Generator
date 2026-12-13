@@ -81,7 +81,7 @@ internal sealed class GrantDesk
     internal async Task<int?> RevokeAsync(long by, string domain, GrantLine line, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(line);
-        if (await registry.RevokeAsync(by, line.Grantee, domain, cancellationToken).ConfigureAwait(false) != DomainGrantOutcome.Revoked)
+        if (await registry.RevokeAsync(by, line.Id, line.Grantee, domain, cancellationToken).ConfigureAwait(false) != DomainGrantOutcome.Revoked)
         {
             return null;
         }
@@ -109,6 +109,7 @@ internal sealed class GrantDesk
         var now = clock.GetUtcNow();
         var situation = record switch
         {
+            { RevokedAt: not null, Renewed: true } => GrantSituation.Renewed,
             { RevokedAt: not null } => GrantSituation.Revoked,
             _ when record.ExpiresAt <= now => GrantSituation.Expired,
             _ when record.ExpiresAt - now <= TimeSpan.FromDays(limits.NoticeLeadDays) => GrantSituation.EndsSoon,

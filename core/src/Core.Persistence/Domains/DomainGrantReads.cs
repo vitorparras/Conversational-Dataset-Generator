@@ -37,7 +37,7 @@ internal static class DomainGrantReads
                 {
                     records.Add(new DomainGrantRecord(
                         reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetFieldValue<DateTimeOffset>(3), reader.GetFieldValue<DateTimeOffset>(4),
-                        reader.IsDBNull(5) ? null : reader.GetFieldValue<DateTimeOffset>(5), reader.IsDBNull(6) ? null : reader.GetString(6), reader.IsDBNull(7) ? null : reader.GetString(7)));
+                        reader.IsDBNull(5) ? null : reader.GetFieldValue<DateTimeOffset>(5), reader.IsDBNull(6) ? null : reader.GetString(6), reader.IsDBNull(7) ? null : reader.GetString(7), reader.GetBoolean(8)));
                 }
 
                 return records;
@@ -70,10 +70,10 @@ internal static class DomainGrantReads
     private static async Task<DomainGrantsInForce> InForceOfAsync(DbDataReader reader, CancellationToken cancellationToken)
     {
         var names = new List<GrantedDomain>();
-        DateTimeOffset? cut = null;
+        TimeSpan? cut = null;
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            cut = reader.IsDBNull(2) ? null : reader.GetFieldValue<DateTimeOffset>(2);
+            cut = reader.IsDBNull(2) ? null : reader.GetFieldValue<TimeSpan>(2);
             if (!reader.IsDBNull(0))
             {
                 names.Add(new GrantedDomain(reader.GetString(0), reader.GetString(1)));

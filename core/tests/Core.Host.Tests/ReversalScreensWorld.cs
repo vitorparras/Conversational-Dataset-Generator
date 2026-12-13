@@ -19,8 +19,8 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The screens of the request to reverse a marker and of its authorization (issues 614 and 615) behind the real gates, the real routes and the desk the root registers, over a database of their
-/// own: two people of the curation of the first domain, one of the curation of the second, and the person who annotates, granted the first. The key is read by the root, from a source of the
-/// test that holds the labels of the map; the clock is the world's, so that the test sets the day.
+/// own: two people of the curation of the first domain, the first of them granted the second after it, one of the curation of the second, and the person who annotates, granted the first.
+/// The key is read by the root, from a source of the test that holds the labels of the map; the clock is the world's, so that the test sets the day.
 /// </summary>
 internal sealed class ReversalScreensWorld : IAsyncDisposable
 {
@@ -106,7 +106,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 .AddSingleton<TimeProvider>(clock).AddSingleton<RecordedLog>().AddSingleton<ILoggerProvider>(provider => provider.GetRequiredService<RecordedLog>())
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
-                .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other]))),
+                .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other, people.Curator]))),
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);

@@ -40,21 +40,20 @@ internal static class ReversalScreensEndpoint
     /// </summary>
     internal static async Task<IResult> ActingAsync(HttpContext context, ReversalDesk? desk, Func<Acting, Task<IResult>> step)
     {
-        var granted = context.Features.Get<ScreenReach>()?.Active;
         if (desk is null)
         {
             return ScreenResult.Unavailable(context);
         }
 
-        if (granted is null || RequestReader.SessionOf(context) is not { } actor || await desk.DomainIdOfAsync(granted, context.RequestAborted) is not { } id)
+        if (RequestReader.SessionOf(context) is not { } actor || await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync) is not { } domain)
         {
             return ScreenResult.NotFound(context);
         }
 
         using var access = await desk.OpenAsync(context.RequestAborted);
-        return access is null ? ScreenResult.Unavailable(context) : await step(new Acting(desk, access, new EmptyingScreensEndpoint.ActiveDomain(granted, id), actor));
+        return access is null ? ScreenResult.Unavailable(context) : await step(new Acting(desk, access, domain, actor));
     }
 
     /// <summary>What a step acts over: the desk, the requests opened with the key read now, the domain where the person of the session acts, and that person.</summary>
-    internal sealed record Acting(ReversalDesk Desk, ReversalAccess Access, EmptyingScreensEndpoint.ActiveDomain Domain, long Actor);
+    internal sealed record Acting(ReversalDesk Desk, ReversalAccess Access, ActiveDomain Domain, long Actor);
 }

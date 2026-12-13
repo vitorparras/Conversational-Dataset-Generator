@@ -21,7 +21,7 @@ internal static class EmptyingActEndpoint
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
 
-        var domain = await EmptyingScreensEndpoint.ActiveAsync(context, desk);
+        var domain = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
         if (domain is null)
         {
             return ScreenResult.NotFound(context);
@@ -44,7 +44,7 @@ internal static class EmptyingActEndpoint
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
 
-        var domain = await EmptyingScreensEndpoint.ActiveAsync(context, desk);
+        var domain = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
         var entered = RequestReader.SessionOf(context);
         if (domain is null || entered is not { } identifier)
         {
@@ -58,7 +58,7 @@ internal static class EmptyingActEndpoint
             : PageRedirect.Of(context, EmptyingScreensEndpoint.Back(typed));
     }
 
-    private static async Task<IResult> ActAsync(HttpContext context, ItemEmptyingDesk desk, EmptyingScreensEndpoint.ActiveDomain domain, long identifier, Posted posted)
+    private static async Task<IResult> ActAsync(HttpContext context, ItemEmptyingDesk desk, ActiveDomain domain, long identifier, Posted posted)
     {
         var given = posted.Form?[EmptyingConfirmScreen.MotiveField].ToString();
         var asked = new Asked(given, posted.Form?[EmptyingConfirmScreen.ReferenceField].ToString() ?? string.Empty, Problem.None);
@@ -76,7 +76,7 @@ internal static class EmptyingActEndpoint
     /// What the act ended in: the page of the item for an emptying or one already done, the form of the entry for an item that is not there,
     /// and the confirmation again for what the form got wrong.
     /// </summary>
-    private static IResult Answered(HttpContext context, EmptyingOutcome outcome, EmptyingScreensEndpoint.ActiveDomain domain, long item, Asked asked)
+    private static IResult Answered(HttpContext context, EmptyingOutcome outcome, ActiveDomain domain, long item, Asked asked)
     {
         var entry = EmptyingScreensEndpoint.Back(item);
         return outcome switch
@@ -92,7 +92,7 @@ internal static class EmptyingActEndpoint
     }
 
     private static RazorComponentResult<ScreenFrame> Confirmation(
-        HttpContext context, EmptyingScreensEndpoint.ActiveDomain domain, long item, Asked asked, int status = StatusCodes.Status200OK)
+        HttpContext context, ActiveDomain domain, long item, Asked asked, int status = StatusCodes.Status200OK)
     {
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {

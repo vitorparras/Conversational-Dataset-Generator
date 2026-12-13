@@ -1,0 +1,16 @@
+@using Core.Host.Endpoints
+
+<h1>@Title</h1>
+<div>
+    <p id="dominio-mudou">Nada foi feito: esta página foi aberta em outro domínio, e o domínio de trabalho agora é <strong>@Frame.Active</strong>, escolhido em outra aba ou janela. Abra a página de novo no domínio em que quer agir.</p>
+    <Button Href="@ScreenPaths.Home" Kind="Button.Look.Secondary">Ir para o início</Button>
+</div>
+
+@code {
+    /// <summary>The title of the page and of its heading.</summary>
+    internal const string Title = "O domínio de trabalho mudou";
+
+    /// <summary>The page around the screen, which says the domain of work in force.</summary>
+    [CascadingParameter]
+    public required ScreenFrame Frame { get; set; }
+}

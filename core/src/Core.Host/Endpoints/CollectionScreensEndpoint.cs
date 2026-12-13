@@ -64,7 +64,7 @@ internal static class CollectionScreensEndpoint
         }
 
         var version = context.Request.Query[ItemScreen.VersionKey].ToString();
-        var domainId = context.Features.Get<ScreenReach>()?.Active is { } active ? await desk.DomainIdOfAsync(active, context.RequestAborted) : null;
+        var domainId = (await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync))?.Id;
         if (id <= 0 || domainId is not { } domain || RequestReader.SessionOf(context) is not { } reader || version is not ("" or ItemScreen.OpenVersion)
             || await desk.FactsAsync(domain, id, context.RequestAborted) is not { } facts)
         {

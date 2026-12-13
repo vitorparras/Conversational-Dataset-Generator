@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Persistence.Domains;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.Notices;
@@ -39,7 +40,7 @@ public sealed class DomainGrantByPersonTests(PeopleDatabase database) : IClassFi
         var (screen, curator, person, domain) = await SceneAsync();
         _ = await screen.GrantAsync(person.Id, curator.Name, domain, GrantsDatabase.Terms(30), Token);
 
-        var revoked = await screen.RevokeAsync(curator.Id, curator.Name, domain, Token);
+        var revoked = await screen.RevokeAsync(curator.Id, await GrantOfAsync(curator.Id), curator.Name, domain, Token);
         var renewed = await screen.RenewAsync(curator.Id, curator.Name, domain, GrantsDatabase.Today(60), Token);
         var refusal = await database.RefusedToOwnerAsync($"UPDATE public.domain_grant SET revoked_by_person = person_id, revoked_at = now() WHERE person_id = {curator.Id}");
 
@@ -66,7 +67,7 @@ public sealed class DomainGrantByPersonTests(PeopleDatabase database) : IClassFi
         var (screen, curator, person, domain) = await SceneAsync();
         _ = await screen.GrantAsync(curator.Id, person.Name, domain, GrantsDatabase.Terms(30), Token);
 
-        var revoked = await screen.RevokeAsync(curator.Id, person.Name, domain, Token);
+        var revoked = await screen.RevokeAsync(curator.Id, await GrantOfAsync(person.Id), person.Name, domain, Token);
 
         Assert.Equal(DomainGrantOutcome.Revoked, revoked);
         Assert.Equal(
@@ -92,7 +93,23 @@ public sealed class DomainGrantByPersonTests(PeopleDatabase database) : IClassFi
                 "(g.revoked_at IS NOT NULL AND EXISTS (SELECT 1 FROM public.domain_grant n WHERE n.person_id = g.person_id AND n.granted_at = g.revoked_at))::text), ';' ORDER BY g.id) " +
                 $"FROM public.domain_grant g WHERE g.person_id = {person.Id}"));
         Assert.Equal($"{curator.Id},domain_granted;{curator.Id},domain_grant_revoked;{curator.Id},domain_granted", await database.TextAsync(EventsOf(person.Id)));
-        Assert.Null((await screen.InForceAsync(person.Id, Token)).LastCut);
+        Assert.Null((await screen.InForceAsync(person.Id, Token)).SinceLastCut);
+    }
+
+    [DatabaseFact]
+    public async Task RevocationOfAGrantRenewedMeanwhileLeavesTheNewGrantInForce()
+    {
+        var (screen, curator, person, domain) = await SceneAsync();
+        _ = await screen.GrantAsync(curator.Id, person.Name, domain, GrantsDatabase.Terms(30), Token);
+        var seen = await GrantOfAsync(person.Id);
+        _ = await screen.RenewAsync(curator.Id, person.Name, domain, GrantsDatabase.Today(60), Token);
+
+        var revoked = await screen.RevokeAsync(curator.Id, seen, person.Name, domain, Token);
+
+        Assert.Equal(DomainGrantOutcome.NotGranted, revoked);
+        Assert.Equal(
+            $"{GrantsDatabase.Text(GrantsDatabase.Today(60))}",
+            await database.TextAsync($"SELECT (expires_at - interval '1 day')::date FROM public.domain_grant WHERE person_id = {person.Id} AND revoked_at IS NULL"));
     }
 
     [DatabaseFact]
@@ -122,10 +139,23 @@ public sealed class DomainGrantByPersonTests(PeopleDatabase database) : IClassFi
             await database.RefusedToAppAsync($"DELETE FROM public.domain_grant WHERE person_id = {person.Id}"),
             await database.RefusedToAppAsync("TRUNCATE public.domain_grant"),
         };
-        var revoked = await screen.RevokeAsync(curator.Id, person.Name, domain, Token);
+        var revoked = await screen.RevokeAsync(curator.Id, await GrantOfAsync(person.Id), person.Name, domain, Token);
 
         Assert.All(refused, refusal => Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, refusal.SqlState));
         Assert.Equal(DomainGrantOutcome.Revoked, revoked);
+    }
+
+    [DatabaseFact]
+    public async Task GrantTheApplicationWritesWithoutItsAuthorIsRefusedByTheDatabase()
+    {
+        var (_, _, person, domain) = await SceneAsync();
+
+        var refusal = await database.RefusedToAppAsync(
+            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) " +
+            $"SELECT {person.Id}, id, now() + interval '30 days', '{GrantsDatabase.Purpose}', '{GrantsDatabase.Term}', 'Anotação' FROM public.domain WHERE name = '{domain}'");
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "domain_grant_has_author"), (refusal.SqlState, refusal.ConstraintName));
+        Assert.Equal("0", await database.TextAsync($"SELECT count(*) FROM public.domain_grant WHERE person_id = {person.Id}"));
     }
 
     public async ValueTask DisposeAsync()
@@ -135,6 +165,9 @@ public sealed class DomainGrantByPersonTests(PeopleDatabase database) : IClassFi
             await owner.DisposeAsync();
         }
     }
+
+    private async Task<long> GrantOfAsync(long personId) =>
+        long.Parse(await database.TextAsync($"SELECT max(id) FROM public.domain_grant WHERE person_id = {personId}"), CultureInfo.InvariantCulture);
 
     private static string EventsOf(long personId) =>
         "SELECT string_agg(concat_ws(',', COALESCE(e.actor_person_id::text, 'system'), e.step), ';' ORDER BY e.sequence) " +

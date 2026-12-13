@@ -1,0 +1,8 @@
+@using Core.Host.Endpoints
+<input type="hidden" id="@ActiveDomain.Field" name="@ActiveDomain.Field" value="@Frame.Active" />
+
+@code {
+    /// <summary>The page around the form, whose domain of work is the one the form acts in: the gate does not do the act when the domain of work changed meanwhile.</summary>
+    [CascadingParameter]
+    public required ScreenFrame Frame { get; set; }
+}

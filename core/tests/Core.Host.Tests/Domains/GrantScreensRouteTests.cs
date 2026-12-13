@@ -1,16 +1,9 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using Core.Host.Domains;
 using Core.Host.Endpoints;
-using Core.Host.Operators;
 using Core.Host.Screens;
-using Core.Persistence.Domains;
-using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
-using Core.Platform.Sessions;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
+using static Core.Host.Tests.Domains.GrantScreensWorld;
 
 namespace Core.Host.Tests.Domains;
 
@@ -21,15 +14,6 @@ namespace Core.Host.Tests.Domains;
 [Trait("Category", "Database")]
 public sealed class GrantScreensRouteTests
 {
-    private const string Domain = "zqx-dominio-a";
-    private const string Curator = "zqx-curadora";
-    private const string Annotator = "zqx-anotadora";
-    private const string Newcomer = "zqx-recem-chegada";
-    private const string Browser = "text/html";
-    private const int MaximumDays = 90;
-
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
     [DatabaseFact]
     public async Task OnlyCurationOfTheDomainReachesTheGrants()
     {
@@ -160,90 +144,4 @@ public sealed class GrantScreensRouteTests
         [GrantRefusal.PurposeField] = "zqx-finalidade",
         [GrantRefusal.TermField] = "ZQX-TERMO-1",
     };
-
-    private static async Task<string> TextOf(HttpResponseMessage response) => WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token));
-
-    private static async Task<ScratchDatabase> SeededAsync()
-    {
-        var database = await ScratchDatabase.MigratedAsync();
-        await database.RunAsOwnerAsync(
-            $"INSERT INTO public.domain (name) VALUES ('{Domain}')",
-            $"INSERT INTO public.person (name, function_name) VALUES ('{Curator}', 'Curadoria do acervo'), ('{Annotator}', 'Anotação'), ('{Newcomer}', 'Anotação')");
-        await using var owner = NpgsqlDataSource.Create(database.OwnerConnectionString);
-        var terms = new DomainGrantTerms(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30), "zqx-finalidade", "ZQX-TERMO-0", "Curadoria do acervo");
-        Assert.Equal(DomainGrantOutcome.Granted, await new DomainGrantRegistry(owner).GrantAsync(Curator, Domain, terms, Token));
-        return database;
-    }
-
-    [SuppressMessage("Reliability", "CA2000", Justification = "The screens take the source and the host they are given and let go of them with themselves.")]
-    private static async Task<Screens> HostAsync(ScratchDatabase database)
-    {
-        var source = NpgsqlDataSource.Create(database.AppConnectionString);
-        var owner = NpgsqlDataSource.Create(database.OwnerConnectionString);
-        var people = new PersonRegistry(source);
-        var ids = new Dictionary<string, long>(StringComparer.Ordinal);
-        foreach (var person in new[] { Curator, Annotator, Newcomer })
-        {
-            ids[person] = (await people.IdOfAsync(person, Token))!.Value;
-        }
-
-        var staff = new OperatorAdministration(
-            people,
-            new PersonCredentials(source, new PasswordDerivation(1)),
-            new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System),
-            new PersonNotices(source));
-        var host = await SessionedHost.StartAsync(
-            services => services.AddSingleton(new ServiceCollection().BuildServiceProvider()).AddSingleton(staff).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
-                .AddSingleton(provider => new GrantDesk(source, provider.GetRequiredService<SessionStore>(), new GrantLimits(MaximumDays, 7), TimeProvider.System)),
-            routes =>
-            {
-                ScreenGate.Use((IApplicationBuilder)routes);
-                GrantScreensEndpoint.Map(routes);
-            },
-            Token);
-        return new Screens(host, source, owner, ids);
-    }
-
-    private sealed class Screens(SessionedHost host, NpgsqlDataSource source, NpgsqlDataSource owner, Dictionary<string, long> ids) : IAsyncDisposable
-    {
-        internal string Open(string person) => host.Sessions.Open(ids[person]);
-
-        internal long? Resolve(string session) => host.Sessions.Resolve(session);
-
-        internal async Task<HttpResponseMessage> GetAsync(string person, string path)
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
-            request.Headers.Accept.ParseAdd(Browser);
-            return await host.SendAsync(request, Open(person), encrypted: true, Token);
-        }
-
-        internal async Task<HttpResponseMessage> PostAsync(string path, IEnumerable<KeyValuePair<string, string>> form)
-        {
-            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(path, UriKind.Relative)) { Content = new FormUrlEncodedContent(form) };
-            request.Headers.Accept.ParseAdd(Browser);
-            return await host.SendAsync(request, Open(Curator), encrypted: true, Token);
-        }
-
-        internal async Task GrantAsOwnerAsync(string person, string function, DateOnly until) =>
-            Assert.Equal(DomainGrantOutcome.Granted, await new DomainGrantRegistry(owner).GrantAsync(person, Domain, new DomainGrantTerms(until, "zqx-finalidade", "ZQX-TERMO-2", function), Token));
-
-        internal Task<long> InForceIdAsync(string person) =>
-            CountAsync($"SELECT g.id FROM public.domain_grant g JOIN public.person p ON p.id = g.person_id WHERE p.name = '{person}' AND g.revoked_at IS NULL AND g.expires_at > now()");
-
-        internal Task<long> GrantsOfAsync(string person) =>
-            CountAsync($"SELECT count(*) FROM public.domain_grant g JOIN public.person p ON p.id = g.person_id WHERE p.name = '{person}'");
-
-        internal async Task<long> CountAsync(string sql)
-        {
-            await using var command = owner.CreateCommand(sql);
-            return Convert.ToInt64(await command.ExecuteScalarAsync(Token), System.Globalization.CultureInfo.InvariantCulture);
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            await host.DisposeAsync();
-            await source.DisposeAsync();
-            await owner.DisposeAsync();
-        }
-    }
 }

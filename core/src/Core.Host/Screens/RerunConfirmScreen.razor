@@ -5,6 +5,7 @@
 <h1>@Title</h1>
 <p class="status">@Items de @Domain @(Queued == 1 ? "entra" : "entram") na fila, pela versão @Current.</p>
 <form class="form" method="post" action="@ScreenPaths.RerunConfirm" data-wait="reexecucao-espera" novalidate>
+    <PageDomain />
     @if (OpenRerun is not null)
     {
         <Notice Kind="Notice.Tone.Error">@NotWrittenWithOpen</Notice>

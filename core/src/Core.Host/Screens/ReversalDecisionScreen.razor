@@ -43,6 +43,7 @@
                 <p>@Requester, em @ReversalMark.DayOf(Request.RequestedAt).</p>
             </details>
             <form class="form" method="post" action="@ScreenPaths.ReversalDecideOf(Request.Id)" novalidate>
+                <PageDomain />
                 <Field Id="validade" Name="@ReversalDecisionEndpoint.UntilField" Caption="Autorizar este pedido até (opcional)" Type="date" Value="@Until"
                        Min="@First.ToString("O", CultureInfo.InvariantCulture)" Max="@Last.ToString("O", CultureInfo.InvariantCulture)"
                        Hint="@($"Vai até {LastShown}, o prazo pedido. Para encurtar, escolha um dia antes.")" Error="@UntilError" Autofocus="@(UntilError is not null)" />

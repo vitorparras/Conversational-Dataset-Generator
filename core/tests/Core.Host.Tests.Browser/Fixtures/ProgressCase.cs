@@ -35,7 +35,7 @@ internal static class ProgressCase
         Finish = async host =>
         {
             var evaluator = await host.AddPersonAsync(Evaluator, "Avaliação", CancellationToken.None);
-            await host.Database.RunAsOwnerAsync(SeededGrants.Granting(evaluator, 1, "Avaliação"));
+            await SeededGrants.GrantAsync(host.Database, evaluator, Granted, "Avaliação");
         },
     };
 }

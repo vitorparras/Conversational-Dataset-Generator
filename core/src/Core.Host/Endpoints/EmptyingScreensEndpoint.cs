@@ -27,13 +27,6 @@ internal static class EmptyingScreensEndpoint
         _ = endpoints.MapPost(ScreenPaths.EmptyingConfirm, EmptyingActEndpoint.EmptyAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
     }
 
-    /// <summary>The domain of work of whoever entered, as the screen gate chose it, with its identifier; none when no domain is granted or the name is of no domain.</summary>
-    internal static async Task<ActiveDomain?> ActiveAsync(HttpContext context, ItemEmptyingDesk desk)
-    {
-        var granted = context.Features.Get<ScreenReach>()?.Active;
-        return granted is not null && await desk.DomainIdOfAsync(granted, context.RequestAborted) is { } id ? new ActiveDomain(granted, id) : null;
-    }
-
     internal static bool TryItem(string typed, out long item) =>
         long.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out item) && item > 0;
 
@@ -49,7 +42,7 @@ internal static class EmptyingScreensEndpoint
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
 
-        var domain = await ActiveAsync(context, desk);
+        var domain = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
         return domain is null ? ScreenResult.NotFound(context) : await LookedUpAsync(context, desk, domain);
     }
 
@@ -97,7 +90,4 @@ internal static class EmptyingScreensEndpoint
         });
 
     private static EmptyingScreen.Record Shown(EmptiedItem record) => new(record.At, record.Executor, record.Motive, record.Reference);
-
-    /// <summary>The domain the screens work in: its name, which the pages say, and its identifier, which the server asks by.</summary>
-    internal sealed record ActiveDomain(string Name, int Id);
 }

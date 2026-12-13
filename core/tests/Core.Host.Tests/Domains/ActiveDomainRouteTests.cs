@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
@@ -51,7 +52,24 @@ public sealed partial class ActiveDomainRouteTests
 
         var acting = await screens.ActingAsync(reach);
 
-        Assert.Equal(new EmptyingScreensEndpoint.ActiveDomain(Curated, 2), acting);
+        Assert.Equal(new ActiveDomain(Curated, screens.CuratedId), acting);
+    }
+
+    [DatabaseFact]
+    public async Task ActPostedFromThePageOfAnotherDomainIsNotDoneAndSaysTheDomainOfWork()
+    {
+        await using var screens = await ScreensAsync();
+        var session = screens.Open();
+        _ = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Curated}", session);
+        var form = await screens.PageAsync($"{ScreenPaths.EmptyingConfirm}?{EmptyingScreen.ItemField}=1", session);
+
+        var (elsewhere, page) = await screens.PostAsync(Annotated, session);
+        var (here, _) = await screens.PostAsync(Curated, session);
+
+        Assert.Contains($"id=\"{ActiveDomain.Field}\" name=\"{ActiveDomain.Field}\" value=\"{Curated}\"", form, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Conflict, elsewhere);
+        Assert.NotEqual(HttpStatusCode.Conflict, here);
+        Assert.Matches($"id=\"dominio-mudou\"[^>]*>[^<]*<strong>{Curated}</strong>", page);
     }
 
     [DatabaseFact]
@@ -125,7 +143,9 @@ public sealed partial class ActiveDomainRouteTests
             $"INSERT INTO public.person (name, function_name) VALUES ('{Person}', 'Anotação')");
         var source = NpgsqlDataSource.Create(database.AppConnectionString);
         var person = (await new PersonRegistry(source).IdOfAsync(Person, Token))!.Value;
-        await database.RunAsOwnerAsync(SeededGrants.Granting(person, 1, "Anotação"), SeededGrants.Granting(person, 2, PersonFunctions.Curation));
+        await SeededGrants.GrantAsync(database, person, Annotated, "Anotação");
+        await SeededGrants.GrantAsync(database, person, Curated, PersonFunctions.Curation);
+        var curated = int.Parse((await database.FirstColumnAsOwnerAsync($"SELECT id::text FROM public.domain WHERE name = '{Curated}'"))[0], CultureInfo.InvariantCulture);
         var staff = new OperatorAdministration(
             new PersonRegistry(source),
             new PersonCredentials(source, new PasswordDerivation(1)),
@@ -141,22 +161,36 @@ public sealed partial class ActiveDomainRouteTests
                 EmptyingScreensEndpoint.Map(routes);
             },
             Token);
-        return new Screens(database, host, source, person);
+        return new Screens(database, host, source, (person, curated));
     }
 
-    private sealed class Screens(ScratchDatabase database, SessionedHost host, NpgsqlDataSource source, long person) : IAsyncDisposable
+    private sealed class Screens(ScratchDatabase database, SessionedHost host, NpgsqlDataSource source, (long Person, int Curated) ids) : IAsyncDisposable
     {
-        internal string Open() => host.Sessions.Open(person);
+        /// <summary>The identifier the database gave the domain the person curates.</summary>
+        internal int CuratedId => ids.Curated;
 
-        internal Task<EmptyingScreensEndpoint.ActiveDomain?> ActingAsync(ScreenReach reach)
+        internal string Open() => host.Sessions.Open(ids.Person);
+
+        internal Task<ActiveDomain?> ActingAsync(ScreenReach reach)
         {
             var context = new DefaultHttpContext();
             context.Features.Set(reach);
-            return EmptyingScreensEndpoint.ActiveAsync(context, ItemEmptyingDesk.On(source));
+            return ActiveDomain.OfAsync(context, ItemEmptyingDesk.On(source).DomainIdOfAsync);
         }
 
-        internal Task RevokeAsync(string domain) => database.RunAsOwnerAsync(
-            $"UPDATE public.domain_grant g SET revoked_at = now() FROM public.domain d WHERE d.id = g.domain_id AND d.name = '{domain}' AND g.person_id = {person}");
+        internal Task RevokeAsync(string domain) => SeededGrants.RevokeAsync(database, ids.Person, domain);
+
+        /// <summary>The emptying of no item posted from a page of the domain given: the status, and the page answered.</summary>
+        internal async Task<(HttpStatusCode Status, string Page)> PostAsync(string pageDomain, string session)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(ScreenPaths.EmptyingConfirm, UriKind.Relative))
+            {
+                Content = new FormUrlEncodedContent([new(ActiveDomain.Field, pageDomain), new(EmptyingScreen.ItemField, "0")]),
+            };
+            request.Headers.Accept.ParseAdd(BrowserAccept);
+            using var response = await host.SendAsync(request, session, encrypted: true, Token);
+            return (response.StatusCode, await response.Content.ReadAsStringAsync(Token));
+        }
 
         internal async Task<HttpStatusCode> StatusAsync(string path, string session)
         {

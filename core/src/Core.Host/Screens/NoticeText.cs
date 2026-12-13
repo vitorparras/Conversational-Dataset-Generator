@@ -6,7 +6,7 @@ namespace Core.Host.Screens;
 
 /// <summary>
 /// The words of each notice, fixed by its code: no detail of the chain reaches a notice, only the code, the number the act ended, and, for a grant ending (#596), what the grant it points to
-/// says, read when the notice is shown.
+/// says, read when the notice is shown, or, when it can no longer be read, that one is ending.
 /// </summary>
 internal static class NoticeText
 {
@@ -14,7 +14,7 @@ internal static class NoticeText
     {
         NoticeCode.PasswordReset => PasswordReset(notice.SessionsEnded ?? 0),
         NoticeCode.DomainReadOnly => "A escrita nos domínios foi suspensa porque a cadeia de custódia não conferiu na última verificação. A leitura continua.",
-        NoticeCode.GrantEnding when notice.Grant is { } grant => GrantEnding(grant),
+        NoticeCode.GrantEnding => notice.Grant is { } grant ? GrantEnding(grant) : "Um acesso que você acompanha está perto do fim, mas a concessão não pôde ser lida.",
         _ => throw new ArgumentOutOfRangeException(nameof(notice), notice.Code, "The notice has a code the screen has no words for."),
     };
 

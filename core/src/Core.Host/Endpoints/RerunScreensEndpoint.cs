@@ -29,7 +29,7 @@ internal static class RerunScreensEndpoint
             return ScreenResult.Unavailable(context);
         }
 
-        return await ActiveAsync(context, desk) is { } domain
+        return await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync) is { } domain
             ? ScreenResult.Of(context, typeof(RerunScreen), RerunScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 [nameof(RerunScreen.Domain)] = domain.Name,
@@ -47,7 +47,7 @@ internal static class RerunScreensEndpoint
             return ScreenResult.Unavailable(context);
         }
 
-        if (await ActiveAsync(context, desk) is not { } domain)
+        if (await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync) is not { } domain)
         {
             return ScreenResult.NotFound(context);
         }
@@ -67,7 +67,7 @@ internal static class RerunScreensEndpoint
             return ScreenResult.Unavailable(context);
         }
 
-        var domain = await ActiveAsync(context, desk);
+        var domain = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
         if (domain is null || RequestReader.SessionOf(context) is not { } entered)
         {
             return ScreenResult.NotFound(context);
@@ -103,7 +103,7 @@ internal static class RerunScreensEndpoint
             return ScreenResult.Unavailable(context);
         }
 
-        return await ActiveAsync(context, desk) is { } domain && await desk.ProgressAsync(domain.Id, id, context.RequestAborted) is { } followed
+        return await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync) is { } domain && await desk.ProgressAsync(domain.Id, id, context.RequestAborted) is { } followed
             ? ScreenResult.Of(context, typeof(RerunProgressScreen), RerunProgressScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 [nameof(RerunProgressScreen.Id)] = id,
@@ -114,15 +114,8 @@ internal static class RerunScreensEndpoint
             : ScreenResult.NotFound(context);
     }
 
-    /// <summary>The domain of work of whoever entered, as the screen gate chose it, with its identifier; none when no domain is granted or the name is of no domain.</summary>
-    private static async Task<EmptyingScreensEndpoint.ActiveDomain?> ActiveAsync(HttpContext context, RerunDesk desk)
-    {
-        var granted = context.Features.Get<ScreenReach>()?.Active;
-        return granted is not null && await desk.DomainIdOfAsync(granted, context.RequestAborted) is { } id ? new EmptyingScreensEndpoint.ActiveDomain(granted, id) : null;
-    }
-
     private static RazorComponentResult<ScreenFrame> Confirmation(
-        HttpContext context, EmptyingScreensEndpoint.ActiveDomain domain, string current, RerunSituation situation, int status = StatusCodes.Status200OK)
+        HttpContext context, ActiveDomain domain, string current, RerunSituation situation, int status = StatusCodes.Status200OK)
     {
         var page = ScreenResult.Of(context, typeof(RerunConfirmScreen), RerunConfirmScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {

@@ -152,7 +152,16 @@ public sealed class RevocationGateTests
 
         internal long? Resolve(string session) => host.Sessions.Resolve(session);
 
-        internal Task<DomainGrantOutcome> RevokeAsync(string domain) => new DomainGrantRegistry(source).RevokeAsync(granter, Curator, domain, Token);
+        internal async Task<DomainGrantOutcome> RevokeAsync(string domain)
+        {
+            await using var seen = source.CreateCommand(
+                "SELECT g.id FROM public.domain_grant g JOIN public.person p ON p.id = g.person_id JOIN public.domain d ON d.id = g.domain_id "
+                + "WHERE p.name = @person AND d.name = @domain AND g.revoked_at IS NULL");
+            _ = seen.Parameters.AddWithValue("person", Curator);
+            _ = seen.Parameters.AddWithValue("domain", domain);
+            var grant = (long)(await seen.ExecuteScalarAsync(Token))!;
+            return await new DomainGrantRegistry(source).RevokeAsync(granter, grant, Curator, domain, Token);
+        }
 
         internal Task<DomainGrantOutcome> RenewAsync(string domain, DateOnly until) => new DomainGrantRegistry(source).RenewAsync(granter, Curator, domain, until, Token);
 

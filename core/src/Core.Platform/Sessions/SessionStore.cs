@@ -98,8 +98,11 @@ public sealed class SessionStore
         }
     }
 
-    /// <summary>Ends the session if it started before the instant given, as a revocation of a grant asks of a session opened before it; returns whether it ended one.</summary>
-    public bool CloseOpenedBefore(string? identifier, DateTimeOffset instant)
+    /// <summary>
+    /// Ends the session if it started before the instant that lies the time given back from now on the clock of the store, as a revocation of a grant asks of a session opened before it,
+    /// measured by the database as a time ago so the two clocks never meet; returns whether it ended one.
+    /// </summary>
+    public bool CloseOpenedBefore(string? identifier, TimeSpan ago)
     {
         if (identifier is null)
         {
@@ -108,7 +111,7 @@ public sealed class SessionStore
 
         lock (gate)
         {
-            return sessions.TryGetValue(identifier, out var entry) && entry.Start < instant && sessions.Remove(identifier);
+            return sessions.TryGetValue(identifier, out var entry) && entry.Start < clock.GetUtcNow() - ago && sessions.Remove(identifier);
         }
     }
 

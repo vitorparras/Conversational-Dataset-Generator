@@ -1,3 +1,4 @@
+using Core.Persistence.Custody;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Domains;
@@ -9,8 +10,8 @@ namespace Core.Persistence.Tests.Notices;
 
 /// <summary>
 /// The notice of a grant that ends (#113 CA-3, #1286): when the lead is reached, who granted through the screen is told, once per grant, with the domain, the person, the period and the
-/// purpose; a grant expired or revoked tells nobody. A grant of the command, which no person wrote, tells the active curation of the domain by a grant in force, and nobody else: not
-/// another function, not a curator whose grant ended, not the grantee.
+/// purpose; a grant expired or revoked tells nobody. A grant of the command, which no person wrote, or of a person who no longer curates the domain, tells the active curation of the
+/// domain by a grant in force, and nobody else: not another function, not a curator whose grant ended, not the grantee; a grant with nobody to tell is counted.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class GrantEndingNoticeTests(PeopleDatabase database) : IClassFixture<PeopleDatabase>, IAsyncDisposable
@@ -79,6 +80,44 @@ public sealed class GrantEndingNoticeTests(PeopleDatabase database) : IClassFixt
         Assert.Empty(await notices.UnreadAsync(lapsed.Id, Token));
     }
 
+    [DatabaseTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EndingNoticeOfAGrantWhoseGrantorLeftGoesToCurationOfTheDomain(bool deactivated)
+    {
+        owner ??= await database.OwnerAsync();
+        var domain = await GrantsDatabase.NewDomainAsync(owner);
+        var (curator, grantor, grantee) = (await database.NewCuratorAsync(), await database.NewCuratorAsync(), await database.NewCuratorAsync());
+        var command = new DomainGrantRegistry(owner);
+        Assert.Equal(DomainGrantOutcome.Granted, await command.GrantAsync(curator.Name, domain, GrantsDatabase.Terms(60), Token));
+        Assert.Equal(DomainGrantOutcome.Granted, await command.GrantAsync(grantor.Name, domain, GrantsDatabase.Terms(60), Token));
+        Assert.Equal(DomainGrantOutcome.Granted, await new DomainGrantRegistry(await database.ApplicationAsync()).GrantAsync(grantor.Id, grantee.Name, domain, Annotation(3), Token));
+        await GrantorLeavesAsync(grantor, domain, deactivated);
+        var notices = await database.NoticesAsync();
+
+        var nobody = await notices.NotifyEndingGrantsAsync(LeadDays, Token);
+
+        var told = Assert.Single(await notices.UnreadAsync(curator.Id, Token));
+        Assert.Equal((domain, grantee.Name, 0), (told.Grant?.Domain, told.Grant?.Person, nobody));
+        Assert.Equal("0", await database.TextAsync($"SELECT count(*) FROM public.person_notice WHERE person_id = {grantor.Id}"));
+    }
+
+    [DatabaseFact]
+    public async Task EndingGrantWithNobodyToTellIsCountedAndTellsNobody()
+    {
+        owner ??= await database.OwnerAsync();
+        var domain = await GrantsDatabase.NewDomainAsync(owner);
+        var grantee = await database.NewCuratorAsync();
+        Assert.Equal(DomainGrantOutcome.Granted, await new DomainGrantRegistry(owner).GrantAsync(grantee.Name, domain, GrantsDatabase.Terms(2), Token));
+        var notices = await database.NoticesAsync();
+
+        var nobody = await notices.NotifyEndingGrantsAsync(LeadDays, Token);
+
+        Assert.Equal(1, nobody);
+        Assert.Equal("0", await database.TextAsync(
+            $"SELECT count(*) FROM public.person_notice n JOIN public.domain_grant g ON g.id = n.grant_id WHERE g.person_id = {grantee.Id}"));
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (owner is not null)
@@ -105,6 +144,18 @@ public sealed class GrantEndingNoticeTests(PeopleDatabase database) : IClassFixt
             _ = revoking.Parameters.AddWithValue("person", person);
             Assert.Equal(1, await revoking.ExecuteNonQueryAsync(Token));
         }
+    }
+
+    /// <summary>The grantor stops curating the domain: deactivated in the registry, or still active with the grant of curation there revoked.</summary>
+    private async Task GrantorLeavesAsync((long Id, string Name) grantor, string domain, bool deactivated)
+    {
+        if (deactivated)
+        {
+            _ = PeopleDatabase.Id(await (await database.RegistryAsync()).DeactivateAsync(grantor.Id, CustodyAuthor.System, Token));
+            return;
+        }
+
+        Assert.Equal(DomainGrantOutcome.Revoked, await new DomainGrantRegistry(owner!).RevokeAsync(grantor.Name, domain, Token));
     }
 
     private static DomainGrantTerms Annotation(int days) => new(GrantsDatabase.Today(days), GrantsDatabase.Purpose, GrantsDatabase.Term, "Anotação");

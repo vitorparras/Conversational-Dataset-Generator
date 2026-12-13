@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Persistence.Custody;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
@@ -109,15 +110,28 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
         _ = insert.Parameters.AddWithValue("domain", domain);
         var domainId = (int)(await insert.ExecuteScalarAsync(Token))!;
 
-        await using var asked = owner.CreateCommand(DomainGrantStatements.FunctionIn);
-        _ = asked.Parameters.AddWithValue("person", person.Id);
-        _ = asked.Parameters.AddWithValue("domain", domainId);
+        Assert.Equal(PersonFunctions.Curation, await FunctionInAsync(person.Id, domainId));
+    }
 
-        Assert.Equal(PersonFunctions.Curation, await asked.ExecuteScalarAsync(Token));
+    [DatabaseTheory]
+    [InlineData("Administração técnica")]
+    [InlineData("Auditoria")]
+    public async Task GrantInForceAnswersNoFunctionOnceTheRegistryMovedToAFunctionWithoutDomain(string function)
+    {
+        var (writing, person, domain) = await SceneAsync();
+        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
+        var domainId = int.Parse(await database.TextAsync($"SELECT id FROM public.domain WHERE name = '{domain}'"), CultureInfo.InvariantCulture);
+        var before = await FunctionInAsync(person.Id, domainId);
+
+        _ = PeopleDatabase.Id(await (await database.RegistryAsync()).ChangeFunctionAsync(person.Id, function, CustodyAuthor.System, Token));
+
+        Assert.Equal(PersonFunctions.Curation, before);
+        Assert.Null(await FunctionInAsync(person.Id, domainId));
+        Assert.Equal("1", await database.TextAsync($"SELECT count(*) FROM public.domain_grant WHERE person_id = {person.Id} AND revoked_at IS NULL AND expires_at > now()"));
     }
 
     [DatabaseFact]
-    public async Task GrantEndsAtTheEndOfTheDayInAnotherTimeZone()
+    public async Task GrantEndsAtTheEndOfTheDayInUtcWhateverTheZoneOfTheSession()
     {
         var (_, person, domain) = await SceneAsync();
         var builder = new NpgsqlConnectionStringBuilder((await database.ScratchAsync()).OwnerConnectionString) { Timezone = Zone };
@@ -126,9 +140,9 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
         _ = await new DomainGrantRegistry(zoned).GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
 
         Assert.Equal(
-            $"{GrantsDatabase.Text(GrantsDatabase.Today(31))} 00:00,03:00",
+            $"{GrantsDatabase.Text(GrantsDatabase.Today(31))} 00:00,21:00",
             await database.TextAsync(
-                $"SELECT concat_ws(',', to_char(expires_at AT TIME ZONE '{Zone}', 'YYYY-MM-DD HH24:MI'), to_char(expires_at AT TIME ZONE 'UTC', 'HH24:MI')) "
+                $"SELECT concat_ws(',', to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI'), to_char(expires_at AT TIME ZONE '{Zone}', 'HH24:MI')) "
                 + $"FROM public.domain_grant WHERE person_id = {person.Id}"));
     }
 
@@ -138,6 +152,14 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
         {
             await owner.DisposeAsync();
         }
+    }
+
+    private async Task<object?> FunctionInAsync(long personId, int domainId)
+    {
+        await using var asked = owner!.CreateCommand(DomainGrantStatements.FunctionIn);
+        _ = asked.Parameters.AddWithValue("person", personId);
+        _ = asked.Parameters.AddWithValue("domain", domainId);
+        return await asked.ExecuteScalarAsync(Token);
     }
 
     private static string Insert(long personId, string domain, string function) =>

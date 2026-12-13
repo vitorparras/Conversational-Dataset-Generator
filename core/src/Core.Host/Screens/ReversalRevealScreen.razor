@@ -11,6 +11,7 @@
             <li>Ela aparece uma só vez. Voltar ou recarregar não a mostra de novo.</li>
         </ul>
         <form method="post" action="@ScreenPaths.ReversalRevealOf(Request.Id)" data-wait="revelar-espera">
+            <PageDomain />
             <WaitNotice Id="revelar-espera" Text="Registrando a revelação. A identidade aparece em seguida, uma só vez." />
             <div class="actions">
                 <Button Id="revelar" Kind="Button.Look.Danger">Revelar agora</Button>

@@ -94,8 +94,9 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
         var curator = await PersonAsync(submissions, "zqx-curadora");
         var colleague = await PersonAsync(submissions, "zqx-colega");
         var stranger = await PersonAsync(submissions, "zqx-curadora-sem-concessao");
-        await submissions.Database.RunAsOwnerAsync(
-            SeededGrants.Granting(curator, SubmissionWorld.Domain, PersonFunctions.Curation), SeededGrants.Granting(colleague, SubmissionWorld.Domain, PersonFunctions.Curation));
+        var domain = SubmissionWorld.NameOf(SubmissionWorld.Domain);
+        await SeededGrants.GrantAsync(submissions.Database, curator, domain, PersonFunctions.Curation);
+        await SeededGrants.GrantAsync(submissions.Database, colleague, domain, PersonFunctions.Curation);
         var conversation = Entries(messages, mention);
         var outcome = await submissions.SubmitAsync(SubmissionWorld.Request(SubmissionWorld.Messages(conversation)));
         Assert.Equal(SubmissionKind.Done, outcome.Kind);

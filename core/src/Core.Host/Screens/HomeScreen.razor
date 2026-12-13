@@ -1,4 +1,6 @@
+@using Core.Host.Domains
 @using Core.Host.Endpoints
+@using Core.Persistence.Domains
 <h1>Início</h1>
 
 @if (Frame.Unread > 0)
@@ -6,17 +8,52 @@
     <Notice>Você tem @Frame.Unread @(Frame.Unread == 1 ? "aviso não lido" : "avisos não lidos"). <a href="@ScreenPaths.Notices">Ver os avisos</a></Notice>
 }
 
-@if (Frame.Menu.Count == 0)
+@if (Working is { } working)
 {
-    <EmptyState Title="Nada a fazer por enquanto">
-        <p>As telas de trabalho aparecem aqui conforme a sua função e os domínios concedidos a você.</p>
-        @if (!Frame.Granted.Any())
+    <p id="inicio-dominio" class="status">Você trabalha em <strong>@working.Domain</strong> como @working.Function.</p>
+    @if (Frame.Menu.Count == 0)
+    {
+        <Notice>as telas da @working.Function.ToLowerInvariant() chegam numa fase seguinte. Aqui, por ora, só o início.</Notice>
+    }
+
+    @if (InForce.Count == 1)
+    {
+        <FactList>
+            <Fact Term="Até">@GrantLine.Shown(GrantLine.LastDayOf(working.ExpiresAt))</Fact>
+            <Fact Term="Finalidade">@(working.Purpose ?? "–")</Fact>
+        </FactList>
+    }
+    else
+    {
+        <DataTable Id="inicio-dominios" Caption="Seus domínios" Headers="Columns" Stacks="true">
+            <tbody role="rowgroup">
+                @foreach (var grant in InForce)
+                {
+                    <tr role="row">
+                        <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@grant.Domain</th>
+                        <td data-header="@Columns[1]" role="cell">@grant.Function</td>
+                        <td data-header="@Columns[2]" role="cell">@GrantLine.Shown(GrantLine.LastDayOf(grant.ExpiresAt))</td>
+                    </tr>
+                }
+            </tbody>
+        </DataTable>
+        @if (Frame.Menu.Count > 0)
         {
-            <p>Nenhum domínio foi concedido a você. Para trabalhar num domínio, peça a concessão a quem administra o sistema.</p>
+            <details class="more">
+                <summary>Como funciona</summary>
+                <p>O menu mostra as telas da sua função no domínio escolhido. Troque o domínio no alto da página.</p>
+            </details>
         }
+    }
+}
+else if (Frame.Menu.Count == 0)
+{
+    <EmptyState Title="Nenhum domínio concedido a você">
+        <p>Peça acesso a quem cuida do acervo do domínio em que vai trabalhar.</p>
     </EmptyState>
 }
-else
+
+@if (Frame.Menu.Count > 0)
 {
     <p>Escolha por onde começar.</p>
     <ul class="destinations">
@@ -28,7 +65,20 @@ else
 }
 
 @code {
+    private static readonly string[] Columns = { "Domínio", "Função", "Até" };
+
     /// <summary>The page around the screen, whose menu is what the one who entered has to do: the start lists the same entries, from the same place.</summary>
     [CascadingParameter]
     public required ScreenFrame Frame { get; set; }
+
+    /// <summary>The grants of the one who entered, in force or not, never another person's; the start shows only those in force.</summary>
+    [Parameter]
+    public IReadOnlyList<PersonGrant> Grants { get; set; } = Array.Empty<PersonGrant>();
+
+    /// <summary>The grant of the domain of work, which the start names first; the first in force when the frame names none of them.</summary>
+    private PersonGrant? Working => InForce.FirstOrDefault(grant => grant.Domain == Frame.Active) ?? InForce.FirstOrDefault();
+
+    private List<PersonGrant> InForce { get; set; } = [];
+
+    protected override void OnParametersSet() => InForce = Grants.Where(grant => grant is { RevokedAt: null, Expired: false }).ToList();
 }

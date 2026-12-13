@@ -11,7 +11,7 @@ namespace Core.Host.Tests.Browser.Screens;
 /// <summary>
 /// The screens of the grants (#601) in a real Chromium, over the host with the real gates and the real route: the list marks the grant that ends within the lead in words and sign, the one
 /// that ends first at the top, and shows no purpose of a grant; a grant is made with the keyboard alone, and the form and its answer have no violation of WCAG 2.1 A and AA; a revocation
-/// asks for confirmation on a page of its own; and the list stacks at the width of a phone without scrolling sideways.
+/// asks for confirmation on a page of its own, which opens with the focus on its question; and the list stacks at the width of a phone without scrolling sideways.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture grants) : IClassFixture<GrantHostFixture>
@@ -47,7 +47,8 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
     public async Task GrantIsMadeByKeyboardAndPassesTheAccessibilityCheck()
     {
         await using var tab = await OpenAsync($"{Route}/nova");
-        var last = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var last = Enumerable.Range(1, MaximumDays).Select(today.AddDays).First(day => day.Day == day.Month);
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         var keyboard = tab.Page.Keyboard;
 
@@ -59,13 +60,14 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
         await keyboard.PressAsync("Tab");
         Assert.Equal("nova-ate", await tab.Page.EvaluateAsync<string>(FocusedId));
 
-        // The segments of a field of date follow the language of the browser, and Tab walks them before it leaves the field; the value is the same in any of them.
-        await tab.Page.Locator("#nova-ate").FillAsync(last.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        for (var press = 0; press < 4 && await tab.Page.EvaluateAsync<string>(FocusedId) != "nova-finalidade"; press++)
-        {
-            await keyboard.PressAsync("Tab");
-        }
-
+        // The order of the segments of a date follows the language of the browser itself, which the tab does not set: a day whose number is the one of its month reads the
+        // same in day, month and year and in month, day and year. Each segment passes on once its digits are typed; after the year, one Tab reaches the button of the
+        // calendar, still inside the field, and the next one the purpose.
+        await keyboard.TypeAsync(last.ToString("ddMMyyyy", CultureInfo.InvariantCulture));
+        await Expect(tab.Page.Locator("#nova-ate")).ToHaveValueAsync(last.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        await keyboard.PressAsync("Tab");
+        Assert.Equal("nova-ate", await tab.Page.EvaluateAsync<string>(FocusedId));
+        await keyboard.PressAsync("Tab");
         Assert.Equal("nova-finalidade", await tab.Page.EvaluateAsync<string>(FocusedId));
         await keyboard.TypeAsync("zqx-finalidade: o teste do teclado");
         await keyboard.PressAsync("Tab");
@@ -87,6 +89,8 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/concessoes/\d+/revogar$", RegexOptions.None, Patience));
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync($"Revogar o acesso de {ToRevoke} a {Domain}?");
+        // The question takes the focus from its autofocus, which can come after the heading is seen on a loaded machine.
+        await Expect(tab.Page.Locator("#revogar-pergunta")).ToBeFocusedAsync();
         await Expect(tab.Page.Locator("table")).ToHaveCountAsync(0);
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
 

@@ -1,7 +1,7 @@
 @using Core.Host.Domains
 @using Core.Host.Endpoints
 
-<h1>Revogar o acesso de @Line.Grantee a @Domain?</h1>
+<h1 id="revogar-pergunta" tabindex="-1" autofocus>Revogar o acesso de @Line.Grantee a @Domain?</h1>
 <form class="form" method="post" action="@ScreenPaths.GrantRevokeOf(Line.Id)">
     @if (NotWritten)
     {

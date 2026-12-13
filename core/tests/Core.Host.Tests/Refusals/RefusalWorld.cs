@@ -63,12 +63,12 @@ internal sealed class RefusalWorld : IAsyncDisposable
     }
 
     /// <summary>The domain granted to the person with the function given, in force.</summary>
-    internal Task GrantAsync(long person, string function) => database.RunAsOwnerAsync(SeededGrants.Granting(person, 1, function));
+    internal Task GrantAsync(long person, string function) => SeededGrants.GrantAsync(database, person, Domain, function);
 
     /// <summary>The domain granted to the person with the function given, by a grant whose term ended yesterday, which no production piece writes.</summary>
     internal Task ExpiredGrantAsync(long person, string function) => database.RunAsOwnerAsync(
         "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name) " +
-        $"VALUES ({person}, 1, now() - interval '2 days', now() - interval '1 day', 'zqx-finalidade: os testes', 'zqx-termo/1', '{function}')");
+        $"SELECT {person}, d.id, now() - interval '2 days', now() - interval '1 day', 'zqx-finalidade: os testes', 'zqx-termo/1', '{function}' FROM public.domain d WHERE d.name = '{Domain}'");
 
     internal string Open(long person) => host.Sessions.Open(person);
 

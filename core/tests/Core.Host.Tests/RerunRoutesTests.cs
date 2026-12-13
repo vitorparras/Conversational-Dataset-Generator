@@ -458,6 +458,24 @@ public sealed class RerunRoutesTests
     }
 
     [DatabaseFact]
+    public async Task RerunWorksInTheDomainChosenAndNotInTheFirstGranted()
+    {
+        await using var world = await RerunScreensWorld.StartAsync();
+        var confirm = await world.GetAsync(ScreenPaths.RerunConfirm);
+        var open = await world.Rerun.RequestAsync(CompositionRoot.StepsOf());
+        var other = SubmissionWorld.NameOf(SubmissionWorld.OtherDomain);
+
+        var first = await world.GetAsync(ScreenPaths.Rerun);
+        var chosen = await world.GetAsync($"{ScreenPaths.Rerun}?{DomainPicker.Field}={other}");
+        var followed = await world.GetAsync($"{ScreenPaths.RerunProgressOf(open)}?{DomainPicker.Field}={other}");
+
+        Assert.Contains($"id=\"{ActiveDomain.Field}\" name=\"{ActiveDomain.Field}\" value=\"{SubmissionWorld.NameOf(SubmissionWorld.Domain)}\"", confirm.Page, StringComparison.Ordinal);
+        Assert.Contains(ScreenPaths.RerunProgressOf(open), first.Page, StringComparison.Ordinal);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (chosen.Status, followed.Status));
+        Assert.DoesNotContain(ScreenPaths.RerunProgressOf(open), chosen.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task ProgressOfARequestOfAnotherDomainAnswersNotFound()
     {
         await using var world = await RerunScreensWorld.StartAsync();

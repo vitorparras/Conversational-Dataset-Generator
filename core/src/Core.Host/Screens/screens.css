@@ -199,6 +199,8 @@ code { font-family: var(--font-mono); }
 }
 
 .field__input[aria-invalid="true"] { border: var(--line-error) double var(--error); }
+/* The button of the calendar inside a date field takes the focus apart from the field, and shows it as every control does. */
+.field__input::-webkit-calendar-picker-indicator:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
 .field__input--text { font-family: var(--font-mono); overflow-wrap: anywhere; resize: vertical; }
 
 /* An error is told by text and by shape, never by colour alone. */

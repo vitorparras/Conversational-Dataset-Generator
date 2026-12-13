@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Persistence.Domains;
@@ -14,6 +15,7 @@ namespace Core.Host.Endpoints;
 /// A screen the function does not reach, a route that declares no access, page or not, and a page asked of a route that does not exist get one answer, from
 /// <see cref="NotFoundAsync"/>: 404, with the page of an address that leads nowhere when a page was asked for and with no body otherwise, so nothing tells them apart.
 /// The refusal of a route that exists, to a session, goes to the chain with the person before the answer (<see cref="RefusalRecord"/>); the log never has the person.
+/// An act posted from the page of a domain other than the one of work is not done (<see cref="ActiveDomain.PostedElsewhereAsync"/>).
 /// </summary>
 internal static class ScreenGate
 {
@@ -36,7 +38,15 @@ internal static class ScreenGate
             }
 
             context.Features.Set(reach);
-            await (endpoint is not null && reach.Opens(access) ? next(context) : RefuseAsync(context, reach)).ConfigureAwait(false);
+            if (endpoint is null || !reach.Opens(access))
+            {
+                await RefuseAsync(context, reach).ConfigureAwait(false);
+                return;
+            }
+
+            await (await ActiveDomain.PostedElsewhereAsync(context, reach.Active).ConfigureAwait(false)
+                ? ActiveDomain.Changed(context).ExecuteAsync(context)
+                : next(context)).ConfigureAwait(false);
         });
 
     /// <summary>
@@ -117,10 +127,13 @@ internal static class ScreenGate
         }
 
         var grants = context.RequestServices.GetService<DomainGrants>();
+        var asked = Stopwatch.GetTimestamp();
         var inForce = grants is null || function is null
-            ? new DomainGrantsInForce(new List<GrantedDomain>(), LastCut: null)
+            ? new DomainGrantsInForce(new List<GrantedDomain>(), SinceLastCut: null)
             : await grants.InForceAsync(entered, function, context.RequestAborted).ConfigureAwait(false);
-        if (inForce.LastCut is { } cut && context.RequestServices.GetRequiredService<SessionStore>().CloseOpenedBefore(SessionCookie.Read(context.Request), cut))
+        // The time the answer took is added to how long ago the cut was, so a session opened after the cut is never taken for one opened before it.
+        if (inForce.SinceLastCut is { } ago
+            && context.RequestServices.GetRequiredService<SessionStore>().CloseOpenedBefore(SessionCookie.Read(context.Request), ago + Stopwatch.GetElapsedTime(asked)))
         {
             return ScreenReach.Ended;
         }

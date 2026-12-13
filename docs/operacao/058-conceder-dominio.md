@@ -14,7 +14,7 @@ e a configuração de `migrate` ([016](016-migracao-do-esquema.md)):
 ./Core.Host revoke-domain-grant --person <nome> --domain <nome>
 ```
 
-A concessão vale até o fim do dia de `--until`, no fuso do servidor, e é obrigatória. Só se concede
+A concessão vale até o fim do dia de `--until`, em UTC, e é obrigatória. Só se concede
 a pessoa ativa. `--purpose` é a finalidade em palavras, até 500 caracteres, e `--term` é a
 referência ao termo que a pessoa assumiu ([006 de privacidade](../privacidade/006-acesso.md)): até
 64 letras, dígitos e os sinais `. _ / -`, para que não caiba nome. Os dois são obrigatórios.

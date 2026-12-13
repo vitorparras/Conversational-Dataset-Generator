@@ -9,6 +9,7 @@
         <Notice Kind="Notice.Tone.Error">O item não foi esvaziado: tente de novo em instantes.</Notice>
     }
     <input type="hidden" name="@EmptyingScreen.ItemField" value="@Number" />
+    <PageDomain />
     <p class="field__hint">Todos os campos são obrigatórios.</p>
     <ChoiceGroup Name="@MotiveField" Legend="Motivo" Options="EmptyingMotives.Options" Value="@Motive" Required="true"
                  Error="@(MotiveMissing ? "Escolha o motivo do esvaziamento." : null)" />

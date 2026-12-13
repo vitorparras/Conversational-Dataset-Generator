@@ -33,6 +33,9 @@ internal sealed class EmptyingWorld : IAsyncDisposable
         + "SELECT id, domain, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', function FROM public.person, "
         + "(VALUES (1, 'Anotação'), (2, 'Curadoria do acervo')) AS granted (domain, function) WHERE name = 'zqx-curator-b'";
 
+    /// <summary>The name of the first domain the world puts in.</summary>
+    internal const string FirstDomain = "zqx-domain-a";
+
     private readonly ScratchDatabase database;
 
     private EmptyingWorld(ScratchDatabase database, NpgsqlDataSource source, long[] people)
@@ -62,7 +65,7 @@ internal sealed class EmptyingWorld : IAsyncDisposable
     {
         var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync(
-            "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
+            $"INSERT INTO public.domain (name) VALUES ('{FirstDomain}'), ('zqx-domain-b')",
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-annotator', 'Anotação'), ('zqx-curator', 'Curadoria do acervo'), ('zqx-auditor', 'Auditoria')");
         await database.RunAsOwnerAsync([.. SeededGrants.FollowingTheRegistry, OtherCurator, OtherCuratorGrants]);
         await database.RunAsOwnerAsync(
@@ -108,11 +111,15 @@ internal sealed class EmptyingWorld : IAsyncDisposable
         Desk.EmptyAsync(person, new ItemEmptyingDesk.EmptyingRequest(domain, Item, motive, protocol), TestContext.Current.CancellationToken);
 
     /// <summary>A person of the evaluation, with the name given, put in by the owner and granted each domain given with that function.</summary>
-    internal async Task<long> EvaluatorAsync(string name, params int[] domains)
+    internal async Task<long> EvaluatorAsync(string name, params string[] domains)
     {
         await database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) VALUES ('{name}', 'Avaliação')");
         var person = await PersonIdAsync(database, name);
-        await database.RunAsOwnerAsync([.. domains.Select(domain => SeededGrants.Granting(person, domain, "Avaliação"))]);
+        foreach (var domain in domains)
+        {
+            await SeededGrants.GrantAsync(database, person, domain, "Avaliação");
+        }
+
         return person;
     }
 

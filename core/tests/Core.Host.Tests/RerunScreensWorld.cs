@@ -35,7 +35,7 @@ internal sealed partial class RerunScreensWorld : IAsyncDisposable
 
     internal SessionedHost Host { get; }
 
-    /// <summary>The person of the curation granted the domain of the batch.</summary>
+    /// <summary>The person of the curation granted the domain of the batch and, after it, the other domain, which the selector may choose.</summary>
     internal long Curator { get; }
 
     /// <summary>A person of the curation granted only the other domain, which has no request of its own.</summary>
@@ -65,7 +65,7 @@ internal sealed partial class RerunScreensWorld : IAsyncDisposable
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new BatchRegister(source)).AddSingleton(new BatchCounts(source)).AddSingleton(new DomainListing(source))
-                .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [curator, Annotator]), (SubmissionWorld.OtherDomain, [otherCurator]))),
+                .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [curator, Annotator]), (SubmissionWorld.OtherDomain, [otherCurator, curator]))),
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);

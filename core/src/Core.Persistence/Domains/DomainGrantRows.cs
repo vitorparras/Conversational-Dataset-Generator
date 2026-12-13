@@ -41,6 +41,7 @@ internal static class DomainGrantRows
         PersonQueries.Add(command, "person", NpgsqlDbType.Text, target.Person);
         PersonQueries.Add(command, "domain", NpgsqlDbType.Text, target.Domain);
         PersonQueries.Add(command, "by", NpgsqlDbType.Bigint, target.By);
+        PersonQueries.Add(command, "grant", NpgsqlDbType.Bigint, target.Grant);
         if (target.Until is { } until)
         {
             PersonQueries.Add(command, "until", NpgsqlDbType.Date, until);
@@ -107,5 +108,5 @@ internal static class DomainGrantRows
     }
 }
 
-/// <summary>What a writing acts on: the person and the domain, the terms of a grant, the person who acts, none for the command, and the last day of a renewal.</summary>
-internal sealed record DomainGrantTarget(string Person, string Domain, DomainGrantTerms? Terms, long? By, DateOnly? Until = null);
+/// <summary>What a writing acts on: the person and the domain, the terms of a grant, the person who acts, none for the command, the last day of a renewal and the grant a revocation by the screen acts on.</summary>
+internal sealed record DomainGrantTarget(string Person, string Domain, DomainGrantTerms? Terms, long? By, DateOnly? Until = null, long? Grant = null);

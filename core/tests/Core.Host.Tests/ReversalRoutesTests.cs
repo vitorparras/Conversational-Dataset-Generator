@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
+using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content.Reversal;
@@ -625,20 +626,40 @@ public sealed class ReversalRoutesTests
     }
 
     [DatabaseFact]
+    public async Task ReversalWorksInTheDomainChosenAndNotInTheFirstGranted()
+    {
+        await using var world = await StartAsync();
+        var (request, _) = await world.AskedAsync();
+        var other = SubmissionWorld.NameOf(SubmissionWorld.OtherDomain);
+
+        var asking = await world.GetAsync($"{ScreenPaths.ReversalAsk}?{DomainPicker.Field}={other}");
+        var first = await world.GetAsync(ScreenPaths.ReversalMine);
+        var chosen = await world.GetAsync($"{ScreenPaths.ReversalMine}?{DomainPicker.Field}={other}");
+        var followed = await world.GetAsync($"{ScreenPaths.ReversalMineOf(request)}?{DomainPicker.Field}={other}");
+        var deciding = await world.GetAsync(ScreenPaths.ReversalDecideOf(request), world.Second);
+
+        Assert.Contains($"id=\"{ActiveDomain.Field}\" name=\"{ActiveDomain.Field}\" value=\"{SubmissionWorld.NameOf(SubmissionWorld.Domain)}\"", deciding.Page, StringComparison.Ordinal);
+        Assert.Contains($"id=\"{ActiveDomain.Field}\" name=\"{ActiveDomain.Field}\" value=\"{other}\"", asking.Page, StringComparison.Ordinal);
+        Assert.Contains(ScreenPaths.ReversalMineOf(request), first.Page, StringComparison.Ordinal);
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (chosen.Status, followed.Status));
+        Assert.DoesNotContain(ScreenPaths.ReversalMineOf(request), chosen.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task MissingOrOtherDomainRequestAnswersNotFound()
     {
         await using var world = await StartAsync();
         var (request, _) = await world.AskedAsync();
-        var (absent, absentOther) = (await world.GetAsync(Missing), await world.GetAsync(Missing, world.Other));
+        var (absent, absentSecond, absentOther) = (await world.GetAsync(Missing), await world.GetAsync(Missing, world.Second), await world.GetAsync(Missing, world.Other));
 
         var answers = new[]
         {
-            await world.GetAsync(ScreenPaths.ReversalMineOf(request + 100)), await world.GetAsync(ScreenPaths.ReversalDecideOf(request + 100), world.Second),
-            await world.GetAsync(ScreenPaths.ReversalMineOf(request), world.Second),
+            (await world.GetAsync(ScreenPaths.ReversalMineOf(request + 100)), absent), (await world.GetAsync(ScreenPaths.ReversalDecideOf(request + 100), world.Second), absentSecond),
+            (await world.GetAsync(ScreenPaths.ReversalMineOf(request), world.Second), absentSecond),
         };
         var theirs = new[] { await world.GetAsync(ScreenPaths.ReversalMineOf(request), world.Other), await world.GetAsync(ScreenPaths.ReversalDecideOf(request), world.Other) };
 
-        Assert.All(answers, answer => Assert.Equal((HttpStatusCode.NotFound, WithoutAddress(absent.Page)), (answer.Status, WithoutAddress(answer.Page))));
+        Assert.All(answers, pair => Assert.Equal((HttpStatusCode.NotFound, WithoutAddress(pair.Item2.Page)), (pair.Item1.Status, WithoutAddress(pair.Item1.Page))));
         Assert.All(theirs, answer => Assert.Equal((HttpStatusCode.NotFound, WithoutAddress(absentOther.Page)), (answer.Status, WithoutAddress(answer.Page))));
     }
 

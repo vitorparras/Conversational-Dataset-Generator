@@ -36,7 +36,7 @@ public sealed partial class ProgressScreensRouteTests
     public async Task ProgressRequiresEvaluationOfTheDomain()
     {
         await using var world = await EmptyingWorld.CreateAsync();
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", 1);
+        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
         await using var host = await StartAsync(world);
 
         var (missing, missingBody) = await AnswerOfAsync(host, Missing, world.Curator);
@@ -74,7 +74,7 @@ public sealed partial class ProgressScreensRouteTests
     public async Task CountBelowTheLimitIsSaidTooSmall()
     {
         await using var world = await EmptyingWorld.CreateAsync();
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", 1);
+        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
         await using var host = await StartAsync(world);
 
         var page = await PageAsync(host, ScreenPaths.Progress, evaluator);
@@ -93,7 +93,7 @@ public sealed partial class ProgressScreensRouteTests
     {
         await using var world = await EmptyingWorld.CreateAsync();
         await world.AddItemsAsync(Limit);
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", 1);
+        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
         await using var host = await StartAsync(world);
         var whole = await PageAsync(host, ScreenPaths.Progress, evaluator);
         Assert.Equal(EmptyingOutcome.Emptied, (await world.EmptyAsync(world.Curator, EmptyingMotive.ContractRequirement, "PROT-2026/0623")).Outcome);
@@ -112,7 +112,7 @@ public sealed partial class ProgressScreensRouteTests
         await world.AddItemsAsync((2 * Limit) - 1);
         var other = await world.AddBatchAsync();
         await world.AddItemsAsync(2, other);
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", 1);
+        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
         await using var host = await StartAsync(world);
 
         var domain = await PageAsync(host, ScreenPaths.Progress, evaluator);
@@ -129,7 +129,7 @@ public sealed partial class ProgressScreensRouteTests
     public async Task MetricsReadIsRecordedWithTheGrant()
     {
         await using var world = await EmptyingWorld.CreateAsync();
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", 1);
+        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
         await using var host = await StartAsync(world);
         var grant = (await world.StoredAsync($"SELECT id::text FROM public.domain_grant WHERE person_id = {evaluator} AND revoked_at IS NULL")).Single();
 
@@ -147,7 +147,7 @@ public sealed partial class ProgressScreensRouteTests
     public async Task NoCampaignIsSaidUntilPhaseEight()
     {
         await using var world = await EmptyingWorld.CreateAsync();
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", 1);
+        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
         await using var host = await StartAsync(world);
 
         var page = await PageAsync(host, ScreenPaths.Progress, evaluator);
@@ -159,7 +159,7 @@ public sealed partial class ProgressScreensRouteTests
     public async Task BatchInTheAddressNarrowsTheItemsAndOnlyABatchOfTheDomainAnswers()
     {
         await using var world = await EmptyingWorld.CreateAsync();
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", 1);
+        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
         await using var host = await StartAsync(world);
 
         var ofTheBatch = await PageAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}=1", evaluator);
@@ -178,7 +178,7 @@ public sealed partial class ProgressScreensRouteTests
     public async Task DomainWithoutALimitIsUnavailableAndReadsNothing()
     {
         await using var world = await EmptyingWorld.CreateAsync();
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", 1);
+        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
         await using var host = await StartAsync(world, limits: new Dictionary<string, int>(StringComparer.Ordinal) { [Second] = Limit });
 
         var (status, _) = await AnswerOfAsync(host, ScreenPaths.Progress, evaluator);

@@ -50,13 +50,17 @@ public sealed class DomainGrantRegistry
     public Task<DomainGrantOutcome> RevokeAsync(string person, string domain, CancellationToken cancellationToken) =>
         WriteCheckedAsync(DomainGrantStatements.Revoke, new DomainGrantTarget(person, domain, Terms: null, By: null), DomainGrantOutcome.Revoked, cancellationToken);
 
-    /// <summary>Revokes the valid grant of the person in the domain in the name of the person who acts, never their own.</summary>
+    /// <summary>
+    /// Revokes the grant given, the one the person who acts saw, while it is the valid grant of the person in the domain, in the name of the person who acts, never their own; a grant
+    /// renewed meanwhile is no longer valid and answers as none.
+    /// </summary>
     /// <param name="by">The identifier of the person who revokes, the person of the session.</param>
+    /// <param name="grant">The number of the grant seen.</param>
     /// <param name="person">The name of the person whose grant is revoked.</param>
     /// <param name="domain">The name of the domain.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    public Task<DomainGrantOutcome> RevokeAsync(long by, string person, string domain, CancellationToken cancellationToken) =>
-        WriteCheckedAsync(DomainGrantStatements.Revoke, new DomainGrantTarget(person, domain, Terms: null, by), DomainGrantOutcome.Revoked, cancellationToken);
+    public Task<DomainGrantOutcome> RevokeAsync(long by, long grant, string person, string domain, CancellationToken cancellationToken) =>
+        WriteCheckedAsync(DomainGrantStatements.Revoke, new DomainGrantTarget(person, domain, Terms: null, by, Grant: grant), DomainGrantOutcome.Revoked, cancellationToken);
 
     /// <summary>
     /// Renews the valid grant of the person in the domain until the end of the day given, in the name of the person who acts: the grant in force is revoked and a new one with its purpose,

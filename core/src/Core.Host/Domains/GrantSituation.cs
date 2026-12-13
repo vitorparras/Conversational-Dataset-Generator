@@ -12,6 +12,9 @@ public enum GrantSituation
     /// <summary>Past its last day.</summary>
     Expired,
 
-    /// <summary>Revoked, by a person or by the command, or renewed.</summary>
+    /// <summary>Revoked, by a person or by the command.</summary>
     Revoked,
+
+    /// <summary>Revoked by a renewal, whose new grant is in the list.</summary>
+    Renewed,
 }

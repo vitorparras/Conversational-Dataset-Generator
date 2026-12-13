@@ -12,9 +12,9 @@ using Npgsql;
 namespace Core.Host.Tests.Domains;
 
 /// <summary>
-/// The daily warning of a grant ending (#596, #113 CA-3), run by the service of the root over a database of its own: the curator who granted by the screen sees, in the own notices, whose
-/// access to which domain and function ends on which day, since when it holds and for which purpose (#1286), with the way to renew it. The lead is the one of Grants:NoticeLead and not the
-/// longest term: a grant whose end is at the lead warns, one a day beyond it warns nobody.
+/// The daily warning of a grant ending (#596, #113 CA-3), run by the service of the root over a database of its own: the curator who granted by the screen, and curates the domain still,
+/// sees, in the own notices, whose access to which domain and function ends on which day, since when it holds and for which purpose (#1286), with the way to renew it. The lead is the
+/// one of Grants:NoticeLead and not the longest term: a grant whose end is at the lead warns, one a day beyond it warns nobody.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class GrantEndingServiceTests
@@ -36,6 +36,8 @@ public sealed class GrantEndingServiceTests
         await database.RunAsOwnerAsync(
             $"INSERT INTO public.domain (name) VALUES ('{Domain}')",
             $"INSERT INTO public.person (name, function_name) VALUES ('{Curator}', 'Curadoria do acervo'), ('{Grantee}', 'Anotação'), ('{Far}', 'Anotação')",
+            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) SELECT p.id, d.id, current_date + 60, "
+            + $"'{Purpose}', 'ZQX-TERMO-0001', 'Curadoria do acervo' FROM public.person p, public.domain d WHERE p.name = '{Curator}' AND d.name = '{Domain}'",
             Grant(Grantee, $"current_date + {LeadDays}"),
             Grant(Far, $"current_date + {LeadDays + 1}"));
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);

@@ -1,6 +1,6 @@
 # 057 — Abrir o envio numa instalação nova
 
-> Operacional. 2026-12-04.
+> Operacional. 2026-12-13.
 
 Numa instalação nova o envio fica fechado por falta do ensaio de recuperação: a
 [decisão 0014](../decisoes/0014-custodia-da-chave-mestra.md) o pede antes do
@@ -58,16 +58,8 @@ entra por `/pessoas/nova` ([029](029-pessoas-pela-rota.md)). O núcleo parte com
 ([060](060-configuracao-do-nucleo.md)), sem o qual o sorteio da amostra é recusado. A pessoa entra,
 abre `/lotes`, o lote e, nele, a revisão da amostra, que sorteia os itens.
 
-**Percorrido** em 2026-12-13 (#1027), no Windows 11, com o banco do compose noutra porta e o
-executável do núcleo com os argumentos do comando do README, em demonstração e sem SQL à mão:
-`migrate`, `create-person` com a Curadoria do acervo, `create-domain`, o passo 1, `grant-domain` e a
-partida. Em `/lotes`, o lote "Em curso", com o domínio, quem enviou e o recibo. No lote: procedência
-declarada e guardada selada, sem reenvio, 2 itens de conversa, 2 trechos pseudonimizados e nenhum
-removido ou preservado, nada replicado, os 2 itens sanitizados pelos quatro passos sem edição e os
-marcadores de pessoa e de autor. Na revisão, "Não sorteada" com o tamanho declarado; depois do
-sorteio, "Em revisão", com os 2 itens (o lote é menor que o tamanho) no texto pseudonimizado, a
-revisão na ordem dos itens e a aprovação só depois de todos revisados. O lote não foi revisado nem
-aprovado.
+Este caminho, até o sorteio, foi percorrido à mão em demonstração, com o comando do README e sem
+SQL à mão (issue #1027).
 
 ## Códigos de saída do passo 1
 

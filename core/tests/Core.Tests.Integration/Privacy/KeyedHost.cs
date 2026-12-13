@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Core.Host.Tests;
 using Core.Tests.Support.Audit;
 using Core.Tests.Support.Custody;
+using Core.Tests.Support.Harness;
 using Core.Tests.Support.Net;
 using Npgsql;
 
@@ -15,12 +16,6 @@ internal static partial class KeyedHost
     private static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(120);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(5);
-
-    /// <summary>
-    /// Where a mutation run collects which tests reach which code. The host built beside the tests is instrumented under
-    /// that run and would otherwise write to the test process's files and hold back its coverage until it times out.
-    /// </summary>
-    private static readonly string[] CoverageVariables = ["STRYKER_COVERAGE_FILE", "STRYKER_COVERAGE_EPOCH_FILE"];
 
     /// <summary>Starts the host with the key and the database the connection string names, waits for it to answer at <c>/status</c>, and returns what it wrote.</summary>
     public static async Task<string> RunAsync(string databaseConnectionString, CancellationToken cancellationToken)
@@ -91,10 +86,7 @@ internal static partial class KeyedHost
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-        foreach (var name in CoverageVariables)
-        {
-            _ = info.Environment.Remove(name);
-        }
+        HostEnvironment.Clean(info.Environment);
 
         info.Environment["DOTNET_ENVIRONMENT"] = "Development";
         info.Environment["CDG_Database__Host"] = $"{database.Host}:{database.Port}";

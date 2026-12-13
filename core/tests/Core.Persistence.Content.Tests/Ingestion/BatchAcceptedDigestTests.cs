@@ -9,6 +9,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// A file is accepted once in a domain (issue 80, CA-2): the database refuses the acceptance of a second batch that brought the same SHA-256, which is what settles two identical files sent at the
 /// same time, and the batch refused stays open for whoever closes it to reject; a batch rejected, or one of another digest, is no obstacle.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchAcceptedDigestTests
 {
     private const string Digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";

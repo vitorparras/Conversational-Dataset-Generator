@@ -15,6 +15,7 @@ namespace Core.Host.Tests.Submissions;
 /// shows no stretch of what was submitted (CA-1), the label in clear says the purpose and the domain the content was sealed for (CA-2), and from an item that was accepted the raw text
 /// comes back as it arrived, the access being an event of the chain (CA-5).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionProofsTests
 {
     private const string Items = "SELECT id::text FROM content.item_text ORDER BY id";

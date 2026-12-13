@@ -1,6 +1,7 @@
 # 0018 — O contrato da fronteira carrega a análise gramatical
 
-> Decisão substituída por 0056 (topônimo), 0060 (forma da resposta) e 0063 (pessoa e lugar).
+> Decisão substituída por 0056 (topônimo), 0060 (forma da resposta), 0063 (pessoa e lugar) e
+> [0078](0078-exemplo-da-0018-com-identificador-sintetico.md) (exemplo).
 > 2026-10-07. Substitui a decisão 0011 quanto ao formato da resposta.
 
 ## Contexto

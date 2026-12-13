@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Platform.Configuration;
@@ -53,6 +54,23 @@ public sealed class JsonRoutesDocumentTests
         }
     }
 
+    /// <summary>Not only the schemas: a route whose description breaks its lines as Windows does reaches the document with the line feed alone, as every other description.</summary>
+    [Fact]
+    public async Task EveryDescriptionOfTheDocumentBreaksItsLinesWithTheLineFeedAlone()
+    {
+        var made = await DescribedAsync(options => options.AddOperationTransformer((operation, _, _) =>
+        {
+            operation.Description = "zqx-first\r\nzqx-second";
+            return Task.CompletedTask;
+        }));
+
+        using var document = JsonDocument.Parse(made);
+        var descriptions = Descriptions(document.RootElement).ToList();
+
+        Assert.Contains("zqx-first\nzqx-second", descriptions);
+        Assert.DoesNotContain(descriptions, description => description.Contains('\r', StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task OnlyTheJsonRoutesDeclareAProblemSoNoScreenIsGivenOne()
     {
@@ -87,7 +105,7 @@ public sealed class JsonRoutesDocumentTests
     private static string FirstSegment(string path) => path.TrimStart('/').Split('/')[0];
 
     /// <summary>The description of the routes in <see cref="Documented"/>, from the real composition of the host, with no address of a server, which changes from one run to the next.</summary>
-    private static async Task<string> DescribedAsync()
+    private static async Task<string> DescribedAsync(Action<OpenApiOptions>? more = null)
     {
         await using var app = await StartedAsync(services => _ = services.AddOpenApi(DocumentName, options =>
         {
@@ -105,6 +123,7 @@ public sealed class JsonRoutesDocumentTests
                 schema.AdditionalPropertiesAllowed |= context.JsonTypeInfo.Type == typeof(ProblemDetails);
                 return Task.CompletedTask;
             });
+            more?.Invoke(options);
         }));
 
         var document = await app.Services.GetRequiredKeyedService<IOpenApiDocumentProvider>(DocumentName).GetOpenApiDocumentAsync(Token);
@@ -113,6 +132,34 @@ public sealed class JsonRoutesDocumentTests
         // shortcut: a text with a backslash before "r" and a line break would lose the "r"; walk the descriptions of the document if one ever holds that.
         var text = (await document.SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_1, Token)).Replace("\\r\\n", "\\n", StringComparison.Ordinal);
         return text.ReplaceLineEndings("\n") + "\n";
+    }
+
+    /// <summary>Every text under a <c>description</c> member of the document, at any depth.</summary>
+    private static IEnumerable<string> Descriptions(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var description in element.EnumerateArray().SelectMany(Descriptions))
+            {
+                yield return description;
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in element.EnumerateObject())
+            {
+                if (property.Name == "description" && property.Value.ValueKind == JsonValueKind.String)
+                {
+                    yield return property.Value.GetString()!;
+                    continue;
+                }
+
+                foreach (var description in Descriptions(property.Value))
+                {
+                    yield return description;
+                }
+            }
+        }
     }
 
     /// <summary>The real composition of the host with every route it maps, started: its routes reach the description only when the pipeline is built.</summary>

@@ -11,6 +11,7 @@ namespace Core.Host.Tests.Submissions;
 /// The repeat of a submission and where an item came from (issue 80): a file is recognized as sent before by the SHA-256 of what came, in the same domain, and never by its name;
 /// the repeat is registered as turned back with the code and names the batch that recognized it, and creates no item; and an item says which batch kept it, when it came and who sent it.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionRepeatTests
 {
     private static readonly int[] Granted = [SubmissionWorld.Domain];

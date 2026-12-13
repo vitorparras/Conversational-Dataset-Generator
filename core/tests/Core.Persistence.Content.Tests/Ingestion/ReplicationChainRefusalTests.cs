@@ -8,6 +8,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>When the database refuses the recording of the replicated content because the chain is broken, the store says so with the refusal of the chain and nothing else.</summary>
+[Trait("Category", "Database")]
 public sealed class ReplicationChainRefusalTests
 {
     private const string RefuseWhileBroken =

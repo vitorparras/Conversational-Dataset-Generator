@@ -27,13 +27,11 @@ from .stryker_report import read_stryker
 
 SIDE = "núcleo (.NET)"
 ROOT = "Core"
-CORE = "core"
 SOURCES = reach.CORE_SOURCES
 TESTS = reach.CORE_TESTS
 RESULTS = "mutation/core"
 CONFIG = "stryker-config.json"
 REPORT = "reports/mutation-report.json"
-RESTORE = ("dotnet", "tool", "restore")
 STRYKER = ("dotnet", "stryker", "--skip-version-check", "--log-to-file")
 TOKEN_BYTES = 8
 
@@ -233,10 +231,6 @@ def run_core(ctx: Context, areas: tuple[Area, ...], once: Round) -> LanguageRun:
     notes = mutated_notes(scope, shown)
     if not targets:
         return LanguageRun(SIDE, absent=absent, notes=notes)
-    restore = ctx.run(list(RESTORE), ctx.root / CORE)
-    if not restore.ok:
-        missing = "`dotnet tool restore` falhou em core/: o Stryker.NET de core/dotnet-tools.json"
-        return LanguageRun(SIDE, problems=(f"{missing} não está disponível", *tail(restore.text)))
     results, findings = each(
         policy, targets, lambda core, seconds: mutate(ctx, core, seconds, policy)
     )

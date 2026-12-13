@@ -14,6 +14,7 @@ namespace Core.Host.Tests;
 /// with such an item is not approved even with every place marked, and a finding still rejects it (CA-3); and each text shown has its reading in the chain, of the pseudonymized text
 /// only (CA-4).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SampleReviewPseudonymizedTests
 {
     private const string Mention = "ZQX-FAKE-PERSON-1";

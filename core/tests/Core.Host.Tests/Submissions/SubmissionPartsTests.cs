@@ -14,6 +14,7 @@ namespace Core.Host.Tests.Submissions;
 /// The list of conditions the configuration declares reaches the opening of the batches (issue 85, CA-1; issue 75):
 /// the first of the list is what a batch opened with none declared takes.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionPartsTests
 {
     private const string Declared = "zqx_sigilosa, zqx_media,zqx_livre";

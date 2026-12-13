@@ -9,6 +9,7 @@ namespace Core.Host.Tests.Submissions;
 /// Submissions that reach the same link of the chain together (issue 75): a collision is told to try again, apart from the database being down, and submissions made together
 /// are each kept or told to try again, never rejected as a failure of the writing.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionCollisionTests
 {
     private const int Simultaneous = 8;

@@ -11,6 +11,7 @@ namespace Core.Host.Tests.Submissions;
 /// The service of the submissions (issue 75, criteria 1 to 5, from end to end): what is accepted, what is turned back and why,
 /// what is recorded in each case, and what is never recorded.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class IngestionSubmissionsTests
 {
     [DatabaseFact]

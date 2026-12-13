@@ -9,6 +9,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// Nothing of the text or of the sender is in the database in clear, whatever the occurrences and the marks keep (issue 82, decision 0030):
 /// the dump of the database carries the digests and not what they digest.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class ReplicationDumpTests
 {
     private const string Text = "ZQX-ordem repassada em cadeia pelos grupos";

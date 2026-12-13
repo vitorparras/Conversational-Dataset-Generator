@@ -21,6 +21,7 @@ namespace Core.Host.Tests.Submissions;
 /// The submission pseudonymizes every item it keeps (issue 102, F3): the group of each mention is its referent, the messages of one conversation share the marker of a group, a mention
 /// the group links to an author gets the marker of the author, and each item is written with its pseudonymized text, its map and its markers, or the batch is rejected with none.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed partial class SubmissionPseudonymizingTests
 {
     private const string Rows = "SELECT count(*) FILTER (WHERE pseudonymized_text IS NOT NULL) || ',' || (SELECT count(*) FROM content.reversal_map) || ',' "

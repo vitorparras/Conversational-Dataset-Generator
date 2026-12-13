@@ -11,6 +11,7 @@ namespace Core.Persistence.Tests.Domains;
 /// When the chain refuses the event of a grant or of a revocation, the grant is not written nor revoked (#1134): the row and the event are one transaction. The class has a database of its
 /// own, since it breaks the chain and the chain does not mend.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class DomainGrantChainRefusalTests(PeopleDatabase database) : IClassFixture<PeopleDatabase>, IAsyncDisposable
 {
     // The grants, the grants not revoked and the last event: what neither the refused grant nor the refused revocation may change.

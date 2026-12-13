@@ -9,6 +9,7 @@ namespace Core.Tests.Integration.Privacy;
 /// each of them is shown to have run by the line it wrote (issue #251, CA-5; requirement 021).
 /// </summary>
 [Trait("Category", "RealService")]
+[Trait("Category", "Database")]
 public sealed class KilledServiceLogTests
 {
     [DatabaseFact]

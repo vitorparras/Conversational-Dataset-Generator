@@ -11,6 +11,7 @@ namespace Core.Host.Tests.Submissions;
 /// and one that fits declares nothing. The conference of the form runs before the storing: with the only reader there is (no passages, so no labeled sequence), a material the conference accepts
 /// never loses anything, and what the form does not keep is proved at the storing step, with a material the conference would accept.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionAccommodationTests
 {
     [DatabaseFact]

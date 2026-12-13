@@ -8,6 +8,7 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Host.Tests.Submissions;
 
 /// <summary>The origin of a submission (issue 75, part 2b, decision 0025): required, sealed, read only with an event of the chain, and answered only as declared or unknown.</summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionOriginTests
 {
     [DatabaseFact]

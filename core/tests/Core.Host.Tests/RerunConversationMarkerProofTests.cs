@@ -14,6 +14,7 @@ namespace Core.Host.Tests;
 /// the person from the messages that hold the zqx cut, as a version that removed too much, and the steps in force leave the person, who comes back in those messages. Each test asserts
 /// what the criterion asks, one marker for the same person in every message of the conversation.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class RerunConversationMarkerProofTests
 {
     private const string Cut = "zqxcorta";

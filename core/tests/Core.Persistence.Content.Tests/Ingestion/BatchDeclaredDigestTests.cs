@@ -9,6 +9,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The digest the origin informed is kept with the receipt of the batch, with its algorithm, as informed (issue 1119): MD5 or SHA-1, both or none, only with a submission,
 /// and never changed; a batch opened without one keeps none.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchDeclaredDigestTests
 {
     private const string Hex32 = "0123456789abcdef0123456789abcdef";

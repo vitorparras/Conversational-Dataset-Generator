@@ -5,6 +5,7 @@ using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Harness;
 using Npgsql;
 
 namespace Core.Tests.Integration.Hosts;
@@ -190,8 +191,7 @@ public sealed class PersonCreationProcessTests
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-        _ = info.Environment.Remove("STRYKER_COVERAGE_FILE");
-        _ = info.Environment.Remove("STRYKER_COVERAGE_EPOCH_FILE");
+        HostEnvironment.Clean(info.Environment);
         info.Environment["DOTNET_ENVIRONMENT"] = "Development";
         info.Environment["CDG_Database__Host"] = $"{credential.Host}:{credential.Port}";
         info.Environment["CDG_Database__RootCertificateFile"] = credential.RootCertificate;

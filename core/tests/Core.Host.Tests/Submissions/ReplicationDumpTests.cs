@@ -7,6 +7,7 @@ namespace Core.Host.Tests.Submissions;
 /// What the acervo still holds of a message once its content is marked as replicated (issue 82, criterion 4): the occurrence stays, with the digest of its sender,
 /// its moment and the conversation it came in, and the item is neither removed nor merged with the other.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class ReplicationDumpTests
 {
     private const string Forwarded = "ZQXordem repassada em cadeia";

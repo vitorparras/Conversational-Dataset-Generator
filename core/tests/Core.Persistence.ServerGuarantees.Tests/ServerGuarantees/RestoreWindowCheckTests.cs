@@ -10,6 +10,7 @@ namespace Core.Persistence.Tests.ServerGuarantees;
 /// The start is refused while the window of the load of a restore is open, because whoever was loading died before closing it (#64, 4d);
 /// a window that was closed, approved or not, does not refuse.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class RestoreWindowCheckTests
 {
     [Theory]

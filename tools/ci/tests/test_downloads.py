@@ -134,6 +134,17 @@ class WhatTellsTheNetworkTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertTrue(downloads.failure_lines(text))
 
+    def test_the_rate_limit_and_the_failed_download_of_the_trivy_database_are_the_network(
+        self,
+    ) -> None:
+        texts = (
+            "GET https://ghcr.io/v2/aquasecurity/trivy-db/manifests/2: TOOMANYREQUESTS: rate limit",
+            "FATAL init error: DB error: failed to download vulnerability DB",
+        )
+        for text in texts:
+            with self.subTest(text=text):
+                self.assertEqual(downloads.failure_lines(text), (text,))
+
     def test_a_timeout_of_the_compiler_a_test_and_a_vulnerability_text_is_not_the_network(
         self,
     ) -> None:

@@ -6,6 +6,7 @@ using Core.Persistence.Domains;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
 using Core.Tests.Support.Custody;
+using Core.Tests.Support.Harness;
 using Npgsql;
 
 namespace Core.Tests.Integration.Hosts;
@@ -244,8 +245,7 @@ public sealed class DomainLabelProcessTests
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-        _ = info.Environment.Remove("STRYKER_COVERAGE_FILE");
-        _ = info.Environment.Remove("STRYKER_COVERAGE_EPOCH_FILE");
+        HostEnvironment.Clean(info.Environment);
         info.Environment["DOTNET_ENVIRONMENT"] = "Development";
         info.Environment["CDG_Database__Host"] = $"{owner.Host}:{owner.Port}";
         info.Environment["CDG_Database__RootCertificateFile"] = owner.RootCertificate;

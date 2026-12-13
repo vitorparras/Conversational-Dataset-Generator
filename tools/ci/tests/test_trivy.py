@@ -6,13 +6,14 @@ import os
 import shutil
 import tempfile
 import unittest
-from datetime import UTC, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from . import support
 
 SCRIPT = "trivy.sh"
 IGNORE = ".trivyignore.yaml"
+TODAY = date(2050, 6, 15)
 
 
 class ScanCase(unittest.TestCase):
@@ -28,6 +29,12 @@ class ScanCase(unittest.TestCase):
         self.tools = root / "bin"
         self.tools.mkdir()
         self.record = root / "calls"
+
+    def on_day(self, day: date) -> None:
+        """The script reads today from `date -u`: a fake one keeps the test off midnight UTC."""
+        fake = self.tools / "date"
+        fake.write_text(f"#!/usr/bin/env bash\necho {day.isoformat()}\n", newline="\n")
+        fake.chmod(0o755)
 
     def scan(
         self, *exits: int, args: tuple[str, ...] = ()
@@ -472,7 +479,8 @@ class AcceptedRisksTests(ScanCase):
 
     def test_a_risk_is_expired_on_its_own_deadline_as_trivy_reads_it(self) -> None:
         """Trivy drops the entry once its date, read as midnight UTC, has passed."""
-        today = datetime.now(UTC).date().isoformat()
+        self.on_day(TODAY)
+        today = TODAY.isoformat()
 
         code, lines, _ = self.accept(ENTRY.replace("2099-01-01", today))
 
@@ -484,7 +492,8 @@ class AcceptedRisksTests(ScanCase):
         )
 
     def test_a_risk_that_expires_tomorrow_still_applies(self) -> None:
-        tomorrow = (datetime.now(UTC).date() + timedelta(days=1)).isoformat()
+        self.on_day(TODAY)
+        tomorrow = (TODAY + timedelta(days=1)).isoformat()
 
         code, lines, _ = self.accept(ENTRY.replace("2099-01-01", tomorrow))
 

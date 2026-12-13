@@ -15,6 +15,7 @@ namespace Core.Host.Tests.Loss;
 /// The submit-recovery-sample mode (issue 862) is asked for by the first argument alone, refuses before assembling the host when an identifier is missing, keeps the refusal of a host that was not
 /// assembled, and says why the submission turned the sample back.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class RecoverySampleModeTests
 {
     [Theory]

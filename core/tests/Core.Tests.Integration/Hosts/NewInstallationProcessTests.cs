@@ -7,6 +7,7 @@ using Core.Persistence.Recovery;
 using Core.Persistence.Tests.Fixtures;
 using Core.Tests.Support.Audit;
 using Core.Tests.Support.Custody;
+using Core.Tests.Support.Harness;
 using Core.Tests.Support.Net;
 using Npgsql;
 
@@ -115,8 +116,7 @@ public sealed class NewInstallationProcessTests
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-        _ = info.Environment.Remove("STRYKER_COVERAGE_FILE");
-        _ = info.Environment.Remove("STRYKER_COVERAGE_EPOCH_FILE");
+        HostEnvironment.Clean(info.Environment);
         info.Environment["DOTNET_ENVIRONMENT"] = "Development";
         info.Environment["CDG_Database__Host"] = $"{database.Host}:{database.Port}";
         info.Environment["CDG_Database__RootCertificateFile"] = database.RootCertificate;

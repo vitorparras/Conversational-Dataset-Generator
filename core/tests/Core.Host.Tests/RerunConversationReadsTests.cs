@@ -9,6 +9,7 @@ namespace Core.Host.Tests;
 /// What the rerun of a conversation opens to give a name the marker it holds in another message (issue 958): each map, text and list of occurrences opens with its event of the system
 /// recorded before, the maps of the other messages only in a conversation and only until every name has its pair, and two workers on one conversation end with one marker.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class RerunConversationReadsTests
 {
     private const string Map = "reversal_entries_read";

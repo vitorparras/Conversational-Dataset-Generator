@@ -17,6 +17,7 @@ namespace Core.Host.Tests.Privacy;
 /// of the same criterion stops where the host turns the file back; here the submission runs to the end.
 /// </summary>
 [Collection("console")]
+[Trait("Category", "Database")]
 public sealed class SubmissionLogSweepTests
 {
     private const string Seeded = "ZQX-FAKE-PERSON";

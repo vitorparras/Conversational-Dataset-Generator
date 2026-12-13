@@ -12,6 +12,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// What the database keeps about the replicated content (issue 82, criterion 4): the rows are seen once their batch is accepted, nothing is removed or merged by marking,
 /// a row is written once whoever asks, and a batch that is rejected takes its digests and its marks with it.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class ReplicationTableTests
 {
     private const string WithoutEvent = "CE005";

@@ -11,6 +11,7 @@ namespace Core.Host.Tests;
 /// in the wrong encoding, the other as written, and the person comes back where the steps of the submission forgot it. Each message is shown by its outcome, its refusal and its
 /// markers, so that a failure tells what the rerun gave each.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class RerunConversationEncodingProofTests
 {
     // The UTF-8 bytes of "ã" read as Windows-1252, which the repair of the encoding turns back into the name as written.

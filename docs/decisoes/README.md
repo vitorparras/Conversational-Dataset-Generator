@@ -32,7 +32,7 @@ deliberada e justificada.
 | [0015](0015-versionamento-e-compatibilidade.md) | Versionamento e compatibilidade | Decisão vigente |
 | [0016](0016-mudanca-de-taxonomia-com-anotacao-existente.md) | Mudança de taxonomia com anotação existente | Decisão vigente |
 | [0017](0017-dupla-anotacao-e-arbitragem.md) | Dupla anotação e arbitragem | Decisão vigente |
-| [0018](0018-contrato-da-fronteira.md) | O contrato da fronteira carrega a análise gramatical | Substituída por 0056 no destino do topônimo, por 0060 na forma da resposta e por 0063 no que separa pessoa de lugar |
+| [0018](0018-contrato-da-fronteira.md) | O contrato da fronteira carrega a análise gramatical | Substituída por 0056 no destino do topônimo, por 0060 na forma da resposta, por 0063 no que separa pessoa de lugar e por 0078 no exemplo |
 | [0019](0019-selo-externo-da-cadeia.md) | Onde mora o selo externo da cadeia | Decisão vigente |
 | [0020](0020-exportacao-desloca-datas.md) | A exportação desloca as datas | Decisão vigente |
 | [0021](0021-comunicacao-de-incidente.md) | A quem se comunica um incidente | Decisão vigente |
@@ -92,6 +92,7 @@ deliberada e justificada.
 | [0075](0075-canarios-de-arquitetura-saem.md) | Os canários de arquitetura saem | Decisão vigente |
 | [0076](0076-analisadores-nos-testes-ao-fim-da-fase.md) | Analisadores no código de teste só ao fim da fase | Decisão vigente |
 | [0077](0077-exclusoes-de-analisador-no-editorconfig.md) | A lista das exclusões de analisador é o `.editorconfig` | Decisão vigente |
+| [0078](0078-exemplo-da-0018-com-identificador-sintetico.md) | O exemplo da 0018 usa identificador sintético | Decisão vigente |
 
 ## Formato
 

@@ -13,6 +13,7 @@ namespace Core.Host.Tests;
 /// reads it, the read is recorded in the chain, every item of the batch already has its sanitized text when the sample is drawn, and what the sanitization removed is shown by the marker
 /// of its kind.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SampleReviewSanitizedTests
 {
     private const string Read = "pseudonymized_text_read,content_read";

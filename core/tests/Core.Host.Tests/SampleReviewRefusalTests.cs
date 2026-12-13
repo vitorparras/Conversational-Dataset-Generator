@@ -11,6 +11,7 @@ namespace Core.Host.Tests;
 /// kind, and a post that rejects the whole batch with a motive of its own only at the first item without the text, at a place the review reached; the server refuses it anywhere else, and
 /// the finding of personal data still asks its kind.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SampleReviewRefusalTests
 {
     /// <summary>Takes the pseudonymized text away from the item at one place of the sample, as an item written before the pseudonymization had none.</summary>

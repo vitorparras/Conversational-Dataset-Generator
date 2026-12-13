@@ -13,6 +13,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The origin of a submission is sealed in a row of its own with a key of its own (issue 75, part 2b, decision 0025): it is born with the batch,
 /// never changes, is read only with an event of the chain, and its key is wrapped again by the rotation.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchOriginTests
 {
     private const string Origin = "origem sintetica zqx";

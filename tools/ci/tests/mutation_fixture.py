@@ -24,7 +24,7 @@ STRYKER_REPORT = "reports/mutation-report.json"
 
 @dataclass
 class ToolRunner:
-    """Plays `dotnet tool restore`, Stryker and mutmut: writes their output, records each call;
+    """Plays Stryker and mutmut: writes their output, records each call;
     a command holding a ``failing`` word still writes, then exits with an error (a failing
     `mutmut show` after printing its diff)."""
 

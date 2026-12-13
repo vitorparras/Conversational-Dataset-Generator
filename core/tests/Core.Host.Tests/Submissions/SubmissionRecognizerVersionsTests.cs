@@ -9,6 +9,7 @@ namespace Core.Host.Tests.Submissions;
 /// The versions of the model and of the contract of the recognizer kept with each item a submission stores (issue 1117, decision 0015): the model the answer of its analysis gave and the
 /// contract it was asked under, and no model when the answer gave none.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionRecognizerVersionsTests
 {
     private const string Versions = "SELECT coalesce(model_version, '-') || '|' || coalesce(contract_version, '-') FROM content.item_text ORDER BY id";

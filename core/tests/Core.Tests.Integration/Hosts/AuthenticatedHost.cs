@@ -10,6 +10,7 @@ using Core.Persistence.Tests.Fixtures;
 using Core.Tests.Integration.Privacy;
 using Core.Tests.Support.Audit;
 using Core.Tests.Support.Custody;
+using Core.Tests.Support.Harness;
 using Core.Tests.Support.Net;
 using Npgsql;
 
@@ -23,12 +24,6 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
 {
     private const string Cookie = "__Host-sessao";
     private static readonly TimeSpan DrainTimeout = TimeSpan.FromSeconds(5);
-
-    /// <summary>
-    /// Where a mutation run collects which tests reach which code. The host built beside the tests is instrumented under
-    /// that run and would otherwise write to the test process's files and hold back its coverage until it times out.
-    /// </summary>
-    private static readonly string[] CoverageVariables = ["STRYKER_COVERAGE_FILE", "STRYKER_COVERAGE_EPOCH_FILE"];
 
     private readonly ScratchDatabase database;
     private readonly NpgsqlDataSource application;
@@ -211,10 +206,7 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
             RedirectStandardError = true,
             UseShellExecute = false,
         };
-        foreach (var name in CoverageVariables)
-        {
-            _ = info.Environment.Remove(name);
-        }
+        HostEnvironment.Clean(info.Environment);
 
         info.Environment["DOTNET_ENVIRONMENT"] = "Development";
         info.Environment["CDG_Database__Host"] = $"{database.Host}:{database.Port}";

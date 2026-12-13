@@ -16,6 +16,12 @@ public sealed class ReadingUnderGrantTests
     private const string References = "SELECT coalesce(string_agg(coalesce(reference, 'none'), ';' ORDER BY sequence), '') FROM public.custody_event";
     private const string GrantOf = "SELECT 'concessao/' || id FROM public.domain_grant WHERE person_id = @person AND domain_id = 1 AND revoked_at IS NULL";
     private const string Revoke = "UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = @person";
+
+    /// <summary>Makes the grant of the person expired yesterday, which only the superuser can, setting aside for the one statement the trigger that lets a grant only be revoked.</summary>
+    private const string Expire =
+        "ALTER TABLE public.domain_grant DISABLE TRIGGER domain_grant_only_revoked; "
+        + "UPDATE public.domain_grant SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE person_id = @person AND domain_id = 1; "
+        + "ALTER TABLE public.domain_grant ENABLE ALWAYS TRIGGER domain_grant_only_revoked";
     private const string PurposesRead =
         "SELECT string_agg(g.purpose, ';' ORDER BY e.sequence) FROM public.custody_event e JOIN public.domain_grant g ON e.reference = 'concessao/' || g.id";
     private const string ImmutableSqlState = "CE001";
@@ -56,6 +62,24 @@ public sealed class ReadingUnderGrantTests
         var reading = CustodyEvent.Of(CustodyAuthor.Person(reader), new CustodyItem(CustodyItemKind.ItemText, item), CustodyStep.RawTextRead, CustodyReason.ContentRead);
 
         var recorded = await new CustodyChain(world.DataSource).AppendAsync(reading.UnderGrant(othersGrant), TestContext.Current.CancellationToken);
+
+        Assert.Equal((CustodyOutcome.WithoutGrant, 0L), (recorded.Outcome, await world.ScalarAsync(Events)));
+    }
+
+    [DatabaseTheory]
+    [InlineData(Revoke)]
+    [InlineData(Expire)]
+    public async Task ReadEventWithItsOwnGrantOutOfForceIsRefused(string outOfForce)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
+        var ownGrant = long.Parse(((string)(await world.ScalarAsync(GrantOf, ("person", reader)))!)["concessao/".Length..], System.Globalization.CultureInfo.InvariantCulture);
+        _ = await world.AsSuperuserAsync(outOfForce, ("person", reader));
+        Assert.Equal(0L, await world.ScalarAsync("SELECT count(*) FROM public.domain_grant WHERE id = @id AND revoked_at IS NULL AND expires_at > now()", ("id", ownGrant)));
+        var reading = CustodyEvent.Of(CustodyAuthor.Person(reader), new CustodyItem(CustodyItemKind.ItemText, item), CustodyStep.RawTextRead, CustodyReason.ContentRead);
+
+        var recorded = await new CustodyChain(world.DataSource).AppendAsync(reading.UnderGrant(ownGrant), TestContext.Current.CancellationToken);
 
         Assert.Equal((CustodyOutcome.WithoutGrant, 0L), (recorded.Outcome, await world.ScalarAsync(Events)));
     }

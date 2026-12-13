@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Core.Host.Screens;
 using Core.Host.Tests.Browser.Accessibility;
 using Core.Host.Tests.Browser.Fixtures;
 using Microsoft.Playwright;
@@ -7,7 +8,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Core.Host.Tests.Browser.Screens;
 
 /// <summary>
-/// The screen of an item of the stock (issue 612) in a real Chromium, over the host with the real gates, the real route and the desk the root registers: the facts come without the text, the
+/// The screen of an item of the stock in a real Chromium, over the host with the real gates, the real route and the desk the root registers: the facts come without the text, the
 /// pseudonymized text comes only after the button, and both pages have no violation of WCAG 2.1 A and AA, in the light and in the dark, on 1280 px and on the width of a phone.
 /// </summary>
 [Trait("Category", "Browser")]
@@ -25,7 +26,7 @@ public sealed class ItemScreenTests(BrowserFixture browser, ReversalHostFixture 
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex($"/acervo/itens/{item}\\?versao=pseudonimizada$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator("blockquote.sample__text")).ToHaveTextAsync($"zqx {marker} zqx");
-        await Expect(tab.Page.GetByText("Esta leitura ficou registrada com a finalidade da sua concessão.")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText(ItemScreen.ReadDone)).ToBeVisibleAsync();
         Assert.DoesNotContain("zqx-bruto", await tab.Page.ContentAsync(), StringComparison.Ordinal);
     }
 

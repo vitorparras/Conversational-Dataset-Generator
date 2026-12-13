@@ -13,7 +13,7 @@
             <Fact Term="Esvaziado em"><Moment At="emptied.At" /></Fact>
             <Fact Term="Motivo">@EmptyingMotives.CaptionOf(emptied.Motive)</Fact>
             <Fact Term="Lote"><a href="@ScreenPaths.BatchOf(Entry.Batch)">Lote @Entry.Batch.ToString(CultureInfo.InvariantCulture)</a></Fact>
-            <Fact Term="Texto">Nenhum: o item foi esvaziado e o texto não existe mais.</Fact>
+            <Fact Term="Texto">@NoText</Fact>
         </FactList>
     </Panel>
 }
@@ -21,7 +21,7 @@ else
 {
     @if (Outcome is ContentReadOutcome.Read)
     {
-        <Notice Kind="Notice.Tone.Info">Esta leitura ficou registrada com a finalidade da sua concessão.</Notice>
+        <Notice Kind="Notice.Tone.Info">@ReadDone</Notice>
         <Panel Id="item-texto" Title="Versão pseudonimizada">
             <blockquote class="sample__text">@Text</blockquote>
         </Panel>
@@ -69,6 +69,15 @@ else
     /// <summary>What the person reads before opening the text.</summary>
     internal const string ReadNote = "Esta leitura fica registrada com a finalidade da sua concessão.";
 
+    /// <summary>What the person reads over the text opened.</summary>
+    internal const string ReadDone = "Esta leitura ficou registrada com a finalidade da sua concessão.";
+
+    /// <summary>What stands for the text of an item emptied.</summary>
+    internal const string NoText = "Nenhum: o item foi esvaziado e o texto não existe mais.";
+
+    /// <summary>Why the text of an item withheld was not opened.</summary>
+    internal const string WithheldNote = "A versão pseudonimizada está retida até a nova revisão da amostra, e o texto não foi aberto.";
+
     private const string NoForm = "Não declarada";
 
     /// <summary>The row of the item in the stock, which holds no text.</summary>
@@ -98,7 +107,7 @@ else
     private static string Unopened(ContentReadOutcome outcome) => outcome switch
     {
         ContentReadOutcome.WithoutGrant => "Sua concessão neste domínio não está vigente, e o texto não foi aberto. Quem administra o sistema é quem concede.",
-        ContentReadOutcome.Withheld => "A versão pseudonimizada está retida até a nova revisão da amostra, e o texto não foi aberto.",
+        ContentReadOutcome.Withheld => WithheldNote,
         ContentReadOutcome.NotRecorded => "A leitura não pôde ser registrada, e o texto não foi aberto. Tente de novo.",
         ContentReadOutcome.LabelMissing or ContentReadOutcome.KeyLossDeclared => "A chave deste item não está disponível, e o texto não foi aberto.",
         ContentReadOutcome.Emptied => "O item foi esvaziado, e o texto não existe mais.",

@@ -6,7 +6,7 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Tests.Integration.Privacy;
 
 /// <summary>
-/// The logs of the two processes and the record of access carry nothing of the material seeded across the full flow of the real host (issue #107, CA-1, first part; issue #117, CA-4):
+/// The logs of the two processes and the record of access carry nothing of the material seeded across the full flow of the real host (issue #107, CA-1, first part):
 /// the text a person has analysed by the real language service, then, under a grant of the domain, the conversation submitted, drawn, reviewed and approved, and its item read in the
 /// stock, facts and pseudonymized text. Each value is swept in the console, the error stream both processes share, the log file, any file the run wrote and every event of the chain;
 /// the test also shows that both processes logged the run and that the reading under the grant reached the record, so a sweep over nothing cannot pass.

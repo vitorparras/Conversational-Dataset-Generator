@@ -8,7 +8,7 @@
     <Notice Kind="Notice.Tone.Success" Lead="Registrado">@Done</Notice>
     <Button Href="@ScreenPaths.Grants" Kind="Button.Look.Secondary">Ver as concessões</Button>
 }
-else if (Lines.Count == 0 && string.IsNullOrEmpty(Situation))
+else if (Lines.Count == 0 && !Filtered)
 {
     <EmptyState Title="Nenhuma concessão neste domínio além da sua">
         <p>Conceda acesso a quem vai trabalhar aqui.</p>
@@ -21,6 +21,10 @@ else
         <span>@Summary</span>
         <Button Href="@ScreenPaths.GrantNew" Kind="Button.Look.Primary">Conceder acesso</Button>
     </div>
+    @if (!Filtered && !string.IsNullOrEmpty(Situation))
+    {
+        <Notice><span id="filtro-desconhecido">O filtro do endereço não é uma situação desta lista, por isso ela mostra todas. As situações são vigentes, vencidas e revogadas, no plural.</span></Notice>
+    }
     @if (Lines.Count == 0)
     {
         <EmptyState Title="Nenhuma concessão nesta situação.">
@@ -56,7 +60,7 @@ else
         </DataTable>
     }
     <details id="filtro" class="more" open="@(!string.IsNullOrEmpty(Situation))">
-        <summary>Filtrar pela situação@(string.IsNullOrEmpty(Situation) ? null : " (filtro em uso)")</summary>
+        <summary>Filtrar pela situação@(Filtered ? " (filtro em uso)" : null)</summary>
         <form class="filter" method="get" action="@ScreenPaths.Grants">
             <Field Id="filtro-situacao" Name="@SituationKey" Caption="Situação" Value="@Situation" Options="SituationChoices" />
             <div class="actions">
@@ -125,7 +129,7 @@ else
     [Parameter]
     public string? Done { get; set; }
 
-    /// <summary>Whether the filter of the address keeps the grant; a value it does not know keeps every grant.</summary>
+    /// <summary>Whether the filter of the address keeps the grant; a value it does not know keeps every grant, and the page says so.</summary>
     internal static bool Shows(string? situation, GrantLine line) => situation switch
     {
         InForceState => line.InForce,
@@ -159,6 +163,8 @@ else
         return $"{revoked.Grantee} não alcança mais {domain}. {(ended switch { 0 => "Nenhuma sessão estava aberta", 1 => "1 sessão terminou", _ => $"{ended} sessões terminaram" })}.";
     }
 
+    private bool Filtered => Situation is InForceState or ExpiredState or RevokedState;
+
     private string Summary => $"{(InForce == 1 ? "1 vigente" : $"{InForce} vigentes")}{Soon}";
 
     private string Soon => EndingSoon switch
@@ -173,6 +179,7 @@ else
         GrantSituation.EndsSoon => @<StateMark Kind="StateMark.Tone.Waiting">Vence em breve</StateMark>,
         GrantSituation.InForce => @<StateMark Kind="StateMark.Tone.Good">Vigente</StateMark>,
         GrantSituation.Expired => @<StateMark Kind="StateMark.Tone.Hidden">Vencida</StateMark>,
+        GrantSituation.Renewed => @<StateMark Kind="StateMark.Tone.Hidden">Renovada em @GrantLine.Shown(line.RevokedOn!.Value)</StateMark>,
         _ => @<StateMark Kind="StateMark.Tone.Bad">Revogada em @GrantLine.Shown(line.RevokedOn!.Value)</StateMark>,
     };
 }

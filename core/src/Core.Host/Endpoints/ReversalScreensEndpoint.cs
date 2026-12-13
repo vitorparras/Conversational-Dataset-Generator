@@ -40,7 +40,7 @@ internal static class ReversalScreensEndpoint
     /// </summary>
     internal static async Task<IResult> ActingAsync(HttpContext context, ReversalDesk? desk, Func<Acting, Task<IResult>> step)
     {
-        var granted = context.Features.Get<ScreenReach>()?.Granted.FirstOrDefault();
+        var granted = context.Features.Get<ScreenReach>()?.Active;
         if (desk is null)
         {
             return ScreenResult.Unavailable(context);

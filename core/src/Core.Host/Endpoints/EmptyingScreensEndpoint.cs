@@ -27,10 +27,10 @@ internal static class EmptyingScreensEndpoint
         _ = endpoints.MapPost(ScreenPaths.EmptyingConfirm, EmptyingActEndpoint.EmptyAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
     }
 
-    /// <summary>The active domain of whoever entered, the first granted until #112, with its identifier; none when no domain is granted or the name is of no domain.</summary>
+    /// <summary>The domain of work of whoever entered, as the screen gate chose it, with its identifier; none when no domain is granted or the name is of no domain.</summary>
     internal static async Task<ActiveDomain?> ActiveAsync(HttpContext context, ItemEmptyingDesk desk)
     {
-        var granted = context.Features.Get<ScreenReach>()?.Granted.FirstOrDefault();
+        var granted = context.Features.Get<ScreenReach>()?.Active;
         return granted is not null && await desk.DomainIdOfAsync(granted, context.RequestAborted) is { } id ? new ActiveDomain(granted, id) : null;
     }
 

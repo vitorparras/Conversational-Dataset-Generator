@@ -30,6 +30,7 @@ internal static class ScreenResult
                 WithSession = withSession,
                 Menu = menu,
                 reach.Granted,
+                reach.Active,
                 reach.Unread,
                 Current = current,
                 Demonstration = DemonstrationOf(context),

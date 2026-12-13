@@ -1,0 +1,148 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Net;
+using System.Text.RegularExpressions;
+using Core.Host.Endpoints;
+using Core.Host.Operators;
+using Core.Host.Screens;
+using Core.Persistence.Domains;
+using Core.Persistence.Ingestion;
+using Core.Persistence.People;
+using Core.Persistence.Tests.Fixtures;
+using Core.Platform.Sessions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace Core.Host.Tests.Domains;
+
+/// <summary>
+/// The domain of work behind the real gate and the source of grants of production: a person who annotates in one domain and curates in another holds, on each request, the function of the
+/// domain the selector chose, and the menu follows it; a domain not granted changes nothing; the choice lives in the session it was made in and in no other session of the same person.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed partial class ActiveDomainRouteTests
+{
+    private const string Annotated = "zqx-dominio-a";
+    private const string Curated = "zqx-dominio-b";
+    private const string NotGranted = "zqx-dominio-c";
+    private const string Person = "zqx-pessoa-dupla";
+    private const string BrowserAccept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task PersonWithTwoDomainsHasTheFunctionOfTheActiveOne()
+    {
+        await using var screens = await ScreensAsync();
+        var session = screens.Open();
+
+        var annotating = await screens.StatusAsync(ScreenPaths.Emptying, session);
+        var curating = await screens.StatusAsync($"{ScreenPaths.Emptying}?{DomainPicker.Field}={Curated}", session);
+
+        // The gate answers 404 to a screen not reached; past it, the screen answers 503, as no desk of its own is composed here.
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.ServiceUnavailable), (annotating, curating));
+    }
+
+    [DatabaseFact]
+    public async Task MenuFollowsTheFunctionOfTheActiveDomain()
+    {
+        await using var screens = await ScreensAsync();
+        var session = screens.Open();
+
+        var annotating = await screens.PageAsync(ScreenPaths.Home, session);
+        var curating = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Curated}", session);
+
+        Assert.DoesNotContain($"href=\"{ScreenPaths.Emptying}\"", annotating, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{ScreenPaths.Emptying}\"", curating, StringComparison.Ordinal);
+        Assert.Equal((Annotated, Curated), (Selected(annotating), Selected(curating)));
+    }
+
+    [DatabaseFact]
+    public async Task ChoosingADomainNotGrantedKeepsTheCurrentOne()
+    {
+        await using var screens = await ScreensAsync();
+        var session = screens.Open();
+        _ = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Curated}", session);
+
+        var page = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={NotGranted}", session);
+        var status = await screens.StatusAsync($"{ScreenPaths.Emptying}?{DomainPicker.Field}={NotGranted}", session);
+
+        Assert.Equal((Curated, HttpStatusCode.ServiceUnavailable), (Selected(page), status));
+        Assert.DoesNotContain(NotGranted, page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task DomainChosenStaysForThatSessionAlone()
+    {
+        await using var screens = await ScreensAsync();
+        var (chosen, other) = (screens.Open(), screens.Open());
+        _ = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Curated}", chosen);
+
+        var kept = await screens.StatusAsync(ScreenPaths.Emptying, chosen);
+        var untouched = await screens.StatusAsync(ScreenPaths.Emptying, other);
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.NotFound), (kept, untouched));
+    }
+
+    /// <summary>The domain the selector of the page marks as the one of work; none when the page has no selector or marks nothing.</summary>
+    private static string? Selected(string page) => SelectedOption().Match(page) is { Success: true } found ? found.Groups["domain"].Value : null;
+
+    [GeneratedRegex("<option value=\"(?<domain>[^\"]+)\" selected", RegexOptions.CultureInvariant)]
+    private static partial Regex SelectedOption();
+
+    [SuppressMessage("Reliability", "CA2000", Justification = "The screens take the database, the source and the host they are given and let go of them with themselves.")]
+    private static async Task<Screens> ScreensAsync()
+    {
+        var database = await ScratchDatabase.MigratedAsync();
+        await database.RunAsOwnerAsync(
+            $"INSERT INTO public.domain (name) VALUES ('{Annotated}'), ('{Curated}'), ('{NotGranted}')",
+            $"INSERT INTO public.person (name, function_name) VALUES ('{Person}', 'Anotação')");
+        var source = NpgsqlDataSource.Create(database.AppConnectionString);
+        var person = (await new PersonRegistry(source).IdOfAsync(Person, Token))!.Value;
+        await database.RunAsOwnerAsync(SeededGrants.Granting(person, 1, "Anotação"), SeededGrants.Granting(person, 2, PersonFunctions.Curation));
+        var staff = new OperatorAdministration(
+            new PersonRegistry(source),
+            new PersonCredentials(source, new PasswordDerivation(1)),
+            new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System),
+            new PersonNotices(source));
+        var host = await SessionedHost.StartAsync(
+            services => services.AddSingleton(new ServiceCollection().BuildServiceProvider()).AddSingleton(staff).AddSingleton(new BatchRegister(source))
+                .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)),
+            routes =>
+            {
+                ScreenGate.Use((IApplicationBuilder)routes);
+                _ = routes.MapGet(ScreenPaths.Home, (HttpContext context) => ScreenResult.Of(context, typeof(HomeScreen), "Início")).WithMetadata(ScreenAccess.Everyone);
+                EmptyingScreensEndpoint.Map(routes);
+            },
+            Token);
+        return new Screens(database, host, source, person);
+    }
+
+    private sealed class Screens(ScratchDatabase database, SessionedHost host, NpgsqlDataSource source, long person) : IAsyncDisposable
+    {
+        internal string Open() => host.Sessions.Open(person);
+
+        internal async Task<HttpStatusCode> StatusAsync(string path, string session)
+        {
+            using var response = await host.GetAsync(path, session, encrypted: true, Token);
+            return response.StatusCode;
+        }
+
+        internal async Task<string> PageAsync(string path, string session)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
+            request.Headers.Accept.ParseAdd(BrowserAccept);
+            using var response = await host.SendAsync(request, session, encrypted: true, Token);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return await response.Content.ReadAsStringAsync(Token);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await host.DisposeAsync();
+            await source.DisposeAsync();
+            await database.DisposeAsync();
+        }
+    }
+}

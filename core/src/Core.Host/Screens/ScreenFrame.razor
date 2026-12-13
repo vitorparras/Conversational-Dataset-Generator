@@ -9,7 +9,7 @@
 </head>
 <body>
     <a class="skip-link" href="#content">Ir para o conteúdo</a>
-    <ScreenHeader WithSession="WithSession" Menu="Menu" Granted="Granted" Current="@Current" Unread="Unread" Demonstration="Demonstration" />
+    <ScreenHeader WithSession="WithSession" Menu="Menu" Granted="Granted" Active="@Active" Current="@Current" Unread="Unread" Demonstration="Demonstration" />
     <main id="content" class="page" tabindex="-1">
         <CascadingValue Value="this" IsFixed="true">
             <DynamicComponent Type="Screen" Parameters="ScreenParameters" />
@@ -42,6 +42,10 @@
     /// <summary>The domains granted to the one who entered.</summary>
     [Parameter]
     public IEnumerable<string> Granted { get; set; } = Enumerable.Empty<string>();
+
+    /// <summary>The domain of work, which the selector marks.</summary>
+    [Parameter]
+    public string? Active { get; set; }
 
     /// <summary>The route of the page, which marks its own entry in the menu.</summary>
     [Parameter]

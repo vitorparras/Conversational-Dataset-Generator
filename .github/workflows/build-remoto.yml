@@ -5,8 +5,7 @@ name: Build remoto
 # os testes de arquitetura e os projetos de teste da lista `tests`), sem depender da memória da máquina
 # dele. Constrói e formata só o que o diff contra o main alcança (tools/dev/remote_build.py).
 # Roda a partir do main e faz o checkout da branch recebida; por isso funciona para uma branch antiga,
-# que não tem este arquivo. O token só lê o conteúdo; o cache de NuGet que o setup-dotnet grava sai do runtime do
-# runner, não do token, e só quem tem escrita no repositório dispara este workflow.
+# que não tem este arquivo. Não grava nada: o token só lê o conteúdo.
 # Com `mutation`, roda também a mutação do diff contra o main (decisão 0059); o pull request não muta (0065).
 # Disparo, com a branch já no GitHub:
 #   gh workflow run build-remoto.yml --ref main -f branch=<branch> -f mutation=true

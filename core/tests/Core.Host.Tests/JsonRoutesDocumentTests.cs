@@ -139,11 +139,27 @@ public sealed class JsonRoutesDocumentTests
     {
         if (element.ValueKind == JsonValueKind.Array)
         {
-            return element.EnumerateArray().SelectMany(Descriptions);
+            foreach (var description in element.EnumerateArray().SelectMany(Descriptions))
+            {
+                yield return description;
+            }
         }
+        else if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in element.EnumerateObject())
+            {
+                if (property.Name == "description" && property.Value.ValueKind == JsonValueKind.String)
+                {
+                    yield return property.Value.GetString()!;
+                    continue;
+                }
 
-        return element.ValueKind != JsonValueKind.Object ? [] : element.EnumerateObject().SelectMany(property =>
-            property.Name == "description" && property.Value.ValueKind == JsonValueKind.String ? [property.Value.GetString()!] : Descriptions(property.Value));
+                foreach (var description in Descriptions(property.Value))
+                {
+                    yield return description;
+                }
+            }
+        }
     }
 
     /// <summary>The real composition of the host with every route it maps, started: its routes reach the description only when the pipeline is built.</summary>

@@ -55,7 +55,7 @@ public sealed class AccountGrantsRouteTests
         var page = await PageOfAsync(database, Person);
 
         var marks = Cells(page, "Situação").Select(Text).ToList();
-        Assert.Equal([$"Vencida em {Shown(DateTime.UtcNow.AddDays(-10))}", $"Revogada em {Shown(DateTime.UtcNow)}"], marks.Order(StringComparer.Ordinal));
+        Assert.Equal([$"Revogada em {Shown(DateTime.UtcNow)}", $"Vencida em {Shown(DateTime.UtcNow.AddDays(-10))}"], marks.Order(StringComparer.Ordinal));
         Assert.DoesNotContain("Vigente", page, StringComparison.Ordinal);
     }
 

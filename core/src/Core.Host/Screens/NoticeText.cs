@@ -17,6 +17,7 @@ internal static class NoticeText
         NoticeCode.GrantEnding when notice.Grant is { } grant => GrantEnding(grant),
         _ => throw new ArgumentOutOfRangeException(nameof(notice), notice.Code, "The notice has a code the screen has no words for."),
     };
+
     private static string GrantEnding(EndingGrant grant) =>
         $"O acesso de {grant.Person} a {grant.Domain} como {grant.Function} termina em {GrantLine.Shown(GrantLine.LastDayOf(grant.ExpiresAt))}. "
         + $"Vale desde {GrantLine.Shown(DateOnly.FromDateTime(grant.GrantedAt.UtcDateTime))}" + (grant.Purpose is { } purpose ? $", para a finalidade: {purpose}." : ".");

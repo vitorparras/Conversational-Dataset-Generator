@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Core.Host.Tests.Browser.Accessibility;
 using Core.Host.Tests.Browser.Fixtures;
 using Microsoft.Playwright;
@@ -15,6 +16,7 @@ public sealed class AccountGrantsScreenTests(BrowserFixture browser, AccountHost
     private const string Rows = "[aria-labelledby=concessoes-titulo] tbody tr";
     private const int PhoneWidth = 390;
     private const int PhoneHeight = 844;
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
 
     [Fact]
     public async Task AccountGrantsStackAtThePhoneSizeAndPassTheAccessibilityCheck()
@@ -28,7 +30,7 @@ public sealed class AccountGrantsScreenTests(BrowserFixture browser, AccountHost
 
         var rows = tab.Page.Locator(Rows);
         await Expect(rows).ToHaveCountAsync(2);
-        await Expect(rows.Locator("td:last-child")).ToHaveTextAsync([new System.Text.RegularExpressions.Regex("Vigente$"), new System.Text.RegularExpressions.Regex("Vencida em \\d{2}/\\d{2}/\\d{4}$")]);
+        await Expect(rows.Locator("td:last-child")).ToHaveTextAsync([new Regex("Vigente$", RegexOptions.None, Timeout), new Regex("Vencida em \\d{2}/\\d{2}/\\d{4}$", RegexOptions.None, Timeout)]);
         var labels = await rows.First.Locator("> *").EvaluateAllAsync<string[]>("(cells) => cells.map((cell) => getComputedStyle(cell, '::before').content)");
         var sideways = await tab.Page.Locator("#concessoes-tabela-legenda")
             .EvaluateAsync<int>("(caption) => { const region = caption.closest('.data-table'); return region.scrollWidth - region.clientWidth; }");

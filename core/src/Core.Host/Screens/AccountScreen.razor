@@ -12,7 +12,7 @@
     <Button Href="@ScreenPaths.AccountChange" Kind="Button.Look.Primary">Trocar senha</Button>
     <Button Href="@ScreenPaths.AccountEmail" Kind="Button.Look.Secondary">Ver ou mudar o e-mail</Button>
 </div>
-<Panel Id="concessoes" Title="Suas concessões">
+<Panel Id="concessoes" Title="Suas concessões" Boxed="false">
     @if (Grants.Count == 0)
     {
         <EmptyState Title="Nenhuma concessão" />

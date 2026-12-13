@@ -16,6 +16,9 @@ namespace Core.Persistence.Tests.Notices;
 public sealed class GrantEndingNoticeTests(PeopleDatabase database) : IClassFixture<PeopleDatabase>, IAsyncDisposable
 {
     private const int LeadDays = 7;
+    private const string GrantedBy = "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name, granted_by_person) "
+        + "SELECT @person, id, now() - interval '20 days', @expires, 'zqx-finalidade', 'zqx-termo/9', 'Anotação', @curator FROM public.domain WHERE name = @domain";
+    private const string Revoking = "UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = @person";
     private NpgsqlDataSource? owner;
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -31,8 +34,8 @@ public sealed class GrantEndingNoticeTests(PeopleDatabase database) : IClassFixt
         var screen = new DomainGrantRegistry(await database.ApplicationAsync());
         Assert.Equal(DomainGrantOutcome.Granted, await screen.GrantAsync(curator.Id, grantee.Name, domain, Annotation(3), Token));
         Assert.Equal(DomainGrantOutcome.Granted, await screen.GrantAsync(curator.Id, far.Name, domain, Annotation(30), Token));
-        await GrantedByAsync(curator.Id, expired.Id, domain, "now() - interval '1 day'", revoke: false);
-        await GrantedByAsync(curator.Id, revoked.Id, domain, "now() + interval '2 days'", revoke: true);
+        await GrantedByAsync(curator.Id, expired.Id, domain, TimeSpan.FromDays(-1), revoke: false);
+        await GrantedByAsync(curator.Id, revoked.Id, domain, TimeSpan.FromDays(2), revoke: true);
         var notices = await database.NoticesAsync();
 
         _ = await notices.NotifyEndingGrantsAsync(LeadDays, Token);
@@ -85,16 +88,23 @@ public sealed class GrantEndingNoticeTests(PeopleDatabase database) : IClassFixt
     }
 
     /// <summary>A grant by the curator given, written as the owner so that it may already have ended, and revoked when asked.</summary>
-    private async Task GrantedByAsync(long curator, long person, string domain, string expires, bool revoke)
+    private async Task GrantedByAsync(long curator, long person, string domain, TimeSpan fromNow, bool revoke)
     {
-        var statement = "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name, granted_by_person) "
-            + $"SELECT @person, id, now() - interval '20 days', {expires}, 'zqx-finalidade', 'zqx-termo/9', 'Anotação', @curator FROM public.domain WHERE name = @domain";
-        await using var command = owner!.CreateCommand(revoke ? $"{statement}; UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = @person" : statement);
-        _ = command.Parameters.AddWithValue("curator", curator);
-        _ = command.Parameters.AddWithValue("person", person);
-        _ = command.Parameters.AddWithValue("domain", domain);
-        _ = await command.ExecuteNonQueryAsync(Token);
-        Assert.Equal("1", await database.TextAsync($"SELECT count(*) FROM public.domain_grant WHERE person_id = {person} AND (revoked_at IS NOT NULL) = {(revoke ? "true" : "false")}"));
+        await using (var command = owner!.CreateCommand(GrantedBy))
+        {
+            _ = command.Parameters.AddWithValue("curator", curator);
+            _ = command.Parameters.AddWithValue("person", person);
+            _ = command.Parameters.AddWithValue("domain", domain);
+            _ = command.Parameters.AddWithValue("expires", DateTimeOffset.UtcNow.Add(fromNow));
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(Token));
+        }
+
+        if (revoke)
+        {
+            await using var revoking = owner.CreateCommand(Revoking);
+            _ = revoking.Parameters.AddWithValue("person", person);
+            Assert.Equal(1, await revoking.ExecuteNonQueryAsync(Token));
+        }
     }
 
     private static DomainGrantTerms Annotation(int days) => new(GrantsDatabase.Today(days), GrantsDatabase.Purpose, GrantsDatabase.Term, "Anotação");

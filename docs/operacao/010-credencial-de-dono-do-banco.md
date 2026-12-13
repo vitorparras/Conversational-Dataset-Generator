@@ -19,7 +19,7 @@ prática, a credencial da aplicação.
 
 ## Quando sai
 
-Em migração de esquema, e em mais nada. Restauração não precisa dela se o procedimento de
+Em migração de esquema e para declarar quem responde por ela e pela chave (abaixo). Restauração não precisa dela se o procedimento de
 [006](006-restauracao.md) recriar o banco com as garantias já no lugar; precisar de dono para
 restaurar é sinal de que o procedimento está errado, não de que a regra deve ceder.
 
@@ -34,6 +34,20 @@ Cada uso é cercado assim, e o sistema grava sozinho o que está marcado:
    cadeia recusar o evento, a partida é recusada nomeando a causa e a janela segue aberta,
    visível em `/custody/verification`
 4. Continua sendo processo humano: guardar a credencial, decidir quem a usa e conferir o motivo
+
+## Quem responde por ela
+
+No servidor, com esta credencial, `declare-custodian --role database --person <número>` declara a
+pessoa do cadastro que a guarda, e `--role key`, quem guarda a chave ([002](002-guarda-da-chave.md)).
+A declaração nova encerra a anterior sem apagá-la, e o banco recusa a mesma pessoa nas duas guardas
+vigentes. Cada declaração entra na cadeia de custódia na mesma transação, com a guarda e sem o nome;
+a saída do comando também não traz o nome. A tela da custódia mostra o nome de uso e o "desde" de
+cada guarda, ou "Não declarado" com o comando a rodar; a falta não bloqueia nada.
+
+Códigos de saída: **0** declarado; **46** recusado, nada gravado: nenhuma pessoa ativa com esse
+número, a pessoa já responde pela outra guarda, ou a cadeia recusou o evento; **47** o banco não
+respondeu; **78** faltou `--role` ou `--person`, um deles veio repetido, `--role` não é `key` nem
+`database`, `--person` não é número positivo, ou faltou a credencial de dono.
 
 ## O dono também declara o domínio
 

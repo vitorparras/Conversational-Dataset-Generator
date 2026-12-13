@@ -234,7 +234,7 @@ public sealed class PasswordConfigurationTests
     }
 
     [Theory]
-    [InlineData("http://cdg.example")]
+    [InlineData("http://127.0.0.1:5080")]
     [InlineData("cdg.example")]
     [InlineData("/senha/definir")]
     [InlineData("https://cdg.example/?codigo=zqx")]

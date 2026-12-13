@@ -79,4 +79,25 @@ public sealed class ContentAuditFidelityTests
         var difference = Assert.Single(differences, found => found.Role == "app");
         Assert.Equal(("content.item_text", 3, 2, null), (difference.Table, difference.Seen, difference.Recorded, difference.KnownGap));
     }
+
+    // The event is taken out the only way left, by the superuser with the triggers of the chain switched off; the reading the server saw stays and is accused.
+    [DatabaseFact]
+    public async Task ReadWithItsEventSuppressedIsAccusedByTheComparison()
+    {
+        var from = DateTimeOffset.UtcNow.AddMinutes(-1);
+        var token = TestContext.Current.CancellationToken;
+        await using var world = await FidelityWorld.CreateAsync();
+        await world.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
+        var person = (long)(await world.InDomainAsync(1, "SELECT id FROM public.person WHERE name = 'zqx-active'"))!;
+        var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx"), token);
+        _ = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), token);
+        var read = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.Person(person), ContentColumns.RawText, 1, item), token);
+        await world.RunAsSuperuserAsync(
+            "ALTER TABLE public.custody_event DISABLE TRIGGER ALL; DELETE FROM public.custody_event WHERE reference LIKE 'concessao/%'; ALTER TABLE public.custody_event ENABLE TRIGGER ALL");
+
+        var differences = await AuditFidelity.DifferencesAsync(world.DataSource, from);
+
+        var difference = Assert.Single(differences, found => found.Role == "app");
+        Assert.Equal((ContentReadOutcome.Read, "content.item_text", 2, 1), (read.Outcome, difference.Table, difference.Seen, difference.Recorded));
+    }
 }

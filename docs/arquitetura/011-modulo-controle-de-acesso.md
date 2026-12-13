@@ -29,7 +29,11 @@ quando, qual item, sob qual finalidade declarada. Fala com todos os módulos e c
 negativa é registrada tanto quanto a permissão, porque uma sequência de negativas é informação de
 segurança, não ruído. A recusa de uma rota que existe, para uma sessão, entra na cadeia como evento
 da pessoa sobre si mesma, com o motivo fechado e o modelo da rota sem as chaves, um por pessoa, rota
-e motivo a cada minuto; a rota que não existe fica só no log, que nunca leva a pessoa.
+e motivo a cada minuto; a rota que não existe fica só no log, que nunca leva a pessoa. Cada rota tem
+um motivo só, então o teto é um evento por pessoa e modelo de rota a cada minuto: dos 64 modelos que
+o host mapeia, 58 ficam atrás da sessão, e uma pessoa que percorra todos num minuto grava no máximo
+58 eventos; o percurso de `DeniedByDefaultWalkTests` afirma um evento por modelo recusado. O item
+fora do domínio de trabalho pedido pelo próprio endereço também grava, como rota não alcançada.
 
 ## Duas camadas, não uma
 

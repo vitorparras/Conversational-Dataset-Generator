@@ -5,7 +5,8 @@ namespace Core.Host.Tests.Refusals;
 
 /// <summary>
 /// Every route the host maps, asked for by a session of a person who holds a function of a domain and no grant: none answers but the ones of everyone and the screens that answer the
-/// function with no domain, and every other gives the 404 of an address that does not exist.
+/// function with no domain, and every other gives the 404 of an address that does not exist. Walked in one minute, the routes leave in the chain one refusal for each template, the
+/// most a session writes in a minute.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class DeniedByDefaultWalkTests
@@ -28,6 +29,7 @@ public sealed class DeniedByDefaultWalkTests
 
         Assert.NotEmpty(asked);
         Assert.Empty(asked.Where(answer => answer.Status != 404));
+        Assert.Equal(walked.Select(route => route.Pattern).Distinct(StringComparer.Ordinal).Count(), (await world.RefusalEventsAsync()).Count);
     }
 
     /// <summary>The pages of everyone, and the screens that answer the function given with no domain granted, which the gate opens by design.</summary>

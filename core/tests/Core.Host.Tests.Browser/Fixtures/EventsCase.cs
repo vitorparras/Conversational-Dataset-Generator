@@ -1,0 +1,34 @@
+using Core.Host.Endpoints;
+using Core.Persistence.Custody;
+using Core.Persistence.Domains;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace Core.Host.Tests.Browser.Fixtures;
+
+/// <summary>
+/// The case of the screen of the events of access with the real route and a real chain: one domain granted to the curation, written as the chain writes it, a reading of the
+/// curation under that grant, and a route refused to the annotation.
+/// </summary>
+internal static class EventsCase
+{
+    public const string Domain = "zqx-dominio-a";
+
+    public static ScreenParts Parts { get; } = new()
+    {
+        Services = static (services, setup) => _ = services
+            .AddSingleton(provider => new AccessSeries(provider.GetRequiredService<NpgsqlDataSource>()))
+            .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>())),
+        Screens = EventsScreensEndpoint.Map,
+        Prepare = static database => database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Domain}')"),
+        Finish = static started => started.Database.RunAsOwnerAsync(
+            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+            + $"SELECT p.id, d.id, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', p.function_name FROM public.person p, public.domain d WHERE p.name = '{started.Curator}'",
+            "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason, reference) "
+            + "SELECT true, 'domain_grant', id, 'domain_granted', 'administrative_act', term_reference FROM public.domain_grant",
+            "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
+            + "SELECT person_id, false, 'item_text', 1, 'pseudonymized_text_read', 'content_read', 'concessao/' || id FROM public.domain_grant",
+            "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
+            + $"SELECT id, false, 'person', id, 'access_refused', 'route_not_reached', 'custodia' FROM public.person WHERE name = '{started.Annotator}'"),
+    };
+}

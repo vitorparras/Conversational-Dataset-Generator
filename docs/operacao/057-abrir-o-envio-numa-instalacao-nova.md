@@ -48,7 +48,31 @@ Um lote sintético, com o texto já sanitizado, à espera da revisão da amostra
 Não o rejeite antes do passo 2: a rejeição apaga o que o ensaio abriria. Repetir o comando grava
 outro lote; depois de um deles ser aceito, a repetição é recusada como arquivo já recebido.
 
-Ver o lote nas telas pede a concessão do domínio ([058](058-conceder-dominio.md)); esse trecho está na #1027.
+## Ver o lote nas telas
+
+O lote do passo 1 já aparece nas telas da curadoria, antes dos passos 2 a 6. Vê-lo pede a
+concessão do domínio com a função de curadoria, pelo comando de [058](058-conceder-dominio.md), com
+a credencial de dono:
+
+```
+./Core.Host grant-domain --person <nome> --domain <nome> --function "Curadoria do acervo" --until AAAA-MM-DD --purpose <texto> --term <referência>
+```
+
+Quem a recebe tem no cadastro uma função de domínio, nunca Administração técnica nem Auditoria; se
+a primeira pessoa foi da Administração técnica, a curadoria entra por `/pessoas/nova`
+([029](029-pessoas-pela-rota.md)). O núcleo parte com `Ingestion:ReviewSampleSize`
+([060](060-configuracao-do-nucleo.md)), sem o qual o sorteio da amostra é recusado. A pessoa entra,
+abre `/lotes`, o lote e, nele, a revisão da amostra, que sorteia os itens.
+
+**Percorrido** em 2026-12-13 (#1027), no Windows 11, com o banco do compose e o núcleo pelo comando
+do README, em demonstração e sem SQL à mão: `migrate`, `create-person` com a Curadoria do acervo,
+`create-domain`, o passo 1, `grant-domain` e a partida. Em `/lotes`, o lote "Em curso", com o
+domínio, quem enviou e o recibo. No lote: procedência declarada e guardada selada, sem reenvio, 2
+itens de conversa, 2 trechos pseudonimizados e nenhum removido ou preservado, nada replicado, os 2
+itens sanitizados pelos quatro passos sem edição e os marcadores de pessoa e de autor. Na revisão,
+"Não sorteada" com o tamanho declarado; depois do sorteio, "Em revisão", com os 2 itens (o lote é
+menor que o tamanho) no texto pseudonimizado, a revisão na ordem dos itens e a aprovação só depois
+de todos revisados. O lote não foi revisado nem aprovado.
 
 ## Códigos de saída do passo 1
 

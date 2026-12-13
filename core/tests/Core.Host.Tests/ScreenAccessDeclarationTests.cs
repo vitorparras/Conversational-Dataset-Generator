@@ -74,6 +74,20 @@ public sealed class ScreenAccessDeclarationTests
     }
 
     [Fact]
+    public async Task EventsScreenRequiresAuditOnly()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var declared = Assert.Single(MappedRoutes.Read(), route => route.Pattern == ScreenPaths.Events);
+        await using var host = await StartAsync(EventsScreensEndpoint.Map, cancellationToken);
+
+        using var screen = await host.GetAsync(ScreenPaths.Events, host.SeedSession(), encrypted: true, cancellationToken);
+
+        Assert.Equal([PersonFunctions.Audit], FunctionsOf(declared));
+        Assert.Equal((EventsScreen.Title, 91), (declared.Access?.Caption, declared.Access?.Place ?? 0));
+        Assert.Equal(HttpStatusCode.NotFound, screen.StatusCode);
+    }
+
+    [Fact]
     public async Task AnalysisRouteRequiresAdministrationBecauseItReadsTheContentOfAText()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

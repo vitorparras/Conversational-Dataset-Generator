@@ -93,6 +93,9 @@ internal sealed class EmptyingWorld : IAsyncDisposable
             "INSERT INTO content.reversal_map (domain_id, batch_id, item_id, entries, dek_epoch, dek_wrapped) SELECT domain_id, batch_id, id, '\x06', 1, '\x07' FROM content.item_text t "
             + "WHERE NOT EXISTS (SELECT 1 FROM content.reversal_map m WHERE m.item_id = t.id)");
 
+    /// <summary>Runs the statements as the owner, in one transaction, over the database of the world.</summary>
+    internal Task RunAsOwnerAsync(params string[] statements) => database.RunAsOwnerAsync(statements);
+
     internal Task<EmptyingResult> EmptyAsync(long person, EmptyingMotive motive, string protocol, int domain = 1) =>
         Desk.EmptyAsync(person, new ItemEmptyingDesk.EmptyingRequest(domain, Item, motive, protocol), TestContext.Current.CancellationToken);
 

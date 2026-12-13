@@ -1,0 +1,238 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Custody
+
+<h1>@Heading</h1>
+<details id="filtro" class="panel filter-box" open="@Filtered">
+    <summary class="filter-box__summary">Filtrar@(Filtered ? " (filtro em uso)" : null)</summary>
+    <form class="filter" method="get" action="@ScreenPaths.Events">
+        <Field Id="eventos-pessoa" Name="@ActorKey" Caption="Pessoa" Value="@Actor" Hint="O nome de uso, inteiro." Spellcheck="false" />
+        <Field Id="eventos-dominio" Name="@DomainKey" Caption="Domínio" Options="DomainChoices()" Value="@Domain" />
+        <Field Id="eventos-de" Name="@FromKey" Caption="De" Type="date" Value="@From" Error="@(Error == Problem.Start ? NotADay : null)" />
+        <Field Id="eventos-ate" Name="@UntilKey" Caption="Até" Type="date" Value="@Until" Error="@UntilError" />
+        <Field Id="eventos-recusas" Name="@RefusalsKey" Caption="Quais eventos" Options="RefusalChoices" Value="@(Refusals ? Yes : string.Empty)" />
+        <div class="actions">
+            <Button Id="filtrar" Kind="Button.Look.Secondary">Filtrar</Button>
+            <Button Href="@ScreenPaths.Events" Kind="Button.Look.Quiet">Limpar filtro</Button>
+        </div>
+    </form>
+</details>
+
+@if (Error == Problem.None)
+{
+    <Panel Id="eventos" Title="@Heading" Boxed="false">
+        @if (Rows.Count == 0 && Page > 1)
+        {
+            <EmptyState Title="Esta página não tem eventos."><p>A lista acaba antes dela. <a href="@Address(1)">Voltar à primeira página</a>.</p></EmptyState>
+        }
+        else if (Rows.Count == 0)
+        {
+            <EmptyState Title="Nenhum evento no intervalo"><p>Mude o período ou tire um filtro.</p></EmptyState>
+        }
+        else if (Series)
+        {
+            <DataTable Id="eventos-tabela" Caption="@Caption" Headers="SeriesColumns" Stacks="true">
+                <tbody role="rowgroup">
+                    @foreach (var row in Rows)
+                    {
+                        <tr role="row">
+                            <th data-header="@SeriesColumns[0]" scope="row" role="rowheader"><Moment At="row.At" /></th>
+                            <td data-header="@SeriesColumns[1]" role="cell">@(row.Domain ?? None)</td>
+                            <td data-header="@SeriesColumns[2]" role="cell">@WhereOf(row)</td>
+                            <td data-header="@SeriesColumns[3]" role="cell"><StateMark Kind="StateMark.Tone.Bad">@ReasonOf(row.Reason)</StateMark></td>
+                        </tr>
+                    }
+                </tbody>
+            </DataTable>
+        }
+        else
+        {
+            <DataTable Id="eventos-tabela" Caption="@Caption" Headers="Columns" Stacks="true">
+                <tbody role="rowgroup">
+                    @foreach (var row in Rows)
+                    {
+                        <tr role="row">
+                            <th data-header="@Columns[0]" scope="row" role="rowheader"><Moment At="row.At" /></th>
+                            <td data-header="@Columns[1]" role="cell">@(row.Person ?? "Sistema")</td>
+                            <td data-header="@Columns[2]" role="cell">@(row.Domain ?? None)</td>
+                            <td data-header="@Columns[3]" role="cell">@WhatOf(row)</td>
+                            <td data-header="@Columns[4]" role="cell">@(row.Term ?? None)</td>
+                        </tr>
+                    }
+                </tbody>
+            </DataTable>
+        }
+        <PageSteps Caption="Páginas de eventos" Page="Page" HasNext="HasNext" PageSize="Size" Address="Address" />
+    </Panel>
+}
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>A cadeia de custódia lida como série de acessos: leituras, recusas, revelações de reversão, concessões e revogações, do mais novo ao mais antigo. A pessoa aparece pelo nome de uso.</p>
+    <p>Com uma pessoa e só as recusas, a lista é a série de recusas dela, inclusive as de reversão. A recusa de uma rota não tem domínio na cadeia e sai do filtro por domínio.</p>
+    <p>Nenhuma linha traz texto do material nem identidade revelada. A finalidade é o termo da concessão no dia da leitura.</p>
+</details>
+
+@code {
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Eventos e acessos";
+
+    /// <summary>The keys of the filter and of the page in the address, which keeps both so that going back and sharing work.</summary>
+    internal const string ActorKey = "pessoa";
+
+    internal const string DomainKey = "dominio";
+
+    internal const string FromKey = "de";
+
+    internal const string UntilKey = "ate";
+
+    internal const string RefusalsKey = "recusas";
+
+    internal const string PageKey = "pagina";
+
+    /// <summary>The value of the key of the refusals that keeps them alone.</summary>
+    internal const string Yes = "sim";
+
+    /// <summary>How many events a page holds.</summary>
+    internal const int Size = 50;
+
+    /// <summary>The last page the address may ask for, so the server never skips past what it can count.</summary>
+    internal const int LastPage = 10_000;
+
+    /// <summary>How many days, today counted, the interval holds when the address names none.</summary>
+    internal const int DefaultDays = 7;
+
+    private const string NotADay = "Escreva a data como dia, mês e ano.";
+
+    private const string None = "–";
+
+    private static readonly string[] Columns = ["Quando", "Pessoa", "Domínio", "O quê", "Finalidade"];
+
+    private static readonly string[] SeriesColumns = ["Quando", "Domínio", "Rota", "Motivo"];
+
+    private static readonly Field.Option[] RefusalChoices = [new("", "Todos"), new(Yes, "Só as recusas")];
+
+    /// <summary>What kept the events from being listed: a day the server refused.</summary>
+    public enum Problem
+    {
+        None,
+        Start,
+        End,
+        Reversed,
+    }
+
+    /// <summary>The filter as it is in the address, given back to its fields.</summary>
+    [Parameter]
+    public string Actor { get; set; } = "";
+
+    [Parameter]
+    public string Domain { get; set; } = "";
+
+    /// <summary>The names of every domain, for the field of the domain.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Domains { get; set; } = [];
+
+    [Parameter]
+    public string? From { get; set; }
+
+    [Parameter]
+    public string? Until { get; set; }
+
+    [Parameter]
+    public bool Refusals { get; set; }
+
+    [Parameter]
+    public Problem Error { get; set; }
+
+    /// <summary>The events of this page alone, cut by the server.</summary>
+    [Parameter]
+    public IReadOnlyList<AccessEvent> Rows { get; set; } = [];
+
+    [Parameter]
+    public int Page { get; set; } = 1;
+
+    [Parameter]
+    public bool HasNext { get; set; }
+
+    /// <summary>The interval the two days ask for, in universal time, from the start of the first day to the end of the last; or what the server refuses of them.</summary>
+    internal static (DateTimeOffset Start, DateTimeOffset End, Problem Problem) IntervalOf(string? from, string? until) => (DayOf(from), DayOf(until)) switch
+    {
+        (null, _) => (default, default, Problem.Start),
+        (_, null) => (default, default, Problem.End),
+        ({ } first, { } last) when last < first => (default, default, Problem.Reversed),
+        ({ } first, { } last) => (first, last.AddDays(1), Problem.None),
+    };
+
+    /// <summary>The last day of the calendar is refused too, since the interval ends at the start of the day after it.</summary>
+    private static DateTimeOffset? DayOf(string? typed) =>
+        DateOnly.TryParseExact(typed, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) && day < DateOnly.MaxValue
+            ? new DateTimeOffset(day, TimeOnly.MinValue, TimeSpan.Zero)
+            : null;
+
+    /// <summary>The refusals of one person are the series of that person, with the route and the motive of each.</summary>
+    private bool Series => Refusals && Actor.Length > 0;
+
+    private bool Filtered => Actor.Length > 0 || Domain.Length > 0 || Refusals;
+
+    private string Heading => Series ? $"Recusas de {Actor}" : Title;
+
+    private Field.Option[] DomainChoices() => [new("", "Todos"), .. Domains.Select(name => new Field.Option(name, name))];
+
+    private string? UntilError => Error switch
+    {
+        Problem.End => NotADay,
+        Problem.Reversed => "O fim vem antes do início.",
+        _ => null,
+    };
+
+    private string Caption =>
+        $"{(Series ? Heading : "Eventos")} de {DayOf(From)?.ToString("dd/MM", CultureInfo.InvariantCulture)} a {DayOf(Until)?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, o mais novo no alto. Horários em UTC.";
+
+    private static string Number(long id) => id.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>What a line says it is about, by closed names and numbers.</summary>
+    private static RenderFragment WhatOf(AccessEvent row) => row.Step switch
+    {
+        CustodyStep.RawTextRead => @<text>Leu o texto original do item @Number(row.Item.Id)</text>,
+        CustodyStep.SanitizedTextRead => @<text>Leu o texto sanitizado do item @Number(row.Item.Id)</text>,
+        CustodyStep.PseudonymizedTextRead => @<text>Leu o texto pseudonimizado do item @Number(row.Item.Id)</text>,
+        CustodyStep.OccurrencesRead => @<text>Leu as ocorrências do item @Number(row.Item.Id)</text>,
+        CustodyStep.OriginRead => @<text>Leu a origem do lote @Number(row.Item.Id)</text>,
+        CustodyStep.ReversalEntriesRead => @<text>Leu o mapa de reversão @Number(row.Item.Id)</text>,
+        CustodyStep.ReversalRequestRead => @<text>Leu o pedido de reversão @Number(row.Item.Id)</text>,
+        CustodyStep.ReversalRevealed => @<text>Viu a revelação de reversão @Number(row.Item.Id)</text>,
+        CustodyStep.DomainGranted => @<text>Concedeu o domínio a @(row.Grantee ?? None)</text>,
+        CustodyStep.DomainGrantRevoked => @<text>Revogou o acesso de @(row.Grantee ?? None)</text>,
+        _ => @<StateMark Kind="StateMark.Tone.Bad">Recusado: @ReasonOf(row.Reason) (@WhereOf(row))</StateMark>,
+    };
+
+    /// <summary>Where a refusal happened: the route refused, or the act of the reversal or the emptying.</summary>
+    private static string WhereOf(AccessEvent row) => row.Step switch
+    {
+        CustodyStep.AccessRefused => row.Route ?? None,
+        CustodyStep.ReversalRequestRefused => "Pedido de reversão",
+        CustodyStep.ReversalAuthorizationRefused => "Autorização de reversão",
+        CustodyStep.ReversalDenied => "Revelação de reversão",
+        CustodyStep.ItemEmptyingRefused => "Esvaziamento do item",
+        _ => None,
+    };
+
+    private static string ReasonOf(CustodyReason reason) => reason switch
+    {
+        CustodyReason.RouteNotReached or CustodyReason.ReversalFunction or CustodyReason.AuthorWithoutFunction => "Fora da função",
+        CustodyReason.NoAccessDeclared => "Rota sem acesso declarado",
+        CustodyReason.ReversalScope => "Fora do alcance",
+        CustodyReason.ReversalSelf => "Pedido próprio",
+        CustodyReason.ReversalExpired => "Autorização vencida",
+        CustodyReason.ReversalUsed => "Autorização já usada",
+        CustodyReason.ReversalEmptied or CustodyReason.ItemAlreadyEmptied => "Item esvaziado",
+        _ => "Recusado",
+    };
+
+    /// <summary>The address of a page with the filter in force; an empty field stays out of it.</summary>
+    private string Address(int page) => ScreenPaths.Events + QueryString.Create(
+        new[]
+        {
+            KeyValuePair.Create(ActorKey, Actor), KeyValuePair.Create(DomainKey, Domain), KeyValuePair.Create(FromKey, From ?? ""), KeyValuePair.Create(UntilKey, Until ?? ""),
+            KeyValuePair.Create(RefusalsKey, Refusals ? Yes : ""), KeyValuePair.Create(PageKey, Number(page)),
+        }.Where(pair => pair.Value.Length > 0).Select(pair => KeyValuePair.Create(pair.Key, (string?)pair.Value))).ToUriComponent();
+}

@@ -1,8 +1,8 @@
 # 021 — Telas de auditoria
 
 > Descrição. 2026-11-04.
-> Estado no código: a A8 está em `core/src/Core.Host/Screens/`; a U1 não existe (#631). As rotas
-> estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: a A8 e a U1 estão em `core/src/Core.Host/Screens/`, e as rotas, em
+> `core/src/Core.Host/Endpoints/`. A série da U1 está em `core/src/Core.Persistence/Custody/`.
 
 Função de auditoria: consulta de eventos e acessos sem conteúdo (requisitos 021 e 023). As demais
 telas da função estão no documento 015, listadas abaixo.
@@ -24,3 +24,9 @@ telas da função estão no documento 015, listadas abaixo.
   reescreve o passado.
 - A recusa aparece na lista como evento, sem dizer se o item existe (requisito 017).
 - Nenhuma tela da auditoria mostra texto de item; só identificadores e contagens.
+- A U1 mostra a pessoa pelo nome de uso a quem audita. O rótulo estável por campanha entra com a
+  #119, na fase 8.
+- O domínio de cada linha vem de `public.event_domain`, que lê só o domínio do item, nunca o
+  material. A recusa de rota e a leitura do mapa de reversão não têm domínio na cadeia: aparecem
+  com "–" e saem do filtro por domínio.
+- Com uma pessoa e só as recusas, a U1 é a série de recusas dessa pessoa, inclusive as de reversão.

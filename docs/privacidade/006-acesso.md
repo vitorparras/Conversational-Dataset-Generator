@@ -19,6 +19,9 @@ função, nunca global: quem anota num domínio não alcança outro.
 o que o trabalho produziu. Sem a de avaliação, mostrar o andamento exigiria conceder acesso ao texto
 ([requisito 029](../requisitos/029-metrica-sem-texto.md)).
 
+A tela do item do acervo mostra só a versão pseudonimizada do texto, também à curadoria: a
+sanitizada e a bruta não abrem nela.
+
 Reversão de pseudônimo não é alcance de função nenhuma: é ato autorizado, tratado em
 [reversão](007-reversao-da-pseudonimizacao.md).
 
@@ -69,3 +72,9 @@ de métrica igualmente: sem isso não se responde quem viu o quê. O registro é
 servidor, de modo que a aplicação não consegue omitir o próprio acesso, e é acrescentável como o
 resto da cadeia. A finalidade não é copiada para cada evento: o evento de leitura leva a referência
 `concessao/<id>` da concessão vigente da pessoa, e o banco recusa a leitura sem ela.
+
+A consulta de métrica grava na cadeia o passo de leitura de métrica, com a concessão e, quando há,
+o lote; sem concessão não lê nada nem grava nada. Provam isso os testes de banco
+`ProgressCountsTests` e `ProgressScreensRouteTests`;
+`ReadSweepTests.EvaluationReachesNoTextByAnyRoute` prova que a avaliação é recusada em toda via de
+texto.

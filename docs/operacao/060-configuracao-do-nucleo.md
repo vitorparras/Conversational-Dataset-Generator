@@ -33,7 +33,8 @@ nome da instalação (`(DEMONSTRAÇÃO)`), na tela `/estado-do-sistema`, no deta
 sessão de Administração técnica ou Auditoria; sem sessão, só `alive` e `ready`) e numa linha de
 aviso na partida.
 A instalação real também declara `Custody:LastRecoveryTest` (data ISO) e `Custody:Holder`, e sem os
-dois a partida recusa. Valor vazio é recusado em qualquer instalação, também numa chave opcional.
+dois, ou com o valor de exemplo do `.env.example` em algum deles, a partida recusa nomeando a
+chave. Valor vazio é recusado em qualquer instalação, também numa chave opcional.
 
 `Passwords:WorkFactor` é obrigatória ao servir, sem valor padrão, e leva o fator de trabalho da
 derivação das senhas, um número inteiro de iterações que quem instala escolhe: de 600000 a 10000000
@@ -128,6 +129,14 @@ a tela `/configuracao` mostra a lista em vigor, de onde veio, com a mais restrit
 lote sorteia no máximo ([requisito 035](../requisitos/035-revisao-do-lote-por-amostra.md)): um
 inteiro a partir de 1, senão recusa a partida. Sem ela, a tela da revisão recusa o sorteio; o lote
 com menos itens que o tamanho tem todos na amostra.
+
+`Metrics:SmallSliceLimits` é obrigatória ao servir, sem valor padrão, e leva o limite do recorte
+pequeno de cada domínio, em pares `nome=limite` separados por vírgula (`dominio-a=10,dominio-b=5`
+no comando do README é exemplo), com o limite inteiro de 1 em diante. Na tela `/andamento`, as
+contagens seguem a [0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md). Nome repetido, par sem `=`
+ou limite fora disso recusam a partida, e domínio do banco sem par também, nomeado na recusa.
+Domínio criado com o núcleo no ar fica com a tela indisponível até a partida seguinte, que já exige
+o par dele. O `migrate` não a exige.
 
 `Ingestion:MaxBytes` é opcional e vale 10485760 (10 MiB): o maior arquivo, em bytes, que uma
 submissão aceita. Um arquivo maior é registrado como rejeitado (413) sem ser lido além do limite;

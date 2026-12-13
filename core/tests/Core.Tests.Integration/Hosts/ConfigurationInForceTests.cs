@@ -108,7 +108,7 @@ public sealed class ConfigurationInForceTests(DefaultHostFixture fixture) : ICla
         var setup = new HostSetup
         {
             Function = PersonFunctions.Administration,
-            Arguments = ["--Installation:Kind=real", "--Custody:LastRecoveryTest=2026-10-01", "--Custody:Holder=PESSOA_1"],
+            Arguments = ["--Installation:Kind=real", "--Custody:LastRecoveryTest=2026-10-01", "--Custody:Holder=PESSOA_2"],
             WorkFactor = RealInstallationFloor,
         };
         await using var host = await AuthenticatedHost.StartAsync(setup, TestContext.Current.CancellationToken);
@@ -119,7 +119,7 @@ public sealed class ConfigurationInForceTests(DefaultHostFixture fixture) : ICla
             [Hidden, Hidden, Hidden, Hidden, "2026-10-01"],
             HiddenAndDated.Select(key => ConfigurationPage.RowOf(page, key).Value));
         Assert.DoesNotContain(Support.Custody.CustodyFiles.Shared.Directory, page, StringComparison.Ordinal);
-        Assert.DoesNotContain("PESSOA_1", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("PESSOA_2", page, StringComparison.Ordinal);
     }
 
     private static async Task<ConfigurationRow> ShownAsync(HostSetup setup)

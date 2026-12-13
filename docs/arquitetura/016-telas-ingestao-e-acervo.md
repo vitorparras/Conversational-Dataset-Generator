@@ -22,8 +22,8 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
 - A revisão por amostra é do lote inteiro: aprovar ou reprovar vale para o lote, não para o item
   (requisito 035). A tela é a #610.
 - A K2 registra cada leitura do texto na cadeia com a referência da concessão vigente, que guarda a
-  finalidade ([006](../privacidade/006-acesso.md)); o registro não leva conteúdo (requisito 021). Hoje
-  mostra só a versão pseudonimizada: a sanitizada e a bruta não respondem (requisito 007).
+  finalidade ([006](../privacidade/006-acesso.md)); o registro não leva conteúdo (requisito 021). A
+  versão que ela mostra está na mesma 006.
 - A edição de taxonomia continua em arquivo versionado; a K3 só lê (decisão
   [0004](../decisoes/0004-taxonomia-configuravel.md)).
 - Glossário e critérios já aparecem dentro da anotação (#132, #133); a K3 é a leitura avulsa.

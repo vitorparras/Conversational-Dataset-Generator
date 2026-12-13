@@ -7,7 +7,8 @@
 - Crítica: sim
 - Fase: 3
 - Partes da mutação: 16
-- Motivo: Absorve: `Reading`, `Entrance`, `Deciding`, `Review`, `Sanitizing`, `Pseudonymizing`;
+- Motivo: Absorve: `Reading`, `Entrance`, `Deciding`, `Review`, `Sanitizing`, `Pseudonymizing`,
+  `Measuring`;
   sorteia o marcador de cada referente da conversa (decisão 0057); confere a forma
   declarada do material contra o conteúdo lido e recusa o lote inteiro quando não se sustenta ou
   quando a leitura é parcial, sem tirar ordem nem autoria do nome do arquivo (decisão 0005); ao

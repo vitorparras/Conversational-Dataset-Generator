@@ -1,0 +1,31 @@
+@using System.Globalization
+
+<tr role="row">
+    <th data-header="@Columns[0]" scope="row" role="rowheader">@Name</th>
+    <td data-header="@Columns[1]" role="cell">
+        @if (Count is { } count)
+        {
+            @count.ToString("N0", Format)
+        }
+        else
+        {
+            <StateMark Kind="StateMark.Tone.Hidden">@ProgressScreen.TooSmall</StateMark>
+        }
+    </td>
+</tr>
+
+@code {
+    private static readonly NumberFormatInfo Format = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
+
+    /// <summary>The headers of the two columns of the table, which each cell carries for when the table stacks.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Columns { get; set; } = Array.Empty<string>();
+
+    /// <summary>What is counted.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    /// <summary>The count; none when it is too small to show.</summary>
+    [Parameter]
+    public long? Count { get; set; }
+}

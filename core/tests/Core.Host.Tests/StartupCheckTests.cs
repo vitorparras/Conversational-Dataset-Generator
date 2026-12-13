@@ -49,9 +49,11 @@ public sealed class StartupCheckTests
         Assert.Equal("Privilege", checks[5].Name);
         Assert.Equal("ServerLog", checks[17].Name);
         Assert.Equal("Passed", checks[17].Outcome);
-        Assert.Equal("LanguageServiceFolder", checks[18].Name);
+        Assert.Equal("SmallSliceLimits", checks[18].Name);
         Assert.Equal("Passed", checks[18].Outcome);
-        Assert.Equal("LanguageService", checks[19].Name);
+        Assert.Equal("LanguageServiceFolder", checks[19].Name);
         Assert.Equal("Passed", checks[19].Outcome);
+        Assert.Equal("LanguageService", checks[20].Name);
+        Assert.Equal("Passed", checks[20].Outcome);
     }
 }

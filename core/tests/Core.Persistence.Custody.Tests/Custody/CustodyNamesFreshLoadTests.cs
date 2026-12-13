@@ -25,13 +25,13 @@ public sealed class CustodyNamesFreshLoadTests
         "sanitization_rerun", "item_resanitized", "batch_pseudonymized",
         "reversal_requested", "reversal_request_refused", "reversal_request_read", "reversal_authorized", "reversal_authorization_refused", "reversal_declined",
         "reversal_revealed", "reversal_denied", "pseudonymized_text_read", "item_cleared", "domain_granted", "domain_grant_revoked", "password_reset_issued",
-        "access_refused", "custodian_declared",
+        "access_refused", "custodian_declared", "metrics_read",
         "administrative_act", "correction_of_record", "content_read", "verification_passed", "verification_failed",
         "removal_requested_by_subject", "contract_requirement", "author_without_function", "item_already_emptied", "credentials_accepted", "password_wrong", "account_not_recognized",
         "batch_accepted", "batch_rejected", "review_clean", "review_found",
         "sanitization_identical", "sanitization_replaced", "sanitization_refused", "sanitization_superseded",
         "reversal_function", "reversal_scope", "reversal_self", "reversal_expired", "reversal_used", "reversal_emptied",
-        "review_refused", "review_withheld", "route_not_reached", "no_access_declared",
+        "review_refused", "review_withheld", "route_not_reached", "no_access_declared", "counts_read",
     ];
 
     [Fact]

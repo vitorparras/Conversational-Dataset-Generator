@@ -122,6 +122,7 @@ internal static class CompositionRoot
         AddServerGuarantees(services, database);
         _ = services
             .AddSingleton<IStartupCheck>(_ => new ServerLogCheck(AuditConfiguration.ServerLogDirectory(loaded.Values)))
+            .AddSingleton<IStartupCheck>(p => new SmallSliceLimitCheck(new DomainListing(p.GetRequiredService<NpgsqlDataSource>()), MetricsConfiguration.Limits(loaded.Values)))
             .AddSingleton(TimeProvider.System)
             .AddLogging(logging => HostLogFile.WithFile(logging, fileLog))
             .AddRedaction(PlatformLogging.EraseSensitiveData);
@@ -218,6 +219,7 @@ internal static class CompositionRoot
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))
             .AddSingleton(provider => SampleReviewParts.DeskOf(provider, loaded.Values))
             .AddSingleton(provider => GrantDesk.Of(provider, loaded.Values))
+            .AddSingleton(provider => ProgressDesk.Of(provider, loaded.Values))
             .AddHostedService(provider => GrantEndingService.Of(provider, loaded.Values))
             .AddSingleton(_ => new ServerAuditLog(AuditConfiguration.ServerLogDirectory(loaded.Values)))
             .AddSingleton(provider => new ChainAlerts(

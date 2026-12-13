@@ -86,6 +86,7 @@ internal static class CustodyNames
         [CustodyStep.PasswordResetIssued] = "password_reset_issued",
         [CustodyStep.AccessRefused] = "access_refused",
         [CustodyStep.CustodianDeclared] = "custodian_declared",
+        [CustodyStep.MetricsRead] = "metrics_read",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyReason, string> Reasons = new Dictionary<CustodyReason, string>
@@ -120,6 +121,7 @@ internal static class CustodyNames
         [CustodyReason.ReviewWithheld] = "review_withheld",
         [CustodyReason.RouteNotReached] = "route_not_reached",
         [CustodyReason.NoAccessDeclared] = "no_access_declared",
+        [CustodyReason.CountsRead] = "counts_read",
     }.ToFrozenDictionary();
 
     internal static string Of(CustodyItemKind kind) => Kinds[kind];

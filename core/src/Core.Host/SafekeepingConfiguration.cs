@@ -19,12 +19,17 @@ internal static class SafekeepingConfiguration
     private const string LastRecoveryTestKey = "LastRecoveryTest";
     private const string HolderKey = "Holder";
     private const string DateFormat = "yyyy-MM-dd";
+    private const string OwnValue = "um valor próprio, não o de exemplo do .env.example";
+
+    /// <summary>The values the .env.example writes, which a real installation must replace with its own.</summary>
+    private static readonly KeyValuePair<string, string>[] ExampleValues =
+        [KeyValuePair.Create(LastRecoveryTestPath, "2026-01-01"), KeyValuePair.Create(HolderPath, "PESSOA_1")];
 
     /// <summary>Both keys are optional to the schema, which does not know the kind; a demonstration needs neither, and a real installation is held to them by <see cref="Refusals"/>.</summary>
     internal static ConfigurationSection Section { get; } =
         new(SectionName, [ConfigurationKey.Optional(LastRecoveryTestKey), ConfigurationKey.Optional(HolderKey).AsSensitive()]);
 
-    /// <summary>What a real installation lacks in its declaration, naming every key at fault; a demonstration lacks nothing.</summary>
+    /// <summary>What a real installation lacks in its declaration, or still writes as the example, naming every key at fault; a demonstration lacks nothing.</summary>
     internal static IReadOnlyList<ConfigurationProblem> Refusals(IReadOnlyDictionary<string, string> values, InstallationKind kind)
     {
         if (kind != InstallationKind.Real)
@@ -40,6 +45,11 @@ internal static class SafekeepingConfiguration
             .. values.TryGetValue(LastRecoveryTestPath, out var date) && !IsIsoDate(date)
                 ? [new ConfigurationProblem(ConfigurationProblemKind.ValueNotAccepted, LastRecoveryTestPath, date, [$"uma data ISO, {DateFormat}"])]
                 : Array.Empty<ConfigurationProblem>(),
+            // The holder is a sensitive key, so its refusal does not echo it.
+            .. ExampleValues
+                .Where(example => values.TryGetValue(example.Key, out var value) && string.Equals(value, example.Value, StringComparison.Ordinal))
+                .Select(example => new ConfigurationProblem(
+                    ConfigurationProblemKind.ValueNotAccepted, example.Key, string.Equals(example.Key, HolderPath, StringComparison.Ordinal) ? null : example.Value, [OwnValue])),
         ];
     }
 

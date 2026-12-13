@@ -11,7 +11,11 @@ namespace Core.Host.Tests;
 public sealed class SafekeepingConfigurationTests
 {
     private const string Date = "2026-10-01";
-    private const string Holder = "PESSOA_1";
+    private const string Holder = "PESSOA_2";
+
+    private static string ExampleDate => StartCommandKeysTests.Example["CUSTODY_LAST_RECOVERY_TEST"];
+
+    private static string ExampleHolder => StartCommandKeysTests.Example["CUSTODY_HOLDER"];
 
     [Fact]
     public void RealInstallationWithoutTheDeclarationIsRefusedNamingBothKeys()
@@ -52,6 +56,39 @@ public sealed class SafekeepingConfigurationTests
             $"valor não aceito para 'Custody:LastRecoveryTest': encontrado '{date}'; aceitos: uma data ISO, yyyy-MM-dd",
             problem.Describe());
     }
+
+    [Fact]
+    public void RealInstallationWithTheExampleValuesIsRefusedNamingEachKeyThatNeedsItsOwn()
+    {
+        var refusals = SafekeepingConfiguration.Refusals(Values(ExampleDate, ExampleHolder), InstallationKind.Real);
+
+        Assert.Equal([SafekeepingConfiguration.LastRecoveryTestPath, SafekeepingConfiguration.HolderPath], refusals.Select(problem => problem.Key));
+        Assert.All(refusals, problem => Assert.Equal(ConfigurationProblemKind.ValueNotAccepted, problem.Kind));
+    }
+
+    [Fact]
+    public void RealInstallationWithTheExampleDateIsRefusedSayingItNeedsItsOwnValue()
+    {
+        var problem = Assert.Single(SafekeepingConfiguration.Refusals(Values(ExampleDate, Holder), InstallationKind.Real));
+
+        Assert.Equal(
+            $"valor não aceito para 'Custody:LastRecoveryTest': encontrado '{ExampleDate}'; aceitos: um valor próprio, não o de exemplo do .env.example",
+            problem.Describe());
+    }
+
+    [Fact]
+    public void RealInstallationWithTheExampleHolderIsRefusedWithoutEchoingIt()
+    {
+        var problem = Assert.Single(SafekeepingConfiguration.Refusals(Values(Date, ExampleHolder), InstallationKind.Real));
+
+        Assert.Equal(
+            "valor não aceito para 'Custody:Holder': encontrado [valor sensível, não exibido]; aceitos: um valor próprio, não o de exemplo do .env.example",
+            problem.Describe());
+    }
+
+    [Fact]
+    public void DemonstrationAcceptsTheExampleValues() =>
+        Assert.Empty(SafekeepingConfiguration.Refusals(Values(ExampleDate, ExampleHolder), InstallationKind.Demonstration));
 
     [Fact]
     public void RealInstallationWithTheDeclarationIsNotRefused() =>

@@ -228,6 +228,11 @@ class OfflineStartTests(unittest.TestCase):
 
         self.assertIn("CDG_Grants__MaximumDays=90 CDG_Grants__NoticeLead=7", script)
 
+    def test_the_script_gives_the_host_the_limits_of_the_small_slice(self) -> None:
+        script = START_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("CDG_Metrics__SmallSliceLimits=", script)
+
     def test_the_server_has_no_network_and_the_host_joins_its_namespace(self) -> None:
         runner = DockerRunner(evidence())
 

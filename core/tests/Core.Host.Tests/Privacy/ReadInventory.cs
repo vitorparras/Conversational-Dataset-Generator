@@ -29,6 +29,7 @@ internal static class ReadInventory
         ["/reversao/meus-pedidos/{id:long}/revelar"] = null,
         ["/esvaziamento"] = null,
         ["/esvaziamento/confirmar"] = null,
+        ["/andamento"] = "The counts of the domain by condition and by state, which only the evaluation reaches; the sweep reads it as the evaluation.",
         ["/"] = "The home page: the menu of the screens the function reaches.",
         ["/entrada"] = "The sign-in form, read before any session.",
         ["/primeira-pessoa"] = "The form that makes the first person, while nobody is registered.",

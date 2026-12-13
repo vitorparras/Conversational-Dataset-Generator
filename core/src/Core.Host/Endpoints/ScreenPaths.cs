@@ -21,6 +21,7 @@ internal static class ScreenPaths
     internal const string GrantRenew = "/concessoes/{id:long}/renovar";
     internal const string GrantRevoke = "/concessoes/{id:long}/revogar";
     internal const string Chain = "/custodia";
+    internal const string Events = "/auditoria/eventos";
     internal const string ServerLog = "/auditoria/servidor";
     internal const string ChainCheck = "/custodia/verificar";
     internal const string Seal = "/custodia/selo";

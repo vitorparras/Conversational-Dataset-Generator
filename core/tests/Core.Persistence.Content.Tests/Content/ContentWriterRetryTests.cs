@@ -8,6 +8,7 @@ namespace Core.Persistence.Tests.Content;
 /// The writing that the database stopped behind another (issue 74): it is tried again, up to three times in all, and the last attempt tells the failure as it came.
 /// A trigger of the test refuses the first attempts with a serialization failure and counts them in a sequence, which a rollback does not undo.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class ContentWriterRetryTests
 {
     private const string Attempts = "SELECT last_value FROM public.zqx_attempts";

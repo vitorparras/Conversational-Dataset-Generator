@@ -6,6 +6,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>What the database refuses about the content of a batch whoever asks, the owner and a session that skips the ordinary triggers included (issue 74, criteria 2 and 5).</summary>
+[Trait("Category", "Database")]
 public sealed class IngestionContentRefusalTests
 {
     private const string WithoutEvent = "CE005";

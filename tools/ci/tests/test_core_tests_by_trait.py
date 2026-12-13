@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,6 +12,8 @@ from . import support
 
 SCRIPT = "core_tests_by_trait.sh"
 FACT = "    [Fact]\n    public void Zqx() { }\n"
+DATABASE_TEST = re.compile(r"\[Database(?:Fact|Theory)\b")
+DATABASE_MARK = '[Trait("Category", "Database")]'
 
 
 def marked(category: str) -> str:
@@ -223,6 +226,21 @@ class CoreTestsByTraitTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(calls, [])
         self.assertTrue(any("nenhum projeto" in line for line in output))
+
+
+class DatabaseMarkTests(unittest.TestCase):
+    def test_every_core_test_file_with_a_database_test_carries_the_database_mark(self) -> None:
+        """The run with the database takes only marked files: an unmarked one runs without it."""
+        tests = support.CI.parents[1] / "core" / "tests"
+        unmarked = [
+            path.relative_to(tests).as_posix()
+            for path in sorted(tests.rglob("*.cs"))
+            if not {"bin", "obj"} & set(path.parts)
+            and DATABASE_TEST.search(text := path.read_text(encoding="utf-8"))
+            and DATABASE_MARK not in text
+        ]
+
+        self.assertEqual(unmarked, [])
 
 
 if __name__ == "__main__":

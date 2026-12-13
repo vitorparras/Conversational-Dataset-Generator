@@ -12,6 +12,7 @@ namespace Core.Host.Tests;
 /// 0060), and a name of a group gets the marker the group holds of the same kind, or one new marker for the group, and is refused when a map of the conversation may hold the person
 /// under another spelling.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class RerunConversationGroupsTests
 {
     private static readonly (string, string)[] ZqxJoao = [("ZqxJoão", "PERSON"), ("ZqxJoao", "PERSON")];

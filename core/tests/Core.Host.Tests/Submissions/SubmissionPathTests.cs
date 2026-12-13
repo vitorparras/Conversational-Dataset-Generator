@@ -21,6 +21,7 @@ namespace Core.Host.Tests.Submissions;
 /// what was turned back leaves the batch rejected with the reason and no item; and when the key that seals is not there, or the writing fails, the path says so by a code
 /// and keeps nothing of the material, registering the submission as rejected with the motive and no item (CA-4).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionPathTests
 {
     private const string Declared = "zqx_sigilosa,zqx_media,zqx_livre";

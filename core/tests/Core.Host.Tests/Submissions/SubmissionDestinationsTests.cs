@@ -17,6 +17,7 @@ namespace Core.Host.Tests.Submissions;
 /// and each message with its author, and each item is born with the occurrences found in it and the destination of each. With the service of the language gone, a malformed answer or
 /// the request cancelled, the batch is rejected with no item.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionDestinationsTests
 {
     private const string AnalysisUnavailable = "analysis_unavailable";

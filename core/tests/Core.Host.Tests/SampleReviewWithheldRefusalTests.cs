@@ -13,6 +13,7 @@ namespace Core.Host.Tests;
 /// review then says. A finding at the withheld item goes back with a mark of its own, a refusal anywhere else goes back refused, and a person without the curation or the domain finds
 /// nothing. Every test builds the withheld item by a write of its text, turns no trigger off and shows the item withheld before it acts.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SampleReviewWithheldRefusalTests
 {
     /// <summary>Writes the text of the item at one place of the sample again, as it is: the write takes its clearance away, and the item is withheld.</summary>

@@ -10,6 +10,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// What a submission brought is kept with the batch it opened (issue 75, CA-5): the identifier, the bytes, the SHA-256 and the warning,
 /// born with the batch, all or none, and never changed.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchReceiptTests
 {
     private const string Hex32 = "0123456789abcdef0123456789abcdef";

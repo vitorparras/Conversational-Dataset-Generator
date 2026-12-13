@@ -10,6 +10,7 @@ namespace Core.Host.Tests.Submissions;
 /// A submission cancelled while its items were written (issue 775): the items are already in the batch when the request goes away, during the marking of the replicated content;
 /// the batch is rejected as submission_cancelled under a token of its own, with no item and no mark, and the same file sent again opens a new batch, since only an accepted one repeats.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionCancellationTests
 {
     private static readonly int[] Granted = [SubmissionWorld.Domain];

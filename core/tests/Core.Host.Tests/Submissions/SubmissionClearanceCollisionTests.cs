@@ -9,6 +9,7 @@ namespace Core.Host.Tests.Submissions;
 /// The access of the clearance of an item that loses the tip of the chain at every try of the writer: the caller is told to try again, as for any other collision, the batch is
 /// rejected for the collision, and no item of it is kept.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionClearanceCollisionTests
 {
     [DatabaseFact]

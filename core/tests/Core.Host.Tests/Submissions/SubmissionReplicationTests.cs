@@ -11,6 +11,7 @@ namespace Core.Host.Tests.Submissions;
 /// What the submission leaves of the replicated content (issue 82): each message of a conversation is kept as digests, the same long text of two senders is marked in both,
 /// a repeat of the same sender is not, and nothing is removed.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionReplicationTests
 {
     private const string Forwarded = "ZQXordem repassada em cadeia";

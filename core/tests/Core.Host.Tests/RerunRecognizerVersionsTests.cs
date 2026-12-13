@@ -10,6 +10,7 @@ namespace Core.Host.Tests;
 /// analysis it came in with, and each of its rows in the queue the model of the new analysis the rerun asked, or none when it asked none. A batch is analysed in one request at the
 /// submission, so its items come in under one model; two models in one batch come from the rerun.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class RerunRecognizerVersionsTests
 {
     /// <summary>For each item, in the order they came in, model|contract it keeps and then those of each of its rows in the queue, with - for none.</summary>

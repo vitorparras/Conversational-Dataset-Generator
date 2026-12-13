@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Core.Host.Tests.Submissions;
 
 /// <summary>An answer of the language service with an offset outside the text sent is refused at the boundary, and the batch is rejected before any item exists.</summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionOffsetTests : IDisposable
 {
     private const string OutsideTheText =

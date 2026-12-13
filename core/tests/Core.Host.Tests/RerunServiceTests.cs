@@ -15,6 +15,7 @@ namespace Core.Host.Tests;
 /// at every try is refused and the rest goes on; on start it takes up what a stopped process left; a database that drops keeps what was treated; and its log names the domain, the item
 /// and the outcome, never a word of the material. Built by the host, it gives the item back when the key is not read; with no database it does nothing.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class RerunServiceTests
 {
     private const string Second = "ZQXSEGUNDO";

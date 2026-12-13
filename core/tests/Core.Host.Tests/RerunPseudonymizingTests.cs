@@ -20,6 +20,7 @@ namespace Core.Host.Tests;
 /// original, its old map emptied and a new one written; an item whose text is the same keeps its pseudonymized text and its map. Items stored before the coreference get their first
 /// pseudonymized text through the queue, by the groups the service gives, and never share a marker; the screen offers them even when in the version in force.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class RerunPseudonymizingTests
 {
     private const string Maps = "SELECT count(*) FILTER (WHERE emptied_at IS NULL) || ',' || count(*) FROM content.reversal_map";

@@ -9,6 +9,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// The condition of origin as the table of the batches holds it, judged by the database with direct statements (issue 85, criterion 2): it is born with the batch, in a closed form, and never
 /// changes after the opening, whoever asks, the owner and a session that skips the ordinary triggers included.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class BatchConditionTableTests
 {
     private const string OutsideTheRules = "CE006";

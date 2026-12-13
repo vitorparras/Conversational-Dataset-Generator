@@ -9,6 +9,7 @@ namespace Core.Persistence.Tests.ServerGuarantees;
 /// A column of the content schema is either sealed, with the mark of the purpose of its key, or listed as stored in clear with the type of its kind:
 /// the one that is neither is named, because it would write material in clear and nothing else would notice.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class ProtectedColumnCheckTests
 {
     [Fact]

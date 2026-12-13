@@ -15,6 +15,7 @@ namespace Core.Host.Tests.Submissions;
 /// The submission sanitizes every text of the material before it writes the first item (#842, issues 87, 92 and 93): every item is born with its sanitized text and the version of the steps,
 /// the batch records that version in the chain, and a step that fails or a submission cancelled leaves no item. Neither the log nor the report carries a word of the material.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionSanitizingTests
 {
     private const string SanitizationFailed = "sanitization_failed";

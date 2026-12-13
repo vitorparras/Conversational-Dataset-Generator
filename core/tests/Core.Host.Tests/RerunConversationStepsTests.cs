@@ -9,6 +9,7 @@ namespace Core.Host.Tests;
 /// The steps in force in the rerun of a message of a conversation: they run once on the message, whether the rerun brings back a name new to it or not, and the answer is
 /// written from what they made.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class RerunConversationStepsTests
 {
     [DatabaseTheory]

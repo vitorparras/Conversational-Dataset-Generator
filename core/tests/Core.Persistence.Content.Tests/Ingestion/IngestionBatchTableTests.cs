@@ -11,6 +11,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// the owner and a session that skips the ordinary triggers included
 /// (issue 74, criteria 4 and 6).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class IngestionBatchTableTests
 {
     private const string WithoutEvent = "CE005";

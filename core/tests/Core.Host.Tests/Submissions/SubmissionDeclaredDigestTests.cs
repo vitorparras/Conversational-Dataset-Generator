@@ -10,6 +10,7 @@ namespace Core.Host.Tests.Submissions;
 /// The digest the origin informed goes with the submission to the receipt of its batch, with its algorithm (issue 1119), and one out of shape records nothing and reads no byte;
 /// the SHA-256 the submission computed stays the digest of the receipt and the one that recognizes a repeat (issue #1205).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SubmissionDeclaredDigestTests
 {
     private const string Sha1 = "0123456789abcdef0123456789abcdef01234567";

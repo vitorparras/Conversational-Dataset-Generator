@@ -4,6 +4,7 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>The writer of content adds only to a batch that is open, of its own domain, and says so with its own exception (issue 74, criterion 2).</summary>
+[Trait("Category", "Database")]
 public sealed class IngestionContentWritingTests
 {
     [DatabaseFact]

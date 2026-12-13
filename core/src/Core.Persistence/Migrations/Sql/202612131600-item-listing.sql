@@ -1,15 +1,15 @@
 -- What the list of the stock shows of each item (issue 611): its batch, the moment it came in and the form it was accommodated into, beside the item and never a word of its material. The list
 -- reads this table and not the table of the texts: a read of content.item_text by the application means a read of a text, and the audit of the server (#60) counts it as that, as it does for the
 -- items emptied (0016). The row is written by the database in the very insert of the item (the function runs as its owner, so that the application has no INSERT, UPDATE or DELETE on the table)
--- and never changes, since none of the four columns of an item ever does (0035, 0045).
+-- and never changes, since none of the four columns of an item ever does (0035, 0045); it goes with the item when the rejection of its batch removes it.
 SELECT public.create_content_table('item_listing',
     $columns$item_id bigint NOT NULL,
      batch_id bigint NOT NULL,
      recorded_at timestamptz NOT NULL,
      accommodated_into text,
      CONSTRAINT item_listing_item UNIQUE (item_id),
-     CONSTRAINT item_listing_item_fkey FOREIGN KEY (item_id, domain_id) REFERENCES content.item_text (id, domain_id)$columns$);
-GRANT SELECT ON content.item_listing TO PUBLIC;
+     CONSTRAINT item_listing_item_fkey FOREIGN KEY (item_id, domain_id) REFERENCES content.item_text (id, domain_id) ON DELETE CASCADE$columns$);
+GRANT SELECT ON content.item_listing TO app;
 
 -- The load of a restore puts the rows back from the copy, right after the items, so the insert of an item in the restore window writes none.
 CREATE FUNCTION public.record_item_listing() RETURNS trigger

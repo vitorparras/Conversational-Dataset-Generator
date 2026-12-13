@@ -1,5 +1,6 @@
 using Core.Host.Operators;
 using Core.Host.Screens;
+using Core.Persistence.Domains;
 using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +18,7 @@ internal static class AccountScreensEndpoint
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
         AccountEmailEndpoint.Map(endpoints);
-        _ = endpoints.MapGet(ScreenPaths.Account, Show).WithMetadata(ScreenAccess.Everyone);
+        _ = endpoints.MapGet(ScreenPaths.Account, ShowAsync).WithMetadata(ScreenAccess.Everyone);
         _ = endpoints.MapGet(ScreenPaths.AccountChange, AskPassword).WithMetadata(ScreenAccess.BeforeChange);
         _ = endpoints.MapPost(ScreenPaths.AccountChange, ChangePasswordAsync).WithMetadata(ScreenAccess.BeforeChange);
         _ = endpoints.MapGet(ScreenPaths.AccountEnd, ConfirmEnd).WithMetadata(ScreenAccess.Everyone);
@@ -27,17 +28,19 @@ internal static class AccountScreensEndpoint
     }
 
     /// <summary>The account, with what the last act did when the notice it left says so: the act and a count, never anything of a password, and never from the address.</summary>
-    private static RazorComponentResult<ScreenFrame> Show(HttpContext context, [FromServices] SessionStore sessions)
+    private static async Task<RazorComponentResult<ScreenFrame>> ShowAsync(HttpContext context, [FromServices] SessionStore sessions)
     {
-        if (Of(context, sessions) is not { } open)
+        if (Of(context, sessions) is not { } open || RequestReader.SessionOf(context) is not { } person)
         {
             return ScreenResult.NotFound(context);
         }
 
+        var grants = context.RequestServices.GetService<DomainGrants>() is { } source ? await source.OwnAsync(person, context.RequestAborted) : Array.Empty<PersonGrant>();
         var notice = AccountNotice.Take(context);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(AccountScreen.Sessions)] = open,
+            [nameof(AccountScreen.Grants)] = grants,
             [nameof(AccountScreen.Done)] = notice?.Done,
             [nameof(AccountScreen.Ended)] = notice?.Ended ?? 0,
         };

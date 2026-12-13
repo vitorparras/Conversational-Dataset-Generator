@@ -1,4 +1,6 @@
+@using Core.Host.Domains
 @using Core.Host.Endpoints
+@using Core.Persistence.Domains
 @using Core.Platform.Sessions
 
 <h1>@Title</h1>
@@ -10,6 +12,30 @@
     <Button Href="@ScreenPaths.AccountChange" Kind="Button.Look.Primary">Trocar senha</Button>
     <Button Href="@ScreenPaths.AccountEmail" Kind="Button.Look.Secondary">Ver ou mudar o e-mail</Button>
 </div>
+<Panel Id="concessoes" Title="Suas concessões">
+    @if (Grants.Count == 0)
+    {
+        <EmptyState Title="Nenhuma concessão" />
+    }
+    else
+    {
+        <DataTable Id="concessoes-tabela" Caption="Seus acessos por domínio" Headers="GrantColumns" Stacks="true">
+            <tbody role="rowgroup">
+                @foreach (var grant in Grants)
+                {
+                    <tr role="row">
+                        <th data-header="@GrantColumns[0]" scope="row" role="rowheader" class="data-table__plain">@grant.Domain</th>
+                        <td data-header="@GrantColumns[1]" role="cell">@grant.Function</td>
+                        <td data-header="@GrantColumns[2]" role="cell">@GrantLine.Shown(GrantLine.LastDayOf(grant.ExpiresAt))</td>
+                        <td data-header="@GrantColumns[3]" role="cell">@(grant.Purpose ?? "–")</td>
+                        <td data-header="@GrantColumns[4]" role="cell">@(grant.TermReference ?? "–")</td>
+                        <td data-header="@GrantColumns[5]" role="cell">@Mark(grant)</td>
+                    </tr>
+                }
+            </tbody>
+        </DataTable>
+    }
+</Panel>
 <Panel Id="sessoes" Title="Sessões abertas">
     <DataTable Id="sessoes-tabela" Caption="@Caption" Headers="Columns" Stacks="true">
         <tbody role="rowgroup">
@@ -58,9 +84,15 @@
 
     private static readonly string[] Columns = { "Aparelho", "Início", "Última atividade", "Ação" };
 
+    private static readonly string[] GrantColumns = { "Domínio", "Função", "Até", "Finalidade", "Termo", "Situação" };
+
     /// <summary>The open sessions of the one who entered, the current one marked; only a short description of the browser and the system, nothing of the network.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<SessionListing> Sessions { get; set; } = Array.Empty<SessionListing>();
+
+    /// <summary>Every grant of the one who entered (#596), in force, expired and revoked, the valid first; only theirs, and nothing to act on, which is the curation's.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<PersonGrant> Grants { get; set; } = Array.Empty<PersonGrant>();
 
     /// <summary>The act just done, as its notice names it; anything else says nothing.</summary>
     [Parameter]
@@ -83,6 +115,13 @@
         0 => "Não havia outras sessões abertas.",
         1 => "A outra sessão aberta foi encerrada; esta continua aberta.",
         _ => $"As outras {ended} sessões abertas foram encerradas; esta continua aberta.",
+    };
+
+    private static RenderFragment Mark(PersonGrant grant) => grant switch
+    {
+        { RevokedAt: { } revoked } => @<StateMark Kind="StateMark.Tone.Bad">Revogada em @GrantLine.Shown(DateOnly.FromDateTime(revoked.UtcDateTime))</StateMark>,
+        { Expired: true } => @<StateMark Kind="StateMark.Tone.Hidden">Vencida em @GrantLine.Shown(GrantLine.LastDayOf(grant.ExpiresAt))</StateMark>,
+        _ => @<StateMark Kind="StateMark.Tone.Good">Vigente</StateMark>,
     };
 
     private static string EndAddress(SessionListing session) => $"{ScreenPaths.AccountEnd}?{SessionEndScreen.SessionField}={Uri.EscapeDataString(session.ListingId)}";

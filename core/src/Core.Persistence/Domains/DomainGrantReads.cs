@@ -45,6 +45,28 @@ internal static class DomainGrantReads
         }
     }
 
+    internal static async Task<IReadOnlyList<PersonGrant>> OfPersonAsync(NpgsqlDataSource dataSource, long person, CancellationToken cancellationToken)
+    {
+        var command = dataSource.CreateCommand(DomainGrantStatements.OfPerson);
+        await using (command.ConfigureAwait(false))
+        {
+            PersonQueries.Add(command, "person", NpgsqlDbType.Bigint, person);
+            var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await using (reader.ConfigureAwait(false))
+            {
+                var grants = new List<PersonGrant>();
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    grants.Add(new PersonGrant(
+                        reader.GetString(0), reader.GetString(1), reader.GetFieldValue<DateTimeOffset>(2), reader.IsDBNull(3) ? null : reader.GetFieldValue<DateTimeOffset>(3),
+                        reader.IsDBNull(4) ? null : reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetBoolean(6)));
+                }
+
+                return grants;
+            }
+        }
+    }
+
     private static async Task<DomainGrantsInForce> InForceOfAsync(DbDataReader reader, CancellationToken cancellationToken)
     {
         var names = new List<GrantedDomain>();

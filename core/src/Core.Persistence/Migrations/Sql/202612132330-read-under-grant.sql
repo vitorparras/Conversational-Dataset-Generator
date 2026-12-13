@@ -1,5 +1,5 @@
 -- A reading of a text by a person is tied to the grant that allowed it: the event of the reading carries concessao/<id> in its reference, and the grant row never changes, so the purpose of a
--- reading is the one of the day it happened even after a renewal. The reading by the system carries no reference. The shapes below are the ones of 202612132100 and 202611261607 with
+-- reading is the one of the day it happened even after a renewal. The reading by the system carries no reference. The shapes below are the ones of 202612132200 and 202611261607 with
 -- the readings let through to them; the emptying shape keeps the form of the reference of a reading.
 ALTER TABLE public.custody_event
     DROP CONSTRAINT custody_event_emptying_shape,
@@ -11,7 +11,7 @@ ALTER TABLE public.custody_event
                             'restore_rehearsed', 'domain_label_revoked', 'password_changed', 'configuration_approved', 'configuration_refused', 'configuration_in_force',
                             'configuration_not_applied', 'batch_sanitized', 'sanitization_rerun', 'item_resanitized',
                             'reversal_requested', 'reversal_request_refused', 'reversal_authorized', 'reversal_revealed', 'domain_granted', 'password_reset_issued',
-                            'access_refused')
+                            'access_refused', 'custodian_declared')
                     OR reason = 'batch_rejected'))
         AND (step NOT IN ('raw_text_read', 'sanitized_text_read', 'pseudonymized_text_read', 'occurrences_read', 'origin_read')
             OR reference IS NULL OR (actor_person_id IS NOT NULL AND reference ~ '^concessao/[1-9][0-9]{0,17}$'))

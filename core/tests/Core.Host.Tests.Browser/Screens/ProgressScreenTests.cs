@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Core.Host.Tests.Browser.Screens;
 
 /// <summary>
-/// The screen of the progress in a real Chromium, over the host with the real gates and the real route: the counts of the domain with one too small to show, and no violation of WCAG 2.1 A
+/// The screen of the progress in a real Chromium, over the host with the real gates and the real route: the counts of the items with one too small to show, the batches never cut, and no violation of WCAG 2.1 A
 /// and AA on the width of a phone and of a desk, with the contrast measured over the real background and nothing scrolling sideways.
 /// </summary>
 [Trait("Category", "Browser")]
@@ -27,8 +27,10 @@ public sealed class ProgressScreenTests(BrowserFixture browser, ProgressHostFixt
 
         var overflow = await tab.Page.EvaluateAsync<int>(Overflow);
 
-        await Expect(tab.Page.GetByRole(AriaRole.Table, new() { Name = "Itens por condição, só números" })).ToContainTextAsync("Com texto");
-        await Expect(tab.Page.GetByRole(AriaRole.Table, new() { Name = "Lotes por estado, só números" })).ToContainTextAsync("Pequeno demais para mostrar");
+        var items = tab.Page.GetByRole(AriaRole.Table, new() { Name = "Itens por condição, só números" });
+        await Expect(items).ToContainTextAsync("Com texto");
+        await Expect(items).ToContainTextAsync("Pequeno demais para mostrar");
+        await Expect(tab.Page.GetByRole(AriaRole.Table, new() { Name = "Lotes por estado, só números" })).Not.ToContainTextAsync("Pequeno demais para mostrar");
         Assert.True(overflow <= 0, $"The page is {overflow} px wider than {width} px.");
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         await RealBackgroundContrast.AssertAaAsync(tab.Page);

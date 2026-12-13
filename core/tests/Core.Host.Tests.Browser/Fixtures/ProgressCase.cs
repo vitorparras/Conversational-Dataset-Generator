@@ -9,7 +9,8 @@ namespace Core.Host.Tests.Browser.Fixtures;
 
 /// <summary>
 /// The case of the screen of the progress with the real route over one domain with <see cref="CollectionCase.Items"/> items and one batch, and a person of the evaluation granted it: with the
-/// limit of the small slice at two, the items show their counts and the batch is too small to show, so the page holds both kinds of cell.
+/// limit of the small slice at four, the items with text and their total are too small to show while the empty conditions and the batches, which are never cut, show their counts, so the
+/// page holds both kinds of cell.
 /// </summary>
 internal static class ProgressCase
 {
@@ -24,7 +25,7 @@ internal static class ProgressCase
         Services = (services, _) => services
             .AddSingleton<DomainGrants>(provider => new RegisteredDomainGrants(provider.GetRequiredService<NpgsqlDataSource>()))
             .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
-            .AddSingleton(provider => new ProgressDesk(provider.GetRequiredService<NpgsqlDataSource>(), new Dictionary<string, int>(StringComparer.Ordinal) { [Granted] = 2 })),
+            .AddSingleton(provider => new ProgressDesk(provider.GetRequiredService<NpgsqlDataSource>(), new Dictionary<string, int>(StringComparer.Ordinal) { [Granted] = 4 })),
         Screens = ProgressScreensEndpoint.Map,
         Prepare = async database =>
         {

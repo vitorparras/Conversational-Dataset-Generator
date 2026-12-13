@@ -180,7 +180,7 @@ public sealed class CredentialResetTests
         private readonly NpgsqlDataSource source;
         private readonly LoggerFactory loggers;
 
-        private World(ScratchDatabase database, NpgsqlDataSource source, MailServer? server, bool failing)
+        internal World(ScratchDatabase database, NpgsqlDataSource source, MailServer? server, bool failing)
         {
             this.database = database;
             this.source = source;
@@ -226,7 +226,7 @@ public sealed class CredentialResetTests
 
         /// <summary>The references of the issues of links in the chain, which carry the sessions and the channel and nothing of the link.</summary>
         internal Task<IReadOnlyList<string>> IssuedReferencesAsync() =>
-            database.FirstColumnAsOwnerAsync("SELECT reference FROM public.custody_event WHERE step = 'password_reset_issued' ORDER BY id");
+            database.FirstColumnAsOwnerAsync("SELECT reference FROM public.custody_event WHERE step = 'password_reset_issued' ORDER BY sequence");
 
         /// <summary>Every row an administration screen reads about a person: the credential, the notices and the events of the chain.</summary>
         internal Task<IReadOnlyList<string>> PasswordTracesAsync() =>

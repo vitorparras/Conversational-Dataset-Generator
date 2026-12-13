@@ -7,10 +7,23 @@ namespace Core.Host.Operators;
 /// The reset of the password of a person by whoever administers: the password in force stops, a link of one use is issued, the sessions of the person end and the link goes by e-mail
 /// when a server and an address exist, or else back to the screen, to be handed over. Whoever resets never chooses nor sees the password, and the link is never kept nor written.
 /// </summary>
-internal sealed class CredentialReset(PasswordResetLinks links, PersonEmails emails, SessionStore sessions, ResetMail mail)
+internal sealed class CredentialReset
 {
     // Static, so it lives with the process and is never disposed: the host has one store of sessions.
     private static readonly SemaphoreSlim Resetting = new(1, 1);
+
+    private readonly PasswordResetLinks links;
+    private readonly PersonEmails emails;
+    private readonly SessionStore sessions;
+    private readonly ResetMail mail;
+
+    internal CredentialReset(PasswordResetLinks links, PersonEmails emails, SessionStore sessions, ResetMail mail)
+    {
+        this.links = links;
+        this.emails = emails;
+        this.sessions = sessions;
+        this.mail = mail;
+    }
 
     /// <summary>Whether a reset can send its link by e-mail at all.</summary>
     internal bool Mails => mail.Ready;

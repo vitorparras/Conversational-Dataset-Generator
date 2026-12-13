@@ -35,7 +35,7 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
             }
 
             await using var administrator = await ScreenSession.SignedInAsync(browser, host, host.Administrator);
-            await DefineByLinkAsync(browser, await ResetPasswordAsync(administrator, person.Id), NewPassword);
+            await DefineByLinkAsync(browser, host, await ResetPasswordAsync(administrator, person.Id), NewPassword);
             await using var again = await EnterAsync(browser, host, person.Name, NewPassword);
 
             _ = await again.Page.GotoAsync(List);
@@ -67,7 +67,7 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
         var person = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
         await using (var administrator = await ScreenSession.SignedInAsync(browser, host, host.Administrator))
         {
-            await DefineByLinkAsync(browser, await ResetPasswordAsync(administrator, person.Id), NewPassword);
+            await DefineByLinkAsync(browser, host, await ResetPasswordAsync(administrator, person.Id), NewPassword);
         }
 
         await using var again = await EnterAsync(browser, host, person.Name, NewPassword);

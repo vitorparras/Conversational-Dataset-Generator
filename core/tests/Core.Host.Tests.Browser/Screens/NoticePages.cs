@@ -59,16 +59,26 @@ internal static class NoticePages
     {
         _ = await administrator.Page.GotoAsync($"/pessoas/{personId}/reposicao");
         await administrator.Page.GetByRole(AriaRole.Button, new() { Name = "Repor a senha" }).ClickAsync();
-        var link = administrator.Page.GetByLabel(new Regex("^Link para .+ definir a senha$"));
+        var link = administrator.Page.GetByLabel(new Regex("^Link para .+ definir a senha$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(link).ToBeVisibleAsync();
         return await link.InputValueAsync();
     }
 
-    /// <summary>Opens the link in a context of its own, with no session, as the person does, and defines the password given.</summary>
-    public static async Task DefineByLinkAsync(BrowserFixture browser, string link, string password)
+    /// <summary>
+    /// Opens the link in a context of its own, with no session, as the person does. The link names the host and the port of the host; the scheme is the one the host of the test
+    /// declares to the pages while it serves plain HTTP, so the page is opened at the address of the host.
+    /// </summary>
+    public static Task<BrowserTab> OpenLinkAsync(BrowserFixture browser, ScreenHost host, string link)
     {
         var address = new Uri(link);
-        await using var tab = await browser.OpenAtAsync(new Uri(address.GetLeftPart(UriPartial.Authority)), address.PathAndQuery);
+        Assert.Equal((host.Address.Host, host.Address.Port, "/senha/definir"), (address.Host, address.Port, address.AbsolutePath));
+        return browser.OpenAtAsync(host.Address, address.PathAndQuery);
+    }
+
+    /// <summary>Opens the link as <see cref="OpenLinkAsync"/> does and defines the password given.</summary>
+    public static async Task DefineByLinkAsync(BrowserFixture browser, ScreenHost host, string link, string password)
+    {
+        await using var tab = await OpenLinkAsync(browser, host, link);
         await tab.Page.GetByLabel("Nova senha", new() { Exact = true }).FillAsync(password);
         await tab.Page.GetByLabel("Repita a nova senha").FillAsync(password);
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Definir a senha" }).ClickAsync();

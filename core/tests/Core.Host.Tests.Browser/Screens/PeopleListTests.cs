@@ -31,8 +31,8 @@ public sealed class PeopleListTests(BrowserFixture browser, PeopleHostFixture pe
         await Expect(tab.Page.Locator("#lista-titulo")).ToHaveTextAsync($"{rows.Count} pessoas");
         var links = tab.Page.Locator(".paged-list a, .paged-list button, .paged-list input");
         var names = await links.AllInnerTextsAsync();
-        Assert.Equal(rows.Count(row => row[2] == "Ativa"), names.Count);
-        Assert.All(names, name => Assert.StartsWith("E-mail de ", name, StringComparison.Ordinal));
+        // Each active person has the two acts of the administration over them and nothing else: the e-mail and the reset of the password (decision 0079).
+        Assert.Equal(rows.Where(row => row[2] == "Ativa").SelectMany(row => new[] { $"E-mail de {row[0]}", $"Repor a senha de {row[0]}" }), names);
         Assert.All(names, name => Assert.DoesNotContain('@', name));
         Assert.All(await tab.Page.Locator(".paged-list li").AllInnerTextsAsync(), text => Assert.DoesNotMatch(@"\d{4}|senha|domínio|conteúdo", text));
     }

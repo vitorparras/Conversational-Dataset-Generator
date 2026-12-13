@@ -166,7 +166,7 @@ public sealed class MasterKeyStartTests : IDisposable
                 $"--MasterKey:File={keyPath}",
                 $"--MasterKey:LabelsFile={labelsPath}",
                 $"--MasterKey:EpochsFile={CustodyFiles.Shared.EpochsPath}",
-                .. real ? new[] { $"--Passwords:WorkFactor={RealWorkFactor}", HostInstallation.ResetLinkLifetimeArgument } : [],
+                .. real ? new[] { $"--Passwords:WorkFactor={RealWorkFactor}" } : [],
             ],
         };
     }

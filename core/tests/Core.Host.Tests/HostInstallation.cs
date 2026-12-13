@@ -58,11 +58,10 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
     {
         get
         {
-            var arguments = new List<string>(ServiceArguments);
+            var arguments = new List<string>(ServiceArguments) { ResetLinkLifetimeArgument };
             if (DeclaresWorkFactor)
             {
                 arguments.Add(WorkFactorArgument);
-                arguments.Add(ResetLinkLifetimeArgument);
             }
 
             if (DeclaresSessionLimits)
@@ -119,6 +118,7 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
     /// <summary>The argument that gives the work factor; the host takes any whole number above zero, and a test that does not hash a password wants the cheapest.</summary>
     public static string WorkFactorArgument => "--Passwords:WorkFactor=1";
 
+    /// <summary>The argument that gives the lifetime of a link of reset, declared apart from the work factor so a refusal of the factor names the factor.</summary>
     public static string ResetLinkLifetimeArgument => "--Passwords:ResetLinkLifetime=01:00:00";
 
     /// <summary>The limits of a session a test that does not wait for one to pass wants: long enough that none passes while it runs.</summary>

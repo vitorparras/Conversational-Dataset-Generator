@@ -77,8 +77,7 @@ public sealed class PeopleResetTests(BrowserFixture browser, PeopleHostFixture p
             link = await NoticePages.ResetPasswordAsync(administrator, id);
         }
 
-        var address = new Uri(link);
-        await using var tab = await browser.OpenAtAsync(new Uri(address.GetLeftPart(UriPartial.Authority)), address.PathAndQuery);
+        await using var tab = await NoticePages.OpenLinkAsync(browser, people.Host, link);
         await MediaMode.Named(mode).ApplyAsync(tab.Page);
         await tab.Page.SetViewportSizeAsync(WideWidth, WideHeight);
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);

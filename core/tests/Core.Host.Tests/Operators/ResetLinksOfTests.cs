@@ -1,9 +1,7 @@
 using System.Globalization;
-using Core.Host.Operators;
 using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 
@@ -14,7 +12,7 @@ namespace Core.Host.Tests.Operators;
 /// factor of the configuration.
 /// </summary>
 [Trait("Category", "Database")]
-public sealed class ResetPartsTests
+public sealed class ResetLinksOfTests
 {
     private const int Factor = 3;
     private const string Chosen = "zqx a password only the person knows";
@@ -26,13 +24,9 @@ public sealed class ResetPartsTests
     {
         await using var database = await ScratchDatabase.MigratedAsync();
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
-        await using var host = new ServiceCollection().AddSingleton(source).BuildServiceProvider();
         var clock = new FakeTimeProvider(DateTimeOffset.UtcNow.AddMinutes(-11));
-        await using var provider = ResetParts.Add(
-                new ServiceCollection().AddSingleton(host).AddSingleton<TimeProvider>(clock).AddSingleton(new PasswordDerivation(Factor)).AddLogging(),
-                new Dictionary<string, string> { [PasswordConfiguration.ResetLinkLifetimePath] = "00:10:00" })
-            .BuildServiceProvider();
-        var links = provider.GetRequiredService<PasswordResetLinks>();
+        var links = CompositionRoot.ResetLinksOf(
+            source, new PasswordDerivation(Factor), new Dictionary<string, string> { [PasswordConfiguration.ResetLinkLifetimePath] = "00:10:00" }, clock);
         var (older, newer) = (await NewPersonAsync(source), await NewPersonAsync(source));
 
         var past = await IssueAsync(links, older);

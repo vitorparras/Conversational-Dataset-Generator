@@ -49,6 +49,10 @@ public sealed class PeopleDatabase : IAsyncDisposable
         return new PersonCredentials(application, new PasswordDerivation(workFactor));
     }
 
+    /// <summary>The links that reset a password, writing as the application's role, deriving with the work factor given and lasting an hour on the clock given.</summary>
+    internal async Task<PasswordResetLinks> LinksAsync(int workFactor, TimeProvider time) =>
+        new(await ApplicationAsync(), new PasswordDerivation(workFactor), TimeSpan.FromHours(1), time);
+
     /// <summary>The store of passwords over a data source of its own, whose driver logs every line to the log that comes with it.</summary>
     internal async Task<LoggedCredentials> LoggedCredentialsAsync(int workFactor) =>
         new((await ScratchAsync()).AppConnectionString, workFactor);
@@ -88,6 +92,7 @@ public sealed class PeopleDatabase : IAsyncDisposable
         {
             "person" => "SELECT count(*) FROM public.person",
             "person_change" => "SELECT count(*) FROM public.person_change",
+            "password_reset_link" => "SELECT count(*) FROM public.password_reset_link",
             _ => throw new ArgumentOutOfRangeException(nameof(table), table, "Only the tables of the registry of people are counted."),
         };
         await using var connection = await Sql.OpenAsync((await ScratchAsync()).OwnerConnectionString);

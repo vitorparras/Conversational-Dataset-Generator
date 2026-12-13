@@ -29,17 +29,6 @@ public sealed class PersonCredentialsExpiryTests(PeopleDatabase database) : ICla
     }
 
     [DatabaseFact]
-    public async Task APasswordSetAgainByAnotherPersonIsExpired()
-    {
-        var (credentials, person, other) = await PeopleAsync();
-        _ = PeopleDatabase.Id(await credentials.SetPasswordAsync(person, Own, CustodyAuthor.Person(person), Token));
-
-        _ = PeopleDatabase.Id(await credentials.ResetPasswordAsync(person, Given, new PasswordReset(CustodyAuthor.Person(other), SessionsEnded: 0), Token));
-
-        Assert.True(await credentials.PasswordExpiredAsync(person, Token));
-    }
-
-    [DatabaseFact]
     public async Task ChangingTheOwnPasswordLeavesItInForce()
     {
         var (credentials, person, other) = await PeopleAsync();

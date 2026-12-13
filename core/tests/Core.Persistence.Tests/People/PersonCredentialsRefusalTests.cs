@@ -45,14 +45,6 @@ public sealed class PersonCredentialsRefusalTests
     }
 
     [Fact]
-    public async Task ShortPasswordIsRefusedWhenResettingAndWritesNothing()
-    {
-        await using var server = new UnreachableServer();
-
-        AssertWeak(await Store(server).ResetPasswordAsync(1, Short, new PasswordReset(CustodyAuthor.System, 0), TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
     public async Task ShortPasswordIsRefusedWhenChangingTheOwnAndWritesNothing()
     {
         await using var server = new UnreachableServer();

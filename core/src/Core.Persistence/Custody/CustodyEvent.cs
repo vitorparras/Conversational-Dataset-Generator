@@ -465,6 +465,23 @@ public sealed record CustodyEvent
         };
     }
 
+    /// <summary>
+    /// The event of a reset of a password by a link of one use, by the person of the administration about the person whose password stops: the reference is how many sessions ended
+    /// and the way the link goes, never the secret nor the address.
+    /// </summary>
+    /// <param name="authorId">The person of the administration who reset.</param>
+    /// <param name="personId">The person whose password stops.</param>
+    /// <param name="sessionsEnded">How many sessions of the person ended; none is zero.</param>
+    /// <param name="via">The way the link goes, as the table of the links names it.</param>
+    internal static CustodyEvent PasswordResetIssued(long authorId, long personId, int sessionsEnded, string via)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(sessionsEnded);
+        return new CustodyEvent(CustodyAuthor.Person(authorId), new CustodyItem(CustodyItemKind.Person, personId), CustodyStep.PasswordResetIssued, CustodyReason.AdministrativeAct)
+        {
+            Reference = "sessions/" + sessionsEnded.ToString(CultureInfo.InvariantCulture) + "/via/" + via,
+        };
+    }
+
     /// <summary>The event of a request of the rerun of the sanitization, by the person who asked; the item is the request and the reference the version it reruns to.</summary>
     internal static CustodyEvent SanitizationRerun(long personId, long rerunId, string version) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.SanitizationRerun, rerunId), CustodyStep.SanitizationRerun, CustodyReason.AdministrativeAct)

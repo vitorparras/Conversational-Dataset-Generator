@@ -79,6 +79,10 @@ internal static class PersonQueries
     }
 
     /// <summary>The refusal that fits an actor who is not registered or was deactivated; null when nobody acts as a person or the actor is active.</summary>
+    /// <summary>Why a statement over an active person wrote nothing: there is no such person, or the person is deactivated.</summary>
+    internal static async Task<PersonResult> WhyNotWrittenAsync(this NpgsqlDataSource dataSource, long personId, CancellationToken cancellationToken) =>
+        await dataSource.ReadActiveAsync(personId, cancellationToken).ConfigureAwait(false) is null ? PersonRefusals.NotFound() : PersonRefusals.Deactivated();
+
     internal static async Task<PersonResult?> ActorRefusalAsync(this NpgsqlDataSource dataSource, long? actorId, CancellationToken cancellationToken)
     {
         if (actorId is not { } actor)

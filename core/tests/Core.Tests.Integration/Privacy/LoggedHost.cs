@@ -47,7 +47,7 @@ internal sealed partial class LoggedHost : IAsyncDisposable
         var beginning = new SweepMarker();
         try
         {
-            var host = await AuthenticatedHost.StartAsync(new HostSetup { RealService = realService, WithLogFile = true, Function = PersonFunctions.Administration }, cancellationToken);
+            var host = await AuthenticatedHost.StartAsync(new HostSetup { RealService = realService, WithLogFile = true, Function = PersonFunctions.Administration, Arguments = ["--Ingestion:ReviewSampleSize=1"] }, cancellationToken);
             return new LoggedHost(beginning, host);
         }
         catch
@@ -116,6 +116,26 @@ internal sealed partial class LoggedHost : IAsyncDisposable
         using var response = await host.PostContentAsync(SubmissionsRoute, form, cancellationToken);
         return response.StatusCode;
     }
+
+    /// <summary>Grants the person, in the function it holds, every domain, under a purpose of the test, as a grant is written.</summary>
+    public Task GrantAsync(CancellationToken cancellationToken) =>
+        host.RunAsSuperuserAsync(
+            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+            + $"SELECT p.id, d.id, now() + interval '30 days', 'zqx-finalidade: o fluxo', 'zqx-termo/1', p.function_name FROM public.person p CROSS JOIN public.domain d WHERE p.name = '{host.Name}'",
+            cancellationToken);
+
+    /// <summary>Presses a button of a screen, which posts an empty form with the session, and says how the host answered.</summary>
+    public async Task<HttpStatusCode> PressAsync(string route, CancellationToken cancellationToken)
+    {
+        using var response = await host.PostFormAsAsync(route, new Dictionary<string, string>(), host.Identifier, cancellationToken);
+        return response.StatusCode;
+    }
+
+    /// <summary>The record of access as the database keeps it: every event of the chain, each whole row as text followed by its step, reason and reference.</summary>
+    public Task<string> AccessRecordAsync(CancellationToken cancellationToken) =>
+        host.TextAsSuperuserAsync(
+            "SELECT string_agg(e::text || ' ' || e.step || '|' || e.reason || '|' || coalesce(e.reference, ''), E'\\n' ORDER BY e.sequence) FROM public.custody_event e",
+            cancellationToken);
 
     /// <summary>Reads a route with the session and says how the host answered.</summary>
     public async Task<HttpStatusCode> ReadAsync(string route, CancellationToken cancellationToken)

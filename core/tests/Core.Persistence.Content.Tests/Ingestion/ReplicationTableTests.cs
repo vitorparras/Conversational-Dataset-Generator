@@ -31,13 +31,13 @@ public sealed class ReplicationTableTests
         StoredOccurrence[] occurrences = [Occurrence(item, 0, 'a', 'b'), Occurrence(item, 1, 'a', 'c')];
         StoredMark[] marks = [new(item, 0, item, 0), new(item, 1, item, 0)];
 
-        await store.RecordAsync(new(1, batch), occurrences, marks, TestContext.Current.CancellationToken);
-        var before = (await store.OccurrencesAsync(1, Texts, TestContext.Current.CancellationToken)).Count + (await store.MarksAsync(1, Texts, TestContext.Current.CancellationToken)).Count;
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), occurrences, marks, TestContext.Current.CancellationToken);
+        var before = (await store.OccurrencesAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Texts, TestContext.Current.CancellationToken)).Count + (await store.MarksAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Texts, TestContext.Current.CancellationToken)).Count;
         _ = await IngestionWorld.AcceptAsync(world, batch);
 
         Assert.Equal(0, before);
-        Assert.Equal(occurrences, await store.OccurrencesAsync(1, Texts, TestContext.Current.CancellationToken));
-        Assert.Equal(marks, await store.MarksAsync(1, Texts, TestContext.Current.CancellationToken));
+        Assert.Equal(occurrences, await store.OccurrencesAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Texts, TestContext.Current.CancellationToken));
+        Assert.Equal(marks, await store.MarksAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Texts, TestContext.Current.CancellationToken));
     }
 
     [DatabaseFact]
@@ -47,10 +47,10 @@ public sealed class ReplicationTableTests
         var store = new ReplicationStore(world.DataSource);
         var batch = await IngestionWorld.OpenAsync(world);
         var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
-        await store.RecordAsync(new(1, batch), [Occurrence(item, 0, 'a', 'b')], [], TestContext.Current.CancellationToken);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), [Occurrence(item, 0, 'a', 'b')], [], TestContext.Current.CancellationToken);
         _ = await IngestionWorld.AcceptAsync(world, batch);
 
-        Assert.Empty(await store.OccurrencesAsync(2, Texts, TestContext.Current.CancellationToken));
+        Assert.Empty(await store.OccurrencesAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 2, Texts, TestContext.Current.CancellationToken));
     }
 
     [DatabaseFact]
@@ -62,17 +62,17 @@ public sealed class ReplicationTableTests
         var firstBatch = await IngestionWorld.OpenAsync(world);
         var first = await IngestionWorld.AddPseudonymizedItemAsync(world, firstBatch);
         var original = Occurrence(first, 0, 'a', 'b');
-        await store.RecordAsync(new(1, firstBatch), [original], [], token);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, firstBatch), [original], [], token);
         _ = await IngestionWorld.AcceptAsync(world, firstBatch);
         var secondBatch = await IngestionWorld.OpenAsync(world);
         var second = await IngestionWorld.AddPseudonymizedItemAsync(world, secondBatch);
         var forwarded = Occurrence(second, 0, 'a', 'c');
 
-        await store.RecordAsync(new(1, secondBatch), [forwarded], [new(first, 0, first, 0), new(second, 0, first, 0)], token);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, secondBatch), [forwarded], [new(first, 0, first, 0), new(second, 0, first, 0)], token);
         _ = await IngestionWorld.AcceptAsync(world, secondBatch);
 
-        Assert.Equal([original, forwarded], await store.OccurrencesAsync(1, Texts, token));
-        Assert.Equal([new StoredMark(first, 0, first, 0), new StoredMark(second, 0, first, 0)], await store.MarksAsync(1, Texts, token));
+        Assert.Equal([original, forwarded], await store.OccurrencesAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Texts, token));
+        Assert.Equal([new StoredMark(first, 0, first, 0), new StoredMark(second, 0, first, 0)], await store.MarksAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Texts, token));
         // Two maps: each item is written pseudonymized with its own, so that its batch is accepted; the marks added none and removed none.
         Assert.Equal("2,2", await world.InDomainAsync(1, IngestionWorld.Reachable) as string);
         Assert.Equal("2,2", await world.OwnerInDomainAsync(1, Counts) as string);
@@ -86,15 +86,15 @@ public sealed class ReplicationTableTests
         var token = TestContext.Current.CancellationToken;
         var firstBatch = await IngestionWorld.OpenAsync(world);
         var first = await IngestionWorld.AddPseudonymizedItemAsync(world, firstBatch);
-        await store.RecordAsync(new(1, firstBatch), [Occurrence(first, 0, 'a', 'b'), Occurrence(first, 1, 'a', 'c')], [new(first, 1, first, 0)], token);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, firstBatch), [Occurrence(first, 0, 'a', 'b'), Occurrence(first, 1, 'a', 'c')], [new(first, 1, first, 0)], token);
         _ = await IngestionWorld.AcceptAsync(world, firstBatch);
         var secondBatch = await IngestionWorld.OpenAsync(world);
         var second = await IngestionWorld.AddPseudonymizedItemAsync(world, secondBatch);
 
-        await store.RecordAsync(new(1, secondBatch), [Occurrence(second, 0, 'a', 'd')], [new(first, 1, second, 0)], token);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, secondBatch), [Occurrence(second, 0, 'a', 'd')], [new(first, 1, second, 0)], token);
         _ = await IngestionWorld.AcceptAsync(world, secondBatch);
 
-        Assert.Equal([new StoredMark(first, 1, first, 0)], await store.MarksAsync(1, Texts, token));
+        Assert.Equal([new StoredMark(first, 1, first, 0)], await store.MarksAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Texts, token));
     }
 
     [DatabaseFact]
@@ -105,7 +105,7 @@ public sealed class ReplicationTableTests
         var batch = await IngestionWorld.OpenAsync(world);
         var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         StoredOccurrence[] written = [Occurrence(item, 0, 'a', 'b'), Occurrence(item, 1, 'a', 'c')];
-        await store.RecordAsync(new(1, batch), written, [new(item, 1, item, 0)], TestContext.Current.CancellationToken);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), written, [new(item, 1, item, 0)], TestContext.Current.CancellationToken);
         _ = await IngestionWorld.AcceptAsync(world, batch);
         const string ChangeOccurrence = "UPDATE content.replication_occurrence SET text_digest = repeat('f', 64) WHERE item_id = @id";
         const string ChangeMark = "UPDATE content.replication_mark SET first_message_position = 1 WHERE item_id = @id";
@@ -140,16 +140,16 @@ public sealed class ReplicationTableTests
         var token = TestContext.Current.CancellationToken;
         var firstBatch = await IngestionWorld.OpenAsync(world);
         var first = await IngestionWorld.AddPseudonymizedItemAsync(world, firstBatch);
-        await store.RecordAsync(new(1, firstBatch), [Occurrence(first, 0, 'a', 'b')], [], token);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, firstBatch), [Occurrence(first, 0, 'a', 'b')], [], token);
         _ = await IngestionWorld.AcceptAsync(world, firstBatch);
         var secondBatch = await IngestionWorld.OpenAsync(world);
         var second = await IngestionWorld.AddItemAsync(world, secondBatch);
-        await store.RecordAsync(new(1, secondBatch), [Occurrence(second, 0, 'a', 'c')], [new(first, 0, first, 0), new(second, 0, first, 0)], token);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, secondBatch), [Occurrence(second, 0, 'a', 'c')], [new(first, 0, first, 0), new(second, 0, first, 0)], token);
 
         _ = await IngestionWorld.RejectAsync(world, secondBatch, "invalid_rows");
 
         Assert.Equal("1,0", await world.OwnerInDomainAsync(1, Counts) as string);
-        Assert.Equal([Occurrence(first, 0, 'a', 'b')], await store.OccurrencesAsync(1, Texts, token));
+        Assert.Equal([Occurrence(first, 0, 'a', 'b')], await store.OccurrencesAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Texts, token));
     }
 
     [DatabaseFact]
@@ -161,13 +161,13 @@ public sealed class ReplicationTableTests
         var batch = await IngestionWorld.OpenAsync(world);
         var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         var wanted = Occurrence(item, 0, 'a', 'b');
-        await store.RecordAsync(new(1, batch), [wanted, Occurrence(item, 1, 'c', 'b'), Occurrence(item, 2, 'd', 'b')], [new(item, 0, item, 0), new(item, 1, item, 1)], token);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), [wanted, Occurrence(item, 1, 'c', 'b'), Occurrence(item, 2, 'd', 'b')], [new(item, 0, item, 0), new(item, 1, item, 1)], token);
         _ = await IngestionWorld.AcceptAsync(world, batch);
 
-        Assert.Equal([wanted], await store.OccurrencesAsync(1, [wanted.TextDigest], token));
-        Assert.Equal([new StoredMark(item, 0, item, 0)], await store.MarksAsync(1, [wanted.TextDigest], token));
-        Assert.Empty(await store.OccurrencesAsync(1, [new string('e', 64)], token));
-        Assert.Empty(await store.MarksAsync(1, [], token));
+        Assert.Equal([wanted], await store.OccurrencesAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, [wanted.TextDigest], token));
+        Assert.Equal([new StoredMark(item, 0, item, 0)], await store.MarksAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, [wanted.TextDigest], token));
+        Assert.Empty(await store.OccurrencesAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, [new string('e', 64)], token));
+        Assert.Empty(await store.MarksAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, [], token));
     }
 
     [DatabaseFact]
@@ -180,7 +180,7 @@ public sealed class ReplicationTableTests
         _ = await IngestionWorld.AcceptAsync(world, batch);
 
         _ = await Assert.ThrowsAsync<BatchNotOpenException>(
-            () => store.RecordAsync(new(1, batch), [Occurrence(item, 0, 'a', 'b')], [], TestContext.Current.CancellationToken));
+            () => store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), [Occurrence(item, 0, 'a', 'b')], [], TestContext.Current.CancellationToken));
 
         Assert.Equal("0,0", await world.OwnerInDomainAsync(1, Counts) as string);
     }
@@ -192,12 +192,12 @@ public sealed class ReplicationTableTests
         var store = new ReplicationStore(world.DataSource);
         var batch = await IngestionWorld.OpenAsync(world);
         var item = await IngestionWorld.AddItemAsync(world, batch);
-        await store.RecordAsync(new(1, batch), [Occurrence(item, 0, 'a', 'b')], [], TestContext.Current.CancellationToken);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), [Occurrence(item, 0, 'a', 'b')], [], TestContext.Current.CancellationToken);
 
         var twice = await Assert.ThrowsAsync<PostgresException>(
-            () => store.RecordAsync(new(1, batch), [Occurrence(item, 0, 'c', 'd')], [], TestContext.Current.CancellationToken));
+            () => store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), [Occurrence(item, 0, 'c', 'd')], [], TestContext.Current.CancellationToken));
         var nowhere = await Assert.ThrowsAsync<PostgresException>(
-            () => store.RecordAsync(new(1, batch), [], [new(item, 0, item, 7)], TestContext.Current.CancellationToken));
+            () => store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), [], [new(item, 0, item, 7)], TestContext.Current.CancellationToken));
 
         Assert.Equal((PostgresErrorCodes.UniqueViolation, PostgresErrorCodes.ForeignKeyViolation), (twice.SqlState, nowhere.SqlState));
     }
@@ -209,14 +209,14 @@ public sealed class ReplicationTableTests
         var store = new ReplicationStore(world.DataSource);
         var batch = await IngestionWorld.OpenAsync(world);
         var item = await IngestionWorld.AddItemAsync(world, batch);
-        await store.RecordAsync(new(1, batch), [Occurrence(item, 0, 'a', 'b')], [], TestContext.Current.CancellationToken);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), [Occurrence(item, 0, 'a', 'b')], [], TestContext.Current.CancellationToken);
         var opened = await IngestionWorld.BatchesOf(world).OpenAsync(new BatchOpening(2, IngestionWorld.Person), TestContext.Current.CancellationToken);
         var otherBatch = opened.BatchId!.Value;
         var otherItem = await world.RealWriter.AddItemTextAsync(2, otherBatch, new NewItemText("texto bruto sintetico zqx"), TestContext.Current.CancellationToken);
-        await store.RecordAsync(new(2, otherBatch), [Occurrence(otherItem, 0, 'c', 'd')], [], TestContext.Current.CancellationToken);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 2, otherBatch), [Occurrence(otherItem, 0, 'c', 'd')], [], TestContext.Current.CancellationToken);
 
         var across = await Assert.ThrowsAsync<PostgresException>(
-            () => store.RecordAsync(new(2, otherBatch), [], [new(otherItem, 0, item, 0)], TestContext.Current.CancellationToken));
+            () => store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 2, otherBatch), [], [new(otherItem, 0, item, 0)], TestContext.Current.CancellationToken));
 
         Assert.Equal(PostgresErrorCodes.ForeignKeyViolation, across.SqlState);
     }
@@ -248,7 +248,7 @@ public sealed class ReplicationTableTests
         await using var dataSource = NpgsqlDataSource.Create("Host=localhost");
         var store = new ReplicationStore(dataSource);
         var token = TestContext.Current.CancellationToken;
-        ReplicationTarget target = new(1, 1);
+        ReplicationTarget target = new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, 1);
         StoredOccurrence[] occurrences = [Occurrence(1, 0, 'a', 'b')];
 
         var withoutOccurrences = Assert.Throws<ArgumentNullException>(() => { _ = store.RecordAsync(target, null!, [], token); });
@@ -261,7 +261,7 @@ public sealed class ReplicationTableTests
     }
 
     private static Task RecordAsync(ReplicationStore store, long batch, StoredOccurrence occurrence) =>
-        store.RecordAsync(new(1, batch), [occurrence], [], TestContext.Current.CancellationToken);
+        store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), [occurrence], [], TestContext.Current.CancellationToken);
 
     private static StoredOccurrence Occurrence(long item, int position, char text, char sender) =>
         new(item, position, new string(text, 64), new string(sender, 64), 40, Said.AddMinutes(position));

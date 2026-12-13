@@ -42,8 +42,8 @@ public sealed class OpenBatchKeysTests
         var map = await MapOfAsync(world, item);
 
         var reading = world.ReaderWith(epochs);
-        var raw = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, IngestionWorld.Domain, item), TestContext.Current.CancellationToken);
-        var entries = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.Entries, IngestionWorld.Domain, map), TestContext.Current.CancellationToken);
+        var raw = await reading.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, IngestionWorld.Domain, item), TestContext.Current.CancellationToken);
+        var entries = await reading.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.Entries, IngestionWorld.Domain, map), TestContext.Current.CancellationToken);
         Assert.Equal((2, "0,0"), (rewrapped, hiddenWhileOpen));
         Assert.Equal(
             ("2", "2", PseudonymizedTexts.Raw, MapEntryJson.Write(written.Map!)),
@@ -67,8 +67,8 @@ public sealed class OpenBatchKeysTests
         var map = await MapOfAsync(world, item);
 
         var reading = world.ReaderWith(custody);
-        var raw = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, IngestionWorld.Domain, item), TestContext.Current.CancellationToken);
-        var entries = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.Entries, IngestionWorld.Domain, map), TestContext.Current.CancellationToken);
+        var raw = await reading.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, IngestionWorld.Domain, item), TestContext.Current.CancellationToken);
+        var entries = await reading.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.Entries, IngestionWorld.Domain, map), TestContext.Current.CancellationToken);
         Assert.Equal((2, "0,0"), (rewrapped, hiddenWhileOpen));
         Assert.Equal(
             ("texto-bruto/1/v2", "mapa-reversao/1/v2", PseudonymizedTexts.Raw, MapEntryJson.Write(written.Map!)),
@@ -123,8 +123,8 @@ public sealed class OpenBatchKeysTests
     private static async Task<(string Connection, string Reachable, string Scope)> ReadAsync(NpgsqlDataSource source, bool system, bool commit)
     {
         var transaction = system
-            ? await ContentTransaction.BeginSystemAsync(source, IngestionWorld.Domain, TestContext.Current.CancellationToken)
-            : await ContentTransaction.BeginAsync(source, IngestionWorld.Domain, TestContext.Current.CancellationToken);
+            ? await ContentTransaction.BeginSystemAsync(source, SystemWork.GuaranteeCheck, IngestionWorld.Domain, TestContext.Current.CancellationToken)
+            : await ContentTransaction.BeginAsync(source, ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, TestContext.Current.CancellationToken);
         await using (transaction)
         {
             var seen = (await ScalarAsync(transaction, "SELECT pg_catalog.pg_backend_pid()::text"), await ScalarAsync(transaction, IngestionWorld.Reachable),
@@ -146,7 +146,7 @@ public sealed class OpenBatchKeysTests
 
     private static async Task<string?> InScopeOfTheSystemAsync(ContentWorld world, string statement)
     {
-        await using var transaction = await ContentTransaction.BeginSystemAsync(world.DataSource, IngestionWorld.Domain, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginSystemAsync(world.DataSource, SystemWork.GuaranteeCheck, IngestionWorld.Domain, TestContext.Current.CancellationToken);
         await using var command = transaction.CreateCommand(statement);
         return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
     }

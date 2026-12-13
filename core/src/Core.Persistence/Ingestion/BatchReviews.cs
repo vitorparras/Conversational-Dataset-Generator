@@ -69,14 +69,16 @@ public sealed class BatchReviews
     }
 
     /// <summary>The review of a batch as it stands, whatever the state of the batch; null when the domain has no such batch.</summary>
+    /// <param name="actor">Who reads it.</param>
     /// <param name="domainId">The domain of the batch.</param>
     /// <param name="batchId">The batch.</param>
     /// <param name="cancellationToken">Cancels the request.</param>
-    public Task<BatchReview?> ReadAsync(int domainId, long batchId, CancellationToken cancellationToken)
+    public Task<BatchReview?> ReadAsync(ContentActor actor, int domainId, long batchId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
-        return ReadingAsync(domainId, batchId, cancellationToken);
+        return ReadingAsync(actor, domainId, batchId, cancellationToken);
     }
 
     /// <summary>
@@ -120,7 +122,7 @@ public sealed class BatchReviews
 
     private static async Task<BatchReviewOutcome?> DrawRefusalAsync(CustodyScope scope, BatchSampling request, StrongBox<long[]> numbers, CancellationToken cancellationToken)
     {
-        await ReviewStatements.DeclareDomainAsync(scope, request.DomainId, cancellationToken).ConfigureAwait(false);
+        await ReviewStatements.DeclareDomainAsync(scope, request.ReviewerId, request.DomainId, cancellationToken).ConfigureAwait(false);
         var held = await ReviewStatements.HeldAsync(scope, request.BatchId, cancellationToken).ConfigureAwait(false);
         if (Refusal(held, drawing: true) is { } refused)
         {
@@ -163,7 +165,7 @@ public sealed class BatchReviews
 
     private static async Task<CustodyResult?> ReviewInAsync(CustodyScope scope, BatchReviewing request, StrongBox<BatchReviewOutcome?> early, CancellationToken cancellationToken)
     {
-        await ReviewStatements.DeclareDomainAsync(scope, request.DomainId, cancellationToken).ConfigureAwait(false);
+        await ReviewStatements.DeclareDomainAsync(scope, request.ReviewerId, request.DomainId, cancellationToken).ConfigureAwait(false);
         var held = await ReviewStatements.HeldAsync(scope, request.BatchId, cancellationToken).ConfigureAwait(false);
         if (await RefusalAsync(scope, request, held, cancellationToken).ConfigureAwait(false) is { } refused)
         {
@@ -234,9 +236,9 @@ public sealed class BatchReviews
         return early.Value is { } outcome ? new BatchReviewResult { Outcome = outcome } : Answered(recorded, done, null);
     }
 
-    private async Task<BatchReview?> ReadingAsync(int domainId, long batchId, CancellationToken cancellationToken)
+    private async Task<BatchReview?> ReadingAsync(ContentActor actor, int domainId, long batchId, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             return await ReviewStatements.HeldAsync(transaction.AsCustodyScope(), batchId, cancellationToken).ConfigureAwait(false);

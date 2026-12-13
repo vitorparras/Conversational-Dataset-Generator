@@ -35,7 +35,7 @@ public sealed class SubmissionSanitizingTests
         await using var world = await SubmissionWorld.CreateAsync(use: (step.Alone(), null));
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request(Seeded));
-        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch!.Value, Token);
 
         Assert.Equal((SubmissionKind.Unavailable, SanitizationFailed, BatchState.Rejected, SanitizationFailed, 0L, 2),
             (outcome.Kind, outcome.Code, detail!.State, detail.Reason, await world.ItemRowsAsync(), step.Calls));
@@ -57,7 +57,7 @@ public sealed class SubmissionSanitizingTests
         await using var world = await SubmissionWorld.CreateAsync(use: (step.Alone(), null));
 
         var outcome = await world.Service.SubmitAsync(SubmissionWorld.Request(Seeded), cancelling.Token);
-        var detail = await world.Service.DetailAsync(Granted, outcome.Batch!.Value, Token);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Granted, outcome.Batch!.Value, Token);
 
         Assert.Equal((SubmissionKind.Unavailable, SubmissionStoring.SubmissionCancelled, BatchState.Rejected, SubmissionStoring.SubmissionCancelled, 0L, 2),
             (outcome.Kind, outcome.Code, detail!.State, detail.Reason, await world.ItemRowsAsync(), step.Calls));
@@ -118,7 +118,7 @@ public sealed class SubmissionSanitizingTests
         await using var world = await SubmissionWorld.CreateAsync(recognizer: WholeSeed());
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request(Seeded));
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(SubmissionWorld.Domain, outcome.Batch!.Value, Token);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, outcome.Batch!.Value, Token);
 
         Assert.Equal(CompositionRoot.StepsOf().Version, counts.SanitizationVersion);
         Assert.Equal([new BatchStepCount("codificacao", 0, 0), new BatchStepCount("artefatos", 0, 0), new BatchStepCount("identificadores", 0, 0), new BatchStepCount("destinos", 3, 3)], counts.Steps);

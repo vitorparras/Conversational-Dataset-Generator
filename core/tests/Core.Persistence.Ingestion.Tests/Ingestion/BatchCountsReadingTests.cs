@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -27,7 +28,7 @@ public sealed class BatchCountsReadingTests
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var counts = new BatchCounts(dataSource);
 
-        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = counts.ReadAsync(IngestionWorld.Domain, batchId, TestContext.Current.CancellationToken); });
+        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = counts.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batchId, TestContext.Current.CancellationToken); });
 
         Assert.Equal("batchId", refused.ParamName);
     }
@@ -37,7 +38,7 @@ public sealed class BatchCountsReadingTests
     {
         await using var world = await IngestionWorld.CreateAsync();
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, 9_999_999, TestContext.Current.CancellationToken);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, 9_999_999, TestContext.Current.CancellationToken);
 
         Assert.Null(counts.SanitizationVersion);
         Assert.Equal((0L, 0L, 0L), (counts.Items, counts.SanitizedItems, counts.WithheldItems));
@@ -50,7 +51,7 @@ public sealed class BatchCountsReadingTests
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.Null(counts.SanitizationVersion);
         Assert.Equal((0L, 0L), (counts.Items, counts.SanitizedItems));

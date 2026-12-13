@@ -42,7 +42,7 @@ public sealed class WithheldRefusalsTests
         var batch = await DrawnAsync(world, marked: 1, withheld: [2]);
 
         var refused = await RefuseAsync(world, batch, 2);
-        var read = await new BatchReviews(world.DataSource, 3).ReadAsync(IngestionWorld.Domain, batch, Token);
+        var read = await new BatchReviews(world.DataSource, 3).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, Token);
         var events = (string)(await world.ScalarAsync(IngestionWorld.Events))!;
         var verified = await new CustodyVerifier(world.DataSource, TimeProvider.System).VerifyAsync(Token);
 
@@ -179,7 +179,7 @@ public sealed class WithheldRefusalsTests
         Assert.Equal(BatchReviewOutcome.Drawn, (await new BatchReviews(world.DataSource, 3).DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, IngestionWorld.Person), Token)).Outcome);
         for (var mark = 1; mark <= marked; mark++)
         {
-            Assert.Equal(BatchReviewOutcome.Marked, (await new SampleMarks(world.DataSource).MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, mark), Token)).Outcome);
+            Assert.Equal(BatchReviewOutcome.Marked, (await new SampleMarks(world.DataSource).MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, IngestionWorld.Person, mark), Token)).Outcome);
         }
 
         foreach (var place in withheld)

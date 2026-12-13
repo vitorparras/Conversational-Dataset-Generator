@@ -34,22 +34,21 @@ internal sealed class ReplicationMarking
     }
 
     /// <summary>Writes the occurrences of the messages of the batch and the marks they bring, together; the items that carry no author or no moment are not messages and are left out.</summary>
-    /// <param name="domainId">The domain of the batch.</param>
-    /// <param name="batchId">The batch, still open.</param>
+    /// <param name="target">Who writes, the domain and the batch, still open.</param>
     /// <param name="items">Each unit of the conversation with the item that keeps its text, in the order they were written.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    internal async Task MarkAsync(int domainId, long batchId, IReadOnlyList<(long Item, ReadUnit Unit)> items, CancellationToken cancellationToken)
+    internal async Task MarkAsync(ReplicationTarget target, IReadOnlyList<(long Item, ReadUnit Unit)> items, CancellationToken cancellationToken)
     {
         var arriving = items
             .Where(stored => stored.Unit.Author is not null && stored.Unit.Instant is not null)
-            .Select((stored, rank) => ReplicationDigests.OccurrenceOf(derivation, domainId, new ReplicationPlace(stored.Item, 0), Measured(stored.Unit, rank)))
+            .Select((stored, rank) => ReplicationDigests.OccurrenceOf(derivation, target.DomainId, new ReplicationPlace(stored.Item, 0), Measured(stored.Unit, rank)))
             .ToList();
         var digests = arriving.Select(arrived => arrived.Text).Distinct(StringComparer.Ordinal).ToList();
-        var kept = await store.OccurrencesAsync(domainId, digests, cancellationToken).ConfigureAwait(false);
+        var kept = await store.OccurrencesAsync(target.Actor, target.DomainId, digests, cancellationToken).ConfigureAwait(false);
         var known = kept.Select(found => new ReplicationOccurrence(new ReplicationPlace(found.Item, found.Position), found.TextDigest, found.SenderDigest, found.Length, found.SaidAt)).ToList();
         var marks = Replication.Marks(rule, known, arriving).Select(mark => new StoredMark(mark.Of.Item, mark.Of.Position, mark.First.Item, mark.First.Position)).ToList();
         var occurrences = arriving.Select(arrived => new StoredOccurrence(arrived.Place.Item, arrived.Place.Position, arrived.Text, arrived.Sender, arrived.Length, arrived.Instant)).ToList();
-        await store.RecordAsync(new ReplicationTarget(domainId, batchId), occurrences, marks, cancellationToken).ConfigureAwait(false);
+        await store.RecordAsync(target, occurrences, marks, cancellationToken).ConfigureAwait(false);
     }
 
     private MeasuredMessage Measured(ReadUnit unit, int rank) =>

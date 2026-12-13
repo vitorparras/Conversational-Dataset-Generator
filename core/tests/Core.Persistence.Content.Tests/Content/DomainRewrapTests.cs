@@ -43,8 +43,8 @@ public sealed class DomainRewrapTests
         var rewrapped = await WholeBatches(world).RewrapAsync(1, custody.Keys, custody.Labels, TestContext.Current.CancellationToken);
 
         var reading = world.ReaderWith(custody);
-        var raw = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, first), TestContext.Current.CancellationToken);
-        var entries = await reading.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.Entries, 1, map), TestContext.Current.CancellationToken);
+        var raw = await reading.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.Rewrap), ContentColumns.RawText, 1, first), TestContext.Current.CancellationToken);
+        var entries = await reading.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.Rewrap), ContentColumns.Entries, 1, map), TestContext.Current.CancellationToken);
         Assert.Equal(
             (2, "texto-bruto/1/v2", "mapa-reversao/1/v2", "texto-bruto/2/v1", "1"),
             (rewrapped, await LabelOfAsync(world, 1, ItemKey, first), await LabelOfAsync(world, 1, MapKey, map), await LabelOfAsync(world, 2, ItemKey, other),
@@ -74,7 +74,7 @@ public sealed class DomainRewrapTests
         await using var world = await WorldWithTheNextGenerationAsync();
         var ids = await AddItemsAsync(world.Writer, 3);
         using var ahead = SyntheticCustody.HoldingEpochs([1, 2], ContentWorld.Labels);
-        ids.Add(await new SeededWriter(new ContentWriter(world.DataSource, ahead.Content)).AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken));
+        ids.Add(await new SeededWriter(new ContentWriter(world.DataSource, ahead.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck))).AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken));
         ids.AddRange(await AddItemsAsync(world.Writer, 1));
         using var onlyTheFirstEpoch = SyntheticCustody.HoldingEpochs([1], WithTheNextGeneration);
 
@@ -158,7 +158,7 @@ public sealed class DomainRewrapTests
         var ids = await AddItemsAsync(world.Writer, 2);
         var curator = await world.PersonAsync("zqx-curator");
         _ = await world.Emptier.EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(curator), 1, ids[0], EmptyingMotive.ContractRequirement, "PROT-2026/0042"), TestContext.Current.CancellationToken);
+            new ItemEmptying(ContentActor.Person(curator), 1, ids[0], EmptyingMotive.ContractRequirement, "PROT-2026/0042"), TestContext.Current.CancellationToken);
         using var custody = SyntheticCustody.HoldingEpochs([1], WithTheNextGeneration);
 
         var rewrapped = await WholeBatches(world).RewrapAsync(1, custody.Keys, custody.Labels, TestContext.Current.CancellationToken);
@@ -172,7 +172,7 @@ public sealed class DomainRewrapTests
         await using var world = await WorldWithTheNextGenerationAsync();
         _ = await AddItemsAsync(world.Writer, 3);
         using var custody = SyntheticCustody.HoldingEpochs([1], WithTheNextGeneration);
-        _ = await new SeededWriter(new ContentWriter(world.DataSource, custody.Content)).AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
+        _ = await new SeededWriter(new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck))).AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
         var rewrap = new DomainRewrap(world.DataSource, 2);
 
         var before = await rewrap.StatusAsync(1, custody.Labels, TestContext.Current.CancellationToken);
@@ -223,7 +223,7 @@ public sealed class DomainRewrapTests
         await using var world = await WorldWithTheNextGenerationAsync();
         _ = await AddItemsAsync(world.Writer, 1);
         using var custody = SyntheticCustody.HoldingEpochs([1], WithTheNextGeneration);
-        var newest = new SeededWriter(new ContentWriter(world.DataSource, custody.Content));
+        var newest = new SeededWriter(new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)));
         var current = new List<long>();
         for (var count = 0; count < 3; count++)
         {
@@ -301,7 +301,7 @@ public sealed class DomainRewrapTests
         var texts = new List<string>();
         foreach (var id in ids)
         {
-            var read = await world.ReaderWith(custody).ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, id), TestContext.Current.CancellationToken);
+            var read = await world.ReaderWith(custody).ReadAsync(new ContentRead(ContentActor.Of(SystemWork.Rewrap), ContentColumns.RawText, 1, id), TestContext.Current.CancellationToken);
             Assert.NotNull(read.Text);
             texts.Add(read.Text);
         }

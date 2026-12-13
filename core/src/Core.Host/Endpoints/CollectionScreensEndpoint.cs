@@ -1,5 +1,6 @@
 using System.Globalization;
 using Core.Host.Screens;
+using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -41,7 +42,7 @@ internal static class CollectionScreensEndpoint
             Skip = (page - 1) * CollectionScreen.Size,
             Take = CollectionScreen.Size + 1,
         };
-        var rows = domainId is { } id ? await collection.PageAsync(id, filter, context.RequestAborted) : [];
+        var rows = domainId is { } id ? await collection.PageAsync(ContentActor.Person(RequestReader.ReaderOf(context)), id, filter, context.RequestAborted) : [];
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(CollectionScreen.Domain)] = domainId is null ? null : active,
@@ -66,7 +67,7 @@ internal static class CollectionScreensEndpoint
         var version = context.Request.Query[ItemScreen.VersionKey].ToString();
         var domainId = (await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync))?.Id;
         if (id <= 0 || domainId is not { } domain || RequestReader.SessionOf(context) is not { } reader || version is not ("" or ItemScreen.OpenVersion)
-            || await desk.FactsAsync(domain, id, context.RequestAborted) is not { } facts)
+            || await desk.FactsAsync(reader, domain, id, context.RequestAborted) is not { } facts)
         {
             return ScreenResult.NotFound(context);
         }

@@ -41,4 +41,7 @@ public enum BatchOutcome
 
     /// <summary>An item of the sample is not cleared for the version it holds: the batch is not accepted while it is withheld.</summary>
     Withheld,
+
+    /// <summary>The person named to open the batch holds no grant in force in the domain, so the database refused the batch and nothing was written.</summary>
+    WithoutGrant,
 }

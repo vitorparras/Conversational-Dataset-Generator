@@ -23,7 +23,7 @@ public sealed class SampleReviewDeskTests
 
         var answers = new[]
         {
-            await world.Desk.MarkAsync(missing, 1, Token),
+            await world.Desk.MarkAsync(missing, (1, world.Curator), Token),
             await world.Desk.RejectAsync(missing, 1, Kind, world.Curator, Token),
             await world.Desk.ApproveAsync(missing, world.Curator, Token),
             (await world.Desk.ViewAsync(missing, "dominio", world.Curator, Token)).Outcome,
@@ -40,7 +40,7 @@ public sealed class SampleReviewDeskTests
 
         var answers = new[]
         {
-            await world.Desk.MarkAsync(open, 1, Token),
+            await world.Desk.MarkAsync(open, (1, world.Curator), Token),
             await world.Desk.RejectAsync(open, 1, Kind, world.Curator, Token),
             await world.Desk.ApproveAsync(open, world.Curator, Token),
             (await world.Desk.ViewAsync(open, "dominio", world.Curator, Token)).Outcome,
@@ -59,7 +59,7 @@ public sealed class SampleReviewDeskTests
 
         var steps = new[]
         {
-            await world.Desk.MarkAsync(batch, 2, Token),
+            await world.Desk.MarkAsync(batch, (2, world.Curator), Token),
             await world.Desk.RejectAsync(batch, 1, Kind, world.Curator, Token),
             await world.Desk.ApproveAsync(batch, world.Curator, Token),
         };
@@ -76,8 +76,8 @@ public sealed class SampleReviewDeskTests
         await world.DrawAndReviewAsync(reviewed: 0);
         var batch = Entry(world.Batch);
 
-        var skipped = await world.Desk.MarkAsync(batch, 2, Token);
-        var next = await world.Desk.MarkAsync(batch, 1, Token);
+        var skipped = await world.Desk.MarkAsync(batch, (2, world.Curator), Token);
+        var next = await world.Desk.MarkAsync(batch, (1, world.Curator), Token);
         var early = await world.Desk.ApproveAsync(batch, world.Curator, Token);
 
         Assert.Equal((BatchReviewOutcome.PlaceNotNext, BatchReviewOutcome.Marked, BatchReviewOutcome.ReviewIncomplete), (skipped, next, early));

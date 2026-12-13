@@ -1,4 +1,5 @@
 using Core.Host.Screens;
+using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -28,7 +29,7 @@ internal static class BatchListing
         DomainListing listing,
         PersonRegistry registry,
         IEnumerable<string> granted,
-        (BatchState? State, DateTimeOffset? From, DateTimeOffset? Until, int Page) filter,
+        (ContentActor Actor, BatchState? State, DateTimeOffset? From, DateTimeOffset? Until, int Page) filter,
         CancellationToken cancellationToken)
     {
         var rows = new List<BatchesScreen.Row>();
@@ -40,6 +41,7 @@ internal static class BatchListing
 
         var asked = new BatchFilter
         {
+            Actor = filter.Actor,
             Domains = domains.Keys,
             State = filter.State,
             From = filter.From,

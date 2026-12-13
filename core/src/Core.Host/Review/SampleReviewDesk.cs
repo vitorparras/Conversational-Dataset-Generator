@@ -1,6 +1,7 @@
 using System.Globalization;
 using Core.Host.Screens;
 using Core.Ingestion.Review;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
 
@@ -37,28 +38,28 @@ internal sealed class SampleReviewDesk
         steps.Reviews.DrawAsync(new BatchSampling(batch.DomainId, batch.Id, reviewer), cancellationToken);
 
     /// <summary>Marks the item at the place as reviewed, only when it is the next one of the sample; one already marked goes to the database, which answers that it is repeated.</summary>
-    internal async Task<BatchReviewOutcome> MarkAsync(BatchEntry batch, int place, CancellationToken cancellationToken) =>
-        await TurnedBackAsync(batch, progress => place >= 1 && place <= progress.Reviewed ? SampleDecision.Allowed : progress.Mark(place), cancellationToken).ConfigureAwait(false)
-            ?? (await steps.Marks.MarkAsync(new BatchMarking(batch.DomainId, batch.Id, place), cancellationToken).ConfigureAwait(false)).Outcome;
+    internal async Task<BatchReviewOutcome> MarkAsync(BatchEntry batch, (int Place, long Reviewer) marked, CancellationToken cancellationToken) =>
+        await TurnedBackAsync(batch, marked.Reviewer, progress => marked.Place >= 1 && marked.Place <= progress.Reviewed ? SampleDecision.Allowed : progress.Mark(marked.Place), cancellationToken).ConfigureAwait(false)
+            ?? (await steps.Marks.MarkAsync(new BatchMarking(batch.DomainId, batch.Id, marked.Reviewer, marked.Place), cancellationToken).ConfigureAwait(false)).Outcome;
 
     /// <summary>Rejects the whole batch for the kind of personal data found at the place, which must be one already marked or the next item of the sample.</summary>
     internal async Task<BatchReviewOutcome> RejectAsync(BatchEntry batch, int place, string kind, long reviewer, CancellationToken cancellationToken) =>
-        await TurnedBackAsync(batch, progress => progress.Find(place), cancellationToken).ConfigureAwait(false)
+        await TurnedBackAsync(batch, reviewer, progress => progress.Find(place), cancellationToken).ConfigureAwait(false)
             ?? (await steps.Reviews.ReviewAsync(new BatchReviewing(batch.DomainId, batch.Id, reviewer, kind, place), cancellationToken).ConfigureAwait(false)).Outcome;
 
     /// <summary>Refuses the whole batch at the item without the pseudonymized text at the place, which the database takes only at the first such item of the sample.</summary>
     internal async Task<BatchReviewOutcome> RefuseAsync(BatchEntry batch, (int Place, long Reviewer) refused, CancellationToken cancellationToken) =>
-        await TurnedBackAsync(batch, progress => progress.Find(refused.Place), cancellationToken).ConfigureAwait(false)
+        await TurnedBackAsync(batch, refused.Reviewer, progress => progress.Find(refused.Place), cancellationToken).ConfigureAwait(false)
             ?? (await steps.Refusals.RefuseAsync(new BatchRefusing(batch.DomainId, batch.Id, refused.Reviewer, refused.Place), cancellationToken).ConfigureAwait(false)).Outcome;
 
     /// <summary>Refuses the whole batch at the withheld item at the place, without reading it, which the database takes only at the first withheld item of the sample.</summary>
     internal async Task<BatchReviewOutcome> RefuseWithheldAsync(BatchEntry batch, (int Place, long Reviewer) refused, CancellationToken cancellationToken) =>
-        await TurnedBackAsync(batch, progress => progress.Find(refused.Place), cancellationToken).ConfigureAwait(false)
+        await TurnedBackAsync(batch, refused.Reviewer, progress => progress.Find(refused.Place), cancellationToken).ConfigureAwait(false)
             ?? (await steps.Refusals.RefuseWithheldAsync(new BatchRefusing(batch.DomainId, batch.Id, refused.Reviewer, refused.Place), cancellationToken).ConfigureAwait(false)).Outcome;
 
     /// <summary>Why the refusal at the place would go back to the review, or null when its confirmation can be shown: the same answer the refusal gives, with nothing written.</summary>
     internal async Task<BatchReviewOutcome?> BarredAsync(BatchEntry batch, int place, long reviewer, bool withheld, CancellationToken cancellationToken) =>
-        await TurnedBackAsync(batch, progress => progress.Find(place), cancellationToken).ConfigureAwait(false)
+        await TurnedBackAsync(batch, reviewer, progress => progress.Find(place), cancellationToken).ConfigureAwait(false)
             ?? await steps.Refusals.BarredAsync(new BatchRefusing(batch.DomainId, batch.Id, reviewer, place), withheld, cancellationToken).ConfigureAwait(false);
 
     /// <summary>
@@ -66,7 +67,7 @@ internal sealed class SampleReviewDesk
     /// and the copy is rejected as already received, so that the batch that holds the file can be shown in its place.
     /// </summary>
     internal async Task<BatchReviewOutcome> ApproveAsync(BatchEntry batch, long reviewer, CancellationToken cancellationToken) =>
-        await TurnedBackAsync(batch, progress => progress.Approve(), cancellationToken).ConfigureAwait(false)
+        await TurnedBackAsync(batch, reviewer, progress => progress.Approve(), cancellationToken).ConfigureAwait(false)
             ?? await steps.Closing.ApproveAsync(batch, reviewer, cancellationToken).ConfigureAwait(false);
 
     /// <summary>
@@ -75,7 +76,7 @@ internal sealed class SampleReviewDesk
     /// </summary>
     internal async Task<(BatchReviewOutcome Outcome, SampleReviewScreen.Drawn? Screen)> ViewAsync(BatchEntry batch, string domain, long reviewer, CancellationToken cancellationToken)
     {
-        var held = await steps.Reviews.ReadAsync(batch.DomainId, batch.Id, cancellationToken).ConfigureAwait(false);
+        var held = await steps.Reviews.ReadAsync(ContentActor.Person(reviewer), batch.DomainId, batch.Id, cancellationToken).ConfigureAwait(false);
         if (held?.Sample is null)
         {
             // Whether the batch exists is the rule of the review; that no draw was made is the question of the screen, which shows a closed batch the steps refuse.
@@ -107,9 +108,9 @@ internal sealed class SampleReviewDesk
     /// The outcome that turns a step back before any write: what the state of the batch refuses, by the one rule the database takes (<see cref="BatchReviews.Refusal" />),
     /// or the reason the order of the places refuses it; none when the step may go on.
     /// </summary>
-    private async Task<BatchReviewOutcome?> TurnedBackAsync(BatchEntry batch, Func<SampleProgress, SampleDecision> decide, CancellationToken cancellationToken)
+    private async Task<BatchReviewOutcome?> TurnedBackAsync(BatchEntry batch, long reviewer, Func<SampleProgress, SampleDecision> decide, CancellationToken cancellationToken)
     {
-        var held = await steps.Reviews.ReadAsync(batch.DomainId, batch.Id, cancellationToken).ConfigureAwait(false);
+        var held = await steps.Reviews.ReadAsync(ContentActor.Person(reviewer), batch.DomainId, batch.Id, cancellationToken).ConfigureAwait(false);
         if (BatchReviews.Refusal(held, drawing: false) is { } refusal)
         {
             return refusal;

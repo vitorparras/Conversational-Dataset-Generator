@@ -1,5 +1,6 @@
 using System.Net;
 using Core.Host.Tests.Submissions;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -117,7 +118,7 @@ public sealed class SampleReviewAccessTests
         _ = await world.PostAsync(world.ApproveRoute, world.Curator);
 
         await using var fresh = Npgsql.NpgsqlDataSource.Create(world.Submissions.Database.AppConnectionString);
-        var held = (await new BatchReviews(fresh, 2).ReadAsync(SubmissionWorld.Domain, world.Batch, TestContext.Current.CancellationToken))!;
+        var held = (await new BatchReviews(fresh, 2).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, world.Batch, TestContext.Current.CancellationToken))!;
 
         Assert.Equal((BatchState.Open, 2), (held.State, held.ReviewedPosition));
     }

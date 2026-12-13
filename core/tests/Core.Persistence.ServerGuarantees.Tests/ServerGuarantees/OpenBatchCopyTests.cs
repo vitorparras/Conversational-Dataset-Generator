@@ -27,11 +27,11 @@ public sealed class OpenBatchCopyTests
 
         await using var restored = await RestoredCopy.LoadAsync(copied);
         var batches = new IngestionBatches(restored.App, TestConditions.Known);
-        var held = await batches.ReadAsync(1, 3, TestContext.Current.CancellationToken);
+        var held = await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, 3, TestContext.Current.CancellationToken);
         var after = await FidelityWorld.InSystemScopeAsync(restored.App, 1, OfTheOpenBatch) as string;
         var hiddenWhileOpen = await InTheStockOfAsync(restored, 1);
         await ReviewedBatches.ReviewCleanAsync(restored.App, 1, 3, 1);
-        var accepted = await batches.AcceptAsync(new BatchClosing(1, 3, CustodyAuthor.System), TestContext.Current.CancellationToken);
+        var accepted = await batches.AcceptAsync(new BatchClosing(1, 3, CustodyAuthor.System) { Submitter = 1 }, TestContext.Current.CancellationToken);
 
         // Two items and two maps: each item of the open batch is pseudonymized and written with its map, so that the batch can be accepted (issue 946).
         Assert.StartsWith("2:2:", before, StringComparison.Ordinal);
@@ -43,7 +43,7 @@ public sealed class OpenBatchCopyTests
 
     private static async Task<string?> InTheStockOfAsync(RestoredCopy restored, int domain)
     {
-        await using var transaction = await ContentTransaction.BeginAsync(restored.App, domain, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(restored.App, ContentActor.Of(SystemWork.GuaranteeCheck), domain, TestContext.Current.CancellationToken);
         await using var command = transaction.CreateCommand(InTheStock);
         return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
     }

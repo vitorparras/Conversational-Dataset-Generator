@@ -21,9 +21,9 @@ public sealed class ContentAuditFidelityTests
         await using var world = await FidelityWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx", "texto sanitizado sintetico zqx"), token);
         var map = await world.Writer.AddReversalMapAsync(1, item, "mapa sintetico zqx", token);
-        _ = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), token);
-        _ = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, 1, item), token);
-        _ = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.Entries, 1, map), token);
+        _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), token);
+        _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.SanitizedText, 1, item), token);
+        _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.Entries, 1, map), token);
 
         var differences = await AuditFidelity.DifferencesAsync(world.DataSource, from);
 
@@ -41,7 +41,7 @@ public sealed class ContentAuditFidelityTests
         _ = await world.Writer.AddReversalMapAsync(1, item, "mapa sintetico zqx", token);
         var person = (long)(await world.InDomainAsync(1, "SELECT id FROM public.person WHERE name = 'zqx-active'"))!;
 
-        var emptied = await new ContentEmptier(world.DataSource).EmptyAsync(new ItemEmptying(CustodyAuthor.Person(person), 1, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), token);
+        var emptied = await new ContentEmptier(world.DataSource).EmptyAsync(new ItemEmptying(ContentActor.Person(person), 1, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), token);
 
         var differences = await AuditFidelity.DifferencesAsync(world.DataSource, from);
         Assert.Equal((EmptyingOutcome.Emptied, 0), (emptied.Outcome, differences.Count(difference => difference.Role == "app")));
@@ -54,7 +54,7 @@ public sealed class ContentAuditFidelityTests
         var token = TestContext.Current.CancellationToken;
         await using var world = await FidelityWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx"), token);
-        _ = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), token);
+        _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), token);
         _ = await world.InDomainAsync(1, "SELECT raw_text FROM content.item_text WHERE id = @id", ("id", item));
 
         var differences = await AuditFidelity.DifferencesAsync(world.DataSource, from);
@@ -71,7 +71,7 @@ public sealed class ContentAuditFidelityTests
         var token = TestContext.Current.CancellationToken;
         await using var world = await FidelityWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx", "texto sanitizado sintetico zqx"), token);
-        _ = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), token);
+        _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), token);
         _ = await world.InDomainAsync(1, "SELECT raw_text FROM content.item_text WHERE id = @id", ("id", item));
 
         var differences = await AuditFidelity.DifferencesAsync(world.DataSource, from);
@@ -90,8 +90,8 @@ public sealed class ContentAuditFidelityTests
         await world.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         var person = (long)(await world.InDomainAsync(1, "SELECT id FROM public.person WHERE name = 'zqx-active'"))!;
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx"), token);
-        _ = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), token);
-        var read = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.Person(person), ContentColumns.RawText, 1, item), token);
+        _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), token);
+        var read = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(person), ContentColumns.RawText, 1, item), token);
         await world.RunAsSuperuserAsync(
             "ALTER TABLE public.custody_event DISABLE TRIGGER ALL; DELETE FROM public.custody_event WHERE reference LIKE 'concessao/%'; ALTER TABLE public.custody_event ENABLE TRIGGER ALL");
 

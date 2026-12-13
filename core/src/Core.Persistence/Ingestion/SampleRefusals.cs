@@ -64,7 +64,7 @@ public sealed class SampleRefusals
     private async Task<BatchReviewOutcome?> BarringAsync(BatchRefusing request, bool withheld, CancellationToken cancellationToken)
     {
         var refusal = withheld ? AtWithheld : Absent;
-        var transaction = await ContentTransaction.BeginAsync(dataSource, request.DomainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(request.ReviewerId), request.DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var scope = transaction.AsCustodyScope();
@@ -101,7 +101,7 @@ public sealed class SampleRefusals
     private static async Task<BatchReviewOutcome?> EarlyAsync(CustodyScope scope, (BatchRefusing Request, Refusing Refusal) step, CancellationToken cancellationToken)
     {
         var (request, refusal) = step;
-        await ReviewStatements.DeclareDomainAsync(scope, request.DomainId, cancellationToken).ConfigureAwait(false);
+        await ReviewStatements.DeclareDomainAsync(scope, request.ReviewerId, request.DomainId, cancellationToken).ConfigureAwait(false);
         return BatchReviews.Refusal(await ReviewStatements.HeldAsync(scope, request.BatchId, cancellationToken).ConfigureAwait(false), drawing: false)
             ?? (ReferenceEquals(refusal, Absent) ? await ReviewStatements.ItemWithheldOutcomeAsync(scope, request.BatchId, request.Place, cancellationToken).ConfigureAwait(false) : null);
     }

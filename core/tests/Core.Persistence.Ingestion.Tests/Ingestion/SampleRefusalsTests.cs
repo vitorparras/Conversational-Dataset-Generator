@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Ingestion;
@@ -46,7 +47,7 @@ public sealed class SampleRefusalsTests
         var batch = await DrawnAsync(world, await IngestionWorld.OpenAsync(world), strip: 2, marked: 1);
 
         var refused = await RefuseAsync(world, batch, 2);
-        var read = await new BatchReviews(world.DataSource, 3).ReadAsync(IngestionWorld.Domain, batch, Token);
+        var read = await new BatchReviews(world.DataSource, 3).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, Token);
         var events = (string)(await world.ScalarAsync(IngestionWorld.Events))!;
         var verified = await new CustodyVerifier(world.DataSource, TimeProvider.System).VerifyAsync(Token);
 
@@ -223,7 +224,7 @@ public sealed class SampleRefusalsTests
 
         for (var mark = 1; mark <= marked; mark++)
         {
-            Assert.Equal(BatchReviewOutcome.Marked, (await new SampleMarks(world.DataSource).MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, mark), Token)).Outcome);
+            Assert.Equal(BatchReviewOutcome.Marked, (await new SampleMarks(world.DataSource).MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, IngestionWorld.Person, mark), Token)).Outcome);
         }
 
         return batch;

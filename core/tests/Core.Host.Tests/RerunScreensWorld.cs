@@ -8,10 +8,12 @@ using Core.Host.Operators;
 using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Sanitizing;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
+using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -55,6 +57,8 @@ internal sealed partial class RerunScreensWorld : IAsyncDisposable
         var rerun = await RerunWorld.CreateAsync();
         var database = rerun.Submissions.Database;
         await database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo'), ('zqx-curadora-b', 'Curadoria do acervo')");
+        // The people hold their grants in the database too, which gives the domain to no one else; the gate of the world still decides first.
+        await database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         var curator = long.Parse((await database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curadora'"))[0], CultureInfo.InvariantCulture);
         var otherCurator = long.Parse((await database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curadora-b'"))[0], CultureInfo.InvariantCulture);
         var source = rerun.Submissions.DataSource;
@@ -94,7 +98,7 @@ internal sealed partial class RerunScreensWorld : IAsyncDisposable
     }
 
     /// <summary>The items by version and the open request, read by the queue of production.</summary>
-    internal Task<RerunSituation> SituationAsync() => Rerun.Queue.SituationAsync(SubmissionWorld.Domain, Token);
+    internal Task<RerunSituation> SituationAsync() => Rerun.Queue.SituationAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, Token);
 
     /// <summary>The phase the progress of the request says, as the person reads it.</summary>
     internal async Task<string> PhaseAsync(long rerun) => PhaseShown().Match((await GetAsync(ScreenPaths.RerunProgressOf(rerun))).Page).Groups[1].Value;

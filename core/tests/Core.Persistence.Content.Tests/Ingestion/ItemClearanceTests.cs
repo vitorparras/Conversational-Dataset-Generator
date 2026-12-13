@@ -212,7 +212,7 @@ public sealed class ItemClearanceTests
         _ = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         var reviews = new BatchReviews(world.DataSource, 1);
         Assert.Equal(BatchReviewOutcome.Drawn, (await reviews.DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, IngestionWorld.Person), Token)).Outcome);
-        Assert.Equal(BatchReviewOutcome.Marked, (await new SampleMarks(world.DataSource).MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, 1), Token)).Outcome);
+        Assert.Equal(BatchReviewOutcome.Marked, (await new SampleMarks(world.DataSource).MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, IngestionWorld.Person, 1), Token)).Outcome);
         Assert.Equal(BatchReviewOutcome.Reviewed, (await reviews.ReviewAsync(new BatchReviewing(IngestionWorld.Domain, batch, IngestionWorld.Person), Token)).Outcome);
         return batch;
     }
@@ -222,5 +222,5 @@ public sealed class ItemClearanceTests
             ReviewEvents, IngestionWorld.Domain, Review, ("id", batch), ("person", IngestionWorld.Person), ("reason", review.Reason), ("finding", review.Finding), ("motive", review.Motive));
 
     private static Task<ContentReadResult> ReadSanitizedAsync(ContentWorld world, long item) =>
-        world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, IngestionWorld.Domain, item), Token);
+        world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.SanitizedText, IngestionWorld.Domain, item), Token);
 }

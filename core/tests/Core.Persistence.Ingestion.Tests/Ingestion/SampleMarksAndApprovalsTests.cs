@@ -149,7 +149,7 @@ public sealed class SampleMarksAndApprovalsTests
         Assert.Equal(BatchReviewOutcome.Marked, (await MarkAsync(world, batch, 1)).Outcome);
         _ = await new BatchReviews(world.DataSource, 3).ReviewAsync(new BatchReviewing(IngestionWorld.Domain, batch, IngestionWorld.Person), TestContext.Current.CancellationToken);
 
-        var refused = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System), TestContext.Current.CancellationToken);
+        var refused = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System) { Submitter = IngestionWorld.Person }, TestContext.Current.CancellationToken);
 
         Assert.Equal((BatchOutcome.ReviewMissing, $"open,{IngestionWorld.Person}"), (refused.Outcome, (string)(await world.AsSuperuserAsync(State, ("id", batch)))!));
     }
@@ -165,7 +165,7 @@ public sealed class SampleMarksAndApprovalsTests
         _ = await world.AsSuperuserAsync(StripAt, ("id", batch), ("place", 2));
         var closings = (long)(await world.AsSuperuserAsync(Closings))!;
 
-        var refused = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System), TestContext.Current.CancellationToken);
+        var refused = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System) { Submitter = IngestionWorld.Person }, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (BatchOutcome.ReviewMissing, $"open,{IngestionWorld.Person}", closings),
@@ -268,7 +268,7 @@ public sealed class SampleMarksAndApprovalsTests
     }
 
     private static Task<BatchReviewResult> MarkAsync(BatchesWorld world, long batch, int place) =>
-        new SampleMarks(world.DataSource).MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, place), TestContext.Current.CancellationToken);
+        new SampleMarks(world.DataSource).MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, IngestionWorld.Person, place), TestContext.Current.CancellationToken);
 
     private static Task<BatchReviewResult> ApproveAsync(BatchesWorld world, long batch) =>
         new BatchApprovals(world.DataSource).ApproveAsync(new BatchApproval(IngestionWorld.Domain, batch, IngestionWorld.Person), TestContext.Current.CancellationToken);

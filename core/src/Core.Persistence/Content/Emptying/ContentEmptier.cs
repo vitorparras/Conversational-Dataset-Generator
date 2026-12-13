@@ -42,11 +42,11 @@ public sealed class ContentEmptier
     {
         if (outcome == EmptyingOutcome.Emptied)
         {
-            return CustodyEvent.Emptied(request.Author, request.ItemId, ReasonOf(request.Motive), request.Reference);
+            return CustodyEvent.Emptied(request.Author.Author, request.ItemId, ReasonOf(request.Motive), request.Reference);
         }
 
         var refusal = outcome == EmptyingOutcome.AuthorWithoutFunction ? CustodyReason.AuthorWithoutFunction : CustodyReason.ItemAlreadyEmptied;
-        return CustodyEvent.EmptyingRefused(request.Author, request.ItemId, refusal, request.Reference);
+        return CustodyEvent.EmptyingRefused(request.Author.Author, request.ItemId, refusal, request.Reference);
     }
 
     private static CustodyReason ReasonOf(EmptyingMotive motive) => motive switch
@@ -55,16 +55,6 @@ public sealed class ContentEmptier
         EmptyingMotive.ContractRequirement => CustodyReason.ContractRequirement,
         _ => throw new ArgumentOutOfRangeException(nameof(motive), motive, "The motive is not one an emptying may give."),
     };
-
-    private static async Task DeclareDomainAsync(CustodyScope scope, int domainId, CancellationToken cancellationToken)
-    {
-        var command = scope.CreateCommand(ContentTransaction.Declare);
-        await using (command.ConfigureAwait(false))
-        {
-            _ = command.Parameters.AddWithValue("domain", domainId.ToString(CultureInfo.InvariantCulture));
-            _ = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-        }
-    }
 
     private static async Task<object?> ScalarAsync(CustodyScope scope, string statement, long id, CancellationToken cancellationToken)
     {
@@ -101,7 +91,7 @@ public sealed class ContentEmptier
 
     private static async Task<CustodyResult?> EmptyInAsync(CustodyScope scope, ItemEmptying request, StrongBox<EmptyingOutcome> judgment, CancellationToken cancellationToken)
     {
-        await DeclareDomainAsync(scope, request.DomainId, cancellationToken).ConfigureAwait(false);
+        await ContentTransaction.DeclareInScopeAsync(scope, request.Author, request.DomainId, cancellationToken).ConfigureAwait(false);
         judgment.Value = await JudgedAsync(scope, request, cancellationToken).ConfigureAwait(false);
         var appended = await CustodyAppend.AppendAsync(scope, EventOf(request, judgment.Value), cancellationToken).ConfigureAwait(false);
         if (appended.Outcome == CustodyOutcome.Appended && judgment.Value == EmptyingOutcome.Emptied && !await ClearAsync(scope, request.ItemId, cancellationToken).ConfigureAwait(false))
@@ -119,7 +109,7 @@ public sealed class ContentEmptier
     /// </summary>
     private static async Task<EmptyingOutcome> JudgedAsync(CustodyScope scope, ItemEmptying request, CancellationToken cancellationToken)
     {
-        if (!(request.Author.PersonId is { } person && await DomainFunction.IsCurationAsync(scope, person, request.DomainId, cancellationToken).ConfigureAwait(false)))
+        if (!(request.Author.Author.PersonId is { } person && await DomainFunction.IsCurationAsync(scope, person, request.DomainId, cancellationToken).ConfigureAwait(false)))
         {
             return EmptyingOutcome.AuthorWithoutFunction;
         }

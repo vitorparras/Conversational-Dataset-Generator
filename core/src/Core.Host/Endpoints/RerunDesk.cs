@@ -1,4 +1,5 @@
 using Core.Host.Screens;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Domains;
 using Npgsql;
@@ -45,15 +46,16 @@ internal sealed class RerunDesk
         return found.Keys.Select(id => (int?)id).FirstOrDefault();
     }
 
-    internal Task<RerunSituation> SituationAsync(int domainId, CancellationToken cancellationToken) => queue.SituationAsync(domainId, cancellationToken);
+    internal Task<RerunSituation> SituationAsync(long reader, int domainId, CancellationToken cancellationToken) =>
+        queue.SituationAsync(ContentActor.Person(reader), domainId, cancellationToken);
 
     /// <summary>Queues the items of the domain that are in another version, in the name of the person of the session, to the steps in force.</summary>
     internal Task<RerunResult> RequestAsync(int domainId, long entered, CancellationToken cancellationToken) =>
         queue.RequestAsync(new RerunRequest(domainId, entered, Version, listed), cancellationToken);
 
     /// <summary>Where the request stands and its phase now; none when the domain has no such request.</summary>
-    internal async Task<Followed?> ProgressAsync(int domainId, long rerunId, CancellationToken cancellationToken) =>
-        await queue.ProgressAsync(domainId, rerunId, cancellationToken).ConfigureAwait(false) is { } progress ? new Followed(progress, PhaseOf(progress)) : null;
+    internal async Task<Followed?> ProgressAsync(long reader, int domainId, long rerunId, CancellationToken cancellationToken) =>
+        await queue.ProgressAsync(ContentActor.Person(reader), domainId, rerunId, cancellationToken).ConfigureAwait(false) is { } progress ? new Followed(progress, PhaseOf(progress)) : null;
 
     /// <summary>
     /// A request whose items another request closed is superseded; with nothing waiting it is done, whatever version it reran to; still open to another version it is superseded; with no

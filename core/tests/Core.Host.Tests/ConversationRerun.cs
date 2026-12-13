@@ -205,7 +205,7 @@ internal sealed class ConversationRerun : IAsyncDisposable
         var curators = await World.Submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curadora'");
         var curator = long.Parse(Assert.Single(curators), CultureInfo.InvariantCulture);
         var emptied = await new ContentEmptier(World.Submissions.DataSource).EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(curator), SubmissionWorld.Domain, item, EmptyingMotive.RemovalRequestedBySubject, "PROT-2026/0097"), Token);
+            new ItemEmptying(ContentActor.Person(curator), SubmissionWorld.Domain, item, EmptyingMotive.RemovalRequestedBySubject, "PROT-2026/0097"), Token);
         Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
     }
 

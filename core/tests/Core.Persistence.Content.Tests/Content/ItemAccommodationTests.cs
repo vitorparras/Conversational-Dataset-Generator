@@ -51,7 +51,7 @@ public sealed class ItemAccommodationTests
         var sanitized = await ReadAsync(world, item, ContentColumns.SanitizedText);
         using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
         var elsewhere = await new ProtectedContentReader(world.DataSource, custody.Content, new CustodyChain(world.DataSource))
-            .ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+            .ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.All(
             [first, again, sanitized, elsewhere],
@@ -205,5 +205,5 @@ public sealed class ItemAccommodationTests
     private static string Declared(ContentReadResult read) => read.Accommodation is null ? "-" : $"{read.Accommodation.Form}:{string.Join(',', read.Accommodation.Losses)}";
 
     private static Task<ContentReadResult> ReadAsync(ContentWorld world, long item, ProtectedColumn column) =>
-        world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, column, 1, item), TestContext.Current.CancellationToken);
+        world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), column, 1, item), TestContext.Current.CancellationToken);
 }

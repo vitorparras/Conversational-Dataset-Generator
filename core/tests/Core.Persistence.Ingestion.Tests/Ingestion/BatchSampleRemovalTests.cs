@@ -66,7 +66,7 @@ public sealed class BatchSampleRemovalTests
         _ = await IngestionWorld.AddItemAsync(world, batch);
         _ = await IngestionWorld.AddMapAsync(world, batch, item);
         var occurrence = new StoredOccurrence(item, 0, new string('a', 64), new string('b', 64), 40, Said);
-        var target = new ReplicationTarget(IngestionWorld.Domain, batch);
+        var target = new ReplicationTarget(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch);
         await new ReplicationStore(world.DataSource).RecordAsync(target, [occurrence], [new StoredMark(item, 0, item, 0)], TestContext.Current.CancellationToken);
         var drawn = await new BatchReviews(world.DataSource, 3).DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, IngestionWorld.Person), TestContext.Current.CancellationToken);
         Assert.Equal(BatchReviewOutcome.Drawn, drawn.Outcome);
@@ -80,7 +80,7 @@ public sealed class BatchSampleRemovalTests
     /// <summary>Cancels the step once it waits for the turn of the batch, which another transaction holds: the cancellation comes in the middle of the call.</summary>
     private static async Task CancelledWhileWaitingAsync(BatchesWorld world, long batch, Func<CancellationToken, Task> step)
     {
-        var holder = await ContentTransaction.BeginAsync(world.DataSource, IngestionWorld.Domain, TestContext.Current.CancellationToken);
+        var holder = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, TestContext.Current.CancellationToken);
         await using (holder.ConfigureAwait(false))
         {
             var turn = holder.CreateCommand("SELECT public.take_batch_turn(@id)");
@@ -131,7 +131,7 @@ public sealed class BatchSampleRemovalTests
         var marks = new SampleMarks(world.DataSource);
         for (var place = 1; place <= places; place++)
         {
-            Assert.Equal(BatchReviewOutcome.Marked, (await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, place), TestContext.Current.CancellationToken)).Outcome);
+            Assert.Equal(BatchReviewOutcome.Marked, (await marks.MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, IngestionWorld.Person, place), TestContext.Current.CancellationToken)).Outcome);
         }
     }
 }

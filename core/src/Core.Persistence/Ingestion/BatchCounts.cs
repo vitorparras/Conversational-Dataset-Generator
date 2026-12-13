@@ -34,18 +34,20 @@ public sealed class BatchCounts
     }
 
     /// <summary>The numbers of the batch in the domain.</summary>
+    /// <param name="actor">Who reads them.</param>
     /// <param name="domainId">The domain of the batch.</param>
     /// <param name="batchId">The batch.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<BatchDetailCounts> ReadAsync(int domainId, long batchId, CancellationToken cancellationToken)
+    public Task<BatchDetailCounts> ReadAsync(ContentActor actor, int domainId, long batchId, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(actor);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(batchId);
-        return ReadingAsync(domainId, batchId, cancellationToken);
+        return ReadingAsync(actor, domainId, batchId, cancellationToken);
     }
 
-    private async Task<BatchDetailCounts> ReadingAsync(int domainId, long batchId, CancellationToken cancellationToken)
+    private async Task<BatchDetailCounts> ReadingAsync(ContentActor actor, int domainId, long batchId, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var rows = await RowsAsync(transaction, BatchCountStatements.Read, domainId, batchId, Count, cancellationToken).ConfigureAwait(false);

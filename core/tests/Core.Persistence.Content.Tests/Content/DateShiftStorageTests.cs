@@ -36,9 +36,9 @@ public sealed class DateShiftStorageTests
     public async Task DateShiftIsDrawnOnceAndNeverChanges()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var first = await world.DateShifts.EstablishAsync(1, Token);
+        var first = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
 
-        var again = await world.DateShifts.EstablishAsync(1, Token);
+        var again = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
 
         Assert.Equal((DateShiftOutcome.Kept, first.Shift!.Days, 1L), (again.Outcome, again.Shift?.Days, (long)(await world.OwnerInDomainAsync(1, Rows))!));
     }
@@ -51,7 +51,7 @@ public sealed class DateShiftStorageTests
     public async Task RowOfTheShiftRefusesEveryChangeButTheRewrapAndEveryRemoval(string statement, string refusal)
     {
         await using var world = await ContentWorld.CreateAsync();
-        _ = await world.DateShifts.EstablishAsync(1, Token);
+        _ = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.OwnerInDomainAsync(1, statement));
 
@@ -62,11 +62,11 @@ public sealed class DateShiftStorageTests
     public async Task TwoDrawsAtOnceKeepTheFirstShift()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var drawing = await ContentTransaction.BeginAsync(world.DataSource, 1, Token);
+        var drawing = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
         await using (drawing.ConfigureAwait(false))
         {
             await KeepUncommittedAsync(world, drawing, "-1234");
-            var second = world.DateShifts.EstablishAsync(1, Token);
+            var second = world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
             await WaitForTheSecondToBlockAsync(world);
 
             await drawing.CommitAsync(Token);
@@ -80,9 +80,9 @@ public sealed class DateShiftStorageTests
     public async Task TwoDomainsHaveDifferentShiftsWithNothingInCommon()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var first = await world.DateShifts.EstablishAsync(1, Token);
+        var first = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
 
-        _ = await world.DateShifts.EstablishAsync(2, Token);
+        _ = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 2, Token);
 
         var (shiftOfOne, keyOfOne) = await StoredAsync(world, 1);
         var (shiftOfTwo, keyOfTwo) = await StoredAsync(world, 2);
@@ -91,14 +91,14 @@ public sealed class DateShiftStorageTests
             (EnvelopeCipher.LabelOf(shiftOfOne), EnvelopeCipher.LabelOf(keyOfOne.Wrapped.Span), EnvelopeCipher.LabelOf(shiftOfTwo), EnvelopeCipher.LabelOf(keyOfTwo.Wrapped.Span)));
         Assert.Equal((false, false), (shiftOfOne.SequenceEqual(shiftOfTwo), keyOfOne.Wrapped.Span.SequenceEqual(keyOfTwo.Wrapped.Span)));
         _ = Assert.Throws<EnvelopeRefusedException>(() => world.Content.Open(ContentColumns.DateShift, 1, shiftOfTwo, keyOfOne));
-        Assert.Equal(first.Shift!.Days, (await world.DateShifts.EstablishAsync(1, Token)).Shift?.Days);
+        Assert.Equal(first.Shift!.Days, (await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token)).Shift?.Days);
     }
 
     [DatabaseFact]
     public async Task DatabaseCopyHasNoReadableDateShift()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var shifts = new[] { await world.DateShifts.EstablishAsync(1, Token), await world.DateShifts.EstablishAsync(2, Token) };
+        var shifts = new[] { await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token), await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 2, Token) };
 
         var dump = await world.Database.DumpAsync();
 
@@ -113,13 +113,13 @@ public sealed class DateShiftStorageTests
     public async Task RotationOfTheEpochCarriesTheShiftToTheNewestEpoch()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var drawn = await world.DateShifts.EstablishAsync(1, Token);
+        var drawn = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
         using var epochs = SyntheticCustody.HoldingEpochs([1, 2], ContentWorld.Labels);
         using var onlyTheNewest = SyntheticCustody.Holding(2, ContentWorld.Labels);
 
         _ = await new EpochRotation(world.DataSource, epochs.Keys).RotateAsync(Token);
 
-        var read = await new DateShifts(world.DataSource, onlyTheNewest.Content).EstablishAsync(1, Token);
+        var read = await new DateShifts(world.DataSource, onlyTheNewest.Content).EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
         Assert.Equal((DateShiftOutcome.Kept, drawn.Shift!.Days), (read.Outcome, read.Shift?.Days));
     }
 
@@ -128,12 +128,12 @@ public sealed class DateShiftStorageTests
     {
         await using var world = await ContentWorld.CreateAsync();
         await world.Database.RunAsOwnerAsync("INSERT INTO public.derivation_label (label) VALUES ('deslocamento-datas/1/v1'), ('deslocamento-datas/1/v2')");
-        var drawn = await world.DateShifts.EstablishAsync(1, Token);
+        var drawn = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
         using var custody = SyntheticCustody.Holding([.. ContentWorld.Labels, "deslocamento-datas/1/v2"]);
 
         var rewrapped = await new DomainRewrap(world.DataSource, 500).RewrapAsync(1, custody.Keys, custody.Labels, Token);
 
-        var read = await new DateShifts(world.DataSource, custody.Content).EstablishAsync(1, Token);
+        var read = await new DateShifts(world.DataSource, custody.Content).EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
         Assert.Equal(
             (1, "deslocamento-datas/1/v2", drawn.Shift!.Days),
             (rewrapped, EnvelopeCipher.LabelOf((byte[])(await world.InDomainAsync(1, Wrapped))!), read.Shift?.Days));
@@ -143,14 +143,14 @@ public sealed class DateShiftStorageTests
     public async Task ShiftThatDoesNotOpenIsLostAndNothingIsDrawnOverIt()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var drawn = await world.DateShifts.EstablishAsync(1, Token);
+        var drawn = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
         using var withoutTheLabel = SyntheticCustody.Holding(ContentWorld.Labels.Where(label => !label.StartsWith("deslocamento-datas/", StringComparison.Ordinal)));
 
-        var lost = await new DateShifts(world.DataSource, withoutTheLabel.Content).EstablishAsync(1, Token);
+        var lost = await new DateShifts(world.DataSource, withoutTheLabel.Content).EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
 
         Assert.Equal(
             (DateShiftOutcome.Lost, null, 1L, drawn.Shift!.Days),
-            (lost.Outcome, lost.Shift, (long)(await world.OwnerInDomainAsync(1, Rows))!, (await world.DateShifts.EstablishAsync(1, Token)).Shift?.Days));
+            (lost.Outcome, lost.Shift, (long)(await world.OwnerInDomainAsync(1, Rows))!, (await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token)).Shift?.Days));
     }
 
     private static string Hex(string text) => Convert.ToHexStringLower(Encoding.UTF8.GetBytes(text));

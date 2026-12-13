@@ -133,7 +133,7 @@ internal static class OpaqueStorage
         var item = await world.Writer.AddPseudonymizedItemAsync(1, written, TestContext.Current.CancellationToken);
         await AskForTheReversalAsync(world, (item, marker), texts[RequestText]);
         await OpenWithOriginAsync(world, texts[Origin]);
-        Assert.Equal(DateShiftOutcome.Kept, (await world.DateShifts.EstablishAsync(1, TestContext.Current.CancellationToken)).Outcome);
+        Assert.Equal(DateShiftOutcome.Kept, (await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken)).Outcome);
         await AssertEveryMarkedColumnHoldsSomethingAsync(world, marked);
         return new Material(texts, marker) { Keys = await KeysInClearAsync(world), SeededFrom = seededFrom };
     }

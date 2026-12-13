@@ -44,7 +44,7 @@ public sealed class BatchDetailCountsTests
         var curator = await world.PersonAsync("zqx-curator");
 
         var emptied = await new ContentEmptier(world.DataSource).EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(curator), IngestionWorld.Domain, item, EmptyingMotive.RemovalRequestedBySubject, "PROT-2026/0821"), TestContext.Current.CancellationToken);
+            new ItemEmptying(ContentActor.Person(curator), IngestionWorld.Domain, item, EmptyingMotive.RemovalRequestedBySubject, "PROT-2026/0821"), TestContext.Current.CancellationToken);
 
         Assert.Equal((EmptyingOutcome.Emptied, "0,0,0"), (emptied.Outcome, await world.AsSuperuserAsync(Passages, ("id", item))));
     }
@@ -58,14 +58,14 @@ public sealed class BatchDetailCountsTests
         _ = await WriteAsync(world, custody, batch, Decided(OccurrenceDestination.Remove, OccurrenceDestination.Pseudonymize, OccurrenceDestination.Pseudonymize));
         _ = await WriteAsync(world, custody, batch, Decided(OccurrenceDestination.Preserve));
         var accommodated = new NewItemText("texto bruto zqx", new ItemAccommodation("document", ["author", "thread"]));
-        var third = await new ContentWriter(world.DataSource, custody.Content).AddItemTextAsync(IngestionWorld.Domain, batch, accommodated, TestContext.Current.CancellationToken);
+        var third = await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(IngestionWorld.Domain, batch, accommodated, TestContext.Current.CancellationToken);
         await new ReplicationStore(world.DataSource).RecordAsync(
-            new ReplicationTarget(IngestionWorld.Domain, batch),
+            new ReplicationTarget(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch),
             [Said(third, 0), Said(third, 1), Said(third, 2)],
             [new StoredMark(third, 0, third, 1), new StoredMark(third, 2, third, 1)],
             TestContext.Current.CancellationToken);
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
         var shape = await world.AsSuperuserAsync("SELECT pg_catalog.pg_get_function_result('public.batch_detail_counts(bigint, integer)'::regprocedure)");
 
         Assert.Equal(
@@ -91,7 +91,7 @@ public sealed class BatchDetailCountsTests
 
         _ = await WriteAsync(world, custody, batch, [], ItemTexts.Sanitization("texto sanitizado zqx") with { Version = rerun, Steps = RerunSteps, Counts = [7, 1], Untreated = [0, 0] });
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.Equal(rerun, counts.SanitizationVersion);
         Assert.Equal([new BatchStepCount("destinations", 7, 1), new BatchStepCount("zqx_review", 1, 1)], counts.Steps);
@@ -108,7 +108,7 @@ public sealed class BatchDetailCountsTests
         _ = await WriteAsync(world, custody, batch, []);
         _ = await WriteAsync(world, custody, batch, [], ItemTexts.Sanitization("texto sanitizado zqx") with { Version = newer, Steps = NewerSteps, Counts = [1, 0], Untreated = [0, 0] });
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.True(string.CompareOrdinal(newer, ItemTexts.Version) < 0, "The newer version must sort before the older one.");
         Assert.Equal(newer, counts.SanitizationVersion);
@@ -126,9 +126,9 @@ public sealed class BatchDetailCountsTests
         Assert.Equal(BatchOutcome.Accepted, (await IngestionWorld.AcceptAsync(world, batch)).Outcome);
 
         var emptying = await new ContentEmptier(world.DataSource).EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(await world.PersonAsync("zqx-curator")), IngestionWorld.Domain, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0846"),
+            new ItemEmptying(ContentActor.Person(await world.PersonAsync("zqx-curator")), IngestionWorld.Domain, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0846"),
             TestContext.Current.CancellationToken);
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.Equal((EmptyingOutcome.Emptied, 2L, 2L), (emptying.Outcome, counts.SanitizedItems, counts.Items));
     }
@@ -141,10 +141,10 @@ public sealed class BatchDetailCountsTests
         var batch = await OpenAsync(world, "conversation");
         _ = await WriteAsync(world, custody, batch, []);
         _ = await WriteAsync(world, custody, batch, []);
-        _ = await new ContentWriter(world.DataSource, custody.Content).AddPseudonymizedItemAsync(
+        _ = await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(
             IngestionWorld.Domain, batch, ItemTexts.PseudonymizedItem("texto bruto zqx", null, "texto pseudonimizado zqx"), TestContext.Current.CancellationToken);
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.Equal((2L, 3L), (counts.SanitizedItems, counts.Items));
     }
@@ -155,10 +155,10 @@ public sealed class BatchDetailCountsTests
         await using var world = await IngestionWorld.CreateAsync();
         using var custody = SyntheticCustody.Holding(Labels);
         var batch = await OpenAsync(world, "conversation");
-        _ = await new ContentWriter(world.DataSource, custody.Content).AddItemTextAsync(IngestionWorld.Domain, batch, ItemTexts.Of("texto bruto zqx"), TestContext.Current.CancellationToken);
-        _ = await new ContentWriter(world.DataSource, custody.Content).AddItemTextAsync(IngestionWorld.Domain, batch, ItemTexts.Of("texto bruto zqx"), TestContext.Current.CancellationToken);
+        _ = await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(IngestionWorld.Domain, batch, ItemTexts.Of("texto bruto zqx"), TestContext.Current.CancellationToken);
+        _ = await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(IngestionWorld.Domain, batch, ItemTexts.Of("texto bruto zqx"), TestContext.Current.CancellationToken);
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.Equal((0L, 2L, null, 0), (counts.SanitizedItems, counts.Items, counts.SanitizationVersion, counts.Steps.Count));
     }
@@ -172,7 +172,7 @@ public sealed class BatchDetailCountsTests
         _ = await WriteAsync(world, custody, batch, [], ItemTexts.Sanitization("texto sanitizado zqx") with { Untreated = [2] });
         _ = await WriteAsync(world, custody, batch, [], ItemTexts.Sanitization("texto sanitizado zqx") with { Untreated = [3] });
 
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
 
         Assert.Equal(5L, Assert.Single(counts.Steps).Untreated);
     }
@@ -184,13 +184,13 @@ public sealed class BatchDetailCountsTests
         using var custody = SyntheticCustody.Holding(Labels);
         var batch = await OpenAsync(world, "conversation");
         var plain = await OpenAsync(world, "conversation");
-        _ = await new ContentWriter(world.DataSource, custody.Content).AddItemTextAsync(IngestionWorld.Domain, plain, ItemTexts.Of("texto bruto zqx"), TestContext.Current.CancellationToken);
+        _ = await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(IngestionWorld.Domain, plain, ItemTexts.Of("texto bruto zqx"), TestContext.Current.CancellationToken);
 
         // Two places in one item, people in two, an organization in one, and two authors, each in its own item: markers and items part where a kind repeats in one item.
         _ = await WriteMarkedAsync(world, custody, batch, [(Drawn("PESSOA"), false), (Drawn("PESSOA"), true), (Drawn("LUGAR"), false), (Drawn("LUGAR"), false)]);
         _ = await WriteMarkedAsync(world, custody, batch, [(Drawn("PESSOA"), false), (Drawn("PESSOA"), true), (Drawn("ORGANIZACAO"), false)]);
-        var counts = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
-        var none = await new BatchCounts(world.DataSource).ReadAsync(IngestionWorld.Domain, plain, TestContext.Current.CancellationToken);
+        var counts = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var none = await new BatchCounts(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, plain, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             "author:2:2,organization:1:1,person:2:2,place:2:1",
@@ -208,7 +208,7 @@ public sealed class BatchDetailCountsTests
 
     private static async Task<long> WriteAsync(
         BatchesWorld world, SyntheticCustody custody, long batch, IReadOnlyList<ItemOccurrence> occurrences, ItemSanitization? sanitization = null) =>
-        (await new ContentWriter(world.DataSource, custody.Content).AddPseudonymizedItemAsync(
+        (await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(
             IngestionWorld.Domain,
             batch,
             new NewItemText("texto bruto zqx", "texto pseudonimizado zqx", occurrences)
@@ -221,7 +221,7 @@ public sealed class BatchDetailCountsTests
     private static string Drawn(string word) => $"{word}_{System.Security.Cryptography.RandomNumberGenerator.GetInt32(100_000_000):D8}";
 
     private static async Task<long> WriteMarkedAsync(BatchesWorld world, SyntheticCustody custody, long batch, IReadOnlyList<(string Marker, bool Author)> markers) =>
-        (await new ContentWriter(world.DataSource, custody.Content).AddPseudonymizedItemAsync(
+        (await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(
             IngestionWorld.Domain,
             batch,
             new NewItemText("texto bruto zqx", string.Join(' ', markers.Select(held => held.Marker)), [])

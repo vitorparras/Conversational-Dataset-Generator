@@ -41,5 +41,5 @@ public sealed class ConversationReading
 
     /// <summary>The column of the row, read by the system with its event recorded first.</summary>
     internal Task<ContentReadResult> OpenedAsync(ProtectedColumn column, long rowId, CancellationToken cancellationToken) =>
-        read(new ContentRead(CustodyAuthor.System, column, domainId, rowId), cancellationToken);
+        read(new ContentRead(ContentActor.Of(SystemWork.SanitizationRerun), column, domainId, rowId), cancellationToken);
 }

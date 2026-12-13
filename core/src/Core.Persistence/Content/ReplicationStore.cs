@@ -46,7 +46,7 @@ public sealed class ReplicationStore
     {
         try
         {
-            var transaction = await ContentTransaction.BeginAsync(dataSource, target.DomainId, cancellationToken).ConfigureAwait(false);
+            var transaction = await ContentTransaction.BeginAsync(dataSource, target.Actor, target.DomainId, cancellationToken).ConfigureAwait(false);
             await using (transaction.ConfigureAwait(false))
             {
                 await WriteOccurrencesAsync(transaction, target, occurrences, cancellationToken).ConfigureAwait(false);
@@ -68,12 +68,13 @@ public sealed class ReplicationStore
     /// The occurrences of the domain that the batches accepted left and whose text is one of the digests given, in the order they were written:
     /// the first of a content is the first of these.
     /// </summary>
+    /// <param name="actor">Who reads them.</param>
     /// <param name="domainId">The domain.</param>
     /// <param name="textDigests">The digests of the texts that arrive: nothing else is read, so the cost follows the batch and not the domain.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<IReadOnlyList<StoredOccurrence>> OccurrencesAsync(int domainId, IReadOnlyCollection<string> textDigests, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<StoredOccurrence>> OccurrencesAsync(ContentActor actor, int domainId, IReadOnlyCollection<string> textDigests, CancellationToken cancellationToken) =>
         ReadAsync(
-            new Reading(domainId, ContentQueries.ReadReplicationOccurrences, textDigests),
+            new Reading(actor, domainId, ContentQueries.ReadReplicationOccurrences, textDigests),
             reader => new StoredOccurrence(
                 reader.GetInt64(0),
                 reader.GetInt32(1),
@@ -84,12 +85,13 @@ public sealed class ReplicationStore
             cancellationToken);
 
     /// <summary>The marks of the domain that the batches accepted left, on messages whose text is one of the digests given, in the order they were written.</summary>
+    /// <param name="actor">Who reads them.</param>
     /// <param name="domainId">The domain.</param>
     /// <param name="textDigests">The digests of the texts that arrive.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<IReadOnlyList<StoredMark>> MarksAsync(int domainId, IReadOnlyCollection<string> textDigests, CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<StoredMark>> MarksAsync(ContentActor actor, int domainId, IReadOnlyCollection<string> textDigests, CancellationToken cancellationToken) =>
         ReadAsync(
-            new Reading(domainId, ContentQueries.ReadReplicationMarks, textDigests),
+            new Reading(actor, domainId, ContentQueries.ReadReplicationMarks, textDigests),
             reader => new StoredMark(reader.GetInt64(0), reader.GetInt32(1), reader.GetInt64(FirstItemColumn), reader.GetInt32(FirstPositionColumn)),
             cancellationToken);
 
@@ -135,7 +137,7 @@ public sealed class ReplicationStore
     private async Task<IReadOnlyList<T>> ReadAsync<T>(Reading reading, Func<NpgsqlDataReader, T> map, CancellationToken cancellationToken)
     {
         var found = new List<T>();
-        var transaction = await ContentTransaction.BeginAsync(dataSource, reading.DomainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, reading.Actor, reading.DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var command = transaction.CreateCommand(reading.Statement);
@@ -161,5 +163,5 @@ public sealed class ReplicationStore
         }
     }
 
-    private sealed record Reading(int DomainId, string Statement, IReadOnlyCollection<string> Digests);
+    private sealed record Reading(ContentActor Actor, int DomainId, string Statement, IReadOnlyCollection<string> Digests);
 }

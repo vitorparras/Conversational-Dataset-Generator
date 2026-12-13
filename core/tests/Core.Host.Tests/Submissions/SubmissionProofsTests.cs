@@ -65,14 +65,13 @@ public sealed class SubmissionProofsTests
         await using var world = await SubmissionWorld.CreateAsync();
         _ = await world.SubmitAsync(SubmissionWorld.Request(content: Material()));
         await world.AcceptReviewedAsync(1);
-        await world.GrantTheSubmitterAsync();
         var ids = (await world.StoredAsync(Items)).Select(id => long.Parse(id, CultureInfo.InvariantCulture)).ToList();
         var before = await world.Database.FirstColumnAsOwnerAsync(RawReads);
 
         var read = new List<string?>();
         foreach (var id in ids)
         {
-            var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.Person(SubmissionWorld.Person), ContentColumns.RawText, SubmissionWorld.Domain, id), cancellationToken);
+            var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(SubmissionWorld.Person), ContentColumns.RawText, SubmissionWorld.Domain, id), cancellationToken);
             read.Add(result.Outcome == ContentReadOutcome.Read ? result.Text : null);
         }
 

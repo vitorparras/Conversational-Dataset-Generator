@@ -70,7 +70,7 @@ public sealed class ReversalRequests
 
     private async Task<(ReversalResult, CustodyEvent?)> AskInAsync(CustodyScope scope, int domain, long person, ReversalRequestJudgment judged, CancellationToken cancellationToken)
     {
-        await DeclareAsync(scope, domain, cancellationToken).ConfigureAwait(false);
+        await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(person), domain, cancellationToken).ConfigureAwait(false);
         if (judged.Request is not { } request)
         {
             var wide = judged.Scope!.Value;

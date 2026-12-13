@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
@@ -56,7 +57,7 @@ public sealed class SampleTextReaderTests
         await using var world = await IngestionWorld.CreateAsync();
         using var custody = SyntheticCustody.Holding(Labels);
         var batch = await IngestionWorld.OpenAsync(world);
-        var item = await new ContentWriter(world.DataSource, custody.Content).AddItemTextAsync(
+        var item = await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(
             IngestionWorld.Domain, batch, new NewItemText("texto bruto zqx") { Sanitization = ItemTexts.Sanitization("texto sanitizado zqx") }, TestContext.Current.CancellationToken);
         await DrawAsync(world, batch);
 
@@ -101,7 +102,7 @@ public sealed class SampleTextReaderTests
         using var custody = SyntheticCustody.Holding(Labels);
         var (batch, _) = await SampledAsync(world, custody);
         var other = await IngestionWorld.OpenAsync(world);
-        var elsewhere = await new ContentWriter(world.DataSource, custody.Content).AddItemTextAsync(
+        var elsewhere = await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(
             IngestionWorld.Domain, other, new NewItemText("texto de outro lote zqx"), TestContext.Current.CancellationToken);
 
         var read = await ReadAsync(world, custody, batch, elsewhere);
@@ -174,7 +175,7 @@ public sealed class SampleTextReaderTests
     private static async Task<(long Batch, long Item)> SampledAsync(BatchesWorld world, SyntheticCustody custody)
     {
         var batch = await IngestionWorld.OpenAsync(world);
-        var written = await new ContentWriter(world.DataSource, custody.Content).AddPseudonymizedItemAsync(
+        var written = await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(
             IngestionWorld.Domain, batch, ItemTexts.PseudonymizedItem("texto bruto zqx", "texto sanitizado zqx", Pseudonymized), TestContext.Current.CancellationToken);
         await DrawAsync(world, batch);
         return (batch, written.ItemId!.Value);

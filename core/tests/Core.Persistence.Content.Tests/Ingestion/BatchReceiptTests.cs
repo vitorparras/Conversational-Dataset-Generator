@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
@@ -26,7 +27,7 @@ public sealed class BatchReceiptTests
         var receipt = new SubmissionReceipt(Hex32, 1234, Hex64, "name_with_path");
 
         var opened = await IngestionWorld.BatchesOf(world).OpenAsync(new BatchOpening(1, 1, null, new SubmissionOpening(receipt, OriginDeclaration.Unknown)), TestContext.Current.CancellationToken);
-        var entry = await new BatchRegister(world.DataSource).ReadAsync([1], opened.BatchId!.Value, TestContext.Current.CancellationToken);
+        var entry = await new BatchRegister(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [1], opened.BatchId!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal(receipt, entry!.Receipt);
     }
@@ -37,7 +38,7 @@ public sealed class BatchReceiptTests
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
 
-        var entry = await new BatchRegister(world.DataSource).ReadAsync([1], batch, TestContext.Current.CancellationToken);
+        var entry = await new BatchRegister(world.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [1], batch, TestContext.Current.CancellationToken);
 
         Assert.Null(entry!.Receipt);
     }

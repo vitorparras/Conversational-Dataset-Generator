@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Npgsql;
 
@@ -13,7 +14,7 @@ public sealed class BatchReviewsArgumentsTests
 
         var withoutSource = Assert.Throws<ArgumentNullException>(() => new BatchReviews(null!, 1));
         var emptySample = Assert.Throws<ArgumentOutOfRangeException>(() => new BatchReviews(source, 0));
-        var noDomain = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => new BatchReviews(source, null).ReadAsync(0, 1, TestContext.Current.CancellationToken));
+        var noDomain = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => new BatchReviews(source, null).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 0, 1, TestContext.Current.CancellationToken));
 
         Assert.Equal(("dataSource", "sampleSize", "domainId"), (withoutSource.ParamName, emptySample.ParamName, noDomain.ParamName));
         Assert.StartsWith("The size of the sample is positive when declared.", emptySample.Message, StringComparison.Ordinal);

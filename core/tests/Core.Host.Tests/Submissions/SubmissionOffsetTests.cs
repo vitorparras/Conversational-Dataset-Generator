@@ -2,6 +2,7 @@ using Core.Boundary.Http;
 using Core.Host.Submissions;
 using Core.Host.Tests.Analysis;
 using Core.Host.Tests.Supervision;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -31,7 +32,7 @@ public sealed class SubmissionOffsetTests : IDisposable
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request());
 
-        var detail = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
         Assert.Equal(
             (SubmissionKind.Unavailable, BatchState.Rejected, "analysis_unavailable", 0L),
             (outcome.Kind, detail!.State, detail.Reason, await world.ItemRowsAsync()));

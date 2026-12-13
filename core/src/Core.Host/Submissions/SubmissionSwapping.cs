@@ -34,12 +34,13 @@ internal static class SubmissionSwapping
     {
         var intake = writing.Intake;
         var writer = intake.Writer!;
+        var author = kept.Actor;
         var written = new List<(long Item, ReadUnit Unit)>();
         var step = DrawStep;
         try
         {
             var swapped = await SubmissionDraws.SwappedAsync(
-                intake.Swap, (RequestsOf(kept.Accepted, cleaned), kept.Accepted is Conversation), markers => writer.ReserveMarkersAsync(kept.DomainId, kept.BatchId, markers, cancellationToken))
+                intake.Swap, (RequestsOf(kept.Accepted, cleaned), kept.Accepted is Conversation), markers => writer.ReserveMarkersAsync(author, kept.DomainId, kept.BatchId, markers, cancellationToken))
                 .ConfigureAwait(false);
             step = WriteStep;
             var units = kept.Material.Units.Zip(Accommodating.Of(kept.Material, kept.Form), cleaned.Positions).Zip(cleaned.Texts, swapped);
@@ -47,7 +48,7 @@ internal static class SubmissionSwapping
             {
                 var accommodation = declared is null ? null : new ItemAccommodation(declared.FormCode, declared.Codes);
                 var text = DecidedItemTexts.Swapped(cleaned.Decided, position, unit.Text, clean, drawn) with { Accommodation = accommodation };
-                var item = await writer.AddPseudonymizedItemAsync(kept.DomainId, kept.BatchId, text, cancellationToken).ConfigureAwait(false);
+                var item = await writer.AddPseudonymizedItemAsync(author, kept.DomainId, kept.BatchId, text, cancellationToken).ConfigureAwait(false);
                 written.Add((item.ItemId ?? throw new InvalidOperationException("A marker the batch held was taken from it."), unit));
             }
         }

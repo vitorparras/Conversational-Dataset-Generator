@@ -1,6 +1,7 @@
 using Core.Boundary.Contracts;
 using Core.Host.Submissions;
 using Core.Host.Tests.Analysis;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
@@ -34,7 +35,7 @@ public sealed class SubmissionPartsTests
         var batches = SubmissionParts.BatchesOf(world.DataSource, Values);
 
         var opened = await batches.OpenAsync(new BatchOpening(SubmissionWorld.Domain, SubmissionWorld.Person), TestContext.Current.CancellationToken);
-        var read = await batches.ReadAsync(SubmissionWorld.Domain, opened.BatchId!.Value, TestContext.Current.CancellationToken);
+        var read = await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, opened.BatchId!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal("zqx_sigilosa", read!.Condition);
     }
@@ -59,7 +60,7 @@ public sealed class SubmissionPartsTests
         await using var host = Hosted(startup);
 
         var opened = await host.GetRequiredService<IngestionBatches>().OpenAsync(new BatchOpening(SubmissionWorld.Domain, SubmissionWorld.Person), TestContext.Current.CancellationToken);
-        var entry = await host.GetRequiredService<BatchRegister>().ReadAsync([SubmissionWorld.Domain], opened.BatchId!.Value, TestContext.Current.CancellationToken);
+        var entry = await host.GetRequiredService<BatchRegister>().ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], opened.BatchId!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal((BatchState.Open, SubmissionWorld.Person), (entry!.State, entry.SubmittedBy));
     }
@@ -122,7 +123,7 @@ public sealed class SubmissionPartsTests
         using var first = await holder.GetAsync(TestContext.Current.CancellationToken);
         var before = await first!.Service.SubmitAsync(SubmissionWorld.Request(), TestContext.Current.CancellationToken);
         await world.Database.RunAsOwnerAsync(
-            "INSERT INTO public.domain (name) VALUES ('zqx-domain-c')", "INSERT INTO public.derivation_label (label) VALUES ('texto-bruto/3/v1'), ('mapa-reversao/3/v1')");
+            ["INSERT INTO public.domain (name) VALUES ('zqx-domain-c')", "INSERT INTO public.derivation_label (label) VALUES ('texto-bruto/3/v1'), ('mapa-reversao/3/v1')", .. SeededGrants.FollowingTheRegistry]);
         using var next = await holder.GetAsync(TestContext.Current.CancellationToken);
         var after = await next!.Service.SubmitAsync(SubmissionWorld.Request() with { DomainId = 3 }, TestContext.Current.CancellationToken);
 

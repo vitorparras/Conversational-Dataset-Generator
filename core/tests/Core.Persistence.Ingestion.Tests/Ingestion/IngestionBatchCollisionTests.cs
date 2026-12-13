@@ -38,7 +38,7 @@ public sealed class IngestionBatchCollisionTests
 
         var accepted = await ChainContention.WhilePendingAsync(
             world,
-            () => IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System), TestContext.Current.CancellationToken));
+            () => IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System) { Submitter = IngestionWorld.Person }, TestContext.Current.CancellationToken));
 
         Assert.Equal((BatchOutcome.Accepted, false), (accepted.Outcome, accepted.Collided));
     }

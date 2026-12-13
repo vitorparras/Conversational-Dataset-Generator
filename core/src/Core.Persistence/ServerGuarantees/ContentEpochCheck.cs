@@ -80,7 +80,7 @@ public sealed class ContentEpochCheck : IStartupCheck
         var declare = new NpgsqlCommand(ContentTransaction.DeclareSystem, connection);
         await using (declare.ConfigureAwait(false))
         {
-            _ = declare.Parameters.AddWithValue("domain", domain.ToString(CultureInfo.InvariantCulture));
+            ContentTransaction.Bind(declare, ContentActor.Of(SystemWork.GuaranteeCheck), domain);
             _ = await declare.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
         }
     }

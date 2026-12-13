@@ -47,7 +47,7 @@ public sealed class ProtectedContentBrokenChainTests
         await using var world = await ContentWorld.CreateAsync();
         await BreakAsync(world);
 
-        _ = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => world.DateShifts.EstablishAsync(1, TestContext.Current.CancellationToken));
+        _ = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken));
 
         Assert.Equal(0L, await CountAsync(world, "SELECT count(*) FROM content.date_shift"));
     }
@@ -73,7 +73,7 @@ public sealed class ProtectedContentBrokenChainTests
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
         await BreakAsync(world);
 
-        var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+        var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.Read, Raw, null), (result.Outcome, result.Text, result.Refusal));
         Assert.Equal(4L, await world.ScalarAsync("SELECT count(*) FROM public.custody_event"));
@@ -88,7 +88,7 @@ public sealed class ProtectedContentBrokenChainTests
         var item = await world.Writer.AddItemTextAsync(1, new NewItemText(Raw, null, decided), TestContext.Current.CancellationToken);
         await BreakAsync(world);
 
-        var read = await new ItemOccurrenceReader(world.Reader).ReadAsync(CustodyAuthor.System, 1, item, TestContext.Current.CancellationToken);
+        var read = await new ItemOccurrenceReader(world.Reader).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, item, TestContext.Current.CancellationToken);
 
         Assert.Equal(ContentReadOutcome.Read, read.Reading.Outcome);
         Assert.Equal(decided, read.Occurrences);
@@ -108,7 +108,7 @@ public sealed class ProtectedContentBrokenChainTests
 
         var passed = await new CustodyVerifier(world.DataSource, TimeProvider.System).VerifyAsync(TestContext.Current.CancellationToken);
         var added = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("outro texto sintetico zqx"), TestContext.Current.CancellationToken);
-        var read = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+        var read = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.True(passed.Passed);
         Assert.True(added > item);

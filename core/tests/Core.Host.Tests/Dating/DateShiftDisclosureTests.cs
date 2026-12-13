@@ -2,6 +2,7 @@ using System.Net;
 using Core.Host.Endpoints;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Contracts.Dating;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Dating;
 using Core.Persistence.Tests.Fixtures;
 
@@ -66,7 +67,7 @@ public sealed class DateShiftDisclosureTests
     private static async Task<DateShift> EstablishAsync(SampleReviewWorld world)
     {
         var content = SubmissionWorld.SealingOf(["texto-bruto/1/v1", "deslocamento-datas/1/v1"]);
-        var reading = await new DateShifts(world.Submissions.DataSource, content).EstablishAsync(SubmissionWorld.Domain, Token);
+        var reading = await new DateShifts(world.Submissions.DataSource, content).EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, Token);
         Assert.Equal(DateShiftOutcome.Kept, reading.Outcome);
         return reading.Shift!;
     }

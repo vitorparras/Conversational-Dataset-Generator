@@ -68,7 +68,7 @@ public sealed class ProtectedContentStorageTests
     {
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         using var custody = SyntheticCustody.Holding("texto-bruto/1/v1", "mapa-reversao/1/v1");
-        var writer = new ContentWriter(dataSource, custody.Content);
+        var writer = new ContentWriter(dataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck));
 
         Assert.Equal(
             ["item", "map", "map.Entries", "markers"],

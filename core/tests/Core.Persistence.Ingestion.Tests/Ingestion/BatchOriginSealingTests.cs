@@ -102,7 +102,7 @@ public sealed class BatchOriginSealingTests
         var item = await IngestionWorld.AddItemAsync(world, batch);
         var occurrence = new StoredOccurrence(item, 0, new string('a', 64), new string('b', 64), 40, Said);
         await new ReplicationStore(world.DataSource).RecordAsync(
-            new ReplicationTarget(IngestionWorld.Domain, batch), [occurrence], [new StoredMark(item, 0, item, 0)], TestContext.Current.CancellationToken);
+            new ReplicationTarget(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch), [occurrence], [new StoredMark(item, 0, item, 0)], TestContext.Current.CancellationToken);
         var before = await CountsAsync(world);
 
         var rejected = await IngestionWorld.RejectAsync(world, batch, "invalid_rows");

@@ -28,7 +28,7 @@ public sealed class ProtectedContentReadingTests
         var reader = await world.PersonAsync("zqx-active");
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
 
-        var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.Person(reader), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+        var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(reader), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.Read, Raw, $"item_text,{item},raw_text_read,content_read,{reader}"), (result.Outcome, result.Text, await world.ScalarAsync(Events)));
     }
@@ -50,7 +50,7 @@ public sealed class ProtectedContentReadingTests
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw, Sanitized), TestContext.Current.CancellationToken);
 
-        var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, 1, item), TestContext.Current.CancellationToken);
+        var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.SanitizedText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (Sanitized, $"item_text,{item},item_cleared,content_read,system;item_text,{item},sanitized_text_read,content_read,system"), (result.Text, await world.ScalarAsync(Events)));
@@ -63,7 +63,7 @@ public sealed class ProtectedContentReadingTests
         var item = await world.Writer.AddItemTextAsync(2, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
         var map = await world.Writer.AddReversalMapAsync(2, item, Entries, TestContext.Current.CancellationToken);
 
-        var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.Entries, 2, map), TestContext.Current.CancellationToken);
+        var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.Entries, 2, map), TestContext.Current.CancellationToken);
 
         Assert.Equal((Entries, $"reversal_map,{map},reversal_entries_read,content_read,system"), (result.Text, await world.ScalarAsync(Events)));
     }
@@ -73,7 +73,7 @@ public sealed class ProtectedContentReadingTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw, Sanitized), TestContext.Current.CancellationToken);
-        _ = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+        _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
         var rows = (string)(await world.ScalarAsync(EventRows))!;
 
@@ -85,7 +85,7 @@ public sealed class ProtectedContentReadingTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
-        var request = new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 1, item);
+        var request = new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item);
         _ = await world.Reader.ReadAsync(request, TestContext.Current.CancellationToken);
         _ = await world.Reader.ReadAsync(request, TestContext.Current.CancellationToken);
 
@@ -99,7 +99,7 @@ public sealed class ProtectedContentReadingTests
         var deactivated = await world.PersonAsync("zqx-gone");
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
 
-        var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.Person(deactivated), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+        var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(deactivated), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.NotRecorded, null, CustodyOutcome.ActorDeactivated), (result.Outcome, result.Text, result.Refusal?.Outcome));
     }
@@ -110,7 +110,7 @@ public sealed class ProtectedContentReadingTests
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
 
-        var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.RawText, 2, item), TestContext.Current.CancellationToken);
+        var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 2, item), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.NotFound, null, 0L), (result.Outcome, result.Text, await world.ScalarAsync("SELECT count(*) FROM public.custody_event")));
     }
@@ -121,7 +121,7 @@ public sealed class ProtectedContentReadingTests
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
 
-        var result = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, 1, item), TestContext.Current.CancellationToken);
+        var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.SanitizedText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.Empty, null, 0L), (result.Outcome, result.Text, await world.ScalarAsync("SELECT count(*) FROM public.custody_event")));
     }
@@ -138,7 +138,7 @@ public sealed class ProtectedContentReadingTests
             ["request", "request"],
             [
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => reader.ReadAsync(null!, TestContext.Current.CancellationToken))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentException>(() => reader.ReadAsync(new ContentRead(CustodyAuthor.System, foreign, 1, 1), TestContext.Current.CancellationToken))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentException>(() => reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), foreign, 1, 1), TestContext.Current.CancellationToken))).ParamName,
             ]);
     }
 
@@ -149,7 +149,7 @@ public sealed class ProtectedContentReadingTests
         var reader = new ProtectedContentReader(dataSource, null!, null!);
 
         var refused = await Assert.ThrowsAsync<ArgumentException>(
-            () => reader.ReadFirstAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, 1, 0), TestContext.Current.CancellationToken));
+            () => reader.ReadFirstAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.SanitizedText, 1, 0), TestContext.Current.CancellationToken));
 
         Assert.Equal(("request", true), (refused.ParamName, refused.Message.StartsWith("The column has no first reading.", StringComparison.Ordinal)));
     }

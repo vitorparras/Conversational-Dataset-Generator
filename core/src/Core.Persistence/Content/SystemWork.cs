@@ -1,0 +1,23 @@
+namespace Core.Persistence.Content;
+
+/// <summary>The works of the system that open content with no person behind them; the database knows each by its name and by no other.</summary>
+public enum SystemWork
+{
+    /// <summary>The rerun of the sanitization, which reads and writes the items of a batch.</summary>
+    SanitizationRerun = 1,
+
+    /// <summary>The rotation of the epoch, which wraps the keys again.</summary>
+    Rotation,
+
+    /// <summary>The rewrap of the keys of one domain.</summary>
+    Rewrap,
+
+    /// <summary>The copy of the data.</summary>
+    Copy,
+
+    /// <summary>The rehearsal of the recovery, which opens a sample of the copy.</summary>
+    RecoveryRehearsal,
+
+    /// <summary>The verification of the guarantees of the server, which opens a sample of the content and looks at the epochs in use.</summary>
+    GuaranteeCheck,
+}

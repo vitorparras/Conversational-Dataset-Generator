@@ -78,7 +78,7 @@ public sealed class BatchReviewGateTests
 
         _ = await Assert.ThrowsAsync<BatchNotOpenException>(() => IngestionWorld.AddItemAsync(world, batch));
 
-        await using var transaction = await ContentTransaction.BeginSystemAsync(world.DataSource, IngestionWorld.Domain, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginSystemAsync(world.DataSource, SystemWork.GuaranteeCheck, IngestionWorld.Domain, TestContext.Current.CancellationToken);
         await using var count = transaction.CreateCommand("SELECT count(*) FROM content.item_text WHERE batch_id = @id");
         _ = count.Parameters.AddWithValue("id", batch);
 

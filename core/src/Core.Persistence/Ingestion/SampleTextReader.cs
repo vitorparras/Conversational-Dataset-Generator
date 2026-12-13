@@ -42,7 +42,7 @@ public sealed class SampleTextReader
 
     private async Task<CustodyResult?> ReadInAsync(CustodyScope scope, SampleReading request, StrongBox<ContentReadResult> answer, CancellationToken cancellationToken)
     {
-        await ReviewStatements.DeclareDomainAsync(scope, request.DomainId, cancellationToken).ConfigureAwait(false);
+        await ReviewStatements.DeclareDomainAsync(scope, request.ReaderId, request.DomainId, cancellationToken).ConfigureAwait(false);
         if (await DomainGrantRegistry.InForceAsync(scope.CreateCommand, request.ReaderId, request.DomainId, cancellationToken).ConfigureAwait(false) is not { } grant)
         {
             answer.Value = new ContentReadResult { Outcome = ContentReadOutcome.WithoutGrant, RowId = request.ItemId };

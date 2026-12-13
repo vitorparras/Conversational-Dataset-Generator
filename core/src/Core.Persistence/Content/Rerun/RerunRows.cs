@@ -43,10 +43,6 @@ internal static class RerunRows
         [new("entry", NpgsqlDbType.Bigint, hold.Entry), new("held", NpgsqlDbType.TimestampTz, hold.Until), new("now", NpgsqlDbType.TimestampTz, now),
             new("tries", NpgsqlDbType.Integer, SanitizationReruns.Tries)];
 
-    /// <summary>Declares the domain in a transaction the chain opened.</summary>
-    internal static Task DeclareAsync(CustodyScope scope, int domainId, CancellationToken cancellationToken) =>
-        ScalarAsync(scope, (ContentTransaction.Declare, [new("domain", NpgsqlDbType.Text, domainId.ToString(CultureInfo.InvariantCulture))]), cancellationToken);
-
     internal static async Task<object?> ScalarAsync(CustodyScope scope, (string Statement, Bound[] Values) query, CancellationToken cancellationToken)
     {
         var command = Command(scope, query);
@@ -92,7 +88,7 @@ internal static class RerunRows
     internal static async Task<RerunOutcome> SpendAsync(
         NpgsqlDataSource dataSource, RerunHold hold, string statement, RerunOutcome back, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.SanitizationRerun), hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var scope = transaction.AsCustodyScope();

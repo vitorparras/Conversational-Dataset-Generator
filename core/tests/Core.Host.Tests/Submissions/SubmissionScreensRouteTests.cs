@@ -9,6 +9,7 @@ using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Host.Submissions;
 using Core.Ingestion;
+using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -558,7 +559,7 @@ public sealed class SubmissionScreensRouteTests
 
         /// <summary>The batches of the domain granted, as the register of the submissions reads them.</summary>
         internal Task<IReadOnlyList<BatchEntry>> BatchesAsync() =>
-            Inner.Service.ListAsync(new BatchFilter { Domains = [SubmissionWorld.Domain] }, Token);
+            Inner.Service.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [SubmissionWorld.Domain] }, Token);
 
         /// <summary>A batch declared as a document whose two units, read from a conversation, were stored with the author and the instant they lose.</summary>
         internal async Task<long> AccommodatedAsync()

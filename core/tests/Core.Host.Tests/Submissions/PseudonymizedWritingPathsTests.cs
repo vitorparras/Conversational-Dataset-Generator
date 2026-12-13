@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -37,7 +38,7 @@ public sealed class PseudonymizedWritingPathsTests
         var item = long.Parse(Assert.Single(await world.StoredAsync("SELECT min(id)::text FROM content.item_text")), CultureInfo.InvariantCulture);
         var notSwapped = new NewItemText("texto bruto zqx", "texto sanitizado zqx", []) { Sanitization = ItemTexts.Sanitization("texto sanitizado zqx") };
 
-        _ = await Assert.ThrowsAsync<PseudonymizedRefusedException>(() => new ContentWriter(world.DataSource, world.Content).AddItemTextAsync(SubmissionWorld.Domain, batch, notSwapped, Token));
+        _ = await Assert.ThrowsAsync<PseudonymizedRefusedException>(() => new ContentWriter(world.DataSource, world.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(SubmissionWorld.Domain, batch, notSwapped, Token));
         // The rerun and the emptying reach only items of an accepted batch: the row policy hides the items of an open one, and an update that meets no row refuses nothing.
         await world.AcceptReviewedAsync(batch);
         var rerun = await Assert.ThrowsAsync<PostgresException>(() => InOneTransactionAsync(world, item, Resanitized, SanitizedAsPseudonymized));

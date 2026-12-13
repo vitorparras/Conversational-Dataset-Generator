@@ -14,12 +14,12 @@ internal static class ProvenanceRead
 
     /// <summary>The provenance of the item in the domain; null when the domain does not hold it.</summary>
     /// <param name="dataSource">The source of the connections.</param>
-    /// <param name="domain">The domain the database judges.</param>
+    /// <param name="reading">Who reads, and the domain the database judges.</param>
     /// <param name="itemId">The item.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    internal static async Task<ItemProvenance?> InAsync(NpgsqlDataSource dataSource, int domain, long itemId, CancellationToken cancellationToken)
+    internal static async Task<ItemProvenance?> InAsync(NpgsqlDataSource dataSource, (ContentActor Actor, int Domain) reading, long itemId, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domain, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, reading.Actor, reading.Domain, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var command = transaction.CreateCommand(ContentQueries.ReadItemProvenance);

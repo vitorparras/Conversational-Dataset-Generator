@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using Core.Host.Screens;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -71,20 +72,21 @@ internal static class SampleReviewEndpoint
 
     private static Task<IResult> MarkAsync(
         HttpContext context, long id, int place, [AsParameters] SampleReviewSources sources) =>
-        GuardedAsync(context, (id, sources), async (found, _) =>
-            Answered(context, id, await sources.Desk!.MarkAsync(found.Batch, place, context.RequestAborted).ConfigureAwait(false)));
+        GuardedAsync(context, (id, sources), async (found, reviewer) =>
+            Answered(context, id, await sources.Desk!.MarkAsync(found.Batch, (place, reviewer), context.RequestAborted).ConfigureAwait(false)));
 
     private static Task<IResult> ApproveAsync(HttpContext context, long id, [AsParameters] SampleReviewSources sources) =>
         GuardedAsync(context, (id, sources), async (found, reviewer) =>
         {
             var outcome = await sources.Desk!.ApproveAsync(found.Batch, reviewer, context.RequestAborted).ConfigureAwait(false);
-            return outcome == BatchReviewOutcome.AlreadyReceived ? await FirstOfAsync(context, id, found.Batch, sources).ConfigureAwait(false) : Answered(context, id, outcome);
+            return outcome == BatchReviewOutcome.AlreadyReceived ? await FirstOfAsync(context, reviewer, found.Batch, sources).ConfigureAwait(false) : Answered(context, id, outcome);
         });
 
     /// <summary>The copy of a file already accepted was rejected as such, and the person is taken to the batch that holds the file, or to the copy when that one cannot be read.</summary>
-    private static async Task<IResult> FirstOfAsync(HttpContext context, long id, BatchEntry batch, SampleReviewSources sources)
+    private static async Task<IResult> FirstOfAsync(HttpContext context, long reviewer, BatchEntry batch, SampleReviewSources sources)
     {
-        var rejected = await sources.Register!.ReadAsync([batch.DomainId], id, context.RequestAborted).ConfigureAwait(false);
+        var id = batch.Id;
+        var rejected = await sources.Register!.ReadAsync(ContentActor.Person(reviewer), [batch.DomainId], id, context.RequestAborted).ConfigureAwait(false);
         return PageRedirect.Of(context, rejected?.PreviousBatch is { } first ? ScreenPaths.BatchOf(first) : ScreenPaths.BatchOf(id));
     }
 
@@ -94,7 +96,7 @@ internal static class SampleReviewEndpoint
             var (outcome, screen) = await sources.Desk!.ViewAsync(found.Batch, found.Domain, reviewer, context.RequestAborted).ConfigureAwait(false);
             if (outcome == BatchReviewOutcome.Drawn)
             {
-                var counts = sources.Counts is { } reading ? await reading.ReadAsync(found.Batch.DomainId, id, context.RequestAborted).ConfigureAwait(false) : null;
+                var counts = sources.Counts is { } reading ? await reading.ReadAsync(ContentActor.Person(reviewer), found.Batch.DomainId, id, context.RequestAborted).ConfigureAwait(false) : null;
                 return ScreenResult.Of(context, typeof(SampleReviewScreen), SampleReviewScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
                 {
                     [nameof(SampleReviewScreen.Sample)] = screen,
@@ -203,7 +205,7 @@ internal static class SampleReviewEndpoint
         try
         {
             var granted = await GrantedDomains.OfAsync(services.Listing, (context.Features.Get<ScreenReach>() ?? ScreenReach.Nothing).Granted, context.RequestAborted).ConfigureAwait(false);
-            return await services.Register.ReadAsync(granted.Keys, request.Id, context.RequestAborted).ConfigureAwait(false) is { } batch
+            return await services.Register.ReadAsync(ContentActor.Person(reviewer), granted.Keys, request.Id, context.RequestAborted).ConfigureAwait(false) is { } batch
                 ? await step((batch, granted[batch.DomainId]), reviewer).ConfigureAwait(false)
                 : ScreenResult.NotFound(context);
         }

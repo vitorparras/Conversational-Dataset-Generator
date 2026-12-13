@@ -46,7 +46,7 @@ public sealed class SanitizationReruns
     public async Task<RerunHold?> TakeAsync(int domainId, string version, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.SanitizationRerun), domainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var scope = transaction.AsCustodyScope();
@@ -76,7 +76,7 @@ public sealed class SanitizationReruns
         SpendAsync(dataSource, hold, ContentQueries.CloseRerunFailed, RerunOutcome.Failed, time.GetUtcNow(), cancellationToken);
 
     /// <summary>The items of the accepted batches of the domain by version, and the open request.</summary>
-    public Task<RerunSituation> SituationAsync(int domainId, CancellationToken cancellationToken) => InDomainAsync(domainId, async scope =>
+    public Task<RerunSituation> SituationAsync(ContentActor actor, int domainId, CancellationToken cancellationToken) => InDomainAsync(actor, domainId, async scope =>
     {
         var versions = await RowsAsync(
             scope, ContentQueries.ReadRerunSituation, [], row => new VersionItems(row.IsDBNull(0) ? null : row.GetString(0), row.GetInt64(1), row.GetInt64(2)), cancellationToken)
@@ -88,7 +88,7 @@ public sealed class SanitizationReruns
     }, cancellationToken);
 
     /// <summary>Where the request of the domain stands; none when the domain has no such request.</summary>
-    public Task<RerunProgress?> ProgressAsync(int domainId, long rerunId, CancellationToken cancellationToken) => InDomainAsync(domainId, async scope =>
+    public Task<RerunProgress?> ProgressAsync(ContentActor actor, int domainId, long rerunId, CancellationToken cancellationToken) => InDomainAsync(actor, domainId, async scope =>
     {
         Bound[] rerun = [new("rerun", NpgsqlDbType.Bigint, rerunId)];
         var progress = await RowsAsync(scope, ContentQueries.ReadRerunProgress, rerun, row =>
@@ -111,9 +111,9 @@ public sealed class SanitizationReruns
     private static async Task<long> PendingAsync(CustodyScope scope, string version, CancellationToken cancellationToken) =>
         await ScalarAsync(scope, (ContentQueries.ReadRerunPending, [new("version", NpgsqlDbType.Text, version)]), cancellationToken).ConfigureAwait(false) as long? ?? 0;
 
-    private async Task<T> InDomainAsync<T>(int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
+    private async Task<T> InDomainAsync<T>(ContentActor actor, int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             return await read(transaction.AsCustodyScope()).ConfigureAwait(false);
@@ -142,7 +142,7 @@ public sealed class SanitizationReruns
     private static async Task<(RerunResult, CustodyResult?)> RequestInAsync(CustodyScope scope, (RerunRequest Request, DateTimeOffset Now) asked, CancellationToken cancellationToken)
     {
         var (request, now) = asked;
-        await DeclareAsync(scope, request.DomainId, cancellationToken).ConfigureAwait(false);
+        await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(request.PersonId), request.DomainId, cancellationToken).ConfigureAwait(false);
         var superseded = await RowsAsync(scope, ContentQueries.CloseRerunSuperseded, Over(request.Version, now), row => (row.GetInt64(0), row.GetString(1)), cancellationToken)
             .ConfigureAwait(false);
         var recorded = await RecordEachAsync(scope, superseded, CustodyReason.SanitizationSuperseded, cancellationToken).ConfigureAwait(false);

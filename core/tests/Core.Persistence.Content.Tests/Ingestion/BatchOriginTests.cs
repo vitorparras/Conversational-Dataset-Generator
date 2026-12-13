@@ -53,7 +53,7 @@ public sealed class BatchOriginTests
         var before = await world.ScalarAsync(OriginEvents, ("id", batch));
 
         var read = await world.Reader.ReadAsync(
-            new ContentRead(CustodyAuthor.Person(IngestionWorld.Person), ContentColumns.Origin, IngestionWorld.Domain, batch), TestContext.Current.CancellationToken);
+            new ContentRead(ContentActor.Person(IngestionWorld.Person), ContentColumns.Origin, IngestionWorld.Domain, batch), TestContext.Current.CancellationToken);
 
         Assert.Equal((0L, ContentReadOutcome.Read, Origin, 1L), (before, read.Outcome, read.Text, await world.ScalarAsync(OriginEvents, ("id", batch))));
     }
@@ -65,7 +65,7 @@ public sealed class BatchOriginTests
         var batch = await OpenAsync(world, OriginDeclaration.Unknown, Hex32);
 
         var read = await world.Reader.ReadAsync(
-            new ContentRead(CustodyAuthor.Person(IngestionWorld.Person), ContentColumns.Origin, IngestionWorld.Domain, batch), TestContext.Current.CancellationToken);
+            new ContentRead(ContentActor.Person(IngestionWorld.Person), ContentColumns.Origin, IngestionWorld.Domain, batch), TestContext.Current.CancellationToken);
 
         Assert.Equal((ContentReadOutcome.NotFound, 0L), (read.Outcome, await world.ScalarAsync(OriginEvents, ("id", batch))));
     }
@@ -127,7 +127,7 @@ public sealed class BatchOriginTests
 
         var rewrapped = await new EpochRotation(world.DataSource, epochs.Keys).RotateAsync(TestContext.Current.CancellationToken);
         var read = await world.ReaderWith(epochs).ReadAsync(
-            new ContentRead(CustodyAuthor.System, ContentColumns.Origin, IngestionWorld.Domain, batch), TestContext.Current.CancellationToken);
+            new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.Origin, IngestionWorld.Domain, batch), TestContext.Current.CancellationToken);
         var epoch = await world.OwnerInDomainAsync(IngestionWorld.Domain, "SELECT dek_epoch FROM content.batch_origin WHERE batch_id = @id", ("id", batch));
 
         Assert.Equal((1, 2, Origin), (rewrapped, epoch, read.Text));

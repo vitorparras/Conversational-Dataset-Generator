@@ -1,4 +1,5 @@
 using Core.Ingestion.Entrance;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Npgsql;
 
@@ -88,11 +89,12 @@ internal sealed class SubmissionService
     }
 
     /// <summary>One batch with what its submission brought, if it is in one of the domains granted.</summary>
+    /// <param name="reader">Who reads, which the database holds to the grants in force.</param>
     /// <param name="granted">The domains granted.</param>
     /// <param name="batchId">The batch.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    internal Task<BatchEntry?> DetailAsync(IEnumerable<int> granted, long batchId, CancellationToken cancellationToken) =>
-        register.ReadAsync(granted, batchId, cancellationToken);
+    internal Task<BatchEntry?> DetailAsync(ContentActor reader, IEnumerable<int> granted, long batchId, CancellationToken cancellationToken) =>
+        register.ReadAsync(reader, granted, batchId, cancellationToken);
 
     private static SubmissionOutcome Answer(SubmissionResult received, long batch, SubmissionReason? reason, string? warning, string origin) => new()
     {
@@ -130,7 +132,7 @@ internal sealed class SubmissionService
     {
         var judged = SubmissionJudgement.Turned(intake, request, received);
         var reason = judged.Reason
-            ?? await SubmissionJudgement.PreviousAsync(register, request.DomainId, received.Digest, cancellationToken).ConfigureAwait(false);
+            ?? await SubmissionJudgement.PreviousAsync(register, request, received.Digest, cancellationToken).ConfigureAwait(false);
         var warning = SubmissionOrigin.WarningOf(request.ReceivedName);
         if (SubmissionOrigin.Opening(intake, request, received, warning) is not { } opening || (reason is null && !SubmissionStoring.CanSeal(intake.Sealing, request.DomainId)))
         {

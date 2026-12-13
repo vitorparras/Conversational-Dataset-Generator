@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using Core.Host.Submissions;
 using Core.Ingestion;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -21,7 +22,7 @@ public sealed class IngestionSubmissionsTests
         var bytes = Encoding.UTF8.GetBytes(SubmissionWorld.Conversation);
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request());
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var entry = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (SubmissionKind.Done, SubmissionState.Accepted, null, bytes.Length, Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes))),
@@ -41,7 +42,7 @@ public sealed class IngestionSubmissionsTests
 
         var batches = new IngestionBatches(world.DataSource, OriginConditions.Of([SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest]));
         async Task<string> Read(SubmissionOutcome outcome) =>
-            (await batches.ReadAsync(SubmissionWorld.Domain, outcome.Batch!.Value, TestContext.Current.CancellationToken))!.Condition;
+            (await batches.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, outcome.Batch!.Value, TestContext.Current.CancellationToken))!.Condition;
 
         Assert.Equal((SubmissionWorld.Loosest, SubmissionWorld.Strictest), (await Read(declared), await Read(omitted)));
     }
@@ -52,7 +53,7 @@ public sealed class IngestionSubmissionsTests
         await using var world = await SubmissionWorld.CreateAsync(maxBytes: 20);
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request());
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var entry = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (SubmissionKind.Done, SubmissionState.Rejected, "too_large", true, 21L),
@@ -104,7 +105,7 @@ public sealed class IngestionSubmissionsTests
         var request = SubmissionWorld.Request() with { DeclaredForm = MaterialForm.Comment };
 
         var outcome = await world.SubmitAsync(request);
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var entry = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal((SubmissionState.Rejected, "conversation_thread", BatchState.Rejected), (outcome.State, outcome.Reason!.Code, entry!.State));
         Assert.Equal(outcome.Reason.Code, entry.Reason);
@@ -120,7 +121,7 @@ public sealed class IngestionSubmissionsTests
         await using var world = await SubmissionWorld.CreateAsync();
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request(name: name));
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var entry = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal((SubmissionState.Accepted, "name_with_path", "name_with_path"), (outcome.State, outcome.Warning, entry!.Receipt!.Warning));
     }
@@ -157,7 +158,7 @@ public sealed class IngestionSubmissionsTests
         var turnedBack = await world.SubmitAsync(SubmissionWorld.Request("a,b\n"));
         var tooLarge = await world.SubmitAsync(SubmissionWorld.Request(new string('x', 1_000)));
 
-        var listed = await world.Service.ListAsync(new BatchFilter { Domains = [SubmissionWorld.Domain] }, TestContext.Current.CancellationToken);
+        var listed = await world.Service.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [SubmissionWorld.Domain] }, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             [tooLarge.Batch, turnedBack.Batch, accepted.Batch],
@@ -226,11 +227,11 @@ public sealed class IngestionSubmissionsTests
             $"{mine.Batch}|{other.Batch}|0|none|{mine.Batch}",
             string.Join(
                 '|',
-                Seen(await world.Service.ListAsync(new BatchFilter { Domains = [SubmissionWorld.Domain] }, token)),
-                Seen(await world.Service.ListAsync(new BatchFilter { Domains = [SubmissionWorld.OtherDomain] }, token)),
-                (await world.Service.ListAsync(new BatchFilter { Domains = [] }, token)).Count,
-                (await world.Service.DetailAsync([SubmissionWorld.OtherDomain], mine.Batch!.Value, token))?.Id.ToString(CultureInfo.InvariantCulture) ?? "none",
-                (await world.Service.DetailAsync([SubmissionWorld.Domain], mine.Batch.Value, token))?.Id));
+                Seen(await world.Service.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [SubmissionWorld.Domain] }, token)),
+                Seen(await world.Service.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [SubmissionWorld.OtherDomain] }, token)),
+                (await world.Service.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [] }, token)).Count,
+                (await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.OtherDomain], mine.Batch!.Value, token))?.Id.ToString(CultureInfo.InvariantCulture) ?? "none",
+                (await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], mine.Batch.Value, token))?.Id));
     }
 
     [DatabaseFact]
@@ -239,7 +240,7 @@ public sealed class IngestionSubmissionsTests
         await using var world = await SubmissionWorld.CreateAsync();
         var first = await world.SubmitAsync(SubmissionWorld.Request());
 
-        var listed = await world.Service.ListAsync(new BatchFilter { Domains = [SubmissionWorld.Domain], Take = 1_000_000 }, TestContext.Current.CancellationToken);
+        var listed = await world.Service.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [SubmissionWorld.Domain], Take = 1_000_000 }, TestContext.Current.CancellationToken);
 
         Assert.Equal([first.Batch], listed.Select(entry => (long?)entry.Id));
     }

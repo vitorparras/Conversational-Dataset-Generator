@@ -1,6 +1,7 @@
 using System.Globalization;
 using Core.Host.Operators;
 using Core.Host.Screens;
+using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -42,7 +43,7 @@ internal static class BatchScreensEndpoint
         var page = Math.Clamp(int.TryParse(query[BatchesScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var asked) ? asked : 1, 1, BatchListing.LastPage);
         var granted = (context.Features.Get<ScreenReach>() ?? ScreenReach.Nothing).Granted;
         var (rows, any, next) = await BatchListing.PageAsync(
-            register, listing, staff.Registry, granted, (BatchesScreen.StateOf(state), since, before, page), context.RequestAborted);
+            register, listing, staff.Registry, granted, (ContentActor.Person(RequestReader.ReaderOf(context)), BatchesScreen.StateOf(state), since, before, page), context.RequestAborted);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(BatchesScreen.Rows)] = rows,

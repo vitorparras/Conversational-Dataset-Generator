@@ -72,7 +72,7 @@ public sealed class ProgressCountsTests
         _ = await ItemAsync(world, 1);
         var emptied = await ItemAsync(world, 1);
         var curator = await world.PersonAsync("zqx-curator");
-        var emptying = await world.Emptier.EmptyAsync(new ItemEmptying(CustodyAuthor.Person(curator), 1, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0623"), Token);
+        var emptying = await world.Emptier.EmptyAsync(new ItemEmptying(ContentActor.Person(curator), 1, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0623"), Token);
         Assert.Equal(EmptyingOutcome.Emptied, emptying.Outcome);
         var (asked, marker) = await ReversalAsks.ItemAsync(world, 1);
         Assert.Equal(ReversalOutcome.Recorded, (await world.ReversalRequests.AskAsync(1, curator, ReversalAsks.Draft(asked, marker), Token)).Outcome);

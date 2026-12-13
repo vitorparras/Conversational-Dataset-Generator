@@ -190,7 +190,7 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
     internal async Task<Reply[]> TogetherAsync(params Func<Task<Reply>>[] requests)
     {
         List<Task<Reply>> running;
-        var holder = await ContentTransaction.BeginAsync(Submissions.DataSource, SubmissionWorld.Domain, Token);
+        var holder = await ContentTransaction.BeginAsync(Submissions.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, Token);
         await using (holder.ConfigureAwait(false))
         {
             var turn = holder.CreateCommand("SELECT public.take_batch_turn(@id)");
@@ -209,7 +209,7 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
 
     internal Task<BatchReview?> StateAsync() => StateAsync(Batch);
 
-    internal Task<BatchReview?> StateAsync(long batch) => Reviews.ReadAsync(SubmissionWorld.Domain, batch, Token);
+    internal Task<BatchReview?> StateAsync(long batch) => Reviews.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, batch, Token);
 
     /// <summary>The steps of the chain for an item or a batch, in order, as the owner reads them, one text each.</summary>
     /// <param name="kind">The kind of the item the events are about.</param>

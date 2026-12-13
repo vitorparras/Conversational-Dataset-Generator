@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Custody;
@@ -85,7 +86,7 @@ public sealed class ReversalRevelationTests
         Assert.Equal((ReversalOutcome.NotRecorded, CustodyOutcome.ChainBroken, null), (revealed.Outcome, revealed.Refusal?.Outcome, revealed.Identity));
         Assert.Equal((0L, 0L, 0L), (await ReversalAsks.CountAsync(world, CountRevelations), await CountOfStepAsync(world, "reversal_revealed"),
             await CountOfStepAsync(world, "reversal_entries_read")));
-        var standing = await world.ReversalRequestReader.ReadAsync(1, authorized.Request, Token);
+        var standing = await world.ReversalRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, authorized.Request, Token);
         Assert.Equal((ReversalState.Authorized, null), (standing?.State, standing?.RevealedAt));
     }
 
@@ -205,7 +206,7 @@ public sealed class ReversalRevelationTests
 
         var renewed = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, request, second), DateTimeOffset.UtcNow.AddDays(7), Token);
 
-        Assert.Equal((ReversalOutcome.Closed, ReversalState.Revealed), (renewed.Outcome, (await world.ReversalRequestReader.ReadAsync(1, request, Token))!.State));
+        Assert.Equal((ReversalOutcome.Closed, ReversalState.Revealed), (renewed.Outcome, (await world.ReversalRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token))!.State));
         Assert.Equal((1L, events), (await ReversalAsks.CountAsync(world, CountRevelations), await ReversalAsks.CountAsync(world, ReversalAsks.CountEvents)));
     }
 

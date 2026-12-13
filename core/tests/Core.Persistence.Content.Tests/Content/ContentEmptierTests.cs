@@ -53,7 +53,7 @@ public sealed class ContentEmptierTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var (curator, item) = await ItemWithMapAsync(world);
-        var read = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.Person(curator), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
+        var read = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(curator), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
         _ = await EmptyAsync(world, await world.PersonAsync("zqx-active"), item);
         _ = await EmptyAsync(world, curator, item);
 
@@ -83,7 +83,7 @@ public sealed class ContentEmptierTests
         await using var world = await ContentWorld.CreateAsync();
         var (_, item) = await ItemWithMapAsync(world);
 
-        var result = await world.Emptier.EmptyAsync(new ItemEmptying(CustodyAuthor.System, 1, item, EmptyingMotive.ContractRequirement, Protocol), TestContext.Current.CancellationToken);
+        var result = await world.Emptier.EmptyAsync(new ItemEmptying(ContentActor.Of(SystemWork.SanitizationRerun), 1, item, EmptyingMotive.ContractRequirement, Protocol), TestContext.Current.CancellationToken);
 
         Assert.Equal(EmptyingOutcome.AuthorWithoutFunction, result.Outcome);
         Assert.Equal($"item_text,{item},item_emptying_refused,author_without_function,system,{Protocol}", await world.ScalarAsync(Events));
@@ -111,7 +111,7 @@ public sealed class ContentEmptierTests
         await using var world = await ContentWorld.CreateAsync();
         var (curator, item) = await ItemWithMapAsync(world);
 
-        var result = await world.Emptier.EmptyAsync(new ItemEmptying(CustodyAuthor.Person(curator), 2, item, EmptyingMotive.ContractRequirement, Protocol), TestContext.Current.CancellationToken);
+        var result = await world.Emptier.EmptyAsync(new ItemEmptying(ContentActor.Person(curator), 2, item, EmptyingMotive.ContractRequirement, Protocol), TestContext.Current.CancellationToken);
 
         Assert.Equal((EmptyingOutcome.NotFound, string.Empty, Intact), (result.Outcome, await world.ScalarAsync(Events), await world.OwnerInDomainAsync(1, ItemCleared, ("id", item))));
     }
@@ -127,7 +127,7 @@ public sealed class ContentEmptierTests
         var target = missing ? item + 1000 : item;
 
         var result = await world.Emptier.EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(annotator), domain, target, EmptyingMotive.ContractRequirement, Protocol), TestContext.Current.CancellationToken);
+            new ItemEmptying(ContentActor.Person(annotator), domain, target, EmptyingMotive.ContractRequirement, Protocol), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (EmptyingOutcome.AuthorWithoutFunction, $"item_text,{target},item_emptying_refused,author_without_function,{annotator},{Protocol}", Intact),
@@ -152,7 +152,7 @@ public sealed class ContentEmptierTests
         var (curator, item) = await ItemWithMapAsync(world);
 
         var result = await world.Emptier.EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(curator), 1, item, EmptyingMotive.ContractRequirement, "zqx-a da zqx-b"), TestContext.Current.CancellationToken);
+            new ItemEmptying(ContentActor.Person(curator), 1, item, EmptyingMotive.ContractRequirement, "zqx-a da zqx-b"), TestContext.Current.CancellationToken);
 
         Assert.Equal((EmptyingOutcome.ReferenceRefused, string.Empty, Intact), (result.Outcome, await world.ScalarAsync(Events), await world.OwnerInDomainAsync(1, ItemCleared, ("id", item))));
     }
@@ -187,7 +187,7 @@ public sealed class ContentEmptierTests
         var (curator, item) = await ItemWithMapAsync(world);
         var map = (long)(await world.OwnerInDomainAsync(1, "SELECT id FROM content.reversal_map WHERE item_id = @id", ("id", item)))!;
         _ = await EmptyAsync(world, curator, item);
-        var author = CustodyAuthor.Person(curator);
+        var author = ContentActor.Person(curator);
 
         var raw = await world.Reader.ReadAsync(new ContentRead(author, ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
         var sanitized = await world.Reader.ReadAsync(new ContentRead(author, ContentColumns.SanitizedText, 1, item), TestContext.Current.CancellationToken);
@@ -204,7 +204,7 @@ public sealed class ContentEmptierTests
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("bruto"), TestContext.Current.CancellationToken);
 
-        var sanitized = await world.Reader.ReadAsync(new ContentRead(CustodyAuthor.System, ContentColumns.SanitizedText, 1, item), TestContext.Current.CancellationToken);
+        var sanitized = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.SanitizedText, 1, item), TestContext.Current.CancellationToken);
 
         Assert.Equal(ContentReadOutcome.Empty, sanitized.Outcome);
     }
@@ -235,7 +235,7 @@ public sealed class ContentEmptierTests
     }
 
     private static Task<EmptyingResult> EmptyAsync(ContentWorld world, long author, long item, EmptyingMotive motive = EmptyingMotive.RemovalRequestedBySubject) =>
-        world.Emptier.EmptyAsync(new ItemEmptying(CustodyAuthor.Person(author), 1, item, motive, Protocol), TestContext.Current.CancellationToken);
+        world.Emptier.EmptyAsync(new ItemEmptying(ContentActor.Person(author), 1, item, motive, Protocol), TestContext.Current.CancellationToken);
 
     private static async Task<(long Curator, long Item)> ItemWithMapAsync(ContentWorld world)
     {

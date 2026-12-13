@@ -21,7 +21,7 @@ public sealed class ReplicationStoreGuardTests
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var store = new ReplicationStore(dataSource);
 
-        _ = await Assert.ThrowsAnyAsync<NpgsqlException>(() => store.OccurrencesAsync(1, ["a"], CancellationToken.None));
-        _ = await Assert.ThrowsAnyAsync<NpgsqlException>(() => store.MarksAsync(1, ["a"], CancellationToken.None));
+        _ = await Assert.ThrowsAnyAsync<NpgsqlException>(() => store.OccurrencesAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, ["a"], CancellationToken.None));
+        _ = await Assert.ThrowsAnyAsync<NpgsqlException>(() => store.MarksAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, ["a"], CancellationToken.None));
     }
 }

@@ -33,7 +33,7 @@ internal static class RerunItemSource
     internal static async Task<(RerunSource? Source, bool Unrecorded)> BeforeAsync(
         NpgsqlDataSource dataSource, ProtectedContentReader reader, RerunHold hold, TimeProvider time, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.SanitizationRerun), hold.DomainId, IsolationLevel.ReadCommitted, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var scope = transaction.AsCustodyScope();

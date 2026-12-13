@@ -27,14 +27,15 @@ public sealed class EmptiedItemReader
     }
 
     /// <summary>The record of the emptying of the item of the domain; none when the item was not emptied, does not exist or belongs to another domain.</summary>
+    /// <param name="actor">Who reads the record.</param>
     /// <param name="domainId">The identifier of the domain the item is looked for in.</param>
     /// <param name="itemId">The identifier of the item in <c>content.item_text</c>.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<EmptiedItem?> ReadAsync(int domainId, long itemId, CancellationToken cancellationToken)
+    public async Task<EmptiedItem?> ReadAsync(ContentActor actor, int domainId, long itemId, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(itemId);
-        var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             return await ReadInAsync(transaction, itemId, cancellationToken).ConfigureAwait(false);

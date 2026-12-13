@@ -27,7 +27,7 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
         + "DELETE FROM public.custody_event WHERE step = 'verify_chain' AND reason = 'verification_failed'; "
         + "ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed";
 
-    // A reading by a person names a grant of that person in force, which the database requires of it.
+    // A reading by a person names a grant of that person in force in the domain read, which the database requires of it.
     private const string GrantOf =
         "WITH d AS (INSERT INTO public.domain (name) VALUES ('zqx-dominio-cadeia') RETURNING id) "
         + "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
@@ -55,11 +55,12 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
     {
         var person = await database.PersonAsync(active: true);
         var grant = await database.CountAsOwnerAsync(GrantOf, ("person", person));
+        var domain = (int)await database.CountAsOwnerAsync("SELECT domain_id::bigint FROM public.domain_grant WHERE id = @grant", ("grant", grant));
         var verifier = new CustodyVerifier(await database.DataSourceAsync(), TimeProvider.System);
         var chain = await database.ChainAsync();
         var runner = new PropertyRunner(Environment.GetEnvironmentVariable, Budget, TestContext.Current.SendDiagnosticMessage);
 
-        runner.Check(Plans, plan => OneAfterAnother(() => HoldsAsync(plan, person, grant, chain, verifier)));
+        runner.Check(Plans, plan => OneAfterAnother(() => HoldsAsync(plan, person, grant, domain, chain, verifier)));
     }
 
     // The runner samples on several threads, and the chain is one: a case writes, changes and verifies it, so another case at the same time would meet its changes and its links.
@@ -71,15 +72,15 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
         }
     }
 
-    private async Task HoldsAsync(CasePlan plan, long person, long grant, CustodyChain chain, CustodyVerifier verifier)
+    private async Task HoldsAsync(CasePlan plan, long person, long grant, int domain, CustodyChain chain, CustodyVerifier verifier)
     {
-        await WriteAsync(plan, person, grant, chain);
+        await WriteAsync(plan, person, grant, domain, chain);
         var before = await verifier.VerifyAsync(TestContext.Current.CancellationToken);
         Assert.True(before.Passed, $"A chain written only through the application must verify; it pointed at {before.FirstInconsistent}.");
 
         var rows = await database.EventsAsync();
         var target = rows[plan.Target % rows.Count];
-        var field = plan.Field % (target.Step == "verify_chain" ? FieldsOfAVerdict : FieldsOfAnEvent);
+        var field = plan.Field % (target.Step is "verify_chain" or "metrics_read" ? FieldsOfAVerdict : FieldsOfAnEvent);
         // The verdict written next links to the digest the tip holds at that moment, so a digest changed at the tip could not be put back and verify again.
         var tampered = Tampering.Of(target, target == rows[^1] && field == 4 ? 3 : field, plan.Delta);
         await database.RunAsSuperuserAsync(tampered.Change);
@@ -103,7 +104,7 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
         Assert.True(restored.Passed, $"The chain put back as it was must verify; it pointed at {restored.FirstInconsistent}.");
     }
 
-    private static async Task WriteAsync(CasePlan plan, long person, long grant, CustodyChain chain)
+    private static async Task WriteAsync(CasePlan plan, long person, long grant, int domain, CustodyChain chain)
     {
         long? first = null;
         foreach (var planned in plan.Events)
@@ -111,7 +112,8 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
             var author = planned.ByPerson ? CustodyAuthor.Person(person) : CustodyAuthor.System;
             var custodyEvent = planned.Shape switch
             {
-                1 when planned.ByPerson => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.ItemText, planned.Item), CustodyStep.RawTextRead, CustodyReason.ContentRead).UnderGrant(grant),
+                // The reading of a person is of the domain of the grant, which the database requires of it; the reading of the counts names the domain itself.
+                1 when planned.ByPerson => CustodyEvent.MetricsRead(person, domain, grant, null),
                 1 => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.ItemText, planned.Item), CustodyStep.RawTextRead, CustodyReason.ContentRead),
                 2 when first is not null => CustodyEvent.Correction(author, new CustodyItem(CustodyItemKind.Person, planned.Item), first.Value),
                 _ => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.Person, planned.Item), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct),
@@ -141,8 +143,8 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
                 $"{Untrusted}UPDATE public.custody_event SET {AsItWas(row)} WHERE sequence = {row.Sequence}{Trusted}");
         }
 
-        // The first five fields are open to every event; a verdict may not change its step, its reason or what it corrects without breaking the shape the database requires of it, and a reading
-        // changes its step only to another reading, since the reference to its grant fits no other step.
+        // The first five fields are open to every event; a verdict and a reading of counts may not change their step, their reason or what they correct without breaking the shape the database
+        // requires of them, and any other reading changes its step only to another reading, since the reference to its grant fits no other step.
         private static (string Name, string Set) Set(EventRow row, int field, int delta) => field switch
         {
             0 => ("item_id", $"item_id = item_id + {delta}"),

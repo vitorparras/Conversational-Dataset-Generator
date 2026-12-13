@@ -13,7 +13,7 @@ public sealed class ContentTransactionTests
     {
         await using var database = await ScratchDatabase.CreateAsync();
         await using var dataSource = NpgsqlDataSource.Create(database.AppConnectionString);
-        var transaction = await ContentTransaction.BeginAsync(dataSource, 1, TestContext.Current.CancellationToken);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken);
         await using var command = transaction.CreateCommand("SELECT 1");
         var carried = command.Transaction!;
 

@@ -36,7 +36,7 @@ public sealed class ItemOccurrencesTests
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, new NewItemText(Raw, null, Decided), TestContext.Current.CancellationToken);
 
-        var read = await new ItemOccurrenceReader(world.Reader).ReadAsync(CustodyAuthor.System, 1, item, TestContext.Current.CancellationToken);
+        var read = await new ItemOccurrenceReader(world.Reader).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, item, TestContext.Current.CancellationToken);
 
         Assert.Equal(ContentReadOutcome.Read, read.Reading.Outcome);
         Assert.Equal(Decided, read.Occurrences);
@@ -48,7 +48,7 @@ public sealed class ItemOccurrencesTests
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, new NewItemText(Raw, null, Decided), TestContext.Current.CancellationToken);
 
-        _ = await new ItemOccurrenceReader(world.Reader).ReadAsync(CustodyAuthor.System, 1, item, TestContext.Current.CancellationToken);
+        _ = await new ItemOccurrenceReader(world.Reader).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, item, TestContext.Current.CancellationToken);
 
         Assert.Equal($"item_text,{item},occurrences_read,content_read,system", await world.ScalarAsync(Events));
     }
@@ -59,7 +59,7 @@ public sealed class ItemOccurrencesTests
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, new NewItemText(Raw, null, []), TestContext.Current.CancellationToken);
 
-        var read = await new ItemOccurrenceReader(world.Reader).ReadAsync(CustodyAuthor.System, 1, item, TestContext.Current.CancellationToken);
+        var read = await new ItemOccurrenceReader(world.Reader).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, item, TestContext.Current.CancellationToken);
 
         Assert.Equal(ContentReadOutcome.Read, read.Reading.Outcome);
         Assert.Equal(0, read.Occurrences?.Count);
@@ -98,9 +98,9 @@ public sealed class ItemOccurrencesTests
         var curator = await world.PersonAsync("zqx-curator");
 
         _ = await world.Emptier.EmptyAsync(
-            new ItemEmptying(CustodyAuthor.Person(curator), 1, item, EmptyingMotive.RemovalRequestedBySubject, Protocol),
+            new ItemEmptying(ContentActor.Person(curator), 1, item, EmptyingMotive.RemovalRequestedBySubject, Protocol),
             TestContext.Current.CancellationToken);
-        var read = await new ItemOccurrenceReader(world.Reader).ReadAsync(CustodyAuthor.System, 1, item, TestContext.Current.CancellationToken);
+        var read = await new ItemOccurrenceReader(world.Reader).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, item, TestContext.Current.CancellationToken);
 
         Assert.Equal(ContentReadOutcome.Emptied, read.Reading.Outcome);
         Assert.Null(read.Occurrences);

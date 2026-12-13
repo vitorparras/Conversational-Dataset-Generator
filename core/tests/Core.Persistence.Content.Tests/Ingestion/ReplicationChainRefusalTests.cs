@@ -26,7 +26,7 @@ public sealed class ReplicationChainRefusalTests
         StoredOccurrence[] occurrences = [new(item, 0, new string('a', 64), new string('b', 64), 40, new DateTimeOffset(2031, 5, 6, 9, 0, 0, TimeSpan.Zero))];
 
         _ = await Assert.ThrowsAsync<CustodyChainBrokenException>(
-            () => store.RecordAsync(new(1, batch), occurrences, [], TestContext.Current.CancellationToken));
+            () => store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), occurrences, [], TestContext.Current.CancellationToken));
     }
 
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the tests, never input.")]

@@ -30,7 +30,7 @@ public sealed class ReplicationDumpTests
         StoredOccurrence[] occurrences = [new(item, 0, text, sender, Text.Length, said), new(item, 1, text, sender, Text.Length, said.AddMinutes(1))];
         StoredMark[] marks = [new(item, 1, item, 0)];
 
-        await store.RecordAsync(new(1, batch), occurrences, marks, TestContext.Current.CancellationToken);
+        await store.RecordAsync(new(ContentActor.Of(SystemWork.GuaranteeCheck), 1, batch), occurrences, marks, TestContext.Current.CancellationToken);
         _ = await IngestionWorld.AcceptAsync(world, batch);
         var dump = await world.Database.DumpAsync();
 

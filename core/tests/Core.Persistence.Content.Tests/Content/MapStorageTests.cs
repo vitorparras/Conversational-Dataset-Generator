@@ -78,7 +78,7 @@ public sealed class MapStorageTests
         await using var world = await ContentWorld.CreateAsync();
         var marker = PseudonymizedTexts.Draw(1)[0];
         var map = (long)(await world.OwnerInDomainAsync(1, MapOfItem, ("id", await PseudonymizedAsync(world, 1, marker))))!;
-        var reading = new ContentRead(CustodyAuthor.System, ContentColumns.Entries, 1, map);
+        var reading = new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.Entries, 1, map);
 
         var first = await world.Reader.ReadAsync(reading, Token);
         var second = await world.Reader.ReadAsync(reading, Token);

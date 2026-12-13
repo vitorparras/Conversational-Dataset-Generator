@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Tests.Fixtures;
 
@@ -28,10 +29,10 @@ public sealed class ItemEmptyingDeskTests
     public async Task ItemWithContentHasNoRecordAndAfterTheEmptyingTheRecordNamesTheExecutorTheMotiveAndTheProtocol()
     {
         await using var world = await EmptyingWorld.CreateAsync();
-        var before = await world.Desk.RecordOfAsync(1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
+        var before = await world.Desk.RecordOfAsync(world.Curator, 1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
 
         var emptied = await world.EmptyAsync(world.Curator, EmptyingMotive.RemovalRequestedBySubject, Protocol);
-        var after = await world.Desk.RecordOfAsync(1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
+        var after = await world.Desk.RecordOfAsync(world.Curator, 1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (null, EmptyingOutcome.Emptied, "zqx-curator", EmptyingMotive.RemovalRequestedBySubject, Protocol),
@@ -45,7 +46,7 @@ public sealed class ItemEmptyingDeskTests
         _ = await world.EmptyAsync(world.Curator, EmptyingMotive.ContractRequirement, Protocol);
 
         var again = await world.EmptyAsync(world.Curator, EmptyingMotive.RemovalRequestedBySubject, "OUTRO-1");
-        var record = await world.Desk.RecordOfAsync(1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
+        var record = await world.Desk.RecordOfAsync(world.Curator, 1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
 
         Assert.Equal((EmptyingOutcome.AlreadyEmptied, EmptyingMotive.ContractRequirement, Protocol), (again.Outcome, record?.Motive, record?.Reference));
     }
@@ -56,7 +57,7 @@ public sealed class ItemEmptyingDeskTests
         await using var world = await EmptyingWorld.CreateAsync();
 
         var result = await world.EmptyAsync(world.Curator, EmptyingMotive.ContractRequirement, Protocol, domain: 2);
-        var record = await world.Desk.RecordOfAsync(1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
+        var record = await world.Desk.RecordOfAsync(world.Curator, 1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
 
         Assert.Equal((EmptyingOutcome.NotFound, null), (result.Outcome, record));
     }
@@ -68,7 +69,7 @@ public sealed class ItemEmptyingDeskTests
 
         var withoutFunction = await world.EmptyAsync(world.Annotator, EmptyingMotive.ContractRequirement, Protocol);
         var badProtocol = await world.EmptyAsync(world.Curator, EmptyingMotive.ContractRequirement, "zqx-a da zqx-b");
-        var record = await world.Desk.RecordOfAsync(1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
+        var record = await world.Desk.RecordOfAsync(world.Curator, 1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
 
         Assert.Equal((EmptyingOutcome.AuthorWithoutFunction, EmptyingOutcome.ReferenceRefused, null), (withoutFunction.Outcome, badProtocol.Outcome, record));
     }
@@ -79,7 +80,7 @@ public sealed class ItemEmptyingDeskTests
         await using var world = await EmptyingWorld.CreateAsync();
 
         var result = await world.EmptyAsync(world.CuratorOfTheOtherDomain, EmptyingMotive.ContractRequirement, Protocol);
-        var record = await world.Desk.RecordOfAsync(1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
+        var record = await world.Desk.RecordOfAsync(world.Curator, 1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
 
         Assert.Equal((EmptyingOutcome.AuthorWithoutFunction, null), (result.Outcome, record));
     }

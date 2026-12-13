@@ -25,7 +25,7 @@ internal sealed class ContentWorld : IAsyncDisposable
         Database = database;
         DataSource = dataSource;
         this.custody = custody;
-        RealWriter = new ContentWriter(dataSource, custody.Content);
+        RealWriter = new ContentWriter(dataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck));
         Writer = new SeededWriter(RealWriter);
         Reader = new ProtectedContentReader(dataSource, custody.Content, new CustodyChain(dataSource));
     }
@@ -51,7 +51,7 @@ internal sealed class ContentWorld : IAsyncDisposable
     public NpgsqlDataSource DataSource { get; }
 
     /// <summary>The writer as the system has it, which adds content only to a batch that is open; <see cref="Writer" /> adds into a batch accepted at creation.</summary>
-    public ContentWriter RealWriter { get; }
+    public ActingWriter RealWriter { get; }
 
     public SeededWriter Writer { get; }
 
@@ -136,7 +136,7 @@ internal sealed class ContentWorld : IAsyncDisposable
     /// <summary>The sealed bytes the column holds for the row, read as the application under the domain, without opening them.</summary>
     public async Task<byte[]> StoredAsync(int domainId, string statement, long id)
     {
-        await using var transaction = await ContentTransaction.BeginAsync(DataSource, domainId, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), domainId, TestContext.Current.CancellationToken);
         await using var command = transaction.CreateCommand(statement);
         _ = command.Parameters.AddWithValue("id", id);
         return (byte[])(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
@@ -200,7 +200,7 @@ internal sealed class ContentWorld : IAsyncDisposable
     private static async Task<object?> InDomainAsync(string connectionString, int domainId, (string? Before, string Statement) statements, (string Name, object Value)[] parameters)
     {
         await using var dataSource = NpgsqlDataSource.Create(connectionString);
-        await using var transaction = await ContentTransaction.BeginAsync(dataSource, domainId, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), domainId, TestContext.Current.CancellationToken);
         if (statements.Before is not null)
         {
             await using var first = transaction.CreateCommand(statements.Before);

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -358,7 +359,7 @@ public sealed class SampleReviewRouteTests
 
         var approved = await world.PostAsync(SampleReviewWorld.ApproveRouteOf(copy), world.Curator);
         var steps = await world.StepsAsync("ingestion_batch");
-        var detail = await world.Submissions.Service.DetailAsync([SubmissionWorld.Domain], copy, TestContext.Current.CancellationToken);
+        var detail = await world.Submissions.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], copy, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.SeeOther, approved.Status);
         Assert.Equal((BatchState.Rejected, BatchMotives.AlreadyReceived, world.Batch), (detail!.State, detail.Reason, detail.PreviousBatch));

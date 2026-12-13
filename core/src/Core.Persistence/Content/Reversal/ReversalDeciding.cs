@@ -41,18 +41,22 @@ internal sealed class ReversalDeciding
 
     private static async Task<(ReversalResult, CustodyEvent?)> DecideInAsync(CustodyScope scope, ReversalAct act, DateTimeOffset? until, CancellationToken cancellationToken)
     {
-        await DeclareAsync(scope, act.DomainId, cancellationToken).ConfigureAwait(false);
+        await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
         var now = await ReversalStanding.NowAsync(scope, cancellationToken).ConfigureAwait(false);
+        var isCuration = await DomainFunction.IsCurationAsync(scope, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false);
         if (await ReversalStanding.ReadAsync(scope, act.RequestId, cancellationToken).ConfigureAwait(false) is not { } request)
         {
-            return (new ReversalResult(ReversalOutcome.NotFound), null);
+            // Whoever holds no grant of the domain is shown no request by the database; the refusal stays the one of the function, recorded, as before the database checked.
+            return isCuration
+                ? (new ReversalResult(ReversalOutcome.NotFound), null)
+                : (new ReversalResult(ReversalOutcome.NotCuration), CustodyEvent.ReversalAuthorizationRefused(act.PersonId, act.RequestId, CustodyReason.ReversalFunction));
         }
 
         var ask = new ReversalAuthorizationAsk
         {
             RequestedBy = request.RequestedBy,
             AuthorizedBy = act.PersonId,
-            AuthorizerIsCuration = await DomainFunction.IsCurationAsync(scope, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false),
+            AuthorizerIsCuration = isCuration,
             ValidUntil = until,
             TermDays = request.TermDays,
             Now = now,

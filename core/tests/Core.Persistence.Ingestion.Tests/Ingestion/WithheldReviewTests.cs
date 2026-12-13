@@ -77,7 +77,7 @@ public sealed class WithheldReviewTests
         Assert.Equal(1L, await WithheldAsync(world, batch));
         var closings = (long)(await world.AsSuperuserAsync(Closings))!;
 
-        var refused = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System), TestContext.Current.CancellationToken);
+        var refused = await IngestionWorld.BatchesOf(world).AcceptAsync(new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System) { Submitter = IngestionWorld.Person }, TestContext.Current.CancellationToken);
 
         Assert.Equal(
             (BatchOutcome.Withheld, $"open,{IngestionWorld.Person}", closings),
@@ -95,7 +95,7 @@ public sealed class WithheldReviewTests
     }
 
     private static Task<BatchReviewResult> MarkAsync(BatchesWorld world, long batch, int place) =>
-        new SampleMarks(world.DataSource).MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, place), TestContext.Current.CancellationToken);
+        new SampleMarks(world.DataSource).MarkAsync(new BatchMarking(IngestionWorld.Domain, batch, IngestionWorld.Person, place), TestContext.Current.CancellationToken);
 
     /// <summary>A batch drawn with three pseudonymized items, every place of its sample marked.</summary>
     private static async Task<long> MarkedAsync(BatchesWorld world)

@@ -1,6 +1,7 @@
 using System.Net;
 using Core.Host.Endpoints;
 using Core.Host.Submissions;
+using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -21,7 +22,7 @@ public sealed class SubmissionDeclaredDigestTests
         await using var world = await SubmissionWorld.CreateAsync();
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request() with { DigestAlgorithm = "sha1", DeclaredDigest = Sha1.ToUpperInvariant() });
-        var entry = await world.Service.DetailAsync([SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
+        var entry = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, TestContext.Current.CancellationToken);
 
         Assert.Equal((new DeclaredDigest("sha1", Sha1), outcome.Sha256), (entry!.Receipt!.Declared, entry.Receipt.Digest));
     }

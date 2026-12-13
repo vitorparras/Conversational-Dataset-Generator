@@ -19,12 +19,14 @@ public sealed partial class ContentWriter
     /// map are sealed, the markers are held in clear in the installation for the batch. When another batch holds some marker already, nothing is written and the markers taken are named;
     /// a marker the batch holds, won by an earlier message of the same conversation, is the item's too (0057).
     /// </summary>
+    /// <param name="writer">Who the transaction of the writing acts for.</param>
     /// <param name="domainId">The domain the item belongs to.</param>
     /// <param name="batchId">The batch the item comes in with, which must be open.</param>
     /// <param name="item">The texts of the item, the pseudonymized among them, and the entries of its map, every one of an occurrence to pseudonymize.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    public Task<PseudonymizedWrite> AddPseudonymizedItemAsync(int domainId, long batchId, NewItemText item, CancellationToken cancellationToken)
+    public Task<PseudonymizedWrite> AddPseudonymizedItemAsync(ContentActor writer, int domainId, long batchId, NewItemText item, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(item);
         if (item.Pseudonymized is null || item.Map is not { } map)
         {
@@ -33,23 +35,25 @@ public sealed partial class ContentWriter
 
         return map.Any(entry => entry.Destination != OccurrenceDestination.Pseudonymize)
             ? throw new ArgumentException("Only an occurrence to pseudonymize becomes an entry of the map.", nameof(item))
-            : AddPseudonymizedAsync(domainId, batchId, item, cancellationToken);
+            : AddPseudonymizedAsync(writer, domainId, batchId, item, cancellationToken);
     }
 
     /// <summary>
     /// Holds for the batch the markers drawn for its conversation, before any item of it is written, in one transaction: all of them, or none when another batch holds some, which are
     /// named for the conversation to be drawn again without them (0057). A marker the batch holds already is held still.
     /// </summary>
+    /// <param name="writer">Who the transaction of the writing acts for.</param>
     /// <param name="domainId">The domain of the batch.</param>
     /// <param name="batchId">The batch the conversation came in with.</param>
     /// <param name="markers">The markers the swap gave the items of the conversation.</param>
     /// <param name="cancellationToken">Cancels the reservation.</param>
-    public Task<IReadOnlyList<string>> ReserveMarkersAsync(int domainId, long batchId, IReadOnlyList<string> markers, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<string>> ReserveMarkersAsync(ContentActor writer, int domainId, long batchId, IReadOnlyList<string> markers, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(markers);
         string[] given = [.. markers];
         return WriteAsync<IReadOnlyList<string>>(
-            (domainId, IsolationLevel.Serializable),
+            (writer, domainId, IsolationLevel.Serializable),
             async transaction =>
             {
                 var kept = await HeldAsync(transaction, domainId, batchId, given, cancellationToken).ConfigureAwait(false);
@@ -64,7 +68,7 @@ public sealed partial class ContentWriter
             cancellationToken);
     }
 
-    private async Task<PseudonymizedWrite> AddPseudonymizedAsync(int domainId, long batchId, NewItemText item, CancellationToken cancellationToken)
+    private async Task<PseudonymizedWrite> AddPseudonymizedAsync(ContentActor writer, int domainId, long batchId, NewItemText item, CancellationToken cancellationToken)
     {
         using var itemSealing = protectedContent.Begin(ContentColumns.ItemKey, domainId);
         using var mapSealing = protectedContent.Begin(ContentColumns.MapKey, domainId);
@@ -74,7 +78,7 @@ public sealed partial class ContentWriter
         {
             ClearedFor = item.Sanitization?.Version,
         };
-        return await WriteAsync((domainId, IsolationLevel.Serializable), transaction => WriteInAsync(transaction, domainId, pending, cancellationToken), cancellationToken)
+        return await WriteAsync((writer, domainId, IsolationLevel.Serializable), transaction => WriteInAsync(transaction, domainId, pending, cancellationToken), cancellationToken)
             .ConfigureAwait(false);
     }
 

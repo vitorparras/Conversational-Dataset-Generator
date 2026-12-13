@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Chain.Append;
@@ -125,7 +126,7 @@ public sealed class BatchSampleTextTests
 
     private static async Task<IReadOnlyList<long>> SampleOfAsync(BatchesWorld world, long batch, int expected)
     {
-        var held = await new BatchReviews(world.DataSource, 1).ReadAsync(IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
+        var held = await new BatchReviews(world.DataSource, 1).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch, TestContext.Current.CancellationToken);
         Assert.Equal(expected, held!.Sample!.Count);
         return held.Sample;
     }
@@ -140,7 +141,7 @@ public sealed class BatchSampleTextTests
             world.DataSource,
             async Task<CustodyResult?> (scope) =>
             {
-                await ReviewStatements.DeclareDomainAsync(scope, request.DomainId, token);
+                await ReviewStatements.DeclareDomainAsync(scope, request.ReaderId, request.DomainId, token);
                 step = await SampleTextStatements.StepAsync(scope, request, token);
                 if (step is not null && withEvent)
                 {

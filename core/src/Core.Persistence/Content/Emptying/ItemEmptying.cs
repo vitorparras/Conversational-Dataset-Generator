@@ -8,4 +8,4 @@ namespace Core.Persistence.Content.Emptying;
 /// <param name="ItemId">The identifier of the item in <c>content.item_text</c>.</param>
 /// <param name="Motive">Why the emptying is asked for.</param>
 /// <param name="Reference">The number of the protocol outside the system: letters, digits and . _ / - only, up to 64 characters; no name and no data of whoever asked.</param>
-public sealed record ItemEmptying(CustodyAuthor Author, int DomainId, long ItemId, EmptyingMotive Motive, string Reference);
+public sealed record ItemEmptying(ContentActor Author, int DomainId, long ItemId, EmptyingMotive Motive, string Reference);

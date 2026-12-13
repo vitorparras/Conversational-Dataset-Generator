@@ -79,6 +79,8 @@ internal sealed class SubmissionWorld : IAsyncDisposable
         await database.RunAsOwnerAsync(
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-active', 'Anotação')");
+        // The person who submits holds the grant, as one who submits through the gate does: the database gives the domain to no one else.
+        await database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         var dataSource = NpgsqlDataSource.Create(database.AppConnectionString);
         if (gateOpen)
         {
@@ -179,7 +181,7 @@ internal sealed class SubmissionWorld : IAsyncDisposable
     internal async Task AcceptReviewedAsync(long batch)
     {
         await ReviewedBatches.ReviewCleanAsync(DataSource, Domain, batch, Person);
-        var accepted = await Batches.AcceptAsync(new BatchClosing(Domain, batch, CustodyAuthor.System), TestContext.Current.CancellationToken);
+        var accepted = await Batches.AcceptAsync(new BatchClosing(Domain, batch, CustodyAuthor.System) { Submitter = Person }, TestContext.Current.CancellationToken);
         Assert.Equal(BatchOutcome.Accepted, accepted.Outcome);
     }
 
@@ -188,7 +190,7 @@ internal sealed class SubmissionWorld : IAsyncDisposable
         var total = 0L;
         foreach (var domain in new[] { Domain, OtherDomain })
         {
-            var entries = await Service.ListAsync(new BatchFilter { Domains = [domain], Take = 100 }, TestContext.Current.CancellationToken);
+            var entries = await Service.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [domain], Take = 100 }, TestContext.Current.CancellationToken);
             total += entries.Count;
         }
 
@@ -246,9 +248,6 @@ internal sealed class SubmissionWorld : IAsyncDisposable
 
         return found;
     }
-
-    /// <summary>Grants the domain to the person who submits, as a reading of a text by a person asks.</summary>
-    internal Task GrantTheSubmitterAsync() => SeededGrants.GrantAsync(Database, Person, NameOf(Domain), "Anotação");
 
     internal Task<IReadOnlyList<string>> OriginEventsAsync() => Database.FirstColumnAsOwnerAsync(
         "SELECT item_kind || ',' || item_id || ',' || step || ',' || reason FROM public.custody_event WHERE step = 'origin_read' ORDER BY sequence");

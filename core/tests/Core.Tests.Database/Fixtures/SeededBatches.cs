@@ -49,13 +49,13 @@ internal static class SeededBatches
 internal sealed class SeededWriter
 {
     /// <summary>The writer is the real one, over the same source and the same custody.</summary>
-    internal SeededWriter(ContentWriter inner)
+    internal SeededWriter(ActingWriter inner)
     {
         Inner = inner;
     }
 
     /// <summary>The real writer, for what only the tests of the module may call.</summary>
-    internal ContentWriter Inner { get; }
+    internal ActingWriter Inner { get; }
 
     /// <summary>Adds the item to the batch of the domain and answers its identifier.</summary>
     public Task<long> AddItemTextAsync(int domainId, NewItemText item, CancellationToken cancellationToken) =>

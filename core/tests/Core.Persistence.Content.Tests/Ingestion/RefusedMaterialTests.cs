@@ -33,7 +33,7 @@ public sealed class RefusedMaterialTests
         var item = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         _ = await IngestionWorld.AddPseudonymizedItemAsync(world, batch);
         var occurrence = new StoredOccurrence(item, 0, new string('a', 64), new string('b', 64), 40, Said);
-        await new ReplicationStore(world.DataSource).RecordAsync(new ReplicationTarget(IngestionWorld.Domain, batch), [occurrence], [new StoredMark(item, 0, item, 0)], Token);
+        await new ReplicationStore(world.DataSource).RecordAsync(new ReplicationTarget(ContentActor.Of(SystemWork.GuaranteeCheck), IngestionWorld.Domain, batch), [occurrence], [new StoredMark(item, 0, item, 0)], Token);
         Assert.Equal(BatchReviewOutcome.Drawn, (await new BatchReviews(world.DataSource, 3).DrawAsync(new BatchSampling(IngestionWorld.Domain, batch, IngestionWorld.Person), Token)).Outcome);
         Assert.Equal(1, await world.AsSuperuserAsync(StripFirst, ("id", batch)));
         var before = await MaterialAsync(world, batch);

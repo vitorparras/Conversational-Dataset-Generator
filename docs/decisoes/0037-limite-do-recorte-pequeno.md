@@ -37,3 +37,8 @@ taxonomia — e é por isso que ela é versionada junto.
 Declarar o limite é decisão de quem define o domínio, com o acervo à vista, e fica registrada na
 configuração em vigor, que é consultável
 ([requisito 032](../requisitos/032-configuracao-falha-fechada.md)).
+
+## Nota
+
+No núcleo, o limite de cada domínio vive na chave `Metrics:SmallSliceLimits`, descrita na
+[060](../operacao/060-configuracao-do-nucleo.md).

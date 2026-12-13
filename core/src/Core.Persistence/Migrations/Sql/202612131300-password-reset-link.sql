@@ -1,4 +1,4 @@
--- The link that resets the password of a person (decision 0078): the administration issues it and never chooses nor sees the password, which the person defines through it. The row keeps
+-- The link that resets the password of a person (decision 0079): the administration issues it and never chooses nor sees the password, which the person defines through it. The row keeps
 -- the digest of the secret alone, never the secret nor the address it went to; it is used once, until its term, and only the newest of the person counts. Like the address of e-mail, it has
 -- no history worth keeping, so the copy of the data and a restoration leave it out: a person restored with a link pending asks for another.
 CREATE TABLE public.password_reset_link (

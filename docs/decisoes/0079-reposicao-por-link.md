@@ -1,4 +1,4 @@
-# 0078 — A reposição de senha emite um link de uso único
+# 0079 — A reposição de senha emite um link de uso único
 
 > Decisão vigente. 2026-12-13. Completa as decisões 0029 e 0035.
 
@@ -17,12 +17,12 @@ link de uso único. Na mesma transação, a senha em vigor deixa de valer, as se
 e a cadeia de custódia recebe o ato, com quem repôs, para quem, quantas sessões acabaram e a via de
 entrega.
 
-O link leva um segredo de 32 bytes do gerador criptográfico. O banco guarda só o resumo SHA-256 dele,
-e o segredo não vai à cadeia nem ao log. Ele viaja no endereço do link, mas a página que o recebe
-não o repete no endereço da resposta nem o manda a outro site. Vale uma vez, até o prazo que a
-instalação declara em `Passwords:ResetLinkLifetime`, sem valor padrão e de no máximo um dia, e só o
-mais novo da pessoa vale. Código usado, vencido, trocado por um mais novo ou inventado recebe a mesma
-resposta, a da página que não existe.
+O link leva um segredo de 32 bytes do gerador criptográfico. O banco guarda só o resumo SHA-256
+dele, e o segredo não vai à cadeia nem ao log. Ele viaja no endereço do link, mas a página que o
+recebe não o repete no endereço da resposta nem o manda a outro site. Vale uma vez, até o prazo que
+a instalação declara em `Passwords:ResetLinkLifetime`, sem valor padrão e de no máximo um dia, e só
+o mais novo da pessoa vale. Código usado, vencido, trocado por um mais novo ou inventado recebe a
+mesma resposta, a da página que não existe.
 
 Com servidor de e-mail declarado e endereço cadastrado, o link vai por e-mail
 ([política 009](../privacidade/009-endereco-de-email-de-quem-opera.md)). Sem um deles, a tela da

@@ -2,7 +2,7 @@
 
 > Descrição. 2026-11-04.
 > Estado no código: A1, A2, A4, A5, A6, A7 e A9 estão em `core/src/Core.Host/Screens/`; A3 e A8
-> não existem (#601, #606). A reposição da A2 segue a [0078](../decisoes/0078-reposicao-por-link.md).
+> não existem (#601, #606). A reposição da A2 segue a [0079](../decisoes/0079-reposicao-por-link.md).
 > As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Função de administração técnica (política de acesso, [006](../privacidade/006-acesso.md)): quem

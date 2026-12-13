@@ -5,7 +5,7 @@
 Depois da primeira pessoa ([028](028-criar-primeira-pessoa.md)), as demais entram pela tela
 `/pessoas/nova`, que cria a pessoa e define a senha inicial, e saem por uma rota que pede sessão.
 A senha se repõe pela tela Pessoas, por link de uso único
-([0078](../decisoes/0078-reposicao-por-link.md)). Só quem tem a função **Administração técnica**
+([0079](../decisoes/0079-reposicao-por-link.md)). Só quem tem a função **Administração técnica**
 usa as telas e a rota: a guarda de tela confere a função a cada pedido (política 006) e responde 404
 a quem não a tem. O autor de cada evento (`PersonCreated`, `PersonDeactivated` e o
 `PersonPasswordSet` da senha inicial) é a pessoa da sessão, nunca o sistema.

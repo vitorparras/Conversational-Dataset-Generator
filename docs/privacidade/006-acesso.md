@@ -47,7 +47,7 @@ com ela só alcança a troca da própria senha e a saída até trocá-la. Vale t
 por outra pessoa antes desta regra. A senha que vale passa a ser uma que só a pessoa conhece.
 
 Na reposição, quem administra não escolhe nem vê a senha nova
-([0078](../decisoes/0078-reposicao-por-link.md)). A senha em vigor deixa de valer, as sessões
+([0079](../decisoes/0079-reposicao-por-link.md)). A senha em vigor deixa de valer, as sessões
 acabam, e a pessoa recebe um link de uso único, por e-mail ou em mão, no qual ela mesma define a
 senha. O banco guarda só o resumo do segredo do link. Na entrada seguinte, a pessoa vê o aviso da
 reposição.

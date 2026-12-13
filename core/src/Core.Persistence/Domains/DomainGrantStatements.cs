@@ -2,8 +2,8 @@ namespace Core.Persistence.Domains;
 
 /// <summary>
 /// The statements of the grants. A grant is valid when not revoked and before it expires; it expires when the day after the one given begins, in the server's zone. Each writing statement
-/// answers in one row the person, the domain, the grant it wrote or revoked, null when none, and whether the person holds a function without domain, so that a refusal is told
-/// apart without a second reading. Each first takes the lock of the pair, so two writings of the same pair run one after the other; the one that waited and no longer sees what it read meets the other in the serializing of the transaction.
+/// answers in one row the person, the domain, the grant it wrote or revoked, null when none, whether the person holds a function without domain, whether the person is the
+/// one who acts, and the grant a renewal wrote with its term, so that a refusal is told apart without a second reading. Each first takes the lock of the pair, so two writings of the same pair run one after the other; the one that waited and no longer sees what it read meets the other in the serializing of the transaction.
 /// </summary>
 internal static class DomainGrantStatements
 {
@@ -13,30 +13,65 @@ internal static class DomainGrantStatements
         WITH p AS (SELECT id, function_name FROM public.person WHERE name = @person AND active),
              d AS (SELECT id FROM public.domain WHERE name = @domain),
              f AS (SELECT (@until + 1)::timestamptz AS expires_at WHERE (@until + 1)::timestamptz > now()),
-             made AS (INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name)
-                      SELECT p.id, d.id, f.expires_at, @purpose, @term, @function FROM p, d, f
-                      WHERE p.function_name NOT IN (@administration, @audit) AND NOT EXISTS (SELECT 1 FROM public.domain_grant g
+             made AS (INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name, granted_by_person)
+                      SELECT p.id, d.id, f.expires_at, @purpose, @term, @function, @by FROM p, d, f
+                      WHERE p.function_name NOT IN (@administration, @audit) AND p.id IS DISTINCT FROM @by AND NOT EXISTS (SELECT 1 FROM public.domain_grant g
                                         WHERE g.person_id = p.id AND g.domain_id = d.id AND g.revoked_at IS NULL AND g.expires_at > now())
                       RETURNING id)
         SELECT EXISTS (SELECT 1 FROM p), EXISTS (SELECT 1 FROM d), EXISTS (SELECT 1 FROM f), (SELECT min(id) FROM made),
-               EXISTS (SELECT 1 FROM p WHERE p.function_name IN (@administration, @audit))
+               EXISTS (SELECT 1 FROM p WHERE p.function_name IN (@administration, @audit)), EXISTS (SELECT 1 FROM p WHERE p.id = @by), NULL::bigint
         """;
 
     internal const string Revoke = PairLock + """
         WITH p AS (SELECT id FROM public.person WHERE name = @person),
              d AS (SELECT id FROM public.domain WHERE name = @domain),
-             gone AS (UPDATE public.domain_grant g SET revoked_at = now() FROM p, d
-                      WHERE g.person_id = p.id AND g.domain_id = d.id AND g.revoked_at IS NULL AND g.expires_at > now()
+             gone AS (UPDATE public.domain_grant g SET revoked_by_person = @by FROM p, d
+                      WHERE g.person_id = p.id AND g.domain_id = d.id AND g.revoked_at IS NULL AND g.expires_at > now() AND p.id IS DISTINCT FROM @by
                       RETURNING g.id)
-        SELECT EXISTS (SELECT 1 FROM p), EXISTS (SELECT 1 FROM d), true, (SELECT min(id) FROM gone), false
+        SELECT EXISTS (SELECT 1 FROM p), EXISTS (SELECT 1 FROM d), true, (SELECT min(id) FROM gone), false, EXISTS (SELECT 1 FROM p WHERE p.id = @by), NULL::bigint
         """;
 
-    /// <summary>The function of a grant written before grants declared one is the one of the registry.</summary>
+    /// <summary>
+    /// The renewal: the valid grant is revoked and a new one, with its purpose, term and function, is granted until the day given, in the one statement, so both carry the same instant
+    /// and the revocation is told apart from one that cut the access. A grant from before the purpose has no terms to carry and is not renewed.
+    /// </summary>
+    internal const string Renew = PairLock + """
+        WITH p AS (SELECT id, function_name FROM public.person WHERE name = @person AND active),
+             d AS (SELECT id FROM public.domain WHERE name = @domain),
+             f AS (SELECT (@until + 1)::timestamptz AS expires_at WHERE (@until + 1)::timestamptz > now()),
+             gone AS (UPDATE public.domain_grant g SET revoked_by_person = @by FROM p, d, f
+                      WHERE g.person_id = p.id AND g.domain_id = d.id AND g.revoked_at IS NULL AND g.expires_at > now() AND p.id IS DISTINCT FROM @by
+                        AND g.purpose IS NOT NULL AND g.term_reference IS NOT NULL
+                      RETURNING g.id, g.person_id, g.domain_id, g.purpose, g.term_reference, COALESCE(g.function_name, p.function_name) AS function_name),
+             made AS (INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name, granted_by_person)
+                      SELECT gone.person_id, gone.domain_id, f.expires_at, gone.purpose, gone.term_reference, gone.function_name, @by FROM gone, f
+                      RETURNING id)
+        SELECT EXISTS (SELECT 1 FROM p), EXISTS (SELECT 1 FROM d), EXISTS (SELECT 1 FROM f), (SELECT min(id) FROM gone), false, EXISTS (SELECT 1 FROM p WHERE p.id = @by),
+               (SELECT min(id) FROM made), (SELECT min(term_reference) FROM gone)
+        """;
+
+    /// <summary>
+    /// The domains granted with the function of each, the one of the registry for a grant written before grants declared one, and in every row the last revocation of a grant of the
+    /// person that cut the access: a renewal, whose new grant begins at the instant the old one was revoked, is not one. A person with no grant gives one row with no domain.
+    /// </summary>
     internal const string GrantedTo = """
-        SELECT d.name, (pg_catalog.array_agg(COALESCE(g.function_name, p.function_name) ORDER BY g.id))[1] FROM public.domain_grant g JOIN public.domain d ON d.id = g.domain_id JOIN public.person p ON p.id = g.person_id AND p.active
-        WHERE g.person_id = @person AND g.revoked_at IS NULL AND g.expires_at > now()
-        GROUP BY d.id, d.name
-        ORDER BY min(g.id)
+        SELECT granted.name, granted.function_name, cut.at FROM
+            (SELECT max(r.revoked_at) AS at FROM public.domain_grant r WHERE r.person_id = @person AND r.revoked_at IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM public.domain_grant n WHERE n.person_id = r.person_id AND n.domain_id = r.domain_id AND n.granted_at = r.revoked_at)) cut
+            LEFT JOIN LATERAL (
+                SELECT d.name, (pg_catalog.array_agg(COALESCE(g.function_name, p.function_name) ORDER BY g.id))[1] AS function_name, min(g.id) AS first
+                FROM public.domain_grant g JOIN public.domain d ON d.id = g.domain_id JOIN public.person p ON p.id = g.person_id AND p.active
+                WHERE g.person_id = @person AND g.revoked_at IS NULL AND g.expires_at > now()
+                GROUP BY d.id, d.name) granted ON true
+        ORDER BY granted.first
+        """;
+
+    /// <summary>Every grant of the domain but those of the person given, valid, expired and revoked: the valid first, then the rest, each part by the end of its term.</summary>
+    internal const string History = """
+        SELECT g.id, p.name, COALESCE(g.function_name, p.function_name), g.granted_at, g.expires_at, g.revoked_at, g.purpose, g.term_reference
+        FROM public.domain_grant g JOIN public.domain d ON d.id = g.domain_id AND d.name = @domain JOIN public.person p ON p.id = g.person_id
+        WHERE g.person_id <> @except
+        ORDER BY (g.revoked_at IS NULL AND g.expires_at > now()) DESC, g.expires_at, g.id
         """;
 
     /// <summary>The grant of the person valid in the domain now, whether the person is active or not, which the server judges apart; no row without one.</summary>

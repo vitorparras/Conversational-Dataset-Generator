@@ -157,13 +157,17 @@ public sealed record CustodyEvent
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.DomainCreated, CustodyReason.AdministrativeAct);
     }
 
-    /// <summary>The event of a grant of a domain, written by the system: the item is the grant, by its number, and the reference the term the person took; the purpose never.</summary>
+    /// <summary>
+    /// The event of a grant of a domain, by the system for the command or by the person who granted through the screen: the item is the grant, by its number, and the reference
+    /// the term the person took; the purpose never.
+    /// </summary>
+    /// <param name="author">The system, or the person who granted.</param>
     /// <param name="grantId">The identifier the grant took.</param>
     /// <param name="termReference">The reference to the term; see <see cref="Reference" />.</param>
-    internal static CustodyEvent DomainGranted(long grantId, string termReference)
+    internal static CustodyEvent DomainGranted(CustodyAuthor author, long grantId, string termReference)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(grantId);
-        return WithReference(new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.DomainGrant, grantId), CustodyStep.DomainGranted, CustodyReason.AdministrativeAct), termReference);
+        return WithReference(new CustodyEvent(author, new CustodyItem(CustodyItemKind.DomainGrant, grantId), CustodyStep.DomainGranted, CustodyReason.AdministrativeAct), termReference);
     }
 
     /// <summary>The same reading, naming the grant it happened under, which holds the purpose: the reference is <c>concessao/</c> and the number of the grant.</summary>
@@ -174,12 +178,13 @@ public sealed record CustodyEvent
         return this with { Reference = string.Create(CultureInfo.InvariantCulture, $"concessao/{grantId}") };
     }
 
-    /// <summary>The event of the revocation of a grant, written by the system: the item is the grant revoked, with no reference.</summary>
+    /// <summary>The event of the revocation of a grant, by the system for the command or by the person who revoked through the screen: the item is the grant revoked, with no reference.</summary>
+    /// <param name="author">The system, or the person who revoked.</param>
     /// <param name="grantId">The identifier of the grant revoked.</param>
-    internal static CustodyEvent DomainGrantRevoked(long grantId)
+    internal static CustodyEvent DomainGrantRevoked(CustodyAuthor author, long grantId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(grantId);
-        return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.DomainGrant, grantId), CustodyStep.DomainGrantRevoked, CustodyReason.AdministrativeAct);
+        return new CustodyEvent(author, new CustodyItem(CustodyItemKind.DomainGrant, grantId), CustodyStep.DomainGrantRevoked, CustodyReason.AdministrativeAct);
     }
 
     /// <summary>The event of a domain that passed to write under the next generation of its labels, by the system; the reference is the generation, as <c>v2</c>.</summary>

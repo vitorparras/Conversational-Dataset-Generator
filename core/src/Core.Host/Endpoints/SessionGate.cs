@@ -46,7 +46,8 @@ internal static class SessionGate
         (HttpMethods.IsGet(request.Method) || (HttpMethods.IsPost(request.Method) && RequestReader.CarriesForm(request)))
         && request.GetTypedHeaders().Accept.Any(accepted => accepted.MediaType.Equals(Html, StringComparison.OrdinalIgnoreCase));
 
-    private static Task RefuseAsync(HttpContext context)
+    /// <summary>The answer to a request with no session alive: the entry for a page, the refusal of the session otherwise.</summary>
+    internal static Task RefuseAsync(HttpContext context)
     {
         if (AsksForPage(context.Request))
         {

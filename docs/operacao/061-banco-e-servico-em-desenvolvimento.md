@@ -63,7 +63,9 @@ serviço de linguagem, o `migrate` com a credencial de dono e o núcleo em
 `https://127.0.0.1:5000/`. O serviço `language-service` não escuta em rede: copia a pasta para um
 volume e termina, e o núcleo a monta ao lado do executável e inicia o serviço no próprio loopback,
 como pedem [0041](../decisoes/0041-distribuicao-do-servico-de-linguagem.md) e
-[0043](../decisoes/0043-quem-escuta-na-porta-prova-o-segredo.md).
+[0043](../decisoes/0043-quem-escuta-na-porta-prova-o-segredo.md). `GRANTS_MAXIMUM_DAYS` e
+`GRANTS_NOTICE_LEAD` levam `Grants:MaximumDays` e `Grants:NoticeLead`, obrigatórias ao servir
+([060](060-configuracao-do-nucleo.md)); faltando uma no `.env`, o compose recusa subir.
 
 Nenhum contêiner ganha privilégio novo; todos descartam as capacidades do kernel, rodam com a raiz
 do sistema de arquivos só de leitura e com limite de memória, processador e processos. Só o `tls`

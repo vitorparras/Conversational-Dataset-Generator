@@ -19,6 +19,7 @@ internal static class HostRefusals
         .. SafekeepingConfiguration.Refusals(values, InstallationConfiguration.Of(values).Kind),
         .. PasswordConfiguration.Refusals(values),
         .. SessionConfiguration.Refusals(values),
+        .. GrantLimitsConfiguration.Refusals(values),
         .. ChangeDeadlineConfiguration.Refusals(values),
         .. AdmissionConfiguration.Refusals(values),
         .. ReplicationConfiguration.Refusals(values),

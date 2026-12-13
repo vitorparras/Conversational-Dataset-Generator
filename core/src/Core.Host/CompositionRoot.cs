@@ -3,6 +3,7 @@ using Core.Boundary.Fake;
 using Core.Boundary.Http;
 using Core.Boundary.Text;
 using Core.Host.Analysis;
+using Core.Host.Domains;
 using Core.Host.Endpoints;
 using Core.Host.Migration;
 using Core.Host.Operators;
@@ -148,6 +149,7 @@ internal static class CompositionRoot
         new(new(source, content, time), new(source, ReadingOf(source, content)), new(source, ReadingOf(source, content), time), reading);
     internal static ProtectedContentReader ReadingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, new CustodyChain(source));
     internal static CopyClosing ClosingOf(NpgsqlDataSource source, Persistence.Ingestion.IngestionBatches batches) => new(new Persistence.Ingestion.BatchApprovals(source), batches);
+    internal static GrantDesk GrantDeskOf(NpgsqlDataSource source, SessionStore sessions, GrantLimits limits, TimeProvider clock) => new(source, sessions, limits, clock);
     internal static SampleReviewDesk DeskOf(NpgsqlDataSource source, int? size, CopyClosing closing, Func<CancellationToken, Task<SampleTextAccess>> texts) =>
         new(new(source, size), new(source), closing, new(source), new(source), texts, size);
     internal static SanitizationSteps StepsOf() =>
@@ -214,6 +216,7 @@ internal static class CompositionRoot
             .AddSingleton(provider => SubmissionParts.BatchesOf(provider, loaded.Values))
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))
             .AddSingleton(provider => SampleReviewParts.DeskOf(provider, loaded.Values))
+            .AddSingleton(provider => GrantDesk.Of(provider, loaded.Values))
             .AddSingleton(_ => new ServerAuditLog(AuditConfiguration.ServerLogDirectory(loaded.Values)))
             .AddSingleton(provider => new ChainAlerts(
                 MailConfiguration.Declaration(loaded.Values),

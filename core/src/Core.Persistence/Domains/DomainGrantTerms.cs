@@ -16,6 +16,11 @@ public sealed record DomainGrantTerms(DateOnly Until, string Purpose, string Ter
     /// Whether the purpose, the reference and the function hold the shape the table takes. It is stricter than the table where they differ: it counts UTF-16 units, not code points, and any white
     /// space is blank, not only the space; what it refuses never reaches the table.
     /// </summary>
-    internal bool Hold =>
-        !string.IsNullOrWhiteSpace(Purpose) && Purpose.Length <= MaxPurpose && ProtocolReference.IsValid(TermReference) && PersonFunctions.HoldsADomain(Function);
+    internal bool Hold => PurposeHolds(Purpose) && TermHolds(TermReference) && PersonFunctions.HoldsADomain(Function);
+
+    /// <summary>Whether a purpose holds the shape the table takes, which a form asks of its field before it grants.</summary>
+    public static bool PurposeHolds(string? purpose) => !string.IsNullOrWhiteSpace(purpose) && purpose.Length <= MaxPurpose;
+
+    /// <summary>Whether a reference to the term holds the shape the table takes, which a form asks of its field before it grants.</summary>
+    public static bool TermHolds(string? reference) => ProtocolReference.IsValid(reference);
 }

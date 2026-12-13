@@ -1,0 +1,178 @@
+@using System.Globalization
+@using Core.Host.Domains
+@using Core.Host.Endpoints
+
+<h1>Concessões de @Domain</h1>
+@if (Done is not null)
+{
+    <Notice Kind="Notice.Tone.Success" Lead="Registrado">@Done</Notice>
+    <Button Href="@ScreenPaths.Grants" Kind="Button.Look.Secondary">Ver as concessões</Button>
+}
+else if (Lines.Count == 0 && string.IsNullOrEmpty(Situation))
+{
+    <EmptyState Title="Nenhuma concessão neste domínio além da sua">
+        <p>Conceda acesso a quem vai trabalhar aqui.</p>
+    </EmptyState>
+    <Button Href="@ScreenPaths.GrantNew" Kind="Button.Look.Primary">Conceder acesso</Button>
+}
+else
+{
+    <div class="status">
+        <span>@Summary</span>
+        <Button Href="@ScreenPaths.GrantNew" Kind="Button.Look.Primary">Conceder acesso</Button>
+    </div>
+    @if (Lines.Count == 0)
+    {
+        <EmptyState Title="Nenhuma concessão nesta situação.">
+            <p>Mude ou limpe o filtro para ver as outras.</p>
+        </EmptyState>
+    }
+    else
+    {
+        <DataTable Id="concessoes" Caption="Concessões do domínio, a que vence primeiro no alto" Headers="Columns">
+            <tbody role="rowgroup">
+                @foreach (var line in Lines)
+                {
+                    <tr role="row">
+                        <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@line.Grantee</th>
+                        <td data-header="@Columns[1]" role="cell">@line.Function</td>
+                        <td data-header="@Columns[2]" role="cell">@GrantLine.Shown(line.LastDay)</td>
+                        <td data-header="@Columns[3]" role="cell">@Mark(line)</td>
+                        <td data-header="@Columns[4]" role="cell">
+                            @if (line.InForce)
+                            {
+                                <a href="@ScreenPaths.GrantRenewOf(line.Id)">Renovar<span class="visually-hidden"> o acesso de @line.Grantee</span></a>
+                                <text> · </text>
+                                <a href="@ScreenPaths.GrantRevokeOf(line.Id)">Revogar<span class="visually-hidden"> o acesso de @line.Grantee</span></a>
+                            }
+                            else
+                            {
+                                <text>–</text>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </DataTable>
+    }
+    <details id="filtro" class="more" open="@(!string.IsNullOrEmpty(Situation))">
+        <summary>Filtrar pela situação@(string.IsNullOrEmpty(Situation) ? null : " (filtro em uso)")</summary>
+        <form class="filter" method="get" action="@ScreenPaths.Grants">
+            <Field Id="filtro-situacao" Name="@SituationKey" Caption="Situação" Value="@Situation" Options="SituationChoices" />
+            <div class="actions">
+                <Button Id="filtrar" Kind="Button.Look.Secondary">Filtrar</Button>
+                <Button Href="@ScreenPaths.Grants" Kind="Button.Look.Quiet">Limpar filtro</Button>
+            </div>
+        </form>
+    </details>
+    <details class="more">
+        <summary>Como funciona</summary>
+        <p>Revogar corta o acesso no pedido seguinte e encerra as sessões da pessoa. Renovar cria uma concessão nova; a anterior fica no histórico.</p>
+    </details>
+}
+
+@code {
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Concessões";
+
+    /// <summary>The key of the filter of the situation in the address, and its values.</summary>
+    internal const string SituationKey = "situacao";
+
+    internal const string InForceState = "vigentes";
+
+    internal const string ExpiredState = "vencidas";
+
+    internal const string RevokedState = "revogadas";
+
+    /// <summary>The marks in the address of what was just written, which the page says once the browser arrives.</summary>
+    internal const string GrantedKey = "concedida";
+
+    internal const string RenewedKey = "renovada";
+
+    internal const string RevokedKey = "revogada";
+
+    internal const string SessionsKey = "sessoes";
+
+    private static readonly string[] Columns = { "Pessoa", "Função", "Até", "Situação", "Ação" };
+
+    private static readonly Field.Option[] SituationChoices =
+    {
+        new Field.Option("", "Todas as situações"), new Field.Option(InForceState, "Vigentes"), new Field.Option(ExpiredState, "Vencidas"), new Field.Option(RevokedState, "Revogadas"),
+    };
+
+    [Parameter, EditorRequired]
+    public string Domain { get; set; } = "";
+
+    /// <summary>The grants the filter keeps, in the order of the list.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<GrantLine> Lines { get; set; } = Array.Empty<GrantLine>();
+
+    /// <summary>How many grants of the domain are in force, and how many of them end within the lead, whatever the filter.</summary>
+    [Parameter]
+    public int InForce { get; set; }
+
+    [Parameter]
+    public int EndingSoon { get; set; }
+
+    [Parameter]
+    public int NoticeLeadDays { get; set; }
+
+    /// <summary>The filter as it is in the address, given back to its field.</summary>
+    [Parameter]
+    public string? Situation { get; set; }
+
+    /// <summary>What was just written, said in words; null when the address marks nothing.</summary>
+    [Parameter]
+    public string? Done { get; set; }
+
+    /// <summary>Whether the filter of the address keeps the grant; a value it does not know keeps every grant.</summary>
+    internal static bool Shows(string? situation, GrantLine line) => situation switch
+    {
+        InForceState => line.InForce,
+        ExpiredState => line.Situation == GrantSituation.Expired,
+        RevokedState => line.Situation == GrantSituation.Revoked,
+        _ => true,
+    };
+
+    /// <summary>What the mark of the address says was written, of a grant of the list; null when it marks nothing or no grant of the list.</summary>
+    internal static string? DoneOf(IQueryCollection query, IReadOnlyList<GrantLine> lines, string domain)
+    {
+        GrantLine? Marked(string key) =>
+            long.TryParse(query[key], NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? lines.FirstOrDefault(line => line.Id == id) : null;
+
+        if (Marked(GrantedKey) is { } granted)
+        {
+            return $"{granted.Grantee} pode trabalhar em {domain} como {granted.Function} até {GrantLine.Shown(granted.LastDay)}.";
+        }
+
+        if (Marked(RenewedKey) is { } renewed)
+        {
+            return $"o acesso de {renewed.Grantee} vale até {GrantLine.Shown(renewed.LastDay)}. A concessão anterior ficou no histórico.";
+        }
+
+        if (Marked(RevokedKey) is not { } revoked)
+        {
+            return null;
+        }
+
+        var ended = int.TryParse(query[SessionsKey], NumberStyles.None, CultureInfo.InvariantCulture, out var count) ? count : 0;
+        return $"{revoked.Grantee} não alcança mais {domain}. {(ended switch { 0 => "Nenhuma sessão estava aberta", 1 => "1 sessão terminou", _ => $"{ended} sessões terminaram" })}.";
+    }
+
+    private string Summary => $"{(InForce == 1 ? "1 vigente" : $"{InForce} vigentes")}{Soon}";
+
+    private string Soon => EndingSoon switch
+    {
+        0 => "",
+        1 => $", 1 vence em até {NoticeLeadDays} dias",
+        _ => $", {EndingSoon} vencem em até {NoticeLeadDays} dias",
+    };
+
+    private static RenderFragment Mark(GrantLine line) => line.Situation switch
+    {
+        GrantSituation.EndsSoon => @<StateMark Kind="StateMark.Tone.Waiting">Vence em breve</StateMark>,
+        GrantSituation.InForce => @<StateMark Kind="StateMark.Tone.Good">Vigente</StateMark>,
+        GrantSituation.Expired => @<StateMark Kind="StateMark.Tone.Hidden">Vencida</StateMark>,
+        _ => @<StateMark Kind="StateMark.Tone.Bad">Revogada em @GrantLine.Shown(line.RevokedOn!.Value)</StateMark>,
+    };
+}

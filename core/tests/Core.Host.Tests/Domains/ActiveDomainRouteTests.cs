@@ -55,16 +55,17 @@ public sealed partial class ActiveDomainRouteTests
     }
 
     [DatabaseFact]
-    public async Task DomainChosenAndThenRevokedGivesWayToTheOneStillGranted()
+    public async Task DomainChosenAndThenRevokedEndsTheSessionAndTheNextGoesToTheOneStillGranted()
     {
         await using var screens = await ScreensAsync();
         var session = screens.Open();
         _ = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Curated}", session);
 
         await screens.RevokeAsync(Curated);
-        var status = await screens.StatusAsync(ScreenPaths.Emptying, session);
+        var ended = await screens.StatusAsync(ScreenPaths.Emptying, session);
+        var next = await screens.StatusAsync(ScreenPaths.Emptying, screens.Open());
 
-        Assert.Equal(HttpStatusCode.NotFound, status);
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.NotFound), (ended, next));
     }
 
     [DatabaseFact]

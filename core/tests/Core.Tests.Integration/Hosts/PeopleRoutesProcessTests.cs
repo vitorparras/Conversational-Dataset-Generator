@@ -143,8 +143,8 @@ public sealed class PeopleRoutesProcessTests
         var id = IdFrom(made);
         var session = await EnterChangedAsync(host, "zqx-leaving");
         await using var source = NpgsqlDataSource.Create(host.ApplicationConnectionString);
-        _ = await new CustodyChain(source).AppendAsync(
-            CustodyEvent.Of(CustodyAuthor.Person(id), new CustodyItem(CustodyItemKind.ItemText, 7), CustodyStep.RawTextRead, CustodyReason.ContentRead), Token);
+        // An act of the person that needs no grant: a reading of a text now names one, and this person holds none.
+        _ = await new CustodyChain(source).AppendAsync(CustodyEvent.BatchOpened(id, 7), Token);
         using var before = await host.SendAsAsync(HttpMethod.Get, "/session", json: null, session, Token);
 
         using var deactivated = await host.PostAsync($"/people/{id}/deactivate", "{}", Token);
@@ -155,7 +155,7 @@ public sealed class PeopleRoutesProcessTests
         Assert.NotNull(session);
         Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK, HttpStatusCode.Unauthorized), (before.StatusCode, deactivated.StatusCode, after.StatusCode));
         Assert.Null(entry);
-        Assert.Equal(1L, await CountAsync(host, $"public.custody_event WHERE step = 'raw_text_read' AND item_id = 7 AND actor_person_id = {id}"));
+        Assert.Equal(1L, await CountAsync(host, $"public.custody_event WHERE step = 'batch_opened' AND item_id = 7 AND actor_person_id = {id}"));
         Assert.True(verification.Passed);
     }
 

@@ -27,6 +27,7 @@ public sealed class PeopleRoutesProcessTests
     private const string Auditing = "Auditoria";
     private const string Make = "/pessoas/nova";
     private const string Registered = "__Host-cadastrada=";
+    private const string NotARefusal = "public.custody_event WHERE step <> 'access_refused'";
 
     [DatabaseFact]
     public async Task Ca1TheThreeRoutesWriteTheirEventsWithTheAuthorTheSessionPerson()
@@ -50,11 +51,11 @@ public sealed class PeopleRoutesProcessTests
     [DatabaseTheory]
     [InlineData("Anotação")]
     [InlineData("Auditoria")]
-    public async Task Ca2APersonWithoutTheFunctionIsAnsweredAsARouteThatDoesNotExistAndNothingIsWritten(string function)
+    public async Task Ca2APersonWithoutTheFunctionIsAnsweredAsARouteThatDoesNotExistAndOnlyTheRefusalsAreWritten(string function)
     {
         await using var host = await AuthenticatedHost.StartAsync(new HostSetup { Function = function }, Token);
         var other = await CreatedBySystemAsync(host, "zqx-other");
-        var before = (await CountAsync(host, "public.person"), await CountAsync(host, "public.custody_event"));
+        var before = (await CountAsync(host, "public.person"), await CountAsync(host, NotARefusal));
 
         var answers = new[]
         {
@@ -64,7 +65,8 @@ public sealed class PeopleRoutesProcessTests
         };
 
         Assert.Equal(3, answers.Count(status => status == HttpStatusCode.NotFound));
-        Assert.Equal(before, (await CountAsync(host, "public.person"), await CountAsync(host, "public.custody_event")));
+        Assert.Equal(before, (await CountAsync(host, "public.person"), await CountAsync(host, NotARefusal)));
+        Assert.Equal(3L, await CountAsync(host, $"public.custody_event WHERE step = 'access_refused' AND actor_person_id = {await IdOfAsync(host, host.Name)}"));
     }
 
     [DatabaseFact]

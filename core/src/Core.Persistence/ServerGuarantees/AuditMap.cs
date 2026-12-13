@@ -78,5 +78,6 @@ public static class AuditMap
         [CustodyStep.ReversalDenied] = "a negativa da revelação não cria nem altera linha: grava só o evento na cadeia",
         [CustodyStep.DomainGranted] = "a concessão é escrita com a credencial do dono (não a da aplicação) em tabela que o mapa não compara: a cadeia guarda o evento",
         [CustodyStep.DomainGrantRevoked] = "a revogação da concessão é escrita com a credencial do dono (não a da aplicação) em tabela que o mapa não compara: a cadeia guarda o evento",
+        [CustodyStep.AccessRefused] = "a recusa de uma rota não cria nem altera linha: grava só o evento na cadeia",
     };
 }

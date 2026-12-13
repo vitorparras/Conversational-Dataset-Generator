@@ -87,4 +87,10 @@ public enum CustodyReason
     /// <summary>The review of the sample of a batch stopped at an item withheld, not cleared for the version it holds, and the whole batch was rejected; it read no text and found no
     /// personal data.</summary>
     ReviewWithheld,
+
+    /// <summary>The function of the person of the session does not reach the route, or reaches it in no domain granted.</summary>
+    RouteNotReached,
+
+    /// <summary>The route declares no access, so nobody reaches it.</summary>
+    NoAccessDeclared,
 }

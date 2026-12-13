@@ -26,7 +26,8 @@ troca vazamento silencioso por erro visível no primeiro uso legítimo.
   então é negado pela política, e não por a tela estar escondida.
 
 A prova é um teste que percorre todas as operações expostas e falha quando alguma atende a um pedido
-sem concessão correspondente, previsto em testes/acesso/negacao-por-padrao e ainda inexistente.
+sem concessão correspondente: `EveryMappedRouteDeniesASessionWithoutGrant`, em
+`core/tests/Core.Host.Tests/Refusals/DeniedByDefaultWalkTests.cs`.
 
 ## O que não exige
 

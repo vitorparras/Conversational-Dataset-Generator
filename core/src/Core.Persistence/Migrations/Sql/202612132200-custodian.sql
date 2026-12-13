@@ -33,7 +33,7 @@ $ended$;
 CREATE TRIGGER custodian_only_ended BEFORE UPDATE ON public.custodian FOR EACH ROW EXECUTE FUNCTION public.custodian_only_ended();
 ALTER TABLE public.custodian ENABLE ALWAYS TRIGGER custodian_only_ended;
 
--- The declaration is a step of the system about the row declared, with the role in the reference and no name. Only the lists grow, from the 202612131400: every step and clause they
+-- The declaration is a step of the system about the row declared, with the role in the reference and no name. Only the lists grow, from the 202612132100: every step and clause they
 -- fix stays, and the new step comes in beside them with a check of its own shape.
 ALTER TABLE public.custody_event
     DROP CONSTRAINT custody_event_item_kind_listed,
@@ -53,7 +53,7 @@ ALTER TABLE public.custody_event
          'sanitization_rerun', 'item_resanitized', 'batch_pseudonymized',
          'reversal_requested', 'reversal_request_refused', 'reversal_request_read', 'reversal_authorized', 'reversal_authorization_refused', 'reversal_declined',
          'reversal_revealed', 'reversal_denied', 'pseudonymized_text_read', 'item_cleared', 'domain_granted', 'domain_grant_revoked', 'password_reset_issued',
-         'custodian_declared')),
+         'access_refused', 'custodian_declared')),
     ADD CONSTRAINT custody_event_emptying_shape CHECK (
         (step IN ('recovery_tested', 'verify_chain')
             OR (reference IS NOT NULL)
@@ -61,7 +61,7 @@ ALTER TABLE public.custody_event
                             'restore_rehearsed', 'domain_label_revoked', 'password_changed', 'configuration_approved', 'configuration_refused', 'configuration_in_force',
                             'configuration_not_applied', 'batch_sanitized', 'sanitization_rerun', 'item_resanitized',
                             'reversal_requested', 'reversal_request_refused', 'reversal_authorized', 'reversal_revealed', 'domain_granted', 'password_reset_issued',
-                            'custodian_declared')
+                            'access_refused', 'custodian_declared')
                     OR reason = 'batch_rejected'))
         AND (step <> 'verify_chain' OR reference IS NULL OR reference ~ '^requested-by/[1-9][0-9]{0,17}$'
             OR (reference ~ '^(requested-by/[1-9][0-9]{0,17}/)?seal/(count-below|digest-differs)$' AND reason = 'verification_failed' AND corrects IS NULL))

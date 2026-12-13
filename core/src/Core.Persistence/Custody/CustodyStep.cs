@@ -189,6 +189,8 @@ public enum CustodyStep
     /// </summary>
     PasswordResetIssued,
 
+    /// <summary>A route that exists was refused to the person of the session; the item is that person, the reason why and the reference the template of the route, never the path asked.</summary>
+    AccessRefused,
     /// <summary>A person was declared to answer for the key of the reversal or for the owner credential, by the system with the owner credential: the item is the declaration and the reference the role, never a name.</summary>
     CustodianDeclared,
 }

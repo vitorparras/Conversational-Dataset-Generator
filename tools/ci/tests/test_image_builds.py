@@ -3,6 +3,7 @@ and when it fails the ``E:`` line it wrote reaches the report and the job summar
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import tempfile
@@ -105,6 +106,15 @@ class ComposeImagesTests(unittest.TestCase):
         }
 
         self.assertEqual(len(bases), 1, bases)
+
+    def test_the_sdk_of_the_core_image_is_the_one_of_global_json(self) -> None:
+        sdk = json.loads((REPOSITORY / "global.json").read_text(encoding="utf-8"))["sdk"]
+        bases = re.findall(
+            r"(?m)^FROM mcr\.microsoft\.com/dotnet/sdk:([^-@\s]+)",
+            DOCKERFILES[4].read_text(encoding="utf-8"),
+        )
+
+        self.assertEqual(bases, [sdk["version"]])
 
     def test_the_database_upgrade_keeps_the_server_of_the_tag_and_the_configuration_of_the_base(
         self,

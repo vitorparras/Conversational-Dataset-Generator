@@ -25,4 +25,6 @@ internal sealed class RegisteredDomainGrants : DomainGrants
     /// </summary>
     internal override Task<DomainGrantsInForce> InForceAsync(long entered, string registered, CancellationToken cancellationToken) =>
         registry.InForceAsync(entered, cancellationToken);
+
+    internal override Task<IReadOnlyList<PersonGrant>> OwnAsync(long entered, CancellationToken cancellationToken) => registry.OfPersonAsync(entered, cancellationToken);
 }

@@ -22,6 +22,23 @@ public sealed class GrantLimitsConfigurationTests
         Assert.Contains("não tem valor padrão", exit.Error, StringComparison.Ordinal);
     }
 
+    /// <summary>The daily warning of a grant ending (#596) takes its lead from the one key, so a host given only the longest term does not start, and names the lead alone.</summary>
+    [Fact]
+    public async Task NoticeLeadIsRequiredAtStart()
+    {
+        var installation = HostInstallation.Built(HostProcess.FreeAddress()) with
+        {
+            DeclaresGrantLimits = false,
+            Environment = new Dictionary<string, string> { ["CDG_Grants__MaximumDays"] = "90" },
+        };
+
+        var exit = await HostProcess.RunToExitAsync(installation, HostProcess.StartupTimeout, TestContext.Current.CancellationToken);
+
+        Assert.Equal((int)ExitCode.ConfigurationRefused, exit.Code);
+        Assert.Contains("'Grants:NoticeLead'", exit.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("'Grants:MaximumDays'", exit.Error, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("1", true)]
     [InlineData("90", true)]

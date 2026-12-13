@@ -93,6 +93,11 @@ public sealed class DomainGrantRegistry
     public Task<IReadOnlyList<DomainGrantRecord>> HistoryAsync(string domain, long except, CancellationToken cancellationToken) =>
         DomainGrantReads.HistoryAsync(dataSource, domain, except, cancellationToken);
 
+    /// <summary>Every grant of the person, in force, expired and revoked, for the own account (#596); never another person's.</summary>
+    /// <param name="person">The identifier of the person.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public Task<IReadOnlyList<PersonGrant>> OfPersonAsync(long person, CancellationToken cancellationToken) => DomainGrantReads.OfPersonAsync(dataSource, person, cancellationToken);
+
     private Task<DomainGrantOutcome> GrantAsync(DomainGrantTarget target, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target.Terms);

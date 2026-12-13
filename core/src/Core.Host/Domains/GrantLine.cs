@@ -18,4 +18,7 @@ public sealed record GrantLine(long Id, string Grantee, string Function, DateOnl
 
     /// <summary>A day as the screens write it.</summary>
     internal static string Shown(DateOnly day) => day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>The last day of a grant that ends at the instant given, which is the start of the day after it.</summary>
+    internal static DateOnly LastDayOf(DateTimeOffset expires) => DateOnly.FromDateTime(expires.UtcDateTime).AddDays(-1);
 }

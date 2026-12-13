@@ -92,7 +92,7 @@ from `uv.lock` with the Portuguese spaCy model:
 SERVERLOG="$(mktemp -d)"; : > "$SERVERLOG/postgresql.csv"
 export DOTNET_ENVIRONMENT=Development
 CDG_DATABASE__PASSWORD="$(cat "$SECRETS/app_password")" dotnet run --project core/src/Core.Host -- --Host:Urls=https://127.0.0.1:5080 \
-  --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Session:IdleTimeout=00:30:00 \
+  --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Passwords:ResetLinkLifetime=01:00:00 --Session:IdleTimeout=00:30:00 \
   --Session:AbsoluteTimeout=08:00:00 --Ingestion:Conditions=restrita,intermediaria,permissiva --Custody:VerificationInterval=00:05:00 \
   --Custody:SealSituation=Manual --Custody:InstallationId="$(cat "$KEYS/instalacao")" \
   --MasterKey:File="$KEYS/chave" --MasterKey:LabelsFile="$KEYS/rotulos" --MasterKey:EpochsFile="$KEYS/epocas" \

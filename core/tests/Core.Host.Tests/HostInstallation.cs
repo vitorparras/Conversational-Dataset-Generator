@@ -62,6 +62,7 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
             if (DeclaresWorkFactor)
             {
                 arguments.Add(WorkFactorArgument);
+                arguments.Add(ResetLinkLifetimeArgument);
             }
 
             if (DeclaresSessionLimits)
@@ -117,6 +118,8 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
 
     /// <summary>The argument that gives the work factor; the host takes any whole number above zero, and a test that does not hash a password wants the cheapest.</summary>
     public static string WorkFactorArgument => "--Passwords:WorkFactor=1";
+
+    public static string ResetLinkLifetimeArgument => "--Passwords:ResetLinkLifetime=01:00:00";
 
     /// <summary>The limits of a session a test that does not wait for one to pass wants: long enough that none passes while it runs.</summary>
     public static IReadOnlyList<string> SessionArguments => ["--Session:IdleTimeout=00:30:00", "--Session:AbsoluteTimeout=08:00:00"];

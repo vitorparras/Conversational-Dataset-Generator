@@ -199,9 +199,9 @@ public sealed class AdmissionConfigurationTests
     [Fact]
     public void KeyThatHasNoNoteAboutItsValueShowsNone()
     {
-        var loaded = ClosedConfiguration.Load(new ConfigurationSchema([PasswordConfiguration.Section]), new StrictArgumentsSource(["--Passwords:WorkFactor=7"]));
+        var loaded = ClosedConfiguration.Load(new ConfigurationSchema([PasswordConfiguration.Section]), new StrictArgumentsSource(["--Passwords:WorkFactor=7", "--Passwords:ResetLinkLifetime=01:00:00"]));
 
-        Assert.Null(Assert.Single(loaded.View.Entries).Mark);
+        Assert.Null(Assert.Single(loaded.View.Entries, entry => entry.Key == PasswordConfiguration.WorkFactorPath).Mark);
     }
 
     [Fact]

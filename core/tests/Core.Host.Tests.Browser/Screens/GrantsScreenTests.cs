@@ -17,7 +17,7 @@ namespace Core.Host.Tests.Browser.Screens;
 public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture grants) : IClassFixture<GrantHostFixture>
 {
     private const string Route = "/concessoes";
-    private const string Rows = "#concessoes tbody tr";
+    private const string Rows = "[aria-labelledby=concessoes-legenda] tbody tr";
     private const string Overflow = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
     private const string FocusedId = "() => document.activeElement.id";
     private const int PhoneWidth = 390;
@@ -59,9 +59,14 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
         await keyboard.PressAsync("Tab");
         Assert.Equal("nova-ate", await tab.Page.EvaluateAsync<string>(FocusedId));
 
-        // The segments of a field of date follow the language of the browser; the value is the same in any of them.
+        // The segments of a field of date follow the language of the browser, and Tab walks them before it leaves the field; the value is the same in any of them.
         await tab.Page.Locator("#nova-ate").FillAsync(last.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        await keyboard.PressAsync("Tab");
+        for (var press = 0; press < 4 && await tab.Page.EvaluateAsync<string>(FocusedId) != "nova-finalidade"; press++)
+        {
+            await keyboard.PressAsync("Tab");
+        }
+
+        Assert.Equal("nova-finalidade", await tab.Page.EvaluateAsync<string>(FocusedId));
         await keyboard.TypeAsync("zqx-finalidade: o teste do teclado");
         await keyboard.PressAsync("Tab");
         await keyboard.TypeAsync("zqx-termo/2");

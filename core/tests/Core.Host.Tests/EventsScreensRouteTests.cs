@@ -1,10 +1,13 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
+using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Persistence.Custody;
 using Core.Persistence.Domains;
+using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -51,6 +54,8 @@ public sealed partial class EventsScreensRouteTests
 
     private static readonly string FortyOneDaysAgo = DateTime.UtcNow.AddDays(-41).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
+    private static readonly string ThirtyNineDaysAgo = DateTime.UtcNow.AddDays(-39).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
@@ -64,6 +69,7 @@ public sealed partial class EventsScreensRouteTests
         var ofTheSecond = await PageAsync(host, $"{ScreenPaths.Events}?dominio=zqx-domain-b", world.Auditor);
         var ofTheFirst = await PageAsync(host, $"{ScreenPaths.Events}?dominio=zqx-domain-a", world.Auditor);
         var longAgo = await PageAsync(host, $"{ScreenPaths.Events}?de={FortyOneDaysAgo}&ate={Today}", world.Auditor);
+        var thenOnly = await PageAsync(host, $"{ScreenPaths.Events}?de={FortyOneDaysAgo}&ate={ThirtyNineDaysAgo}", world.Auditor);
         var none = await PageAsync(host, $"{ScreenPaths.Events}?pessoa=zqx-ninguem", world.Auditor);
 
         Assert.All(new[] { Reading, RouteRefused, Granted }, line => Assert.Contains(line, all, StringComparison.Ordinal));
@@ -76,6 +82,8 @@ public sealed partial class EventsScreensRouteTests
         Assert.Contains(Reading, ofTheFirst, StringComparison.Ordinal);
         Assert.DoesNotContain(Granted, ofTheFirst, StringComparison.Ordinal);
         Assert.Contains(OldRoute, longAgo, StringComparison.Ordinal);
+        Assert.Contains(OldRoute, thenOnly, StringComparison.Ordinal);
+        Assert.Equal(1, Lines().Count(thenOnly));
         Assert.Contains("Nenhum evento no intervalo", none, StringComparison.Ordinal);
 
         await world.RunAsOwnerAsync(
@@ -97,11 +105,16 @@ public sealed partial class EventsScreensRouteTests
     {
         await using var world = await WorldAsync();
         await using var host = await StartAsync(world);
+        await world.RunAsOwnerAsync(
+            "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
+            + "SELECT id, false, 'item_text', 1, 'item_emptying_refused', 'author_without_function', 'zqx-motivo' FROM public.person WHERE name = 'zqx-annotator'",
+            "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) "
+            + "SELECT id, false, 'reversal_request', 1, 'reversal_authorization_refused', 'reversal_function' FROM public.person WHERE name = 'zqx-annotator'");
 
         var series = await PageAsync(host, $"{ScreenPaths.Events}?pessoa=zqx-annotator&recusas=sim", world.Auditor);
 
         Assert.Contains("Recusas de zqx-annotator", series, StringComparison.Ordinal);
-        Assert.Equal(2, Lines().Count(series));
+        Assert.Equal(4, Lines().Count(series));
         Assert.Contains(RouteRefused, series, StringComparison.Ordinal);
         Assert.Contains("Pedido de reversão", series, StringComparison.Ordinal);
         Assert.Contains("Fora da função", series, StringComparison.Ordinal);
@@ -114,9 +127,17 @@ public sealed partial class EventsScreensRouteTests
         await using var world = await WorldAsync();
         await using var host = await StartAsync(world);
 
+        await world.RunAsOwnerAsync(
+            "UPDATE public.domain_grant g SET revoked_at = now() FROM public.person p WHERE p.id = g.person_id AND p.name = 'zqx-annotator' AND g.domain_id = 1",
+            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+            + "SELECT id, 1, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/2', function_name FROM public.person WHERE name = 'zqx-annotator'");
+
         var all = await PageAsync(host, ScreenPaths.Events, world.Auditor);
+        var read = await new AccessSeries(world.Source).PageAsync(new AccessFilter(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)), Token);
 
         Assert.Contains("zqx-termo/1", all, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx-termo/2", all, StringComparison.Ordinal);
+        Assert.Equal(["zqx-rota-recusada"], read.Select(line => line.Route).OfType<string>());
         Assert.DoesNotContain(Marker, all, StringComparison.Ordinal);
         Assert.DoesNotContain("zqx-finalidade", all, StringComparison.Ordinal);
         Assert.DoesNotContain("concessao/", all, StringComparison.Ordinal);
@@ -168,6 +189,9 @@ public sealed partial class EventsScreensRouteTests
         SessionedHost.StartAsync(
             services => services
                 .AddSingleton(new ServiceCollection().AddSingleton(world.Source).BuildServiceProvider())
+                .AddSingleton(provider => new OperatorAdministration(
+                    new PersonRegistry(world.Source), new PersonCredentials(world.Source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(world.Source)))
+                .AddSingleton<DomainGrants>(new RegisteredDomainGrants(world.Source))
                 .AddSingleton(new AccessSeries(world.Source))
                 .AddSingleton(new DomainListing(world.Source)),
             routes =>

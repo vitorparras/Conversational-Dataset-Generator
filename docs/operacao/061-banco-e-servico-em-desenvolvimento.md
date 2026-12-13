@@ -65,7 +65,9 @@ volume e termina, e o núcleo a monta ao lado do executável e inicia o serviço
 como pedem [0041](../decisoes/0041-distribuicao-do-servico-de-linguagem.md) e
 [0043](../decisoes/0043-quem-escuta-na-porta-prova-o-segredo.md). `GRANTS_MAXIMUM_DAYS` e
 `GRANTS_NOTICE_LEAD` levam `Grants:MaximumDays` e `Grants:NoticeLead`, obrigatórias ao servir
-([060](060-configuracao-do-nucleo.md)); faltando uma no `.env`, o compose recusa subir.
+([060](060-configuracao-do-nucleo.md)); faltando uma no `.env`, o compose recusa subir. O mesmo vale
+para `INGESTION_REVIEW_SAMPLE_SIZE`, que leva `Ingestion:ReviewSampleSize`: sem ela, o sorteio da
+amostra de um lote é recusado.
 
 Nenhum contêiner ganha privilégio novo; todos descartam as capacidades do kernel, rodam com a raiz
 do sistema de arquivos só de leitura e com limite de memória, processador e processos. Só o `tls`

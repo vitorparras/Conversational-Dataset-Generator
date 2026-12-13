@@ -165,6 +165,7 @@ services:
       CDG_Session__IdleTimeout: "00:30:00"
       CDG_Session__AbsoluteTimeout: "08:00:00"
       CDG_Ingestion__Conditions: ${INGESTION_CONDITIONS:?defina INGESTION_CONDITIONS (operacao/060)}
+      CDG_Ingestion__ReviewSampleSize: ${INGESTION_REVIEW_SAMPLE_SIZE:?defina INGESTION_REVIEW_SAMPLE_SIZE (operacao/060)}
       CDG_Custody__VerificationInterval: "00:05:00"
       CDG_Custody__SealSituation: Manual
       CDG_Custody__InstallationId: ${INSTALLATION_ID:?defina INSTALLATION_ID (um UUID, operacao/060)}

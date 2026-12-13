@@ -257,7 +257,8 @@ public sealed class PeopleRoutesProcessTests
     private static async Task<HttpResponseMessage> DefineAsync(AuthenticatedHost host, HttpResponseMessage reset, string password)
     {
         var page = WebUtility.HtmlDecode(await reset.Content.ReadAsStringAsync(Token));
-        var code = Regex.Match(page, "codigo=(?<code>[A-Za-z0-9_-]+)", RegexOptions.None, TimeSpan.FromSeconds(1)).Groups["code"].Value;
+        // The link leads to the address the installation declares, never to the host the request reached.
+        var code = Regex.Match(page, "https://cdg\\.example/senha/definir\\?codigo=(?<code>[A-Za-z0-9_-]+)", RegexOptions.None, TimeSpan.FromSeconds(1)).Groups["code"].Value;
         Assert.NotEmpty(code);
         return await host.PostFormAsAsync(
             "/senha/definir", new Dictionary<string, string>(StringComparer.Ordinal) { ["codigo"] = code, ["senha-nova"] = password, ["senha-repetida"] = password }, session: null, Token);

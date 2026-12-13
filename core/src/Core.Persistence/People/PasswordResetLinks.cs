@@ -16,6 +16,7 @@ public sealed class PasswordResetLinks
     private const int SecretBytes = 32;
     private const int CodeLength = 43;
     private const int StoppedSaltBytes = 16;
+    private static readonly RetryPlan Retries = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(100));
 
     private readonly NpgsqlDataSource dataSource;
     private readonly PasswordDerivation derivation;
@@ -83,7 +84,7 @@ public sealed class PasswordResetLinks
     public async Task<PersonResult> DefineAsync(string? code, string password, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(password);
-        if (Digest(code) is not { } digest || await PersonOfAsync(digest, cancellationToken).ConfigureAwait(false) is not { } personId)
+        if (Digest(code) is not { } digest || await PersonOfAsync(digest, cancellationToken).ConfigureAwait(false) is null)
         {
             return PersonRefusals.LinkNotValid();
         }
@@ -94,6 +95,18 @@ public sealed class PasswordResetLinks
         }
 
         var credential = derivation.Derive(password);
+        return await ConflictRetry.RunAsync(() => DefiningAsync(digest, credential, cancellationToken), defined => defined.Outcome == PersonOutcome.ChainBusy, Retries, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    // Each attempt reads the link again, so one superseded by a newer reset while it defined gets the answer of any code that does not count.
+    private async Task<PersonResult> DefiningAsync(byte[] digest, Credential credential, CancellationToken cancellationToken)
+    {
+        if (await PersonOfAsync(digest, cancellationToken).ConfigureAwait(false) is not { } personId)
+        {
+            return PersonRefusals.LinkNotValid();
+        }
+
         var statement = new PersonStatement(
             ResetLinkStatements.Define,
             command =>

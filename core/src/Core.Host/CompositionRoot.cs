@@ -163,10 +163,11 @@ internal static class CompositionRoot
             settings.Recognizer, new Sanitizer(StepsOf(), new TextBoundaries()), SwapOf());
     }
 
-    /// <summary>The rehearsal of the recovery over a source that was read, opening content with the labels the database registers.</summary>
     /// <summary>The links of reset over the database, which last the lifetime the installation declares.</summary>
     internal static PasswordResetLinks ResetLinksOf(NpgsqlDataSource source, PasswordDerivation derivation, IReadOnlyDictionary<string, string> values, TimeProvider time) =>
         new(source, derivation, PasswordConfiguration.ResetLinkLifetime(values), time);
+
+    /// <summary>The rehearsal of the recovery over a source that was read, opening content with the labels the database registers.</summary>
     internal static RecoveryRehearsal RehearsalOf(NpgsqlDataSource source, MasterKeyReading reading, IReadOnlySet<string> known) => new(source, ContentOf(reading, known), TimeProvider.System);
     /// <summary>The record of the rehearsal in the chain of the production, and the load of a restored copy.</summary>
     internal static RecoveryRecording RecordingOf(NpgsqlDataSource dataSource) => new(dataSource);

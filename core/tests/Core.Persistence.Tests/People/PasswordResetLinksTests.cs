@@ -147,7 +147,7 @@ public sealed class PasswordResetLinksTests : IClassFixture<PeopleDatabase>
         var (admin, links) = ((await PeopleAsync()).Admin, await LinksAsync());
         var newer = RandomNumberGenerator.GetBytes(32);
 
-        // A newer issue holds the credential of the person, uncommitted, while the older link defines: the definition waits, and when the issue commits it sets nothing.
+        // A newer issue holds the credential of the person, uncommitted, while the older link defines: the definition waits, and when the issue commits it sets nothing and gets the uniform refusal.
         await using var connection = await (await database.ApplicationAsync()).OpenConnectionAsync(Token);
         await using var issue = await connection.BeginTransactionAsync(IsolationLevel.Serializable, Token);
         await using (var command = new NpgsqlCommand(ResetLinkStatements.Issue, connection, issue))
@@ -161,7 +161,7 @@ public sealed class PasswordResetLinksTests : IClassFixture<PeopleDatabase>
         await issue.CommitAsync(Token);
         var defined = await defining;
 
-        Assert.NotEqual(PersonOutcome.Done, defined.Outcome);
+        AssertUniform(defined);
         Assert.NotEqual(PasswordOutcome.Accepted, await (await database.CredentialsAsync(Factor)).VerifyAsync(person, Fresh, Token));
         AssertUniform(await links.DefineAsync(code, Other, Token));
         Assert.Equal(PersonOutcome.Done, (await links.DefineAsync(Base64Url.EncodeToString(newer), Other, Token)).Outcome);

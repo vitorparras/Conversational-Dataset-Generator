@@ -59,7 +59,7 @@ public sealed class ReversalRefusalsTests
         var ownEvent = await LastEventAsync(world);
         var annotator = await world.ReversalRequests.DeclineAsync(new ReversalAct(1, request, 1), Token);
         var annotatorEvent = await LastEventAsync(world);
-        await world.Database.RunAsOwnerAsync("UPDATE public.person SET function_name = 'Anotação' WHERE id = 3");
+        await world.Database.RunAsOwnerAsync(["UPDATE public.person SET function_name = 'Anotação' WHERE id = 3", .. SeededGrants.FollowingTheRegistry]);
         var ownWithoutFunction = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, request, 3), until, Token);
 
         Assert.Equal(

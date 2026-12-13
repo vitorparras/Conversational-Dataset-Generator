@@ -28,7 +28,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
         var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
 
         Assert.Equal(DomainGrantOutcome.Granted, outcome);
-        Assert.Equal([domain], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
+        Assert.Equal([GrantsDatabase.Curating(domain)], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
         Assert.Equal(
             $"{GrantsDatabase.Text(GrantsDatabase.Today(30))},owner",
             await database.TextAsync(
@@ -44,7 +44,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
         var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(0), Token);
 
         Assert.Equal(DomainGrantOutcome.Granted, outcome);
-        Assert.Equal([domain], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
+        Assert.Equal([GrantsDatabase.Curating(domain)], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
     }
 
     [DatabaseFact]
@@ -57,7 +57,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
 
         var granted = await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token);
 
-        Assert.Equal([second, first], granted);
+        Assert.Equal([GrantsDatabase.Curating(second), GrantsDatabase.Curating(first)], granted);
     }
 
     [DatabaseFact]
@@ -98,7 +98,7 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
         var outcome = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(60), Token);
 
         Assert.Equal(DomainGrantOutcome.Granted, outcome);
-        Assert.Equal([domain], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
+        Assert.Equal([GrantsDatabase.Curating(domain)], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
         Assert.Equal("revoked,valid", await database.TextAsync(
             $"SELECT string_agg(CASE WHEN revoked_at IS NULL THEN 'valid' ELSE 'revoked' END, ',' ORDER BY id) FROM public.domain_grant WHERE person_id = {person.Id}"));
     }
@@ -221,8 +221,8 @@ public sealed class DomainGrantRegistryTests(PeopleDatabase database) : IClassFi
         var (_, person, domain) = await SceneAsync();
 
         var refusal = await database.RefusedToOwnerAsync(
-            $"INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference) SELECT {person.Id}, id, now() - interval '1 second', "
-            + $"'{GrantsDatabase.Purpose}', '{GrantsDatabase.Term}' FROM public.domain WHERE name = '{domain}'");
+            $"INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) SELECT {person.Id}, id, now() - interval '1 second', "
+            + $"'{GrantsDatabase.Purpose}', '{GrantsDatabase.Term}', 'Curadoria do acervo' FROM public.domain WHERE name = '{domain}'");
 
         Assert.Equal(("domain_grant_expires_after_granted", PostgresErrorCodes.CheckViolation), (refusal.ConstraintName, refusal.SqlState));
     }

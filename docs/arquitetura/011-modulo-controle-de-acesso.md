@@ -49,10 +49,16 @@ sai do alcance do sistema. Os dois são autorizados caso a caso e registrados se
 ## As funções moram na política, não aqui
 
 Quais funções existem e o que cada uma alcança está declarado num lugar só, em
-[privacidade](../privacidade/): anotação, arbitragem, curadoria do acervo, auditoria e administração
-técnica. Este módulo não guarda essa lista; aplica-a. Duas dessas funções não alcançam conteúdo
-algum, e é de propósito — quem audita e quem administra o sistema não precisam ler material para
-fazer o trabalho.
+[privacidade](../privacidade/): anotação, arbitragem, curadoria do acervo, avaliação, auditoria e
+administração técnica. Este módulo não guarda essa lista; aplica-a. Duas dessas funções não alcançam
+conteúdo algum, e é de propósito — quem audita e quem administra o sistema não precisam ler material
+para fazer o trabalho. Por isso não têm domínio e não recebem concessão.
+
+As outras quatro valem por domínio: a concessão diz a função que a pessoa exerce naquele domínio,
+e a concessão antiga, sem função, vale a do cadastro até vencer. A tela pergunta a função do domínio
+de trabalho, e o esvaziamento e a reversão, a do domínio do item. O domínio de trabalho é o que o
+seletor do cabeçalho escolhe entre os concedidos e fica guardado na sessão; sem escolha, vale o
+primeiro concedido, e com um domínio só o seletor não aparece.
 
 Reversão de pseudônimo não é alcance de função alguma: é ato autorizado por pedido. A distinção é o
 que impede que a autorização se transforme em interruptor.

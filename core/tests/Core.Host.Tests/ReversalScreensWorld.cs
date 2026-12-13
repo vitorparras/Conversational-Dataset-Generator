@@ -38,6 +38,12 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     /// <summary>The original every item of the world stands its marker for, sealed in its map and shown only by a revelation.</summary>
     internal const string Original = "zqx-original-sintetico-48291307";
 
+    /// <summary>The grants the gate of the world reads, written as the database holds them: the third of the curation curates in the other domain alone.</summary>
+    private const string Grants =
+        "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+        + "SELECT id, CASE name WHEN 'zqx-curadora-b' THEN 2 ELSE 1 END, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', function_name "
+        + "FROM public.person WHERE active AND function_name IN ('Anotação', 'Curadoria do acervo')";
+
     private static readonly string[] Labels = ["texto-bruto/1/v1", "texto-bruto/2/v1", "mapa-reversao/1/v1", "mapa-reversao/2/v1"];
 
     private readonly MapKeySource key;
@@ -88,6 +94,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 "SELECT set_config('app.domain', '1', true)",
                 ItemTexts.VersionRow(1),
             ]);
+        await database.RunAsOwnerAsync(Grants);
         var ids = await database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name LIKE 'zqx-curadora%' ORDER BY name");
         (long Curator, long Second, long Other) people = (Parsed(ids[0]), Parsed(ids[1]), Parsed(ids[2]));
         var clock = new StillClock();

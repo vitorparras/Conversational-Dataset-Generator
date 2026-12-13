@@ -114,10 +114,10 @@ internal static class RerunScreensEndpoint
             : ScreenResult.NotFound(context);
     }
 
-    /// <summary>The active domain of whoever entered, the first granted until #112, with its identifier; none when no domain is granted or the name is of no domain.</summary>
+    /// <summary>The domain of work of whoever entered, as the screen gate chose it, with its identifier; none when no domain is granted or the name is of no domain.</summary>
     private static async Task<EmptyingScreensEndpoint.ActiveDomain?> ActiveAsync(HttpContext context, RerunDesk desk)
     {
-        var granted = context.Features.Get<ScreenReach>()?.Granted.FirstOrDefault();
+        var granted = context.Features.Get<ScreenReach>()?.Active;
         return granted is not null && await desk.DomainIdOfAsync(granted, context.RequestAborted) is { } id ? new EmptyingScreensEndpoint.ActiveDomain(granted, id) : null;
     }
 

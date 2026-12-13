@@ -2,6 +2,7 @@ using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Domains;
 using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
@@ -76,7 +77,7 @@ public sealed class ReversalRequests
             return (new ReversalResult(ReversalOutcome.TooWide) { Scope = wide }, CustodyEvent.ReversalRequestRefusedByScope(person, domain, wide));
         }
 
-        if (!await ReversalStanding.IsCurationAsync(scope, person, cancellationToken).ConfigureAwait(false))
+        if (!await DomainFunction.IsCurationAsync(scope, person, domain, cancellationToken).ConfigureAwait(false))
         {
             return (new ReversalResult(ReversalOutcome.NotCuration), CustodyEvent.ReversalRequestRefused(person, request.ItemId, request.Marker, CustodyReason.ReversalFunction));
         }

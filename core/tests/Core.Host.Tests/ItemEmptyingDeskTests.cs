@@ -74,6 +74,17 @@ public sealed class ItemEmptyingDeskTests
     }
 
     [DatabaseFact]
+    public async Task CurationOfAnotherDomainCannotEmptyTheItem()
+    {
+        await using var world = await EmptyingWorld.CreateAsync();
+
+        var result = await world.EmptyAsync(world.CuratorOfTheOtherDomain, EmptyingMotive.ContractRequirement, Protocol);
+        var record = await world.Desk.RecordOfAsync(1, EmptyingWorld.Item, TestContext.Current.CancellationToken);
+
+        Assert.Equal((EmptyingOutcome.AuthorWithoutFunction, null), (result.Outcome, record));
+    }
+
+    [DatabaseFact]
     public async Task EmptyingWithoutARequestIsRefused()
     {
         await using var world = await EmptyingWorld.CreateAsync();

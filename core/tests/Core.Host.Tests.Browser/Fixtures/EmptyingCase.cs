@@ -58,7 +58,11 @@ internal sealed class EmptyingCase : IAsyncDisposable
                         .AddSingleton(provider => ItemEmptyingDesk.On(provider.GetRequiredService<NpgsqlDataSource>())),
                 Screens = EmptyingScreensEndpoint.Map,
                 Prepare = SeedAsync,
-                Finish = started => started.AddPersonAsync(ungranted, PersonFunctions.Curation, cancellationToken),
+                Finish = async started =>
+                {
+                    _ = await started.AddPersonAsync(ungranted, PersonFunctions.Curation, cancellationToken);
+                    await started.Database.RunAsOwnerAsync(SeededGrants.Granting(started.CuratorId, 1, PersonFunctions.Curation));
+                },
             },
             cancellationToken);
         return new EmptyingCase(host, ungranted);

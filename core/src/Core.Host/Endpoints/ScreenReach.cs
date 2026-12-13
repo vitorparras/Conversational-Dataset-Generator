@@ -28,6 +28,9 @@ internal sealed class ScreenReach
     /// <summary>The domains granted, which the selector of the header lists.</summary>
     internal IEnumerable<string> Granted { get; }
 
+    /// <summary>The domain of work, one of the granted, whose function the reach holds; none with no domain granted.</summary>
+    internal string? Active { get; init; }
+
     /// <summary>How many notices of the person were not read, which the header and the start say.</summary>
     internal int Unread { get; init; }
 

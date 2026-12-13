@@ -2,18 +2,15 @@ using System.Text.Json;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Custody.Chain;
-using Core.Persistence.People;
 using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
 
 namespace Core.Persistence.Content.Reversal;
 
-/// <summary>Where a request stands, whether a person is of the curation, and why a request asks and what for as they go sealed.</summary>
+/// <summary>Where a request stands, and why a request asks and what for as they go sealed.</summary>
 internal static class ReversalStanding
 {
-    private const string FunctionOfPerson = "SELECT function_name FROM public.person WHERE id = @person";
-
     /// <summary>The moment of the database in the transaction, the one its triggers judge a term with: a row of no domain, so not among the queries of the content.</summary>
     private const string Now = "SELECT pg_catalog.now()";
 
@@ -48,10 +45,6 @@ internal static class ReversalStanding
             RevealedAt = Held(row.IsDBNull, at, row.GetFieldValue<DateTimeOffset>),
         };
     }
-
-    internal static async Task<bool> IsCurationAsync(CustodyScope scope, long personId, CancellationToken cancellationToken) =>
-        await ScalarAsync(scope, (FunctionOfPerson, [new("person", NpgsqlDbType.Bigint, personId)]), cancellationToken).ConfigureAwait(false) is string function
-        && string.Equals(function, PersonFunctions.Curation, StringComparison.Ordinal);
 
     internal static string Sealable(ReversalRequest request) => JsonSerializer.Serialize(new Justification(request.Reason, request.Use));
 

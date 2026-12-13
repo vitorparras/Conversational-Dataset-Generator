@@ -163,6 +163,37 @@ public sealed class SessionStore
         }
     }
 
+    /// <summary>Keeps with the session the domain of work the person chose, which goes when the session does; an identifier the store does not know is left alone.</summary>
+    public void Choose(string? identifier, string domain)
+    {
+        if (identifier is null)
+        {
+            return;
+        }
+
+        lock (gate)
+        {
+            if (sessions.TryGetValue(identifier, out var entry))
+            {
+                sessions[identifier] = entry with { Domain = domain };
+            }
+        }
+    }
+
+    /// <summary>The domain of work chosen in the session; null when none was chosen or the store does not know the identifier. Reading it does not use the session.</summary>
+    public string? DomainOf(string? identifier)
+    {
+        if (identifier is null)
+        {
+            return null;
+        }
+
+        lock (gate)
+        {
+            return sessions.TryGetValue(identifier, out var entry) ? entry.Domain : null;
+        }
+    }
+
     private static string NewIdentifier() => Convert.ToHexString(RandomNumberGenerator.GetBytes(IdentifierBytes));
 
     private bool Passed(Entry entry, DateTimeOffset now) => now - entry.LastActivity > lifetimes.Idle || now - entry.Start > lifetimes.Absolute;
@@ -175,5 +206,5 @@ public sealed class SessionStore
         }
     }
 
-    private sealed record Entry(long PersonId, DateTimeOffset Start, DateTimeOffset LastActivity, string ListingId, string Device);
+    private sealed record Entry(long PersonId, DateTimeOffset Start, DateTimeOffset LastActivity, string ListingId, string Device, string? Domain = null);
 }

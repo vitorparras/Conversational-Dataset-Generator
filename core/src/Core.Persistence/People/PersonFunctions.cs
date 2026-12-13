@@ -23,6 +23,10 @@ public static class PersonFunctions
         Administration,
     ];
 
+    /// <summary>Whether the name is one of the accepted that work in a domain: all but the administration of the system and the audit, which hold no domain.</summary>
+    public static bool HoldsADomain(string? function) =>
+        function is not null && IsAccepted(function) && !string.Equals(function, Administration, StringComparison.Ordinal) && !string.Equals(function, Audit, StringComparison.Ordinal);
+
     /// <summary>Whether the name is one of the accepted, letter by letter.</summary>
     public static bool IsAccepted(string function) => Accepted.Contains(function, StringComparer.Ordinal);
 }

@@ -6,7 +6,10 @@ using Npgsql;
 
 namespace Core.Host.Tests;
 
-/// <summary>A migrated database of its own with two domains, a curator, an annotator, an auditor and one item with content in the first domain, put in by the owner.</summary>
+/// <summary>
+/// A migrated database of its own with two domains, a curator, an annotator, an auditor, a person who annotates in the first domain and curates in the second, and one item with
+/// content in the first domain, put in by the owner.
+/// </summary>
 internal sealed class EmptyingWorld : IAsyncDisposable
 {
     internal const long Item = 1;
@@ -22,6 +25,13 @@ internal sealed class EmptyingWorld : IAsyncDisposable
 
     private const string PersonOf = "SELECT id FROM public.person WHERE name = @name";
 
+    private const string OtherCurator = "INSERT INTO public.person (name, function_name) VALUES ('zqx-curator-b', 'Curadoria do acervo')";
+
+    private const string OtherCuratorGrants =
+        "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+        + "SELECT id, domain, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', function FROM public.person, "
+        + "(VALUES (1, 'Anotação'), (2, 'Curadoria do acervo')) AS granted (domain, function) WHERE name = 'zqx-curator-b'";
+
     private readonly ScratchDatabase database;
 
     private EmptyingWorld(ScratchDatabase database, NpgsqlDataSource source, long[] people)
@@ -32,6 +42,7 @@ internal sealed class EmptyingWorld : IAsyncDisposable
         Curator = people[0];
         Annotator = people[1];
         Auditor = people[2];
+        CuratorOfTheOtherDomain = people[3];
     }
 
     internal NpgsqlDataSource Source { get; }
@@ -42,6 +53,8 @@ internal sealed class EmptyingWorld : IAsyncDisposable
 
     internal long Annotator { get; }
 
+    internal long CuratorOfTheOtherDomain { get; }
+
     internal long Auditor { get; }
 
     internal static async Task<EmptyingWorld> CreateAsync()
@@ -50,6 +63,7 @@ internal sealed class EmptyingWorld : IAsyncDisposable
         await database.RunAsOwnerAsync(
             "INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b')",
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-annotator', 'Anotação'), ('zqx-curator', 'Curadoria do acervo'), ('zqx-auditor', 'Auditoria')");
+        await database.RunAsOwnerAsync([.. SeededGrants.FollowingTheRegistry, OtherCurator, OtherCuratorGrants]);
         await database.RunAsOwnerAsync(
         [
             .. SeededBatches.Statements(1, 2), "SELECT set_config('app.domain', '1', true)", ItemTexts.VersionRow(1), WithContent, MapOfTheItem,
@@ -59,6 +73,7 @@ internal sealed class EmptyingWorld : IAsyncDisposable
             await PersonIdAsync(database, "zqx-curator"),
             await PersonIdAsync(database, "zqx-annotator"),
             await PersonIdAsync(database, "zqx-auditor"),
+            await PersonIdAsync(database, "zqx-curator-b"),
         ];
         return new EmptyingWorld(database, NpgsqlDataSource.Create(database.AppConnectionString), people);
     }

@@ -225,6 +225,17 @@ public sealed partial class ComposeFileTests
         Assert.Contains(Example, line => Regex.IsMatch(line, @"^INGESTION_REVIEW_SAMPLE_SIZE=[1-9]\d*$"));
     }
 
+    /// <summary>The compose has no condition on the kind, and the core refuses an empty value, so the declaration a real installation demands is required of every one.</summary>
+    [Theory]
+    [InlineData("CDG_Custody__LastRecoveryTest: ${CUSTODY_LAST_RECOVERY_TEST:?")]
+    [InlineData("CDG_Custody__Holder: ${CUSTODY_HOLDER:?")]
+    public void TheCoreTakesTheDeclarationOfTheSafekeepingCopyFromTheOperator(string entry)
+    {
+        var environment = ComposeEntries.Under(ComposeEntries.Service(Lines, "core"), "environment");
+
+        Assert.Contains(environment, line => line.StartsWith(entry, StringComparison.Ordinal));
+    }
+
     [Fact]
     public void OnlyTheDatabaseAndTheCorePublishAPortAndOnlyOnLoopback()
     {
@@ -270,7 +281,16 @@ public sealed partial class ComposeFileTests
             script.IndexOf("umask 077") < script.FindIndex(line => line.StartsWith("mkdir", StringComparison.Ordinal)),
             "a pasta nasce fechada, para que os nomes dos arquivos não fiquem listáveis");
         Assert.Contains("for name in postgres_password owner_password app_password; do", script);
-        Assert.Contains("  [ -e \"$folder/$name\" ] || openssl rand -hex 16 > \"$folder/$name\"", script);
+        Assert.Contains(script, line => line.StartsWith("  [ -e \"$folder/$name\" ] || openssl rand -hex 16 ", StringComparison.Ordinal));
+    }
+
+    /// <summary>The openssl of Windows ends its line with a carriage return, which the server would take into the password of the role.</summary>
+    [Fact]
+    public void TheToolWritesEachPasswordWithoutACarriageReturn()
+    {
+        var script = DatabaseTool.ReadRepositoryLines("tools/database/new_secrets.sh");
+
+        Assert.Contains("  [ -e \"$folder/$name\" ] || openssl rand -hex 16 | tr -d '\\r' > \"$folder/$name\"", script);
     }
 
     [Fact]

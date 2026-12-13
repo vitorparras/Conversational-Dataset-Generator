@@ -23,7 +23,8 @@ pré-carregada. O script de `tools/database/init/01-database.sh` cria o banco `c
 dono do banco e do esquema, e o papel `app`, que só conecta e não é dono de nada. O banco é o
 serviço `database` do `compose.yml` da raiz, que publica a porta só em `127.0.0.1`. As três
 senhas, a do superusuário, a do `owner` e a do `app`, ficam em arquivos de `SECRETS_DIR`, fechados
-aos outros, que `tools/database/new_secrets.sh` gera com 32 caracteres cada. O
+aos outros, que `tools/database/new_secrets.sh` gera com 32 caracteres cada, sem o `\r` que o
+`openssl` do Windows põe no fim da linha e o banco tomaria como parte da senha. O
 `.env.example` nomeia essa pasta, sem senha, e traz as demais variáveis, todas fora do prefixo
 `CDG_`, que o núcleo lê do ambiente e recusa quando não reconhece; as do shell valem sobre as dele.
 
@@ -67,7 +68,10 @@ como pedem [0041](../decisoes/0041-distribuicao-do-servico-de-linguagem.md) e
 `GRANTS_NOTICE_LEAD` levam `Grants:MaximumDays` e `Grants:NoticeLead`, obrigatórias ao servir
 ([060](060-configuracao-do-nucleo.md)); faltando uma no `.env`, o compose recusa subir. O mesmo vale
 para `INGESTION_REVIEW_SAMPLE_SIZE`, que leva `Ingestion:ReviewSampleSize`: sem ela, o sorteio da
-amostra de um lote é recusado.
+amostra de um lote é recusado. `CUSTODY_LAST_RECOVERY_TEST` e `CUSTODY_HOLDER` levam
+`Custody:LastRecoveryTest` e `Custody:Holder`, que a instalação real declara ([060](060-configuracao-do-nucleo.md)):
+como o compose não distingue o tipo e o núcleo recusa valor vazio, ele as exige também na
+demonstração.
 
 Nenhum contêiner ganha privilégio novo; todos descartam as capacidades do kernel, rodam com a raiz
 do sistema de arquivos só de leitura e com limite de memória, processador e processos. Só o `tls`

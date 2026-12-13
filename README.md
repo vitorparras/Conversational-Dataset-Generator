@@ -68,6 +68,14 @@ KEYS="$(mktemp -d)"; ( umask 077; head -c 32 /dev/urandom | base64 > "$KEYS/chav
   -subj /CN=localhost -days 30 -keyout tls.key -out tls.crt 2> /dev/null )
 ```
 
+On Windows the `umask` does not close the files to other users, and the core refuses to start;
+leave the key files to your user alone, as [024](docs/operacao/024-arquivos-de-custodia-da-chave.md) asks:
+
+```
+( cd "$KEYS" && for f in chave rotulos epocas tls.key; do
+  MSYS_NO_PATHCONV=1 icacls "$f" /inheritance:r /grant:r "$USERNAME:F" > /dev/null; done )
+```
+
 The database, with the three passwords of `tools/database/new_secrets.sh`, 32 characters each, in
 files closed to others; the other variables come from `.env.example`, and the shell's win over it:
 
@@ -104,7 +112,9 @@ CDG_DATABASE__PASSWORD="$(cat "$SECRETS/app_password")" dotnet run --project cor
 ```
 
 `ITERACOES` is a placeholder for the password work factor
-([0047](docs/decisoes/0047-fator-de-trabalho-das-senhas.md)). Next come the first person
+([0047](docs/decisoes/0047-fator-de-trabalho-das-senhas.md)). A real installation writes `real` in
+place of `demonstracao` and also declares `--Custody:LastRecoveryTest` and `--Custody:Holder`
+([024](docs/operacao/024-arquivos-de-custodia-da-chave.md)). Next come the first person
 ([028](docs/operacao/028-criar-primeira-pessoa.md)), the screens at `https://127.0.0.1:5080/` and
 opening submissions ([057](docs/operacao/057-abrir-o-envio-numa-instalacao-nova.md)). What each key
 accepts and refuses: [060](docs/operacao/060-configuracao-do-nucleo.md); the database and the

@@ -80,7 +80,7 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
 
         var rows = await database.EventsAsync();
         var target = rows[plan.Target % rows.Count];
-        var field = plan.Field % (target.Step == "verify_chain" ? FieldsOfAVerdict : FieldsOfAnEvent);
+        var field = plan.Field % (target.Step is "verify_chain" or "metrics_read" ? FieldsOfAVerdict : FieldsOfAnEvent);
         // The verdict written next links to the digest the tip holds at that moment, so a digest changed at the tip could not be put back and verify again.
         var tampered = Tampering.Of(target, target == rows[^1] && field == 4 ? 3 : field, plan.Delta);
         await database.RunAsSuperuserAsync(tampered.Change);
@@ -143,8 +143,8 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
                 $"{Untrusted}UPDATE public.custody_event SET {AsItWas(row)} WHERE sequence = {row.Sequence}{Trusted}");
         }
 
-        // The first five fields are open to every event; a verdict may not change its step, its reason or what it corrects without breaking the shape the database requires of it, and a reading
-        // changes its step only to another reading, since the reference to its grant fits no other step.
+        // The first five fields are open to every event; a verdict and a reading of counts may not change their step, their reason or what they correct without breaking the shape the database
+        // requires of them, and any other reading changes its step only to another reading, since the reference to its grant fits no other step.
         private static (string Name, string Set) Set(EventRow row, int field, int delta) => field switch
         {
             0 => ("item_id", $"item_id = item_id + {delta}"),

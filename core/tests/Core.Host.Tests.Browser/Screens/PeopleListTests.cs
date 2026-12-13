@@ -34,7 +34,8 @@ public sealed class PeopleListTests(BrowserFixture browser, PeopleHostFixture pe
         // Each active person has the two acts of the administration over them and nothing else: the e-mail and the reset of the password (decision 0079).
         Assert.Equal(rows.Where(row => row[2] == "Ativa").SelectMany(row => new[] { $"E-mail de {row[0]}", $"Repor a senha de {row[0]}" }), names);
         Assert.All(names, name => Assert.DoesNotContain('@', name));
-        Assert.All(await tab.Page.Locator(".paged-list li").AllInnerTextsAsync(), text => Assert.DoesNotMatch(@"\d{4}|senha|domínio|conteúdo", text));
+        // The reset, pinned above to its exact label, is the one place a row names the password; any other mention still fails.
+        Assert.All(await tab.Page.Locator(".paged-list li").AllInnerTextsAsync(), text => Assert.DoesNotMatch(@"\d{4}|senha|domínio|conteúdo", text.Replace("Repor a senha de ", string.Empty, StringComparison.Ordinal)));
     }
 
     [Fact]

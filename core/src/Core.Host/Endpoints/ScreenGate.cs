@@ -12,6 +12,7 @@ namespace Core.Host.Endpoints;
 /// that works in a domain is the one of the grant of the domain of work, which <see cref="ActiveOf"/> chooses.
 /// A screen the function does not reach, a route that declares no access, page or not, and a page asked of a route that does not exist get one answer, from
 /// <see cref="NotFoundAsync"/>: 404, with the page of an address that leads nowhere when a page was asked for and with no body otherwise, so nothing tells them apart.
+/// The refusal of a route that exists, to a session, goes to the chain with the person before the answer (<see cref="RefusalRecord"/>); the log never has the person.
 /// </summary>
 internal static class ScreenGate
 {
@@ -35,22 +36,34 @@ internal static class ScreenGate
     /// The answer of a route the one who entered does not reach, which is the one of <see cref="NotFoundAsync"/>; a person whose password another person set is sent to the
     /// change of the password when a page is asked for, and answered with a problem of 403 otherwise, which says what the page of the change says.
     /// </summary>
-    internal static Task RefuseAsync(HttpContext context, ScreenReach reach)
+    internal static async Task RefuseAsync(HttpContext context, ScreenReach reach)
     {
-        LogRefusal(context, ReasonOf(context, reach));
+        var reason = ReasonOf(context, reach);
+        LogRefusal(context, reason);
+        await RecordAsync(context, reason).ConfigureAwait(false);
         if (!reach.PasswordExpired)
         {
-            return NotFoundAsync(context);
+            await NotFoundAsync(context).ConfigureAwait(false);
+            return;
         }
 
         if (!SessionGate.AsksForPage(context.Request))
         {
-            return Results.Problem(PasswordScreen.ExpiredText, statusCode: StatusCodes.Status403Forbidden).ExecuteAsync(context);
+            await Results.Problem(PasswordScreen.ExpiredText, statusCode: StatusCodes.Status403Forbidden).ExecuteAsync(context).ConfigureAwait(false);
+            return;
         }
 
         PageRedirect.To(context.Response, ScreenPaths.AccountChange);
-        return Task.CompletedTask;
     }
+
+    /// <summary>Writes to the chain, before the answer, the refusal of a route that exists to the person of a session; a route that does not exist stays in the log alone.</summary>
+    private static Task RecordAsync(HttpContext context, AccessRefusal reason) =>
+        reason is AccessRefusal.NotReached or AccessRefusal.NoAccessDeclared
+        && context.GetEndpoint() is RouteEndpoint { RoutePattern.RawText: { } route }
+        && RequestReader.SessionOf(context) is { } subject
+        && context.RequestServices.GetService<RefusalRecord>() is { } record
+            ? record.RecordAsync(subject, reason, route)
+            : Task.CompletedTask;
 
     /// <summary>The one answer of an address that leads nowhere the one who entered may go.</summary>
     internal static Task NotFoundAsync(HttpContext context)

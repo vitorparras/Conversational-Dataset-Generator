@@ -6,20 +6,20 @@ internal sealed class RefusalMinute
     private static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
 
     // shortcut: an entry is never dropped; it grows to people × routes × reasons at most, so drop the old ones if that ever counts.
-    private readonly Dictionary<(long Person, string Route, AccessRefusal Reason), DateTimeOffset> admitted = [];
+    private readonly Dictionary<(long Subject, string Route, AccessRefusal Reason), DateTimeOffset> admitted = [];
     private readonly Lock gate = new();
 
     /// <summary>Whether this refusal goes to the chain: the first of the three, or the first a minute or more after the last that went.</summary>
-    internal bool Admits(long person, string route, AccessRefusal reason, DateTimeOffset now)
+    internal bool Admits(long subject, string route, AccessRefusal reason, DateTimeOffset now)
     {
         lock (gate)
         {
-            if (admitted.TryGetValue((person, route, reason), out var last) && now - last < Window)
+            if (admitted.TryGetValue((subject, route, reason), out var last) && now - last < Window)
             {
                 return false;
             }
 
-            admitted[(person, route, reason)] = now;
+            admitted[(subject, route, reason)] = now;
             return true;
         }
     }

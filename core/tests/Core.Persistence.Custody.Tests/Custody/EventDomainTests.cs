@@ -1,3 +1,4 @@
+using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
@@ -5,7 +6,8 @@ namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
 /// The function that tells the audit the domain of the item of an event, over a database with two domains, a batch in each, an item in the second and a grant in the second: the answer is
-/// the number of the domain and nothing else, whatever domain the session declared, and no table that holds material is read to find it.
+/// the number of the domain and nothing else, whatever domain the session declared, and no table that holds material is read to find it. The function that lists the items of one
+/// domain, which the filter of the audit by domain uses, answers only identifiers, and the page filtered by domain finds the domain only of the events it shows (#1300).
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class EventDomainTests
@@ -32,6 +34,27 @@ public sealed class EventDomainTests
                coalesce(sum(seq_scan + coalesce(idx_scan, 0)) FILTER (WHERE relname = 'item_listing'), 0)
         FROM pg_stat_xact_user_tables WHERE schemaname = 'content'
         """;
+
+    private const string Listed = """
+        SELECT (SELECT coalesce(string_agg(i.item_kind || ':' || i.item_id, ',' ORDER BY i.item_kind, i.item_id), '') FROM public.domain_event_items(2) i),
+               (SELECT coalesce(string_agg(i.item_kind || ':' || i.item_id, ',' ORDER BY i.item_kind, i.item_id), '') FROM public.domain_event_items(1) i),
+               (SELECT coalesce(string_agg(i.item_kind || ':' || i.item_id, ',' ORDER BY i.item_kind, i.item_id), '') FROM public.domain_event_items(NULL) i),
+               (SELECT coalesce(string_agg(i.item_kind || ':' || i.item_id, ',' ORDER BY i.item_kind, i.item_id), '') FROM public.domain_event_items(999) i),
+               current_setting('app.domain', true) || '|' || current_setting('app.actor', true) || '|' || coalesce(current_setting('app.event_domain_probe', true), '')
+        """;
+
+    private const string Runners = """
+        SELECT p.proname || ':' || string_agg(CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END, ',' ORDER BY CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END)
+        FROM pg_proc p CROSS JOIN LATERAL aclexplode(p.proacl) a
+        WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('event_domain', 'domain_event_items') AND a.privilege_type = 'EXECUTE'
+        GROUP BY p.proname ORDER BY p.proname
+        """;
+
+    private const string GrantedEvent = "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
+        + "SELECT NULL, true, 'domain_grant', g.id, 'domain_granted', 'administrative_act', g.term_reference FROM public.domain_grant g WHERE g.domain_id = 2";
+
+    private const string RefusedEvent = "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
+        + "SELECT id, false, 'person', id, 'access_refused', 'route_not_reached', 'zqx-rota-recusada' FROM public.person WHERE name = 'zqx-annotator'";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -77,7 +100,84 @@ public sealed class EventDomainTests
         Assert.True(reader.GetInt64(1) > 0, "the listing of the items is where the domain of an item is found, so its scans show the function was observed");
     }
 
+    [DatabaseFact]
+    public async Task DomainEventItemsListsOnlyTheIdentifiersOfTheItemsOfTheDomainAndGivesBackWhatWasDeclared()
+    {
+        await using var database = await WorldAsync();
+        await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
+        await using var connection = await source.OpenConnectionAsync(Token);
+        await using var transaction = await connection.BeginTransactionAsync(Token);
+        await using (var declare = new NpgsqlCommand("SELECT set_config('app.domain', '1', true), set_config('app.actor', 'person:7', true)", connection, transaction))
+        {
+            _ = await declare.ExecuteScalarAsync(Token);
+        }
+
+        await using var command = new NpgsqlCommand(Listed, connection, transaction);
+        await using var reader = await command.ExecuteReaderAsync(Token);
+        Assert.True(await reader.ReadAsync(Token));
+        var grant = await GrantAsync(database);
+
+        Assert.Equal(
+            ($"domain:2,domain_grant:{grant},ingestion_batch:2,item_text:1", "domain:1,ingestion_batch:1", string.Empty, string.Empty, "1|person:7|"),
+            (reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4)));
+    }
+
+    [DatabaseFact]
+    public async Task DomainEventItemsReadsNoContentColumn()
+    {
+        await using var database = await WorldAsync();
+        await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
+        await using var connection = await source.OpenConnectionAsync(Token);
+        await using var transaction = await connection.BeginTransactionAsync(Token);
+        await using (var ask = new NpgsqlCommand(Listed, connection, transaction))
+        {
+            _ = await ask.ExecuteScalarAsync(Token);
+        }
+
+        await using var command = new NpgsqlCommand(ScansOfMaterial, connection, transaction);
+        await using var reader = await command.ExecuteReaderAsync(Token);
+        Assert.True(await reader.ReadAsync(Token));
+
+        Assert.Equal(0L, reader.GetInt64(0));
+        Assert.True(reader.GetInt64(1) > 0, "the listing of the items is where the items of a domain are found, so its scans show the function was observed");
+    }
+
+    /// <summary>Only the owner, for the triggers of the chain, and the application, for the screen of the audit, run the two functions; nobody else, and not PUBLIC.</summary>
+    [DatabaseFact]
+    public async Task OnlyTheOwnerAndTheApplicationRunTheFunctionsOfTheDomainOfAnEvent()
+    {
+        await using var database = await ScratchDatabase.MigratedAsync();
+
+        Assert.Equal(["domain_event_items:app,owner", "event_domain:app,owner"], await database.FirstColumnAsOwnerAsync(Runners));
+    }
+
+    /// <summary>
+    /// The page filtered by the second domain, one line long, over many newer events of no domain and one older of the second: the domain of each event is found only for the line
+    /// shown, never for the events the filter leaves out.
+    /// </summary>
+    [DatabaseFact]
+    public async Task PageFilteredByDomainFindsTheDomainOnlyOfTheLinesItShows()
+    {
+        await using var database = await WorldAsync();
+        await database.RunAsOwnerAsync([GrantedEvent, .. Enumerable.Repeat(RefusedEvent, 30)]);
+        await database.RunAsOwnerAsync(
+            "CREATE TABLE public.zqx_calls (called integer)",
+            "GRANT INSERT ON public.zqx_calls TO app",
+            "ALTER FUNCTION public.event_domain(text, bigint) RENAME TO zqx_event_domain",
+            "CREATE FUNCTION public.event_domain(item_kind text, item_id bigint) RETURNS integer LANGUAGE plpgsql VOLATILE AS "
+            + "$zqx$ BEGIN INSERT INTO public.zqx_calls VALUES (1); RETURN public.zqx_event_domain(item_kind, item_id); END $zqx$",
+            "GRANT EXECUTE ON FUNCTION public.event_domain(text, bigint) TO app");
+        await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
+
+        var page = await new AccessSeries(source).PageAsync(new AccessFilter(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)) { Domain = "zqx-domain-b", Take = 1 }, Token);
+
+        Assert.Equal((CustodyStep.DomainGranted, "zqx-domain-b"), (Assert.Single(page).Step, page[0].Domain));
+        Assert.Equal(["1"], await database.FirstColumnAsOwnerAsync("SELECT count(*)::text FROM public.zqx_calls"));
+    }
+
     private static int? IntOf(NpgsqlDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetInt32(column);
+
+    private static async Task<string> GrantAsync(ScratchDatabase database) => Assert.Single(await database.FirstColumnAsOwnerAsync("SELECT max(id)::text FROM public.domain_grant"));
 
     private static async Task<ScratchDatabase> WorldAsync()
     {

@@ -50,6 +50,12 @@ public sealed partial class EventsScreensRouteTests
         "INSERT INTO public.custody_event (occurred_at, actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
         + "SELECT now() - interval '40 days', id, false, 'person', id, 'access_refused', 'no_access_declared', 'zqx-rota-antiga' FROM public.person WHERE name = 'zqx-curator'";
 
+    private const string NotADay = "Escreva a data como dia, mês e ano.";
+    private const string StartErrorId = "id=\"eventos-de-erro\"";
+    private const string EndErrorId = "id=\"eventos-ate-erro\"";
+    private const string StartError = StartErrorId + " class=\"field__error\" role=\"alert\">";
+    private const string EndError = EndErrorId + " class=\"field__error\" role=\"alert\">";
+
     private static readonly string Today = DateTime.UtcNow.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
     private static readonly string FortyOneDaysAgo = DateTime.UtcNow.AddDays(-41).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
@@ -109,12 +115,16 @@ public sealed partial class EventsScreensRouteTests
             "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
             + "SELECT id, false, 'item_text', 1, 'item_emptying_refused', 'author_without_function', 'zqx-motivo' FROM public.person WHERE name = 'zqx-annotator'",
             "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) "
-            + "SELECT id, false, 'reversal_request', 1, 'reversal_authorization_refused', 'reversal_function' FROM public.person WHERE name = 'zqx-annotator'");
+            + "SELECT id, false, 'reversal_request', 1, 'reversal_authorization_refused', 'reversal_function' FROM public.person WHERE name = 'zqx-annotator'",
+            "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) "
+            + "SELECT id, false, 'reversal_authorization', 1, 'reversal_denied', 'reversal_expired' FROM public.person WHERE name = 'zqx-annotator'");
 
         var series = await PageAsync(host, $"{ScreenPaths.Events}?pessoa=zqx-annotator&recusas=sim", world.Auditor);
 
         Assert.Contains("Recusas de zqx-annotator", series, StringComparison.Ordinal);
-        Assert.Equal(4, Lines().Count(series));
+        Assert.Equal(5, Lines().Count(series));
+        Assert.Contains("Revelação de reversão", series, StringComparison.Ordinal);
+        Assert.Contains("Autorização vencida", series, StringComparison.Ordinal);
         Assert.Contains(RouteRefused, series, StringComparison.Ordinal);
         Assert.Contains("Pedido de reversão", series, StringComparison.Ordinal);
         Assert.Contains("Fora da função", series, StringComparison.Ordinal);
@@ -176,12 +186,15 @@ public sealed partial class EventsScreensRouteTests
         Assert.Contains("value=\"zqx-annotator\"", page, StringComparison.Ordinal);
         Assert.Contains($"value=\"{FortyOneDaysAgo}\"", page, StringComparison.Ordinal);
         Assert.Contains($"pessoa=zqx-annotator&de={FortyOneDaysAgo}&ate={Today}&recusas=sim&pagina=2", page, StringComparison.Ordinal);
-        Assert.Contains("Escreva a data como dia, mês e ano.", refused, StringComparison.Ordinal);
-        Assert.Equal(0, Lines().Count(refused));
-        Assert.Contains("Escreva a data como dia, mês e ano.", lastDay, StringComparison.Ordinal);
-        Assert.Equal(0, Lines().Count(lastDay));
-        Assert.Contains("O fim vem antes do início.", reversed, StringComparison.Ordinal);
-        Assert.Equal(0, Lines().Count(reversed));
+        Assert.Equal(
+            (true, false, 0),
+            (refused.Contains(StartError + NotADay, StringComparison.Ordinal), refused.Contains(EndErrorId, StringComparison.Ordinal), Lines().Count(refused)));
+        Assert.Equal(
+            (true, false, 0),
+            (lastDay.Contains(EndError + NotADay, StringComparison.Ordinal), lastDay.Contains(StartErrorId, StringComparison.Ordinal), Lines().Count(lastDay)));
+        Assert.Equal(
+            (true, false, 0),
+            (reversed.Contains(EndError + "O fim vem antes do início.", StringComparison.Ordinal), reversed.Contains(StartErrorId, StringComparison.Ordinal), Lines().Count(reversed)));
     }
 
     private static async Task<EmptyingWorld> WorldAsync()

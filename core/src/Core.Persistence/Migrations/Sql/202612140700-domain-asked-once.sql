@@ -124,3 +124,41 @@ BEGIN
     INSERT INTO public.restore_window (state, approved) VALUES ('closed', approved);
 END
 $close$;
+
+-- The items of one domain an event may name, for the filter of the audit by domain: the domain asked once, so the page is filtered before it is cut, and not by asking the
+-- domain of every event. Answers the kind and the identifier of each item and nothing else, under the probe of public.event_domain, and gives back what the transaction declared.
+CREATE FUNCTION public.domain_event_items(of_domain integer) RETURNS TABLE (item_kind text, item_id bigint)
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = pg_catalog
+AS $items$
+DECLARE
+    previous text := pg_catalog.current_setting('app.domain', true);
+    previous_actor text := pg_catalog.current_setting('app.actor', true);
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM public.domain d WHERE d.id = of_domain) THEN
+        RETURN;
+    END IF;
+
+    PERFORM pg_catalog.set_config('app.event_domain_probe', p.token::text, true) FROM public.event_domain_probe p;
+    PERFORM pg_catalog.set_config('app.actor', 'system:event_domain', true);
+    PERFORM pg_catalog.set_config('app.domain', of_domain::text, true);
+    RETURN QUERY
+        SELECT 'domain'::text, of_domain::bigint
+        UNION ALL SELECT 'domain_grant', g.id FROM public.domain_grant g WHERE g.domain_id = of_domain
+        UNION ALL SELECT 'item_text', l.item_id FROM content.item_listing l WHERE l.domain_id = of_domain
+        UNION ALL SELECT 'ingestion_batch', b.id FROM content.ingestion_batch b WHERE b.domain_id = of_domain
+        UNION ALL SELECT 'sanitization_rerun', r.id FROM content.sanitization_rerun r WHERE r.domain_id = of_domain
+        UNION ALL SELECT 'reversal_request', q.id FROM content.reversal_request q WHERE q.domain_id = of_domain
+        UNION ALL SELECT 'reversal_authorization', a.id FROM content.reversal_authorization a WHERE a.domain_id = of_domain
+        UNION ALL SELECT 'reversal_revelation', v.id FROM content.reversal_revelation v WHERE v.domain_id = of_domain;
+
+    PERFORM pg_catalog.set_config('app.event_domain_probe', '', true);
+    PERFORM pg_catalog.set_config('app.domain', coalesce(previous, ''), true);
+    PERFORM pg_catalog.set_config('app.actor', coalesce(previous_actor, ''), true);
+END
+$items$;
+
+REVOKE ALL ON FUNCTION public.domain_event_items(integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.domain_event_items(integer) TO app;

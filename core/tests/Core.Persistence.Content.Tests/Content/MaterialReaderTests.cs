@@ -35,7 +35,7 @@ public sealed class MaterialReaderTests
         var structure = new ItemStructure(2, 0, Said, author);
 
         var item = await world.Writer.AddPseudonymizedItemAsync(1, Spoken(author, $"zqx {author} zqx") with { Structure = structure }, Token);
-        var outline = await Reader(world).OutlineAsync(world.Actor, 1, item, Token);
+        var outline = await Outlines(world).ReadAsync(world.Actor, 1, item, Token);
 
         Assert.Equal(structure, Assert.Single(outline?.Parts ?? []).Structure);
         Assert.Equal(author, await world.OwnerInDomainAsync(1, "SELECT author_marker FROM content.item_text WHERE id = @id", ("id", item)));
@@ -56,7 +56,8 @@ public sealed class MaterialReaderTests
             () => world.Writer.AddPseudonymizedItemAsync(1, Spoken(author, "zqx") with { Structure = new ItemStructure(0, AuthorMarker: AuthorName) }, Token));
         var notAnAuthor = ItemTexts.Of(Raw, Sanitized, "zqx") with
         {
-            Map = [new NewMapEntry(author, AuthorName, false, OccurrenceDestination.Pseudonymize)], Structure = new ItemStructure(0, AuthorMarker: author),
+            Map = [new NewMapEntry(author, AuthorName, false, OccurrenceDestination.Pseudonymize)],
+            Structure = new ItemStructure(0, AuthorMarker: author),
         };
         _ = await Assert.ThrowsAsync<ArgumentException>(() => world.Writer.AddPseudonymizedItemAsync(1, notAnAuthor, Token));
 
@@ -70,7 +71,7 @@ public sealed class MaterialReaderTests
         var first = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem(Raw, Sanitized, "zqx um"), Token);
         var second = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem(Raw, Sanitized, "zqx dois"), Token);
 
-        var outline = await Reader(world).OutlineAsync(world.Actor, 1, second, Token);
+        var outline = await Outlines(world).ReadAsync(world.Actor, 1, second, Token);
 
         Assert.Equal(new (long, ItemStructure?)[] { (first, null), (second, null) }, outline?.Parts.Select(part => (part.ItemId, part.Structure)));
     }
@@ -82,7 +83,7 @@ public sealed class MaterialReaderTests
         var later = await world.Writer.AddPseudonymizedItemAsync(1, Placed(1), Token);
         var earlier = await world.Writer.AddPseudonymizedItemAsync(1, Placed(0), Token);
 
-        var outline = await Reader(world).OutlineAsync(world.Actor, 1, later, Token);
+        var outline = await Outlines(world).ReadAsync(world.Actor, 1, later, Token);
 
         Assert.Equal(new[] { earlier, later }, outline?.Parts.Select(part => part.ItemId));
     }
@@ -93,7 +94,7 @@ public sealed class MaterialReaderTests
         await using var world = await ContentWorld.CreateAsync();
         var elsewhere = await world.Writer.AddPseudonymizedItemAsync(2, Placed(0), Token);
 
-        var outline = await Reader(world).OutlineAsync(world.Actor, 1, elsewhere, Token);
+        var outline = await Outlines(world).ReadAsync(world.Actor, 1, elsewhere, Token);
         var block = await Reader(world).OpenAsync(world.Actor, 1, [elsewhere], Token);
 
         Assert.Equal((null, ContentReadOutcome.NotFound, 0L), (outline, block.Outcome, await world.ScalarAsync(Readings)));
@@ -149,6 +150,8 @@ public sealed class MaterialReaderTests
     }
 
     private static MaterialReader Reader(ContentWorld world) => new(world.DataSource, world.Content);
+
+    private static MaterialOutlineReader Outlines(ContentWorld world) => new(world.DataSource);
 
     private static NewItemText Spoken(string author, string pseudonymized) =>
         ItemTexts.Of(Raw, Sanitized, pseudonymized) with { Map = [new NewMapEntry(author, AuthorName, true, OccurrenceDestination.Pseudonymize)] };

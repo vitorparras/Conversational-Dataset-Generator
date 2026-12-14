@@ -1,6 +1,5 @@
 using System.Data;
 using Core.Persistence.Content.Sealing;
-using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain.Append;
 using Core.Persistence.Domains;
@@ -10,8 +9,7 @@ using NpgsqlTypes;
 namespace Core.Persistence.Content.Reading;
 
 /// <summary>
-/// The reading of a material by blocks (issue 126): its outline, read without a word of it and without a read of the table of the texts, and the opening of a block of its items,
-/// all or nothing in one transaction. Each item is read by a statement of its own and its reading recorded in the chain under the grant of the person, so that the server's log and
+/// The opening of a block of the items of a material (issue 126), all or nothing in one transaction. Each item is read by a statement of its own and its reading recorded in the chain under the grant of the person, so that the server's log and
 /// the chain count it alike; a block the chain refuses for one item opens none and records none, and no text is opened before the transaction commits.
 /// </summary>
 public sealed class MaterialReader
@@ -28,26 +26,6 @@ public sealed class MaterialReader
         ArgumentNullException.ThrowIfNull(protectedContent);
         this.dataSource = dataSource;
         this.protectedContent = protectedContent;
-    }
-
-    /// <summary>The outline of the material of the item, or null when the item is not of an accepted batch of the domain.</summary>
-    /// <param name="actor">Who reads.</param>
-    /// <param name="domainId">The domain the person works in, from the session.</param>
-    /// <param name="itemId">The item whose material is read.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<MaterialOutline?> OutlineAsync(ContentActor actor, int domainId, long itemId, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(actor);
-        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
-        await using (transaction.ConfigureAwait(false))
-        {
-            var command = transaction.CreateCommand(ContentQueries.ReadMaterialOutline);
-            await using (command.ConfigureAwait(false))
-            {
-                _ = command.Parameters.Add(new NpgsqlParameter("item", NpgsqlDbType.Bigint) { Value = itemId });
-                return await OutlineOfAsync(command, itemId, cancellationToken).ConfigureAwait(false);
-            }
-        }
     }
 
     /// <summary>Opens the pseudonymized text of each item given, all or nothing, the person reading under the grant in force in the domain.</summary>
@@ -77,39 +55,6 @@ public sealed class MaterialReader
                 return new BlockRead { Outcome = ContentReadOutcome.NotRecorded, Refusal = CustodyRefusals.Conflict() };
             }
         }
-    }
-
-    private static async Task<MaterialOutline?> OutlineOfAsync(NpgsqlCommand command, long itemId, CancellationToken cancellationToken)
-    {
-        var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        await using (reader.ConfigureAwait(false))
-        {
-            var parts = new List<MaterialPart>();
-            long batch = 0;
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
-                batch = reader.GetInt64(1);
-                parts.Add(PartOf(reader));
-            }
-
-            return parts.Exists(part => part.ItemId == itemId) ? new MaterialOutline(batch, parts) : null;
-        }
-    }
-
-    // The outline selects the item, its batch, its form, the four of its structure and whether it was emptied.
-    private static MaterialPart PartOf(NpgsqlDataReader reader) =>
-        new(reader.GetInt64(0), reader.IsDBNull(2) ? null : reader.GetString(2), StructureOf(reader), reader.GetBoolean(7));
-
-    private static ItemStructure? StructureOf(NpgsqlDataReader reader)
-    {
-        if (reader.IsDBNull(3))
-        {
-            return null;
-        }
-
-        int? repliesTo = reader.IsDBNull(4) ? null : reader.GetInt32(4);
-        DateTimeOffset? saidAt = reader.IsDBNull(5) ? null : reader.GetFieldValue<DateTimeOffset>(5);
-        return new ItemStructure(reader.GetInt32(3), repliesTo, saidAt, reader.IsDBNull(6) ? null : reader.GetString(6));
     }
 
     private async Task<BlockRead> RecordedAsync(ContentTransaction transaction, Opening opening, IReadOnlyList<long> items, CancellationToken cancellationToken)
@@ -173,7 +118,9 @@ public sealed class MaterialReader
     {
         { Opens: true } => new ContentReadResult
         {
-            Outcome = ContentReadOutcome.Read, RowId = row.Id, Text = protectedContent.Open(ContentColumns.PseudonymizedText, domainId, row.Envelope!, row.Key!),
+            Outcome = ContentReadOutcome.Read,
+            RowId = row.Id,
+            Text = protectedContent.Open(ContentColumns.PseudonymizedText, domainId, row.Envelope!, row.Key!),
         },
         { Emptied: true } => new ContentReadResult { Outcome = ContentReadOutcome.Emptied, RowId = row.Id },
         { Withheld: true, Envelope: not null } => new ContentReadResult { Outcome = ContentReadOutcome.Withheld, RowId = row.Id },

@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Data.Common;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
@@ -22,21 +21,6 @@ public sealed class ProtectedContentReader
     private const int FormColumn = 4;
     private const int LossesColumn = 5;
     private const int WithheldColumn = 6;
-
-    // Not static: the mutation reuses the test process, and a static initializer that already ran is never mutated.
-    private readonly FrozenDictionary<ProtectedColumn, ColumnReading> readings = new Dictionary<ProtectedColumn, ColumnReading>
-    {
-        [ContentColumns.RawText] = new(CustodyItemKind.ItemText, CustodyStep.RawTextRead, ContentQueries.ReadRawText, ContentQueries.ReadFirstRawText) { UnderGrant = true },
-        [ContentColumns.SanitizedText] = new(CustodyItemKind.ItemText, CustodyStep.SanitizedTextRead, ContentQueries.ReadSanitizedText) { UnderGrant = true },
-        [ContentColumns.PseudonymizedText] = new(CustodyItemKind.ItemText, CustodyStep.PseudonymizedTextRead, ContentQueries.ReadPseudonymizedText) { UnderGrant = true },
-        [ContentColumns.Occurrences] = new(CustodyItemKind.ItemText, CustodyStep.OccurrencesRead, ContentQueries.ReadOccurrences) { UnderGrant = true },
-        [ContentColumns.Entries] = new(CustodyItemKind.ReversalMap, CustodyStep.ReversalEntriesRead, ContentQueries.ReadReversalEntries, ContentQueries.ReadFirstEntries),
-        [ContentColumns.Origin] = new(CustodyItemKind.IngestionBatch, CustodyStep.OriginRead, ContentQueries.ReadBatchOrigin) { UnderGrant = true },
-        [ContentColumns.ReversalRequestText] = new(CustodyItemKind.ReversalRequest, CustodyStep.ReversalRequestRead, ContentQueries.ReadReversalRequestText)
-        {
-            Reason = CustodyReason.AdministrativeAct,
-        },
-    }.ToFrozenDictionary();
 
     private readonly NpgsqlDataSource dataSource;
     private readonly ProtectedContent protectedContent;
@@ -80,7 +64,7 @@ public sealed class ProtectedContentReader
 
     private async Task<ContentReadResult> ReadingAsync(ContentRead request, bool first, Lookup? held, CancellationToken cancellationToken)
     {
-        var reading = readings.GetValueOrDefault(request.Column) ?? throw new ArgumentException("The column is not a protected column of the content.", nameof(request));
+        var reading = ReadingOf(request.Column) ?? throw new ArgumentException("The column is not a protected column of the content.", nameof(request));
         var statement = first ? reading.First ?? throw new ArgumentException("The column has no first reading.", nameof(request)) : reading.Query;
         var stored = await FetchAsync(request, reading, held ?? new Lookup(statement, request.RowId, first), cancellationToken).ConfigureAwait(false);
         if (!stored.Found || stored.Envelope is null || stored.Withheld)
@@ -180,6 +164,22 @@ public sealed class ProtectedContentReader
 
         return new ItemAccommodation(reader.GetString(FormColumn), reader.GetString(LossesColumn).Split(','));
     }
+
+    // One arm per column, built only when that column is read: a mutant of an arm is covered only by the tests that read its column, not by every test that builds a reader.
+    private static ColumnReading? ReadingOf(ProtectedColumn column) => column switch
+    {
+        _ when column == ContentColumns.RawText => new(CustodyItemKind.ItemText, CustodyStep.RawTextRead, ContentQueries.ReadRawText, ContentQueries.ReadFirstRawText) { UnderGrant = true },
+        _ when column == ContentColumns.SanitizedText => new(CustodyItemKind.ItemText, CustodyStep.SanitizedTextRead, ContentQueries.ReadSanitizedText) { UnderGrant = true },
+        _ when column == ContentColumns.PseudonymizedText => new(CustodyItemKind.ItemText, CustodyStep.PseudonymizedTextRead, ContentQueries.ReadPseudonymizedText) { UnderGrant = true },
+        _ when column == ContentColumns.Occurrences => new(CustodyItemKind.ItemText, CustodyStep.OccurrencesRead, ContentQueries.ReadOccurrences) { UnderGrant = true },
+        _ when column == ContentColumns.Entries => new(CustodyItemKind.ReversalMap, CustodyStep.ReversalEntriesRead, ContentQueries.ReadReversalEntries, ContentQueries.ReadFirstEntries),
+        _ when column == ContentColumns.Origin => new(CustodyItemKind.IngestionBatch, CustodyStep.OriginRead, ContentQueries.ReadBatchOrigin) { UnderGrant = true },
+        _ when column == ContentColumns.ReversalRequestText => new(CustodyItemKind.ReversalRequest, CustodyStep.ReversalRequestRead, ContentQueries.ReadReversalRequestText)
+        {
+            Reason = CustodyReason.AdministrativeAct,
+        },
+        _ => null,
+    };
 
     private static ContentReadOutcome Unread(StoredValue stored) => stored switch
     {

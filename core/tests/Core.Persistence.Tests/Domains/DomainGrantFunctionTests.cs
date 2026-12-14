@@ -170,6 +170,8 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
         await using var asked = owner!.CreateCommand(DomainGrantStatements.FunctionIn);
         _ = asked.Parameters.AddWithValue("person", personId);
         _ = asked.Parameters.AddWithValue("domain", domainId);
+        _ = asked.Parameters.AddWithValue("administration", PersonFunctions.Administration);
+        _ = asked.Parameters.AddWithValue("audit", PersonFunctions.Audit);
         return await asked.ExecuteScalarAsync(Token);
     }
 

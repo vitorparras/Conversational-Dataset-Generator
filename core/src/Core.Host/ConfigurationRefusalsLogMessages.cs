@@ -21,7 +21,7 @@ internal static partial class ConfigurationRefusalsLogMessages
     internal static partial void ChangeWillNotBeAppliedNotRecorded(this ILogger logger, long change, ApplicationRefusal reason, CustodyOutcome outcome);
 
     [LoggerMessage(
-        EventId = 350,
+        EventId = 376,
         Level = LogLevel.Error,
         Message = "O registro das alterações de configuração que não serão aplicadas não chegou ao fim: {FailureType}; a próxima rodada tenta de novo")]
     internal static partial void ConfigurationRefusalsFailed(this ILogger logger, string failureType);

@@ -9,7 +9,7 @@ namespace Core.Host.Domains;
 [SuppressMessage("ApiDesign", "RS0030", Justification = "The generated bodies are the one sanctioned caller of ILogger.Log.")]
 internal static partial class GrantEndingLogMessages
 {
-    [LoggerMessage(EventId = 366, Level = LogLevel.Warning, Message = "O aviso de concessões perto do fim não rodou, falha {FailureType}; a próxima rodada tenta de novo")]
+    [LoggerMessage(EventId = 378, Level = LogLevel.Warning, Message = "O aviso de concessões perto do fim não rodou, falha {FailureType}; a próxima rodada tenta de novo")]
     internal static partial void EndingNoticeFailed(this ILogger logger, string failureType);
 
     [LoggerMessage(EventId = 367, Level = LogLevel.Warning, Message = "{Count} concessões perto do fim não têm a quem avisar: quem concedeu não está ativo e o domínio não tem Curadoria ativa")]

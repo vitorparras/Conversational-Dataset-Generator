@@ -120,13 +120,29 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
         return new ReversalScreensWorld(submissions, host, people, clock, key);
     }
 
-    /// <summary>A pseudonymized item of the domain with one marker of its own, written as the pseudonymization writes it.</summary>
-    internal async Task<(long Item, string Marker)> ItemAsync()
+    /// <summary>A pseudonymized item of the domain with one marker of its own, written as the pseudonymization writes it, by the curator of the case.</summary>
+    internal Task<(long Item, string Marker)> ItemAsync() => ItemInAsync(SubmissionWorld.Domain);
+
+    /// <summary>A pseudonymized item of the domain in a batch of its own still open, which the stock does not show.</summary>
+    internal async Task<long> ItemOfAnOpenBatchAsync()
+    {
+        await Submissions.Database.RunAsOwnerAsync(
+            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
+            $"SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '{SubmissionWorld.Domain}', false)",
+            $"INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition) SELECT {SubmissionWorld.Domain}, 'open', min(id), 'restrita' FROM public.person",
+            "SELECT set_config('app.domain', '', false)",
+            "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
+        // The rows of a batch are seen only in its domain, which the owner declares no longer: the superuser reads past the policy.
+        var batch = Parsed(await ScalarAsync("SELECT max(id)::text FROM content.ingestion_batch"));
+        return (await ItemInAsync(batch)).Item;
+    }
+
+    private async Task<(long Item, string Marker)> ItemInAsync(long batch)
     {
         const int domain = SubmissionWorld.Domain;
         var marker = ItemTexts.Marker();
         var item = ItemTexts.Of("zqx-bruto", "zqx-limpo", $"zqx {marker} zqx") with { Map = [new NewMapEntry(marker, Original, false, OccurrenceDestination.Pseudonymize)] };
-        var written = await new ContentWriter(Submissions.DataSource, Submissions.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(domain, domain, item, Token);
+        var written = await new ContentWriter(Submissions.DataSource, Submissions.Content).As(ContentActor.Person(Curator)).AddPseudonymizedItemAsync(domain, batch, item, Token);
         return (Assert.NotNull(written.ItemId), marker);
     }
 
@@ -221,6 +237,9 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     /// <summary>From now on the key reads as unreadable, as a file damaged after the start would.</summary>
     internal void LoseTheKey() => key.Lost = true;
 
+    /// <summary>Does the act once, the next time the key is read, which on the screen of an item is after the gate and the facts let the person through and before the text is read.</summary>
+    internal void BeforeTheNextKey(Func<Task> act) => key.Before = act;
+
     private static long Parsed(string id) => long.Parse(id, NumberStyles.None, CultureInfo.InvariantCulture);
 
     private async Task<Reply> SendAsync(HttpRequestMessage request, long? person)
@@ -235,18 +254,30 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     {
         public string Origin => "zqx-test";
 
+        private Func<Task>? before;
+
         internal bool Lost { get; set; }
 
-        public Task<MasterKeyReading> ReadAsync(CancellationToken cancellationToken)
+        internal Func<Task>? Before
         {
+            set => before = value;
+        }
+
+        public async Task<MasterKeyReading> ReadAsync(CancellationToken cancellationToken)
+        {
+            if (Interlocked.Exchange(ref before, null) is { } act)
+            {
+                await act();
+            }
+
             if (Lost)
             {
-                return Task.FromResult(MasterKeyReading.Unreadable("zqx-chave-ilegivel"));
+                return MasterKeyReading.Unreadable("zqx-chave-ilegivel");
             }
 
             var key = Enumerable.Range(0, MasterKey.Length).Select(index => (byte)(0x5A ^ ((index * 29) + 3))).ToArray();
             var secret = Enumerable.Range(0, MasterKey.Length).Select(index => (byte)(0xA7 ^ ((index * 31) + 11))).ToArray();
-            return Task.FromResult(MasterKeyReading.FromBytes(key, DerivationLabels.Of(Labels), CustodyEpochs.Of(new Dictionary<int, byte[]> { [1] = secret }), "zqx-test"));
+            return MasterKeyReading.FromBytes(key, DerivationLabels.Of(Labels), CustodyEpochs.Of(new Dictionary<int, byte[]> { [1] = secret }), "zqx-test");
         }
     }
 

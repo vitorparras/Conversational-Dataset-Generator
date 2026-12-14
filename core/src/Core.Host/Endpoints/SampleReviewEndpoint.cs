@@ -113,9 +113,7 @@ internal static class SampleReviewEndpoint
 
             if (withoutGrant)
             {
-                var refused = ScreenResult.Of(context, typeof(WithoutGrantScreen), WithoutGrantScreen.Title);
-                refused.StatusCode = StatusCodes.Status403Forbidden;
-                return refused;
+                return ScreenResult.WithoutGrant(context);
             }
 
             return outcome == BatchReviewOutcome.NotSampled

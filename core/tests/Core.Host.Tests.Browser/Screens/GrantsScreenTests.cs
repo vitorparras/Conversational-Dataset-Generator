@@ -11,7 +11,7 @@ namespace Core.Host.Tests.Browser.Screens;
 /// <summary>
 /// The screens of the grants (#601) in a real Chromium, over the host with the real gates and the real route: the list marks the grant that ends within the lead in words and sign, the one
 /// that ends first at the top, and shows no purpose of a grant; a grant is made with the keyboard alone, and the form and its answer have no violation of WCAG 2.1 A and AA; a revocation
-/// asks for confirmation on a page of its own, which opens with the focus on its question; and the list stacks at the width of a phone without scrolling sideways.
+/// asks for confirmation on a page of its own, which opens with no focus moved to its question; and the list stacks at the width of a phone without scrolling sideways.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture grants) : IClassFixture<GrantHostFixture>
@@ -20,6 +20,9 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
     private const string Rows = "[aria-labelledby=concessoes-legenda] tbody tr";
     private const string Overflow = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
     private const string FocusedId = "() => document.activeElement.id";
+
+    // The outline of the field itself, from a rule every browser applies, not from a part of the field that only one engine draws.
+    private const string OutlineIsSeen = "field => { const s = getComputedStyle(field); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; }";
     private const int PhoneWidth = 390;
     private const int PhoneHeight = 844;
 
@@ -59,6 +62,7 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
         await Expect(tab.Page.Locator("#nova-funcao")).ToHaveValueAsync("Anotação");
         await keyboard.PressAsync("Tab");
         Assert.Equal("nova-ate", await tab.Page.EvaluateAsync<string>(FocusedId));
+        Assert.True(await tab.Page.Locator("#nova-ate").EvaluateAsync<bool>(OutlineIsSeen));
 
         // The order of the segments of a date follows the language of the browser itself, which the tab does not set: a day whose number is the one of its month reads the
         // same in day, month and year and in month, day and year. Each segment passes on once its digits are typed; after the year, one Tab reaches the button of the
@@ -67,6 +71,7 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
         await Expect(tab.Page.Locator("#nova-ate")).ToHaveValueAsync(last.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         await keyboard.PressAsync("Tab");
         Assert.Equal("nova-ate", await tab.Page.EvaluateAsync<string>(FocusedId));
+        Assert.True(await tab.Page.Locator("#nova-ate").EvaluateAsync<bool>(OutlineIsSeen));
         await keyboard.PressAsync("Tab");
         Assert.Equal("nova-finalidade", await tab.Page.EvaluateAsync<string>(FocusedId));
         await keyboard.TypeAsync("zqx-finalidade: o teste do teclado");
@@ -89,10 +94,10 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/concessoes/\d+/revogar$", RegexOptions.None, Patience));
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync($"Revogar o acesso de {ToRevoke} a {Domain}?");
-        // The question takes the focus from its autofocus, which can come after the heading is seen on a loaded machine.
-        await Expect(tab.Page.Locator("#revogar-pergunta")).ToBeFocusedAsync();
         await Expect(tab.Page.Locator("table")).ToHaveCountAsync(0);
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
+        // Read after the check, long after the load: no focus was moved, the title included.
+        Assert.Equal("BODY", await tab.Page.EvaluateAsync<string>("() => document.activeElement.tagName"));
 
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Revogar" }).ClickAsync();
 

@@ -28,6 +28,10 @@ else
             </Panel>
         </div>
     }
+    else if (Repeated)
+    {
+        <Notice Kind="Notice.Tone.Info">@RepeatedNote</Notice>
+    }
     else if (Outcome is { } outcome)
     {
         <Notice Kind="@(outcome == ContentReadOutcome.Withheld ? Notice.Tone.Pending : Notice.Tone.Error)">@Unopened(outcome)</Notice>
@@ -47,6 +51,7 @@ else
     {
         <form class="form" method="post" action="@($"{ScreenPaths.CollectionItemOf(Entry.Id)}#{TextAnchor}")">
             <PageDomain />
+            <input type="hidden" name="@SeenKey" value="@Readings.ToString(CultureInfo.InvariantCulture)" />
             <p id="item-nota" class="field__hint">@ReadNote</p>
             <div class="actions">
                 <Button Id="abrir-texto" Kind="Button.Look.Primary" Name="@VersionKey" Value="@OpenVersion" DescribedBy="item-nota">Abrir o texto</Button>
@@ -68,6 +73,12 @@ else
     internal const string VersionKey = "versao";
 
     internal const string OpenVersion = "pseudonimizada";
+
+    /// <summary>The field of how many readings of the text the page saw, which a post sent again no longer matches.</summary>
+    internal const string SeenKey = "leituras";
+
+    /// <summary>What the person reads when the post of a page already answered was sent again, and nothing was read.</summary>
+    internal const string RepeatedNote = "O texto já foi aberto desta página; para ler de novo, use o botão.";
 
     /// <summary>Where the page lands with the text opened, which takes the focus.</summary>
     internal const string TextAnchor = "texto";
@@ -114,9 +125,16 @@ else
     [Parameter]
     public string? Term { get; set; }
 
+    /// <summary>How many times the person opened the text, which the button posts back.</summary>
+    [Parameter]
+    public long Readings { get; set; }
+
+    /// <summary>Whether the post was sent again from a page already answered, and so read nothing.</summary>
+    [Parameter]
+    public bool Repeated { get; set; }
+
     private static string Unopened(ContentReadOutcome outcome) => outcome switch
     {
-        ContentReadOutcome.WithoutGrant => "Sua concessão neste domínio não está vigente, e o texto não foi aberto. Quem administra o sistema é quem concede.",
         ContentReadOutcome.Withheld => WithheldNote,
         ContentReadOutcome.NotRecorded => "A leitura não pôde ser registrada, e o texto não foi aberto. Tente de novo.",
         ContentReadOutcome.LabelMissing or ContentReadOutcome.KeyLossDeclared => "A chave deste item não está disponível, e o texto não foi aberto.",

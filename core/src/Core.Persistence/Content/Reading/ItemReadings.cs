@@ -1,0 +1,45 @@
+using Npgsql;
+using NpgsqlTypes;
+
+namespace Core.Persistence.Content.Reading;
+
+/// <summary>
+/// Counts the readings of the pseudonymized text of an item a person made, as the chain recorded them, so that a page can tell a reading asked again from the one it showed.
+/// It reads only the chain, never the table of the texts.
+/// </summary>
+public sealed class ItemReadings
+{
+    private readonly NpgsqlDataSource dataSource;
+
+    /// <summary>The count goes through the data source built with the application's credential.</summary>
+    /// <param name="dataSource">The source of the connections.</param>
+    public ItemReadings(NpgsqlDataSource dataSource)
+    {
+        ArgumentNullException.ThrowIfNull(dataSource);
+        this.dataSource = dataSource;
+    }
+
+    /// <summary>How many times the person who reads opened the pseudonymized text of the item.</summary>
+    /// <param name="actor">The person who reads, whose readings are counted.</param>
+    /// <param name="domainId">The identifier of the domain of the item.</param>
+    /// <param name="itemId">The identifier of the item in <c>content.item_text</c>.</param>
+    /// <param name="cancellationToken">Cancels the count.</param>
+    public async Task<long> CountAsync(ContentActor actor, int domainId, long itemId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(itemId);
+        var person = actor.Author.PersonId ?? throw new ArgumentException("Only a person reads the text of an item.", nameof(actor));
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var command = transaction.CreateCommand(ContentQueries.ReadItemReadings);
+            await using (command.ConfigureAwait(false))
+            {
+                _ = command.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = itemId });
+                _ = command.Parameters.Add(new NpgsqlParameter("person", NpgsqlDbType.Bigint) { Value = person });
+                return (long?)await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0;
+            }
+        }
+    }
+}

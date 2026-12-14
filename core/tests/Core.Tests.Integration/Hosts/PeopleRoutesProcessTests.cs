@@ -246,6 +246,39 @@ public sealed class PeopleRoutesProcessTests
     private static Task<AuthenticatedHost> AdministratorAsync() =>
         AuthenticatedHost.StartAsync(new HostSetup { Function = PersonFunctions.Administration }, Token);
 
+    [DatabaseFact]
+    public async Task TheAdministratorAskingTheResetOfTheirOwnPasswordGetsTheAnswerOfARouteThatDoesNotExistAndNoLink()
+    {
+        await using var host = await AdministratorAsync();
+        var admin = await IdOfAsync(host, host.Name);
+
+        using var page = await host.SendAsAsync(HttpMethod.Get, $"/pessoas/{admin}/reposicao", json: null, host.Identifier, Token);
+        using var reset = await ResetAsync(host, admin);
+
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (page.StatusCode, reset.StatusCode));
+        Assert.Equal(0L, await CountAsync(host, $"public.password_reset_link WHERE person_id = {admin}"));
+    }
+
+    [DatabaseFact]
+    public async Task APostFromAPageShownBeforeAResetOfAPersonDeactivatedSinceTellsThePersonIsInactive()
+    {
+        await using var host = await AdministratorAsync();
+        using var made = await host.PostFormAsAsync(Make, Person("zqx-reset-then-gone", Auditing, Secret), host.Identifier, Token);
+        var id = IdFrom(made);
+        var shown = await CountAsync(host, $"public.password_reset_link WHERE person_id = {id}");
+        using var first = await ResetAsync(host, id);
+        using var deactivated = await host.PostAsync($"/people/{id}/deactivate", "{}", Token);
+
+        using var again = await host.PostFormAsAsync(
+            $"/pessoas/{id}/reposicao", new Dictionary<string, string>(StringComparer.Ordinal) { ["emitidos"] = shown.ToString(CultureInfo.InvariantCulture) }, host.Identifier, Token);
+        var page = await again.Content.ReadAsStringAsync(Token);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.Conflict), (first.StatusCode, deactivated.StatusCode, again.StatusCode));
+        Assert.Contains("Pessoa desativada, sem senha a repor.", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("a senha já foi reposta depois que a página abriu", page, StringComparison.Ordinal);
+        Assert.Equal(1L, await CountAsync(host, $"public.password_reset_link WHERE person_id = {id}"));
+    }
+
     /// <summary>The form of the registration of a person, by the names the screen gives its fields.</summary>
     private static Dictionary<string, string> Person(string name, string function, string password) =>
         new(StringComparer.Ordinal) { ["nome"] = name, ["função"] = function, ["senha"] = password };

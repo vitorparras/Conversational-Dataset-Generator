@@ -66,6 +66,8 @@ code { font-family: var(--font-mono); }
     min-height: var(--header-height);
     display: flex;
     flex-wrap: wrap;
+    /* What wraps under the name stays on the right, where the domain and the exit sit beside the name. */
+    justify-content: flex-end;
     align-items: center;
     gap: var(--space-3) var(--space-5);
     padding: var(--space-3) var(--space-5);
@@ -199,7 +201,9 @@ code { font-family: var(--font-mono); }
 }
 
 .field__input[aria-invalid="true"] { border: var(--line-error) double var(--error); }
-/* The button of the calendar inside a date field takes the focus apart from the field, and shows it as every control does. */
+/* A date field holds its parts (the day, the month, the year and, in some browsers, the button of the calendar) inside it, and which of them matches the focus differs
+   from one browser to another; the field shows the focus of any of them, and the button of the calendar its own as every control does. */
+.field__input[type="date"]:focus-within { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
 .field__input::-webkit-calendar-picker-indicator:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
 .field__input--text { font-family: var(--font-mono); overflow-wrap: anywhere; resize: vertical; }
 

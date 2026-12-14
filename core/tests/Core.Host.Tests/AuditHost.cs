@@ -37,7 +37,7 @@ internal sealed class AuditHost : IAsyncDisposable
     /// <summary>The identifier of a live session, as the cookie carries it.</summary>
     public string Session { get; }
 
-    [SuppressMessage("Reliability", "CA2000", Justification = "The data source of a host without a chain never connects to anything real, so it holds nothing to release.")]
+    [SuppressMessage("Reliability", "CA2000", Justification = "The stand-in data source of a host without a chain is never released: it opens no connection, as nothing reaches its port, and dies with the test process. A chain given is released by the test that gave it.")]
     public static async Task<AuditHost> StartAsync(CancellationToken cancellationToken, NpgsqlDataSource? chain = null)
     {
         var directory = Path.Combine(Path.GetTempPath(), $"cdg-audit-host-{Guid.NewGuid():N}");

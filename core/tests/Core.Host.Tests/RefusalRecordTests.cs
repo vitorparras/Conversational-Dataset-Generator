@@ -35,8 +35,9 @@ public sealed class RefusalRecordTests
         var recording = record.RecordAsync(1, AccessRefusal.NotReached, Route, NullLogger.Instance);
         var (endedBeforeTheDeadline, deadlinesOnTheClock) = (recording.IsCompleted, clock.Waiting);
         clock.Advance(RefusalRecord.WaitLimit);
-        await recording;
 
-        Assert.Equal((false, 1), (endedBeforeTheDeadline, deadlinesOnTheClock));
+        // The chain cannot be reached: a refusal that tried it would end in the error of the database, as the test above shows.
+        var reachedTheChain = await Record.ExceptionAsync(() => recording);
+        Assert.Equal((false, 1, (Exception?)null), (endedBeforeTheDeadline, deadlinesOnTheClock, reachedTheChain));
     }
 }

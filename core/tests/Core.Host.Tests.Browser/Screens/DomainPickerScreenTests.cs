@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Core.Host.Screens;
 using Core.Host.Tests.Browser.Accessibility;
 using Core.Host.Tests.Browser.Fixtures;
@@ -15,6 +16,8 @@ namespace Core.Host.Tests.Browser.Screens;
 [Trait("Category", "Browser")]
 public sealed class DomainPickerScreenTests(BrowserFixture browser, DomainWorkHostFixture work) : IClassFixture<DomainWorkHostFixture>
 {
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(1);
+
     [Fact]
     public async Task OneDomainShowsNoDomainPicker()
     {
@@ -48,7 +51,7 @@ public sealed class DomainPickerScreenTests(BrowserFixture browser, DomainWorkHo
         Assert.Equal([DomainWorkCase.CurationCaption], await tab.Page.Locator("nav .nav__link").AllInnerTextsAsync());
         await Expect(tab.Page.Locator("#inicio-dominio")).ToHaveTextAsync($"Você trabalha em {DomainWorkCase.Curated} como {PersonFunctions.Curation}.");
         await Expect(Changed(tab)).ToContainTextAsync($"{ScreenFrame.ChosenCaption} {DomainWorkCase.Curated}.");
-        await Expect(tab.Page).ToHaveTitleAsync(new System.Text.RegularExpressions.Regex($"^{ScreenFrame.ChosenCaption} {DomainWorkCase.Curated} · "));
+        await Expect(tab.Page).ToHaveTitleAsync(new Regex($"^{ScreenFrame.ChosenCaption} {DomainWorkCase.Curated} · ", RegexOptions.None, Patience));
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
     }
 

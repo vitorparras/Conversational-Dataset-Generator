@@ -32,7 +32,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V6.2.6 | Campo de senha mascarado | `ThePageAsksForTheCurrentAndTheNewPasswordWithTheRightAutocompleteAndTheFocusOnTheFirstField` |
 | V6.2.9 | Senha longa admitida | `AVeryLongPasswordOutsideTheListIsAdmitted` |
 | V6.3.1 | Contenção de tentativa em massa | `EightEntriesInParallelFromOneOriginWithTheCheckBlockedLetNoMoreThanFourReachIt`; `AnEntryThatIsNotCheckedStillCountsAsARefusalSoTheDelayKeepsRising` |
-| V6.4.1 | Link de reposição aleatório, de uso único, com prazo, e só o mais novo vale | `LinkKeepsOnlyTheDigest`; `LinkDefinesOnce`; `OnlyTheNewestLinkDefines`; `UsedExpiredOrSupersededLinkGetsTheUniformRefusal` |
+| V6.4.1 | Link de reposição guardado só pelo resumo, de uso único, com prazo, e só o mais novo vale | `LinkKeepsOnlyTheDigest`; `LinkDefinesOnce`; `OnlyTheNewestLinkDefines`; `UsedExpiredOrSupersededLinkGetsTheUniformRefusal` |
 | V7.2.1 | Sessão conferida no servidor | `RequestWithAnIdentifierNoSessionHasGetsTheSame401` |
 | V7.3.1 | Limite de inatividade | `SessionWithoutActivityForMoreThanTheIdleLimitIsRefusedWithTheIdentifierIntact` |
 | V7.3.2 | Limite absoluto | `SessionInContinuousUseIsRefusedOnceTheAbsoluteLimitPasses`; `ActivityDoesNotRenewTheAbsoluteLimit` |
@@ -53,9 +53,9 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V13.3.2 | Arquivo da chave só do dono | `AnyBitOfGroupOrOthersIsRefusedNamingTheModeInOctal`; `FileOnWindowsOpenToUsersIsRefusedByTheSourceNamingTheFile` |
 | V14.2.2 | Identidade revelada fora de cache | `RevealedValueIsInNoTableLogOrCache` |
 | V14.3.2 | `Cache-Control: no-store` em toda resposta | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader`; `AnAddressThatLeadsNowhereCarriesEveryHeader` |
-| V16.2.5 | Segredo do link, endereço de e-mail e caminho pedido fora do log e da cadeia | `SecretIsInNoLogNorEvent`; `FailedSendingOffersManualDeliveryAndLogsNoAddressNorLink`; `RefusalEventCarriesTheTemplateNeverThePath` |
+| V16.2.5 | Segredo do link fora do log e da cadeia; endereço de e-mail e link fora do log; caminho pedido fora da cadeia | `SecretIsInNoLogNorEvent`; `FailedSendingOffersManualDeliveryAndLogsNoAddressNorLink`; `RefusalEventCarriesTheTemplateNeverThePath` |
 | V16.3.1 | Entrada aceita e recusada registradas | `AnAcceptedAttemptIsARowAndAnEventAuthoredByThePersonWhoSignedIn`; `ARefusalForAWrongPasswordIsAuthoredByThePerson` |
-| V16.3.2 | Acesso negado registrado na cadeia, com quem pediu, inclusive a recusa concorrente | `ExpiredGrantAttemptIsRecordedWithWho`; `RouteThatDeclaresNoAccessIsRecordedWithItsReason`; `EveryMappedRouteDeniesASessionWithoutGrant`; `OfTwoRefusalsWaitingOnAFirstNotTakenOnlyOneGoes` |
+| V16.3.2 | Acesso negado registrado na cadeia, com quem pediu; a recusa concorrente do mesmo minuto é admitida quando a primeira não chegou à cadeia | `ExpiredGrantAttemptIsRecordedWithWho`; `RouteThatDeclaresNoAccessIsRecordedWithItsReason`; `EveryMappedRouteDeniesASessionWithoutGrant`; `OfTwoRefusalsWaitingOnAFirstNotTakenOnlyOneGoes` |
 | V16.4.1 | Log sem injeção de linha | `LineBreaksInTheMessageAreFlattened` |
 | V16.5.1 | Erro sem detalhe interno | `APageThatFailsIsA500OnTheBasePageWithNothingOfTheFailure`; `ARequestThatDoesNotAskForAPageIsA500WithNoBodyAndEveryHeader` |
 | V16.5.2 | Dependência fora degrada com segurança | `LanguageServiceDownRejectsTheBatchAsAnalysisUnavailable`; `DatabaseLostWhileWritingAnswersThatNothingWasKept` |

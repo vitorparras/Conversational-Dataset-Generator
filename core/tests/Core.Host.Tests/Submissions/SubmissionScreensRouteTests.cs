@@ -392,6 +392,18 @@ public sealed class SubmissionScreensRouteTests
         Assert.Equal((HttpStatusCode.NotFound, 0L), (status, await world.Inner.BatchCountAsync()));
     }
 
+    /// <summary>The screen offers the domain, but the grant was revoked since: the database turns the submission back and the answer is still the one of a domain that does not exist.</summary>
+    [DatabaseFact]
+    public async Task SubmissionOfWhoLostTheGrantIsADomainThatDoesNotExistAndNothingIsRecorded()
+    {
+        await using var world = await World.StartAsync();
+        await world.Inner.Database.RunAsOwnerAsync("UPDATE public.domain_grant SET revoked_at = now()");
+
+        var (status, _, page) = await world.PostAsync(Fields(), name: Path);
+
+        Assert.Equal((HttpStatusCode.NotFound, true, false, 0L), (status, page.Contains(NotFoundScreen.Title, StringComparison.Ordinal), page.Contains("conversa.json", StringComparison.Ordinal), await world.Inner.BatchCountAsync()));
+    }
+
     [DatabaseTheory]
     [InlineData("GET", ScreenPaths.BatchNew)]
     [InlineData("GET", ScreenPaths.Batches)]

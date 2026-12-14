@@ -20,4 +20,7 @@ public enum SystemWork
 
     /// <summary>The verification of the guarantees of the server, which opens a sample of the content and looks at the epochs in use.</summary>
     GuaranteeCheck,
+
+    /// <summary>The clean-up of a submission whose writing failed, which rejects its batch even when the grant of who submitted was revoked meanwhile.</summary>
+    SubmissionCleanUp,
 }

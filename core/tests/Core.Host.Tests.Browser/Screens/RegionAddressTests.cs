@@ -142,9 +142,10 @@ public sealed class RegionAddressTests(BrowserFixture browser)
     {
         await using var tab = await browser.OpenAsync(TrialRoutes.List);
         await MarkTheDocumentAsync(tab.Page);
-        // Every request of the layer is counted and answered with a body that fails to be read only when the test says so, so the waiting is seen before it ends.
+        // Every request of the layer and every navigation the page starts are counted, and the body fails to be read only when the test says so, so the waiting is seen before it ends.
         _ = await tab.Page.EvaluateAsync(
-            "() => { window.requests = 0; window.fetch = () => { window.requests++; return Promise.resolve({ redirected: false, url: location.href, "
+            "() => { window.requests = 0; window.navigations = 0; navigation.addEventListener('navigate', () => { window.navigations++; }); "
+            + "window.fetch = () => { window.requests++; return Promise.resolve({ redirected: false, url: location.href, "
             + "text: () => new Promise((_, reject) => { window.unreadable = () => reject(new TypeError('unreadable')); }) }); }; }");
 
         await tab.Page.Locator("#proxima").ClickAsync();
@@ -155,6 +156,7 @@ public sealed class RegionAddressTests(BrowserFixture browser)
         await Expect(tab.Page).ToHaveURLAsync(Ending(TrialRoutes.List));
         await Expect(tab.Page.Locator("[data-page]")).ToHaveTextAsync("Página 1");
         Assert.Equal(1, await tab.Page.EvaluateAsync<int>("() => window.requests"));
+        Assert.True(await tab.Page.EvaluateAsync<bool>("() => window.navigations === 0"), "The page started a navigation after an answer that could not be read.");
         Assert.True(await tab.Page.EvaluateAsync<bool>(SameDocument), "The page was loaded again after an answer that could not be read.");
     }
 

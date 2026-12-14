@@ -17,7 +17,6 @@ namespace Core.Persistence.Ingestion;
 /// </summary>
 public sealed partial class IngestionBatches
 {
-    private const string AuthorConstraint = "ingestion_batch_opened_by_fkey";
     private const string Registered =
         "SELECT EXISTS (SELECT 1 FROM public.person WHERE id = @author), EXISTS (SELECT 1 FROM public.domain WHERE id = @domain), public.declared_domain() IS NOT NULL";
     internal const string AcceptedDigestIndex = "ingestion_batch_accepted_digest";
@@ -170,7 +169,8 @@ public sealed partial class IngestionBatches
         }
         catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.ForeignKeyViolation)
         {
-            run.Value = (0, refused.ConstraintName == AuthorConstraint ? BatchOutcome.AuthorUnknown : BatchOutcome.DomainUnknown);
+            // Only the domain can go between the reading and the row, by the owner of the database: nobody deletes a person, the owner included.
+            run.Value = (0, BatchOutcome.DomainUnknown);
             return null;
         }
 
@@ -178,7 +178,7 @@ public sealed partial class IngestionBatches
         if (appended.Outcome == CustodyOutcome.Appended && opening.RejectedFor is { } motive)
         {
             var batch = run.Value.Batch;
-            var rejection = new Closing(new BatchClosing(opening.DomainId, batch, CustodyAuthor.System) { Submitter = opening.AuthorId, ActingFor = opening.Actor }, CustodyEvent.BatchRejected(CustodyAuthor.System, batch, motive), "rejected", motive);
+            var rejection = new Closing(new BatchClosing(opening.DomainId, batch, CustodyAuthor.System), CustodyEvent.BatchRejected(CustodyAuthor.System, batch, motive), "rejected", motive);
             appended = await RejectInAsync(scope, rejection, cancellationToken).ConfigureAwait(false);
         }
 

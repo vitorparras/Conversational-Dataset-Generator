@@ -109,7 +109,8 @@ public sealed partial class ItemScreenRouteTests
         Assert.Equal(HttpStatusCode.OK, facts.Status);
         Assert.Contains($"href=\"{ScreenPaths.BatchOf(1)}\"", facts.Page, StringComparison.Ordinal);
         Assert.Matches(Origin(), facts.Page);
-        Assert.Contains(ItemScreen.ReadNote, facts.Page, StringComparison.Ordinal);
+        Assert.Contains("Abrir o texto fica registrado com a finalidade da sua concessão.", facts.Page, StringComparison.Ordinal);
+        Assert.Contains($"id=\"{ActiveDomain.Field}\" name=\"{ActiveDomain.Field}\" value=\"{SubmissionWorld.NameOf(SubmissionWorld.Domain)}\"", facts.Page, StringComparison.Ordinal);
         Assert.Contains($"method=\"post\" action=\"{ScreenPaths.CollectionItemOf(item)}#{ItemScreen.TextAnchor}\"", facts.Page, StringComparison.Ordinal);
         Assert.Contains($"value=\"{ItemScreen.OpenVersion}\"", facts.Page, StringComparison.Ordinal);
         Assert.DoesNotContain(marker, facts.Page, StringComparison.Ordinal);
@@ -135,11 +136,16 @@ public sealed partial class ItemScreenRouteTests
     {
         await using var world = await ReversalScreensWorld.StartAsync();
         var (item, marker) = await world.ItemAsync();
+        // A grant of the other domain, in force and ending first, is not the one the reading was recorded under.
+        await world.Submissions.Database.RunAsOwnerAsync(
+            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+            + $"VALUES ({world.Curator}, {SubmissionWorld.OtherDomain}, now() + interval '1 day', 'zqx-finalidade: os testes', 'zqx-termo/outro', 'Curadoria do acervo')");
 
         var opened = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion));
 
         Assert.Equal(HttpStatusCode.OK, opened.Status);
-        Assert.Contains($"{ItemScreen.ReadDone}, zqx-termo/1.", opened.Page, StringComparison.Ordinal);
+        Assert.Contains("Aviso:</span> esta leitura ficou registrada com a finalidade da sua concessão, zqx-termo/1.", opened.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx-termo/outro", opened.Page, StringComparison.Ordinal);
         Assert.Matches(FocusedText(), opened.Page);
         Assert.Contains($"zqx {marker} zqx", opened.Page, StringComparison.Ordinal);
         Assert.DoesNotContain(ItemScreen.ReadNote, opened.Page, StringComparison.Ordinal);

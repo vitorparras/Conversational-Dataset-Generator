@@ -2,6 +2,8 @@ using System.Net;
 using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
+using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -89,6 +91,27 @@ public sealed class SampleReviewAccessTests
         Assert.Contains(WithoutGrantScreen.Explained, refused.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("ZQXTEXTO", refused.Page, StringComparison.Ordinal);
         Assert.DoesNotContain(await world.StepsAsync("item_text"), step => step.Contains("text_read", StringComparison.Ordinal));
+    }
+
+    // A text that could not be opened for another reason, here the whole key declared lost, is the failure it is, and not told as a grant that ended.
+    [DatabaseFact]
+    public async Task ReviewWhoseTextCannotBeOpenedForAnotherReasonSaysNothingOfTheGrant()
+    {
+        await using var world = await SampleReviewWorld.StartAsync();
+        await world.DrawAndReviewAsync(reviewed: 0);
+        Assert.True(KeyLossScope.TryRead("master", out var scope));
+        await using (var source = Npgsql.NpgsqlDataSource.Create(world.Submissions.Database.AppConnectionString))
+        {
+            var declared = await new CustodyChain(source).AppendAsync(
+                CustodyEvent.KeyLossDeclared(scope!, KeyLossAttempts.SafekeepingCopy | KeyLossAttempts.PreviousSafekeepingCopy), TestContext.Current.CancellationToken);
+            Assert.Equal(CustodyOutcome.Appended, declared.Outcome);
+        }
+
+        var failed = await world.GetAsync(world.ReviewRoute, world.Curator);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, failed.Status);
+        Assert.DoesNotContain(WithoutGrantScreen.Explained, failed.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("ZQXTEXTO", failed.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]

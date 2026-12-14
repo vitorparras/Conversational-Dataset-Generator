@@ -43,13 +43,16 @@ pessoa do cadastro que a guarda, e `--role key`, quem guarda a chave ([002](002-
 A declaração nova encerra a anterior sem apagá-la, e o banco recusa a mesma pessoa nas duas guardas
 vigentes. Cada declaração entra na cadeia de custódia na mesma transação, com a guarda e sem o nome;
 a saída do comando também não traz o nome. A tela da custódia mostra o nome de uso e o "desde" de
-cada guarda, ou "Não declarado" com o comando a rodar; a falta não bloqueia nada. O registro
-não impõe a separação: quem tem a chave ainda a usa fora da aplicação; a declaração só a mostra.
+cada guarda, ou "Não declarado" com o comando a rodar; a falta não bloqueia nada. Se os responsáveis
+não puderem ser lidos, a tela responde 503 com o aviso de que não leu, como quando a cadeia não lê.
+O registro não impõe a separação: quem tem a chave ainda a usa fora da aplicação; a declaração só a
+mostra.
 
 Códigos de saída: **0** declarado; **46** recusado, nada gravado: nenhuma pessoa ativa com esse
 número, a pessoa já responde pela outra guarda, ou a cadeia recusou o evento; **47** o banco não
 respondeu; **78** faltou `--role` ou `--person`, um deles veio repetido, `--role` não é `key` nem
-`database`, `--person` não é número positivo, ou faltou a credencial de dono.
+`database`, `--person` não é número positivo, ou faltou a credencial de dono ou a dada não é a de
+dono, e então nada é gravado.
 
 ## O dono também declara o domínio
 

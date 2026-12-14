@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
+using Core.Host.Tests.Submissions;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Tests.Fixtures;
 
@@ -9,8 +10,8 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The screen of an item of the stock behind the real gates, the real routes and the desk the root registers: only the curation of the domain of work reaches it, an item of
-/// another domain answers as one that does not exist, the facts read no text, the pseudonymized text opens only when asked and is never kept by the browser, and an item emptied says when
-/// and why, with no text, and an item withheld opens no text.
+/// another domain answers as one that does not exist, with the refusal and who asked in the chain, the facts read no text, the pseudonymized text opens only when asked and is
+/// never kept by the browser, and an item emptied says when and why, with no text, and an item withheld opens no text.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed partial class ItemScreenRouteTests
@@ -20,6 +21,10 @@ public sealed partial class ItemScreenRouteTests
     /// <summary>The steps of the reading of a text, of which the facts write none.</summary>
     private const string Readings =
         "SELECT count(*)::text FROM public.custody_event WHERE step IN ('raw_text_read', 'sanitized_text_read', 'pseudonymized_text_read', 'occurrences_read', 'origin_read')";
+
+    /// <summary>The refusals the chain kept, as <c>actor|item kind|item|reason|reference</c>.</summary>
+    private const string Refusals =
+        "SELECT coalesce(string_agg(concat_ws('|', actor_person_id, item_kind, item_id, reason, reference), ',' ORDER BY sequence), '') FROM public.custody_event WHERE step = 'access_refused'";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -53,6 +58,24 @@ public sealed partial class ItemScreenRouteTests
         Assert.All(new[] { ofTheFirst, itsText, none, notAnItem, noneOfItsOwn }, reply => Assert.Equal(HttpStatusCode.NotFound, reply.Status));
         Assert.Equal(WithoutAddress(none.Page), WithoutAddress(ofTheFirst.Page));
         Assert.Equal(WithoutAddress(none.Page), WithoutAddress(itsText.Page));
+        Assert.Equal("0", await world.ScalarAsync(Readings));
+    }
+
+    [DatabaseFact]
+    public async Task ExpiredGrantItemAttemptAtTheItemAddressIsRecordedWithWho()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync(refusals: true);
+        var (item, _) = await world.ItemAsync();
+        // The grant ended in the domain of the item; the domain of work, the one in force, is another, and it alone decides what the item answers.
+        await world.Submissions.Database.RunAsOwnerAsync(
+            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name) "
+            + $"VALUES ({world.Other}, {SubmissionWorld.Domain}, now() - interval '2 days', now() - interval '1 day', 'zqx-finalidade: os testes', 'zqx-termo/1', 'Curadoria do acervo')");
+
+        var own = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
+        var expired = await world.GetAsync(ScreenPaths.CollectionItemOf(item), world.Other);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (own.Status, expired.Status));
+        Assert.Equal($"{world.Other}|person|{world.Other}|route_not_reached|acervo/itens/id", await world.ScalarAsync(Refusals));
         Assert.Equal("0", await world.ScalarAsync(Readings));
     }
 

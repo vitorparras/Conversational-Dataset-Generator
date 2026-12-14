@@ -2,13 +2,15 @@ using Core.Host.Domains;
 using Core.Host.Operators;
 using Core.Persistence.Custody;
 using Core.Platform.Startup;
+using Core.Tests.Support.Net;
 using Npgsql;
 
 namespace Core.Host.Tests.Custody;
 
 /// <summary>
 /// The declare-custodian mode (#1261) is asked for by the first argument alone, takes the guard and the number of the person once each, refuses without touching the database when
-/// either does not hold or the owner credential is missing, fails with a code of its own when the database does not answer, and never prints the credential.
+/// either does not hold or the owner credential is missing, loads the configuration of the migration, which needs no key of the serving mode, fails with a code of its own when the
+/// database does not answer, and never prints the credential.
 /// </summary>
 public sealed class HolderModeTests
 {
@@ -58,6 +60,38 @@ public sealed class HolderModeTests
 
         Assert.Equal((int)ExitCode.ConfigurationRefused, exit.Code);
         Assert.Contains("'Database:Password'", exit.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CommandLoadsTheConfigurationOfTheMigrationAndNeedsNoKeyOfTheServingMode()
+    {
+        using var closed = new ClosedPort();
+        var built = HostInstallation.Built(HostProcess.FreeAddress());
+        var installation = built with
+        {
+            Arguments = ["declare-custodian", "--role", "key", "--person", "7", .. built.Arguments],
+            ProvidesDatabase = false,
+            Environment = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["CDG_Database__Host"] = $"127.0.0.1:{closed.Number}",
+                ["CDG_Database__Name"] = "zqx_database",
+                ["CDG_Database__Username"] = "zqx_owner",
+                ["CDG_Database__Password"] = NeverPrinted,
+            },
+            DeclaresInstallation = false,
+            DeclaresWorkFactor = false,
+            DeclaresVerificationInterval = false,
+            DeclaresInstallationId = false,
+            DeclaresIngestionConditions = false,
+            DeclaresSmallSliceLimits = false,
+            DeclaresSeal = false,
+        };
+
+        var exit = await HostProcess.RunToExitAsync(installation, HostProcess.StartupTimeout, TestContext.Current.CancellationToken);
+
+        Assert.Equal((int)ExitCode.CustodianFailed, exit.Code);
+        Assert.Contains("nada foi gravado", exit.Error, StringComparison.Ordinal);
+        Assert.Empty(new[] { "Installation:", "Custody:", "Ingestion:", "Metrics:", NeverPrinted }.Where(key => exit.Error.Contains(key, StringComparison.Ordinal)));
     }
 
     [Fact]

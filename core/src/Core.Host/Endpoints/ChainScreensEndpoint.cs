@@ -1,6 +1,8 @@
 using Core.Host.Screens;
+using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Npgsql;
 
 namespace Core.Host.Endpoints;
 
@@ -23,14 +25,23 @@ internal static class ChainScreensEndpoint
         _ = endpoints.MapPost(ScreenPaths.ChainCheck, CheckAsync).WithMetadata(ScreenAccess.Unlisted(chain));
     }
 
-    /// <summary>A chain that cannot be read now is a page that says so, with 503, and shows nothing of a verification.</summary>
+    /// <summary>A chain, or holders of the custody, that cannot be read now is a page that says so, with 503, and shows nothing of a verification.</summary>
     private static async Task<RazorComponentResult<ScreenFrame>> ChainAsync(HttpContext context, [AsParameters] ChainSources sources)
     {
         if (await ChainState.ReadAsync(sources, context.RequestAborted) is not { } shown)
         {
-            var unreadable = ScreenResult.Of(context, typeof(ChainScreen), ChainScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(ChainScreen.Unreadable)] = true });
-            unreadable.StatusCode = StatusCodes.Status503ServiceUnavailable;
-            return unreadable;
+            return Unreadable(context);
+        }
+
+        IReadOnlyList<Custodian>? holders;
+        try
+        {
+            holders = sources.Holders is { } registry ? await registry.InForceAsync(context.RequestAborted) : null;
+        }
+        catch (Exception unreadable) when (unreadable is NpgsqlException or InvalidOperationException or TimeoutException)
+        {
+            sources.Loggers.CreateLogger(nameof(ChainScreensEndpoint)).HoldersUnreadable(unreadable.GetType().Name);
+            return Unreadable(context);
         }
 
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
@@ -44,9 +55,16 @@ internal static class ChainScreensEndpoint
             [nameof(ChainScreen.SealWarning)] = shown.Warning,
             [nameof(ChainScreen.Asked)] = context.Request.Query.ContainsKey(AskedMark),
             [nameof(ChainScreen.SealAction)] = SealScreensEndpoint.Offered(context, sources.Declared),
-            [nameof(ChainScreen.Holders)] = sources.Holders is { } holders ? await holders.InForceAsync(context.RequestAborted) : null,
+            [nameof(ChainScreen.Holders)] = holders,
         };
         return ScreenResult.Of(context, typeof(ChainScreen), ChainScreen.Title, screen);
+    }
+
+    private static RazorComponentResult<ScreenFrame> Unreadable(HttpContext context)
+    {
+        var unreadable = ScreenResult.Of(context, typeof(ChainScreen), ChainScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(ChainScreen.Unreadable)] = true });
+        unreadable.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        return unreadable;
     }
 
     private static RazorComponentResult<ScreenFrame> Confirm(HttpContext context) => ScreenResult.Of(context, typeof(ChainCheckScreen), ChainCheckScreen.Title);

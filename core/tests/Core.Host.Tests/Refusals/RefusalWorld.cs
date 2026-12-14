@@ -13,13 +13,17 @@ using Npgsql;
 namespace Core.Host.Tests.Refusals;
 
 /// <summary>
-/// The routes the host maps behind the real gates over one database with one domain, the people a test seeds, the refusals the chain kept and the ones the log wrote. The gates read the
-/// function and the grants of the person from the database, and the refusals go to the chain through the record the composition builds; nothing else of the host touches the database.
+/// The routes the host maps behind the real gates, and one that declares no access, over one database with one domain, the people a test seeds, the refusals the chain kept and
+/// the ones the log wrote. The gates read the function and the grants of the person from the database, and the refusals go to the chain through the record the composition builds;
+/// nothing else of the host touches the database.
 /// </summary>
 internal sealed class RefusalWorld : IAsyncDisposable
 {
     /// <summary>The single domain, the first the database holds.</summary>
     internal const string Domain = "zqx-dominio-recusa";
+
+    /// <summary>A route the world maps beside the ones of the host that declares no access, which no route of the host does.</summary>
+    internal const string Unmarked = "/zqx-rota-sem-marca";
 
     private const string BrowserAccept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8";
 
@@ -28,7 +32,7 @@ internal sealed class RefusalWorld : IAsyncDisposable
     private readonly NpgsqlDataSource source;
     private readonly RecordedLog log;
 
-    private RefusalWorld(ScratchDatabase database, SessionedHost host, NpgsqlDataSource source, RecordedLog log) => (this.database, this.host, this.source, this.log) = (database, host, source, log);
+    internal RefusalWorld(ScratchDatabase database, SessionedHost host, NpgsqlDataSource source, RecordedLog log) => (this.database, this.host, this.source, this.log) = (database, host, source, log);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -50,7 +54,11 @@ internal sealed class RefusalWorld : IAsyncDisposable
                 .AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(provider => new RefusalRecord(
                     new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>())),
-            routes => HostRoutes.Map((WebApplication)routes, RecognizerKind.Fake),
+            routes =>
+            {
+                HostRoutes.Map((WebApplication)routes, RecognizerKind.Fake);
+                _ = routes.MapGet(Unmarked, () => "zqx");
+            },
             Token);
         return new RefusalWorld(database, host, source, log);
     }

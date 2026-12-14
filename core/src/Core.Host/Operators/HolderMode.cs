@@ -41,11 +41,17 @@ internal static class HolderMode
         return HostLaunch.Ended(await WriteAsync(dataSource, request, new DomainGenerationMode.Words(output, error)).ConfigureAwait(false));
     }
 
-    /// <summary>The declaration itself: the refusal and the failure each have a code of their own, and nothing is written in either.</summary>
+    /// <summary>The declaration itself: a credential that is not the owner's, the refusal and the failure each have a code of their own, and nothing is written in any.</summary>
     internal static async Task<ExitCode> WriteAsync(NpgsqlDataSource dataSource, Request request, DomainGenerationMode.Words words)
     {
         try
         {
+            if (await OwnerCredentialCheck.HoldsTheSchemaAsync(dataSource, CancellationToken.None).ConfigureAwait(false) is false)
+            {
+                await words.Error.WriteLineAsync($"{Word} recusado, nada foi gravado: a credencial dada não é a de dono do banco").ConfigureAwait(false);
+                return ExitCode.ConfigurationRefused;
+            }
+
             var outcome = await new CustodianRegistry(dataSource).DeclareAsync(request.Role, request.Holder, CancellationToken.None).ConfigureAwait(false);
             if (outcome == CustodianOutcome.Declared)
             {

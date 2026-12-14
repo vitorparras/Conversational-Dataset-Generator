@@ -32,6 +32,9 @@ public sealed class CustodyResultTests
             (CustodyOutcome.Conflict, CustodyRefusals.Conflict()),
             (CustodyOutcome.Immutable, CustodyRefusals.Immutable()),
             (CustodyOutcome.PassedAfterFailure, CustodyRefusals.PassedAfterFailure()),
+            (CustodyOutcome.SealNotOfTheChain, CustodyRefusals.SealNotOfTheChain()),
+            (CustodyOutcome.WithoutGrant, CustodyRefusals.WithoutGrant()),
+            (CustodyOutcome.ChainBroken, CustodyRefusals.ChainBroken()),
         };
 
         Assert.All(refusals, refusal => Assert.Equal(refusal.Item1, refusal.Item2.Outcome));

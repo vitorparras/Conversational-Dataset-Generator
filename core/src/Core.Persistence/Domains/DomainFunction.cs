@@ -15,6 +15,8 @@ internal static class DomainFunction
         {
             PersonQueries.Add(command, "person", NpgsqlDbType.Bigint, personId);
             PersonQueries.Add(command, "domain", NpgsqlDbType.Integer, domainId);
+            PersonQueries.Add(command, "administration", NpgsqlDbType.Text, PersonFunctions.Administration);
+            PersonQueries.Add(command, "audit", NpgsqlDbType.Text, PersonFunctions.Audit);
             return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string function
                 && string.Equals(function, PersonFunctions.Curation, StringComparison.Ordinal);
         }

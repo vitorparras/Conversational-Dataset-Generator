@@ -24,13 +24,13 @@ internal sealed class RefusalRecord
 
     /// <summary>
     /// Records the refusal, unless one of the same person, route and reason went to the chain less than a minute ago; the log is the one of the gate that refused. A refusal the chain
-    /// did not take, or that failed to reach it, leaves its minute open to the next.
+    /// did not take, or that failed to reach it, leaves its minute to the one that waits on it, or to the next.
     /// </summary>
     internal async Task RecordAsync(long subject, AccessRefusal reason, string route, ILogger log)
     {
-        // The minute is held while the chain writes, so two refusals at once do not both go, and given back unless the chain took the refusal.
+        // The minute is held while the chain writes, so two refusals at once do not both go; the one that waits goes if the chain did not take this one.
         var now = time.GetUtcNow();
-        if (!minute.Admits(subject, route, reason, now))
+        if (!await minute.AdmitsAsync(subject, route, reason, now).ConfigureAwait(false))
         {
             return;
         }
@@ -52,10 +52,7 @@ internal sealed class RefusalRecord
         }
         finally
         {
-            if (!appended)
-            {
-                minute.Release(subject, route, reason, now);
-            }
+            minute.Settle(subject, route, reason, now, appended);
         }
     }
 

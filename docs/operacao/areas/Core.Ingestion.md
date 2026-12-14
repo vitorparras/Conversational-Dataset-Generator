@@ -6,18 +6,21 @@
 - Piso: 90 %
 - Crítica: sim
 - Fase: 3
-- Partes da mutação: 16
+- Partes da mutação: 18
 - Motivo: Absorve: `Reading`, `Entrance`, `Deciding`, `Review`, `Sanitizing`, `Pseudonymizing`,
   `Measuring`;
   sorteia o marcador de cada referente da conversa (decisão 0057); confere a forma
   declarada do material contra o conteúdo lido e recusa o lote inteiro quando não se sustenta ou
   quando a leitura é parcial, sem tirar ordem nem autoria do nome do arquivo (decisão 0005); ao
   acomodar o material numa forma que não é a sua, declara por unidade a forma recebida e o que ela
-  perde, em código de conjunto fechado (#81). Muta em 16 partes: com 2, depois dos passos de
+  perde, em código de conjunto fechado (#81). Muta em 18 partes: com 2, depois dos passos de
   normalização (#844), a parte 2 passou dos 20 min com a 1 em 11,7 min; com 3, depois do passo do
   identificador e das propriedades de resíduo (#845), a 1 levou 19 min e a 2 e a 3 passaram dos 20
   min; com 5, depois da leitura por leiaute (#845), a 1, a 3 e a 5 levaram de 12,8 a 16,6 min e a 2
   e a 4 passaram dos 20 min (run 44759379047); com 7, depois da reexecução (#846), a 5 passou dos 20
   min com 213 mutantes, 39 deles de mais de 9 s, quase todos do passo do identificador e esgotados
   (run 44854644709); com 10, a 8 e a 9 passaram dos 20 min em noturnas (#945) e a 8 levou 19,1 min
-  na última (run 47271850234); com 16, as partes levaram de 6,7 a 12,8 min (run 47360605408).
+  na última (run 47271850234); com 16, as partes levaram de 6,7 a 12,8 min (run 47360605408), e
+  depois a 8 levou 19,1 min (run 49150507450) e passou dos 20 min (20,4 min, run 49207111326),
+  com o tempo nos testes dos mutantes; com 18, o peso da maior parte cai a 0,91 do de 16, perto
+  de 18,6 min. Mais partes passariam do limite de 256 jobs da matriz.

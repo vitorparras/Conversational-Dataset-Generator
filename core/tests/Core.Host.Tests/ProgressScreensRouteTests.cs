@@ -132,6 +132,7 @@ public sealed partial class ProgressScreensRouteTests
         var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
         await using var host = await StartAsync(world);
         var grant = (await world.StoredAsync($"SELECT id::text FROM public.domain_grant WHERE person_id = {evaluator} AND revoked_at IS NULL")).Single();
+        var before = (await world.StoredAsync("SELECT clock_timestamp()::text")).Single();
 
         _ = await PageAsync(host, ScreenPaths.Progress, evaluator);
         _ = await PageAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}=1", evaluator);
@@ -139,7 +140,8 @@ public sealed partial class ProgressScreensRouteTests
         Assert.Equal(
             [$"{evaluator} domain 1 concessao/{grant} true", $"{evaluator} domain 1 concessao/{grant}/lote/1 true"],
             await world.StoredAsync(
-                "SELECT actor_person_id || ' ' || item_kind || ' ' || item_id || ' ' || reference || ' ' || (occurred_at > now() - interval '1 minute') FROM public.custody_event "
+                "SELECT actor_person_id || ' ' || item_kind || ' ' || item_id || ' ' || reference || ' ' || "
+                + $"(occurred_at BETWEEN '{before}'::timestamptz AND clock_timestamp()) FROM public.custody_event "
                 + "WHERE step = 'metrics_read' ORDER BY sequence"));
     }
 

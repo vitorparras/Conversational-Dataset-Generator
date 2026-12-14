@@ -8,6 +8,7 @@ using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.Ingestion;
 using Core.Persistence.Tests.Reversal;
+using Npgsql;
 
 namespace Core.Persistence.Tests.Content;
 
@@ -24,6 +25,10 @@ public sealed class ProgressCountsTests
     private const string MetricsEvent =
         "SELECT step || ' ' || reason || ' ' || item_kind || ' ' || item_id || ' ' || actor_person_id || ' ' || reference FROM public.custody_event WHERE step = 'metrics_read'";
     private const string ReadingEvents = "SELECT count(*) FROM public.custody_event WHERE step IN ('raw_text_read', 'sanitized_text_read', 'occurrences_read', 'pseudonymized_text_read')";
+
+    private const string WaitingToRecord =
+        "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%INSERT INTO public.custody_event%'";
+    private const string HeldByTheRecording = "SELECT count(*) FROM pg_locks WHERE pid = @pid AND granted AND relation = 'content.ingestion_batch'::regclass";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -136,6 +141,28 @@ public sealed class ProgressCountsTests
     }
 
     [DatabaseFact]
+    public async Task MetricsReadAndItsRecordAreOneTransaction()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await ItemAsync(world, 1);
+        var reader = await world.PersonAsync("zqx-active");
+        await using var holder = new NpgsqlConnection(world.Database.SuperuserConnectionString);
+        await holder.OpenAsync(Token);
+        await using var holding = await holder.BeginTransactionAsync(Token);
+        await using (var hold = new NpgsqlCommand("LOCK TABLE public.custody_event IN SHARE MODE", holder, holding))
+        {
+            _ = await hold.ExecuteNonQueryAsync(Token);
+        }
+
+        var reading = new ProgressCounts(world.DataSource).ReadAsync(reader, 1, null, Token);
+        var held = await HeldWhileRecordingAsync(world);
+        await holding.RollbackAsync(Token);
+
+        // The recording waits on the lock still holding the table of the batches its reading took: the same transaction, not one opened after.
+        Assert.Equal((1L, ProgressOutcome.Read), (held, (await reading.WaitAsync(TimeSpan.FromSeconds(30), Token)).Outcome));
+    }
+
+    [DatabaseFact]
     public async Task MetricsWithoutGrantReadNothingAndRecordNothing()
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -180,6 +207,24 @@ public sealed class ProgressCountsTests
 
         Assert.Equal(BatchOutcome.Accepted, (await IngestionWorld.AcceptAsync(world, batch)).Outcome);
         return batch;
+    }
+
+    private static async Task<long> HeldWhileRecordingAsync(ContentWorld world)
+    {
+        await using var watcher = new NpgsqlConnection(world.Database.SuperuserConnectionString);
+        await watcher.OpenAsync(Token);
+        await using var waiting = new NpgsqlCommand(WaitingToRecord, watcher);
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        object? pid;
+        while ((pid = await waiting.ExecuteScalarAsync(Token)) is null)
+        {
+            Assert.True(DateTimeOffset.UtcNow < deadline, "The recording of the reading never waited on the chain.");
+            await Task.Delay(50, Token);
+        }
+
+        await using var held = new NpgsqlCommand(HeldByTheRecording, watcher);
+        _ = held.Parameters.AddWithValue("pid", pid);
+        return (long)(await held.ExecuteScalarAsync(Token))!;
     }
 
     private static Task<long> ItemAsync(ContentWorld world, int domainId) =>

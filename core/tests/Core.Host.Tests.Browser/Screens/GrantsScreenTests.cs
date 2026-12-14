@@ -20,6 +20,9 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
     private const string Rows = "[aria-labelledby=concessoes-legenda] tbody tr";
     private const string Overflow = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
     private const string FocusedId = "() => document.activeElement.id";
+
+    // The outline of the field itself, from a rule every browser applies, not from a part of the field that only one engine draws.
+    private const string OutlineIsSeen = "field => { const s = getComputedStyle(field); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; }";
     private const int PhoneWidth = 390;
     private const int PhoneHeight = 844;
 
@@ -59,6 +62,7 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
         await Expect(tab.Page.Locator("#nova-funcao")).ToHaveValueAsync("Anotação");
         await keyboard.PressAsync("Tab");
         Assert.Equal("nova-ate", await tab.Page.EvaluateAsync<string>(FocusedId));
+        Assert.True(await tab.Page.Locator("#nova-ate").EvaluateAsync<bool>(OutlineIsSeen));
 
         // The order of the segments of a date follows the language of the browser itself, which the tab does not set: a day whose number is the one of its month reads the
         // same in day, month and year and in month, day and year. Each segment passes on once its digits are typed; after the year, one Tab reaches the button of the
@@ -67,6 +71,7 @@ public sealed class GrantsScreenTests(BrowserFixture browser, GrantHostFixture g
         await Expect(tab.Page.Locator("#nova-ate")).ToHaveValueAsync(last.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         await keyboard.PressAsync("Tab");
         Assert.Equal("nova-ate", await tab.Page.EvaluateAsync<string>(FocusedId));
+        Assert.True(await tab.Page.Locator("#nova-ate").EvaluateAsync<bool>(OutlineIsSeen));
         await keyboard.PressAsync("Tab");
         Assert.Equal("nova-finalidade", await tab.Page.EvaluateAsync<string>(FocusedId));
         await keyboard.TypeAsync("zqx-finalidade: o teste do teclado");

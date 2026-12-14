@@ -20,6 +20,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Core.Annotation\Core.Annotation.csproj" />
     <ProjectReference Include="..\Core.Boundary\Core.Boundary.csproj" />
     <ProjectReference Include="..\Core.Ingestion\Core.Ingestion.csproj" />
     <ProjectReference Include="..\Core.Persistence\Core.Persistence.csproj" />

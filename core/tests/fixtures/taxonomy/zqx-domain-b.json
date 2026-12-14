@@ -1,0 +1,16 @@
+{
+  "version": "ensaio-1",
+  "categories": [
+    {
+      "id": "zqx-cat-c",
+      "label": "Categoria ZQX C",
+      "definition": "Definição sintética de ensaio de um domínio sem eixos.",
+      "includes": [],
+      "excludes": [],
+      "parent": null,
+      "key": "1"
+    }
+  ],
+  "axes": [],
+  "undecided_reasons": ["contexto-insuficiente"]
+}

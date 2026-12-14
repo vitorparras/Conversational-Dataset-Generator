@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The domain of the annotation: the taxonomy of each domain, read from its file and checked before the host serves. It reaches no database, no host and no network. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Core.Platform\Core.Platform.csproj" />
+  </ItemGroup>
+</Project>

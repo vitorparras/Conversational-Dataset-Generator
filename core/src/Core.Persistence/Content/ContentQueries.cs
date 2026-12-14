@@ -31,6 +31,7 @@ public static partial class ContentQueries
         + "EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = l.item_id) "
         + "FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id AND b.domain_id = l.domain_id "
         + "WHERE b.state = 'accepted' AND l.batch_id = (SELECT t.batch_id FROM content.item_listing t WHERE t.item_id = @item) ORDER BY l.position, l.item_id";
+
     /// <summary>The sealed occurrences of an item, whether the item was emptied, and the key of the item wrapped with its epoch.</summary>
     internal const string ReadOccurrences = "SELECT occurrences, emptied_at IS NOT NULL, dek_epoch, dek_wrapped FROM content.item_text WHERE id = @id";
 
@@ -164,11 +165,11 @@ public static partial class ContentQueries
     /// <summary>The row of an item of the domain that was emptied, none when it was not; asked of the table of the items emptied, so that the audit sees no read of a text.</summary>
     internal const string ReadItemEmptied = "SELECT true FROM content.item_emptied WHERE item_id = @id";
 
-    /// <summary>How many readings of the pseudonymized text of the item the person made, counted in the chain by the index of the item and the step; no row when none, as every reading query.</summary>
-    /// <summary>How many times the person opened the pseudonymized texts of the items given, as the chain recorded it.</summary>
+    /// <summary>How many times the person opened the pseudonymized texts of the items given, as the chain recorded it; no row when none, as every reading query.</summary>
     internal const string ReadMaterialReadings =
-        "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = ANY(@ids) AND step = 'pseudonymized_text_read' AND actor_person_id = @person";
+        "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = ANY(@ids) AND step = 'pseudonymized_text_read' AND actor_person_id = @person HAVING count(*) > 0";
 
+    /// <summary>How many readings of the pseudonymized text of the item the person made, counted in the chain by the index of the item and the step; no row when none, as every reading query.</summary>
     internal const string ReadItemReadings =
         "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @id AND step = 'pseudonymized_text_read' AND actor_person_id = @person HAVING count(*) > 0";
 

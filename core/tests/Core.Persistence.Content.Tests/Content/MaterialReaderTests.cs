@@ -119,9 +119,8 @@ public sealed class MaterialReaderTests
 
         var block = await Reader(world).OpenAsync(world.Actor, 1, items, Token);
 
-        Assert.Equal(
-            (ContentReadOutcome.Read, new[] { "zqx 0", "zqx 1", "zqx 2" }, 3L),
-            (block.Outcome, block.Items.Select(read => read.Text).ToArray(), await world.ScalarAsync(Readings)));
+        Assert.Equal((ContentReadOutcome.Read, 3L), (block.Outcome, await world.ScalarAsync(Readings)));
+        Assert.Equal(["zqx 0", "zqx 1", "zqx 2"], block.Items.Select(read => read.Text));
     }
 
     [DatabaseFact]

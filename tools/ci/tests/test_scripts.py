@@ -35,6 +35,16 @@ SCRIPTS: tuple[tuple[ModuleType, str, str, str], ...] = (
     (offline_start, "run", offline_start.NAME, "offline_start"),
 )
 NIGHTLY = ("package", "offline_start")
+BASH_SCRIPTS = (
+    "ai_attribution.sh",
+    "compose_up.sh",
+    "core_test_reports.sh",
+    "core_tests_by_trait.sh",
+    "migration_order.sh",
+    "secrets.sh",
+    "trivy.sh",
+    "zap.sh",
+)
 SLEEP_SECONDS = 0.01
 
 
@@ -196,6 +206,20 @@ class ScriptTests(unittest.TestCase):
             dockerfile = fakes.CI.parents[1] / image.folder / str(image.dockerfile)
             with self.subTest(image=image.tag):
                 self.assertTrue(dockerfile.is_file(), dockerfile)
+
+
+class ShellScriptTests(unittest.TestCase):
+    def test_each_bash_script_tests_conditions_with_double_brackets(self) -> None:
+        single = re.compile(r"(?:^|[\s;&|(!{])\[\s")
+        scripts = sorted(fakes.CI.glob("*.sh"))
+
+        self.assertGreaterEqual({p.name for p in scripts}, set(BASH_SCRIPTS))
+        for path in scripts:
+            with self.subTest(script=path.name):
+                code = path.read_text(encoding="utf-8").splitlines()
+                lines = [line for line in code if not line.lstrip().startswith("#")]
+
+                self.assertEqual([line for line in lines if single.search(line)], [])
 
 
 class WorkflowTests(unittest.TestCase):

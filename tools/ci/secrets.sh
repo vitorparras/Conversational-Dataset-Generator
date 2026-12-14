@@ -7,7 +7,7 @@
 set -uo pipefail
 
 config=.gitleaks.toml
-[ -f "$config" ] || { echo "falta $config, com as regras de segredos do repositório"; exit 1; }
+[[ -f "$config" ]] || { echo "falta $config, com as regras de segredos do repositório"; exit 1; }
 
 case "${1:-}" in
   "") scope=(); where="no histórico inteiro" ;;
@@ -15,7 +15,7 @@ case "${1:-}" in
   *) scope=("--log-opts=$1..HEAD"); where="em $1..HEAD" ;;
 esac
 # gitleaks reads nothing and passes when git log fails, so a base that does not exist fails here.
-if [ -n "${1:-}" ] && [ "$1" != --head-only ] \
+if [[ -n "${1:-}" ]] && [[ "$1" != --head-only ]] \
   && ! git rev-parse -q --verify "$1^{commit}" >/dev/null; then
   echo "a base $1 não existe neste clone; nada foi lido"
   exit 1

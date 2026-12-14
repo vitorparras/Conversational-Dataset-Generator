@@ -21,9 +21,9 @@ while IFS= read -r path; do
 done < <(grep -oE 'Path="[^"]+\.csproj"' "$solution" | sed -E 's#^Path="##; s#"$##; s#\\#/#g' \
   | grep '^tests/')
 
-if [ "$asked" -eq 0 ]; then
+if [[ "$asked" -eq 0 ]]; then
   echo "$solution não lista projeto de teste: não há o que conferir"
   exit 1
 fi
-[ "$missing" -eq 0 ] && echo "os $asked projetos de teste da solução deixaram relatório em $folder"
+[[ "$missing" -eq 0 ]] && echo "os $asked projetos de teste da solução deixaram relatório em $folder"
 exit "$missing"

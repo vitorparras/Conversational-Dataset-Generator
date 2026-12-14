@@ -7,12 +7,12 @@
 # ZAP takes any certificate of the target; the check against the authority is compose_up.sh's, by curl --cacert.
 set -uo pipefail
 
-[ $# -eq 1 ] || { echo "uso: zap.sh <pasta dos relatórios>"; exit 1; }
+[[ $# -eq 1 ]] || { echo "uso: zap.sh <pasta dos relatórios>"; exit 1; }
 out=$1
 rules=tools/ci/zap-regras.tsv
 image=ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
 
-[ -f "$rules" ] || { echo "falta $rules, com as regras rebaixadas e o motivo de cada uma"; exit 1; }
+[[ -f "$rules" ]] || { echo "falta $rules, com as regras rebaixadas e o motivo de cada uma"; exit 1; }
 
 # The form of -c in zap-baseline.py (id, level, name, message), closed: ZAP reads a line that starts with # as a comment
 # and any other as a rule, so an indented comment fails here instead of breaking the scan.
@@ -30,13 +30,13 @@ accepted=$(LC_ALL=C awk -F '\t' '
   { seen[$1]; printf "  %s %s %s: %s\n", $1, $2, $3, $4 }
   END { exit bad }
 ' "$rules")
-if [ $? -ne 0 ]; then
+if [[ $? -ne 0 ]]; then
   grep -v '^  ' <<< "$accepted"
   echo "toda regra em $rules é rebaixada a IGNORE ou INFO com motivo que cita issue ou decisão, e nada mais"
   exit 1
 fi
 echo "exceções em $rules: $(grep -c '^  ' <<< "$accepted")"
-[ -n "$accepted" ] && echo "$accepted"
+[[ -n "$accepted" ]] && echo "$accepted"
 
 mkdir -p "$out" && cp "$rules" "$out/regras.tsv" || { echo "não foi possível preparar $out"; exit 1; }
 # ZAP writes the reports as its own user, not the runner's.

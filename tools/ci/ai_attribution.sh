@@ -23,7 +23,7 @@ for commit in $commits; do
     found=1
   done < <(git log -1 --format=%B "$commit" | sed -E "s/$separator/\n/g" | grep -iE "$credit")
 done
-if [ "$found" = 1 ]; then
+if [[ "$found" = 1 ]]; then
   echo "commit com atribuição a IA (remova a linha e reescreva a mensagem)"
   exit 1
 fi

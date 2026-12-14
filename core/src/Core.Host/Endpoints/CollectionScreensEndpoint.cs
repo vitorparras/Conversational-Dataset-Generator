@@ -107,7 +107,7 @@ internal static class CollectionScreensEndpoint
             [nameof(ItemScreen.Emptied)] = facts.Emptied,
             [nameof(ItemScreen.Outcome)] = read?.Outcome,
             [nameof(ItemScreen.Text)] = read?.Text,
-            [nameof(ItemScreen.Term)] = read?.Outcome == ContentReadOutcome.Read ? await desk.TermAsync(reader, active.Name, context.RequestAborted) : null,
+            [nameof(ItemScreen.Term)] = read?.Term,
         };
         return ScreenResult.Of(context, typeof(ItemScreen), ItemScreen.Title, screen);
     }

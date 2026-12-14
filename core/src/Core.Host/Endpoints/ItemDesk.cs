@@ -25,7 +25,6 @@ internal sealed class ItemDesk
     private readonly EmptiedItemReader emptied;
     private readonly PersonRegistry registry;
     private readonly DomainListing domains;
-    private readonly DomainGrantRegistry grants;
 
     private ItemDesk(IServiceProvider startup, NpgsqlDataSource source)
     {
@@ -36,7 +35,6 @@ internal sealed class ItemDesk
         emptied = new EmptiedItemReader(source);
         registry = new PersonRegistry(source);
         domains = new DomainListing(source);
-        grants = new DomainGrantRegistry(source);
     }
 
     internal static ItemDesk Of(IServiceProvider provider)
@@ -84,9 +82,6 @@ internal sealed class ItemDesk
             .ConfigureAwait(false);
     }
 
-    /// <summary>The reference of the term of the grant in force of the person in the domain named, which the text read names; none for a grant written before grants declared one.</summary>
-    internal async Task<string?> TermAsync(long reader, string domain, CancellationToken cancellationToken) =>
-        (await grants.OfPersonAsync(reader, cancellationToken).ConfigureAwait(false)).FirstOrDefault(grant => grant.Domain == domain && grant is { Expired: false, RevokedAt: null })?.TermReference;
 
     /// <summary>The facts of an item: its line of the stock, when its submission came and who sent it, and the record of its emptying, when it was emptied.</summary>
     internal sealed record ItemFacts(CollectionEntry Entry, DateTimeOffset? SubmittedAt, string? SubmittedBy, EmptiedItem? Emptied);

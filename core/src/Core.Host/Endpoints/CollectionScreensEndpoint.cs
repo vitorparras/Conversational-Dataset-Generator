@@ -76,7 +76,7 @@ internal static class CollectionScreensEndpoint
     // The text, read and recorded in the request the button posts, and only in the one version the curation reaches.
     private static async Task<IResult> TextAsync(long id, HttpContext context, [FromServices] ItemDesk? desk)
     {
-        var form = context.Request.HasFormContentType ? await context.Request.ReadFormAsync(context.RequestAborted) : null;
+        var form = await RequestReader.FormAsync(context);
         return form?[ItemScreen.VersionKey].ToString() == ItemScreen.OpenVersion ? await ShowAsync(id, context, desk, opening: true) : ScreenResult.NotFound(context);
     }
 

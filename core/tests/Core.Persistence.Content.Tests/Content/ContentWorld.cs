@@ -20,12 +20,13 @@ internal sealed class ContentWorld : IAsyncDisposable
 {
     private readonly SyntheticCustody custody;
 
-    private ContentWorld(ScratchDatabase database, NpgsqlDataSource dataSource, SyntheticCustody custody)
+    private ContentWorld(ScratchDatabase database, NpgsqlDataSource dataSource, SyntheticCustody custody, ContentActor actor)
     {
         Database = database;
         DataSource = dataSource;
         this.custody = custody;
-        RealWriter = new ContentWriter(dataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck));
+        Actor = actor;
+        RealWriter = new ContentWriter(dataSource, custody.Content).As(actor);
         Writer = new SeededWriter(RealWriter);
         Reader = new ProtectedContentReader(dataSource, custody.Content, new CustodyChain(dataSource));
     }
@@ -47,6 +48,9 @@ internal sealed class ContentWorld : IAsyncDisposable
         + "VALUES (NULL, true, 'domain', @domain, 'domain_rewrapped', 'administrative_act')";
 
     public ScratchDatabase Database { get; }
+
+    /// <summary>Who the helpers of the world act as: the active person, who holds a grant in both domains, and not a work of the system that would see any domain.</summary>
+    public ContentActor Actor { get; }
 
     public NpgsqlDataSource DataSource { get; }
 
@@ -99,8 +103,9 @@ internal sealed class ContentWorld : IAsyncDisposable
             await SeededBatches.SeedAsync(database, 1, 2);
         }
 
+        var active = long.Parse(Assert.Single(await database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-active'")), System.Globalization.CultureInfo.InvariantCulture);
         var custody = SyntheticCustody.Holding(Labels);
-        return new ContentWorld(database, NpgsqlDataSource.Create(database.AppConnectionString), custody);
+        return new ContentWorld(database, NpgsqlDataSource.Create(database.AppConnectionString), custody, ContentActor.Person(active));
     }
 
     /// <summary>Two events in the chain, one of them changed outside the system, and a verification that failed and was recorded: from then on the chain is broken.</summary>
@@ -136,7 +141,7 @@ internal sealed class ContentWorld : IAsyncDisposable
     /// <summary>The sealed bytes the column holds for the row, read as the application under the domain, without opening them.</summary>
     public async Task<byte[]> StoredAsync(int domainId, string statement, long id)
     {
-        await using var transaction = await ContentTransaction.BeginAsync(DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), domainId, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(DataSource, Actor, domainId, TestContext.Current.CancellationToken);
         await using var command = transaction.CreateCommand(statement);
         _ = command.Parameters.AddWithValue("id", id);
         return (byte[])(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
@@ -144,25 +149,25 @@ internal sealed class ContentWorld : IAsyncDisposable
 
     /// <summary>The first value of the first row of the statement, as the application and under the domain.</summary>
     public Task<object?> InDomainAsync(int domainId, string statement, params (string Name, object Value)[] parameters) =>
-        InDomainAsync(Database.AppConnectionString, domainId, (null, statement), parameters);
+        InDomainAsync(Database.AppConnectionString, Actor, domainId, (null, statement), parameters);
 
     /// <summary>As the statement of <c>InDomainAsync</c>, in the transaction in which the statement <paramref name="before"/> ran first, such as the event a change needs.</summary>
     public Task<object?> InDomainAfterAsync(string before, int domainId, string statement, params (string Name, object Value)[] parameters) =>
-        InDomainAsync(Database.AppConnectionString, domainId, (before, statement), parameters);
+        InDomainAsync(Database.AppConnectionString, Actor, domainId, (before, statement), parameters);
 
     /// <summary>As <see cref="InDomainAfterAsync"/>, as the owner of the database.</summary>
     public Task<object?> OwnerInDomainAfterAsync(string before, int domainId, string statement, params (string Name, object Value)[] parameters) =>
-        InDomainAsync(Database.OwnerConnectionString, domainId, (before, statement), parameters);
+        InDomainAsync(Database.OwnerConnectionString, Actor, domainId, (before, statement), parameters);
 
     /// <summary>The first value of the first row of the statement, as the owner of the database and under the domain; the owner is held to the row policy too.</summary>
     public Task<object?> OwnerInDomainAsync(int domainId, string statement, params (string Name, object Value)[] parameters) =>
-        InDomainAsync(Database.OwnerConnectionString, domainId, (null, statement), parameters);
+        InDomainAsync(Database.OwnerConnectionString, Actor, domainId, (null, statement), parameters);
 
     /// <summary>
     /// As <see cref="OwnerInDomainAsync"/>, as the superuser, which no row policy holds: a count over the items of an open batch, which the owner does not see, reads this way.
     /// </summary>
     public Task<object?> AsSuperuserInDomainAsync(int domainId, string statement, params (string Name, object Value)[] parameters) =>
-        InDomainAsync(Database.SuperuserConnectionString, domainId, (null, statement), parameters);
+        InDomainAsync(Database.SuperuserConnectionString, Actor, domainId, (null, statement), parameters);
 
     /// <summary>The first value of the first row of the statement, as the owner.</summary>
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]
@@ -197,10 +202,11 @@ internal sealed class ContentWorld : IAsyncDisposable
     }
 
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]
-    private static async Task<object?> InDomainAsync(string connectionString, int domainId, (string? Before, string Statement) statements, (string Name, object Value)[] parameters)
+    private static async Task<object?> InDomainAsync(
+        string connectionString, ContentActor actor, int domainId, (string? Before, string Statement) statements, (string Name, object Value)[] parameters)
     {
         await using var dataSource = NpgsqlDataSource.Create(connectionString);
-        await using var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.GuaranteeCheck), domainId, TestContext.Current.CancellationToken);
+        await using var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, TestContext.Current.CancellationToken);
         if (statements.Before is not null)
         {
             await using var first = transaction.CreateCommand(statements.Before);

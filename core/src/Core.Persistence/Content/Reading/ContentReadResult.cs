@@ -14,6 +14,11 @@ public sealed record ContentReadResult
     /// <summary>What the item declares when its material was accommodated into a form that is not its own, only when <see cref="ContentReadOutcome.Read"/>; null when it fits exactly.</summary>
     public ItemAccommodation? Accommodation { get; init; }
 
+    /// <summary>
+    /// The reference of the term of the grant the event of the reading names, only when <see cref="ContentReadOutcome.Read"/>; null when the reader is the system or the grant declared none.
+    /// </summary>
+    public string? Term { get; init; }
+
     /// <summary>The refusal of the chain, only when <see cref="ContentReadOutcome.NotRecorded"/>.</summary>
     public CustodyResult? Refusal { get; init; }
 

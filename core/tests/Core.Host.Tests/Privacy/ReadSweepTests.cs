@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using Core.Boundary.Text;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
@@ -19,7 +20,7 @@ namespace Core.Host.Tests.Privacy;
 /// its check.
 /// </summary>
 [Trait("Category", "Database")]
-public sealed class ReadSweepTests
+public sealed partial class ReadSweepTests
 {
     private const string Planted = "/zqx-plantada-0106";
     private const string Nowhere = "/zqx-sem-endereco-0106";
@@ -68,12 +69,14 @@ public sealed class ReadSweepTests
         Assert.Equal($"/reversao/meus-pedidos/{world.Reversal}", Answer(read, $"GET /reversao/meus-pedidos/{world.Reversal}/revelar (page)").Location);
         var review = Answer(read, $"GET {SampleReviewWorld.RouteOf(world.Open)} (page)");
         Assert.Equal(HttpStatusCode.OK, review.Status);
-        Assert.InRange(ReadSweepWorld.Marker().Count(review.Page), 2, int.MaxValue);
+        Assert.All(TextsShown(review.Page, count: 2), text => Assert.Single(ReadSweepWorld.Marker().Matches(text)));
         Assert.Equal(HttpStatusCode.OK, Answer(read, $"GET {SampleReviewWorld.RouteOf(world.Open)}/itens/1/achado (page)").Status);
         Assert.Contains(world.Item.ToString(System.Globalization.CultureInfo.InvariantCulture), Answer(read, "GET /reversao/meus-pedidos (page)").Page, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, Answer(read, "GET /sanitizacao/reexecutar (page)").Status);
         Assert.Equal(HttpStatusCode.NotFound, Answer(read, $"GET {Nowhere} (page)").Status);
-        Assert.InRange(ReadSweepWorld.Marker().Count(Answer(read, $"POST {ScreenPaths.CollectionItemOf(world.Item)} (page)").Page), 1, int.MaxValue);
+        var itemText = Assert.Single(TextsShown(Answer(read, $"POST {ScreenPaths.CollectionItemOf(world.Item)} (page)").Page, count: 1));
+        Assert.Single(ReadSweepWorld.Marker().Matches(itemText));
+        Assert.EndsWith(" viu zqxtexto", itemText, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -190,12 +193,31 @@ public sealed class ReadSweepTests
             where (answer.Reply.Page + answer.Reply.Location).Contains(seeded, StringComparison.Ordinal)
             select $"{answer.Name}: {seeded}"];
 
-    /// <summary>The text of the item of the collection opened by the button of its screen, which posts and is no address the sweep reads, by the person given.</summary>
+    /// <summary>
+    /// The text of the item of the collection opened by the button of its screen, which posts and is no address the sweep reads, by the person given, with the readings the page
+    /// they were shown saw; a person the screen refuses sees none.
+    /// </summary>
     private static async Task<(string Name, Reply Reply)> TextOfTheItemAsync(ReadSweepWorld world, long person)
     {
         var route = ScreenPaths.CollectionItemOf(world.Item);
-        return ($"POST {route} (page)", await world.PostAsAsync(person, route, [(ItemScreen.VersionKey, ItemScreen.OpenVersion)]));
+        var shown = await world.ReadAsync(route, browser: true, person);
+        var seen = SeenOnThePage().Match(shown.Page).Groups[1].Value;
+        return ($"POST {route} (page)", await world.PostAsAsync(person, route, [(ItemScreen.VersionKey, ItemScreen.OpenVersion), (ItemScreen.SeenKey, seen)]));
     }
+
+    /// <summary>The texts a page shows, each in its quote, which must be as many as the count given.</summary>
+    private static List<string> TextsShown(string page, int count)
+    {
+        var texts = ShownText().Matches(page).Select(found => found.Groups[1].Value).ToList();
+        Assert.Equal(count, texts.Count);
+        return texts;
+    }
+
+    [GeneratedRegex("<blockquote class=\"sample__text\">([^<]*)</blockquote>", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ShownText();
+
+    [GeneratedRegex($"name=\"{ItemScreen.SeenKey}\" value=\"([0-9]+)\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex SeenOnThePage();
 
     private static Reply Answer(IEnumerable<(string Name, Reply Reply)> read, string name) => read.Single(answer => answer.Name == name).Reply;
 

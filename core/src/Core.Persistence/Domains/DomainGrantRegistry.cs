@@ -126,6 +126,32 @@ public sealed class DomainGrantRegistry
         }
     }
 
+    /// <summary>The grant of the person valid in the domain now and the reference of its term, read in the transaction of the reading it allows; null without one.</summary>
+    /// <param name="commandOf">Makes a command in the transaction of the reading.</param>
+    /// <param name="personId">Who reads.</param>
+    /// <param name="domainId">The domain read.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    internal static async Task<GrantInForce?> InForceWithTermAsync(Func<string, NpgsqlCommand> commandOf, long personId, int domainId, CancellationToken cancellationToken)
+    {
+        var command = commandOf(DomainGrantStatements.InForce);
+        await using (command.ConfigureAwait(false))
+        {
+            PersonQueries.Add(command, "person", NpgsqlDbType.Bigint, personId);
+            PersonQueries.Add(command, "domain", NpgsqlDbType.Integer, domainId);
+            var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await using (reader.ConfigureAwait(false))
+            {
+                if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    return null;
+                }
+
+                var term = await reader.IsDBNullAsync(1, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(1);
+                return new GrantInForce(reader.GetInt64(0), term);
+            }
+        }
+    }
+
     private Task<DomainGrantOutcome> WriteCheckedAsync(string statement, DomainGrantTarget target, DomainGrantOutcome done, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(target.Person);

@@ -70,6 +70,26 @@ public sealed class HomeScreenTests
     }
 
     [Fact]
+    public async Task NoDomainOfWorkNamesNoneAndListsTheGrantsInForce()
+    {
+        var page = await RenderAsync(TwoInForceAndTwoGone, active: null, CurationMenu);
+
+        Assert.DoesNotContain("Você trabalha em", page, StringComparison.Ordinal);
+        Assert.Equal([Annotated, Curated], Regex.Matches(page, "<th data-header=\"Domínio\"[^>]*>([^<]*)</th>", RegexOptions.None, Patience).Select(row => row.Groups[1].Value));
+        Assert.DoesNotContain("empty-state", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OneGrantNotTheDomainOfWorkNamesNoneAndShowsNoFactsOfIt()
+    {
+        var page = await RenderAsync(TwoInForceAndTwoGone[1..], Annotated, CurationMenu);
+
+        Assert.DoesNotContain("Você trabalha em", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<dt>Finalidade</dt>", page, StringComparison.Ordinal);
+        Assert.Equal([Curated], Regex.Matches(page, "<th data-header=\"Domínio\"[^>]*>([^<]*)</th>", RegexOptions.None, Patience).Select(row => row.Groups[1].Value));
+    }
+
+    [Fact]
     public async Task NoDomainInForceSaysNobodyGrantedOneAndWhomToAsk()
     {
         var page = await RenderAsync(TwoInForceAndTwoGone[2..], active: null, []);
@@ -84,6 +104,7 @@ public sealed class HomeScreenTests
     {
         var page = await RenderAsync([], active: null, [new("Administração", "/zqx-administracao")]);
 
+        Assert.Contains("<p>Escolha por onde começar.</p>", page, StringComparison.Ordinal);
         Assert.Contains("<a class=\"destinations__link\" href=\"/zqx-administracao\">Administração</a>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("empty-state", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Você trabalha em", page, StringComparison.Ordinal);

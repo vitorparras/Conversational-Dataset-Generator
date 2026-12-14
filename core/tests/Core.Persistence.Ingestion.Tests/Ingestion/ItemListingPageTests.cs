@@ -23,6 +23,8 @@ public sealed class ItemListingPageTests
 
     private static ContentActor Actor => ContentActor.Of(SystemWork.GuaranteeCheck);
 
+    private static int OnePagePerItem(long items) => (int)Math.Max(items, 1);
+
     [Fact]
     public void ListIsNotReadWithoutASourceOfConnections()
     {
@@ -114,6 +116,41 @@ public sealed class ItemListingPageTests
         Assert.Equal(new CollectionTotals(1, 1), await TotalsAsync(new CollectionFilter { Batch = plain }));
         Assert.Equal(new CollectionTotals(2, 1), await TotalsAsync(new CollectionFilter { Form = "comment" }));
         Assert.Equal(new CollectionTotals(0, 0), await TotalsAsync(new CollectionFilter { Condition = CollectionCondition.Emptied }));
+    }
+
+    [Fact]
+    public async Task CountedPageWithoutActorDomainFilterSizeOrCountOfPagesIsRefusedAtTheCallItself()
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        var listing = new ItemListing(dataSource);
+        var filter = new CollectionFilter();
+
+        string?[] named =
+        [
+            Assert.Throws<ArgumentNullException>(() => { _ = listing.CountedPageAsync(null!, 1, filter, 1, OnePagePerItem, Token); }).ParamName,
+            Assert.Throws<ArgumentOutOfRangeException>(() => { _ = listing.CountedPageAsync(Actor, 0, filter, 1, OnePagePerItem, Token); }).ParamName,
+            Assert.Throws<ArgumentNullException>(() => { _ = listing.CountedPageAsync(Actor, 1, null!, 1, OnePagePerItem, Token); }).ParamName,
+            Assert.Throws<ArgumentOutOfRangeException>(() => { _ = listing.CountedPageAsync(Actor, 1, new CollectionFilter { Take = 0 }, 1, OnePagePerItem, Token); }).ParamName,
+            Assert.Throws<ArgumentOutOfRangeException>(() => { _ = listing.CountedPageAsync(Actor, 1, new CollectionFilter { Take = 102 }, 1, OnePagePerItem, Token); }).ParamName,
+            Assert.Throws<ArgumentNullException>(() => { _ = listing.CountedPageAsync(Actor, 1, filter, 1, null!, Token); }).ParamName,
+        ];
+
+        Assert.Equal(["actor", "domainId", "filter", "filter.Take", "filter.Take", "pagesOf"], named);
+    }
+
+    [DatabaseFact]
+    public async Task CountedPageGivesTheTotalsAndThePageAskedAndTheLastForOnePastIt()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var (_, older, newer, _, last) = await StockAsync(world);
+        var listing = new ItemListing(world.DataSource);
+
+        Task<CollectionPage> PageAsync(int asked) => listing.CountedPageAsync(Actor, IngestionWorld.Domain, new CollectionFilter { Skip = 2, Take = 1 }, asked, OnePagePerItem, Token);
+
+        var (first, second, past) = (await PageAsync(0), await PageAsync(2), await PageAsync(99));
+
+        Assert.All(new[] { first, second, past }, page => Assert.Equal(new CollectionTotals(3, 2), page.Totals));
+        Assert.Equal([(1, last), (2, newer), (3, older)], new[] { first, second, past }.Select(page => (page.Page, Assert.Single(page.Rows).Id)));
     }
 
     [DatabaseFact]

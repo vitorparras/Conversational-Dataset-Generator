@@ -24,6 +24,8 @@ public sealed class ReadingUnderGrantTests
         + "ALTER TABLE public.domain_grant ENABLE ALWAYS TRIGGER domain_grant_only_revoked";
     private const string PurposesRead =
         "SELECT string_agg(g.purpose, ';' ORDER BY e.sequence) FROM public.custody_event e JOIN public.domain_grant g ON e.reference = 'concessao/' || g.id";
+    private const string TermsRead =
+        "SELECT string_agg(g.term_reference, ';' ORDER BY e.sequence) FROM public.custody_event e JOIN public.domain_grant g ON e.reference = 'concessao/' || g.id";
     private const string ImmutableSqlState = "CE001";
 
     [DatabaseFact]
@@ -124,6 +126,27 @@ public sealed class ReadingUnderGrantTests
         Assert.Equal("zqx-finalidade: os testes;zqx-finalidade: a renovada", await world.ScalarAsync(PurposesRead));
     }
 
+    // The term the reading answers is the one of the grant its own event names, also when the grant changed between two readings.
+    [DatabaseFact]
+    public async Task TermOfAReadIsTheOneOfTheGrantItsEventNames()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Raw), TestContext.Current.CancellationToken);
+        var request = new ContentRead(ContentActor.Person(reader), ContentColumns.RawText, 1, item);
+        var first = await world.Reader.ReadAsync(request, TestContext.Current.CancellationToken);
+        _ = await world.ScalarAsync(Revoke, ("person", reader));
+        _ = await world.ScalarAsync(
+            "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+            + "VALUES (@person, 1, now() + interval '30 days', 'zqx-finalidade: a renovada', 'zqx-termo/2', 'Anotação')",
+            ("person", reader));
+
+        var second = await world.Reader.ReadAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal("zqx-termo/2", second.Term);
+        Assert.Equal(await world.ScalarAsync(TermsRead), $"{first.Term};{second.Term}");
+    }
+
     [DatabaseFact]
     public async Task SystemReadNeedsNoGrant()
     {
@@ -133,7 +156,7 @@ public sealed class ReadingUnderGrantTests
 
         var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), TestContext.Current.CancellationToken);
 
-        Assert.Equal((ContentReadOutcome.Read, Raw, "none"), (result.Outcome, result.Text, await world.ScalarAsync(References)));
+        Assert.Equal((ContentReadOutcome.Read, Raw, "none", (string?)null), (result.Outcome, result.Text, await world.ScalarAsync(References), result.Term));
     }
 
     [DatabaseFact]

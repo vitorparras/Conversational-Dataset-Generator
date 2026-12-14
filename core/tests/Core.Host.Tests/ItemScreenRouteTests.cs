@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
@@ -66,16 +67,64 @@ public sealed partial class ItemScreenRouteTests
     {
         await using var world = await ReversalScreensWorld.StartAsync(refusals: true);
         var (item, _) = await world.ItemAsync();
-        // The grant ended in the domain of the item; the domain of work, the one in force, is another, and it alone decides what the item answers.
-        await world.Submissions.Database.RunAsOwnerAsync(
-            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name) "
-            + $"VALUES ({world.Other}, {SubmissionWorld.Domain}, now() - interval '2 days', now() - interval '1 day', 'zqx-finalidade: os testes', 'zqx-termo/1', 'Curadoria do acervo')");
-
         var own = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
-        var expired = await world.GetAsync(ScreenPaths.CollectionItemOf(item), world.Other);
+        // The gate of the world still lets the curator in; the grant the database holds is the one that ended, and it alone makes the same address answer otherwise.
+        // A grant is never changed: only the superuser sets that rule aside, for the one statement, to put its term in the past.
+        await world.Submissions.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE public.domain_grant DISABLE TRIGGER domain_grant_only_revoked; "
+            + $"UPDATE public.domain_grant SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE person_id = {world.Curator} AND domain_id = {SubmissionWorld.Domain}; "
+            + "ALTER TABLE public.domain_grant ENABLE TRIGGER domain_grant_only_revoked");
+
+        var expired = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (own.Status, expired.Status));
-        Assert.Equal($"{world.Other}|person|{world.Other}|route_not_reached|acervo/itens/id", await world.ScalarAsync(Refusals));
+        Assert.Equal($"{world.Curator}|person|{world.Curator}|route_not_reached|acervo/itens/id", await world.ScalarAsync(Refusals));
+        Assert.Equal("0", await world.ScalarAsync(Readings));
+    }
+
+    // An item of a batch of the domain not accepted yet is not in the stock the domain of work shows: it answers as one that does not exist, and the refusal goes to the chain.
+    [DatabaseFact]
+    public async Task ItemOfABatchNotAcceptedAnswersNotFoundAndIsRecordedWithWho()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync(refusals: true);
+        var item = await world.ItemOfAnOpenBatchAsync();
+
+        var asked = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
+
+        Assert.Equal(HttpStatusCode.NotFound, asked.Status);
+        Assert.Equal($"{world.Curator}|person|{world.Curator}|route_not_reached|acervo/itens/id", await world.ScalarAsync(Refusals));
+        Assert.Equal("0", await world.ScalarAsync(Readings));
+    }
+
+    // A number that is no item at all is recorded as the item of another domain is, since telling them apart would read the other domains.
+    [DatabaseFact]
+    public async Task NumberOfNoItemAnswersNotFoundAndIsRecordedWithWho()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync(refusals: true);
+        var (item, _) = await world.ItemAsync();
+
+        var asked = await world.GetAsync(ScreenPaths.CollectionItemOf(item + 1000));
+
+        Assert.Equal(HttpStatusCode.NotFound, asked.Status);
+        Assert.Equal($"{world.Curator}|person|{world.Curator}|route_not_reached|acervo/itens/id", await world.ScalarAsync(Refusals));
+        Assert.Equal("0", await world.ScalarAsync(Readings));
+    }
+
+    // The gate and the facts let the curator through; the grant ended right after, before the text: the item answers as the review does, with 403, the same notice and no reading.
+    [DatabaseFact]
+    public async Task ItemWhoseGrantEndsBetweenTheGateAndTheReadingIsForbiddenAndReadsNoText()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var (item, marker) = await world.ItemAsync();
+        world.BeforeTheNextKey(() => world.Submissions.Database.RunAsOwnerAsync(
+            $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {world.Curator} AND domain_id = {SubmissionWorld.Domain}"));
+
+        var refused = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion));
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
+        Assert.Contains($"<title>{WithoutGrantScreen.Title}", refused.Page, StringComparison.Ordinal);
+        Assert.Contains(WithoutGrantScreen.Explained, refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(marker, refused.Page, StringComparison.Ordinal);
         Assert.Equal("0", await world.ScalarAsync(Readings));
     }
 
@@ -151,6 +200,31 @@ public sealed partial class ItemScreenRouteTests
         Assert.DoesNotContain(ItemScreen.ReadNote, opened.Page, StringComparison.Ordinal);
     }
 
+    // A reload of the page of the text posts the same form again: it answers 409 with the facts and the button, reads nothing, and the button posts the readings the chain holds.
+    [DatabaseFact]
+    public async Task TextPostedAgainFromTheSamePageReadsNothingAndOffersTheButtonAgain()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var (item, marker) = await world.ItemAsync();
+        var first = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion));
+
+        var again = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion));
+        var unseen = await world.PostAsync(ScreenPaths.CollectionItemOf(item), new Dictionary<string, string>(StringComparer.Ordinal) { [ItemScreen.VersionKey] = ItemScreen.OpenVersion });
+        var anew = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion, seen: 1));
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.Conflict, HttpStatusCode.OK), (first.Status, again.Status, unseen.Status, anew.Status));
+        Assert.All(new[] { again.Page, unseen.Page }, page =>
+        {
+            Assert.Contains(ItemScreen.RepeatedNote, page, StringComparison.Ordinal);
+            Assert.Contains($"<h1>Item {item}</h1>", page, StringComparison.Ordinal);
+            Assert.Contains($"name=\"{ItemScreen.SeenKey}\" value=\"1\"", page, StringComparison.Ordinal);
+            Assert.Contains($"value=\"{ItemScreen.OpenVersion}\"", page, StringComparison.Ordinal);
+            Assert.DoesNotContain(marker, page, StringComparison.Ordinal);
+        });
+        Assert.Contains($"zqx {marker} zqx", anew.Page, StringComparison.Ordinal);
+        Assert.Equal("2", await world.ScalarAsync(Readings));
+    }
+
     [DatabaseFact]
     public async Task TextResponseIsNotCached()
     {
@@ -216,8 +290,9 @@ public sealed partial class ItemScreenRouteTests
         Assert.Equal("0", await world.ScalarAsync(Readings));
     }
 
-    /// <summary>The form the button of the screen posts, asking the version given.</summary>
-    private static Dictionary<string, string> Opening(string version) => new(StringComparer.Ordinal) { [ItemScreen.VersionKey] = version };
+    /// <summary>The form the button of the screen posts, asking the version given, from a page that saw the readings given.</summary>
+    private static Dictionary<string, string> Opening(string version, int seen = 0) =>
+        new(StringComparer.Ordinal) { [ItemScreen.VersionKey] = version, [ItemScreen.SeenKey] = seen.ToString(CultureInfo.InvariantCulture) };
 
     /// <summary>The page with the address the domain selector sends back to, which is the one the person asked and says nothing of the route.</summary>
     private static string WithoutAddress(string page) => AddressOfTheSelector().Replace(page, string.Empty);

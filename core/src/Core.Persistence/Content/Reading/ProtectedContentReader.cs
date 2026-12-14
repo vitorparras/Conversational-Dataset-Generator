@@ -102,6 +102,7 @@ public sealed class ProtectedContentReader
                 Text = protectedContent.Open(request.Column, request.DomainId, stored.Envelope, stored.Key!),
                 RowId = stored.RowId,
                 Accommodation = stored.Accommodation,
+                Term = stored.Term,
             }
             : new ContentReadResult { Outcome = ContentReadOutcome.NotRecorded, Refusal = recorded, RowId = stored.RowId };
     }
@@ -117,10 +118,10 @@ public sealed class ProtectedContentReader
         await using (transaction.ConfigureAwait(false))
         {
             var reader = reading.UnderGrant ? request.Actor.Author.PersonId : null;
-            var grant = reader is { } person ? await DomainGrantRegistry.InForceAsync(transaction.CreateCommand, person, request.DomainId, cancellationToken).ConfigureAwait(false) : null;
+            var grant = reader is { } person ? await DomainGrantRegistry.InForceWithTermAsync(transaction.CreateCommand, person, request.DomainId, cancellationToken).ConfigureAwait(false) : null;
             return reader is not null && grant is null
                 ? StoredValue.WithoutGrant
-                : (await ReadStoredAsync(transaction, lookup, cancellationToken).ConfigureAwait(false)) with { Grant = grant };
+                : (await ReadStoredAsync(transaction, lookup, cancellationToken).ConfigureAwait(false)) with { Grant = grant?.Id, Term = grant?.Term };
         }
     }
 
@@ -206,6 +207,9 @@ public sealed class ProtectedContentReader
 
         /// <summary>The grant the person reads under; null for the system.</summary>
         public long? Grant { get; init; }
+
+        /// <summary>The reference of the term of that grant; null for the system or for a grant that declared none.</summary>
+        public string? Term { get; init; }
 
         /// <summary>Whether the person who reads holds no grant valid in the domain, so nothing was looked up.</summary>
         public bool LacksGrant { get; init; }

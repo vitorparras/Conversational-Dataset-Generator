@@ -93,6 +93,23 @@ public sealed class SampleReviewAccessTests
         Assert.DoesNotContain(await world.StepsAsync("item_text"), step => step.Contains("text_read", StringComparison.Ordinal));
     }
 
+    // The gate and the batch let the curator through; the grant ended right after, before the texts: the reading in the database finds no grant and the screen says so, with 403.
+    [DatabaseFact]
+    public async Task ReviewWhoseGrantEndsBetweenTheGateAndTheReadingIsForbiddenAndReadsNoText()
+    {
+        await using var world = await SampleReviewWorld.StartAsync();
+        await world.DrawAndReviewAsync(reviewed: 0);
+        var before = await world.StepsAsync("item_text");
+        world.BeforeTheNextTexts(() => world.Submissions.Database.RunAsOwnerAsync($"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {world.Curator}"));
+
+        var refused = await world.GetAsync(world.ReviewRoute, world.Curator);
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
+        Assert.Contains(WithoutGrantScreen.Explained, refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("ZQXTEXTO", refused.Page, StringComparison.Ordinal);
+        Assert.Equal(before, await world.StepsAsync("item_text"));
+    }
+
     // A text that could not be opened for another reason, here the whole key declared lost, is the failure it is, and not told as a grant that ended.
     [DatabaseFact]
     public async Task ReviewWhoseTextCannotBeOpenedForAnotherReasonSaysNothingOfTheGrant()

@@ -75,7 +75,7 @@ code { font-family: var(--font-mono); }
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
 }
 
-.header__name { margin: 0 auto 0 0; font: var(--weight-strong) var(--text-md) / var(--leading-tight) var(--font-display); color: var(--ink); text-decoration: none; }
+.header__name { display: inline-flex; align-items: center; min-height: var(--control-height); margin: 0 auto 0 0; font: var(--weight-strong) var(--text-md) / var(--leading-tight) var(--font-display); color: var(--ink); text-decoration: none; }
 .header__leave { margin: 0; }
 
 /* The menu of the header: on a wide screen its pieces sit in the header as if the box were not there; on a phone, once the script runs, it folds behind the
@@ -84,11 +84,11 @@ code { font-family: var(--font-mono); }
 .header .header__toggle { display: none; }
 .header__demo { flex-basis: 100%; margin: 0; padding: var(--space-1) var(--space-3); color: var(--pending); background: var(--pending-surface); border: var(--line) dashed currentColor; font-weight: var(--weight-strong); }
 @media (max-width: 40rem) {
-    .header { padding: var(--space-2) var(--space-4); gap: var(--space-2) var(--space-3); }
+    /* On a phone the header scrolls away with the page, so that it never covers the rows a finger is reading. */
+    .header { position: relative; padding: var(--space-2) var(--space-4); gap: var(--space-2) var(--space-3); }
     .header__name { flex: 1 1 0; min-width: 0; font-size: var(--text-sm); }
     .scripted .header .header__toggle { display: inline-flex; }
     .scripted .header:not([data-open]) .header__menu { display: none; }
-    .header[data-open] { position: relative; }
     .header__menu { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); flex-basis: 100%; }
     .header__menu > .nav__link, .header__notices { margin-left: calc(-1 * var(--space-3)); }
     .nav__list { flex-direction: column; }

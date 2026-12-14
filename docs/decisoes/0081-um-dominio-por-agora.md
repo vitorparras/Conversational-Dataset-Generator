@@ -1,14 +1,16 @@
 # 0081 — O projeto entrega um domínio, por agora
 
-> Decisão vigente. 2026-12-14. Substitui a 0001 quanto ao segundo domínio.
+> Decisão vigente. 2026-12-14. Substitui a 0001 quanto ao segundo domínio. Redação do contexto
+> ajustada em 2026-12-14: cita a cláusula da 0001 de onde vem a saída.
 
 ## Contexto
 
 A [0001](0001-as-duas-contribuicoes.md) trata o dataset e a ferramenta como contribuições, justifica
 a generalidade por um segundo caso concreto e reabre se nenhum segundo domínio aparecer até o
 início da anotação. Essa condição se realizou: a [fase 7](../roadmap/007-anotacao.md) começa sem
-um segundo assunto concreto. A própria 0001 dá o rumo para quando não se cumprem as duas entregas:
-entrega-se o dataset, e a generalidade vira trabalho futuro declarado, por decisão que a substitua.
+um segundo assunto concreto. A saída que esta decisão adota vem de outra cláusula da 0001, a de
+quando a capacidade de execução não comportar as duas entregas: entrega-se o dataset, e a
+generalidade vira trabalho futuro declarado, por decisão que a substitua.
 
 ## Decisão
 

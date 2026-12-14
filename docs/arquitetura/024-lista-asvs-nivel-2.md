@@ -1,11 +1,11 @@
 # 024 — Lista ASVS nível 2
 
-> Descrição. 2026-12-10.
+> Descrição. 2026-12-14.
 > Estado no código: os testes citados estão em `core/tests` e `tools/ci/tests`.
 
 O projeto usa o OWASP ASVS 5.0.0, nível 2, como lista de verificação. Cada item abaixo está coberto
 pelo teste citado ao lado; item sem teste não entra. O nível 2 tem 253 itens (os 70 do nível 1 e
-183 próprios): 43 estão aqui e faltam 210. A lista fica completa antes da versão, com cada item
+183 próprios): 47 estão aqui e faltam 206. A lista fica completa antes da versão, com cada item
 coberto por teste ou com o motivo de não se aplicar, e a
 [revisão de segurança da fase](../operacao/063-revisao-de-seguranca-da-fase.md) acrescenta os que
 cada fase fecha. As ameaças que esses testes respondem estão no
@@ -32,6 +32,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V6.2.6 | Campo de senha mascarado | `ThePageAsksForTheCurrentAndTheNewPasswordWithTheRightAutocompleteAndTheFocusOnTheFirstField` |
 | V6.2.9 | Senha longa admitida | `AVeryLongPasswordOutsideTheListIsAdmitted` |
 | V6.3.1 | Contenção de tentativa em massa | `EightEntriesInParallelFromOneOriginWithTheCheckBlockedLetNoMoreThanFourReachIt`; `AnEntryThatIsNotCheckedStillCountsAsARefusalSoTheDelayKeepsRising` |
+| V6.4.1 | Link de reposição aleatório, de uso único, com prazo, e só o mais novo vale | `LinkKeepsOnlyTheDigest`; `LinkDefinesOnce`; `OnlyTheNewestLinkDefines`; `UsedExpiredOrSupersededLinkGetsTheUniformRefusal` |
 | V7.2.1 | Sessão conferida no servidor | `RequestWithAnIdentifierNoSessionHasGetsTheSame401` |
 | V7.3.1 | Limite de inatividade | `SessionWithoutActivityForMoreThanTheIdleLimitIsRefusedWithTheIdentifierIntact` |
 | V7.3.2 | Limite absoluto | `SessionInContinuousUseIsRefusedOnceTheAbsoluteLimitPasses`; `ActivityDoesNotRenewTheAbsoluteLimit` |
@@ -40,6 +41,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V7.4.3 | Troca de senha encerra as outras sessões | `Ca2AChangeAcceptedEndsTheOtherSessionsAtOnceKeepsTheCurrentOneAndTellsHowManyEndedWithNoPasswordAnywhere` |
 | V8.2.1 | Rota exige a função | `DrawingWithoutCurationIsRefused`; `SubmissionWithoutCurationIsRefusedAndWritesNothing`; `ASessionOfAnotherFunctionGetsTheAnswerOfARouteThatDoesNotExist` |
 | V8.2.2 | Dado só de quem tem o domínio ou é dono | `SessionThatDeclaresADomainSeesItsRowsAndNoneOfTheOther`; `TheActRefusesASessionOfAnotherPersonAndAnIdentifierThatIsNoListingAndEndsNothing` |
+| V8.2.3 | Acesso por campo: acervo e andamento sem coluna de texto, avaliação sem texto por rota nenhuma | `CollectionReadsNoTextColumn`; `MetricsReadNoTextColumn`; `EvaluationReachesNoTextByAnyRoute` |
 | V8.3.1 | Recusa no servidor | `APageRequestWithNoSessionGoesToTheEntryWith303WhetherTheRouteExistsOrNot`; `MarkingWithoutCurationIsRefused` |
 | V8.4.1 | Um domínio não alcança outro | `SessionThatDeclaresADomainSeesItsRowsAndNoneOfTheOther`; `WritingARowOfAnotherDomainIsRefusedByTheDatabase` |
 | V11.3.2 | AES-GCM | `ContentSealedWithTheRightKeyAndTheHeaderAsAssociatedDataIsOpened`; `EnvelopeHasTheSizeOfItsHeaderNonceContentAndTag` |
@@ -51,7 +53,9 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V13.3.2 | Arquivo da chave só do dono | `AnyBitOfGroupOrOthersIsRefusedNamingTheModeInOctal`; `FileOnWindowsOpenToUsersIsRefusedByTheSourceNamingTheFile` |
 | V14.2.2 | Identidade revelada fora de cache | `RevealedValueIsInNoTableLogOrCache` |
 | V14.3.2 | `Cache-Control: no-store` em toda resposta | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader`; `AnAddressThatLeadsNowhereCarriesEveryHeader` |
+| V16.2.5 | Segredo do link, endereço de e-mail e caminho pedido fora do log e da cadeia | `SecretIsInNoLogNorEvent`; `FailedSendingOffersManualDeliveryAndLogsNoAddressNorLink`; `RefusalEventCarriesTheTemplateNeverThePath` |
 | V16.3.1 | Entrada aceita e recusada registradas | `AnAcceptedAttemptIsARowAndAnEventAuthoredByThePersonWhoSignedIn`; `ARefusalForAWrongPasswordIsAuthoredByThePerson` |
+| V16.3.2 | Acesso negado registrado na cadeia, com quem pediu, inclusive a recusa concorrente | `ExpiredGrantAttemptIsRecordedWithWho`; `RouteThatDeclaresNoAccessIsRecordedWithItsReason`; `EveryMappedRouteDeniesASessionWithoutGrant`; `OfTwoRefusalsWaitingOnAFirstNotTakenOnlyOneGoes` |
 | V16.4.1 | Log sem injeção de linha | `LineBreaksInTheMessageAreFlattened` |
 | V16.5.1 | Erro sem detalhe interno | `APageThatFailsIsA500OnTheBasePageWithNothingOfTheFailure`; `ARequestThatDoesNotAskForAPageIsA500WithNoBodyAndEveryHeader` |
 | V16.5.2 | Dependência fora degrada com segurança | `LanguageServiceDownRejectsTheBatchAsAnalysisUnavailable`; `DatabaseLostWhileWritingAnswersThatNothingWasKept` |

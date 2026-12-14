@@ -1,0 +1,72 @@
+using Core.Persistence.Content;
+using Core.Persistence.Content.Reading;
+using Core.Persistence.Tests.Fixtures;
+using Npgsql;
+
+namespace Core.Persistence.Tests.Content;
+
+/// <summary>The readings of the pseudonymized text of an item are counted in the chain, by the item and by the person who read it, and nothing is counted for anyone else.</summary>
+[Trait("Category", "Database")]
+public sealed class ItemReadingsTests
+{
+    // Port 1 refuses at once: a check that let a refused call through would fail on the connection, not on the argument.
+    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Database=d;Timeout=2;Pooling=false";
+
+    [DatabaseFact]
+    public async Task EachReadingOfThePersonIsCountedAndNoneOfAnotherItemOrPerson()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        var curator = await world.PersonAsync("zqx-curator");
+        var item = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), TestContext.Current.CancellationToken);
+        var other = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqy", "sanitizado zqy", "pseudonimizado zqy"), TestContext.Current.CancellationToken);
+        for (var reading = 0; reading < 2; reading++)
+        {
+            var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(reader), ContentColumns.PseudonymizedText, 1, item), TestContext.Current.CancellationToken);
+            Assert.Equal(ContentReadOutcome.Read, result.Outcome);
+        }
+
+        var readings = new ItemReadings(world.DataSource);
+
+        Assert.Equal(
+            (2L, 0L, 0L),
+            (await readings.CountAsync(ContentActor.Person(reader), 1, item, TestContext.Current.CancellationToken),
+             await readings.CountAsync(ContentActor.Person(reader), 1, other, TestContext.Current.CancellationToken),
+             await readings.CountAsync(ContentActor.Person(curator), 1, item, TestContext.Current.CancellationToken)));
+    }
+
+    // Each refusal is checked with arguments that would pass the checks after it, so that the one named is the one that refuses.
+    [Fact]
+    public async Task ActorMissingIsRefused()
+    {
+        await using var source = NpgsqlDataSource.Create(Unreachable);
+
+        var refusal = await Assert.ThrowsAsync<ArgumentNullException>(() => new ItemReadings(source).CountAsync(null!, 1, 1, TestContext.Current.CancellationToken));
+
+        Assert.Equal("actor", refusal.ParamName);
+    }
+
+    [Theory]
+    [InlineData(0, 1, "domainId")]
+    [InlineData(1, 0, "itemId")]
+    public async Task IdentifierThatIsNotPositiveIsRefusedBeforeTheActor(int domainId, long itemId, string named)
+    {
+        await using var source = NpgsqlDataSource.Create(Unreachable);
+
+        var refusal = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => new ItemReadings(source).CountAsync(ContentActor.Of(SystemWork.GuaranteeCheck), domainId, itemId, TestContext.Current.CancellationToken));
+
+        Assert.Equal(named, refusal.ParamName);
+    }
+
+    [Fact]
+    public async Task WorkOfTheSystemIsRefusedForItReadsNoText()
+    {
+        await using var source = NpgsqlDataSource.Create(Unreachable);
+
+        var refusal = await Assert.ThrowsAsync<ArgumentException>(
+            () => new ItemReadings(source).CountAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, 1, TestContext.Current.CancellationToken));
+
+        Assert.Equal(("actor", true), (refusal.ParamName, refusal.Message.StartsWith("Only a person reads the text of an item.", StringComparison.Ordinal)));
+    }
+}

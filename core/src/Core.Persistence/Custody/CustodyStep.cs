@@ -196,4 +196,7 @@ public enum CustodyStep
 
     /// <summary>A person read the counts of a domain, never a text: the item is the domain, the reference the grant and the slice, never a number.</summary>
     MetricsRead,
+
+    /// <summary>A person recorded an annotation: the item is the annotation, never a category nor a word of the material.</summary>
+    AnnotationRecorded,
 }

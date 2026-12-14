@@ -1,0 +1,182 @@
+using Core.Persistence.Content;
+using Core.Persistence.Tests.Fixtures;
+using Npgsql;
+
+namespace Core.Persistence.Tests.Content;
+
+/// <summary>
+/// The table of the annotations (#122) holds what the core judges before it writes, for a label that comes by any other way: the label inside the version it names, the
+/// principal inside the set, each annotation written once with its event, and a correction pointing to the previous and never independent.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed class AnnotationTableTests
+{
+    private const string OutsideTheRules = "CE007";
+    private const string WrittenOnce = "CE006";
+    private const string WithoutEvent = "CE005";
+    private const string Version = "ensaio-1";
+
+    private const string Decided =
+        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance) "
+        + "VALUES (1, @author, 'ensaio-1', 'item', @item, 'decided', @categories, @principal, @derived, @axes, 'created') RETURNING id";
+
+    private const string Undecided =
+        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, undecided_reason, provenance) "
+        + "VALUES (1, @author, 'ensaio-1', 'item', @item, 'undecided', @reason, 'created') RETURNING id";
+
+    private const string Correcting =
+        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance, "
+        + "corrects, not_independent) VALUES (1, @author, 'ensaio-1', 'item', @item, 'decided', 'zqx-cat-b', 'zqx-cat-b', false, 'zqx-eixo/alto', 'created', @corrects, @independent) "
+        + "RETURNING id";
+
+    private const string EventOfTheLast =
+        "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) "
+        + "SELECT @eventAuthor, 'annotation', max(id), 'annotation_recorded', 'administrative_act' FROM content.annotation";
+
+    private const string Count = "SELECT count(*) FROM content.annotation";
+
+    [DatabaseFact]
+    public async Task LabelOutsideTheVersionIsRefusedByTheDatabase()
+    {
+        await using var world = await WorldAsync();
+        var (author, item) = (await world.PersonAsync("zqx-active"), await ItemAsync(world));
+
+        string[] refusals =
+        [
+            await DecidedRefusedAsync(world, author, item, ("zqx-cat-x", "zqx-cat-x", "zqx-eixo/alto")),
+            await DecidedRefusedAsync(world, author, item, ("zqx-cat-b\nzqx-cat-a", "zqx-cat-a", "zqx-eixo/alto")),
+            await DecidedRefusedAsync(world, author, item, ("zqx-cat-a\nzqx-cat-a", "zqx-cat-a", "zqx-eixo/alto")),
+            await DecidedRefusedAsync(world, author, item, ("zqx-cat-a", "zqx-cat-a", "zqx-eixo/medio")),
+            await DecidedRefusedAsync(world, author, item, ("zqx-cat-a", "zqx-cat-a", "zqx-eixo/baixo\nzqx-eixo/alto")),
+            await DecidedRefusedAsync(world, author, item, ("zqx-cat-a", "zqx-cat-a", null)),
+            await DecidedRefusedAsync(world, author, item, ("zqx-cat-a", "zqx-cat-a", "zqx-eixo/alto\nzqx-outro/alto")),
+            ConstraintOf(await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAsync(1, Undecided, ("author", author), ("item", item), ("reason", "zqx-motivo")))),
+        ];
+
+        Assert.Equal(
+            [
+                $"{OutsideTheRules}:annotation_category_of_the_version", $"{OutsideTheRules}:annotation_categories_in_order", $"{OutsideTheRules}:annotation_categories_in_order",
+                $"{OutsideTheRules}:annotation_one_value_per_axis", $"{OutsideTheRules}:annotation_one_value_per_axis", $"{OutsideTheRules}:annotation_one_value_per_axis",
+                $"{OutsideTheRules}:annotation_one_value_per_axis", $"{OutsideTheRules}:annotation_reason_of_the_version",
+            ],
+            refusals);
+        Assert.Equal(0L, (long)(await world.InDomainAsync(1, Count))!);
+    }
+
+    [DatabaseFact]
+    public async Task PrincipalOutsideTheSetIsRefusedByTheDatabase()
+    {
+        await using var world = await WorldAsync();
+        var (author, item) = (await world.PersonAsync("zqx-active"), await ItemAsync(world));
+
+        string[] refusals =
+        [
+            await DecidedRefusedAsync(world, author, item, ("zqx-cat-a", "zqx-cat-b", "zqx-eixo/alto")),
+            await DecidedRefusedAsync(world, author, item, ("zqx-cat-a\nzqx-cat-b", "zqx-cat-b", "zqx-eixo/alto"), derived: true),
+            await DecidedRefusedAsync(world, author, item, ("zqx-cat-a", "zqx-cat-a", "zqx-eixo/alto"), derived: true),
+        ];
+
+        Assert.Equal(
+            [$"{PostgresErrorCodes.CheckViolation}:annotation_principal_in_the_set", $"{PostgresErrorCodes.CheckViolation}:annotation_derived_principal",
+                $"{PostgresErrorCodes.CheckViolation}:annotation_derived_principal"],
+            refusals);
+        Assert.Equal(0L, (long)(await world.InDomainAsync(1, Count))!);
+    }
+
+    [DatabaseFact]
+    public async Task AnnotationCannotBeChangedNorRemoved()
+    {
+        await using var world = await WorldAsync();
+        var author = await world.PersonAsync("zqx-active");
+        var recorded = await RecordAsync(world, new AnnotationRow(1, author, Version, await ItemAsync(world)) { Categories = "zqx-cat-a", Principal = "zqx-cat-a", PrincipalDerived = false, AxisValues = "zqx-eixo/alto" });
+        const string Change = "UPDATE content.annotation SET principal = 'zqx-cat-b', categories = 'zqx-cat-b'";
+        const string Remove = "DELETE FROM content.annotation";
+
+        var changedByOwner = await Assert.ThrowsAsync<PostgresException>(() => world.OwnerInDomainAsync(1, Change));
+        var removedByOwner = await Assert.ThrowsAsync<PostgresException>(() => world.OwnerInDomainAsync(1, Remove));
+        var truncatedByOwner = await Assert.ThrowsAsync<PostgresException>(() => world.ScalarAsync("TRUNCATE content.annotation"));
+        var changedByApplication = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAsync(1, Change));
+        var removedByApplication = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAsync(1, Remove));
+
+        Assert.Equal(
+            (WrittenOnce, WrittenOnce, WrittenOnce, PostgresErrorCodes.InsufficientPrivilege, PostgresErrorCodes.InsufficientPrivilege),
+            (changedByOwner.SqlState, removedByOwner.SqlState, truncatedByOwner.SqlState, changedByApplication.SqlState, removedByApplication.SqlState));
+        Assert.Equal("zqx-cat-a", await world.InDomainAsync(1, "SELECT principal FROM content.annotation WHERE id = @id", ("id", recorded)));
+    }
+
+    [DatabaseFact]
+    public async Task AnnotationWithoutItsEventIsRefused()
+    {
+        await using var world = await WorldAsync();
+        var (author, other, item) = (await world.PersonAsync("zqx-active"), await world.PersonAsync("zqx-curator"), await ItemAsync(world));
+        (string, object)[] values = [("author", author), ("item", item), ("categories", "zqx-cat-a"), ("principal", "zqx-cat-a"), ("derived", false), ("axes", "zqx-eixo/alto")];
+
+        var alone = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAsync(1, Decided, values));
+        var byAnother = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAfterAsync(Decided, 1, EventOfTheLast, [.. values, ("eventAuthor", other)]));
+        _ = await world.InDomainAfterAsync(Decided, 1, EventOfTheLast, [.. values, ("eventAuthor", author)]);
+
+        Assert.Equal((WithoutEvent, WithoutEvent), (alone.SqlState, byAnother.SqlState));
+        Assert.Equal(1L, (long)(await world.InDomainAsync(1, Count))!);
+        Assert.Equal(
+            "annotation_recorded:administrative_act:-",
+            await world.ScalarAsync("SELECT step || ':' || reason || ':' || coalesce(reference, '-') FROM public.custody_event WHERE item_kind = 'annotation'"));
+    }
+
+    [DatabaseFact]
+    public async Task CorrectionPointsToThePreviousAndIsNotIndependent()
+    {
+        await using var world = await WorldAsync();
+        var (author, other, item) = (await world.PersonAsync("zqx-active"), await world.PersonAsync("zqx-curator"), await ItemAsync(world));
+        var annotations = new Annotations(world.DataSource, TimeProvider.System);
+        var first = new AnnotationRow(1, author, Version, item) { Categories = "zqx-cat-a", Principal = "zqx-cat-a", PrincipalDerived = false, AxisValues = "zqx-eixo/alto" };
+        var previous = await RecordAsync(world, first);
+
+        var correction = await RecordAsync(world, first with { Categories = "zqx-cat-b", Principal = "zqx-cat-b", Corrects = previous });
+        var again = await annotations.RecordAsync(first with { Corrects = previous }, TestContext.Current.CancellationToken);
+        var independent = await Assert.ThrowsAsync<PostgresException>(
+            () => world.InDomainAsync(1, Correcting, ("author", author), ("item", item), ("corrects", correction), ("independent", false)));
+        var ofAnother = await Assert.ThrowsAsync<PostgresException>(
+            () => world.InDomainAsync(1, Correcting, ("author", other), ("item", item), ("corrects", correction), ("independent", true)));
+        var missing = await annotations.RecordAsync(first with { Corrects = correction + 100 }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            $"{previous}:True",
+            await world.InDomainAsync(1, "SELECT corrects || ':' || (CASE WHEN not_independent THEN 'True' ELSE 'False' END) FROM content.annotation WHERE id = @id", ("id", correction)));
+        Assert.Equal(
+            (AnnotationOutcome.AlreadyCorrected, $"{PostgresErrorCodes.CheckViolation}:annotation_correction_not_independent", $"{OutsideTheRules}:annotation_correction_of_the_same",
+                AnnotationOutcome.CorrectedNotFound),
+            (again.Outcome, ConstraintOf(independent), ConstraintOf(ofAnother), missing.Outcome));
+        Assert.Equal(2L, (long)(await world.InDomainAsync(1, Count))!);
+    }
+
+    private static async Task<ContentWorld> WorldAsync()
+    {
+        var world = await ContentWorld.CreateAsync();
+        var refused = await new TaxonomyVersions(world.DataSource).RecordAsync(
+            [new TaxonomyVersionRow(1, Version, new string('a', 64), "zqx-cat-a\nzqx-cat-a/zqx-cat-a1\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto",
+                "contexto-insuficiente\nfora-da-taxonomia")],
+            TestContext.Current.CancellationToken);
+        Assert.Null(refused);
+        return world;
+    }
+
+    private static Task<long> ItemAsync(ContentWorld world) =>
+        world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("texto bruto zqx", "texto sanitizado zqx", "texto pseudonimizado zqx"), TestContext.Current.CancellationToken);
+
+    private static async Task<long> RecordAsync(ContentWorld world, AnnotationRow row)
+    {
+        var result = await new Annotations(world.DataSource, TimeProvider.System).RecordAsync(row, TestContext.Current.CancellationToken);
+        Assert.Equal(AnnotationOutcome.Recorded, result.Outcome);
+        return result.Id!.Value;
+    }
+
+    private static async Task<string> DecidedRefusedAsync(ContentWorld world, long author, long item, (string Categories, string Principal, string? Axes) label, bool derived = false)
+    {
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAsync(
+            1, Decided, ("author", author), ("item", item), ("categories", label.Categories), ("principal", label.Principal), ("derived", derived),
+            ("axes", (object?)label.Axes ?? DBNull.Value)));
+        return ConstraintOf(refused);
+    }
+
+    private static string ConstraintOf(PostgresException refused) => refused.SqlState + ":" + refused.ConstraintName;
+}

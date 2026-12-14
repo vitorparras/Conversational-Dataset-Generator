@@ -50,4 +50,7 @@ public enum CustodyItemKind
 
     /// <summary>A declaration of who answers for one of the keeps of the custody, by its identifier.</summary>
     Custodian,
+
+    /// <summary>An annotation, by its identifier: what its recording is about.</summary>
+    Annotation,
 }

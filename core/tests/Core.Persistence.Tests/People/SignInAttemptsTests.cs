@@ -159,12 +159,12 @@ public sealed class SignInAttemptsTests : IClassFixture<PeopleDatabase>
         var token = TestContext.Current.CancellationToken;
         var person = await NewPersonAsync();
 
-        _ = await (await AttemptsAsync()).RefusedAsync(null, SignInRefusal.AccountNotRecognized, IPAddress.Parse("192.0.2.77"), token);
-        _ = await (await AttemptsAsync()).AcceptedAsync(person, IPAddress.Parse("192.0.2.78"), token);
+        _ = await (await AttemptsAsync()).RefusedAsync(null, SignInRefusal.AccountNotRecognized, IPAddress.Parse("127.18.5.77"), token);
+        _ = await (await AttemptsAsync()).AcceptedAsync(person, IPAddress.Parse("127.18.5.78"), token);
 
         var held = await TextAsync("SELECT coalesce(string_agg(a::text, ' '), '') || coalesce(string_agg(e::text, ' '), '') FROM public.sign_in_attempt a, public.custody_event e");
-        Assert.DoesNotContain("192.0.2.77", held, StringComparison.Ordinal);
-        Assert.DoesNotContain("192.0.2.78", held, StringComparison.Ordinal);
+        Assert.DoesNotContain("127.18.5.77", held, StringComparison.Ordinal);
+        Assert.DoesNotContain("127.18.5.78", held, StringComparison.Ordinal);
     }
 
     private async Task<SignInAttempts> AttemptsAsync() => new(await database.ApplicationAsync());

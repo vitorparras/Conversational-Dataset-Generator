@@ -8,13 +8,13 @@ using Npgsql;
 namespace Core.Persistence.Tests.Domains;
 
 /// <summary>
-/// When the chain refuses the event of a grant or of a revocation, the grant is not written nor revoked (#1134): the row and the event are one transaction. The class has a database of its
+/// When the chain refuses the event of a grant, of a revocation or of a renewal, the grant is not written nor revoked (#1134): the row and the event are one transaction. The class has a database of its
 /// own, since it breaks the chain and the chain does not mend.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class DomainGrantChainRefusalTests(PeopleDatabase database) : IClassFixture<PeopleDatabase>, IAsyncDisposable
 {
-    // The grants, the grants not revoked and the last event: what neither the refused grant nor the refused revocation may change.
+    // The grants, the grants not revoked and the last event: what neither the refused grant, nor the refused revocation, nor the refused renewal may change.
     private const string Written =
         "SELECT concat_ws(';', (SELECT count(*) FROM public.domain_grant), (SELECT count(*) FROM public.domain_grant WHERE revoked_at IS NULL), (SELECT max(sequence) FROM public.custody_event))";
 
@@ -23,20 +23,26 @@ public sealed class DomainGrantChainRefusalTests(PeopleDatabase database) : ICla
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
-    public async Task AGrantOrARevocationTheChainRefusesLeavesNoRowAndNoEvent()
+    public async Task AGrantARevocationOrARenewalTheChainRefusesLeavesNoRowAndNoEvent()
     {
         owner = await database.OwnerAsync();
         var writing = new DomainGrantRegistry(owner);
         var domain = await GrantsDatabase.NewDomainAsync(owner);
         var (_, granted) = await database.NewCuratorAsync();
-        var (_, refused) = await database.NewCuratorAsync();
+        var (renewer, refused) = await database.NewCuratorAsync();
+        var screen = new DomainGrantRegistry(await database.ApplicationAsync());
         _ = await writing.GrantAsync(granted, domain, GrantsDatabase.Terms(30), Token);
         await BreakTheChainAsync();
         var before = await database.TextAsync(Written);
 
-        DomainGrantOutcome[] outcomes = [await writing.GrantAsync(refused, domain, GrantsDatabase.Terms(30), Token), await writing.RevokeAsync(granted, domain, Token)];
+        DomainGrantOutcome[] outcomes =
+        [
+            await writing.GrantAsync(refused, domain, GrantsDatabase.Terms(30), Token),
+            await writing.RevokeAsync(granted, domain, Token),
+            await screen.RenewAsync(renewer, granted, domain, GrantsDatabase.Today(60), Token),
+        ];
 
-        Assert.Equal([DomainGrantOutcome.ChainRefused, DomainGrantOutcome.ChainRefused], outcomes);
+        Assert.Equal([DomainGrantOutcome.ChainRefused, DomainGrantOutcome.ChainRefused, DomainGrantOutcome.ChainRefused], outcomes);
         Assert.Equal(before, await database.TextAsync(Written));
     }
 

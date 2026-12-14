@@ -6,7 +6,7 @@ namespace Core.Persistence.Tests.Domains;
 
 /// <summary>
 /// A grant without a purpose in words, without a reference to the term in the shape of a protocol number, or without a function that works in a domain, is refused before the database: the data source here answers
-/// nothing, so a refusal that reached it would fail instead.
+/// nothing, so a refusal that reached it would fail instead. A registry, a grant or a revocation missing what it needs is a defect raised there too.
 /// </summary>
 public sealed class DomainGrantTermsTests
 {
@@ -38,6 +38,30 @@ public sealed class DomainGrantTermsTests
             "zqx-pessoa", "zqx-dominio", new DomainGrantTerms(new DateOnly(2099, 1, 1), new string('z', 501), "zqx-termo-1", PersonFunctions.Curation), TestContext.Current.CancellationToken);
 
         Assert.Equal(DomainGrantOutcome.TermsInvalid, outcome);
+    }
+
+    [Fact]
+    public void APurposeOfExactlyFiveHundredCharactersHolds() => Assert.True(DomainGrantTerms.PurposeHolds(new string('z', 500)));
+
+    [Fact]
+    public void ARegistryWithoutADataSourceIsADefect() => _ = Assert.Throws<ArgumentNullException>(() => new DomainGrantRegistry(null!));
+
+    [Fact]
+    public async Task AGrantWithoutTermsIsADefectRaisedBeforeTheDatabase()
+    {
+        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+
+        _ = await Assert.ThrowsAsync<ArgumentNullException>(() => new DomainGrantRegistry(dataSource).GrantAsync("zqx-pessoa", "zqx-dominio", null!, TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData(null, "zqx-dominio")]
+    [InlineData("zqx-pessoa", null)]
+    public async Task ARevocationWithoutAPersonOrADomainIsADefectRaisedBeforeTheDatabase(string? person, string? domain)
+    {
+        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+
+        _ = await Assert.ThrowsAsync<ArgumentNullException>(() => new DomainGrantRegistry(dataSource).RevokeAsync(person!, domain!, TestContext.Current.CancellationToken));
     }
 
     [Theory]

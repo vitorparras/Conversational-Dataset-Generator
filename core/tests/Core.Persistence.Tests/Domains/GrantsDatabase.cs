@@ -49,6 +49,23 @@ internal static class GrantsDatabase
         Assert.Equal(1, await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
     }
 
+    /// <summary>
+    /// A grant from before grants declared a purpose, valid for ten more days and with neither purpose nor term, which no production piece writes any longer. It begins on a fixed day
+    /// before the migration of the purpose, since the check holds the instant that migration ran, which may be older than a day in a database copied from a published image.
+    /// </summary>
+    internal static async Task LegacyGrantAsync(this PeopleDatabase database, long personId, string domain)
+    {
+        await using var connection = await Sql.OpenAsync((await database.ScratchAsync()).OwnerConnectionString);
+        await using var command = new NpgsqlCommand(
+            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, function_name) " +
+            "SELECT @person, id, timestamptz '2026-01-01 00:00Z', now() + interval '10 days', @function FROM public.domain WHERE name = @domain",
+            connection);
+        _ = command.Parameters.AddWithValue("person", personId);
+        _ = command.Parameters.AddWithValue("domain", domain);
+        _ = command.Parameters.AddWithValue("function", PersonFunctions.Curation);
+        Assert.Equal(1, await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
+    }
+
     /// <summary>The purpose every grant of the tests declares, synthetic.</summary>
     internal const string Purpose = "zqx-finalidade: anotar o lote de teste";
 

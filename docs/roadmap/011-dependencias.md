@@ -48,10 +48,6 @@ conveniência: a proporção de itens com mais de uma anotação é escolhida, n
 **Taxonomia, domínio e contagens antes da exportação.** Sem os três dentro do artefato, recorte
 misto e recorte de origem única são indistinguíveis, e o dataset deixa de ser citável.
 
-**Segundo domínio identificado antes de a anotação começar.** Não é ordem de construção: é a
-condição que a decisão [0001](../decisoes/0001-as-duas-contribuicoes.md) escreveu para reabrir a si
-mesma. Anotar sem ela cumprida é deixar a condição vencer em silêncio.
-
 ## O que não está ordenado
 
 A taxonomia de cada domínio — definição de categoria, exemplos do que inclui e do que não inclui —

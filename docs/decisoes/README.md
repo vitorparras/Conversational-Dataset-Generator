@@ -15,7 +15,7 @@ deliberada e justificada.
 
 | # | Decisão | Autoridade |
 |---|---|---|
-| [0001](0001-as-duas-contribuicoes.md) | As duas contribuições do projeto | Decisão vigente |
+| [0001](0001-as-duas-contribuicoes.md) | As duas contribuições do projeto | Substituída por 0081 no segundo domínio |
 | [0002](0002-stack.md) | A stack | Substituída por 0041 na distribuição do serviço |
 | [0003](0003-cifra-em-repouso.md) | Cifra em repouso | Substituída por 0030 na tabela |
 | [0004](0004-taxonomia-configuravel.md) | A taxonomia é configuração, não código | Decisão vigente |
@@ -95,6 +95,7 @@ deliberada e justificada.
 | [0078](0078-exemplo-da-0018-com-identificador-sintetico.md) | O exemplo da 0018 usa identificador sintético | Decisão vigente |
 | [0079](0079-reposicao-por-link.md) | A reposição de senha emite um link de uso único | Decisão vigente |
 | [0080](0080-supressao-complementar-do-recorte-pequeno.md) | O recorte pequeno esconde também o que permite recalculá-lo | Decisão vigente |
+| [0081](0081-um-dominio-por-agora.md) | O projeto entrega um domínio, por agora | Decisão vigente |
 
 ## Formato
 

@@ -5,7 +5,9 @@
 O projeto afirma que o método de construir uma base anotada se transfere para outro domínio. A
 afirmação só se sustenta com um segundo caso concreto, rodado de ponta a ponta — nunca com argumento
 sobre flexibilidade, como a [decisão 0001](../decisoes/0001-as-duas-contribuicoes.md) já estabelece.
-"Funcionar" tem quatro significados observáveis, e nenhum deles é o código executar sem erro.
+"Funcionar" tem quatro significados observáveis, e nenhum deles é o código executar sem erro. Pela
+[0081](../decisoes/0081-um-dominio-por-agora.md), esta validação é trabalho futuro: roda quando
+houver um assunto concreto.
 
 ## O que precisa ser verdade
 

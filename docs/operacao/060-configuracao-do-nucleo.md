@@ -140,6 +140,14 @@ ou limite fora disso recusam a partida, e domínio do banco sem par também, nom
 Domínio criado com o núcleo no ar fica com a tela indisponível até a partida seguinte, que já exige
 o par dele. O `migrate` não a exige.
 
+`Taxonomy:Folder` é obrigatória ao servir, sem valor padrão, e leva o caminho absoluto da pasta
+com o arquivo da taxonomia de cada domínio ([064](064-arquivo-da-taxonomia.md)). Caminho relativo
+recusa a partida, e domínio do banco sem arquivo válido também, com nenhum domínio no ar. Domínio
+criado com o núcleo no ar fica sem taxonomia até a partida seguinte. O `migrate` não a exige, e
+criar domínio ([027](027-criar-dominio.md)) sim. `GET /taxonomy`, com sessão de uma das quatro
+funções que têm domínio, devolve a taxonomia do domínio da sessão como a partida a carregou:
+domínio, arquivo, resumo, versão, categorias, eixos e motivos; sem taxonomia carregada, 404.
+
 `Ingestion:MaxBytes` é opcional e vale 10485760 (10 MiB): o maior arquivo, em bytes, que uma
 submissão aceita. Um arquivo maior é registrado como rejeitado (413) sem ser lido além do limite;
 o valor tem de ser inteiro, de 1 a 16777216 (16 MiB), senão recusa a partida. O serviço de

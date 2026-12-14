@@ -133,6 +133,18 @@ public sealed class MigrationModeTests
     }
 
     [Fact]
+    public async Task ModeDoesNotNeedTheFolderOfTheTaxonomyThatTheServingModeCannotStartWithout()
+    {
+        using var closed = new ClosedPort();
+        var installation = Migrating(Database($"127.0.0.1:{closed.Number}")) with { DeclaresTaxonomyFolder = false };
+
+        var exit = await HostProcess.RunToExitAsync(installation, HostProcess.StartupTimeout, TestContext.Current.CancellationToken);
+
+        Assert.Equal((int)ExitCode.MigrationNotConnected, exit.Code);
+        Assert.DoesNotContain("Taxonomy:Folder", exit.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ModeDoesNotNeedTheSealSituationThatTheServingModeCannotStartWithout()
     {
         using var closed = new ClosedPort();

@@ -1,6 +1,7 @@
 using Core.Host.Domains;
 using Core.Platform.Keys;
 using Core.Platform.Startup;
+using Core.Tests.Support.Annotation;
 using Npgsql;
 
 namespace Core.Host.Tests.Domains;
@@ -90,6 +91,51 @@ public sealed class DomainCreationModeTests
         Assert.Equal(ExitCode.DomainCreationFailed, exit);
         Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString() + output, StringComparison.Ordinal);
         Assert.DoesNotContain("zqx-name-never-printed", error.ToString() + output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("zqx-domain-c", "arquivo ausente em")]
+    [InlineData("zqx/domain", "não serve de nome de arquivo")]
+    public async Task DomainWithoutAFileOfItsTaxonomyIsRefusedWithoutPrintingTheName(string name, string defect)
+    {
+        using var error = new StringWriter();
+
+        var refused = await DomainCreationMode.RefusedTaxonomyAsync(TaxonomyFiles.Folder, name, error);
+
+        Assert.True(refused);
+        Assert.Contains("nada foi gravado", error.ToString(), StringComparison.Ordinal);
+        Assert.Contains(defect, error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(name, error.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DomainWithAMalformedFileIsRefusedNamingTheDefect()
+    {
+        var folder = Directory.CreateTempSubdirectory("zqx-taxonomy-").FullName;
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(folder, "zqx-domain-c.json"), /*lang=json*/ """{"version": "ensaio-1", "colour": 1}""", TestContext.Current.CancellationToken);
+            using var error = new StringWriter();
+
+            var refused = await DomainCreationMode.RefusedTaxonomyAsync(folder, "zqx-domain-c", error);
+
+            Assert.True(refused);
+            Assert.Contains("$.colour", error.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task DomainWithAValidFileGoesOnSayingNothing()
+    {
+        using var error = new StringWriter();
+
+        var refused = await DomainCreationMode.RefusedTaxonomyAsync(TaxonomyFiles.Folder, "zqx-domain-a", error);
+
+        Assert.Equal((false, string.Empty), (refused, error.ToString()));
     }
 
     [Fact]

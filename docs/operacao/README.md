@@ -58,5 +58,6 @@ e por quem ela roda.
 | [061](061-banco-e-servico-em-desenvolvimento.md) | Banco e serviço de linguagem em desenvolvimento |
 | [062](062-incidente-no-projeto.md) | Incidente no projeto: vulnerabilidade, segredo, conta comprometida e dependência maliciosa |
 | [063](063-revisao-de-seguranca-da-fase.md) | Revisão de segurança ao fechar a fase: ameaças novas, alertas e itens do ASVS |
+| [064](064-arquivo-da-taxonomia.md) | O arquivo da taxonomia de cada domínio: onde fica, o que tem e o que a partida recusa |
 
 Ver [regras de escrita](../regras-de-escrita.md).

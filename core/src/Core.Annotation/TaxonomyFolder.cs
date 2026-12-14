@@ -15,26 +15,27 @@ public static class TaxonomyFolder
             ? null
             : domain + Extension;
 
-    /// <summary>The taxonomy of one domain from the folder, or the defects that refuse it, each naming the domain and the file.</summary>
+    /// <summary>The defects of the file of a domain about to be created, without its name, which the creation does not print; empty when the file is valid.</summary>
     /// <param name="folder">The folder.</param>
     /// <param name="domain">The name of the domain.</param>
-    public static (TaxonomyReading Reading, string File, string Digest) LoadOne(string folder, string domain)
+    public static IReadOnlyList<string> DefectsOf(string folder, string domain) => Read(folder, domain).Reading.Defects;
+
+    private static (TaxonomyReading Reading, string File, string Digest) Read(string folder, string domain)
     {
         var file = FileOf(domain);
         if (file is null)
         {
-            return (Refused(domain, "-", "o nome do domínio não serve de nome de arquivo"), "-", "");
+            return (TaxonomyReading.Refused(["o nome do domínio não serve de nome de arquivo"]), "-", "");
         }
 
         var path = Path.Combine(folder, file);
         if (!File.Exists(path))
         {
-            return (Refused(domain, file, $"arquivo ausente em {folder}"), file, "");
+            return (TaxonomyReading.Refused([$"arquivo ausente em {folder}"]), file, "");
         }
 
         var content = File.ReadAllBytes(path);
-        var reading = TaxonomyFile.Read(content);
-        return (reading.Taxonomy is null ? Refused(domain, file, reading.Defects) : reading, file, TaxonomyFile.DigestOf(content));
+        return (TaxonomyFile.Read(content), file, TaxonomyFile.DigestOf(content));
     }
 
     /// <summary>The taxonomies of every domain; empty, with the defects of all of them, when any one is refused.</summary>
@@ -46,8 +47,8 @@ public static class TaxonomyFolder
         var defects = new List<string>();
         foreach (var domain in domains)
         {
-            var (reading, file, digest) = LoadOne(folder, domain.Name);
-            defects.AddRange(reading.Defects);
+            var (reading, file, digest) = Read(folder, domain.Name);
+            defects.AddRange(reading.Defects.Select(defect => $"domínio '{domain.Name}', arquivo '{file}': {defect}"));
             if (reading.Taxonomy is { } taxonomy)
             {
                 loaded.Add(new TaxonomyInForce(domain, file, digest, taxonomy));
@@ -56,7 +57,4 @@ public static class TaxonomyFolder
 
         return defects.Count == 0 ? (loaded, []) : ([], defects);
     }
-
-    private static TaxonomyReading Refused(string domain, string file, params IReadOnlyList<string> defects) =>
-        TaxonomyReading.Refused([.. defects.Select(defect => $"domínio '{domain}', arquivo '{file}': {defect}")]);
 }

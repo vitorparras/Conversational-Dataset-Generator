@@ -32,7 +32,7 @@ public sealed class NewInstallationProcessTests
         using var files = new CustodyFiles();
         var custody = Custody(files);
         var copy = Path.Combine(files.Directory, "copia");
-        _ = await DoneAsync(production.OwnerConnectionString, ["create-domain", "--name=zqx-domain-a", .. custody]);
+        _ = await DoneAsync(production.OwnerConnectionString, ["create-domain", "--name=zqx-domain-a", $"--Taxonomy:Folder={TaxonomyFiles.Folder}", .. custody]);
         _ = await DoneAsync(
             production.AppConnectionString, ["create-person", "--name=zqx-first-person", "--function=Administração técnica", "--Installation:Kind=demonstracao", "--Passwords:WorkFactor=1"]);
         var person = await SecondPersonAsync(production);

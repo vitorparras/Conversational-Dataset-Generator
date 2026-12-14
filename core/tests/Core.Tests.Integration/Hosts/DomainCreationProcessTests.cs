@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Annotation;
 using Core.Tests.Support.Custody;
 using Core.Tests.Support.Harness;
 using Npgsql;
@@ -75,10 +76,24 @@ public sealed class DomainCreationProcessTests
         Assert.Equal((0L, 0L, 0L), await CountsAsync(database));
     }
 
+    [DatabaseFact]
+    public async Task DomainWithoutAFileOfItsTaxonomyIsRefusedAndNothingIsWritten()
+    {
+        await using var database = await ScratchDatabase.MigratedAsync();
+        using var files = new CustodyFiles();
+
+        var (exit, words) = await RunAsync(database, Arguments(files, "zqx-domain-c", "texto-bruto/1/v1", "mapa-reversao/1/v1", "deslocamento-datas/1/v1"));
+
+        Assert.Equal((19, true), (exit, words.Contains("Taxonomy:Folder", StringComparison.Ordinal)));
+        Assert.DoesNotContain("zqx-domain-c", words, StringComparison.Ordinal);
+        Assert.Equal((0L, 0L, 0L), await CountsAsync(database));
+    }
+
     private static string[] Arguments(CustodyFiles files, string name, params string[] labels) =>
     [
         "create-domain",
         $"--name={name}",
+        $"--Taxonomy:Folder={TaxonomyFiles.Folder}",
         $"--MasterKey:File={files.Write("key", System.Text.Encoding.ASCII.GetBytes(Convert.ToBase64String(CustodyFiles.SyntheticKey()) + "\n"))}",
         $"--MasterKey:LabelsFile={files.WriteText("labels", string.Concat(labels.Select(label => label + "\n")))}",
         $"--MasterKey:EpochsFile={files.WriteText("epochs", $"1:{Convert.ToBase64String(CustodyFiles.SyntheticEpoch(1))}\n")}",

@@ -52,7 +52,7 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
             foreach (var ended in sessions)
             {
                 _ = await ended.Page.GotoAsync(List);
-                await Expect(ended.Page).ToHaveURLAsync(new Regex("/entrada$"));
+                await Expect(ended.Page).ToHaveURLAsync(new Regex($"/entrada\\?volta={Regex.Escape(Uri.EscapeDataString(List))}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
             }
         }
         finally

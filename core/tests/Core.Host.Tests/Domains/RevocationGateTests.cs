@@ -45,7 +45,7 @@ public sealed class RevocationGateTests
         using var json = await host.SendAsync(session, asksForPage: false);
 
         Assert.All(before, seen => Assert.Contains(DomainA, seen, StringComparison.Ordinal));
-        Assert.Equal((HttpStatusCode.SeeOther, "/entrada"), (page.StatusCode, page.Headers.Location?.OriginalString));
+        Assert.Equal((HttpStatusCode.SeeOther, "/entrada?volta=%2Flotes"), (page.StatusCode, page.Headers.Location?.OriginalString));
         Assert.Equal(HttpStatusCode.Unauthorized, json.StatusCode);
         Assert.Null(host.Resolve(session));
     }

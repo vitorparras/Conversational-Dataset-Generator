@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Screens;
+using Core.Host.Tests.Browser.Trial;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +14,7 @@ namespace Core.Host.Tests.Browser.Fixtures;
 /// The case of the pages of the entry and of the exit, behind the real session gate and over a migrated database of its own: the real store of credentials, the real delay of a refusal and the
 /// real session store. The registry holds nobody, or the one person of <see cref="Name"/> with the password of the host, both made up for the run. The channel is told to be encrypted, which the
 /// loopback of the test cannot be; the entry itself is untouched. <see cref="HoldNextPost"/> keeps the post of the form on the server, so that a test can look at what the browser does while
-/// the answer has not come.
+/// the answer has not come. The screens of the trial stand behind the same gate, so that a test can swap a region with a session that expired.
 /// </summary>
 internal sealed class EntryCase : IAsyncDisposable
 {
@@ -80,6 +81,7 @@ internal sealed class EntryCase : IAsyncDisposable
         SessionGate.Use(started);
         EntryRoutes.Map(started);
         ScreenAssets.Map(started);
+        TrialRoutes.Map(started);
     }
 
     /// <summary>From now on the next post of the entry waits on the server until the test calls <see cref="Release"/>.</summary>

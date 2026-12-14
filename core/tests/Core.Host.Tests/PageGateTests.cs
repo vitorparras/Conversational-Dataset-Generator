@@ -29,7 +29,7 @@ public sealed class PageGateTests
 
         using var response = await host.SendAsync(Page(HttpMethod.Get, route), identifier: null, encrypted: true, cancellationToken);
 
-        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.SignIn), (response.StatusCode, response.Headers.Location?.OriginalString));
+        Assert.Equal((HttpStatusCode.SeeOther, EntryBackTo(route)), (response.StatusCode, response.Headers.Location?.OriginalString));
     }
 
     [Theory]
@@ -44,7 +44,7 @@ public sealed class PageGateTests
 
         using var response = await host.SendAsync(form, identifier: null, encrypted: true, cancellationToken);
 
-        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.SignIn), (response.StatusCode, response.Headers.Location?.OriginalString));
+        Assert.Equal((HttpStatusCode.SeeOther, EntryBackTo(route)), (response.StatusCode, response.Headers.Location?.OriginalString));
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class PageGateTests
 
         using var response = await host.SendAsync(Page(HttpMethod.Get, Protected), new string('0', 64), encrypted: true, cancellationToken);
 
-        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.SignIn), (response.StatusCode, response.Headers.Location?.OriginalString));
+        Assert.Equal((HttpStatusCode.SeeOther, EntryBackTo(Protected)), (response.StatusCode, response.Headers.Location?.OriginalString));
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class PageGateTests
         using var afterwards = await host.SendAsync(Page(HttpMethod.Get, Protected), identifier, encrypted: true, cancellationToken);
 
         Assert.Equal(
-            [(HttpStatusCode.SeeOther, ScreenPaths.SignIn), (HttpStatusCode.SeeOther, ScreenPaths.SignIn)],
+            [(HttpStatusCode.SeeOther, EntryBackTo(Protected)), (HttpStatusCode.SeeOther, EntryBackTo(Protected))],
             [(inClear.StatusCode, inClear.Headers.Location?.OriginalString), (afterwards.StatusCode, afterwards.Headers.Location?.OriginalString)]);
     }
 
@@ -122,6 +122,32 @@ public sealed class PageGateTests
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
+
+    [Fact]
+    public async Task APageRequestKeepsItsQueryInTheWayBackAndAFormPostedWithNoSessionIsNotServed()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var served = 0;
+        await using var host = await SessionedHost.StartAsync(
+            services => services,
+            routes => _ = routes.MapPost(Protected, () =>
+            {
+                served++;
+                return Results.NoContent();
+            }),
+            cancellationToken);
+        var form = Page(HttpMethod.Post, Protected);
+        form.Content = new FormUrlEncodedContent([KeyValuePair.Create("zqx", "1")]);
+
+        using var page = await host.SendAsync(Page(HttpMethod.Get, $"{Missing}?pagina=2&zqx=a%20b"), identifier: null, encrypted: true, cancellationToken);
+        using var posted = await host.SendAsync(form, new string('0', 64), encrypted: true, cancellationToken);
+
+        Assert.Equal($"{ScreenPaths.SignIn}?volta=%2Fzqx-nao-existe-7731%3Fpagina%3D2%26zqx%3Da%2520b", page.Headers.Location?.OriginalString);
+        Assert.Equal((HttpStatusCode.SeeOther, EntryBackTo(Protected), 0), (posted.StatusCode, posted.Headers.Location?.OriginalString, served));
+    }
+
+    /// <summary>The entry with the way back to a route of the test, which has no character to escape but its slash.</summary>
+    private static string EntryBackTo(string route) => $"{ScreenPaths.SignIn}?volta=%2F{route[1..]}";
 
     private static HttpRequestMessage Page(HttpMethod method, string route)
     {

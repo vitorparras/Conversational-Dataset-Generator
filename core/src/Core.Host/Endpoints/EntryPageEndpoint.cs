@@ -12,6 +12,7 @@ namespace Core.Host.Endpoints;
 /// the exit (behind the gate, because it ends one) and the first page after the entry. A refusal is the same page again with the name typed and never the password,
 /// whatever its cause, except a right password the chain was too busy to record, which is the same page with 503 and a notice that nothing was refused;
 /// a success and an exit take the browser on with 303. The password is read from the body of the post and goes to the store of credentials, nowhere else.
+/// A success goes back to the path the gate kept (#493) when it is local, and to the start otherwise; a session that expired is said above the form.
 /// </summary>
 internal static class EntryPageEndpoint
 {
@@ -24,7 +25,9 @@ internal static class EntryPageEndpoint
     }
 
     private static async Task<IResult> ShowAsync(HttpContext context, [FromServices] SignIn? signIn, [FromServices] FirstOperatorOffer offer) =>
-        signIn is null ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable) : await PageAsync(context, offer, name: null, EntryNotice.None);
+        signIn is null
+            ? Results.StatusCode(StatusCodes.Status503ServiceUnavailable)
+            : await PageAsync(context, offer, name: null, EntryNotice.None, LocalPath(context.Request.Query[SignInScreen.ReturnField].ToString()));
 
     /// <summary>With no database declared there is nobody to enter, and the answer says it is the host that cannot, as the route of JSON does.</summary>
     private static async Task<IResult> EnterAsync(HttpContext context, [FromServices] SignIn? signIn, [FromServices] FirstOperatorOffer offer)
@@ -37,20 +40,28 @@ internal static class EntryPageEndpoint
         var form = await RequestReader.FormAsync(context);
         var name = form?[SignInScreen.NameField].ToString() ?? string.Empty;
         var password = form?[SignInScreen.SecretField].ToString() ?? string.Empty;
+        var origin = LocalPath(form?[SignInScreen.ReturnField].ToString());
         var entry = await signIn.OpenAsync(new SignInRequest(name, password, context.Connection.RemoteIpAddress, context.Request.Headers.UserAgent.ToString()), context.RequestAborted);
         if (entry.ChainBusy)
         {
-            return await PageAsync(context, offer, name, EntryNotice.Busy);
+            return await PageAsync(context, offer, name, EntryNotice.Busy, origin);
         }
 
         if (entry.Identifier is not { } identifier)
         {
-            return await PageAsync(context, offer, name, EntryNotice.Refused);
+            return await PageAsync(context, offer, name, EntryNotice.Refused, origin);
         }
 
         SessionCookie.Issue(context.Response, identifier);
-        return PageRedirect.Of(context, ScreenPaths.Home);
+        return PageRedirect.Of(context, origin ?? ScreenPaths.Home);
     }
+
+    /// <summary>
+    /// The way back when it stays on this host: one slash, not followed by another nor by a backslash, which a browser reads as a host; and only the printable ASCII an escaped
+    /// address has, so nothing reaches the header that could break it.
+    /// </summary>
+    private static string? LocalPath(string? path) =>
+        path is "/" or ['/', not ('/' or '\\'), ..] && path.All(character => character is > ' ' and < '\u007f') ? path : null;
 
     /// <summary>The notice the page shows above the form: none, the refusal of the entry, or the chain too busy to record a right password.</summary>
     private enum EntryNotice
@@ -60,15 +71,19 @@ internal static class EntryPageEndpoint
         Busy,
     }
 
-    private static async Task<IResult> PageAsync(HttpContext context, FirstOperatorOffer offer, string? name, EntryNotice notice)
+    /// <summary>The page of the entry; it says the session expired when the browser still presents one the store no longer knows.</summary>
+    private static async Task<IResult> PageAsync(HttpContext context, FirstOperatorOffer offer, string? name, EntryNotice notice, string? origin)
     {
         var unregistered = await offer.OpenAsync(context.RequestAborted);
+        var expired = SessionCookie.Read(context.Request) is { } presented && context.RequestServices.GetRequiredService<SessionStore>().Resolve(presented) is null;
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(SignInScreen.Name)] = name,
             [nameof(SignInScreen.Refused)] = notice == EntryNotice.Refused,
             [nameof(SignInScreen.Unavailable)] = notice == EntryNotice.Busy,
             [nameof(SignInScreen.Unregistered)] = unregistered,
+            [nameof(SignInScreen.Expired)] = expired,
+            [nameof(SignInScreen.Origin)] = origin,
         };
         var page = ScreenResult.Of(context, typeof(SignInScreen), SignInScreen.Title, screen);
         if (notice == EntryNotice.Busy)

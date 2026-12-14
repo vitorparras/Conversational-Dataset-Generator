@@ -125,7 +125,7 @@ public sealed class EntryScreenTests(BrowserFixture browser, EntryHostFixture en
         await Expect(tab.Page).ToHaveURLAsync(EntryAddress());
         await Expect(tab.Page.Locator("#entrada-nome")).ToBeFocusedAsync();
         _ = await tab.Page.GotoAsync("/");
-        await Expect(tab.Page).ToHaveURLAsync(EntryAddress());
+        await Expect(tab.Page).ToHaveURLAsync(EntryAddress("?volta=%2F"));
     }
 
     [Theory]
@@ -183,5 +183,5 @@ public sealed class EntryScreenTests(BrowserFixture browser, EntryHostFixture en
         Assert.Equal(expected, entry.Host.Posts);
     }
 
-    private Regex EntryAddress() => new($"^{Regex.Escape(entry.Host.Address.GetLeftPart(UriPartial.Authority))}{Entry}$", RegexOptions.None, TimeSpan.FromSeconds(1));
+    private Regex EntryAddress(string back = "") => new($"^{Regex.Escape(entry.Host.Address.GetLeftPart(UriPartial.Authority))}{Entry}{Regex.Escape(back)}$", RegexOptions.None, TimeSpan.FromSeconds(1));
 }

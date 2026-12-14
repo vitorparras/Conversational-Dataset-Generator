@@ -3,6 +3,14 @@
 <h1>@Title</h1>
 
 <form class="sign-in" method="post" action="@ScreenPaths.SignIn" data-wait="entrada-espera" novalidate>
+    @if (Expired)
+    {
+        <Notice>Sua sessão venceu: entre de novo para voltar aonde estava.</Notice>
+    }
+    @if (Origin is not null)
+    {
+        <input type="hidden" name="@ReturnField" value="@Origin" />
+    }
     @if (Unregistered)
     {
         <Notice>Cadastro vazio: <a href="@ScreenPaths.FirstOperator">Criar a primeira pessoa da administração técnica</a></Notice>
@@ -34,6 +42,9 @@
 
     internal const string SecretField = "senha";
 
+    /// <summary>The field, in the address of the entry and in its form, of the local path the browser goes back to once it enters.</summary>
+    internal const string ReturnField = "volta";
+
     /// <summary>The name as it was typed, given back when the entry is refused.</summary>
     [Parameter]
     public string? Name { get; set; }
@@ -45,6 +56,14 @@
     /// <summary>Whether the entry could not be recorded because the chain stayed busy: the credential was not refused, and the page says so and asks to try again.</summary>
     [Parameter]
     public bool Unavailable { get; set; }
+
+    /// <summary>Whether the browser came with a session that expired, which the page says, with the way back it keeps.</summary>
+    [Parameter]
+    public bool Expired { get; set; }
+
+    /// <summary>The local path to go back to once the entry succeeds, or nothing for the start.</summary>
+    [Parameter]
+    public string? Origin { get; set; }
 
     /// <summary>Whether the first person can still be made here, so that the page leads to it.</summary>
     [Parameter]

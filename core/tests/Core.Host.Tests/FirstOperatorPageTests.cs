@@ -95,7 +95,8 @@ public sealed class FirstOperatorPageTests
             var closed = await AskAsync(entry, new Asked(method, ScreenPaths.FirstOperator, asPage, identifier), cancellationToken);
             var missing = await AskAsync(entry, new Asked(method, Missing, asPage, identifier), cancellationToken);
 
-            Assert.Equal(missing, closed);
+            // Without a session both go to the entry, each carrying its own path back (issue 493).
+            Assert.Equal(missing with { Location = missing.Location?.Replace(Uri.EscapeDataString(Missing), Uri.EscapeDataString(ScreenPaths.FirstOperator), StringComparison.Ordinal) }, closed);
             Assert.Equal(asPage && identifier is null ? HttpStatusCode.SeeOther : HttpStatusCode.NotFound, closed.Status);
         }
     }

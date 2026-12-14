@@ -36,9 +36,7 @@ compartilhada. É condição externa, não etapa planejável.
 incompatível com [022](../requisitos/022-operacao-sem-servico-externo.md) enquanto ele valer.
 
 **Um segundo domínio.** Servir outro assunto é trabalho futuro declarado pela
-[0081](../decisoes/0081-um-dominio-por-agora.md): o eixo de domínio e a taxonomia por domínio ficam
-prontos, e a validação de [pesquisa 006](../pesquisa/006-validacao-em-outro-dominio.md) roda quando
-houver um assunto concreto.
+[0081](../decisoes/0081-um-dominio-por-agora.md).
 
 A publicação do dataset exportado também não é fase deste roadmap: depende das duas licenças, que a
 decisão [0009](../decisoes/0009-licenca-do-software-e-dos-dados.md) mantém pendentes e sem as quais

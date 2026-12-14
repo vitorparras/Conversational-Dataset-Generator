@@ -2,14 +2,12 @@
 
 > Norma vigente. 2026-10-04.
 
-A fase fecha o roteiro com duas provas que um domínio só não dá. O isolamento entre domínios,
-exercido com dois domínios povoados: com um só, "nenhum item de outro domínio apareceu" passa por
-vacuidade. E a subida numa máquina recém-preparada, feita por quem nunca viu o projeto.
+A fase fecha o roteiro com duas provas. O isolamento entre domínios, verificado com dois domínios
+povoados. E a subida numa máquina recém-preparada, feita por quem nunca viu o projeto.
 
-Servir outro assunto não entra: a decisão [0081](../decisoes/0081-um-dominio-por-agora.md) o deixa
-como trabalho futuro, e a validação de `docs/pesquisa/006-validacao-em-outro-dominio.md` roda
-quando houver um assunto concreto. O segundo domínio desta fase existe para o teste, com material
-sintético; não é um segundo assunto.
+Servir outro assunto não entra: é trabalho futuro pela decisão
+[0081](../decisoes/0081-um-dominio-por-agora.md). O segundo domínio desta fase existe para o teste,
+com material sintético; não é um segundo assunto.
 
 ## O que precisa estar pronto antes
 

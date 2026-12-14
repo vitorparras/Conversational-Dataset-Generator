@@ -6,9 +6,9 @@
 
 A [0001](0001-as-duas-contribuicoes.md) trata o dataset e a ferramenta como contribuições, justifica
 a generalidade por um segundo caso concreto e reabre se nenhum segundo domínio aparecer até o
-início da anotação. Ela mesma prevê a saída: se a capacidade de execução não comportar as duas,
+início da anotação. Essa condição se realizou: a [fase 7](../roadmap/007-anotacao.md) começa sem
+um segundo assunto concreto. A própria 0001 dá o rumo para quando não se cumprem as duas entregas:
 entrega-se o dataset, e a generalidade vira trabalho futuro declarado, por decisão que a substitua.
-Nenhum segundo assunto concreto existe, e a [fase 7](../roadmap/007-anotacao.md) começa sem ele.
 
 ## Decisão
 

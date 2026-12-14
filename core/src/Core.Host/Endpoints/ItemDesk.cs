@@ -44,11 +44,7 @@ internal sealed class ItemDesk
     }
 
     /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>
-    internal async Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken)
-    {
-        var found = await GrantedDomains.OfAsync(domains, Enumerable.Repeat(name, 1), cancellationToken).ConfigureAwait(false);
-        return found.Keys.Select(id => (int?)id).FirstOrDefault();
-    }
+    internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 
     /// <summary>The facts of an item of an accepted batch of the domain; none when the domain holds no such item.</summary>
     internal async Task<ItemFacts?> FactsAsync(long reader, int domainId, long itemId, CancellationToken cancellationToken)

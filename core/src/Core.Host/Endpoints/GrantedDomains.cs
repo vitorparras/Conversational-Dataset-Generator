@@ -16,6 +16,13 @@ internal static class GrantedDomains
         return FindingAsync(listing, names, cancellationToken);
     }
 
+    /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>
+    /// <param name="listing">The listing of the domains.</param>
+    /// <param name="name">The name, as the gate of the screens chose it.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    internal static async Task<int?> IdOfAsync(DomainListing listing, string name, CancellationToken cancellationToken) =>
+        (await OfAsync(listing, [name], cancellationToken).ConfigureAwait(false)).Keys.Select(id => (int?)id).FirstOrDefault();
+
     /// <summary>The domains granted to the one who entered a screen, by identifier, as the gate of the screens read them for the request; none when the gate read nothing.</summary>
     /// <param name="listing">The listing of the domains.</param>
     /// <param name="context">The request of the screen.</param>

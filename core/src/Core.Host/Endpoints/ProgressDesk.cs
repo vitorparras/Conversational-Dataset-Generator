@@ -28,11 +28,7 @@ internal sealed class ProgressDesk
         provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new ProgressDesk(source, MetricsConfiguration.Limits(values)) : null!;
 
     /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>
-    internal async Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken)
-    {
-        var found = await GrantedDomains.OfAsync(domains, Enumerable.Repeat(name, 1), cancellationToken).ConfigureAwait(false);
-        return found.Keys.Select(id => (int?)id).FirstOrDefault();
-    }
+    internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 
     /// <summary>The counts of the domain, or of one batch of it, as the screen shows them; the outcome alone when they were not read, or when the domain has no limit declared.</summary>
     internal async Task<ProgressView> ReadAsync(long reader, string domain, int domainId, long? batchId, CancellationToken cancellationToken)

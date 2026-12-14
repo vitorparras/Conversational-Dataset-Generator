@@ -40,11 +40,7 @@ internal sealed class RerunDesk
     }
 
     /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>
-    internal async Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken)
-    {
-        var found = await GrantedDomains.OfAsync(domains, Enumerable.Repeat(name, 1), cancellationToken).ConfigureAwait(false);
-        return found.Keys.Select(id => (int?)id).FirstOrDefault();
-    }
+    internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 
     internal Task<RerunSituation> SituationAsync(long reader, int domainId, CancellationToken cancellationToken) =>
         queue.SituationAsync(ContentActor.Person(reader), domainId, cancellationToken);

@@ -33,8 +33,7 @@ internal static class CollectionScreensEndpoint
         var (condition, form, batch) = (query[CollectionScreen.ConditionKey].ToString(), query[CollectionScreen.FormKey].ToString(), query[CollectionScreen.BatchKey].ToString());
         var batchId = long.TryParse(batch, NumberStyles.None, CultureInfo.InvariantCulture, out var typed) && typed > 0 ? typed : (long?)null;
         var asked = int.TryParse(query[CollectionScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 1;
-        var active = context.Features.Get<ScreenReach>()?.Active;
-        var domainId = await DomainOfWorkAsync(listing, active, context.RequestAborted);
+        var domain = await ActiveDomain.OfAsync(context, (name, token) => GrantedDomains.IdOfAsync(listing, name, token));
         var filter = new CollectionFilter
         {
             Batch = batchId,
@@ -42,10 +41,10 @@ internal static class CollectionScreensEndpoint
             Form = CollectionScreen.FormOf(form),
             Take = CollectionScreen.Size,
         };
-        var (totals, page, rows) = domainId is { } id ? await PageOfAsync(collection, context, id, filter, asked) : (new CollectionTotals(0, 0), 1, []);
+        var (totals, page, rows) = domain is { } work ? await PageOfAsync(collection, context, work.Id, filter, asked) : (new CollectionTotals(0, 0), 1, []);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(CollectionScreen.Domain)] = domainId is null ? null : active,
+            [nameof(CollectionScreen.Domain)] = domain?.Name,
             [nameof(CollectionScreen.Rows)] = rows,
             [nameof(CollectionScreen.Condition)] = condition,
             [nameof(CollectionScreen.Form)] = form,
@@ -107,7 +106,4 @@ internal static class CollectionScreensEndpoint
         };
         return ScreenResult.Of(context, typeof(ItemScreen), ItemScreen.Title, screen);
     }
-
-    private static async Task<int?> DomainOfWorkAsync(DomainListing listing, string? active, CancellationToken cancellationToken) =>
-        active is null ? null : (await GrantedDomains.OfAsync(listing, [active], cancellationToken)).Keys.Select(id => (int?)id).FirstOrDefault();
 }

@@ -12,6 +12,11 @@
     <PackageReference Include="CsCheck" />
   </ItemGroup>
 
+  <!-- The synthetic taxonomies, copied beside every test that references the library, for the hosts the tests start. -->
+  <ItemGroup>
+    <None Include="..\fixtures\taxonomy\*.json" Link="taxonomy\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- Test code is not measured: the library is no test assembly, so coverage would instrument it and no area of 014 owns it. -->
   <ItemGroup>
     <AssemblyAttribute Include="System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverageAttribute" />

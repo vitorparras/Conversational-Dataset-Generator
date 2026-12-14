@@ -182,6 +182,7 @@ services:
       CDG_Grants__MaximumDays: ${GRANTS_MAXIMUM_DAYS:?defina GRANTS_MAXIMUM_DAYS (operacao/060)}
       CDG_Grants__NoticeLead: ${GRANTS_NOTICE_LEAD:?defina GRANTS_NOTICE_LEAD (operacao/060)}
       CDG_Metrics__SmallSliceLimits: ${METRICS_SMALL_SLICE_LIMITS:?defina METRICS_SMALL_SLICE_LIMITS (operacao/060)}
+      CDG_Taxonomy__Folder: /taxonomy
     group_add:
       - "999"
     ports:
@@ -191,6 +192,7 @@ services:
       - language-service:/app/language-service:ro
       - database-log:/var/log/postgresql:ro
       - core-secrets:/run/secrets:ro
+      - ${TAXONOMY_DIR:?defina TAXONOMY_DIR (pasta com um <domínio>.json por domínio, operacao/064)}:/taxonomy:ro
     tmpfs:
       - /app:exec,uid=1654,gid=1654,mode=0700
       - /tmp:exec

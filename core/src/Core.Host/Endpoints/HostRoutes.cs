@@ -16,6 +16,7 @@ internal static class HostRoutes
         ProblemBody.Use(app);
         StatusEndpoint.Map(app, recognizer);
         AnalysisEndpoint.Map(app);
+        CodebookEndpoint.Map(app);
         SessionEndpoint.Map(app);
         EntryRoutes.Map(app);
         SystemScreensEndpoint.Map(app, recognizer);

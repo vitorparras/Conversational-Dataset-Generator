@@ -4,6 +4,7 @@ using Core.Host.Settings;
 using Core.Persistence.People;
 using Core.Persistence.Settings;
 using Core.Platform.Configuration;
+using Core.Tests.Support.Annotation;
 using Core.Tests.Support.Audit;
 using Core.Tests.Support.Custody;
 using Core.Tests.Support.Net;
@@ -84,7 +85,8 @@ internal sealed class ChangeCase : IAsyncDisposable
         [
             "--Recognizer:Kind=fake", "--Passwords:WorkFactor=1", "--Passwords:ResetLinkLifetime=01:00:00", "--Session:IdleTimeout=00:30:00", "--Session:AbsoluteTimeout=08:00:00",
             "--Passwords:ResetLinkAddress=https://cdg.example", "--Grants:MaximumDays=90", "--Grants:NoticeLead=7",
-            "--Ingestion:Conditions=restrita,intermediaria,permissiva", "--Metrics:SmallSliceLimits=zqx-domain-a=5,zqx-domain-b=5", "--Custody:VerificationInterval=00:05:00", "--Custody:SealSituation=Manual",
+            "--Ingestion:Conditions=restrita,intermediaria,permissiva", "--Metrics:SmallSliceLimits=zqx-domain-a=5,zqx-domain-b=5", $"--Taxonomy:Folder={TaxonomyFiles.Folder}",
+            "--Custody:VerificationInterval=00:05:00", "--Custody:SealSituation=Manual",
             "--Custody:InstallationId=11111111-1111-4111-8111-111111111111",
             $"--Tls:CertificateFile={SharedTlsMaterial.CertificatePath}", $"--Tls:KeyFile={SharedTlsMaterial.KeyPath}",
             $"--Audit:ServerLogDirectory={ServerLogFiles.Shared}", "--Audit:CompareInterval=01:00:00", "--Installation:Kind=demonstracao",

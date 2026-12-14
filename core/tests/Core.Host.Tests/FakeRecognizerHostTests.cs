@@ -23,7 +23,8 @@ public sealed class FakeRecognizerHostTests
         Assert.Equal(
             [
                 "RuntimeIdentifier", "Host:BundledFile", "SanitizationStepScopes", "MasterKey", "Tls", "Privilege", "OwnerWindow", "RlsForce", "RestoreWindow", "Serializable", "PgAudit",
-                "ColumnRevoke", "SchemaVersion", "Immutability", "ProtectedColumns", "DerivationLabels", "ContentEpochs", "ServerLog", "SmallSliceLimits"
+                "ColumnRevoke", "SchemaVersion", "Immutability", "ProtectedColumns", "DerivationLabels", "ContentEpochs", "ServerLog", "SmallSliceLimits",
+                "Taxonomy",
             ], names);
     }
 

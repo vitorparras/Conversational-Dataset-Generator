@@ -34,6 +34,7 @@ public sealed class JsonRoutesDocumentTests
         "GET session",
         "GET custody/verification",
         "POST custody/verification",
+        "GET taxonomy",
     ];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

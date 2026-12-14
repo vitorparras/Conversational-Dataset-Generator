@@ -5,6 +5,7 @@ using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Core.Persistence.Recovery;
 using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Annotation;
 using Core.Tests.Support.Audit;
 using Core.Tests.Support.Custody;
 using Core.Tests.Support.Harness;
@@ -90,6 +91,7 @@ public sealed class NewInstallationProcessTests
         "--Grants:NoticeLead=7",
         "--Ingestion:Conditions=restrita,intermediaria,permissiva",
         "--Metrics:SmallSliceLimits=zqx-domain-a=5,zqx-domain-b=5",
+        $"--Taxonomy:Folder={TaxonomyFiles.Folder}",
         "--Custody:VerificationInterval=00:05:00",
         "--Custody:SealSituation=Manual",
         "--Custody:InstallationId=11111111-1111-4111-8111-111111111111",

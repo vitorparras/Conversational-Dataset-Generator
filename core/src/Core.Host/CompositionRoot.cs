@@ -1,3 +1,4 @@
+using Core.Annotation;
 using Core.Boundary.Contracts;
 using Core.Boundary.Fake;
 using Core.Boundary.Http;
@@ -128,9 +129,15 @@ internal static class CompositionRoot
         _ = services
             .AddSingleton<IStartupCheck>(_ => new ServerLogCheck(AuditConfiguration.ServerLogDirectory(loaded.Values)))
             .AddSingleton<IStartupCheck>(p => new SmallSliceLimitCheck(new DomainListing(p.GetRequiredService<NpgsqlDataSource>()), MetricsConfiguration.Limits(loaded.Values)))
+            .AddSingleton(new TaxonomiesInForce())
             .AddSingleton(TimeProvider.System)
             .AddLogging(logging => HostLogFile.WithFile(logging, fileLog))
             .AddRedaction(PlatformLogging.EraseSensitiveData);
+        if (TaxonomyConfiguration.Folder(loaded.Values) is { } folder)
+        {
+            _ = services.AddSingleton(p => CodebookParts.CheckOf(p, folder));
+        }
+
         _ = (fileLog is null ? services : services.AddSingleton(fileLog))
             .AddSingleton(_ => LoopbackHttpClient.Create())
             .AddSingleton(p => new HealthWait(p.GetRequiredService<HttpClient>()))
@@ -271,6 +278,7 @@ internal static class CompositionRoot
             .AddHostedService(provider => new SealSendingService(provider))
             .AddHostedService(provider => new ConfigurationInForce(provider))
             .AddHostedService(provider => new RerunService(provider, new SanitizationRerun(new Sanitizer(StepsOf(), new TextBoundaries()))));
+        _ = builder.Services.AddSingleton(provider => provider.GetService<ServiceProvider>()?.GetService<TaxonomiesInForce>() ?? new TaxonomiesInForce());
         _ = builder.Services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new DomainListing(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new Persistence.Ingestion.ItemListing(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new Persistence.Custody.AccessSeries(source) : null!)

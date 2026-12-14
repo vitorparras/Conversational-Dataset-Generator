@@ -233,6 +233,12 @@ class OfflineStartTests(unittest.TestCase):
 
         self.assertIn("CDG_Metrics__SmallSliceLimits=", script)
 
+    def test_the_script_gives_the_host_the_folder_of_the_taxonomies(self) -> None:
+        script = START_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn('mkdir "$custody/taxonomy"', script)
+        self.assertIn('export CDG_Taxonomy__Folder="$custody/taxonomy"', script)
+
     def test_the_server_has_no_network_and_the_host_joins_its_namespace(self) -> None:
         runner = DockerRunner(evidence())
 

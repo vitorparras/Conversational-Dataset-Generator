@@ -1,3 +1,4 @@
+using Core.Annotation;
 using Core.Host.Settings;
 using Core.Host.Supervision;
 using Core.Ingestion;
@@ -24,6 +25,7 @@ internal static class HostRefusals
         .. AdmissionConfiguration.Refusals(values),
         .. MetricsConfiguration.Refusals(values),
         .. ReplicationConfiguration.Refusals(values),
+        .. TaxonomyConfiguration.Refusals(values),
         .. VerificationConfiguration.Refusals(values),
         .. SealConfiguration.Refusals(values),
         .. MailConfiguration.Refusals(values),

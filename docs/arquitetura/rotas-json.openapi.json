@@ -93,6 +93,67 @@
         }
       }
     },
+    "/taxonomy": {
+      "get": {
+        "tags": [
+          "Anotação"
+        ],
+        "summary": "A taxonomia em vigor no domínio da sessão: versão, arquivo, resumo, categorias, eixos e motivos de não decidir.",
+        "operationId": "Taxonomy",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxonomyInForce"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/session": {
       "post": {
         "tags": [
@@ -777,6 +838,28 @@
         },
         "additionalProperties": false
       },
+      "DimensionAxis": {
+        "required": [
+          "id",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The identifier of the axis."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The values, never empty."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One axis of the dimensions and the closed values it accepts; an annotation gives it exactly one of them."
+      },
       "GuaranteesShown": {
         "required": [
           "recordedAt",
@@ -1277,6 +1360,149 @@
           }
         },
         "additionalProperties": false
+      },
+      "Taxonomy": {
+        "required": [
+          "version",
+          "categories",
+          "axes",
+          "undecidedReasons"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "The version the file declares, which every annotation made under it names."
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyCategory"
+            },
+            "description": "The categories, in the order of the file."
+          },
+          "axes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DimensionAxis"
+            },
+            "description": "The axes of the dimensions; empty when the domain has none."
+          },
+          "undecidedReasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The reasons for \"it was not possible to decide\"."
+          }
+        },
+        "additionalProperties": false,
+        "description": "The taxonomy of one domain as its file declares it (decision 0004): the categories in the order of the file, which is the order the tie of the principal follows, the axes of the\ndimensions (decision 0022), each with its closed values, and the closed list of the reasons a person gives when it was not possible to decide. No category is known to the code."
+      },
+      "TaxonomyCategory": {
+        "required": [
+          "id",
+          "label",
+          "definition",
+          "includes",
+          "excludes",
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The stable identifier, which is what an annotation records."
+          },
+          "label": {
+            "type": "string",
+            "description": "The label the screen shows."
+          },
+          "definition": {
+            "type": "string",
+            "description": "The definition the person decides by."
+          },
+          "includes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Examples of what the category includes, never a passage of real material."
+          },
+          "excludes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Examples of what it does not include."
+          },
+          "key": {
+            "type": "string",
+            "description": "The key that marks it on the screen: one character."
+          },
+          "parent": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The identifier of the parent category, declared before it in the file; null when it has none."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One category of a taxonomy: a subcategory is a category with a parent, and marking it does not mark the parent."
+      },
+      "TaxonomyDomain": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The identifier of the domain.",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the domain."
+          }
+        },
+        "additionalProperties": false,
+        "description": "A domain of the installation, whose taxonomy is the file with its name."
+      },
+      "TaxonomyInForce": {
+        "required": [
+          "domain",
+          "file",
+          "digest",
+          "taxonomy"
+        ],
+        "type": "object",
+        "properties": {
+          "domain": {
+            "description": "The domain.",
+            "$ref": "#/components/schemas/TaxonomyDomain"
+          },
+          "file": {
+            "type": "string",
+            "description": "The name of the file it was read from."
+          },
+          "digest": {
+            "type": "string",
+            "description": "The SHA-256 of the file, in lowercase hexadecimal."
+          },
+          "taxonomy": {
+            "description": "The taxonomy.",
+            "$ref": "#/components/schemas/Taxonomy"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The taxonomy a domain works under since the start, with where it came from: the file, by name, and the SHA-256 of its bytes."
       }
     }
   },
@@ -1286,6 +1512,9 @@
     },
     {
       "name": "Análise"
+    },
+    {
+      "name": "Anotação"
     },
     {
       "name": "Sessão"

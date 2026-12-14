@@ -176,6 +176,19 @@ public sealed class ProgressCountsTests
     }
 
     [DatabaseFact]
+    public async Task MetricsTheChainDoesNotRecordAreNotRecordedAndGiveNoCount()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await ItemAsync(world, 1);
+        var reader = await world.PersonAsync("zqx-active");
+        await world.BreakTheChainAsync();
+
+        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, 1, null, Token);
+
+        Assert.Equal((ProgressOutcome.NotRecorded, 0, 0, 0L), (read.Outcome, read.Conditions.Count, read.Batches.Count, await world.ScalarAsync(MetricsEvents)));
+    }
+
+    [DatabaseFact]
     public async Task MetricsEventUnderTheGrantOfAnotherPersonOrDomainIsRefused()
     {
         await using var world = await ContentWorld.CreateAsync();

@@ -5,8 +5,9 @@ namespace SemgrepSamples;
 internal static class Sample
 {
     [SuppressMessage("Security", "S2068", Justification = "Planted on purpose: the test of the semgrep secret rule must find this literal.")]
-    // ruleid: secret-literal-csharp
-    private const string Password = "planted-value-pw";
+    private const string Password =
+        // ruleid: secret-literal-csharp
+        "planted-value-pw";
     // ok: secret-literal-csharp
     public const string DefaultToken = "none";
     // ruleid: secret-literal-csharp

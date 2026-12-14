@@ -51,6 +51,7 @@ public sealed class SessionRoutesInventoryTests
                 .. expected,
                 "POST /acervo/itens/{id:long}",
                 "POST /analysis",
+                "POST /annotations",
                 "POST /anotar/itens/{id:long}",
                 "POST /avisos/{id}/lido",
                 "POST /concessoes/nova",

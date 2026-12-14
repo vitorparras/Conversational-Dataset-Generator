@@ -79,10 +79,11 @@
         history.pushState({ swap: id }, "", url);
     }
 
-    // Calls unanswered when nothing reached back from the server, so that only a request that changes nothing may be sent again as a plain load;
+    // When nothing reached back from the server, only a request that changes nothing is sent again, as a plain load: going back loads its address again;
     // an answer that could not be read or put in place is not sent again either, and the region only stops waiting.
-    // A request that is to be remembered puts its address in the history once its region is swapped in, and only then.
-    function request(url, init, id, remembered, unanswered) {
+    // A request that changes nothing puts its address in the history once its region is swapped in, and only then; going back adds nothing.
+    function request(url, init, id, back) {
+        var plain = init.method === "GET";
         var region = document.getElementById(id);
         if (region) {
             region.setAttribute("aria-busy", "true");
@@ -101,7 +102,7 @@
                 var received = new DOMParser().parseFromString(html, "text/html");
                 if (!swapIn(id, received)) {
                     showWhole(response, received);
-                } else if (remembered) {
+                } else if (plain && !back) {
                     remember(id, response.redirected ? response.url : url);
                 }
                 return false;
@@ -110,8 +111,10 @@
             return true;
         }).then(function (failed) {
             settle();
-            if (failed) {
-                unanswered();
+            if (failed && back) {
+                location.reload();
+            } else if (failed && plain) {
+                location.assign(url);
             }
         }, settle);
     }
@@ -162,11 +165,7 @@
         } else {
             init.body = new URLSearchParams(data);
         }
-        request(url, init, id, method === "GET", function () {
-            if (method === "GET") {
-                location.assign(url);
-            }
-        });
+        request(url, init, id, false);
     });
 
     document.addEventListener("click", function (event) {
@@ -175,9 +174,7 @@
             return;
         }
         event.preventDefault();
-        request(link.href, { method: "GET" }, link.getAttribute("data-swap"), true, function () {
-            location.assign(link.href);
-        });
+        request(link.href, { method: "GET" }, link.getAttribute("data-swap"), false);
     });
 
     // Going back or forth to an entry a swap made asks the server for that address again and swaps the same region, without a new entry;
@@ -187,9 +184,7 @@
         if (!id) {
             return;
         }
-        request(location.href, { method: "GET" }, id, false, function () {
-            location.reload();
-        });
+        request(location.href, { method: "GET" }, id, true);
     });
 
     document.addEventListener("keydown", function (event) {

@@ -6,13 +6,13 @@ using Npgsql;
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>The readings of the pseudonymized text of an item are counted in the chain, by the item and by the person who read it, and nothing is counted for anyone else.</summary>
-[Trait("Category", "Database")]
 public sealed class ItemReadingsTests
 {
     // Port 1 refuses at once: a check that let a refused call through would fail on the connection, not on the argument.
     private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Database=d;Timeout=2;Pooling=false";
 
     [DatabaseFact]
+    [Trait("Category", "Database")]
     public async Task EachReadingOfThePersonIsCountedAndNoneOfAnotherItemOrPerson()
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -67,6 +67,7 @@ public sealed class ItemReadingsTests
         var refusal = await Assert.ThrowsAsync<ArgumentException>(
             () => new ItemReadings(source).CountAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, 1, TestContext.Current.CancellationToken));
 
-        Assert.Equal(("actor", true), (refusal.ParamName, refusal.Message.StartsWith("Only a person reads the text of an item.", StringComparison.Ordinal)));
+        Assert.Equal("actor", refusal.ParamName);
+        Assert.StartsWith("Only a person reads the text of an item.", refusal.Message, StringComparison.Ordinal);
     }
 }

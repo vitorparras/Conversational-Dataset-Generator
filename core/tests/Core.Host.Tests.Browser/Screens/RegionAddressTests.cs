@@ -17,6 +17,10 @@ public sealed class RegionAddressTests(BrowserFixture browser)
     private const string SameDocument = "() => window.sameDocument === true";
     private const string FocusInRegion = "() => document.getElementById('lista').contains(document.activeElement)";
 
+    // The next request of the layer gets nothing back, as when the network fails, without the browser logging a failed load the tab would refuse.
+    private const string NoAnswerToTheNextRequest =
+        "() => { const fetch = window.fetch; window.fetch = () => { window.fetch = fetch; return Promise.reject(new TypeError('no answer')); }; }";
+
     [Fact]
     public async Task Ca3TheSwapByLinkPutsThePageInTheAddressAndBackAndForwardBringTheRegionOfThatPageIntoTheSameDocument()
     {
@@ -93,14 +97,67 @@ public sealed class RegionAddressTests(BrowserFixture browser)
     {
         await using var tab = await browser.OpenAsync(TrialRoutes.List);
         await MarkTheDocumentAsync(tab.Page);
-        // The next request of the layer gets nothing back, as when the network fails, without the browser logging a failed load the tab would refuse.
-        _ = await tab.Page.EvaluateAsync("() => { const fetch = window.fetch; window.fetch = () => { window.fetch = fetch; return Promise.reject(new TypeError('no answer')); }; }");
+        _ = await tab.Page.EvaluateAsync(NoAnswerToTheNextRequest);
 
         await tab.Page.Locator("#proxima").ClickAsync();
 
         await Expect(tab.Page).ToHaveURLAsync(Ending(@"\?pagina=2"));
         await Expect(tab.Page.Locator("[data-page]")).ToHaveTextAsync("Página 2");
         Assert.False(await tab.Page.EvaluateAsync<bool>(SameDocument), "The link was not followed as a plain load once its swap got no answer.");
+    }
+
+    [Fact]
+    public async Task AFormOfMethodGetWhoseSwapGetsNoAnswerIsSentAsAPlainLoad()
+    {
+        await using var tab = await browser.OpenAsync(TrialRoutes.List);
+        await MarkTheDocumentAsync(tab.Page);
+        _ = await tab.Page.EvaluateAsync(NoAnswerToTheNextRequest);
+
+        await tab.Page.Locator("#filtro").FillAsync("ZQX-queda");
+        await tab.Page.Locator("#filtrar").ClickAsync();
+
+        await Expect(tab.Page).ToHaveURLAsync(Ending(@"\?filtro=ZQX-queda"));
+        await Expect(tab.Page.Locator("[data-filter]")).ToHaveTextAsync("Filtro: ZQX-queda");
+        Assert.False(await tab.Page.EvaluateAsync<bool>(SameDocument), "The form was not sent as a plain load once its swap got no answer.");
+    }
+
+    [Fact]
+    public async Task GoingBackToASwapThatGetsNoAnswerLoadsTheAddressAgain()
+    {
+        await using var tab = await browser.OpenAsync(TrialRoutes.List);
+        await tab.Page.Locator("#proxima").ClickAsync();
+        await Expect(tab.Page.Locator("[data-page]")).ToHaveTextAsync("Página 2");
+        await MarkTheDocumentAsync(tab.Page);
+        _ = await tab.Page.EvaluateAsync(NoAnswerToTheNextRequest);
+
+        _ = await tab.Page.GoBackAsync();
+
+        await Expect(tab.Page).ToHaveURLAsync(Ending(TrialRoutes.List));
+        await Expect(tab.Page.Locator("[data-page]")).ToHaveTextAsync("Página 1");
+        Assert.False(await tab.Page.EvaluateAsync<bool>(SameDocument), "Going back did not load the address again once its swap got no answer.");
+    }
+
+    [Fact]
+    public async Task AnAnswerThatCannotBeReadStopsTheWaitingOfTheRegionAndIsNotSentAgain()
+    {
+        await using var tab = await browser.OpenAsync(TrialRoutes.List);
+        await MarkTheDocumentAsync(tab.Page);
+        // Every request of the layer and every navigation the page starts are counted, and the body fails to be read only when the test says so, so the waiting is seen before it ends.
+        _ = await tab.Page.EvaluateAsync(
+            "() => { window.requests = 0; window.navigations = 0; navigation.addEventListener('navigate', () => { window.navigations++; }); "
+            + "window.fetch = () => { window.requests++; return Promise.resolve({ redirected: false, url: location.href, "
+            + "text: () => new Promise((_, reject) => { window.unreadable = () => reject(new TypeError('unreadable')); }) }); }; }");
+
+        await tab.Page.Locator("#proxima").ClickAsync();
+        await Expect(tab.Page.Locator("#lista")).ToHaveAttributeAsync("aria-busy", "true");
+        _ = await tab.Page.EvaluateAsync("() => window.unreadable()");
+
+        _ = await tab.Page.WaitForFunctionAsync("() => !document.getElementById('lista').hasAttribute('aria-busy')");
+        await Expect(tab.Page).ToHaveURLAsync(Ending(TrialRoutes.List));
+        await Expect(tab.Page.Locator("[data-page]")).ToHaveTextAsync("Página 1");
+        Assert.Equal(1, await tab.Page.EvaluateAsync<int>("() => window.requests"));
+        Assert.True(await tab.Page.EvaluateAsync<bool>("() => window.navigations === 0"), "The page started a navigation after an answer that could not be read.");
+        Assert.True(await tab.Page.EvaluateAsync<bool>(SameDocument), "The page was loaded again after an answer that could not be read.");
     }
 
     private static async Task MarkTheDocumentAsync(IPage page) => _ = await page.EvaluateAsync("() => { window.sameDocument = true; }");

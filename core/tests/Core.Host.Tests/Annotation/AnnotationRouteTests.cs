@@ -140,6 +140,25 @@ public sealed class AnnotationRouteTests
     }
 
     [DatabaseFact]
+    public async Task CorrectionPointsTheOneBeforeOnlyOnce()
+    {
+        await using var world = await WorldAsync();
+        const string Label = """"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"} """";
+        var (_, first) = await world.PostAsync(world.Item, Label);
+        var id = first.GetProperty("id").GetInt64();
+        var corrects = Label + ",\"corrects\":" + id.ToString(CultureInfo.InvariantCulture);
+
+        var (corrected, _) = await world.PostAsync(world.Item, corrects);
+        var (again, _) = await world.PostAsync(world.Item, corrects);
+        var (nowhere, _) = await world.PostAsync(world.Item, Label + ",\"corrects\":999999");
+
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Conflict, HttpStatusCode.NotFound), (corrected, again, nowhere));
+        Assert.Equal(
+            ["-|false", $"{id}|true"],
+            await world.ReadAsync("SELECT concat_ws('|', coalesce(corrects::text, '-'), not_independent) FROM content.annotation ORDER BY id"));
+    }
+
+    [DatabaseFact]
     public async Task ItemOfAnotherDomainIsAnAddressThatDoesNotExist()
     {
         await using var world = await WorldAsync();

@@ -68,6 +68,8 @@ public sealed class AnnotationCheckTests
             new AnnotationRequest { Undecided = "zqx-motivo" },
             decided with { Undecided = "contexto-insuficiente" },
             new AnnotationRequest { Undecided = "contexto-insuficiente", Tie = true },
+            new AnnotationRequest { Undecided = "contexto-insuficiente", Principals = ["zqx-cat-a"] },
+            new AnnotationRequest { Undecided = "contexto-insuficiente", Axes = High },
         ];
 
         Assert.Equal(
@@ -75,7 +77,7 @@ public sealed class AnnotationCheckTests
                 AnnotationDefect.UnknownCategory, AnnotationDefect.RepeatedCategory, AnnotationDefect.NoCategory, AnnotationDefect.PrincipalMissing,
                 AnnotationDefect.MorePrincipals, AnnotationDefect.PrincipalOutside, AnnotationDefect.PrincipalWithTie, AnnotationDefect.TieWithOneCategory,
                 AnnotationDefect.UnknownAxis, AnnotationDefect.ValueOutsideAxis, AnnotationDefect.AxisWithoutValue, AnnotationDefect.UnknownReason,
-                AnnotationDefect.UndecidedWithLabels, AnnotationDefect.UndecidedWithLabels,
+                AnnotationDefect.UndecidedWithLabels, AnnotationDefect.UndecidedWithLabels, AnnotationDefect.UndecidedWithLabels, AnnotationDefect.UndecidedWithLabels,
             ],
             requests.Select(request => AnnotationCheck.Judge(Version, request)).Select(verdict => verdict.Defect));
         Assert.All(requests, request => Assert.Null(AnnotationCheck.Judge(Version, request).Label));

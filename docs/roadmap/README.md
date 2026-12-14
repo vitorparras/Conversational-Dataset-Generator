@@ -8,7 +8,7 @@ sistema. Fase não tem data — tem pré-requisito e critério de término verif
 
 Isto não é lista de tarefas; tarefa vive em issue. É o plano que dá sentido à sequência: o sistema
 aprende primeiro a guardar, depois a receber, a limpar, a esconder, a negar, a anotar, a medir, a
-publicar — e só então a demonstrar que o método não era específico de um domínio.
+publicar — e por fim a provar o isolamento com dois domínios povoados e a subir numa máquina nova.
 
 Cada fase termina quando os requisitos que ela fecha estão verificados. É por isso que os critérios
 de término apontam para [`requisitos/`](../requisitos/) em vez de repetir o que está escrito lá.
@@ -42,7 +42,8 @@ que ainda não foi declarada concluída.
    divergência e a arbitragem que a resolve.
 9. [Exportação](009-exportacao.md) — dataset com o recorte declarado e as métricas recalculáveis
    por quem o recebe.
-10. [O segundo domínio](010-segundo-dominio.md) — a generalidade deixa de ser hipótese.
+10. [Isolamento e máquina nova](010-segundo-dominio.md) — o isolamento exercido com dois domínios
+    povoados e a subida ensaiada por quem nunca viu o projeto.
 
 ## Também aqui
 

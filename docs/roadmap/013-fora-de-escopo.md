@@ -35,8 +35,8 @@ compartilhada. É condição externa, não etapa planejável.
 **Guarda de chave delegada a serviço de nuvem.** Previsto como reabertura da decisão 0003, e
 incompatível com [022](../requisitos/022-operacao-sem-servico-externo.md) enquanto ele valer.
 
-**Um terceiro domínio.** A decisão 0001 justifica generalidade por um segundo caso concreto. O
-terceiro não acrescenta argumento, só custo.
+**Um segundo domínio.** Servir outro assunto é trabalho futuro declarado pela
+[0081](../decisoes/0081-um-dominio-por-agora.md).
 
 A publicação do dataset exportado também não é fase deste roadmap: depende das duas licenças, que a
 decisão [0009](../decisoes/0009-licenca-do-software-e-dos-dados.md) mantém pendentes e sem as quais

@@ -13,7 +13,8 @@ escritos em `docs/pesquisa/`; esta fase os torna executáveis dentro da ferramen
 decisão [0006](../decisoes/0006-dominios-coexistem.md) exige ao recusar comparação feita à mão.
 
 Aqui existe apenas um domínio anotado. A comparabilidade entre domínios é construída agora e só é
-exercida na [fase 10](010-segundo-dominio.md) — e esse intervalo é o risco conhecido desta ordem.
+exercida quando houver um segundo assunto, que a [0081](../decisoes/0081-um-dominio-por-agora.md)
+deixa como trabalho futuro — e esse intervalo é o risco conhecido desta ordem.
 
 ## O que precisa estar pronto antes
 

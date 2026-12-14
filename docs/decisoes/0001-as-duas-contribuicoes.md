@@ -1,6 +1,6 @@
 # 0001 — As duas contribuições do projeto
 
-> Decisão vigente. 2026-10-04.
+> Decisão substituída por 0081 quanto ao segundo domínio. 2026-10-04.
 
 ## Contexto
 

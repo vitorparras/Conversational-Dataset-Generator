@@ -22,11 +22,6 @@ sobre o todo. Misturar isso tornaria as três imprecisas de uma vez.
 A [fase 6](006-acesso.md) e a [fase 5](005-pseudonimizacao.md). Também o eixo de domínio da
 [fase 2](002-custodia-e-cifra.md): a taxonomia é por domínio, e não há onde carregá-la antes disso.
 
-Há um pré-requisito que não é código. A decisão
-[0001](../decisoes/0001-as-duas-contribuicoes.md) reabre se nenhum segundo domínio aparecer até o
-início da anotação. Identificar esse domínio é condição para começar aqui, mesmo que seu material só
-atravesse o sistema na [fase 10](010-segundo-dominio.md).
-
 ## Critério de término
 
 1. [008](../requisitos/008-rotulo-dentro-da-taxonomia.md) é verificado nas duas pontas: o sistema

@@ -4,7 +4,7 @@
 > Estado no código: nenhuma tela existe; as rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Exportação é ato de duas pessoas distintas (requisito 030) e sai sem identidade (requisito 015).
-A comparação entre domínios é da fase 10.
+A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-dominio-por-agora.md)).
 
 | ID | Tela | Função | Mostra | Faz | Fase | Issue |
 |---|---|---|---|---|---|---|
@@ -13,7 +13,7 @@ A comparação entre domínios é da fase 10.
 | X3 | Produção | Curadoria | Conferências que bloqueiam: cadeia e selo, auditoria de resíduo, pisos; motivo do bloqueio | Acompanha | 9 | #628 (regra #155, #165) |
 | X4 | Entrega | Curadoria | Artefato, marca da entrega, quem recebe | Retira o artefato, registrado como evento | 9 | #629 (regra #157, #164) |
 | X5 | Histórico de exportações | Curadoria | Pedidos, aprovações, manifestos, o que ficou retido, entregas | Consulta | 9 | #630 (regra #164, #168) |
-| X6 | Comparar domínios | Curadoria | Os dois domínios lado a lado, sem misturar recortes | Consulta | 10 | #180 |
+| X6 | Comparar domínios | Curadoria | Os dois domínios lado a lado, sem misturar recortes | Consulta | futura | #180 |
 
 ## Observações
 

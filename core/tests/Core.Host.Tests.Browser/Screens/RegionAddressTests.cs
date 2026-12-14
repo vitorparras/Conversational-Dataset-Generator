@@ -93,7 +93,8 @@ public sealed class RegionAddressTests(BrowserFixture browser)
     {
         await using var tab = await browser.OpenAsync(TrialRoutes.List);
         await MarkTheDocumentAsync(tab.Page);
-        await tab.Page.RouteAsync(Ending(@"\?pagina=2"), route => route.AbortAsync(), new PageRouteOptions { Times = 1 });
+        // The next request of the layer gets nothing back, as when the network fails, without the browser logging a failed load the tab would refuse.
+        _ = await tab.Page.EvaluateAsync("() => { const fetch = window.fetch; window.fetch = () => { window.fetch = fetch; return Promise.reject(new TypeError('no answer')); }; }");
 
         await tab.Page.Locator("#proxima").ClickAsync();
 

@@ -94,13 +94,12 @@ public sealed class DomainCreationTests
     }
 
     [DatabaseFact]
-    public async Task Ca4cARepeatedNameIsRefusedWithoutWritingAnything()
+    public async Task Ca4cARepeatedNameIsRefusedWithoutWritingAnythingBeforeTheLabelsOfTheNextIdAreAsked()
     {
         await using var world = await World.CreateAsync();
-        var both = DerivationLabels.Of([.. DomainCreation.LabelsOf(1), .. DomainCreation.LabelsOf(2)]);
-        _ = await world.Creation.CreateAsync("zqx-domain-a", both, TestContext.Current.CancellationToken);
+        _ = await world.Creation.CreateAsync("zqx-domain-a", First, TestContext.Current.CancellationToken);
 
-        var result = await world.Creation.CreateAsync("zqx-domain-a", both, TestContext.Current.CancellationToken);
+        var result = await world.Creation.CreateAsync("zqx-domain-a", First, TestContext.Current.CancellationToken);
 
         Assert.Equal(DomainCreationOutcome.NameTaken, result.Outcome);
         Assert.Equal((1L, 3L, 1L), await world.CountsAsync());
@@ -157,7 +156,38 @@ public sealed class DomainCreationTests
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => world.Creation.CreateAsync("zqx-domain-a", First, TestContext.Current.CancellationToken));
 
         Assert.DoesNotContain("zqx-domain-a", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("domain 1 ", refused.Message, StringComparison.Ordinal);
         Assert.Equal((0L, 1L, 0L), await world.CountsAsync());
+    }
+
+    [DatabaseFact]
+    public async Task Ca4dAWriterThatMeetsAnotherAtTheSameLinkOfTheChainIsAConflictAndLeavesNothing()
+    {
+        await using var world = await World.CreateAsync();
+        var meeting = new DomainCreation(world.DataSource, (_, _, _) => Task.FromResult(new CustodyResult { Outcome = CustodyOutcome.Conflict }));
+
+        var result = await meeting.CreateAsync("zqx-domain-a", First, TestContext.Current.CancellationToken);
+
+        Assert.Equal((DomainCreationOutcome.Conflict, CustodyOutcome.Conflict), (result.Outcome, result.ChainOutcome));
+        Assert.Equal((0L, 0L, 0L), await world.CountsAsync());
+    }
+
+    [DatabaseTheory]
+    [InlineData("name", "'zqx-domain-a'", DomainCreationOutcome.NameTaken)]
+    [InlineData("id", "1", DomainCreationOutcome.Conflict)]
+    public async Task Ca4eAWriterThatTakesTheNameOrTheIdBetweenTheReadingAndTheWritingIsToldApartAndLeavesNothing(string column, string taken, DomainCreationOutcome expected)
+    {
+        await using var world = await World.CreateAsync();
+        var both = DerivationLabels.Of([.. DomainCreation.LabelsOf(1), .. DomainCreation.LabelsOf(2)]);
+        _ = await world.Creation.CreateAsync("zqx-domain-a", both, TestContext.Current.CancellationToken);
+        await world.Database.RunAsOwnerAsync(
+            $"CREATE FUNCTION public.zqx_meanwhile() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN NEW.{column} := {taken}; RETURN NEW; END $$",
+            "CREATE TRIGGER zqx_meanwhile BEFORE INSERT ON public.domain FOR EACH ROW WHEN (NEW.name = 'zqx-domain-b') EXECUTE FUNCTION public.zqx_meanwhile()");
+
+        var result = await world.Creation.CreateAsync("zqx-domain-b", both, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, result.Outcome);
+        Assert.Equal((1L, 3L, 1L), await world.CountsAsync());
     }
 
     [DatabaseFact]
@@ -204,6 +234,14 @@ public sealed class DomainCreationTests
     [Fact]
     public void ADataSourceThatIsNotGivenIsADefect() =>
         _ = Assert.Throws<ArgumentNullException>(() => new DomainCreation(null!));
+
+    [Fact]
+    public async Task AWayOfAddingTheEventThatIsNotGivenIsADefect()
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-used;Database=d");
+
+        _ = Assert.Throws<ArgumentNullException>(() => new DomainCreation(dataSource, null!));
+    }
 
     [Fact]
     public async Task ANameOrACustodyThatIsNotGivenIsADefect()

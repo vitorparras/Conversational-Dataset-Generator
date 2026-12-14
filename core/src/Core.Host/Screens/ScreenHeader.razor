@@ -6,6 +6,10 @@
     {
         <p class="header__demo" role="note">Instalação de demonstração: não envie material real.</p>
     }
+    @if (Active is not null && Granted.Any())
+    {
+        <p id="cabecalho-dominio" class="header__domain@(Granted.Skip(1).Any() ? " header__domain--picked" : null)">Domínio: @Active</p>
+    }
     @if (Collapses)
     {
         <button id="cabecalho-abrir" class="button button--secondary header__toggle" type="button" aria-expanded="false" aria-controls="cabecalho-menu">Menu@(ToggleNote)</button>
@@ -39,7 +43,7 @@
     [Parameter]
     public IEnumerable<string> Granted { get; set; } = Enumerable.Empty<string>();
 
-    /// <summary>The domain of work, which the selector marks.</summary>
+    /// <summary>The domain of work, which the selector marks; said in words beside the name when there is nothing to choose, and on a phone while the menu that holds the selector is folded.</summary>
     [Parameter]
     public string? Active { get; set; }
 

@@ -15,7 +15,7 @@ nem julga ordem e texto. Quem revisa uma tela nova percorre esta lista e anota o
 | Ordem de leitura | Sem CSS, a página lê na ordem em que se vê; títulos sem salto de nível |
 | Rótulos | Todo controle tem rótulo visível igual ao nome acessível; atalho em `aria-keyshortcuts` |
 | Erro | Diz o que fazer, está ligado ao campo e aparece junto dele, não só no topo |
-| Foco | Visível em todo controle, nunca escondido pelo cabeçalho fixo; vai à região nova na troca |
+| Foco | Visível em todo controle, nunca escondido pelo cabeçalho fixo; vai à região nova na troca; o contorno do campo de data, também num navegador que não o Chromium, onde o teste não roda |
 | Sem cor | Estado lido por palavra e forma: o aviso tem palavra e marca, o campo inválido, borda dupla |
 | Ampliação | A 200% e a 320 px de largura, nada se corta e não há rolagem horizontal |
 | Preferências | Escuro, transparência reduzida, contraste alto, cores forçadas e movimento reduzido |

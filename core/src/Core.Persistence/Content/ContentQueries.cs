@@ -22,6 +22,15 @@ public static partial class ContentQueries
     internal const string ReadPseudonymizedText = "SELECT pseudonymized_text, emptied_at IS NOT NULL, dek_epoch, dek_wrapped, accommodated_into, losses, "
         + "NOT EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.item_id = i.id AND c.version = i.sanitization_version) FROM content.item_text i WHERE id = @id";
 
+    /// <summary>
+    /// The parts of the material of the item given, in its accepted batch: each item with its form, its structure and whether it was emptied, by position and then by entrance, read
+    /// from the list of the items and never from the table of the texts; nothing when the item is not of an accepted batch of the domain declared.
+    /// </summary>
+    internal const string ReadMaterialOutline =
+        "SELECT l.item_id, l.batch_id, COALESCE(l.accommodated_into, b.declared_form), l.position, l.replies_to, l.said_at, l.author_marker, "
+        + "EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = l.item_id) "
+        + "FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id AND b.domain_id = l.domain_id "
+        + "WHERE b.state = 'accepted' AND l.batch_id = (SELECT t.batch_id FROM content.item_listing t WHERE t.item_id = @item) ORDER BY l.position, l.item_id";
     /// <summary>The sealed occurrences of an item, whether the item was emptied, and the key of the item wrapped with its epoch.</summary>
     internal const string ReadOccurrences = "SELECT occurrences, emptied_at IS NOT NULL, dek_epoch, dek_wrapped FROM content.item_text WHERE id = @id";
 
@@ -71,9 +80,10 @@ public static partial class ContentQueries
         "WITH version AS (INSERT INTO content.sanitization_version (domain_id, version, steps) SELECT @domain::integer, @version::text, @steps::text WHERE @version::text IS NOT NULL "
         + "ON CONFLICT (version, domain_id) DO NOTHING) "
         + "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, occurrences, dek_epoch, dek_wrapped, accommodated_into, losses, "
-        + "removed_passages, pseudonymized_passages, preserved_passages, sanitization_version, sanitization_trail, sanitization_counts, sanitization_untreated, model_version, contract_version) "
+        + "removed_passages, pseudonymized_passages, preserved_passages, sanitization_version, sanitization_trail, sanitization_counts, sanitization_untreated, model_version, contract_version, "
+        + "position, replies_to, said_at, author_marker) "
         + "VALUES (@domain, @batch, @raw, @sanitized, @pseudonymized, @occurrences, @epoch, @wrapped, @accommodated, @losses, @removed_count, @pseudonymized_count, @preserved_count, "
-        + "@version, @trail, @counts, @untreated, @model, @contract) RETURNING id";
+        + "@version, @trail, @counts, @untreated, @model, @contract, @position, @replies_to, @said_at, @author_marker) RETURNING id";
 
     /// <summary>Adds the map that reverses the pseudonyms of an item.</summary>
     internal const string InsertReversalMap =

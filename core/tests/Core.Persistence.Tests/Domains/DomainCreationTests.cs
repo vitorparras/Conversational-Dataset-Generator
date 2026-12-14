@@ -238,7 +238,7 @@ public sealed class DomainCreationTests
     [Fact]
     public async Task AWayOfAddingTheEventThatIsNotGivenIsADefect()
     {
-        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-used;Database=d");
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Database=d");
 
         _ = Assert.Throws<ArgumentNullException>(() => new DomainCreation(dataSource, null!));
     }

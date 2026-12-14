@@ -31,7 +31,7 @@ internal sealed class RefusalRecord
     /// </summary>
     internal async Task RecordAsync(long subject, AccessRefusal reason, string route, ILogger log)
     {
-        // The minute is held while the chain writes, so two refusals at once do not both go; the one that waits goes if the chain did not take this one.
+        // The minute is held while the chain writes, so two refusals at once do not both go; the one that waits goes if the chain did not take this one, and gives up after WaitLimit.
         var now = time.GetUtcNow();
         using var deadline = new CancellationTokenSource(WaitLimit, time);
         if (!await minute.AdmitsAsync(subject, route, reason, now, deadline.Token).ConfigureAwait(false))

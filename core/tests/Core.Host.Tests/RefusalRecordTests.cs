@@ -33,10 +33,10 @@ public sealed class RefusalRecordTests
         _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, clock.GetUtcNow());
 
         var recording = record.RecordAsync(1, AccessRefusal.NotReached, Route, NullLogger.Instance);
-        var endedBeforeTheDeadline = recording.IsCompleted;
+        var (endedBeforeTheDeadline, deadlinesOnTheClock) = (recording.IsCompleted, clock.Waiting);
         clock.Advance(RefusalRecord.WaitLimit);
         await recording;
 
-        Assert.False(endedBeforeTheDeadline);
+        Assert.Equal((false, 1), (endedBeforeTheDeadline, deadlinesOnTheClock));
     }
 }

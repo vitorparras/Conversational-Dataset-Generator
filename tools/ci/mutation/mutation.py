@@ -19,7 +19,7 @@ from . import mutation_core, mutation_service
 from .mutation_judge import Verdict, judge_language
 from .mutation_parts import SEPARATOR, Part, dealt, inert, module_name, parts_of, split_module
 from .mutation_policy import critical, read_policy
-from .mutation_scope import DiffScope, Round, read
+from .mutation_scope import Round
 
 NAME = "mutation"
 #: The most jobs a matrix of GitHub takes; with one more, none of them runs.
@@ -35,41 +35,23 @@ def listed(table: AreaTable) -> tuple[tuple[Area, ...], tuple[str, ...]]:
     return modules, () if modules else (f"{FOLDER}: nenhuma área com Crítica `sim`",)
 
 
-def jobs(
-    root: Path, area: Area, areas: tuple[Area, ...], scope: DiffScope | None = None
-) -> tuple[str, ...]:
-    """The names of the jobs of one module: its prefix, or one name per part when it has several;
-    in a run of the diff, none when it changed no file of it, nor for a part with no code."""
-    if scope is not None and not scope.keeps(files(root, area, areas)):
-        return ()
-    count = mutation_core.part_count(root, area, areas, scope)
-    left: frozenset[Part | None] = (
-        frozenset() if scope is None or scope.paths is None else idle(root, area, areas, scope)
-    )
-    return tuple(module_name(area.prefix, part) for part in parts_of(count) if part not in left)
+def jobs(root: Path, area: Area, areas: tuple[Area, ...]) -> tuple[str, ...]:
+    """The names of the jobs of one module: its prefix, or one name per part when it has several."""
+    count = mutation_core.part_count(root, area, areas)
+    return tuple(module_name(area.prefix, part) for part in parts_of(count))
 
 
-def idle(
-    root: Path, area: Area, areas: tuple[Area, ...], scope: DiffScope
-) -> frozenset[Part | None]:
+def idle(root: Path, area: Area, areas: tuple[Area, ...]) -> frozenset[Part]:
     """The parts of a core module whose slices hold no code Stryker could mutate, so they run no
-    suite (#935), None for the only part of a diff. A whole module in one part always runs."""
+    suite (#935). A whole module in one part always runs."""
     core_module = within(area.prefix, mutation_core.ROOT)
-    core = mutation_core.scoped(root, area, areas, scope) if core_module else None
+    core = mutation_core.whole(root, area, areas) if core_module else None
     if core is None:
         return frozenset()
     found = mutation_core.pieces(root, core)
-    count = mutation_core.part_count(root, area, areas, scope)
-    held = ((part, found if part is None else dealt(found, part)) for part in parts_of(count))
-    diff = scope.paths is not None
-    return frozenset(part for part, mine in held if (diff or part is not None) and inert(mine))
-
-
-def files(root: Path, area: Area, areas: tuple[Area, ...]) -> tuple[str, ...]:
-    """The files of the whole module, from the root of the repository, in either language."""
-    if within(area.prefix, mutation_core.ROOT):
-        return mutation_core.files(root, area, areas)
-    return mutation_service.files(root, area, areas)
+    count = mutation_core.part_count(root, area, areas)
+    held = ((part, dealt(found, part)) for part in parts_of(count) if part is not None)
+    return frozenset(part for part, mine in held if inert(mine))
 
 
 def names(root: Path) -> tuple[tuple[str, ...], tuple[str, ...]]:
@@ -87,7 +69,7 @@ def wrong_part(ctx: Context, area: Area, part: Part | None, once: Round) -> str 
     """Why the part asked for is not one of the parts the area runs in, or None when it is."""
     if part is None:
         return None
-    count = mutation_core.part_count(ctx.root, area, once.areas, once.scope)
+    count = mutation_core.part_count(ctx.root, area, once.areas)
     if part.holds(count):
         return None
     return f"`{area.prefix}` roda em {count} parte(s); `{SEPARATOR}{part.label}` não é uma delas"
@@ -98,7 +80,7 @@ def halted(ctx: Context, area: Area, part: Part | None, once: Round) -> StepResu
     passed for a part with no code to mutate; None when Stryker runs."""
     if wrong := wrong_part(ctx, area, part, once):
         return failed(NAME, wrong)
-    if ctx.module and part in idle(ctx.root, area, once.areas, once.scope):
+    if ctx.module and part in idle(ctx.root, area, once.areas):
         return passed(NAME, f"`{ctx.module}`: {IDLE}")
     return None
 
@@ -118,7 +100,7 @@ def run(ctx: Context) -> StepResult:
     if not modules:
         known = ", ".join(f"`{area.prefix}`" for area in every)
         return failed(NAME, f"`{ctx.module}` não é módulo crítico de {FOLDER}; são: {known}")
-    once = Round(table.areas, policy, read(ctx))
+    once = Round(table.areas, policy)
     if (stop := halted(ctx, modules[0], part, once)) is not None:
         return stop
     core = tuple(area for area in modules if within(area.prefix, mutation_core.ROOT))
@@ -138,6 +120,6 @@ def run(ctx: Context) -> StepResult:
     rule = f"{policy.survivor_ceiling} % de sobreviventes e {policy.minutes} min por módulo"
     which = f"módulo `{ctx.module}`" if ctx.module else f"{len(modules)} módulos críticos"
     header = f"{which} (coluna Crítica, {len(every)} no total); limite {rule}"
-    lines = (header, *((once.scope.line,) if ctx.base else ()), *failures, *notes)
+    lines = (header, *failures, *notes)
     summarize("\n".join(("### Mutação", "", *(f"- {line}" for line in lines), "")))
     return (failed if failures else passed)(NAME, *lines)

@@ -9,7 +9,7 @@ import unittest
 from unittest import mock
 
 from ci import mutate
-from ci.mutation import mutation, mutation_diff
+from ci.mutation import mutation
 from ci.shared.areas_doc import read_areas
 from ci.shared.common import StepResult, failed, passed
 
@@ -42,14 +42,13 @@ class ModulesTests(unittest.TestCase):
 
         self.assertEqual((code, out.strip()), (1, "nenhum módulo crítico"))
 
-    def test_with_a_base_only_the_modules_the_diff_reaches_with_the_reasons_apart(self) -> None:
-        reached = (("Core.Boundary.Text",), ["`Core.Boundary.Text`: o diff muda T.cs"])
-        with mock.patch.object(mutation_diff, "select", return_value=reached) as select:
-            code, out, err = run("--modules", "--base", "origin/main")
+    def test_the_mutation_of_the_diff_is_gone_and_a_base_is_a_usage_error(self) -> None:
+        for argv in (["--modules", "--base", "origin/main"], ["--module", "M", "--base", "x"]):
+            with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as exit:
+                    mutate.main(argv)
 
-        self.assertEqual((code, json.loads(out)), (0, ["Core.Boundary.Text"]))
-        self.assertEqual(err.strip(), reached[1][0])
-        self.assertEqual(select.call_args.args[0].base, "origin/main")
+                self.assertEqual(exit.exception.code, 2)
 
 
 class ModuleTests(unittest.TestCase):
@@ -58,11 +57,11 @@ class ModuleTests(unittest.TestCase):
             code, out, _ = run(*argv)
         return code, out, step
 
-    def test_the_job_mutates_the_module_it_names_against_the_base_it_gets(self) -> None:
-        _, _, step = self.judged(passed("mutation"), "--module", "M@2/3", "--base", "origin/main")
+    def test_the_job_mutates_the_whole_module_it_names_with_no_base(self) -> None:
+        _, _, step = self.judged(passed("mutation"), "--module", "M@2/3")
 
         context = step.call_args.args[0]
-        self.assertEqual((context.module, context.base), ("M@2/3", "origin/main"))
+        self.assertEqual((context.module, context.base), ("M@2/3", None))
         self.assertEqual(context.root, ROOT)
 
     def test_survivors_over_the_limit_fail_and_the_report_keeps_their_lines(self) -> None:

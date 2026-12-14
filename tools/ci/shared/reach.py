@@ -1,8 +1,7 @@
 """The graph of the code a diff touches: the projects of core/src and core/tests with their
 references, and the modules of the language service with their imports, read from the files. The
-mutation of a pull request (`ci.mutation.reached`) and the local scope of tools/dev walk it; a name
-it cannot place (``Directory.Build.*``, ``global.json``, ``packages.lock.json``, ``uv.lock``,
-``core/Core.slnx``) reaches everything.
+local scope of tools/dev walks it; a name it cannot place (``Directory.Build.*``, ``global.json``,
+``packages.lock.json``, ``uv.lock``, ``core/Core.slnx``) reaches everything.
 """
 
 from __future__ import annotations

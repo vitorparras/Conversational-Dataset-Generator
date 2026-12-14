@@ -8,7 +8,7 @@ import ast
 import shutil
 import sys
 import tomllib
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from fnmatch import fnmatch
 from pathlib import Path, PurePosixPath
 
@@ -18,7 +18,7 @@ from ci.shared.common import Context, reset_directory, tail
 
 from .mutant import Mutant, MutantStatus
 from .mutation_judge import LanguageRun, ModuleResult, each
-from .mutation_scope import Round, mutated_notes
+from .mutation_scope import Round
 from .mutmut_report import Entry, entries, status_of, survivor
 
 SIDE = "serviço (Python)"
@@ -51,20 +51,16 @@ def pattern(root: Path, area: Area) -> str | None:
 @dataclass(frozen=True)
 class ServiceTarget:
     """A critical module as mutmut sees it: its glob, the globs of the areas nested in it, which
-    own their own code, the test files that import it and, in a run of the diff, its files the
-    diff changed, which mutmut mutates instead of the glob."""
+    own their own code and the test files that import it."""
 
     area: Area
     glob: str
     skip: tuple[str, ...]
     tests: tuple[str, ...]
-    files: tuple[str, ...] = ()
 
     def result(self, mutants: tuple[Mutant, ...], problems: tuple[str, ...]) -> ModuleResult:
         """What the run left, under the name the report gives the module."""
-        diff = ", só os arquivos do diff" if self.files else ""
-        shown = replace(self.area, name=f"{self.area.name}{diff}")
-        return ModuleResult(shown, mutants, problems, whole=not self.files)
+        return ModuleResult(self.area, mutants, problems)
 
 
 def imported(source: str) -> frozenset[str]:
@@ -112,15 +108,6 @@ def target(root: Path, area: Area, everything: tuple[Area, ...]) -> ServiceTarge
     return ServiceTarget(area, glob, skip, test_files(root, area, everything))
 
 
-def files(root: Path, area: Area, everything: tuple[Area, ...]) -> tuple[str, ...]:
-    """The Python files the module owns by longest prefix, from the root of the repository."""
-    base = root / SERVICE / SOURCES
-    found = sorted(base.rglob("*.py")) if base.is_dir() else []
-    dotted = ((p, ".".join(p.relative_to(base).with_suffix("").parts)) for p in found)
-    owned = (p for p, n in dotted if area_of(n.removesuffix(".__init__"), everything) == area)
-    return tuple(p.relative_to(root).as_posix() for p in owned)
-
-
 def option(key: str, values: tuple[str, ...]) -> str:
     """One multi-line option of setup.cfg; nothing when there is no value."""
     return f"{key} =" + "".join(f"\n    {value}" for value in values) + "\n" if values else ""
@@ -130,7 +117,7 @@ def configuration(service: ServiceTarget) -> str:
     """The setup.cfg that tells mutmut what to mutate and which tests to run; the repository holds
     no copy of it."""
     header = f"[mutmut]\nsource_paths = {SOURCES}\n"
-    only = option("only_mutate", service.files or (service.glob,))
+    only = option("only_mutate", (service.glob,))
     skip = option("do_not_mutate", service.skip)
     return header + only + skip + option("pytest_add_cli_args_test_selection", service.tests)
 
@@ -221,15 +208,11 @@ def mutate(
 
 def run_service(ctx: Context, areas: tuple[Area, ...], once: Round) -> LanguageRun:
     """Every service module with code in turn, each cut at the ceiling it has to itself."""
-    everything, policy, scope = once.areas, once.policy, once.scope
-    found = tuple(s for area in areas if (s := target(ctx.root, area, everything)) is not None)
-    absent = tuple(area for area in areas if area not in {s.area for s in found})
-    kept = {s.area.prefix: scope.keeps(files(ctx.root, s.area, everything)) for s in found}
-    notes = mutated_notes(scope, kept)
-    diffs = ((s, tuple(p.removeprefix(f"{SERVICE}/") for p in kept[s.area.prefix])) for s in found)
-    targets = found if scope.paths is None else tuple(replace(s, files=f) for s, f in diffs if f)
+    everything, policy = once.areas, once.policy
+    targets = tuple(s for area in areas if (s := target(ctx.root, area, everything)) is not None)
+    absent = tuple(area for area in areas if area not in {s.area for s in targets})
     if not targets:
-        return LanguageRun(SIDE, absent=absent, notes=notes)
+        return LanguageRun(SIDE, absent=absent)
     if sys.platform != LINUX:
         skip = f"AVISO — {SIDE}: o mutmut só roda no Linux; pulado em {sys.platform}"
         return LanguageRun(SIDE, absent=absent, notes=(skip,))
@@ -243,4 +226,4 @@ def run_service(ctx: Context, areas: tuple[Area, ...], once: Round) -> LanguageR
         for s in targets
         if (n := pragmas(ctx.root, s))
     )
-    return LanguageRun(SIDE, results, absent, findings, (*notes, *off))
+    return LanguageRun(SIDE, results, absent, findings, tuple(off))

@@ -27,6 +27,8 @@ internal static class ResetLinkStatements
         SELECT person_id FROM issued
         """;
 
+    internal const string IssuedOf = "SELECT count(*) FROM public.password_reset_link WHERE person_id = @id";
+
     internal const string PersonOf = $"SELECT l.person_id FROM public.password_reset_link l WHERE l.digest = @digest AND {Counts}";
 
     internal const string Define = $"""

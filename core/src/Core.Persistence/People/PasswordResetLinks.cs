@@ -68,6 +68,22 @@ public sealed class PasswordResetLinks
         return new IssuedLink(result, result.Outcome == PersonOutcome.Done ? Base64Url.EncodeToString(secret) : null);
     }
 
+    /// <summary>How long a link issued now counts.</summary>
+    public TimeSpan Lifetime => lifetime;
+
+    /// <summary>How many links were ever issued to the person, so that a page that asks for a reset knows whether another came after it was shown.</summary>
+    /// <param name="personId">The person.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    public async Task<long> IssuedOfAsync(long personId, CancellationToken cancellationToken)
+    {
+        var command = dataSource.CreateCommand(ResetLinkStatements.IssuedOf);
+        await using (command.ConfigureAwait(false))
+        {
+            PersonQueries.Add(command, "id", NpgsqlDbType.Bigint, personId);
+            return (long)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0L);
+        }
+    }
+
     /// <summary>Whether the code is of a link that still defines a password, for the page that asks for the new one.</summary>
     /// <param name="code">The code the link carries, as it came.</param>
     /// <param name="cancellationToken">Cancels the operation.</param>

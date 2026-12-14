@@ -28,7 +28,7 @@ public sealed class ServerLogScreenTests(BrowserFixture browser, ServerLogHostFi
         await Expect(rows.Nth(0).Locator("td").Last).ToHaveAccessibleNameAsync("Não se compara");
         await Expect(rows.Nth(1)).ToContainTextAsync(ServerLogCase.OtherRole);
         await Expect(rows.Nth(1).Locator("td").Last).ToHaveAccessibleNameAsync("Sem evento na cadeia");
-        await Expect(rows.Nth(2)).ToContainTextAsync("Escrita (INSERT)");
+        await Expect(rows.Nth(2)).ToContainTextAsync("Escrita");
         await Expect(rows.Nth(2).Locator("td").Nth(0)).ToHaveTextAsync("aplicação");
         await Expect(rows.Nth(2).Locator("td").Last).ToHaveAccessibleNameAsync("Confere");
         await Expect(tab.Page.Locator("body")).Not.ToContainTextAsync("zqx-text");

@@ -3,13 +3,16 @@
 @using Core.Persistence.ServerGuarantees
 
 <h1>@Title</h1>
-<form class="filter" method="get" action="@ScreenPaths.ServerLog">
-    <Field Id="registro-de" Name="@FromKey" Caption="De" Type="date" Value="@From" Error="@(Error == Problem.Start ? NotADay : null)" />
-    <Field Id="registro-ate" Name="@UntilKey" Caption="Até" Type="date" Value="@Until" Hint="No máximo 7 dias, contando o início e o fim." Error="@UntilError" />
-    <div class="actions">
-        <Button Id="ver" Kind="Button.Look.Secondary">Ver</Button>
-    </div>
-</form>
+@if (Error != Problem.Unreadable)
+{
+    <form class="filter" method="get" action="@ScreenPaths.ServerLog">
+        <Field Id="registro-de" Name="@FromKey" Caption="De" Type="date" Value="@From" Error="@(Error == Problem.Start ? NotADay : null)" />
+        <Field Id="registro-ate" Name="@UntilKey" Caption="Até" Type="date" Value="@Until" Hint="No máximo 7 dias, contando o início e o fim." Error="@UntilError" />
+        <div class="actions">
+            <Button Id="ver" Kind="Button.Look.Secondary">Ver</Button>
+        </div>
+    </form>
+}
 @if (Error == Problem.TooMany)
 {
     <Notice Kind="Notice.Tone.Error">o intervalo tem mais de 10000 linhas. Escolha um período menor.</Notice>
@@ -154,9 +157,9 @@ else if (Error == Problem.None)
 
     private static string OperationOf(ServerAuditEntry entry) => entry.Class switch
     {
-        "READ" => $"Leitura ({entry.Command})",
-        "WRITE" => $"Escrita ({entry.Command})",
-        _ => $"{entry.Class} ({entry.Command})",
+        "READ" => "Leitura",
+        "WRITE" => "Escrita",
+        _ => entry.Class,
     };
 
     private static RenderFragment VerdictOf(AuditLineVerdict verdict) => verdict switch

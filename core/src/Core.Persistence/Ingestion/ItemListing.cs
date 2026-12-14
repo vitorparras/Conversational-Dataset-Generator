@@ -35,6 +35,27 @@ public sealed class ItemListing
         return ReadingAsync(actor, domainId, filter, cancellationToken);
     }
 
+    /// <summary>How many items the filter leaves in the domain over all its pages, and in how many batches; the page of the filter is not looked at.</summary>
+    /// <param name="actor">Who reads the list.</param>
+    /// <param name="domainId">The domain of work.</param>
+    /// <param name="filter">The batch, the condition and the form.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public Task<CollectionTotals> TotalsAsync(ContentActor actor, int domainId, CollectionFilter filter, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        ArgumentNullException.ThrowIfNull(filter);
+        return CountingAsync(actor, domainId, filter, cancellationToken);
+    }
+
+    private static void Bind(NpgsqlCommand command, CollectionFilter filter)
+    {
+        _ = command.Parameters.Add(new NpgsqlParameter("item", NpgsqlDbType.Bigint) { Value = filter.Item is { } item ? item : DBNull.Value });
+        _ = command.Parameters.Add(new NpgsqlParameter("batch", NpgsqlDbType.Bigint) { Value = filter.Batch is { } batch ? batch : DBNull.Value });
+        _ = command.Parameters.Add(new NpgsqlParameter("condition", NpgsqlDbType.Text) { Value = filter.Condition is { } condition ? CodeOf(condition) : DBNull.Value });
+        _ = command.Parameters.Add(new NpgsqlParameter("form", NpgsqlDbType.Text) { Value = filter.Form is { } form ? form : DBNull.Value });
+    }
+
     private static string CodeOf(CollectionCondition condition) => condition switch
     {
         CollectionCondition.Emptied => "emptied",
@@ -57,9 +78,7 @@ public sealed class ItemListing
             var command = transaction.CreateCommand(ContentQueries.ReadCollection);
             await using (command.ConfigureAwait(false))
             {
-                _ = command.Parameters.Add(new NpgsqlParameter("item", NpgsqlDbType.Bigint) { Value = filter.Item is { } item ? item : DBNull.Value });
-                _ = command.Parameters.Add(new NpgsqlParameter("batch", NpgsqlDbType.Bigint) { Value = filter.Batch is { } batch ? batch : DBNull.Value });
-                _ = command.Parameters.Add(new NpgsqlParameter("condition", NpgsqlDbType.Text) { Value = filter.Condition is { } condition ? CodeOf(condition) : DBNull.Value });
+                Bind(command, filter);
                 _ = command.Parameters.Add(new NpgsqlParameter("take", NpgsqlDbType.Integer) { Value = filter.Take });
                 _ = command.Parameters.Add(new NpgsqlParameter("skip", NpgsqlDbType.Integer) { Value = filter.Skip });
                 var entries = new List<CollectionEntry>();
@@ -78,6 +97,24 @@ public sealed class ItemListing
                 }
 
                 return entries;
+            }
+        }
+    }
+
+    private async Task<CollectionTotals> CountingAsync(ContentActor actor, int domainId, CollectionFilter filter, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var command = transaction.CreateCommand(ContentQueries.ReadCollectionTotals);
+            await using (command.ConfigureAwait(false))
+            {
+                Bind(command, filter);
+                var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                await using (reader.ConfigureAwait(false))
+                {
+                    return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? new(reader.GetInt64(0), reader.GetInt64(1)) : new(0, 0);
+                }
             }
         }
     }

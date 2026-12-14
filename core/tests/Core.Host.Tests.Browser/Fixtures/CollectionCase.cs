@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Core.Host.Endpoints;
+using Core.Host.Screens;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -10,16 +11,19 @@ using Npgsql;
 namespace Core.Host.Tests.Browser.Fixtures;
 
 /// <summary>
-/// The case of the screen of the stock (issue 611) with the real route over two domains, with <see cref="Items"/> items with content in the first, which everyone who enters is granted, and one
-/// in the second, which nobody is.
+/// The case of the screen of the stock (issue 611) with the real route over two domains, with <see cref="Listed"/> items with content in the first, one page and one more, which everyone
+/// who enters is granted, and one in the second, which nobody is.
 /// </summary>
 internal static class CollectionCase
 {
     /// <summary>The domain granted, the first.</summary>
     public const string Granted = "zqx-dominio-acervo";
 
-    /// <summary>How many items the first domain holds.</summary>
+    /// <summary>How many items the case of the progress holds in its domain.</summary>
     public const int Items = 3;
+
+    /// <summary>How many items the first domain of this case holds: a page of the stock and one more, so the list has a second page.</summary>
+    public const int Listed = CollectionScreen.Size + 1;
 
     private const string Other = "zqx-dominio-alheio";
 
@@ -32,7 +36,7 @@ internal static class CollectionCase
         Prepare = async database =>
         {
             await database.RunAsOwnerAsync([$"INSERT INTO public.domain (name) VALUES ('{Granted}'), ('{Other}')", .. SeededBatches.Statements(1, 2)]);
-            await database.RunAsOwnerAsync(ItemsOf(1, Items));
+            await database.RunAsOwnerAsync(ItemsOf(1, Listed));
             await database.RunAsOwnerAsync(ItemsOf(2, 1));
         },
         // The database reads a domain only for a person with a grant in force there (#115): the curation holds it in the domain granted alone.

@@ -91,9 +91,11 @@ public sealed partial class CollectionScreensRouteTests
         Assert.Contains(NoneFiltered, emptiedOnly, StringComparison.Ordinal);
         Assert.Contains(CollectionScreen.NotABatch, notABatch, StringComparison.Ordinal);
         Assert.Contains(ItemRow, notABatch, StringComparison.Ordinal);
-        Assert.DoesNotContain(ItemRow, secondPage, StringComparison.Ordinal);
-        Assert.Contains("lote=1&pagina=1\" rel=\"prev\"", secondPage, StringComparison.Ordinal);
+        Assert.Contains(ItemRow, secondPage, StringComparison.Ordinal);
+        Assert.DoesNotContain("rel=\"prev\"", secondPage, StringComparison.Ordinal);
         Assert.DoesNotContain("rel=\"next\"", all, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"status\">1 item em 1 lote</p>", all, StringComparison.Ordinal);
+        Assert.Contains("autocomplete=\"off\"", all, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -111,9 +113,41 @@ public sealed partial class CollectionScreensRouteTests
         Assert.Contains("Item 51</a></th>", first, StringComparison.Ordinal);
         Assert.Contains(ItemRow, second, StringComparison.Ordinal);
         Assert.Contains("href=\"?pagina=2\" rel=\"next\"", first, StringComparison.Ordinal);
+        Assert.Contains("<a class=\"skip-link\" href=\"#paginas\">Ir para as páginas</a>", first, StringComparison.Ordinal);
         Assert.DoesNotContain("rel=\"next\"", second, StringComparison.Ordinal);
-        Assert.Contains("Esta página não tem itens.", beyond, StringComparison.Ordinal);
-        Assert.DoesNotContain("Nenhum item neste domínio.", beyond, StringComparison.Ordinal);
+        Assert.Contains(ItemRow, beyond, StringComparison.Ordinal);
+        Assert.Contains("Página 2 de 2, 50 por página", beyond, StringComparison.Ordinal);
+        Assert.Contains("<p class=\"status\">51 itens em 1 lote</p>", first, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task FormFilterKeepsOnlyTheItemsOfThatForm()
+    {
+        await using var world = await EmptyingWorld.CreateAsync();
+        await world.RunAsOwnerAsync("SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)", "UPDATE content.item_listing SET accommodated_into = 'comment'");
+        await using var host = await StartAsync(world);
+
+        var comments = await PageAsync(host, $"{ScreenPaths.Collection}?forma=comentario", world.Curator);
+        var conversations = await PageAsync(host, $"{ScreenPaths.Collection}?forma=conversa", world.Curator);
+
+        Assert.Contains(ItemRow, comments, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"comentario\" selected", comments, StringComparison.Ordinal);
+        Assert.Contains(NoneFiltered, conversations, StringComparison.Ordinal);
+        Assert.Contains("Filtrar (filtro em uso)", conversations, StringComparison.Ordinal);
+    }
+
+    // CA-3 of #611 on the screen: an item whose pseudonymized text carries a marker is listed, and the marker is nowhere on the page.
+    [DatabaseFact]
+    public async Task ListedItemBringsNoPassageOfItsText()
+    {
+        await using var world = await EmptyingWorld.CreateAsync();
+        await world.AddItemsAsync(1, pseudonymized: "zqx-trecho-6113");
+        await using var host = await StartAsync(world);
+
+        var page = await PageAsync(host, ScreenPaths.Collection, world.Curator);
+
+        Assert.Contains("Item 2</a></th>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx-trecho-6113", page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]

@@ -30,30 +30,42 @@ internal static class CollectionScreensEndpoint
         }
 
         var query = context.Request.Query;
-        var (condition, batch) = (query[CollectionScreen.ConditionKey].ToString(), query[CollectionScreen.BatchKey].ToString());
+        var (condition, form, batch) = (query[CollectionScreen.ConditionKey].ToString(), query[CollectionScreen.FormKey].ToString(), query[CollectionScreen.BatchKey].ToString());
         var batchId = long.TryParse(batch, NumberStyles.None, CultureInfo.InvariantCulture, out var typed) && typed > 0 ? typed : (long?)null;
-        var page = Math.Clamp(int.TryParse(query[CollectionScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var asked) ? asked : 1, 1, CollectionScreen.LastPage);
+        var asked = int.TryParse(query[CollectionScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 1;
         var active = context.Features.Get<ScreenReach>()?.Active;
         var domainId = await DomainOfWorkAsync(listing, active, context.RequestAborted);
         var filter = new CollectionFilter
         {
             Batch = batchId,
             Condition = CollectionScreen.ConditionOf(condition),
-            Skip = (page - 1) * CollectionScreen.Size,
-            Take = CollectionScreen.Size + 1,
+            Form = CollectionScreen.FormOf(form),
+            Take = CollectionScreen.Size,
         };
-        var rows = domainId is { } id ? await collection.PageAsync(ContentActor.Person(RequestReader.ReaderOf(context)), id, filter, context.RequestAborted) : [];
+        var (totals, page, rows) = domainId is { } id ? await PageOfAsync(collection, context, id, filter, asked) : (new CollectionTotals(0, 0), 1, []);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(CollectionScreen.Domain)] = domainId is null ? null : active,
-            [nameof(CollectionScreen.Rows)] = rows.Take(CollectionScreen.Size).ToArray(),
+            [nameof(CollectionScreen.Rows)] = rows,
             [nameof(CollectionScreen.Condition)] = condition,
+            [nameof(CollectionScreen.Form)] = form,
             [nameof(CollectionScreen.Batch)] = batch,
             [nameof(CollectionScreen.BatchError)] = batch.Length > 0 && batchId is null ? CollectionScreen.NotABatch : null,
             [nameof(CollectionScreen.Page)] = page,
-            [nameof(CollectionScreen.HasNext)] = rows.Count > CollectionScreen.Size,
+            [nameof(CollectionScreen.Total)] = totals.Items,
+            [nameof(CollectionScreen.Batches)] = totals.Batches,
         };
         return ScreenResult.Of(context, typeof(CollectionScreen), CollectionScreen.Title, screen);
+    }
+
+    /// <summary>The totals of the filter and the page asked, which a page past the last turns into the last, read in the domain of work.</summary>
+    private static async Task<(CollectionTotals Totals, int Page, IReadOnlyList<CollectionEntry> Rows)> PageOfAsync(
+        ItemListing collection, HttpContext context, int domainId, CollectionFilter filter, int asked)
+    {
+        var actor = ContentActor.Person(RequestReader.ReaderOf(context));
+        var totals = await collection.TotalsAsync(actor, domainId, filter, context.RequestAborted);
+        var page = Math.Clamp(asked, 1, CollectionScreen.PagesOf(totals.Items));
+        return (totals, page, await collection.PageAsync(actor, domainId, filter with { Skip = (page - 1) * CollectionScreen.Size }, context.RequestAborted));
     }
 
     // An item of another domain, of a batch not accepted, or a version the curation does not reach here answers as an address that does not exist, and reads nothing. An item the

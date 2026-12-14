@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
 using Microsoft.AspNetCore.Components;
@@ -106,4 +107,10 @@ internal static class ScreenPattern
         Assert.InRange(at, start, end);
         Assert.Equal(at, page.LastIndexOf(text, StringComparison.Ordinal));
     }
+
+    /// <summary>The cells of each row of the table as a person reads them: the glyph of a mark, hidden from assistive technology, is left out.</summary>
+    public static string[][] RowsOf(IParentNode page) => [.. page.QuerySelectorAll("tbody tr").Select(row => row.Children.Select(Read).ToArray())];
+
+    private static string Read(IElement cell) =>
+        string.Concat(cell.Descendants<IText>().Where(text => text.ParentElement?.Closest("[aria-hidden=true]") is null).Select(text => text.Data)).Replace('\u00a0', ' ').Trim();
 }

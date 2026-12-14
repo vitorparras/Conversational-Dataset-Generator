@@ -58,7 +58,7 @@ internal static class NoticePages
     public static async Task<string> ResetPasswordAsync(BrowserTab administrator, long personId)
     {
         _ = await administrator.Page.GotoAsync($"/pessoas/{personId}/reposicao");
-        await administrator.Page.GetByRole(AriaRole.Button, new() { Name = "Repor a senha" }).ClickAsync();
+        await administrator.Page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Repor e ", RegexOptions.None, TimeSpan.FromSeconds(1)) }).ClickAsync();
         var link = administrator.Page.GetByLabel(new Regex("^Link para .+ definir a senha$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(link).ToBeVisibleAsync();
         return await link.InputValueAsync();
@@ -79,10 +79,10 @@ internal static class NoticePages
     public static async Task DefineByLinkAsync(BrowserFixture browser, ScreenHost host, string link, string password)
     {
         await using var tab = await OpenLinkAsync(browser, host, link);
-        await tab.Page.GetByLabel("Nova senha", new() { Exact = true }).FillAsync(password);
-        await tab.Page.GetByLabel("Repita a nova senha").FillAsync(password);
+        await tab.Page.GetByLabel("Senha nova", new() { Exact = true }).FillAsync(password);
+        await tab.Page.GetByLabel("Repita a senha nova").FillAsync(password);
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Definir a senha" }).ClickAsync();
-        await Expect(tab.Page.GetByText("Senha definida, e o link deixou de valer.")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText("a senha nova vale a partir de agora, e este link não vale mais.")).ToBeVisibleAsync();
     }
 
     /// <summary>The change of the password another person set, on the page the entry leads to, which then leads to the own account.</summary>

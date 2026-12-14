@@ -54,7 +54,7 @@ public sealed class ResetLinkAddressTests
                 OperatorResetEndpoint.Map(routes);
             },
             Token);
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(OperatorResetEndpoint.Of(subject), UriKind.Relative)) { Content = new FormUrlEncodedContent([]) };
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(OperatorResetEndpoint.Of(subject), UriKind.Relative)) { Content = new FormUrlEncodedContent([new(OperatorResetScreen.SeenKey, "0")]) };
         request.Headers.Host = Forged;
         request.Headers.Accept.ParseAdd("text/html");
 

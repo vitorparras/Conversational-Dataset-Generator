@@ -31,13 +31,28 @@ internal sealed class CredentialReset
     /// <summary>Whether a reset can send its link by e-mail at all.</summary>
     internal bool Mails => mail.Ready;
 
+    /// <summary>How long a link counts once issued.</summary>
+    internal TimeSpan Lifetime => links.Lifetime;
+
+    /// <summary>How many sessions of the person are open now, which a reset would end.</summary>
+    internal int OpenOf(long subject) => sessions.ListOf(subject, currentIdentifier: null).Count;
+
+    /// <summary>How many links the person was ever issued, which the page of the reset carries back so that a post sent again resets nothing.</summary>
+    internal Task<long> IssuedOfAsync(long subject, CancellationToken cancellationToken) => links.IssuedOfAsync(subject, cancellationToken);
+
     /// <summary>
-    /// Resets the password of the subject by the author.
+    /// Resets the password of the subject by the author, unless a link was issued after the page counted <paramref name="seen"/>: then nothing is done and the answer is null.
     /// </summary>
-    internal async Task<LinkReset> ResetAsync(long author, long subject, CancellationToken cancellationToken)
+    internal async Task<LinkReset?> ResetAsync(long author, long subject, long seen, CancellationToken cancellationToken)
     {
         var address = mail.Ready ? await emails.AddressOfAsync(subject, cancellationToken).ConfigureAwait(false) : null;
-        var (issued, ended) = await IssueAsync(new LinkRequest(subject, author, SessionsEnded: 0, address is null ? LinkVia.Manual : LinkVia.Email), cancellationToken).ConfigureAwait(false);
+        var request = new LinkRequest(subject, author, SessionsEnded: 0, address is null ? LinkVia.Manual : LinkVia.Email);
+        if (await IssueAsync(request, seen, cancellationToken).ConfigureAwait(false) is not { } done)
+        {
+            return null;
+        }
+
+        var (issued, ended) = done;
         if (issued.Code is not { } code)
         {
             return new LinkReset(issued.Result, 0, ResetChannel.ByHand, null);
@@ -54,13 +69,18 @@ internal sealed class CredentialReset
             : new LinkReset(issued.Result, ended, ResetChannel.ByHandAfterMailFailed, link);
     }
 
-    /// <summary>Issues the link telling the person how many sessions were open, and only once it is written ends those sessions.</summary>
-    private async Task<(IssuedLink Issued, int Ended)> IssueAsync(LinkRequest request, CancellationToken cancellationToken)
+    /// <summary>Issues the link telling the person how many sessions were open, and only once it is written ends those sessions; null when another link came after the page.</summary>
+    private async Task<(IssuedLink Issued, int Ended)?> IssueAsync(LinkRequest request, long seen, CancellationToken cancellationToken)
     {
-        // One at a time, so that the sessions counted are the ones ended and no two notices tell of the same session.
+        // One at a time, so that the sessions counted are the ones ended, no two notices tell of the same session and a post sent twice resets once.
         await Resetting.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            if (await links.IssuedOfAsync(request.PersonId, cancellationToken).ConfigureAwait(false) != seen)
+            {
+                return null;
+            }
+
             var open = sessions.ListOf(request.PersonId, currentIdentifier: null).Count;
 
             // Not cancelled once begun: a write applied must end the sessions, whatever the caller does meanwhile.

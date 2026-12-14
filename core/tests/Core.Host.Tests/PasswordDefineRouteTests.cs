@@ -76,7 +76,7 @@ public sealed class PasswordDefineRouteTests
         using var after = await world.Host.GetAsync(defined.Headers.Location!.OriginalString, identifier: null, encrypted: true, Token);
 
         Assert.Equal((HttpStatusCode.SeeOther, "/senha/definir?definida"), (defined.StatusCode, defined.Headers.Location.OriginalString));
-        Assert.Contains("Senha definida, e o link deixou de valer.", await after.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+        Assert.Contains("a senha nova vale a partir de agora, e este link não vale mais.", await after.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
         Assert.Equal(PasswordOutcome.Accepted, await world.Credentials.VerifyAsync(person, Chosen, Token));
         Assert.False(await world.Links.CountsAsync(code, Token));
     }

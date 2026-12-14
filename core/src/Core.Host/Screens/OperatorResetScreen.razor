@@ -3,45 +3,53 @@
 
 @if (Reset is { } done)
 {
-    <h1>Senha de @Subject.Name reposta</h1>
-    <Notice Kind="Notice.Tone.Success">A senha antiga deixou de valer, e @SessionsText(done.SessionsEnded).</Notice>
+    <h1>@Subject.Name</h1>
+    <Notice Kind="Notice.Tone.Success" Lead="Registrado">@Registered(done)</Notice>
     @if (done.Link is { } link)
     {
         @if (done.MailFailed)
         {
-            <Notice Kind="Notice.Tone.Error" Lead="E-mail não enviado">O envio falhou; entregue o link abaixo em mão.</Notice>
+            <Notice Kind="Notice.Tone.Error">o e-mail não saiu; entregue este link em mão.</Notice>
+        }
+        else
+        {
+            <Notice>@Subject.Name não recebe o link por e-mail; entregue este link em mão.</Notice>
         }
         <Field Id="link-reposicao" Caption="@($"Link para {Subject.Name} definir a senha")" Value="@link" ReadOnly="true" Autocomplete="off" Spellcheck="false"
-               Hint="Entregue em mão. Ele vale uma única vez e por tempo limitado. Esta é a única vez que ele aparece." />
+               Hint="Ele aparece só agora e não volta a aparecer." />
     }
-    else
-    {
-        <p>O link para definir a senha foi enviado ao e-mail de @Subject.Name. Ele não aparece aqui.</p>
-    }
+    <div class="actions">
+        <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Secondary">@(done.Link is null ? "Voltar às pessoas" : "Já entreguei")</Button>
+    </div>
+}
+else if (Stale)
+{
+    <h1>@Subject.Name</h1>
+    <Notice>a senha já foi reposta depois que a página abriu, e nenhum link novo saiu.</Notice>
     <div class="actions">
         <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Secondary">Voltar às pessoas</Button>
     </div>
 }
-else if (Subject.Active)
+else if (Subject.Active && Facts is { } facts)
 {
     <h1>Repor a senha de @Subject.Name?</h1>
-    <ul>
-        <li>A senha atual deixa de valer e as sessões abertas de @Subject.Name são encerradas.</li>
-        <li>@(Subject.Mails ? "O link para definir a senha nova vai ao e-mail cadastrado." : "O link para definir a senha nova aparece nesta página uma única vez, para entrega em mão.")</li>
-        <li>Você não escolhe nem vê a senha nova.</li>
-    </ul>
+    <FactList>
+        <Fact Term="Sessões abertas">@OpenText(facts.Open)</Fact>
+        <Fact Term="Senha atual">Deixa de valer agora</Fact>
+        <Fact Term="Link">Vale uma vez, por @LifetimeText(facts.Lifetime), e só o mais novo</Fact>
+        <Fact Term="Entrega">@(Subject.Mails ? $"Por e-mail, ao endereço que {Subject.Name} cadastrou" : "Em mão: o link aparece nesta página uma única vez")</Fact>
+    </FactList>
     <form method="post" action="@OperatorResetEndpoint.Of(Subject.Id)" data-wait="repor-espera" novalidate>
+        <input type="hidden" name="@SeenKey" value="@facts.Issued.ToString(CultureInfo.InvariantCulture)" />
         <WaitNotice Id="repor-espera" Text="Repondo a senha. A resposta pode levar alguns segundos." />
         <div class="actions">
-            <Button Id="repor-senha" Kind="Button.Look.Danger">Repor a senha</Button>
-            <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Quiet">Voltar sem repor</Button>
+            <Button Id="repor-senha" Kind="Button.Look.Danger">@(Subject.Mails ? "Repor e enviar o link" : "Repor e mostrar o link")</Button>
+            <Button Href="@ScreenPaths.Operators" Kind="Button.Look.Quiet">Voltar</Button>
         </div>
     </form>
     <details class="more">
-        <summary>Como funciona</summary>
-        <p>A reposição fica registrada na cadeia de custódia: quem repôs, para quem, quantas sessões encerrou e o canal do link, nunca o link.</p>
-        <p>O link vale uma única vez e por tempo limitado. Uma reposição nova anula o link anterior.</p>
-        <p>Na próxima entrada, @Subject.Name vê um aviso da reposição.</p>
+        <summary>Quem vê a senha nova</summary>
+        <p>Ninguém além de @Subject.Name: a senha nova é definida no link, e a administração nunca a escolhe nem a vê.</p>
     </details>
 }
 else
@@ -59,11 +67,21 @@ else
     /// <summary>The title of the page, which the list of people leads to.</summary>
     internal const string Title = "Repor a senha";
 
+    /// <summary>The key of the number of links the page saw issued, which the post carries back so that a post sent again, as a reload does, resets nothing.</summary>
+    internal const string SeenKey = "emitidos";
+
     /// <summary>The person whose password is reset: the name, whether active, and whether the link goes by e-mail.</summary>
     public sealed record Shown(long Id, string Name, bool Active, bool Mails);
 
     [Parameter, EditorRequired]
     public Shown Subject { get; set; } = null!;
+
+    /// <summary>What the confirmation tells before the reset: the sessions it ends, how long the link counts, and the links issued so far, which the post carries back.</summary>
+    public sealed record Asked(int Open, TimeSpan Lifetime, long Issued);
+
+    /// <summary>What the confirmation tells, when the page asks for it.</summary>
+    [Parameter]
+    public Asked? Facts { get; set; }
 
     /// <summary>What a reset gave: the sessions it ended, the link only when it goes by hand, and whether it goes by hand because the e-mail failed.</summary>
     public sealed record Answer(int SessionsEnded, string? Link, bool MailFailed);
@@ -72,10 +90,32 @@ else
     [Parameter]
     public Answer? Reset { get; set; }
 
-    private static string SessionsText(int ended) => ended switch
+    /// <summary>Whether the post came from a page shown before another reset, so that nothing was done.</summary>
+    [Parameter]
+    public bool Stale { get; set; }
+
+    private string Registered(Answer done) => done.Link is null
+        ? $"o link foi para o e-mail de {Subject.Name}, {EndedText(done.SessionsEnded)} e a senha anterior não vale mais."
+        : $"{EndedText(done.SessionsEnded)}, e a senha anterior não vale mais.";
+
+    private static string EndedText(int ended) => ended switch
     {
         0 => "nenhuma sessão estava aberta",
-        1 => "1 sessão foi encerrada",
-        _ => string.Create(CultureInfo.InvariantCulture, $"{ended} sessões foram encerradas"),
+        1 => "1 sessão terminou",
+        _ => string.Create(CultureInfo.InvariantCulture, $"{ended} sessões terminaram"),
+    };
+
+    private static string OpenText(int open) => open switch
+    {
+        0 => "Nenhuma",
+        1 => "1, que termina agora",
+        _ => string.Create(CultureInfo.InvariantCulture, $"{open}, que terminam agora"),
+    };
+
+    /// <summary>The term of the link in whole hours, or in minutes when it is not a whole number of hours.</summary>
+    internal static string LifetimeText(TimeSpan lifetime) => (lifetime.TotalHours % 1 == 0 ? ((int)lifetime.TotalHours, "hora", "horas") : ((int)Math.Ceiling(lifetime.TotalMinutes), "minuto", "minutos")) switch
+    {
+        (1, var one, _) => $"1 {one}",
+        (var count, _, var many) => string.Create(CultureInfo.InvariantCulture, $"{count} {many}"),
     };
 }

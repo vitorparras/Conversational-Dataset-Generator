@@ -45,6 +45,7 @@ internal static class OperatorScreensEndpoint
             [nameof(OperatorsScreen.Name)] = query[OperatorsScreen.NameKey].ToString(),
             [nameof(OperatorsScreen.Function)] = filter.Function,
             [nameof(OperatorsScreen.State)] = query[OperatorsScreen.StateKey].ToString(),
+            [nameof(OperatorsScreen.Self)] = RequestReader.SessionOf(context),
             [nameof(OperatorsScreen.Registered)] = RegisteredNotice.Take(context) is { } registered ? await staff.Registry.NameOfAsync(registered, context.RequestAborted) : null,
         };
         return ScreenResult.Of(context, typeof(OperatorsScreen), OperatorsScreen.Title, screen);

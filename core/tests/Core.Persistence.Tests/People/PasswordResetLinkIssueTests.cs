@@ -41,6 +41,20 @@ public sealed class PasswordResetLinkIssueTests : IClassFixture<PeopleDatabase>
     }
 
     [DatabaseFact]
+    public async Task TheLinksIssuedAreCountedForTheirPersonAlone()
+    {
+        var (person, admin) = await PeopleAsync();
+        var (other, _) = await PeopleAsync();
+        var links = await LinksAsync();
+
+        var before = await links.IssuedOfAsync(person, Token);
+        _ = await links.IssueAsync(new LinkRequest(person, admin, 0, LinkVia.Manual), Token);
+        _ = await links.IssueAsync(new LinkRequest(person, admin, 0, LinkVia.Manual), Token);
+
+        Assert.Equal((0L, 2L, 0L), (before, await links.IssuedOfAsync(person, Token), await links.IssuedOfAsync(other, Token)));
+    }
+
+    [DatabaseFact]
     public async Task TheIssueGoesToTheChainWithWhoForWhomSessionsAndVia()
     {
         var (person, admin) = await PeopleAsync();

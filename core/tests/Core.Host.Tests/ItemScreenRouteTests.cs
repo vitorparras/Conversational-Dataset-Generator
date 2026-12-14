@@ -79,6 +79,34 @@ public sealed partial class ItemScreenRouteTests
         Assert.Equal("0", await world.ScalarAsync(Readings));
     }
 
+    // An item of a batch of the domain not accepted yet is not in the stock the domain of work shows: it answers as one that does not exist, and the refusal goes to the chain.
+    [DatabaseFact]
+    public async Task ItemOfABatchNotAcceptedAnswersNotFoundAndIsRecordedWithWho()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync(refusals: true);
+        var item = await world.ItemOfAnOpenBatchAsync();
+
+        var asked = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
+
+        Assert.Equal(HttpStatusCode.NotFound, asked.Status);
+        Assert.Equal($"{world.Curator}|person|{world.Curator}|route_not_reached|acervo/itens/id", await world.ScalarAsync(Refusals));
+        Assert.Equal("0", await world.ScalarAsync(Readings));
+    }
+
+    // A number that is no item at all is recorded as the item of another domain is, since telling them apart would read the other domains.
+    [DatabaseFact]
+    public async Task NumberOfNoItemAnswersNotFoundAndIsRecordedWithWho()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync(refusals: true);
+        var (item, _) = await world.ItemAsync();
+
+        var asked = await world.GetAsync(ScreenPaths.CollectionItemOf(item + 1000));
+
+        Assert.Equal(HttpStatusCode.NotFound, asked.Status);
+        Assert.Equal($"{world.Curator}|person|{world.Curator}|route_not_reached|acervo/itens/id", await world.ScalarAsync(Refusals));
+        Assert.Equal("0", await world.ScalarAsync(Readings));
+    }
+
     // The gate and the facts let the curator through; the grant ended right after, before the text: the item answers as the review does, with 403, the same notice and no reading.
     [DatabaseFact]
     public async Task ItemWhoseGrantEndsBetweenTheGateAndTheReadingIsForbiddenAndReadsNoText()

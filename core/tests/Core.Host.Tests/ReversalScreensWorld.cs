@@ -121,12 +121,27 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     }
 
     /// <summary>A pseudonymized item of the domain with one marker of its own, written as the pseudonymization writes it.</summary>
-    internal async Task<(long Item, string Marker)> ItemAsync()
+    internal Task<(long Item, string Marker)> ItemAsync() => ItemInAsync(SubmissionWorld.Domain);
+
+    /// <summary>A pseudonymized item of the domain in a batch of its own still open, which the stock does not show.</summary>
+    internal async Task<long> ItemOfAnOpenBatchAsync()
+    {
+        await Submissions.Database.RunAsOwnerAsync(
+            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
+            $"SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '{SubmissionWorld.Domain}', false)",
+            $"INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition) SELECT {SubmissionWorld.Domain}, 'open', min(id), 'restrita' FROM public.person",
+            "SELECT set_config('app.domain', '', false)",
+            "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
+        var batch = Parsed((await Submissions.Database.FirstColumnAsOwnerAsync("SELECT max(id)::text FROM content.ingestion_batch"))[0]);
+        return (await ItemInAsync(batch)).Item;
+    }
+
+    private async Task<(long Item, string Marker)> ItemInAsync(long batch)
     {
         const int domain = SubmissionWorld.Domain;
         var marker = ItemTexts.Marker();
         var item = ItemTexts.Of("zqx-bruto", "zqx-limpo", $"zqx {marker} zqx") with { Map = [new NewMapEntry(marker, Original, false, OccurrenceDestination.Pseudonymize)] };
-        var written = await new ContentWriter(Submissions.DataSource, Submissions.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(domain, domain, item, Token);
+        var written = await new ContentWriter(Submissions.DataSource, Submissions.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(domain, batch, item, Token);
         return (Assert.NotNull(written.ItemId), marker);
     }
 

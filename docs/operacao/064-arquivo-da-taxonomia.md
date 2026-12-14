@@ -9,8 +9,8 @@ válido não sobe, e nenhum outro sobe com ele ([requisito 008](../requisitos/00
 ## Onde fica
 
 A chave `Taxonomy:Folder` ([060](060-configuracao-do-nucleo.md)) leva uma pasta, e nela há um
-arquivo por domínio, com o nome do domínio e a extensão `.json`: o domínio `dominio-a` lê
-`dominio-a.json`. A tela não altera essa chave nem os arquivos. Criar domínio
+arquivo por domínio, chamado `<nome do domínio>.json`: o domínio `dominio-a` lê o arquivo com
+esse nome. A tela não altera essa chave nem os arquivos. Criar domínio
 ([027](027-criar-dominio.md)) pede o arquivo dele antes.
 
 ## Exemplo
@@ -40,7 +40,8 @@ sai da custódia, vai para o repositório e para a tela. Exemplos são escritos 
   conteúdo recusa a partida.
 - **categories:** a lista, na ordem em que a tela mostra. Cada categoria tem `id`, `label`,
   `definition`, `includes`, `excludes`, `parent` e `key`, todos presentes.
-- **parent:** `null`, ou o `id` de uma categoria declarada antes. Subcategoria é a categoria com pai.
+- **parent:** `null`, ou o `id` de uma categoria declarada antes. Subcategoria é a categoria com
+  pai.
 - **key:** a tecla que escolhe a categoria, um caractere. Não se repete no arquivo e não é uma das
   reservadas pela tela: `[`, `]`, `e`, `g` e `c`.
 - **axes:** os eixos de dimensão, cada um com `id` e a lista fechada `values`. A lista de eixos

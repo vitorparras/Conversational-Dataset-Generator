@@ -30,8 +30,9 @@ finalidades no arquivo de custódia antes do registro no banco, e a
 - **0**: domínio criado.
 - **17**: falta um rótulo no arquivo de custódia.
 - **18**: já existe domínio com o nome.
-- **19**: arquivo da taxonomia ausente ou com defeito, arquivo de custódia não lido, nome vazio ou com espaço nas pontas, cadeia que recusou
-  o evento, ou outra gravação que chegou antes. Neste último caso, repetir o comando resolve.
+- **19**: arquivo da taxonomia ausente ou com defeito, arquivo de custódia não lido, nome vazio
+  ou com espaço nas pontas, cadeia que recusou o evento, ou outra gravação que chegou antes.
+  Neste último caso, repetir o comando resolve.
 - **26**: o banco não respondeu.
 - **78**: faltou o nome, um dos caminhos ou `Taxonomy:Folder`.
 

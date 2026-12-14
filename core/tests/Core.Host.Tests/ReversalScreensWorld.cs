@@ -120,7 +120,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
         return new ReversalScreensWorld(submissions, host, people, clock, key);
     }
 
-    /// <summary>A pseudonymized item of the domain with one marker of its own, written as the pseudonymization writes it.</summary>
+    /// <summary>A pseudonymized item of the domain with one marker of its own, written as the pseudonymization writes it, by the curator of the case.</summary>
     internal Task<(long Item, string Marker)> ItemAsync() => ItemInAsync(SubmissionWorld.Domain);
 
     /// <summary>A pseudonymized item of the domain in a batch of its own still open, which the stock does not show.</summary>
@@ -141,7 +141,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
         const int domain = SubmissionWorld.Domain;
         var marker = ItemTexts.Marker();
         var item = ItemTexts.Of("zqx-bruto", "zqx-limpo", $"zqx {marker} zqx") with { Map = [new NewMapEntry(marker, Original, false, OccurrenceDestination.Pseudonymize)] };
-        var written = await new ContentWriter(Submissions.DataSource, Submissions.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(domain, batch, item, Token);
+        var written = await new ContentWriter(Submissions.DataSource, Submissions.Content).As(ContentActor.Person(Curator)).AddPseudonymizedItemAsync(domain, batch, item, Token);
         return (Assert.NotNull(written.ItemId), marker);
     }
 

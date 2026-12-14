@@ -208,7 +208,7 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
     internal async Task<Reply[]> TogetherAsync(params Func<Task<Reply>>[] requests)
     {
         List<Task<Reply>> running;
-        var holder = await ContentTransaction.BeginAsync(Submissions.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, Token);
+        var holder = await ContentTransaction.BeginAsync(Submissions.DataSource, ContentActor.Person(Curator), SubmissionWorld.Domain, Token);
         await using (holder.ConfigureAwait(false))
         {
             var turn = holder.CreateCommand("SELECT public.take_batch_turn(@id)");

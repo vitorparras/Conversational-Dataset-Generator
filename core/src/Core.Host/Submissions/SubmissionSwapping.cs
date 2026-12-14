@@ -47,7 +47,10 @@ internal static class SubmissionSwapping
             foreach (var ((unit, declared, position), clean, drawn) in units)
             {
                 var accommodation = declared is null ? null : new ItemAccommodation(declared.FormCode, declared.Codes);
-                var text = DecidedItemTexts.Swapped(cleaned.Decided, position, unit.Text, clean, drawn) with { Accommodation = accommodation };
+                var text = DecidedItemTexts.Swapped(cleaned.Decided, position, unit.Text, clean, drawn) with
+                {
+                    Accommodation = accommodation, Structure = ItemStructures.Of(kept.Accepted, position, drawn),
+                };
                 var item = await writer.AddPseudonymizedItemAsync(author, kept.DomainId, kept.BatchId, text, cancellationToken).ConfigureAwait(false);
                 written.Add((item.ItemId ?? throw new InvalidOperationException("A marker the batch held was taken from it."), unit));
             }

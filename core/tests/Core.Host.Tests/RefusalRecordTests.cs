@@ -22,4 +22,21 @@ public sealed class RefusalRecordTests
 
         Assert.True(await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, clock.GetUtcNow()));
     }
+
+    [Fact]
+    public async Task ARefusalThatWaitsOnAWritingThatNeverEndsGivesUpAtTheDeadlineWithoutTheChain()
+    {
+        await using var source = NpgsqlDataSource.Create(UnreachableDatabase.ConnectionString);
+        var clock = new ManualClock();
+        var minute = new RefusalMinute();
+        var record = new RefusalRecord(new CustodyChain(source), minute, clock);
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, clock.GetUtcNow());
+
+        var recording = record.RecordAsync(1, AccessRefusal.NotReached, Route, NullLogger.Instance);
+        var endedBeforeTheDeadline = recording.IsCompleted;
+        clock.Advance(RefusalRecord.WaitLimit);
+        await recording;
+
+        Assert.False(endedBeforeTheDeadline);
+    }
 }

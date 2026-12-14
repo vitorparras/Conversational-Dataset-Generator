@@ -9,6 +9,9 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal sealed class RefusalRecord
 {
+    /// <summary>How long a refusal waits on the writing of another of the same person, route and reason before it gives up and goes only to the log.</summary>
+    internal static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
+
     private static readonly RetryPlan Retries = new(3, _ => Task.CompletedTask);
 
     private readonly CustodyChain chain;
@@ -30,7 +33,8 @@ internal sealed class RefusalRecord
     {
         // The minute is held while the chain writes, so two refusals at once do not both go; the one that waits goes if the chain did not take this one.
         var now = time.GetUtcNow();
-        if (!await minute.AdmitsAsync(subject, route, reason, now).ConfigureAwait(false))
+        using var deadline = new CancellationTokenSource(WaitLimit, time);
+        if (!await minute.AdmitsAsync(subject, route, reason, now, deadline.Token).ConfigureAwait(false))
         {
             return;
         }

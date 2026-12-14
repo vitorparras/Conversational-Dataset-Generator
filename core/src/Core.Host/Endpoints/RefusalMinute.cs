@@ -12,8 +12,11 @@ internal sealed class RefusalMinute
     private readonly Dictionary<(long Subject, string Route, AccessRefusal Reason), Hold> held = [];
     private readonly Lock gate = new();
 
-    /// <summary>Whether this refusal goes to the chain: the first of the three, or the first a minute or more after the last the chain took. The one admitted is settled by <see cref="Settle"/>.</summary>
-    internal async Task<bool> AdmitsAsync(long subject, string route, AccessRefusal reason, DateTimeOffset now)
+    /// <summary>
+    /// Whether this refusal goes to the chain: the first of the three, or the first a minute or more after the last the chain took. The one admitted is settled by <see cref="Settle"/>.
+    /// A refusal that waits on a writing and sees <paramref name="cancellationToken"/> cancelled gives up and stays out, leaving the minute to the next.
+    /// </summary>
+    internal async Task<bool> AdmitsAsync(long subject, string route, AccessRefusal reason, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         while (true)
         {
@@ -35,7 +38,14 @@ internal sealed class RefusalMinute
                 }
             }
 
-            await writing.ConfigureAwait(false);
+            try
+            {
+                await writing.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                return false;
+            }
         }
     }
 

@@ -122,4 +122,20 @@ public sealed class RefusalMinuteTests
 
         Assert.False(await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddMinutes(1).AddSeconds(1)));
     }
+
+    [Fact]
+    public async Task ARefusalThatGivesUpWaitingStaysOutAndLeavesTheMinuteToTheNext()
+    {
+        var minute = new RefusalMinute();
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start);
+        using var deadline = new CancellationTokenSource();
+        var second = minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(1), deadline.Token);
+        var decidedBeforeTheDeadline = second.IsCompleted;
+
+        await deadline.CancelAsync();
+        var gaveUp = await second;
+        minute.Settle(1, Route, AccessRefusal.NotReached, Start, taken: false);
+
+        Assert.Equal((false, false, true), (decidedBeforeTheDeadline, gaveUp, await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(2))));
+    }
 }

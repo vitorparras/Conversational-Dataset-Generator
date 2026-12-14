@@ -14,6 +14,7 @@ import tempfile
 import time
 import unittest
 from collections.abc import Callable
+from pathlib import Path
 from types import ModuleType
 from unittest import mock
 
@@ -35,15 +36,9 @@ SCRIPTS: tuple[tuple[ModuleType, str, str, str], ...] = (
     (offline_start, "run", offline_start.NAME, "offline_start"),
 )
 NIGHTLY = ("package", "offline_start")
-BASH_SCRIPTS = (
-    "ai_attribution.sh",
-    "compose_up.sh",
-    "core_test_reports.sh",
-    "core_tests_by_trait.sh",
-    "migration_order.sh",
-    "secrets.sh",
-    "trivy.sh",
-    "zap.sh",
+# `[ ... ]` and `test ...` in command position; bash scripts use `[[ ... ]]`
+OLD_CONDITION = re.compile(
+    r"(?:^|[\s;&|(!{])\[\s|(?:^|[;&|(!{]|\b(?:if|elif|while|until|then|do|else))\s*test\s"
 )
 SLEEP_SECONDS = 0.01
 
@@ -85,6 +80,19 @@ def gate_jobs(text: str) -> list[str]:
     needs = re.search(r"^    needs: \[([^\]]*)\]$", fakes.workflow_job(text, "gate"), re.MULTILINE)
     assert needs, "o job `gate` não tem `needs: [...]` numa linha só"
     return [job.strip() for job in needs.group(1).split(",")]
+
+
+def bash_scripts() -> list[Path]:
+    return sorted(
+        path
+        for path in fakes.CI.rglob("*.sh")
+        if "bash" in path.read_text(encoding="utf-8").partition("\n")[0]
+    )
+
+
+def old_conditions(code: list[str]) -> list[str]:
+    lines = [line for line in code if not line.lstrip().startswith("#")]
+    return [line for line in lines if OLD_CONDITION.search(line)]
 
 
 class StepCommandTests(unittest.TestCase):
@@ -210,16 +218,34 @@ class ScriptTests(unittest.TestCase):
 
 class ShellScriptTests(unittest.TestCase):
     def test_each_bash_script_tests_conditions_with_double_brackets(self) -> None:
-        single = re.compile(r"(?:^|[\s;&|(!{])\[\s")
-        scripts = sorted(fakes.CI.glob("*.sh"))
+        scripts = bash_scripts()
 
-        self.assertGreaterEqual({p.name for p in scripts}, set(BASH_SCRIPTS))
+        self.assertNotEqual(scripts, [])
         for path in scripts:
-            with self.subTest(script=path.name):
+            with self.subTest(script=path.relative_to(fakes.CI).as_posix()):
                 code = path.read_text(encoding="utf-8").splitlines()
-                lines = [line for line in code if not line.lstrip().startswith("#")]
 
-                self.assertEqual([line for line in lines if single.search(line)], [])
+                self.assertEqual(old_conditions(code), [])
+
+    def test_the_old_forms_of_a_condition_are_told_from_the_double_brackets(self) -> None:
+        old = [
+            'if [ -f "$file" ]; then',
+            'while [ "$n" -lt 3 ]; do',
+            '[ -n "$pid" ] && kill "$pid"',
+            'if test -f "$file"; then',
+            '  test -n "$name" || exit 1',
+            'ready && test "$code" -eq 0',
+            'elif ! test -d "$dir"; then',
+        ]
+        new = [
+            'if [[ -f "$file" ]]; then',
+            'dotnet test --project "$project"',
+            'echo "$name: dotnet test terminou com $code"',
+            "run_test x",
+            "# if [ -f file ]; then test it",
+        ]
+
+        self.assertEqual(old_conditions(old + new), old)
 
 
 class WorkflowTests(unittest.TestCase):

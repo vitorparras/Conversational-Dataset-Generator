@@ -150,7 +150,7 @@ public sealed class BatchSampleTextTests
                     var custodyItem = new CustodyItem(CustodyItemKind.ItemText, item);
                     var grant = await DomainGrantRegistry.InForceAsync(scope.CreateCommand, request.ReaderId, request.DomainId, token);
                     var reading = CustodyEvent.Of(CustodyAuthor.Person(request.ReaderId), custodyItem, custodyStep, CustodyReason.ContentRead).UnderGrant(grant!.Value);
-                    _ = await CustodyAppend.AppendAsync(scope, reading, token);
+                    Assert.Equal(CustodyOutcome.Appended, (await CustodyAppend.AppendAsync(scope, reading, token)).Outcome);
                 }
 
                 var held = await SampleTextStatements.SealedAsync(scope, request, token);

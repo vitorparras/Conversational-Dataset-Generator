@@ -111,7 +111,8 @@ public sealed class RecordedVerificationReaderTests
     {
         await using var database = new CustodyDatabase();
         await AppendEventsAsync(database, 2);
-        _ = await (await database.ChainAsync()).AppendAsync(CustodyEvent.OwnerWindowOpened(15, "from=12;to=15;tip=2;digest=abc;late=1"), TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await (await database.ChainAsync()).AppendAsync(
+            CustodyEvent.OwnerWindowOpened(15, "from=12;to=15;tip=2;digest=abc;late=1"), TestContext.Current.CancellationToken)).Outcome);
 
         var open = await (await ReaderAsync(database)).OwnerWindowAsync(TestContext.Current.CancellationToken);
 
@@ -123,7 +124,8 @@ public sealed class RecordedVerificationReaderTests
     public async Task ReferenceWithAPieceThatIsNotANumberReadsItAsZeroAndTheWindowAsOnTime()
     {
         await using var database = new CustodyDatabase();
-        _ = await (await database.ChainAsync()).AppendAsync(CustodyEvent.OwnerWindowOpened(5, "junk;from=4;to=5=6;to=5;tip=x;digest=d"), TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await (await database.ChainAsync()).AppendAsync(
+            CustodyEvent.OwnerWindowOpened(5, "junk;from=4;to=5=6;to=5;tip=x;digest=d"), TestContext.Current.CancellationToken)).Outcome);
 
         var open = await (await ReaderAsync(database)).OwnerWindowAsync(TestContext.Current.CancellationToken);
 
@@ -152,9 +154,9 @@ public sealed class RecordedVerificationReaderTests
         var chain = await database.ChainAsync();
         for (var item = 1; item <= count; item++)
         {
-            _ = await chain.AppendAsync(
+            Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(
                 CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, item), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct),
-                TestContext.Current.CancellationToken);
+                TestContext.Current.CancellationToken)).Outcome);
         }
     }
 }

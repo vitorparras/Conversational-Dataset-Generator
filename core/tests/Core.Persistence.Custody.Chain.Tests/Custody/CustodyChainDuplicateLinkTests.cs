@@ -77,6 +77,6 @@ public sealed class CustodyChainDuplicateLinkTests : IClassFixture<CustodyDataba
     {
         var chain = await database.ChainAsync();
         var custodyEvent = CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, item), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct);
-        _ = await chain.AppendAsync(custodyEvent, TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(custodyEvent, TestContext.Current.CancellationToken)).Outcome);
     }
 }

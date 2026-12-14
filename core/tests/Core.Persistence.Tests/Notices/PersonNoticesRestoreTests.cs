@@ -29,7 +29,7 @@ public sealed class PersonNoticesRestoreTests
         await using var source = await MigratedAsync();
         await using var sourceData = NpgsqlDataSource.Create(source.AppConnectionString);
         _ = await new PersonRegistry(sourceData).CreateAsync(new NewPerson(PeopleDatabase.NewName(), PersonFunctions.Accepted[0]), CustodyAuthor.System, token);
-        _ = await new CustodyChain(sourceData).AppendAsync(CustodyEvent.Verification(1, 1), token);
+        Assert.Equal(CustodyOutcome.Appended, (await new CustodyChain(sourceData).AppendAsync(CustodyEvent.Verification(1, 1), token)).Outcome);
         await using var target = await MigratedAsync();
 
         var (people, events) = (await TextAsync(source.OwnerConnectionString, AllPeople), await TextAsync(source.OwnerConnectionString, AllEvents));

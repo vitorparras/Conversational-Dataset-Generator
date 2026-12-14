@@ -146,9 +146,9 @@ public sealed class SealComparisonTests
         var chain = await database.ChainAsync();
         for (var item = firstItem; item < firstItem + count; item++)
         {
-            _ = await chain.AppendAsync(
+            Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(
                 CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, item), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct),
-                TestContext.Current.CancellationToken);
+                TestContext.Current.CancellationToken)).Outcome);
         }
     }
 

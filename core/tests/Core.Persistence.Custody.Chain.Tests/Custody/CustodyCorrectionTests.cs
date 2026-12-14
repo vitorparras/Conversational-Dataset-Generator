@@ -38,7 +38,8 @@ public sealed class CustodyCorrectionTests : IClassFixture<CustodyDatabase>
         var corrected = await chain.AppendAsync(Event(CustodyAuthor.System, 10201), TestContext.Current.CancellationToken);
         var before = Shape(Row(await database.EventsAsync(), corrected));
 
-        _ = await chain.AppendAsync(CustodyEvent.Correction(CustodyAuthor.System, Item(10201), corrected.Sequence!.Value), TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(
+            CustodyEvent.Correction(CustodyAuthor.System, Item(10201), corrected.Sequence!.Value), TestContext.Current.CancellationToken)).Outcome);
 
         Assert.Equal(before, Shape(Row(await database.EventsAsync(), corrected)));
     }
@@ -50,7 +51,8 @@ public sealed class CustodyCorrectionTests : IClassFixture<CustodyDatabase>
         var corrected = await chain.AppendAsync(Event(CustodyAuthor.System, 10301), TestContext.Current.CancellationToken);
         var count = (await database.EventsAsync()).Count;
 
-        _ = await chain.AppendAsync(CustodyEvent.Correction(CustodyAuthor.System, Item(10301), corrected.Sequence!.Value), TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(
+            CustodyEvent.Correction(CustodyAuthor.System, Item(10301), corrected.Sequence!.Value), TestContext.Current.CancellationToken)).Outcome);
 
         var rows = await database.EventsAsync();
         Assert.Equal(count + 1, rows.Count);

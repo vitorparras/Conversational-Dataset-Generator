@@ -144,7 +144,7 @@ public sealed class PeopleRoutesProcessTests
         var session = await EnterChangedAsync(host, "zqx-leaving");
         await using var source = NpgsqlDataSource.Create(host.ApplicationConnectionString);
         // An act of the person that needs no grant: a reading of a text now names one, and this person holds none.
-        _ = await new CustodyChain(source).AppendAsync(CustodyEvent.BatchOpened(id, 7), Token);
+        Assert.Equal(CustodyOutcome.Appended, (await new CustodyChain(source).AppendAsync(CustodyEvent.BatchOpened(id, 7), Token)).Outcome);
         using var before = await host.SendAsAsync(HttpMethod.Get, "/session", json: null, session, Token);
 
         using var deactivated = await host.PostAsync($"/people/{id}/deactivate", "{}", Token);

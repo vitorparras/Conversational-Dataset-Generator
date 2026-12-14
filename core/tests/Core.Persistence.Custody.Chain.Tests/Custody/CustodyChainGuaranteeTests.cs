@@ -168,6 +168,6 @@ public sealed class CustodyChainGuaranteeTests : IClassFixture<CustodyDatabase>
     {
         var chain = await database.ChainAsync();
         var custodyEvent = CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, 5001), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct);
-        _ = await chain.AppendAsync(custodyEvent, TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(custodyEvent, TestContext.Current.CancellationToken)).Outcome);
     }
 }

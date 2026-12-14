@@ -94,7 +94,7 @@ public sealed class RecoveryRehearsalTests
         using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
         var chain = new CustodyChain(world.DataSource);
         var written = CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, 2), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct);
-        _ = await chain.AppendAsync(CustodyEvent.Restored(1, true, "copy=zqx;before=1;after=1"), TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(CustodyEvent.Restored(1, true, "copy=zqx;before=1;after=1"), TestContext.Current.CancellationToken)).Outcome);
         Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(written, TestContext.Current.CancellationToken)).Outcome);
 
         var receipt = await Rehearsal(world, custody).RehearseAsync(Proof, TestContext.Current.CancellationToken);

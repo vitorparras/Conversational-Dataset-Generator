@@ -88,7 +88,7 @@ public sealed class DomainGrantReadsTests(PeopleDatabase database) : IClassFixtu
         var elsewhere = await GrantsDatabase.NewDomainAsync(owner!);
         var person = await database.NewCuratorAsync();
         _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
-        var grant = long.Parse(await database.TextAsync($"SELECT id FROM public.domain_grant WHERE person_id = {person.Id}"), CultureInfo.InvariantCulture);
+        var grant = long.Parse(await OwnerTextAsync("SELECT id::text FROM public.domain_grant WHERE person_id = @value", person.Id), CultureInfo.InvariantCulture);
         await using var connection = await owner!.OpenConnectionAsync(Token);
 
         (long?, long?) found = (
@@ -130,7 +130,14 @@ public sealed class DomainGrantReadsTests(PeopleDatabase database) : IClassFixtu
     }
 
     private async Task<int> IdOfAsync(string domain) =>
-        int.Parse(await database.TextAsync($"SELECT id FROM public.domain WHERE name = '{domain}'"), CultureInfo.InvariantCulture);
+        int.Parse(await OwnerTextAsync("SELECT id::text FROM public.domain WHERE name = @value", domain), CultureInfo.InvariantCulture);
+
+    private async Task<string> OwnerTextAsync(string statement, object value)
+    {
+        await using var command = owner!.CreateCommand(statement);
+        _ = command.Parameters.AddWithValue("value", value);
+        return (string)(await command.ExecuteScalarAsync(Token))!;
+    }
 
     /// <summary>The registry over the owner's role, which grants by the command, and a domain.</summary>
     private async Task<(DomainGrantRegistry Writing, string Domain)> SceneAsync()

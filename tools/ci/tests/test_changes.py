@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import contextlib
 import io
+import subprocess
+import sys
 import tempfile
 import unittest
 from collections.abc import Sequence
@@ -285,13 +287,14 @@ class RealTreeTests(unittest.TestCase):
 
 class CommandLineTests(unittest.TestCase):
     def test_without_a_base_the_flag_prints_heavy_true_and_exits_zero(self) -> None:
-        buffer = io.StringIO()
+        script = fakes.CI / "changes.py"
 
-        with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(io.StringIO()):
-            code = changes_script.main([])
+        done = subprocess.run(
+            [sys.executable, str(script)], capture_output=True, text=True, check=False
+        )
 
-        self.assertEqual(code, 0)
-        self.assertEqual(buffer.getvalue().strip(), "heavy=true")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout.strip(), "heavy=true")
 
     def test_the_flag_prints_only_the_output_line_on_stdout_and_the_reasons_on_stderr(self) -> None:
         out, err = io.StringIO(), io.StringIO()

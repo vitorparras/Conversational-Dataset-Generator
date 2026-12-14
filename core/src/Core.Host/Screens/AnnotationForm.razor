@@ -1,0 +1,12 @@
+<form id="@Id" class="form" aria-labelledby="anotacao-titulo">
+    <h2 id="anotacao-titulo">Anotação</h2>
+    <p class="field__hint">@Pending</p>
+</form>
+
+@code {
+    /// <summary>The form of the annotation, beside the region of the text and never inside it, so that a swap of the block keeps what was marked in it.</summary>
+    internal const string Id = "anotacao";
+
+    /// <summary>What the form says until the annotation of the item has its fields (the next slice of the phase).</summary>
+    internal const string Pending = "Os campos da anotação chegam com a próxima fatia; o texto ao lado já pode ser lido.";
+}

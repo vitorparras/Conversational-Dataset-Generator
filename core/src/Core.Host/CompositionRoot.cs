@@ -95,6 +95,7 @@ internal static class CompositionRoot
             .AddSingleton(RerunDesk.Of)
             .AddSingleton(ReversalDesk.Of)
             .AddSingleton(ItemDesk.Of)
+            .AddSingleton(ReadingDesk.Of)
             .AddSingleton(provider => provider.GetService<ServiceProvider>()?.GetService<NpgsqlDataSource>() is { } source ? new CustodianRegistry(source) : null!);
         // The trace id changes with each request and would tell apart refusals meant to read the same; no log names it.
         _ = builder.Services.ConfigureHttpJsonOptions(HostJson.Strict)

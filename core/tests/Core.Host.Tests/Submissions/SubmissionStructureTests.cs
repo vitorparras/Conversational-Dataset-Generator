@@ -14,6 +14,11 @@ public sealed class SubmissionStructureTests
         /*lang=json*/ """{"formato":"cdg-conversa/1","mensagens":[{"id":"a","remetente":"ZQXUM","instante":"2031-03-04T08:00:00Z","texto":"ZQXPRIMEIRO"},""" +
         /*lang=json*/ """{"id":"b","remetente":"ZQXDOIS","instante":"2031-03-04T08:01:00Z","responde_a":"a","texto":"ZQXSEGUNDO"}]}""";
 
+    // The answer comes first in the file and the message it answers after it: the instant, not the line, says which is first.
+    private const string OutOfOrder =
+        /*lang=json*/ """{"formato":"cdg-conversa/1","mensagens":[{"id":"b","remetente":"ZQXDOIS","instante":"2031-03-04T08:01:00Z","responde_a":"a","texto":"ZQXSEGUNDO"},""" +
+        /*lang=json*/ """{"id":"a","remetente":"ZQXUM","instante":"2031-03-04T08:00:00Z","texto":"ZQXPRIMEIRO"}]}""";
+
     private const string Structures =
         "SELECT concat_ws('|', i.position, coalesce(i.replies_to::text, '-'), to_char(i.said_at AT TIME ZONE 'UTC', 'HH24:MI'), coalesce(i.author_marker, '-'), "
         + "coalesce((SELECT bool_or(m.author) FROM content.item_marker m WHERE m.item_id = i.id AND m.marker = i.author_marker)::text, '-')) "
@@ -33,6 +38,20 @@ public sealed class SubmissionStructureTests
             first => Assert.Matches(@"^0\|-\|08:00\|PESSOA_\d{8}\|true$", first),
             second => Assert.Matches(@"^1\|0\|08:01\|PESSOA_\d{8}\|true$", second));
         Assert.DoesNotContain(stored, row => row.Contains("ZQX", StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task ConversationAppearsByInstantNotByFileOrder()
+    {
+        await using var world = await SubmissionWorld.CreateAsync();
+
+        var (outcome, _) = await world.SubmitUntilKeptAsync(OutOfOrder);
+
+        Assert.NotNull(outcome.Batch);
+        Assert.Collection(
+            await world.StoredAsync(Structures),
+            first => Assert.Matches(@"^0\|-\|08:00\|PESSOA_\d{8}\|true$", first),
+            second => Assert.Matches(@"^1\|0\|08:01\|PESSOA_\d{8}\|true$", second));
     }
 
     [DatabaseFact]

@@ -3,6 +3,9 @@ namespace Core.Persistence.People;
 /// <summary>The functions a person may hold, as the access policy declares them; the registry takes no other, and the list lives here only.</summary>
 public static class PersonFunctions
 {
+    /// <summary>The function that reads the items of the domain and annotates them.</summary>
+    public static string Annotation => "Anotação";
+
     /// <summary>The function that empties an item of the content: the curation of the collection.</summary>
     public static string Curation => "Curadoria do acervo";
 
@@ -15,7 +18,7 @@ public static class PersonFunctions
     /// <summary>The six functions of the policy, by the name the policy gives each.</summary>
     public static IReadOnlyList<string> Accepted =>
     [
-        "Anotação",
+        Annotation,
         "Arbitragem",
         Curation,
         "Avaliação",

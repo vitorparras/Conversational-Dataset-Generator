@@ -34,8 +34,12 @@ um motivo só, então o teto é um evento por pessoa e modelo de rota a cada min
 atrás da sessão, as 10 páginas de todos só recusam a senha a trocar, que fica no log; os outros 48,
 os de `RefusalReferenceTests`, são os que a cadeia recebe, e uma pessoa que percorra todos num
 minuto grava no máximo 48 eventos. O percurso de `DeniedByDefaultWalkTests` afirma um evento por
-modelo recusado. O item
-fora do domínio de trabalho pedido pelo próprio endereço também grava, como rota não alcançada.
+modelo recusado. O item pedido pelo próprio endereço, sem versão ou na pseudonimizada, também
+grava como rota não alcançada sempre que o domínio de trabalho não o mostra: o de outro domínio, o
+de lote não aceito do próprio domínio e o número que não é de item nenhum. Os três gravam igual
+porque separar o de outro domínio do que não existe exigiria ler os outros domínios. O número zero
+ou negativo, outra versão e a falta de domínio de trabalho respondem como endereço inexistente, sem
+gravar.
 
 ## Duas camadas, não uma
 

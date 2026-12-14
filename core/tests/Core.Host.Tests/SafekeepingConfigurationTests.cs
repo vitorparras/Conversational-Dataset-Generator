@@ -1,4 +1,5 @@
 using Core.Host.Tests.Logging;
+using Core.Persistence.Tests.Fixtures;
 using Core.Platform;
 using Core.Platform.Configuration;
 using Core.Platform.Startup;
@@ -13,9 +14,11 @@ public sealed class SafekeepingConfigurationTests
     private const string Date = "2026-10-01";
     private const string Holder = "PESSOA_2";
 
-    private static string ExampleDate => StartCommandKeysTests.Example["CUSTODY_LAST_RECOVERY_TEST"];
-
-    private static string ExampleHolder => StartCommandKeysTests.Example["CUSTODY_HOLDER"];
+    // The values of the .env.example; StartCommandKeysTests proves the compose filled from it is refused.
+    private const string ExampleDate = "2026-01-01";
+    private const string ExampleHolder = "PESSOA_1";
+    private const string OwnValue = "aceitos: um valor próprio, não um de exemplo";
+    private const string GuideHolderArgument = "--Custody:Holder=";
 
     [Fact]
     public void RealInstallationWithoutTheDeclarationIsRefusedNamingBothKeys()
@@ -48,6 +51,7 @@ public sealed class SafekeepingConfigurationTests
     [InlineData("2026-10-1")]
     [InlineData("2026-10-01T00:00:00")]
     [InlineData("ontem")]
+    [InlineData(" 2026-01-01")]
     public void RealInstallationWithADateThatIsNotIsoIsRefusedSayingWhatItFound(string date)
     {
         var problem = Assert.Single(SafekeepingConfiguration.Refusals(Values(date, Holder), InstallationKind.Real));
@@ -72,7 +76,7 @@ public sealed class SafekeepingConfigurationTests
         var problem = Assert.Single(SafekeepingConfiguration.Refusals(Values(ExampleDate, Holder), InstallationKind.Real));
 
         Assert.Equal(
-            $"valor não aceito para 'Custody:LastRecoveryTest': encontrado '{ExampleDate}'; aceitos: um valor próprio, não o de exemplo do .env.example",
+            $"valor não aceito para 'Custody:LastRecoveryTest': encontrado '{ExampleDate}'; {OwnValue}",
             problem.Describe());
     }
 
@@ -82,8 +86,33 @@ public sealed class SafekeepingConfigurationTests
         var problem = Assert.Single(SafekeepingConfiguration.Refusals(Values(Date, ExampleHolder), InstallationKind.Real));
 
         Assert.Equal(
-            "valor não aceito para 'Custody:Holder': encontrado [valor sensível, não exibido]; aceitos: um valor próprio, não o de exemplo do .env.example",
+            "valor não aceito para 'Custody:Holder': encontrado [valor sensível, não exibido]; " + OwnValue,
             problem.Describe());
+    }
+
+    [Theory]
+    [InlineData("pessoa_1")]
+    [InlineData(" PESSOA_1 ")]
+    [InlineData("Pessoa_1\t")]
+    [InlineData("QUEM_DETEM")]
+    [InlineData(" quem_detem")]
+    public void RealInstallationWithAnExampleHolderInAnyCaseOrWithSpacesAtTheEndsIsRefused(string holder)
+    {
+        var problem = Assert.Single(SafekeepingConfiguration.Refusals(Values(Date, holder), InstallationKind.Real));
+
+        Assert.Equal((SafekeepingConfiguration.HolderPath, ConfigurationProblemKind.ValueNotAccepted), (problem.Key, problem.Kind));
+    }
+
+    [Fact]
+    public void RealInstallationWithTheHolderMarkerOfTheInstallationGuideIsRefused()
+    {
+        var marker = DatabaseTool.ReadRepositoryLines("docs/operacao/024-arquivos-de-custodia-da-chave.md")
+            .Single(line => line.Contains(GuideHolderArgument, StringComparison.Ordinal))
+            .Split(GuideHolderArgument)[1].Split(' ')[0];
+
+        var problem = Assert.Single(SafekeepingConfiguration.Refusals(Values(Date, marker), InstallationKind.Real));
+
+        Assert.Equal((SafekeepingConfiguration.HolderPath, ConfigurationProblemKind.ValueNotAccepted), (problem.Key, problem.Kind));
     }
 
     [Fact]

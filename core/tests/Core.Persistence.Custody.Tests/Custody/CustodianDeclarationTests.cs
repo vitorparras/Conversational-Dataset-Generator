@@ -7,8 +7,8 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The declaration of the custodians over the registry of the module (#1308): each guard is written and read back under its own name, one declaration writes one holder and one event,
-/// a person who holds one guard is refused the other, an inactive or unknown person is refused as unknown, and while the chain is broken the chain refuses the declaration.
+/// The declaration of the custodians over the registry of the module: each guard is written and read back under its own name, one declaration writes one holder and one event,
+/// a person who holds one guard is refused the other, by the registry and by the table, an inactive or unknown person is refused as unknown, and while the chain is broken the chain refuses the declaration.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class CustodianDeclarationTests
@@ -62,8 +62,11 @@ public sealed class CustodianDeclarationTests
         _ = await registry.DeclareAsync(CustodianRole.Key, holder, Token);
 
         var refused = await registry.DeclareAsync(CustodianRole.Database, holder, Token);
+        var byTheTable = await Assert.ThrowsAsync<PostgresException>(() => database.RunAsOwnerAsync($"INSERT INTO public.custodian (role, person_id) VALUES ('database', {holder})"));
 
         Assert.Equal(CustodianOutcome.HoldsTheOtherRole, refused);
+        Assert.Equal(["key"], await database.FirstColumnAsOwnerAsync($"SELECT role FROM public.custodian WHERE person_id = {holder}"));
+        Assert.Equal((PostgresErrorCodes.UniqueViolation, "custodian_one_role_per_person"), (byTheTable.SqlState, byTheTable.ConstraintName));
     }
 
     [DatabaseFact]

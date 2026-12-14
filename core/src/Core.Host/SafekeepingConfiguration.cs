@@ -19,17 +19,20 @@ internal static class SafekeepingConfiguration
     private const string LastRecoveryTestKey = "LastRecoveryTest";
     private const string HolderKey = "Holder";
     private const string DateFormat = "yyyy-MM-dd";
-    private const string OwnValue = "um valor próprio, não o de exemplo do .env.example";
+    private const string OwnValue = "um valor próprio, não um de exemplo";
 
-    /// <summary>The values the .env.example writes, which a real installation must replace with its own.</summary>
+    /// <summary>The values the .env.example writes and the holder the installation guide (docs/operacao/024) writes, which a real installation must replace with its own.</summary>
     private static readonly KeyValuePair<string, string>[] ExampleValues =
-        [KeyValuePair.Create(LastRecoveryTestPath, "2026-01-01"), KeyValuePair.Create(HolderPath, "PESSOA_1")];
+        [KeyValuePair.Create(LastRecoveryTestPath, "2026-01-01"), KeyValuePair.Create(HolderPath, "PESSOA_1"), KeyValuePair.Create(HolderPath, "QUEM_DETEM")];
 
     /// <summary>Both keys are optional to the schema, which does not know the kind; a demonstration needs neither, and a real installation is held to them by <see cref="Refusals"/>.</summary>
     internal static ConfigurationSection Section { get; } =
         new(SectionName, [ConfigurationKey.Optional(LastRecoveryTestKey), ConfigurationKey.Optional(HolderKey).AsSensitive()]);
 
-    /// <summary>What a real installation lacks in its declaration, or still writes as the example, naming every key at fault; a demonstration lacks nothing.</summary>
+    /// <summary>
+    /// What a real installation lacks in its declaration, or still writes as an example in any case and with spaces at the ends, naming every key at fault once; a demonstration lacks
+    /// nothing.
+    /// </summary>
     internal static IReadOnlyList<ConfigurationProblem> Refusals(IReadOnlyDictionary<string, string> values, InstallationKind kind)
     {
         if (kind != InstallationKind.Real)
@@ -37,7 +40,7 @@ internal static class SafekeepingConfiguration
             return [];
         }
 
-        return
+        ConfigurationProblem[] problems =
         [
             .. new[] { LastRecoveryTestPath, HolderPath }
                 .Where(path => !values.ContainsKey(path))
@@ -47,10 +50,13 @@ internal static class SafekeepingConfiguration
                 : Array.Empty<ConfigurationProblem>(),
             // The holder is a sensitive key, so its refusal does not echo it.
             .. ExampleValues
-                .Where(example => values.TryGetValue(example.Key, out var value) && string.Equals(value, example.Value, StringComparison.Ordinal))
+                .Where(example => values.TryGetValue(example.Key, out var value) && string.Equals(value.Trim(), example.Value, StringComparison.OrdinalIgnoreCase))
                 .Select(example => new ConfigurationProblem(
                     ConfigurationProblemKind.ValueNotAccepted, example.Key, string.Equals(example.Key, HolderPath, StringComparison.Ordinal) ? null : example.Value, [OwnValue])),
         ];
+
+        // A date that is not ISO is refused as such, and not again as the example it holds between spaces.
+        return [.. problems.DistinctBy(problem => problem.Key, StringComparer.Ordinal)];
     }
 
     /// <summary>What the installation declared, once both keys are; null when it did not declare them.</summary>

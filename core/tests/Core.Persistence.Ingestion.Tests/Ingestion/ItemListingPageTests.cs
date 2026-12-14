@@ -12,8 +12,6 @@ namespace Core.Persistence.Tests.Ingestion;
 [Trait("Category", "Database")]
 public sealed class ItemListingPageTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d";
-
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private static ContentActor Actor => ContentActor.Of(SystemWork.GuaranteeCheck);
@@ -33,7 +31,7 @@ public sealed class ItemListingPageTests
     [InlineData(0, 102, "filter.Take")]
     public async Task PageOutsideItsLimitsIsRefusedAtTheCallItselfBeforeAnyTask(int skip, int take, string named)
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var listing = new ItemListing(dataSource);
 
         var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = listing.PageAsync(Actor, 1, new CollectionFilter { Skip = skip, Take = take }, Token); });
@@ -44,7 +42,7 @@ public sealed class ItemListingPageTests
     [Fact]
     public async Task PageAndTotalsWithoutActorDomainOrFilterAreRefusedAtTheCallItself()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var listing = new ItemListing(dataSource);
         var filter = new CollectionFilter();
 

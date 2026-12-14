@@ -13,6 +13,7 @@ namespace Core.Host.Tests;
 /// <summary>
 /// The routes of the entry and of the exit in process, behind the real gate, over a database of their own that is migrated and holds nobody or one person with a
 /// password that the test made up when it ran. The entry is the real one: the store of credentials, the delay and the record in the chain. What the host logs is kept.
+/// The e-mail of the own account stands behind the gate as well, as a page that records what a form sends.
 /// </summary>
 internal sealed class EntryPagesHost : IAsyncDisposable
 {
@@ -52,7 +53,7 @@ internal sealed class EntryPagesHost : IAsyncDisposable
         var log = new RecordedLog();
         var host = await SessionedHost.StartAsync(
             services => services.AddSingleton<ILoggerProvider>(log).AddSingleton(_ => NpgsqlDataSource.Create(database.AppConnectionString)).AddSingleton(SignInOf)
-                .AddSingleton(AdministrationOf).AddHostedService(provider => provider.GetRequiredService<FirstOperatorOffer>())
+                .AddSingleton(AdministrationOf).AddSingleton(provider => new PersonEmails(provider.GetRequiredService<NpgsqlDataSource>())).AddHostedService(provider => provider.GetRequiredService<FirstOperatorOffer>())
                 .AddSingleton(provider => new FirstOperatorOffer(
                     provider.GetRequiredService<OperatorAdministration>(),
                     new FirstOperatorCodeFile(codeFolderMissing ? Path.Combine(folder.Path, "zqx-ausente") : folder.Path),
@@ -61,6 +62,7 @@ internal sealed class EntryPagesHost : IAsyncDisposable
             {
                 EntryRoutes.Map(routes);
                 SessionEndpoint.Map(routes);
+                AccountEmailEndpoint.Map(routes);
             },
             cancellationToken,
             EntryRoutes.Use);

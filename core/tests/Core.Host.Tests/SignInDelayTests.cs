@@ -53,7 +53,7 @@ public sealed class SignInDelayTests
         _ = await RefusedAsync(clock, delay, "zqa", IPAddress.Parse("198.51.100.1"));
 
         var sameNetwork = await RefusedAsync(clock, delay, "zqb", IPAddress.Parse("198.51.100.200"));
-        var otherNetwork = await RefusedAsync(clock, delay, "zqc", IPAddress.Parse("198.51.101.1"));
+        var otherNetwork = await RefusedAsync(clock, delay, "zqc", IPAddress.Parse("203.0.113.1"));
 
         Assert.Equal((SignInDelay.First, TimeSpan.Zero), (sameNetwork, otherNetwork));
     }
@@ -65,7 +65,7 @@ public sealed class SignInDelayTests
         _ = await RefusedAsync(clock, delay, "zqa", IPAddress.Parse("192.0.2.1"));
         _ = await RefusedAsync(clock, delay, "zqa", IPAddress.Parse("192.0.2.2"));
 
-        var fromElsewhere = await RefusedAsync(clock, delay, "zqa", IPAddress.Parse("100.64.0.1"));
+        var fromElsewhere = await RefusedAsync(clock, delay, "zqa", IPAddress.Parse("198.51.100.1"));
 
         Assert.Equal(TimeSpan.FromSeconds(2), fromElsewhere);
     }
@@ -82,7 +82,7 @@ public sealed class SignInDelayTests
         delay.Accepted("zqa", Here);
 
         Assert.Equal(TimeSpan.Zero, await RefusedAsync(clock, delay, "zqb", Here));
-        Assert.Equal(TimeSpan.Zero, await RefusedAsync(clock, delay, "zqa", IPAddress.Parse("100.64.0.9")));
+        Assert.Equal(TimeSpan.Zero, await RefusedAsync(clock, delay, "zqa", IPAddress.Parse("192.0.2.9")));
     }
 
     [Fact]
@@ -192,6 +192,7 @@ public sealed class SignInDelayTests
 
     [Fact]
     [SuppressMessage("Security", "CA5394", Justification = "The seeded sequence is a test input, never a secret.")]
+    [SuppressMessage("Security", "S2245", Justification = "The sequence must repeat from its seed, and a cryptographic generator takes none; it is a test input, never a secret.")]
     public async Task AnySequenceOfRefusalsAcceptancesAndPausesGivesTheDelayOfTheModel()
     {
         for (var seed = 0; seed < 40; seed++)

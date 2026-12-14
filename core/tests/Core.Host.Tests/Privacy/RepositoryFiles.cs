@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Core.Host.Tests.Privacy;
 
@@ -16,6 +17,7 @@ internal static class RepositoryFiles
         return [.. listed.Split('\0', StringSplitOptions.RemoveEmptyEntries).Select(path => Path.Combine(root, path))];
     }
 
+    [SuppressMessage("Security", "S4036", Justification = "The place of git changes from machine to machine; finding it on the search path is what the test needs.")]
     private static string Git(string folder, params string[] arguments)
     {
         var info = new ProcessStartInfo("git") { WorkingDirectory = folder, RedirectStandardOutput = true, UseShellExecute = false };

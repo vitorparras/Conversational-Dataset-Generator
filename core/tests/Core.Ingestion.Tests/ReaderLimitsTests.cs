@@ -67,7 +67,7 @@ public sealed class ReaderLimitsTests
     }
 
     [Theory]
-    [InlineData("http://exemplo.test/a")]
+    [InlineData("https://exemplo.test/a")]
     [InlineData("file:///etc/passwd")]
     [InlineData("../segredo")]
     [InlineData("a/../b")]

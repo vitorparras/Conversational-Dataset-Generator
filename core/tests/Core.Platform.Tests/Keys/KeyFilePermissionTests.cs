@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -124,6 +125,7 @@ public sealed class KeyFilePermissionTests : IDisposable
 
     [Fact]
     [SupportedOSPlatform("windows")]
+    [SuppressMessage("Security", "S2612", Justification = "The test opens the key file to everyone on purpose, to prove the source refuses it.")]
     public void FileOnWindowsWithAnEntryForEveryoneIsRefusedByTheSource()
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "a lista de acesso é do Windows");

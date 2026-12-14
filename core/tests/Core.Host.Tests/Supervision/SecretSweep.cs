@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.IO.Enumeration;
 
 namespace Core.Host.Tests.Supervision;
@@ -6,6 +7,7 @@ namespace Core.Host.Tests.Supervision;
 internal static class SecretSweep
 {
     private const long LargestFile = 8 * 1024 * 1024;
+    [SuppressMessage("Security", "S5443", Justification = "The sweep looks for a secret left in shared memory, so it must read that public folder.")]
     private const string SharedMemory = "/dev/shm";
     private const string VirtualEnvironment = ".venv";
 

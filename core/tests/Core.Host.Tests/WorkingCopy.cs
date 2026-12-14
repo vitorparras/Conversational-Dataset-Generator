@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Core.Host.Tests;
 
@@ -10,6 +11,7 @@ internal static class WorkingCopy
     /// <summary>The tree state as the build names it: dirty when git lists any change not yet committed.</summary>
     public static string TreeState() => Git("--no-optional-locks", "status", "--porcelain").Length == 0 ? "Clean" : "Dirty";
 
+    [SuppressMessage("Security", "S4036", Justification = "The place of git changes from machine to machine; finding it on the search path is what the test needs.")]
     private static string Git(params string[] arguments)
     {
         var info = new ProcessStartInfo("git")

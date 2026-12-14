@@ -114,7 +114,7 @@ public sealed class IngestionSubmissionsTests
     [DatabaseTheory]
     [InlineData("../../etc/passwd")]
     [InlineData("C:\\Users\\x\\conversa.json")]
-    [InlineData("/var/tmp/conversa.json")]
+    [InlineData("/srv/dados/conversa.json")]
     [InlineData("a\u0001b.json")]
     public async Task NameWithAPathIsDiscardedWithAWarningByCodeAndTheFileIsNotRefusedForIt(string name)
     {

@@ -1,9 +1,9 @@
 # 014 — Telas de entrada, sessão e conta
 
 > Descrição. 2026-11-04.
-> Estado no código: E1, E2, E4 a E6 e C1 a C4 estão em
-> `core/src/Core.Host/Screens/` ([0052](../decisoes/0052-montagem-das-telas.md)); E3 não existe
-> (#493). As rotas estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: as telas estão em `core/src/Core.Host/Screens/`
+> ([0052](../decisoes/0052-montagem-das-telas.md)), e a E3 é um aviso na página da E1 (#493).
+> As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Telas que toda pessoa usa, qualquer que seja a função. Seguem os padrões da
 [0051](../decisoes/0051-navegacao-gestao-e-relatorio.md) e o [índice](013-mapa-de-telas.md).
@@ -23,8 +23,11 @@ Telas que toda pessoa usa, qualquer que seja a função. Seguem os padrões da
 
 ## Observações
 
-- A entrada nasce na fase 3 e o retorno ao ponto de origem só se prova com uma tela que guarde
-  trabalho: a #493 fica na fase 7 e a E1 declara que o retorno é dela.
+- O retorno é da E1. Sem sessão viva, o portão leva a página pedida à entrada com o caminho e a
+  consulta dela; depois da entrada, o navegador volta a eles com GET, e um formulário enviado
+  depois do vencimento nunca é repetido. Só vale caminho deste servidor: uma barra no início, sem
+  outra barra nem barra invertida em seguida. Quem ainda traz a sessão vencida lê "Sua sessão
+  venceu. Entre de novo para voltar aonde estava."; o que foi gravado antes continua gravado.
 - A recusa da E1 é a mesma para toda falha (requisito 017) e conta no retardo da
   [0048](../decisoes/0048-retardo-da-entrada.md); a sessão é a da
   [0029](../decisoes/0029-identidade-e-sessao.md).

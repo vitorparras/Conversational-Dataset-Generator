@@ -124,7 +124,7 @@ public sealed partial class CollectionScreensRouteTests
     public async Task FormFilterKeepsOnlyTheItemsOfThatForm()
     {
         await using var world = await EmptyingWorld.CreateAsync();
-        await world.RunAsOwnerAsync("SELECT set_config('app.domain', '1', true)", "UPDATE content.item_listing SET accommodated_into = 'comment'");
+        await world.RunAsOwnerAsync("SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)", "UPDATE content.item_listing SET accommodated_into = 'comment'");
         await using var host = await StartAsync(world);
 
         var comments = await PageAsync(host, $"{ScreenPaths.Collection}?forma=comentario", world.Curator);

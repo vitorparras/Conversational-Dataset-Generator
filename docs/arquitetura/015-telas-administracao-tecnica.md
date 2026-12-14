@@ -1,8 +1,7 @@
 # 015 — Telas da administração técnica
 
 > Descrição. 2026-11-04.
-> Estado no código: A1, A2, A4, A5, A6, A7, A8 e A9 estão em `core/src/Core.Host/Screens/`; A3
-> não existe (#601). A reposição da A2 segue a [0079](../decisoes/0079-reposicao-por-link.md).
+> Estado no código: A1 a A9 estão em `core/src/Core.Host/Screens/`. A reposição da A2 segue a [0079](../decisoes/0079-reposicao-por-link.md).
 > As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Função de administração técnica (política de acesso, [006](../privacidade/006-acesso.md)): quem

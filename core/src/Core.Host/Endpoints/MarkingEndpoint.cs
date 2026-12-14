@@ -10,7 +10,7 @@ namespace Core.Host.Endpoints;
 /// The route that records the annotation of a whole item (issue 122), of the annotation function only. The domain, the author and the version of the taxonomy come from the session
 /// and the start, never from the request; the core judges the label against the version in force and names the defect, and the database holds the same rules for any other way.
 /// </summary>
-internal static class AnnotationEndpoint
+internal static class MarkingEndpoint
 {
     internal const string Route = "/annotations";
 
@@ -23,7 +23,7 @@ internal static class AnnotationEndpoint
             .WithName("RecordAnnotation")
             .WithTags("Anotação")
             .WithSummary("Grava a anotação de um item inteiro no domínio da sessão, sob a versão da taxonomia em vigor.")
-            .Produces<RecordedAnnotation>(StatusCodes.Status201Created)
+            .Produces<RecordedMarking>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -32,9 +32,9 @@ internal static class AnnotationEndpoint
             .Gated();
 
     private static async Task<IResult> RecordAsync(
-        [FromBody] AnnotationAsked asked, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? annotations, [FromServices] TaxonomiesInForce kept)
+        [FromBody] AnnotationRequest asked, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] TaxonomiesInForce kept)
     {
-        if (listing is null || annotations is null)
+        if (listing is null || store is null)
         {
             return Results.Problem("o host serve sem banco declarado e não grava anotação", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
@@ -45,7 +45,7 @@ internal static class AnnotationEndpoint
             return Results.Problem("o domínio da sessão não tem taxonomia carregada; ela é carregada na partida do host", statusCode: StatusCodes.Status404NotFound);
         }
 
-        var verdict = AnnotationCheck.Judge(loaded.Taxonomy, asked.Request());
+        var verdict = AnnotationCheck.Judge(loaded.Taxonomy, asked);
         if (verdict.Label is not { } label)
         {
             return Results.Problem(
@@ -54,10 +54,10 @@ internal static class AnnotationEndpoint
         }
 
         var row = RowOf(domain.Id, RequestReader.ReaderOf(context), loaded.Taxonomy.Version, asked, label);
-        var result = await annotations.RecordAsync(row, context.RequestAborted);
+        var result = await store.RecordAsync(row, context.RequestAborted);
         return result.Outcome switch
         {
-            AnnotationOutcome.Recorded => Results.Created((string?)null, new RecordedAnnotation(result.Id!.Value, row.TaxonomyVersion, label.Principal, label.PrincipalDerived)),
+            AnnotationOutcome.Recorded => Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, label.Principal, label.PrincipalDerived)),
             AnnotationOutcome.ItemNotFound => Results.Problem("o item não existe no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
             AnnotationOutcome.CorrectedNotFound => Results.Problem(
                 "a anotação a corrigir não existe neste item do domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
@@ -69,14 +69,14 @@ internal static class AnnotationEndpoint
     }
 
     /// <summary>The row as the database keeps it: the lists one entry per line, in the order the core gave them.</summary>
-    private static AnnotationRow RowOf(int domain, long author, string version, AnnotationAsked asked, AnnotationLabel label) =>
+    private static AnnotationRow RowOf(int domain, long author, string version, AnnotationRequest asked, AnnotationLabel judged) =>
         new(domain, author, version, asked.Item)
         {
-            Categories = label.Categories.Count == 0 ? null : string.Join('\n', label.Categories),
-            Principal = label.Principal,
-            PrincipalDerived = label.PrincipalDerived,
-            AxisValues = label.AxisValues.Count == 0 ? null : string.Join('\n', label.AxisValues),
-            UndecidedReason = label.UndecidedReason,
+            Categories = judged.Categories.Count == 0 ? null : string.Join('\n', judged.Categories),
+            Principal = judged.Principal,
+            PrincipalDerived = judged.PrincipalDerived,
+            AxisValues = judged.AxisValues.Count == 0 ? null : string.Join('\n', judged.AxisValues),
+            UndecidedReason = judged.UndecidedReason,
             Corrects = asked.Corrects,
         };
 }

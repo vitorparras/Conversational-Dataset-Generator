@@ -5,4 +5,4 @@ namespace Core.Host.Endpoints;
 /// <param name="Version">The version of the taxonomy in force when it was recorded.</param>
 /// <param name="Principal">The principal; none when not decided.</param>
 /// <param name="PrincipalDerived">Whether the tie derived the principal; none when not decided.</param>
-internal sealed record RecordedAnnotation(long Id, string Version, string? Principal, bool? PrincipalDerived);
+internal sealed record RecordedMarking(long Id, string Version, string? Principal, bool? PrincipalDerived);

@@ -50,11 +50,11 @@ foi anotado, ou falhar de forma visível — nunca para o trecho vizinho
 ([requisito 009](../requisitos/009-anotacao-de-trecho-estavel.md)). Deslocamento é pior que perda:
 os rótulos continuam todos lá, bem formados, apontando para outra coisa.
 
-## Texto em claro, e o que isso custa
+## O texto que se lê, e o que isso custa
 
-O material desta tela está em claro no banco porque é o que permite buscar, filtrar e ordenar
-enquanto se anota ([0003](../decisoes/0003-cifra-em-repouso.md)). Ter passado pela pseudonimização
-não garante que esteja limpo: o que o reconhecimento não marcou segue no texto com aparência de
-conteúdo comum, e esse resíduo está em claro — ver [privacidade](../privacidade/). É por isso que
-esta é a maior superfície de exposição do sistema em operação normal, e que a leitura aqui é acesso
-registrado como qualquer outro.
+O texto pseudonimizado desta tela é cifrado no banco
+([0030](../decisoes/0030-qual-texto-fica-em-claro.md)): buscar, filtrar e ordenar abre os itens, e
+cada item aberto é uma leitura registrada. Ter passado pela pseudonimização não garante que esteja
+limpo: o que o reconhecimento não marcou segue no texto com aparência de conteúdo comum — ver
+[privacidade](../privacidade/). É por isso que esta é a maior superfície de exposição do sistema em
+operação normal, e que a leitura aqui é acesso registrado como qualquer outro.

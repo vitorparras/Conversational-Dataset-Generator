@@ -185,8 +185,9 @@ public sealed class BatchConditionTests
         var items = new ItemConditions(dataSource);
 
         Assert.Equal(
-            ["domainId", "itemId", "dataSource"],
+            ["actor", "domainId", "itemId", "dataSource"],
             [
+                Param(() => items.OfAsync(null!, 1, 1, CancellationToken.None)),
                 Param(() => items.OfAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 0, 1, CancellationToken.None)),
                 Param(() => items.OfAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, 0, CancellationToken.None)),
                 Assert.Throws<ArgumentNullException>(() => new ItemConditions(null!)).ParamName,

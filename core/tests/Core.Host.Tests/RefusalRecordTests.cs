@@ -20,6 +20,6 @@ public sealed class RefusalRecordTests
 
         _ = await Assert.ThrowsAnyAsync<NpgsqlException>(() => record.RecordAsync(1, AccessRefusal.NotReached, Route, NullLogger.Instance));
 
-        Assert.True(minute.Admits(1, Route, AccessRefusal.NotReached, clock.GetUtcNow()));
+        Assert.True(await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, clock.GetUtcNow()));
     }
 }

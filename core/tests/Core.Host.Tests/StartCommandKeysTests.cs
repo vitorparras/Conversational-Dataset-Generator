@@ -14,8 +14,7 @@ public sealed partial class StartCommandKeysTests
 {
     private const string StartMarker = "--Host:Urls=";
 
-    /// <summary>The values of the .env.example, by variable.</summary>
-    internal static readonly IReadOnlyDictionary<string, string> Example = DatabaseTool.ReadRepositoryLines(".env.example")
+    private static readonly IReadOnlyDictionary<string, string> Example = DatabaseTool.ReadRepositoryLines(".env.example")
         .Where(line => !line.StartsWith('#') && line.Contains('=', StringComparison.Ordinal))
         .Select(line => line.Split('=', 2))
         .ToDictionary(pair => pair[0], pair => pair[1], StringComparer.Ordinal);

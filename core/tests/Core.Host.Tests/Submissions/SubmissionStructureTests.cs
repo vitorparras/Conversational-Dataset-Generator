@@ -8,7 +8,7 @@ namespace Core.Host.Tests.Submissions;
 
 /// <summary>
 /// Every new item of a conversation and of a comment leaves the ingestion with its structure (issue 126): the database keeps the columns open for the items written before them, so the
-/// ingestion is what obliges it. The author of a message goes as the marker its map holds for the author, never the name.
+/// ingestion is what obliges it. The author of a message and of a comment goes as the marker its map holds for the author, never the name.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class SubmissionStructureTests
@@ -58,15 +58,18 @@ public sealed class SubmissionStructureTests
     }
 
     [DatabaseFact]
-    public async Task CommentLeavesWithItsPositionAndInstantAndNoAuthorInTheClear()
+    public async Task CommentLeavesWithItsInstantAndTheMarkerOfItsAuthor()
     {
         await using var world = await SubmissionWorld.CreateAsync();
         var comment = SubmissionWorld.Messages(("ZQXUM", "ZQXSOZINHO"));
 
         var outcome = await world.SubmitAsync(SubmissionWorld.Request(comment) with { DeclaredForm = MaterialForm.Comment });
 
+        var stored = await world.StoredAsync(Structures);
+
         Assert.NotNull(outcome.Batch);
-        Assert.Equal(["0|-|08:00|-|-"], await world.StoredAsync(Structures));
+        Assert.Matches(@"^0\|-\|08:00\|PESSOA_\d{8}\|true$", Assert.Single(stored));
+        Assert.DoesNotContain(stored, row => row.Contains("ZQX", StringComparison.Ordinal));
     }
 
     // The only reader there is reads no document, so the storing step proves it, with a material the conference would accept as one.

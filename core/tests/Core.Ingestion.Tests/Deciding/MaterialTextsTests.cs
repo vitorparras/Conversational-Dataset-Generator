@@ -78,6 +78,19 @@ public sealed class MaterialTextsTests
         Assert.Equal([0], positions);
     }
 
+    // The author of a comment is pseudonymized as the sender of a message is (docs/privacidade/001): it goes with its text, and a document names no author.
+    [Fact]
+    public void EachMessageAndTheCommentGoWithTheirAuthorAndADocumentWithNone()
+    {
+        var conversation = Found.Accepted(MaterialForm.Conversation, [Units.Message("ZQXUM", "ZQXAUTORA", 0), Units.Message("ZQXDOIS", "ZQXOUTRA", 10)]);
+        var comment = Found.Accepted(MaterialForm.Comment, [Units.Message("ZQXCOMENTARIO", "ZQXAUTORA", null)]);
+        var document = Found.Accepted(MaterialForm.Document, [Units.Plain("ZQXSECAO")]);
+
+        Assert.Equal(["ZQXAUTORA", "ZQXOUTRA"], MaterialTexts.AuthorsOf(conversation));
+        Assert.Equal(["ZQXAUTORA"], MaterialTexts.AuthorsOf(comment));
+        Assert.Equal([null], MaterialTexts.AuthorsOf(document));
+    }
+
     [Fact]
     public void UnitsThatAreNotTheTextsOfTheItemAreRefused()
     {

@@ -88,6 +88,21 @@ public sealed class RegionAddressTests(BrowserFixture browser)
         Assert.True(await tab.Page.EvaluateAsync<bool>(SameDocument), "The page was loaded again instead of the region being swapped.");
     }
 
+    [Fact]
+    public async Task ALinkWhoseSwapGetsNoAnswerIsFollowedAsAPlainLoad()
+    {
+        await using var tab = await browser.OpenAsync(TrialRoutes.List);
+        await MarkTheDocumentAsync(tab.Page);
+        // The next request of the layer gets nothing back, as when the network fails, without the browser logging a failed load the tab would refuse.
+        _ = await tab.Page.EvaluateAsync("() => { const fetch = window.fetch; window.fetch = () => { window.fetch = fetch; return Promise.reject(new TypeError('no answer')); }; }");
+
+        await tab.Page.Locator("#proxima").ClickAsync();
+
+        await Expect(tab.Page).ToHaveURLAsync(Ending(@"\?pagina=2"));
+        await Expect(tab.Page.Locator("[data-page]")).ToHaveTextAsync("Página 2");
+        Assert.False(await tab.Page.EvaluateAsync<bool>(SameDocument), "The link was not followed as a plain load once its swap got no answer.");
+    }
+
     private static async Task MarkTheDocumentAsync(IPage page) => _ = await page.EvaluateAsync("() => { window.sameDocument = true; }");
 
     private static Regex Ending(string end) => new(end + "$", RegexOptions.None, TimeSpan.FromSeconds(1));

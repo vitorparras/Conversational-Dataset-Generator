@@ -28,7 +28,7 @@ internal static class ProtectedColumnFindings
         {
             (null, _) => $"a coluna {column.Qualified} tem a marca de protegida e não consta em ContentColumns.Protected: inclua-a na lista, para o caminho de cifra conhecê-la",
             (_, not "bytea") => $"a coluna protegida {column.Qualified} é do tipo {column.Type} e não bytea: o cifrado se guarda como bytes",
-            _ when listed.Mark != column.Comment => $"a coluna protegida {column.Qualified} tem a marca '{column.Comment}' e a lista diz '{listed.Mark}': a finalidade da chave tem de ser a mesma",
+            ({ Mark: var mark }, _) when mark != column.Comment => $"a coluna protegida {column.Qualified} tem a marca '{column.Comment}' e a lista diz '{mark}': a finalidade da chave tem de ser a mesma",
             _ => null,
         };
     }

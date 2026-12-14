@@ -175,9 +175,10 @@ def test_the_same_seed_repeats_the_failure() -> None:
 
 
 def test_the_same_seed_generates_the_same_cases() -> None:
-    assert first_numbers(PropertyRunner(BUDGET, fixed_seed=3)) == first_numbers(
-        PropertyRunner(BUDGET, fixed_seed=3)
-    )
+    first = first_numbers(PropertyRunner(BUDGET, fixed_seed=3))
+    second = first_numbers(PropertyRunner(BUDGET, fixed_seed=3))
+
+    assert first == second
 
 
 def test_another_seed_generates_other_cases() -> None:

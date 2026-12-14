@@ -1,0 +1,55 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Core.Annotation;
+
+/// <summary>
+/// Reads the file of a taxonomy strictly (decision 0004): JSON whose keys are all known, none repeated and none missing, and then coherent. A key written wrong is a refusal and never a
+/// line ignored, since an axis that was never read cannot be told from a domain that decided to have none; nothing missing takes a default.
+/// </summary>
+public static class TaxonomyFile
+{
+    private static readonly JsonSerializerOptions Strict = Create();
+
+    /// <summary>The taxonomy the bytes declare, or the defects that refuse it.</summary>
+    /// <param name="content">The bytes of the file.</param>
+    public static TaxonomyReading Read(ReadOnlySpan<byte> content)
+    {
+        Taxonomy? declared;
+        try
+        {
+            declared = JsonSerializer.Deserialize<Taxonomy>(content, Strict);
+        }
+        catch (JsonException malformed)
+        {
+            return TaxonomyReading.Refused([$"o arquivo não é JSON no formato da taxonomia em {malformed.Path ?? "$"} (linha {malformed.LineNumber + 1}): chave desconhecida ou repetida, campo ausente ou valor de outro tipo"]);
+        }
+
+        if (declared is null)
+        {
+            return TaxonomyReading.Refused(["o arquivo não declara uma taxonomia"]);
+        }
+
+        var defects = TaxonomyCoherence.DefectsOf(declared);
+        return defects.Count == 0 ? TaxonomyReading.Read(declared) : TaxonomyReading.Refused(defects);
+    }
+
+    /// <summary>The SHA-256 of the bytes, in lowercase hexadecimal: what tells two versions of a file apart.</summary>
+    /// <param name="content">The bytes of the file.</param>
+    public static string DigestOf(ReadOnlySpan<byte> content) => Convert.ToHexStringLower(SHA256.HashData(content));
+
+    private static JsonSerializerOptions Create()
+    {
+        var options = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+            RespectRequiredConstructorParameters = true,
+            RespectNullableAnnotations = true,
+            AllowDuplicateProperties = false,
+        };
+        options.MakeReadOnly(populateMissingResolver: true);
+        return options;
+    }
+}

@@ -433,6 +433,12 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "core.annotation": {
+        "type": "Project",
+        "dependencies": {
+          "Core.Platform": "[0.1.0, )"
+        }
+      },
       "core.boundary": {
         "type": "Project",
         "dependencies": {
@@ -448,6 +454,7 @@
       "core.host": {
         "type": "Project",
         "dependencies": {
+          "Core.Annotation": "[0.1.0, )",
           "Core.Boundary": "[0.1.0, )",
           "Core.Ingestion": "[0.1.0, )",
           "Core.Persistence": "[0.1.0, )",

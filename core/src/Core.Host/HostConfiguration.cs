@@ -1,3 +1,4 @@
+using Core.Annotation;
 using Core.Host.Settings;
 using Core.Host.Supervision;
 using Core.Ingestion;
@@ -71,6 +72,7 @@ internal static class HostConfiguration
                 migrating ? AdmissionConfiguration.SectionWhenMigrating : AdmissionConfiguration.Section,
                 migrating ? MetricsConfiguration.SectionWhenMigrating : MetricsConfiguration.Section,
                 ReplicationConfiguration.Section,
+                migrating ? TaxonomyConfiguration.SectionWhenMigrating : TaxonomyConfiguration.Section,
                 migrating ? VerificationConfiguration.SectionWhenMigrating : VerificationConfiguration.Section,
                 migrating ? SealConfiguration.SectionWhenMigrating : SealConfiguration.Section,
                 MailConfiguration.Section,

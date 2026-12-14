@@ -1,0 +1,36 @@
+{
+  "version": "ensaio-1",
+  "categories": [
+    {
+      "id": "zqx-cat-a",
+      "label": "Categoria ZQX A",
+      "definition": "Definição sintética de ensaio, sem trecho de material real.",
+      "includes": ["exemplo sintético zqx um"],
+      "excludes": ["exemplo sintético zqx dois"],
+      "parent": null,
+      "key": "1"
+    },
+    {
+      "id": "zqx-cat-a1",
+      "label": "Subcategoria ZQX A1",
+      "definition": "Subcategoria sintética de ensaio, filha de zqx-cat-a.",
+      "includes": [],
+      "excludes": [],
+      "parent": "zqx-cat-a",
+      "key": "2"
+    },
+    {
+      "id": "zqx-cat-b",
+      "label": "Categoria ZQX B",
+      "definition": "Outra definição sintética de ensaio.",
+      "includes": [],
+      "excludes": [],
+      "parent": null,
+      "key": "3"
+    }
+  ],
+  "axes": [
+    { "id": "zqx-eixo", "values": ["baixo", "alto"] }
+  ],
+  "undecided_reasons": ["contexto-insuficiente", "fora-da-taxonomia"]
+}

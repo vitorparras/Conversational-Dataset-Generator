@@ -1,3 +1,4 @@
+using Core.Annotation;
 using Core.Host.Screens;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
@@ -18,7 +19,8 @@ internal static class DomainScreensEndpoint
             .WithMetadata(ScreenAccess.Of(DomainsScreen.Title, DomainsPlace, PersonFunctions.Administration, PersonFunctions.Curation));
 
     /// <summary>With no database declared there is no domain to list, and the page says it is the host that cannot, as the routes of JSON do.</summary>
-    private static async Task<IResult> DomainsAsync(HttpContext context, [FromServices] DomainListing? listing, [FromServices] ChainVerificationService? verification)
+    private static async Task<IResult> DomainsAsync(
+        HttpContext context, [FromServices] DomainListing? listing, [FromServices] ChainVerificationService? verification, [FromServices] TaxonomiesInForce? kept)
     {
         if (listing is null)
         {
@@ -28,7 +30,7 @@ internal static class DomainScreensEndpoint
         var last = verification?.Reader is { } reader ? await reader.LastAsync(context.RequestAborted) : null;
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(DomainsScreen.Domains)] = await listing.ListAsync(context.RequestAborted),
+            [nameof(DomainsScreen.Domains)] = CodebookParts.Versioned(await listing.ListAsync(context.RequestAborted), kept),
             [nameof(DomainsScreen.WritesSuspended)] = last is { Passed: false },
         };
         return ScreenResult.Of(context, typeof(DomainsScreen), DomainsScreen.Title, screen);

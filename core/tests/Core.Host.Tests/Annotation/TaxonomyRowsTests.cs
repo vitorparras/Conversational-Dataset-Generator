@@ -1,0 +1,62 @@
+using Core.Annotation;
+using Core.Persistence.Content;
+using Core.Persistence.Domains;
+using Core.Platform.Startup;
+using Core.Tests.Support.Annotation;
+
+namespace Core.Host.Tests.Annotation;
+
+/// <summary>
+/// What the host makes of the taxonomies the start loaded from the synthetic files: the row each version is kept by, with the parent of every subcategory and the values of every
+/// axis, and the list of the domains, each with the version of its taxonomy and of its dimensions, which share the file.
+/// </summary>
+public sealed class TaxonomyRowsTests
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task RowKeepsEveryCategoryWithItsParentEveryAxisValueAndEveryReason()
+    {
+        var kept = await LoadedAsync();
+
+        var row = CodebookParts.RowOf(kept.Of(1)!);
+
+        Assert.Equal(
+            new TaxonomyVersionRow(1, "ensaio-1", kept.Of(1)!.Digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente\nfora-da-taxonomia"),
+            row);
+    }
+
+    [Fact]
+    public async Task RowOfADomainWithNoAxisHasNoValues()
+    {
+        var kept = await LoadedAsync();
+
+        var row = CodebookParts.RowOf(kept.Of(2)!);
+
+        Assert.Equal((null, "zqx-cat-c", "contexto-insuficiente"), (row.AxisValues, row.Categories, row.UndecidedReasons));
+    }
+
+    [Fact]
+    public async Task ListedDomainCarriesTheVersionOfItsTaxonomyAndOfItsDimensionsAndADomainNotLoadedNone()
+    {
+        var kept = await LoadedAsync();
+        var created = DateTimeOffset.UnixEpoch;
+        ListedDomain[] listed = [new(1, "zqx-domain-a", created, null, null), new(3, "zqx-domain-c", created, null, null)];
+
+        Assert.Equal(
+            [new(1, "zqx-domain-a", created, "ensaio-1", "ensaio-1"), new(3, "zqx-domain-c", created, null, null)],
+            CodebookParts.Versioned(listed, kept));
+        Assert.Equal(listed, CodebookParts.Versioned(listed, kept: null));
+    }
+
+    /// <summary>The two synthetic domains as the check of the start loads them.</summary>
+    private static async Task<TaxonomiesInForce> LoadedAsync()
+    {
+        var kept = new TaxonomiesInForce();
+        var check = await new TaxonomyCheck(
+                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(1, "zqx-domain-a"), new(2, "zqx-domain-b")]), TaxonomyFiles.Folder, (_, _) => Task.FromResult<string?>(null), kept)
+            .RunAsync(Token);
+        Assert.Equal(CheckStatus.Passed, check.Status);
+        return kept;
+    }
+}

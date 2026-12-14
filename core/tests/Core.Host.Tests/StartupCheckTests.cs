@@ -51,9 +51,11 @@ public sealed class StartupCheckTests
         Assert.Equal("Passed", checks[17].Outcome);
         Assert.Equal("SmallSliceLimits", checks[18].Name);
         Assert.Equal("Passed", checks[18].Outcome);
-        Assert.Equal("LanguageServiceFolder", checks[19].Name);
+        Assert.Equal("Taxonomy", checks[19].Name);
         Assert.Equal("Passed", checks[19].Outcome);
-        Assert.Equal("LanguageService", checks[20].Name);
+        Assert.Equal("LanguageServiceFolder", checks[20].Name);
         Assert.Equal("Passed", checks[20].Outcome);
+        Assert.Equal("LanguageService", checks[21].Name);
+        Assert.Equal("Passed", checks[21].Outcome);
     }
 }

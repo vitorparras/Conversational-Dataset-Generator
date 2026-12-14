@@ -50,6 +50,9 @@ public static class ContentColumns
     /// <summary>The table of the versions of the list of sanitization steps, written once per domain: names of steps and numbers, never material.</summary>
     public static string SanitizationVersion => "sanitization_version";
 
+    /// <summary>The table of the versions of the taxonomy of each domain, written once per version: identifiers and digests, never a label or a definition.</summary>
+    public static string TaxonomyVersion => "taxonomy_version";
+
     /// <summary>The text as it arrived.</summary>
     public static ProtectedColumn RawText => new(ItemText, "raw_text", LabelPurpose.RawText);
 
@@ -132,6 +135,14 @@ public static class ContentColumns
         new(SanitizationVersion, DomainColumn, ClearKind.Domain),
         new(SanitizationVersion, "version", ClearKind.Motive),
         new(SanitizationVersion, "steps", ClearKind.Steps),
+        new(TaxonomyVersion, IdColumn, ClearKind.Identifier),
+        new(TaxonomyVersion, DomainColumn, ClearKind.Domain),
+        new(TaxonomyVersion, "version", ClearKind.Motive),
+        new(TaxonomyVersion, "digest", ClearKind.Motive),
+        new(TaxonomyVersion, "categories", ClearKind.Motive),
+        new(TaxonomyVersion, "axis_values", ClearKind.Motive),
+        new(TaxonomyVersion, "undecided_reasons", ClearKind.Motive),
+        new(TaxonomyVersion, "loaded_at", ClearKind.Moment),
         new(ReversalMap, IdColumn, ClearKind.Identifier),
         new(ReversalMap, DomainColumn, ClearKind.Domain),
         new(ReversalMap, ItemColumn, ClearKind.Identifier),

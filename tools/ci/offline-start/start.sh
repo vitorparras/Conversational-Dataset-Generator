@@ -28,6 +28,10 @@ export CDG_Tls__CertificateFile="$custody/tls.crt" CDG_Tls__KeyFile="$custody/tl
 mkdir "$custody/serverlog" && : > "$custody/serverlog/postgresql.csv" && chmod 555 "$custody/serverlog"
 export CDG_Audit__ServerLogDirectory="$custody/serverlog" CDG_Audit__CompareInterval=01:00:00
 
+# The folder of the taxonomies, empty: the new database has no domain, so the start reads no file.
+mkdir "$custody/taxonomy"
+export CDG_Taxonomy__Folder="$custody/taxonomy"
+
 ls /sys/class/net > /trace/interfaces.txt
 cp /app/Core.Host /app/appsettings.json /work/
 chmod +x /work/Core.Host

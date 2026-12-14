@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Core.Annotation;
 using Core.Persistence.Connection;
 using Core.Persistence.Domains;
 using Core.Platform.Keys;
@@ -71,9 +72,33 @@ internal static class DomainCreationMode
             return HostLaunch.Ended(ExitCode.ConfigurationRefused);
         }
 
+        if (TaxonomyConfiguration.Folder(loaded.Values) is not { } folder)
+        {
+            await error.WriteLineAsync($"create-domain recusado: falta {TaxonomyConfiguration.FolderPath}, que a criação exige").ConfigureAwait(false);
+            return HostLaunch.Ended(ExitCode.ConfigurationRefused);
+        }
+
+        if (await RefusedCodebookAsync(folder, name, error).ConfigureAwait(false))
+        {
+            return HostLaunch.Ended(ExitCode.DomainCreationRefused);
+        }
+
         using var reading = await MasterKeyConfiguration.SourceOf(loaded.Values).ReadAsync(CancellationToken.None).ConfigureAwait(false);
         await using var dataSource = NpgsqlDataSource.Create(database.ConnectionString!);
         return HostLaunch.Ended(await CreateAsync(dataSource, reading, name, new Words(output, error)).ConfigureAwait(false));
+    }
+
+    /// <summary>Whether the domain has no valid file of its taxonomy in the folder, which keeps it from being created (issue 120): a domain without one would stop the next start.</summary>
+    internal static async Task<bool> RefusedCodebookAsync(string folder, string name, TextWriter error)
+    {
+        var defects = TaxonomyFolder.DefectsOf(folder, name);
+        if (defects.Count > 0)
+        {
+            await error.WriteLineAsync($"create-domain recusado, nada foi gravado: o arquivo da taxonomia do domínio, em {TaxonomyConfiguration.FolderPath}: {string.Join("; ", defects)}")
+                .ConfigureAwait(false);
+        }
+
+        return defects.Count > 0;
     }
 
     /// <summary>The creation itself, over a source that was read: the key is not read again, and nothing of it is written.</summary>

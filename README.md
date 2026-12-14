@@ -103,7 +103,7 @@ CDG_DATABASE__PASSWORD="$(cat "$SECRETS/app_password")" dotnet run --project cor
   --Installation:Kind=demonstracao --Passwords:WorkFactor=ITERACOES --Passwords:ResetLinkLifetime=01:00:00 \
   --Passwords:ResetLinkAddress=https://127.0.0.1:5080 --Session:IdleTimeout=00:30:00 --Session:AbsoluteTimeout=08:00:00 \
   --Grants:MaximumDays=90 --Grants:NoticeLead=7 --Ingestion:Conditions=restrita,intermediaria,permissiva --Ingestion:ReviewSampleSize=5 \
-  --Metrics:SmallSliceLimits=dominio-a=10,dominio-b=5 \
+  --Metrics:SmallSliceLimits=dominio-a=10,dominio-b=5 --Taxonomy:Folder="$TAXONOMIA" \
   --Custody:VerificationInterval=00:05:00 \
   --Custody:SealSituation=Manual --Custody:InstallationId="$(cat "$KEYS/instalacao")" \
   --MasterKey:File="$KEYS/chave" --MasterKey:LabelsFile="$KEYS/rotulos" --MasterKey:EpochsFile="$KEYS/epocas" \
@@ -113,7 +113,8 @@ CDG_DATABASE__PASSWORD="$(cat "$SECRETS/app_password")" dotnet run --project cor
 ```
 
 `ITERACOES` is a placeholder for the password work factor
-([0047](docs/decisoes/0047-fator-de-trabalho-das-senhas.md)). A real installation writes `real` in
+([0047](docs/decisoes/0047-fator-de-trabalho-das-senhas.md)), and `TAXONOMIA` the absolute folder with
+the taxonomy file of each domain ([064](docs/operacao/064-arquivo-da-taxonomia.md)). A real installation writes `real` in
 place of `demonstracao` and also declares `--Custody:LastRecoveryTest` and `--Custody:Holder`
 ([024](docs/operacao/024-arquivos-de-custodia-da-chave.md)). Next come the first person
 ([028](docs/operacao/028-criar-primeira-pessoa.md)), the screens at `https://127.0.0.1:5080/` and

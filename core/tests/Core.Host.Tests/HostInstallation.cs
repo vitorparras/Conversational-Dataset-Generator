@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Core.Tests.Support.Annotation;
 using Core.Tests.Support.Audit;
 using Core.Tests.Support.Custody;
 using Core.Tests.Support.Net;
@@ -31,6 +32,9 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
 
     /// <summary>Whether the arguments the host receives also give the limit of the small slice of each domain, which the serving mode cannot start without.</summary>
     public bool DeclaresSmallSliceLimits { get; init; } = true;
+
+    /// <summary>Whether the arguments the host receives also give the folder of the taxonomy of each domain, which the serving mode cannot start without.</summary>
+    public bool DeclaresTaxonomyFolder { get; init; } = true;
 
     /// <summary>Whether the arguments the host receives also give the interval of the verification of the chain, which the serving mode cannot start without.</summary>
     public bool DeclaresVerificationInterval { get; init; } = true;
@@ -88,6 +92,11 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
             if (DeclaresSmallSliceLimits)
             {
                 arguments.Add(SmallSliceLimitsArgument);
+            }
+
+            if (DeclaresTaxonomyFolder)
+            {
+                arguments.Add($"--Taxonomy:Folder={TaxonomyFiles.Folder}");
             }
 
             if (DeclaresVerificationInterval)

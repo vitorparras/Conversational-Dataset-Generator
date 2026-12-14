@@ -713,34 +713,40 @@
               "integer",
               "string"
             ],
-            "format": "int64"
+            "format": "int64",
+            "description": "The item annotated, of the domain of the session."
           },
           "categories": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The categories, in any order: the version gives the order they are written in."
           },
           "principals": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The principal, one of the categories; more than one, or one with the tie, is a defect."
           },
           "tie": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether who annotates declares a tie among the categories, which derives the principal from the order of the version."
           },
           "axes": {
             "type": "object",
             "additionalProperties": {
               "type": "string"
-            }
+            },
+            "description": "The value of each axis, by the axis."
           },
           "undecided": {
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Why who annotates does not decide, one of the reasons of the version; with it, no category, principal, tie or value goes."
           },
           "corrects": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -749,10 +755,12 @@
               "integer",
               "string"
             ],
-            "format": "int64"
+            "format": "int64",
+            "description": "The annotation of the same item, by the same person, this one corrects."
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "What who annotates sends of an annotation: the item, the categories and the principal, or the tie, and one value per axis; or \"not decided\" with its reason; and the annotation\nit corrects, when it corrects one. The domain, the author, the version, the provenance and the moment are never among it."
       },
       "AuditComparisonResult": {
         "enum": [

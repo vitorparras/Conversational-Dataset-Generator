@@ -227,8 +227,8 @@ public sealed class AnnotationRouteTests
             return (response.StatusCode, body.RootElement.Clone());
         }
 
-        /// <summary>The first column of the rows the statement reads as the owner, past the policy of the domain.</summary>
-        internal Task<IReadOnlyList<string>> ReadAsync(string statement) => submissions.Database.FirstColumnAsOwnerAsync(statement);
+        /// <summary>The first column of the rows the statement reads as the owner, inside the domain of the session, as the policy of the table asks.</summary>
+        internal Task<IReadOnlyList<string>> ReadAsync(string statement) => submissions.StoredAsync(statement);
 
         public async ValueTask DisposeAsync()
         {

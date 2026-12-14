@@ -9,7 +9,7 @@ namespace Core.Persistence.Tests.Custody;
 /// <summary>
 /// The function that tells the audit the domain of the item of an event, over a database with two domains, a batch in each, an item in the second and a grant in the second: the answer is
 /// the number of the domain and nothing else, whatever domain the session declared, and no table that holds material is read to find it. The function that lists the items of one
-/// domain, which the filter of the audit by domain uses, answers only identifiers, and the page filtered by domain finds the domain only of the events it shows (#1300) and lists the
+/// domain, which the filter of the audit by domain uses, answers only identifiers, and the page filtered by domain finds the domain only of the events it shows and lists the
 /// items of the domain once, over a large stock too.
 /// </summary>
 [Trait("Category", "Database")]
@@ -79,6 +79,9 @@ public sealed class EventDomainTests
         """;
 
     private const int Stock = 20_000;
+
+    private const string StockByDomain = "SELECT count(*) FILTER (WHERE g.domain_id = 1) || ',' || count(*) FILTER (WHERE g.domain_id = 2) FROM public.custody_event e "
+        + "JOIN public.domain_grant g ON e.item_kind = 'domain_grant' AND g.id = e.item_id";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -223,12 +226,13 @@ public sealed class EventDomainTests
         var clock = Stopwatch.StartNew();
         var page = await new AccessSeries(source).PageAsync(filter, Token);
         clock.Stop();
-        TestContext.Current.TestOutputHelper?.WriteLine(string.Create(
+        TestContext.Current.TestOutputHelper!.WriteLine(string.Create(
             CultureInfo.InvariantCulture, $"page filtered by domain over {2 * Stock} events: {clock.Elapsed.TotalMilliseconds:F0} ms"));
 
         Assert.Equal(filter.Take, page.Count);
         Assert.Equal(["zqx-domain-b"], page.Select(line => line.Domain).Distinct());
         Assert.Equal(["1"], await database.FirstColumnAsOwnerAsync("SELECT count(*)::text FROM public.zqx_listings"));
+        Assert.Equal([$"{Stock},{Stock}"], await database.FirstColumnAsOwnerAsync(StockByDomain));
     }
 
     private static int? IntOf(NpgsqlDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetInt32(column);

@@ -226,6 +226,19 @@ public sealed class IngestionBatchesTests
         Assert.Equal((BatchOutcome.WithoutGrant, null), (refused.Outcome, await world.ScalarAsync(IngestionWorld.Events)));
     }
 
+    /// <summary>An opening that acts for the system, as the sample of the recovery does, is declared as the system and not as the person who opens it (#115).</summary>
+    [DatabaseFact]
+    public async Task OpeningThatActsForTheSystemIsDeclaredAsTheSystemAndNotAsThePersonWhoOpensIt()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        _ = await world.ScalarAsync("UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = @person", ("person", IngestionWorld.Person));
+
+        var opened = await IngestionWorld.BatchesOf(world).OpenAsync(
+            new BatchOpening(IngestionWorld.Domain, IngestionWorld.Person) { Actor = ContentActor.Of(SystemWork.RecoveryRehearsal) }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(BatchOutcome.Opened, opened.Outcome);
+    }
+
     [DatabaseFact]
     public async Task PersonWhoIsNotActiveCannotOpenABatchAndLeavesNoEvent()
     {

@@ -24,6 +24,7 @@ public sealed class CustodyPasswordChangedEventTests
     [Theory]
     [InlineData(0, 1, "personId")]
     [InlineData(-3, 1, "personId")]
+    [InlineData(0, -1, "personId")]
     [InlineData(7, -1, "sessionsEnded")]
     public void ANumberThatIsNoPersonOrNoCountIsRefusedByItsParameter(long personId, int ended, string parameter)
     {

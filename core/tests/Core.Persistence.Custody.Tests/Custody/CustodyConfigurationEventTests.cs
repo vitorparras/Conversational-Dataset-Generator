@@ -54,6 +54,39 @@ public sealed class CustodyConfigurationEventTests
         Assert.Equal((parameter, parameter), (approving.ParamName, refusing.ParamName));
     }
 
+    [Fact]
+    public void TheChangeInForceIsTheSystemsAboutThatChangeWithTheSequenceOfTheApprovalAsTheReference()
+    {
+        var inForce = CustodyEvent.ConfigurationInForce(41, 300);
+
+        Assert.Equal(
+            (CustodyAuthor.System, new CustodyItem(CustodyItemKind.ConfigurationChange, 41), CustodyStep.ConfigurationInForce, CustodyReason.AdministrativeAct, "300"),
+            (inForce.Author, inForce.Item, inForce.Step, inForce.Reason, inForce.Reference));
+    }
+
+    [Theory]
+    [InlineData(0, 300, "changeId")]
+    [InlineData(41, 0, "approvalSequence")]
+    public void TheChangeInForceOnANumberThatIsNoChangeOrNoSequenceIsRefusedByItsParameter(long changeId, long approvalSequence, string parameter) =>
+        Assert.Equal(parameter, Assert.Throws<ArgumentOutOfRangeException>(() => CustodyEvent.ConfigurationInForce(changeId, approvalSequence)).ParamName);
+
+    [Fact]
+    public void TheChangeNotAppliedIsTheSystemsAboutThatChangeWithTheReasonAndTheSequenceOfTheApproval()
+    {
+        var notApplied = CustodyEvent.ConfigurationNotApplied(41, "value_refused", 300);
+
+        Assert.Equal(
+            (CustodyAuthor.System, new CustodyItem(CustodyItemKind.ConfigurationChange, 41), CustodyStep.ConfigurationNotApplied, CustodyReason.AdministrativeAct, "value_refused/300"),
+            (notApplied.Author, notApplied.Item, notApplied.Step, notApplied.Reason, notApplied.Reference));
+    }
+
+    [Theory]
+    [InlineData(0, "value_refused", 300, "changeId")]
+    [InlineData(41, " ", 300, "reasonCode")]
+    [InlineData(41, "value_refused", 0, "approvalSequence")]
+    public void TheChangeNotAppliedIsRefusedByTheParameterThatIsNoChangeNoReasonOrNoSequence(long changeId, string reasonCode, long approvalSequence, string parameter) =>
+        Assert.Equal(parameter, Assert.ThrowsAny<ArgumentException>(() => CustodyEvent.ConfigurationNotApplied(changeId, reasonCode, approvalSequence)).ParamName);
+
     [Theory]
     [InlineData(CustodyStep.ConfigurationSubmitted)]
     [InlineData(CustodyStep.ConfigurationApproved)]

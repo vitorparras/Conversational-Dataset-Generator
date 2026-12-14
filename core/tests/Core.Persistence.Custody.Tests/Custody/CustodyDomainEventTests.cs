@@ -27,6 +27,22 @@ public sealed class CustodyDomainEventTests
             () => CustodyEvent.Of(CustodyAuthor.Person(5), new CustodyItem(CustodyItemKind.Domain, 9), CustodyStep.DomainCreated, CustodyReason.AdministrativeAct));
 
     [Fact]
+    public void RotationOfTheLabelsIsTheSystemsAboutThatDomainWithTheGenerationAsTheReference()
+    {
+        var rotated = CustodyEvent.DomainLabelRotated(7, 2);
+
+        Assert.Equal(
+            (CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, 7), CustodyStep.DomainLabelRotated, CustodyReason.AdministrativeAct, "v2", null),
+            (rotated.Author, rotated.Item, rotated.Step, rotated.Reason, rotated.Reference, rotated.Corrects));
+    }
+
+    [Theory]
+    [InlineData(0, 2, "domainId")]
+    [InlineData(7, 1, "version")]
+    public void RotationOfTheLabelsOfNoDomainOrToTheFirstGenerationIsRefusedByItsParameter(int domainId, int version, string parameter) =>
+        Assert.Equal(parameter, Assert.Throws<ArgumentOutOfRangeException>(() => CustodyEvent.DomainLabelRotated(domainId, version)).ParamName);
+
+    [Fact]
     public void TheKindAndTheStepAreWrittenUnderTheirNames() =>
         Assert.Equal(("domain", "domain_created"), (CustodyNames.Of(CustodyItemKind.Domain), CustodyNames.Of(CustodyStep.DomainCreated)));
 }

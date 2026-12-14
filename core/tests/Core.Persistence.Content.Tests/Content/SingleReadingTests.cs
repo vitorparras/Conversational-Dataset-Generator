@@ -47,6 +47,7 @@ public sealed class SingleReadingTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var item = await ItemAsync(world);
+        var another = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx b", "sanitizado zqx b", "pseudonimizado zqx b"), Token);
         var held = await world.PersonAsync("zqx-active");
         var other = await world.PersonAsync("zqx-curator");
         await using var holder = await HolderAsync(world);
@@ -55,12 +56,14 @@ public sealed class SingleReadingTests
         var waiting = Reader(world).OpenOnceAsync(ContentActor.Person(held), 1, item, 0, Token);
         await WaitingAsync(world, 1);
         var free = await Reader(world).OpenOnceAsync(ContentActor.Person(other), 1, item, 0, Token).WaitAsync(Patience, Token);
+        // The lock is of the pair: the person who waits on one item still opens another.
+        var elsewhere = await Reader(world).OpenOnceAsync(ContentActor.Person(held), 1, another, 0, Token).WaitAsync(Patience, Token);
         var stillWaiting = !waiting.IsCompleted;
         await holding.RollbackAsync(Token);
         var released = await waiting.WaitAsync(Patience, Token);
 
-        Assert.Equal((ContentReadOutcome.Read, true, ContentReadOutcome.Read), (free.Outcome, stillWaiting, released.Outcome));
-        Assert.Equal((1L, 1L), (await world.ScalarAsync(ReadingsOf, ("person", other)), await world.ScalarAsync(ReadingsOf, ("person", held))));
+        Assert.Equal((ContentReadOutcome.Read, ContentReadOutcome.Read, true, ContentReadOutcome.Read), (free.Outcome, elsewhere.Outcome, stillWaiting, released.Outcome));
+        Assert.Equal((1L, 2L), (await world.ScalarAsync(ReadingsOf, ("person", other)), await world.ScalarAsync(ReadingsOf, ("person", held))));
     }
 
     private static MaterialReader Reader(ContentWorld world) => new(world.DataSource, world.Content);

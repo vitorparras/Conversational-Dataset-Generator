@@ -165,6 +165,9 @@ public sealed partial class CollectionScreensRouteTests
         await using var world = await EmptyingWorld.CreateAsync();
         await world.AddItemsAsync(1, await SubmittedBatchAsync(world, "declared", world.Auditor));
         await world.AddItemsAsync(1, await SubmittedBatchAsync(world, "unknown", world.CuratorOfTheOtherDomain));
+        // Who submitted only to another domain, or only a batch not accepted, is not offered.
+        _ = await SubmittedBatchAsync(world, "declared", world.Curator, domain: 2);
+        _ = await SubmittedBatchAsync(world, "declared", world.Curator, state: "open");
         await using var host = await StartAsync(world);
 
         var byAuditor = await PageAsync(host, $"{ScreenPaths.Collection}?enviado-por={world.Auditor}", world.Curator);
@@ -253,15 +256,15 @@ public sealed partial class CollectionScreensRouteTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, listed.StatusCode);
     }
 
-    // A batch accepted in the first domain as a submission opens one, with its receipt and the state of its origin, seeded by the owner outside the system as the batch of the world is.
-    private static async Task<long> SubmittedBatchAsync(EmptyingWorld world, string origin, long person)
+    // A batch, accepted in the first domain unless told otherwise, as a submission opens one, with its receipt and the state of its origin, seeded by the owner outside the system as the batch of the world is.
+    private static async Task<long> SubmittedBatchAsync(EmptyingWorld world, string origin, long person, int domain = 1, string state = "accepted")
     {
         await world.RunAsOwnerAsync(
             "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_is_born_open",
             "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
-            "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)",
+            $"SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '{domain}', true)",
             "INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition, closed_at, submission, received_bytes, received_digest, origin_state) "
-            + $"SELECT 1, 'accepted', {person}, 'restrita', now(), md5(random()::text), 1, encode(sha256('zqx'::bytea), 'hex'), '{origin}'",
+            + $"SELECT {domain}, '{state}', {person}, 'restrita', CASE WHEN '{state}' = 'open' THEN NULL ELSE now() END, md5(random()::text), 1, encode(sha256('zqx'::bytea), 'hex'), '{origin}'",
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_is_born_open",
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
         return long.Parse((await world.StoredAsync("SELECT max(id)::text FROM content.ingestion_batch")).Single(), CultureInfo.InvariantCulture);

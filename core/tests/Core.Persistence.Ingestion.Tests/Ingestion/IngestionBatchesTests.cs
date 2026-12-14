@@ -226,6 +226,34 @@ public sealed class IngestionBatchesTests
         Assert.Equal((BatchOutcome.WithoutGrant, null), (refused.Outcome, await world.ScalarAsync(IngestionWorld.Events)));
     }
 
+    /// <summary>An opening that acts for the system, as the sample of the recovery does, is declared as the system and not as the person who opens it (#115).</summary>
+    [DatabaseFact]
+    public async Task OpeningThatActsForTheSystemIsDeclaredAsTheSystemAndNotAsThePersonWhoOpensIt()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        _ = await world.ScalarAsync("UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = @person", ("person", IngestionWorld.Person));
+
+        var opened = await IngestionWorld.BatchesOf(world).OpenAsync(
+            new BatchOpening(IngestionWorld.Domain, IngestionWorld.Person) { Actor = ContentActor.Of(SystemWork.RecoveryRehearsal) }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(BatchOutcome.Opened, opened.Outcome);
+    }
+
+    /// <summary>A closing that acts for the system, as the sample of the recovery does, is declared as the system and not as the person whose submission it is (#115).</summary>
+    [DatabaseFact]
+    public async Task ClosingThatActsForTheSystemIsDeclaredAsTheSystemAndNotAsThePersonWhoSubmitted()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+        await ReviewedBatches.ReviewCleanAsync(world.DataSource, IngestionWorld.Domain, batch, IngestionWorld.Person);
+        _ = await world.ScalarAsync("UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = @person", ("person", IngestionWorld.Person));
+        var closing = new BatchClosing(IngestionWorld.Domain, batch, CustodyAuthor.System) { Submitter = IngestionWorld.Person, ActingFor = ContentActor.Of(SystemWork.RecoveryRehearsal) };
+
+        var accepted = await IngestionWorld.BatchesOf(world).AcceptAsync(closing, TestContext.Current.CancellationToken);
+
+        Assert.Equal(BatchOutcome.Accepted, accepted.Outcome);
+    }
+
     [DatabaseFact]
     public async Task PersonWhoIsNotActiveCannotOpenABatchAndLeavesNoEvent()
     {

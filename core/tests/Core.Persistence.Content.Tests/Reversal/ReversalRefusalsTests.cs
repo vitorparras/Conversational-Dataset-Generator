@@ -74,6 +74,30 @@ public sealed class ReversalRefusalsTests
     }
 
     [DatabaseFact]
+    public async Task RequestThatDoesNotExistIsNotFoundForTheCuratorAndRecordsNothing()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var events = await CountAsync(world, CountEvents);
+
+        var authorized = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, 9_999, 3), DateTimeOffset.UtcNow.AddDays(7), Token);
+
+        Assert.Equal((ReversalOutcome.NotFound, events), (authorized.Outcome, await CountAsync(world, CountEvents)));
+    }
+
+    [DatabaseFact]
+    public async Task RequestThatDoesNotExistIsRefusedByTheFunctionForWhoeverIsNotCurationAndTheRefusalIsRecorded()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var events = await CountAsync(world, CountEvents);
+
+        var authorized = await world.ReversalRequests.AuthorizeAsync(new ReversalAct(1, 9_999, 1), DateTimeOffset.UtcNow.AddDays(7), Token);
+
+        Assert.Equal(
+            (ReversalOutcome.NotCuration, events + 1, "reversal_request|9999|reversal_authorization_refused|reversal_function||1"),
+            (authorized.Outcome, await CountAsync(world, CountEvents), await LastEventAsync(world)));
+    }
+
+    [DatabaseFact]
     public async Task DeclinedRequestIsNeverAuthorized()
     {
         await using var world = await ContentWorld.CreateAsync();

@@ -17,6 +17,34 @@ public sealed class ContentTransactionGuardTests
         Assert.Equal("dataSource", refused.ParamName);
     }
 
+    [Fact]
+    public async Task OpeningWithoutWhoTheTransactionActsForIsRefusedByTheActorParameterWithoutOpeningAConnection()
+    {
+        using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+
+        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => ContentTransaction.BeginAsync(dataSource, null!, 1, IsolationLevel.Serializable, CancellationToken.None));
+
+        Assert.Equal("actor", refused.ParamName);
+    }
+
+    [Fact]
+    public void DeclarationWithoutItsStatementIsRefusedByTheDeclarationParameter()
+    {
+        var refused = Assert.Throws<ArgumentNullException>(() => ContentTransaction.Bind(null!, ContentActor.Of(SystemWork.GuaranteeCheck), 1));
+
+        Assert.Equal("declaration", refused.ParamName);
+    }
+
+    [Fact]
+    public void DeclarationWithoutWhoTheTransactionActsForIsRefusedByTheActorParameter()
+    {
+        using var declaration = new NpgsqlCommand();
+
+        var refused = Assert.Throws<ArgumentNullException>(() => ContentTransaction.Bind(declaration, null!, 1));
+
+        Assert.Equal(("actor", 0), (refused.ParamName, declaration.Parameters.Count));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

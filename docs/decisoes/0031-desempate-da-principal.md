@@ -1,6 +1,7 @@
 # 0031 — O desempate da categoria principal
 
-> Decisão vigente. 2026-10-07. Completa a decisão 0022.
+> Decisão substituída por [0083](0083-principal-derivada-gravada-como-valor.md) quanto à principal
+> derivada quando a ordem muda. 2026-10-07. Completa a decisão 0022.
 
 ## Contexto
 

@@ -5,7 +5,10 @@ using Npgsql;
 
 namespace Core.Persistence.Tests.Content;
 
-/// <summary>The readings of the pseudonymized text of an item are counted in the chain, by the item and by the person who read it, and nothing is counted for anyone else.</summary>
+/// <summary>
+/// The readings of the pseudonymized text of an item, or of the items of a material together, are counted in the chain, by the item and by the person who read it, and nothing is
+/// counted for anyone else.
+/// </summary>
 public sealed class ItemReadingsTests
 {
     // Port 1 refuses at once: a check that let a refused call through would fail on the connection, not on the argument.
@@ -33,6 +36,11 @@ public sealed class ItemReadingsTests
             (await readings.CountAsync(ContentActor.Person(reader), 1, item, TestContext.Current.CancellationToken),
              await readings.CountAsync(ContentActor.Person(reader), 1, other, TestContext.Current.CancellationToken),
              await readings.CountAsync(ContentActor.Person(curator), 1, item, TestContext.Current.CancellationToken)));
+        Assert.Equal(
+            (2L, 0L, 0L),
+            (await readings.CountAsync(ContentActor.Person(reader), 1, [item, other], TestContext.Current.CancellationToken),
+             await readings.CountAsync(ContentActor.Person(reader), 1, [other], TestContext.Current.CancellationToken),
+             await readings.CountAsync(ContentActor.Person(curator), 1, [item, other], TestContext.Current.CancellationToken)));
     }
 
     // Each refusal is checked with arguments that would pass the checks after it, so that the one named is the one that refuses.

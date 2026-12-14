@@ -71,6 +71,12 @@ public sealed partial class ContentWriter
     /// <summary>The texts of the item sealed once, and the parameters of its row made anew for each attempt, since a parameter belongs to one command.</summary>
     private static Func<NpgsqlParameter[]> ItemParameters(long batchId, NewItemText item, ItemSealing sealing)
     {
+        // Only a marker the map holds for an author goes in clear, so that no name can take its place.
+        if (item.Structure?.AuthorMarker is { } author && item.Map?.Any(entry => entry.Author && string.Equals(entry.Marker, author, StringComparison.Ordinal)) != true)
+        {
+            throw new ArgumentException("The author of the item is not a marker its map holds for an author.", nameof(item));
+        }
+
         var raw = sealing.Seal(ContentColumns.RawText, item.Raw);
         var sanitized = sealing.SealIfAny(ContentColumns.SanitizedText, item.Sanitization?.Text);
         var trail = sealing.SealIfAny(ContentColumns.SanitizationTrail, item.Sanitization?.Trail);
@@ -80,8 +86,16 @@ public sealed partial class ContentWriter
         [
             Batch(batchId), Bytes("raw", raw), Bytes("sanitized", sanitized), Bytes("occurrences", occurrences), Bytes("pseudonymized", pseudonymized),
             .. KeyOf(sealing), .. Declared(item.Accommodation), .. Counted(item.Occurrences), .. Sanitized(item.Sanitization, trail),
-            Text("model", item.ModelVersion), Text("contract", item.ContractVersion),
+            Text("model", item.ModelVersion), Text("contract", item.ContractVersion), .. Placed(item.Structure),
         ];
+    }
+
+    private static IEnumerable<NpgsqlParameter> Placed(ItemStructure? structure)
+    {
+        yield return new NpgsqlParameter("position", NpgsqlDbType.Integer) { Value = (object?)structure?.Position ?? DBNull.Value };
+        yield return new NpgsqlParameter("replies_to", NpgsqlDbType.Integer) { Value = (object?)structure?.RepliesTo ?? DBNull.Value };
+        yield return new NpgsqlParameter("said_at", NpgsqlDbType.TimestampTz) { Value = (object?)structure?.SaidAt?.ToUniversalTime() ?? DBNull.Value };
+        yield return Text("author_marker", structure?.AuthorMarker);
     }
 
     private static IEnumerable<NpgsqlParameter> Declared(ItemAccommodation? accommodation)

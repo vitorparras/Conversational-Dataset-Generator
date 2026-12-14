@@ -32,10 +32,10 @@ consigo mesma é o teto do que se pode esperar entre pessoas diferentes.
 
 ## O que o anotador vê
 
-O texto sanitizado, a estrutura que a forma exige — autoria por mensagem e ordem, numa conversa —,
-as definições da taxonomia com os exemplos do que inclui e do que não inclui, e a opção de marcar o
-item como não decidível, com motivo. Sem essa opção explícita o anotador chuta, e o chute entra no
-dataset como decisão.
+O texto pseudonimizado, a estrutura que a forma exige — autoria por mensagem e ordem, numa
+conversa —, as definições da taxonomia com os exemplos do que inclui e do que não inclui, e a opção
+de marcar o item como não decidível, com motivo. Sem essa opção explícita o anotador chuta, e o
+chute entra no dataset como decisão.
 
 Os itens chegam em ordem sorteada por pessoa, para que a queda de atenção no fim da sessão não
 recaia nos mesmos itens para todo mundo.

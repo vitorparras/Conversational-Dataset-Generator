@@ -1,7 +1,8 @@
 # 018 — Telas de anotação e arbitragem
 
 > Descrição. 2026-11-04.
-> Estado no código: nenhuma tela existe; as rotas estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: a N2 lê o item (#126), ainda sem o formulário; as rotas estão em
+> `core/src/Core.Host/Endpoints/`.
 
 Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de teclado são da
 [0010](../decisoes/0010-tecnologia-da-interface.md); os padrões comuns, da
@@ -19,6 +20,21 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - #126 ler o item, com busca e ordenação; #127 várias categorias e a principal pelo teclado.
 - #128 rascunho preservado; #129 material inteiro e escopo da leitura.
 - #130 marcação de apoio; #131 relato de dado pessoal; #132 glossário; #133 decisões de critério.
+
+## A leitura do item na N2 (#126)
+
+- `/anotar/itens/{id}`, só da Anotação do domínio de trabalho; outra função e item fora do acervo
+  aceito do domínio recebem o endereço que não existe. Até a atribuição, qualquer item aceito abre.
+- A tela tem três peças: a página, a região do texto (`texto`) e o formulário ao lado, fora da
+  região. O endereço mostra o contorno do bloco e não abre texto. Bloco, busca, ordem e autoria vão
+  por POST, como no acervo, e a região é trocada. O POST reenviado responde 409 e não lê nada.
+- O material vem em blocos de 4 itens, com "Bloco 2 de 5" no título da região. A estrutura sai da
+  ingestão: posição, resposta, momento e o marcador do autor da mensagem ou do comentário, nunca o
+  nome ([dado pessoal](../privacidade/001-dado-pessoal.md)). Item ingerido antes diz que a estrutura
+  não foi declarada e segue a ordem de entrada.
+- O texto é cifrado ([0030](../decisoes/0030-qual-texto-fica-em-claro.md)). Cada item aberto, pelo
+  bloco ou pela busca, é uma leitura registrada, e o bloco abre tudo ou nada. Só o botão da busca
+  abre o material inteiro; o bloco postado com o termo abre só o bloco e marca os achados dele.
 
 ## Observações
 

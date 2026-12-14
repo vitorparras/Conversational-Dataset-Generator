@@ -19,6 +19,10 @@ public static class ContentColumns
     private const string RerunItemTable = "sanitization_rerun_item";
     private const string AuthorizationTable = "reversal_authorization";
     private const string RevelationTable = "reversal_revelation";
+    private const string PositionColumn = "position";
+    private const string RepliesToColumn = "replies_to";
+    private const string SaidAtColumn = "said_at";
+    private const string AuthorMarkerColumn = "author_marker";
 
     /// <summary>The table of the texts of an item.</summary>
     public static string ItemText => "item_text";
@@ -131,6 +135,10 @@ public static class ContentColumns
         new(ItemText, "sanitization_untreated", ClearKind.Counts),
         new(ItemText, "model_version", ClearKind.Motive),
         new(ItemText, "contract_version", ClearKind.Motive),
+        new(ItemText, PositionColumn, ClearKind.Epoch),
+        new(ItemText, RepliesToColumn, ClearKind.Epoch),
+        new(ItemText, SaidAtColumn, ClearKind.Moment),
+        new(ItemText, AuthorMarkerColumn, ClearKind.Motive),
         new(SanitizationVersion, IdColumn, ClearKind.Identifier),
         new(SanitizationVersion, DomainColumn, ClearKind.Domain),
         new(SanitizationVersion, "version", ClearKind.Motive),
@@ -160,6 +168,10 @@ public static class ContentColumns
         new(ItemListing, BatchColumn, ClearKind.Identifier),
         new(ItemListing, "recorded_at", ClearKind.Moment),
         new(ItemListing, "accommodated_into", ClearKind.Motive),
+        new(ItemListing, PositionColumn, ClearKind.Epoch),
+        new(ItemListing, RepliesToColumn, ClearKind.Epoch),
+        new(ItemListing, SaidAtColumn, ClearKind.Moment),
+        new(ItemListing, AuthorMarkerColumn, ClearKind.Motive),
         new(ItemCleared, IdColumn, ClearKind.Identifier),
         new(ItemCleared, DomainColumn, ClearKind.Domain),
         new(ItemCleared, ItemColumn, ClearKind.Identifier),
@@ -206,7 +218,7 @@ public static class ContentColumns
         new(ReplicationOccurrence, "text_digest", ClearKind.Motive),
         new(ReplicationOccurrence, "sender_digest", ClearKind.Motive),
         new(ReplicationOccurrence, "text_length", ClearKind.Epoch),
-        new(ReplicationOccurrence, "said_at", ClearKind.Moment),
+        new(ReplicationOccurrence, SaidAtColumn, ClearKind.Moment),
         new(ReplicationOccurrence, WrittenInColumn, ClearKind.Transaction),
         new(ReplicationMark, IdColumn, ClearKind.Identifier),
         new(ReplicationMark, DomainColumn, ClearKind.Domain),

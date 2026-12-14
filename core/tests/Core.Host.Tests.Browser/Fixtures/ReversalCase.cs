@@ -33,10 +33,10 @@ internal sealed class ReversalCase : IAsyncDisposable
 
     private readonly PostGate gate;
 
-    internal ReversalCase(ScreenHost host, string second, long secondId, PostGate gate)
+    internal ReversalCase(ScreenHost host, (string Second, string Annotator) people, long secondId, PostGate gate)
     {
         Host = host;
-        Second = second;
+        (Second, Annotator) = people;
         SecondId = secondId;
         this.gate = gate;
     }
@@ -48,6 +48,9 @@ internal sealed class ReversalCase : IAsyncDisposable
 
     public long SecondId { get; }
 
+    /// <summary>The person of the annotation of the domain, with the password of the run, who reads the items to annotate (issue 126).</summary>
+    public string Annotator { get; }
+
     /// <summary>How many posts of a revelation reached the server.</summary>
     public int Reveals => gate.Posts;
 
@@ -55,16 +58,21 @@ internal sealed class ReversalCase : IAsyncDisposable
     public static async Task<ReversalCase> StartAsync(CancellationToken cancellationToken)
     {
         var second = $"zqx-curadoria-2-{Guid.NewGuid():N}";
+        var annotator = $"zqx-anotacao-{Guid.NewGuid():N}";
         long secondId = 0;
         var gate = new PostGate(request => request.Path.StartsWithSegments(ScreenPaths.ReversalMine) && request.Path.Value?.EndsWith("/revelar", StringComparison.Ordinal) == true);
         var host = await ScreenHost.StartAsync(
             new ScreenParts
             {
                 Services = (services, setup) =>
-                    _ = services.AddSingleton<DomainGrants>(provider => new GrantedToTheCuration(provider.GetRequiredService<NpgsqlDataSource>(), [setup.People.Curator, second]))
+                    _ = services.AddSingleton<DomainGrants>(provider => new GrantedToTheCuration(provider.GetRequiredService<NpgsqlDataSource>(), [setup.People.Curator, second, annotator]))
                         .AddSingleton(provider => new ServiceCollection().AddSingleton(provider.GetRequiredService<NpgsqlDataSource>())
                             .AddSingleton<IMasterKeySource>(new SyntheticKey()).BuildServiceProvider()),
-                Screens = BatchRoutes.Map,
+                Screens = routes =>
+                {
+                    BatchRoutes.Map(routes);
+                    MarkingScreensEndpoint.Map(routes);
+                },
                 Pipeline = (started, parts) =>
                 {
                     _ = started.Use(gate.ServeAsync);
@@ -77,10 +85,12 @@ internal sealed class ReversalCase : IAsyncDisposable
                     secondId = await started.AddPersonAsync(second, PersonFunctions.Curation, cancellationToken);
                     await SeededGrants.GrantAsync(started.Database, started.CuratorId, Domain, PersonFunctions.Curation);
                     await SeededGrants.GrantAsync(started.Database, secondId, Domain, PersonFunctions.Curation);
+                    var annotatorId = await started.AddPersonAsync(annotator, PersonFunctions.Annotation, cancellationToken);
+                    await SeededGrants.GrantAsync(started.Database, annotatorId, Domain, PersonFunctions.Annotation);
                 },
             },
             cancellationToken);
-        return new ReversalCase(host, second, secondId, gate);
+        return new ReversalCase(host, (second, annotator), secondId, gate);
     }
 
     /// <summary>A pseudonymized item of the domain with one marker of its own: its identifier and the marker.</summary>
@@ -93,6 +103,43 @@ internal sealed class ReversalCase : IAsyncDisposable
         var writer = new ContentWriter(source, CompositionRoot.ContentOf(reading, new HashSet<string>(Labels, StringComparer.Ordinal))).As(ContentActor.Of(SystemWork.GuaranteeCheck));
         var written = await writer.AddPseudonymizedItemAsync(1, 1, item, CancellationToken.None);
         return (written.ItemId ?? throw new InvalidOperationException("The item was not written."), marker);
+    }
+
+    /// <summary>
+    /// A conversation of the domain in an accepted batch of its own, its messages one minute apart in the order given and all by one author, whose marker its map holds: the identifiers
+    /// of the messages in their order.
+    /// </summary>
+    public async Task<IReadOnlyList<long>> ConversationAsync(params string[] messages)
+    {
+        await Host.Database.RunAsOwnerAsync(
+            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_is_born_open",
+            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
+            "SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '1', false)",
+            "INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition, closed_at, declared_form) SELECT 1, 'accepted', min(id), 'restrita', now(), 'conversation' FROM public.person",
+            "SELECT set_config('app.domain', '', false)",
+            "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_is_born_open",
+            "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
+        await using var superuser = NpgsqlDataSource.Create(Host.Database.SuperuserConnectionString);
+        await using var newest = superuser.CreateCommand("SELECT max(id) FROM content.ingestion_batch");
+        var batch = (long)(await newest.ExecuteScalarAsync(CancellationToken.None))!;
+        using var reading = await new SyntheticKey().ReadAsync(CancellationToken.None);
+        await using var source = NpgsqlDataSource.Create(Host.Database.AppConnectionString);
+        var writer = new ContentWriter(source, CompositionRoot.ContentOf(reading, new HashSet<string>(Labels, StringComparer.Ordinal))).As(ContentActor.Of(SystemWork.GuaranteeCheck));
+        var author = ItemTexts.Marker();
+        var said = new DateTimeOffset(2031, 3, 4, 8, 0, 0, TimeSpan.Zero);
+        var written = new List<long>();
+        foreach (var (text, position) in messages.Select((text, position) => (text, position)))
+        {
+            var item = ItemTexts.Of("zqx-bruto", "zqx-limpo", text) with
+            {
+                Map = [new NewMapEntry(author, Original, true, OccurrenceDestination.Pseudonymize)],
+                Structure = new ItemStructure(position, SaidAt: said.AddMinutes(position), AuthorMarker: author),
+            };
+            var added = await writer.AddPseudonymizedItemAsync(1, batch, item, CancellationToken.None);
+            written.Add(added.ItemId ?? throw new InvalidOperationException("The message was not written."));
+        }
+
+        return written;
     }
 
     /// <summary>A request of the person of the curation of the host over a new item, asked as the screen asks it, for the second person to decide.</summary>

@@ -1,0 +1,34 @@
+using Core.Ingestion;
+using Core.Ingestion.Pseudonymizing;
+using Core.Persistence.Content.Writing;
+
+namespace Core.Host.Submissions;
+
+/// <summary>
+/// Where each item of a material stands in it (issue 126), written with the item so that the reading shows the material in its shape: the message by its position in the time of the
+/// conversation, the message it answers, its instant and its author as the marker the swap drew, never the name; the comment by its instant and the marker of its author; any other
+/// text by its position.
+/// </summary>
+internal static class ItemStructures
+{
+    /// <summary>The structure of the text at the position given of the material accepted.</summary>
+    /// <param name="material">The material as the conference accepted it.</param>
+    /// <param name="position">The position of the text among the texts of the material.</param>
+    /// <param name="drawn">The swap of the text, whose map holds the marker of the author of a message or of a comment.</param>
+    /// <exception cref="InvalidOperationException">The map of a message or of a comment holds no marker for its author.</exception>
+    internal static ItemStructure Of(Material material, int position, Pseudonymized drawn) => material switch
+    {
+        Conversation conversation => Spoken(position, conversation.Messages[position], drawn),
+        Comment comment => new ItemStructure(0, SaidAt: comment.Instant, AuthorMarker: MarkerOf(comment.Author, drawn)),
+        _ => new ItemStructure(position),
+    };
+
+    private static ItemStructure Spoken(int position, Message said, Pseudonymized drawn) => new(position, said.RepliesTo, said.Instant, MarkerOf(said.Author, drawn));
+
+    private static string MarkerOf(string name, Pseudonymized drawn)
+    {
+        var author = Referent.Author(name);
+        return (drawn.Entries.FirstOrDefault(entry => entry.Referent == author)
+            ?? throw new InvalidOperationException("The map of a message or of a comment holds no marker for its author.")).Marker.Text;
+    }
+}

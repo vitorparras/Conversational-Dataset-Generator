@@ -197,7 +197,7 @@ public sealed class TaxonomyStartTests : IDisposable
     [Fact]
     public async Task TaxonomyInForceSaysVersionFileAndDigest()
     {
-        var digest = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(folder, FileA))));
+        var digest = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(Path.Combine(folder, FileA), TestContext.Current.CancellationToken)));
 
         var (result, inForce, recorded) = await RunAsync(DomainA, DomainB);
 

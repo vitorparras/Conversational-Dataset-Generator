@@ -364,6 +364,8 @@ h1 + .lead { margin-top: 0; }
 .sample { display: grid; gap: var(--space-6); margin: var(--space-6) 0; padding: 0; list-style: none; }
 .sample__version { color: var(--ink-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .sample__text { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border-left: var(--line-strong) solid var(--edge); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The finding of a search, in the colours of the theme and not the yellow of the browser, which the dark mode cannot read; underlined as well, so that the colour is not the only sign of it (WCAG 1.4.1). */
+.sample__text mark { color: inherit; background: var(--pending-surface); text-decoration: underline; text-underline-offset: var(--underline-offset); }
 .row--stacked > strong { flex-basis: 100%; }
 
 /* The screens of the reversal (phase 5): the line of where a request stands, right under the title; two or three short fields side by side where they fit; what is read on asking. */

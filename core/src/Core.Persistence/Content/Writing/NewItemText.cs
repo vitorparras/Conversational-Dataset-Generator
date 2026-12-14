@@ -66,4 +66,7 @@ public sealed record NewItemText
 
     /// <summary>The entries of the map of the item, written with it and with its markers in one transaction; null when the item was not pseudonymized.</summary>
     public IReadOnlyList<NewMapEntry>? Map { get; init; }
+
+    /// <summary>Where the item stands in its material, written with it and never changed; null when the material declared none.</summary>
+    public ItemStructure? Structure { get; init; }
 }

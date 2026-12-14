@@ -115,6 +115,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
                 BatchRoutes.Map(routes);
+                MarkingScreensEndpoint.Map(routes);
             },
             Token);
         return new ReversalScreensWorld(submissions, host, people, clock, key);
@@ -144,6 +145,34 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
         var item = ItemTexts.Of("zqx-bruto", "zqx-limpo", $"zqx {marker} zqx") with { Map = [new NewMapEntry(marker, Original, false, OccurrenceDestination.Pseudonymize)] };
         var written = await new ContentWriter(Submissions.DataSource, Submissions.Content).As(ContentActor.Person(Curator)).AddPseudonymizedItemAsync(domain, batch, item, Token);
         return (Assert.NotNull(written.ItemId), marker);
+    }
+
+    /// <summary>
+    /// A material of the domain in an accepted batch of its own, of the form given: its items written in the order given, each with its pseudonymized text and the structure it
+    /// declares, the marker of its author an entry of its map, as the ingestion writes them.
+    /// </summary>
+    internal async Task<IReadOnlyList<long>> MaterialAsync(string form, params (string Text, ItemStructure? Structure)[] items)
+    {
+        await Submissions.Database.RunAsOwnerAsync(
+            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_is_born_open",
+            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
+            $"SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '{SubmissionWorld.Domain}', false)",
+            "INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition, closed_at, declared_form) "
+            + $"SELECT {SubmissionWorld.Domain}, 'accepted', min(id), 'restrita', now(), '{form}' FROM public.person",
+            "SELECT set_config('app.domain', '', false)",
+            "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_is_born_open",
+            "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
+        var batch = Parsed(await ScalarAsync("SELECT max(id)::text FROM content.ingestion_batch"));
+        var writer = new ContentWriter(Submissions.DataSource, Submissions.Content).As(ContentActor.Person(Curator));
+        var written = new List<long>();
+        foreach (var (text, structure) in items)
+        {
+            var entry = new NewMapEntry(structure?.AuthorMarker ?? ItemTexts.Marker(), Original, structure?.AuthorMarker is not null, OccurrenceDestination.Pseudonymize);
+            var item = ItemTexts.Of("zqx-bruto", "zqx-limpo", text) with { Map = [entry], Structure = structure };
+            written.Add(Assert.NotNull((await writer.AddPseudonymizedItemAsync(SubmissionWorld.Domain, batch, item, Token)).ItemId));
+        }
+
+        return written;
     }
 
     internal static Dictionary<string, string> Draft(long item, string marker) => new(StringComparer.Ordinal)

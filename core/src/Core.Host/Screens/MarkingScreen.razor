@@ -1,0 +1,27 @@
+@using System.Globalization
+@using Core.Host.Marking
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Reading
+
+<h1>@Title</h1>
+<p class="status">@Situation</p>
+<MaterialText Shown="View" Texts="Texts" Term="@Term" />
+<MarkingForm />
+
+@code {
+    internal const string Title = "Anotar";
+
+    [Parameter, EditorRequired]
+    public MaterialText.View View { get; set; } = null!;
+
+    /// <summary>What the reading answered of each item opened; none when the page opened no text.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<long, ContentReadResult>? Texts { get; set; }
+
+    [Parameter]
+    public string? Term { get; set; }
+
+    // The line of the situation (pattern 004): the form of the material, its batch, the block and the item to annotate.
+    private string Situation =>
+        string.Create(CultureInfo.InvariantCulture, $"{(View.Form is { } form ? BatchDetailTexts.FormNameOf(form) : "Forma não declarada")} do lote {View.BatchId} · bloco {View.Block} de {MaterialBlocks.CountOf(View.Parts.Count)} · alvo item {View.Target}");
+}

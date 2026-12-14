@@ -1,0 +1,245 @@
+@using System.Globalization
+@using Core.Host.Marking
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Reading
+
+<Region Id="@RegionId" Focus="@($"#{HeadingId}")">
+    <section aria-labelledby="@HeadingId">
+        <h2 id="@HeadingId" tabindex="-1">Bloco @Shown.Block de @Count</h2>
+        <form class="filter" role="search" method="post" action="@Action" data-swap="@RegionId" aria-label="Buscar e ordenar o material">
+            <PageDomain />
+            <input type="hidden" name="@SeenKey" value="@Seen" />
+            <Field Id="texto-busca" Name="@SearchKey" Type="search" Caption="Buscar no material" Value="@Shown.Search" Autocomplete="off" />
+            <Field Id="texto-ordem" Name="@OrderKey" Caption="Ordem" Options="Orders" Value="@(Shown.ByNewest ? NewestFirst : "")" />
+            @if (Shown.Authors.Count > 0)
+            {
+                <Field Id="texto-autor" Name="@AuthorKey" Caption="Autoria" Options="AuthorOptions()" Value="@Shown.Author" />
+            }
+            <div class="actions"><Button Id="texto-buscar" Kind="Button.Look.Secondary" Name="@ActKey" Value="@SearchAct">Buscar</Button></div>
+        </form>
+        @if (Texts is null)
+        {
+            @if (Shown.Repeated)
+            {
+                <Notice Kind="Notice.Tone.Info">@RepeatedNote</Notice>
+            }
+            <form class="form" method="post" action="@Action" data-swap="@RegionId">
+                @Carried(Shown.Block)
+                <p id="texto-nota" class="field__hint">@OpenNote</p>
+                <div class="actions"><Button Id="abrir-bloco" Kind="Button.Look.Primary" DescribedBy="texto-nota">Abrir o bloco</Button></div>
+            </form>
+        }
+        else
+        {
+            @if (Shown.Search is { } term)
+            {
+                <p class="status" role="status">@Findings(term)</p>
+            }
+            <Notice Kind="Notice.Tone.Info">@(Term is null ? $"{ReadDone}." : $"{ReadDone}, {Term}.")</Notice>
+        }
+        @if (Block.Count == 0)
+        {
+            <div class="empty-state" role="status">
+                <p class="empty-state__title">@NothingFiltered</p>
+                <p><a href="@Action" data-swap="@RegionId">Limpar o filtro</a></p>
+            </div>
+        }
+        else
+        {
+            @if (Block.Any(part => part.Structure is null))
+            {
+                <p class="status">@Undeclared</p>
+            }
+            <ol class="paged-list">
+                @foreach (var part in Block)
+                {
+                    <li>
+                        <p class="status">
+                            @Heading(part)
+                            @if (part.Structure?.SaidAt is { } said)
+                            {
+                                <Moment At="said" />
+                            }
+                            <span>Item @part.ItemId.ToString(CultureInfo.InvariantCulture)</span>
+                            @if (part.ItemId == Shown.Target)
+                            {
+                                <StateMark Kind="StateMark.Tone.Good"><span class="mark__shape" aria-hidden="true">◆</span>Alvo</StateMark>
+                            }
+                        </p>
+                        @if (Texts?.GetValueOrDefault(part.ItemId) is { Outcome: ContentReadOutcome.Read, Text: { } text })
+                        {
+                            <blockquote class="sample__text">@foreach (var (piece, found) in MaterialBlocks.Pieces(text, Shown.Search)){@if (found){<mark>@piece</mark>}else{@piece}}</blockquote>
+                        }
+                        else if (Texts is not null)
+                        {
+                            <p>@Unread(part)</p>
+                        }
+                    </li>
+                }
+            </ol>
+        }
+        @if (Count > 1)
+        {
+            <nav class="pager" aria-label="Blocos do material">
+                @if (Shown.Block > 1)
+                {
+                    <form method="post" action="@Action" data-swap="@RegionId">@Carried(Shown.Block - 1)<Button Id="bloco-anterior" Kind="Button.Look.Secondary">Bloco anterior</Button></form>
+                }
+                <span aria-current="page">Bloco @Shown.Block de @Count, @MaterialBlocks.Size por bloco</span>
+                @if (Shown.Block < Count)
+                {
+                    <form method="post" action="@Action" data-swap="@RegionId">@Carried(Shown.Block + 1)<Button Id="bloco-proximo" Kind="Button.Look.Secondary">Próximo bloco</Button></form>
+                }
+            </nav>
+        }
+    </section>
+</Region>
+
+@code {
+    /// <summary>The region the swap replaces: the text only, never the form beside it.</summary>
+    internal const string RegionId = "texto";
+
+    internal const string BlockKey = "bloco";
+    internal const string SearchKey = "busca";
+    internal const string OrderKey = "ordem";
+    internal const string AuthorKey = "autor";
+
+    /// <summary>The readings the page saw, posted back: a post that saw fewer than the chain holds was sent again and reads nothing.</summary>
+    internal const string SeenKey = "leituras";
+
+    /// <summary>The button that posts it, and the one that opens the whole material to search it; the term a block posts only marks that block.</summary>
+    internal const string ActKey = "acao";
+
+    internal const string SearchAct = "buscar";
+
+    /// <summary>The order the newest first; the order of the material is the one asked by nothing.</summary>
+    internal const string NewestFirst = "recentes";
+
+    /// <summary>What the person reads over the texts, before the reference of the term of the grant.</summary>
+    internal const string ReadDone = "Cada texto aberto, os do bloco e os da busca, foi uma leitura registrada com a finalidade da sua concessão";
+
+    /// <summary>What a block of items written before their structure says, instead of an order it does not know.</summary>
+    internal const string Undeclared = "Estrutura não declarada: os itens seguem a ordem de entrada, sem autoria nem momento.";
+
+    internal const string NothingFiltered = "Nenhum item com este filtro.";
+
+    internal const string OpenNote = "Abrir o bloco registra a leitura de cada texto dele; voltar a este endereço não abre nada.";
+
+    internal const string RepeatedNote = "O bloco já foi aberto desta página; para ler de novo, use o botão.";
+
+    private const string HeadingId = "texto-bloco";
+
+    private static readonly IReadOnlyList<Field.Option> Orders = [new("", "Do mais antigo"), new(NewestFirst, "Do mais novo")];
+
+    /// <summary>What the screen shows of the material: the item asked, its form, the items in the order and the filter asked, the block shown, and the rest of what was asked.</summary>
+    public sealed record View(long Target, string? Form, IReadOnlyList<MaterialPart> Parts, int Block)
+    {
+        public long BatchId { get; init; }
+
+        /// <summary>How many items the material holds, unfiltered: the n of "trecho n de N".</summary>
+        public int Total { get; init; }
+
+        public IReadOnlyList<string> Authors { get; init; } = [];
+
+        public string? Author { get; init; }
+
+        public bool ByNewest { get; init; }
+
+        public string? Search { get; init; }
+
+        /// <summary>Whether the button of the search posted the term, which opens the whole material.</summary>
+        public bool Searched { get; init; }
+
+        /// <summary>How many times the person opened the texts of the material, which every form posts back.</summary>
+        public long Readings { get; init; }
+
+        /// <summary>Whether the post was sent again, and so read nothing.</summary>
+        public bool Repeated { get; init; }
+    }
+
+    [Parameter, EditorRequired]
+    public View Shown { get; set; } = null!;
+
+    /// <summary>What the reading answered of each item opened, by its identifier; none when the page opened no text.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<long, ContentReadResult>? Texts { get; set; }
+
+    /// <summary>The reference of the term of the grant the person read under; none for a grant that declared none.</summary>
+    [Parameter]
+    public string? Term { get; set; }
+
+    private int Count => MaterialBlocks.CountOf(Shown.Parts.Count);
+
+    private IReadOnlyList<MaterialPart> Block => MaterialBlocks.In(Shown.Parts, Shown.Block);
+
+    private IReadOnlyList<Field.Option> AuthorOptions() => [new("", "Todas"), .. Shown.Authors.Select(marker => new Field.Option(marker, marker))];
+
+    private string Action => ScreenPaths.MarkingItemOf(Shown.Target);
+
+    private string Seen => Shown.Readings.ToString(CultureInfo.InvariantCulture);
+
+    // What a form of a block posts: the block, the readings the page saw, and the order, the author and the term asked, so that the block keeps them.
+    private RenderFragment Carried(int block) =>
+        @<text>
+            <PageDomain />
+            <input type="hidden" name="@SeenKey" value="@Seen" />
+            <input type="hidden" name="@BlockKey" value="@block.ToString(CultureInfo.InvariantCulture)" />
+            @if (Shown.ByNewest)
+            {
+                <input type="hidden" name="@OrderKey" value="@NewestFirst" />
+            }
+            @if (Shown.Author is { } author)
+            {
+                <input type="hidden" name="@AuthorKey" value="@author" />
+            }
+            @if (Shown.Search is { } term)
+            {
+                <input type="hidden" name="@SearchKey" value="@term" />
+            }
+        </text>;
+
+    // The head of each item by its form: the message by its author's marker and what it answers, the comment by its author's marker, or as not declared when it was written without one, the section and the passage by their place.
+    private string Heading(MaterialPart part) => (part.Form, part.Structure) switch
+    {
+        (_, null) => "Item sem estrutura",
+        ("conversation", { AuthorMarker: { } author, RepliesTo: { } replied }) => $"{author}, em resposta à mensagem {replied + 1}",
+        ("conversation", { AuthorMarker: { } author }) => author,
+        ("conversation", { Position: var at }) => $"Mensagem {at + 1} de {Shown.Total}, autoria não declarada",
+        ("comment", { AuthorMarker: { } author }) => $"Comentário de {author}",
+        ("comment", _) => "Comentário, autoria não declarada",
+        ("document", { Position: var at }) => $"Seção {at + 1} de {Shown.Total}",
+        ("labeled_sequence", { Position: var at }) => $"Trecho {at + 1} de {Shown.Total}",
+        (_, { Position: var at }) => $"Parte {at + 1} de {Shown.Total}",
+    };
+
+    private string Unread(MaterialPart part) => Texts?.GetValueOrDefault(part.ItemId)?.Outcome switch
+    {
+        ContentReadOutcome.Withheld => ItemScreen.WithheldNote,
+        _ when part.Emptied => ItemScreen.NoText,
+        _ => "Sem versão pseudonimizada para ler.",
+    };
+
+    private static string Occurrences(int count) => count == 1 ? "1 ocorrência" : $"{count} ocorrências";
+
+    // The whole material when the search opened it; the block only when a block was opened with the term.
+    private string Findings(string term)
+    {
+        var texts = (Texts ?? new Dictionary<long, ContentReadResult>()).Where(pair => pair.Value.Text is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Text!);
+        var found = MaterialBlocks.FoundByBlock(Shown.Parts, texts, term);
+        var elsewhere = found.Select((count, at) => (Count: count, Block: at + 1)).Where(block => block.Count > 0 && block.Block != Shown.Block)
+            .Select(block => $"{block.Count} no bloco {block.Block}");
+        if (!Shown.Searched)
+        {
+            var here = found[Shown.Block - 1];
+            return here == 0 ? $"Nenhuma ocorrência de “{term}” neste bloco." : $"{Occurrences(here)} de “{term}” neste bloco.";
+        }
+
+        var total = found.Sum();
+        if (total == 0)
+        {
+            return $"Nenhuma ocorrência de “{term}” no material.";
+        }
+
+        return string.Join(", ", [$"{Occurrences(total)} de “{term}”: {found[Shown.Block - 1]} neste bloco", .. elsewhere]) + ".";
+    }
+}

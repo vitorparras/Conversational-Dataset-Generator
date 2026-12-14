@@ -20,8 +20,8 @@ arquivo de senhas com etiqueta de privacidade.
 
 **Pseudonimizado** é o que vira identificador opaco, com a correspondência guardada no mapa de
 reversão cifrado da [decisão 0003](../decisoes/0003-cifra-em-repouso.md). É o destino do que a
-análise precisa **relacionar sem conhecer**: autoria de mensagem, alcunha, nome próprio, nome de
-organização, identificador de conta ou de perfil.
+análise precisa **relacionar sem conhecer**: autoria de mensagem e de comentário, alcunha, nome
+próprio, nome de organização, identificador de conta ou de perfil.
 
 **Preservado** é o que fica como está, porque é o objeto da análise. É o destino mais fácil de
 errar, e tem documento próprio: [o que se preserva](002-o-que-se-preserva.md).

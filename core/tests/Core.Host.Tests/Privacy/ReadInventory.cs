@@ -11,6 +11,7 @@ internal static class ReadInventory
     {
         ["/acervo"] = null,
         ["/acervo/itens/{id:long}"] = null,
+        ["/anotar/itens/{id:long}"] = null,
         ["/lotes"] = null,
         ["/lotes/novo"] = null,
         ["/lotes/{id:long}"] = null,

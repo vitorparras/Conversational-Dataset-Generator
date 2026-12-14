@@ -1,3 +1,4 @@
+using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 
@@ -18,7 +19,8 @@ public sealed class DeniedByDefaultWalkTests
     public async Task EveryMappedRouteDeniesASessionWithoutGrant(string function)
     {
         await using var world = await RefusalWorld.StartAsync();
-        var session = world.Open(await world.PersonAsync("zqx-sem-concessao", function));
+        var person = await world.PersonAsync("zqx-sem-concessao", function);
+        var session = world.Open(person);
         var walked = MappedRoutes.Read().Where(route => !route.Open && !AnswersWithNoGrant(route, function)).ToList();
 
         var asked = new List<(string Route, int Status)>();
@@ -29,7 +31,9 @@ public sealed class DeniedByDefaultWalkTests
 
         Assert.NotEmpty(asked);
         Assert.Empty(asked.Where(answer => answer.Status != 404));
-        Assert.Equal(walked.Select(route => route.Pattern).Distinct(StringComparer.Ordinal).Count(), (await world.RefusalEventsAsync()).Count);
+        Assert.Equal(
+            walked.Select(route => CustodyEvent.AccessRefused(person, CustodyReason.RouteNotReached, route.Pattern).Reference).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal),
+            (await world.RefusalEventsAsync()).Select(refusal => refusal.Split('|')[^1]).Order(StringComparer.Ordinal));
     }
 
     /// <summary>The pages of everyone, and the screens that answer the function given with no domain granted, which the gate opens by design.</summary>

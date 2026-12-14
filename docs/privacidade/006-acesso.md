@@ -20,7 +20,8 @@ o que o trabalho produziu. Sem a de avaliação, mostrar o andamento exigiria co
 ([requisito 029](../requisitos/029-metrica-sem-texto.md)).
 
 A tela do item do acervo mostra só a versão pseudonimizada do texto, também à curadoria: a
-sanitizada e a bruta não abrem nela.
+sanitizada e a bruta não abrem nela. Prova isso o teste de banco
+`ItemOffersOnlyTheVersionsCurationReaches`, em `ItemScreenRouteTests`.
 
 Reversão de pseudônimo não é alcance de função nenhuma: é ato autorizado, tratado em
 [reversão](007-reversao-da-pseudonimizacao.md).

@@ -46,6 +46,7 @@ internal static class ReadInventory
         ["/pessoas/{id}/reposicao"] = "The confirmation that resets the password of a person, by name.",
         ["/avisos"] = "The notices of the installation to the person.",
         ["/dominios"] = "The domains, by name.",
+        ["/taxonomy"] = "The taxonomy of the domain of the session, as its file declares it: identifiers, labels and definitions, never a word of the material.",
         ["/concessoes"] = "The grants of the domain, by person, function and last day; the purpose and the term only on the renewal.",
         ["/concessoes/nova"] = "The form that grants access to the domain.",
         ["/concessoes/{id:long}/renovar"] = "The form that renews a grant, with its purpose and the reference of its term.",

@@ -135,7 +135,9 @@ internal static class CompositionRoot
             .AddRedaction(PlatformLogging.EraseSensitiveData);
         if (TaxonomyConfiguration.Folder(loaded.Values) is { } folder)
         {
-            _ = services.AddSingleton(p => CodebookParts.CheckOf(p, folder));
+            _ = services.AddSingleton<IStartupCheck>(p =>
+                new TaxonomyCheck(
+                    CodebookParts.DomainsOf(p.GetRequiredService<NpgsqlDataSource>()), folder, CodebookParts.RecorderOf(p.GetRequiredService<NpgsqlDataSource>()), p.GetRequiredService<TaxonomiesInForce>()));
         }
 
         _ = (fileLog is null ? services : services.AddSingleton(fileLog))

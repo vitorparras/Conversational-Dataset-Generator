@@ -25,13 +25,15 @@ public static class TaxonomyFolder
         var file = FileOf(domain);
         if (file is null)
         {
-            return (TaxonomyReading.Refused(["o nome do domínio não serve de nome de arquivo"]), "-", "");
+            var unnamed = TaxonomyReading.Refused(["o nome do domínio não serve de nome de arquivo"]);
+            return (unnamed, "-", "");
         }
 
         var path = Path.Combine(folder, file);
         if (!File.Exists(path))
         {
-            return (TaxonomyReading.Refused([$"arquivo ausente em {folder}"]), file, "");
+            var absent = TaxonomyReading.Refused([$"arquivo ausente em {folder}"]);
+            return (absent, file, "");
         }
 
         var content = File.ReadAllBytes(path);
@@ -41,7 +43,7 @@ public static class TaxonomyFolder
     /// <summary>The taxonomies of every domain; empty, with the defects of all of them, when any one is refused.</summary>
     /// <param name="folder">The folder.</param>
     /// <param name="domains">The domains of the installation.</param>
-    public static (IReadOnlyList<TaxonomyInForce> InForce, IReadOnlyList<string> Defects) Load(string folder, IEnumerable<TaxonomyDomain> domains)
+    public static TaxonomyLoad Load(string folder, IEnumerable<TaxonomyDomain> domains)
     {
         var loaded = new List<TaxonomyInForce>();
         var defects = new List<string>();
@@ -55,6 +57,6 @@ public static class TaxonomyFolder
             }
         }
 
-        return defects.Count == 0 ? (loaded, []) : ([], defects);
+        return defects.Count == 0 ? new TaxonomyLoad(loaded, []) : new TaxonomyLoad([], defects);
     }
 }

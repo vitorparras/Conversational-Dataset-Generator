@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace Core.Annotation;
 
 /// <summary>
@@ -7,7 +5,7 @@ namespace Core.Annotation;
 /// one key per category, of one character, neither repeated nor one the screen of the annotation keeps for itself; every axis with values; at least one category and one reason.
 /// An empty list of axes is a domain with no dimension, and is accepted.
 /// </summary>
-internal static partial class TaxonomyCoherence
+internal static class TaxonomyCoherence
 {
     /// <summary>The keys the screen of the annotation keeps: the blocks before and after, the tie of the principal, the glossary and the criteria.</summary>
     internal static readonly IReadOnlySet<string> ReservedKeys = new HashSet<string>(StringComparer.Ordinal) { "[", "]", "e", "g", "c" };
@@ -20,9 +18,9 @@ internal static partial class TaxonomyCoherence
         }
 
         var defects = new List<string>();
-        if (!IdForm().IsMatch(taxonomy.Version))
+        if (!HasIdForm(taxonomy.Version))
         {
-            defects.Add($"versão '{taxonomy.Version}' fora da forma {IdForm()}");
+            defects.Add($"versão '{taxonomy.Version}' fora da forma {IdForm}");
         }
 
         CategoryDefects(taxonomy.Categories, defects);
@@ -37,8 +35,14 @@ internal static partial class TaxonomyCoherence
         || taxonomy.Axes.Any(axis => axis is null || axis.Values.Any(value => value is null))
         || taxonomy.UndecidedReasons.Any(reason => reason is null);
 
-    [GeneratedRegex("^[a-z0-9][a-z0-9._-]{0,63}$", RegexOptions.CultureInvariant)]
-    private static partial Regex IdForm();
+    /// <summary>The closed form of an identifier, as the defects name it.</summary>
+    private const string IdForm = "^[a-z0-9][a-z0-9._-]{0,63}$";
+
+    /// <summary>A lowercase ASCII letter or digit first, then up to 63 of those or '.', '_' and '-'.</summary>
+    private static bool HasIdForm(string id) =>
+        id.Length is > 0 and <= 64 && IsLetterOrDigit(id[0]) && id.All(one => IsLetterOrDigit(one) || one is '.' or '_' or '-');
+
+    private static bool IsLetterOrDigit(char one) => char.IsAsciiLetterLower(one) || char.IsAsciiDigit(one);
 
     private static void CategoryDefects(IReadOnlyList<TaxonomyCategory> categories, List<string> defects)
     {
@@ -108,9 +112,9 @@ internal static partial class TaxonomyCoherence
 
     private static void IdDefects(string what, string id, HashSet<string> seen, List<string> defects)
     {
-        if (!IdForm().IsMatch(id))
+        if (!HasIdForm(id))
         {
-            defects.Add($"{what} '{id}' fora da forma {IdForm()}");
+            defects.Add($"{what} '{id}' fora da forma {IdForm}");
         }
         else if (!seen.Add(id))
         {

@@ -69,6 +69,11 @@ public sealed class TaxonomyStartTests : IDisposable
         { "\"id\": \"zqx-eixo\", \"values\": [\"baixo\", \"alto\"] }", "\"id\": \"zqx-eixo\", \"values\": [\"baixo\"] }, { \"id\": \"zqx-eixo\", \"values\": [\"alto\"] }", "identificador de eixo repetido: 'zqx-eixo'" },
         { "\"id\": \"zqx-cat-b\"", "\"id\": \"Zqx-cat-b\"", "categoria 'Zqx-cat-b' fora da forma" },
         { "\"id\": \"zqx-cat-b\"", $"\"id\": \"{new string('z', 65)}\"", "fora da forma" },
+        { "\"id\": \"zqx-cat-b\"", "\"id\": \"-zqx-cat-b\"", "categoria '-zqx-cat-b' fora da forma" },
+        { "\"id\": \"zqx-cat-b\"", "\"id\": \"\"", "categoria '' fora da forma" },
+        { "\"id\": \"zqx-cat-b\"", "\"id\": \"zqx cat b\"", "categoria 'zqx cat b' fora da forma" },
+        { "\"id\": \"zqx-cat-b\"", "\"id\": \"zqx-cat-b\\n\"", "categoria 'zqx-cat-b\n' fora da forma" },
+        { "\"version\": \"ensaio-1\"", "\"version\": \"ensaio-1\\n\"", "versão 'ensaio-1\n' fora da forma" },
         { "\"version\": \"ensaio-1\"", "\"version\": \"ensaio/1\"", "versão 'ensaio/1' fora da forma" },
         { "[\"baixo\", \"alto\"]", "[\"baixo\", null]", "null no lugar" },
     };

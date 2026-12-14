@@ -1,7 +1,7 @@
 -- The versions of the taxonomy of each domain (issue 120, decision 0004): the start loads the file of every domain and writes here, once, each version it has not seen, as the work
 -- of the system system:taxonomy; a row never changes. The row keeps what an annotation names and what tells two files apart: the version the file declares, the SHA-256 of its
 -- bytes, the identifiers of the categories in the order of the file (decision 0031), each after its parent and a slash when it has one, the values of the axes as axis/value and
--- the reasons for not deciding, one per line. Identifiers only, never a label or a definition, so the table holds no word of the content and every session may read it.
+-- the reasons for not deciding, one per line. Identifiers only, never a label or a definition, so the table holds no word of the content, and the role app reads it.
 SELECT public.create_content_table('taxonomy_version',
     $columns$version text NOT NULL,
      digest text NOT NULL,
@@ -17,7 +17,7 @@ SELECT public.create_content_table('taxonomy_version',
      CONSTRAINT taxonomy_version_axis_values CHECK (axis_values ~ '^[a-z0-9][a-z0-9._-]{0,63}/[a-z0-9][a-z0-9._-]{0,63}(\n[a-z0-9][a-z0-9._-]{0,63}/[a-z0-9][a-z0-9._-]{0,63})*$'),
      CONSTRAINT taxonomy_version_undecided_reasons CHECK (undecided_reasons ~ '^[a-z0-9][a-z0-9._-]{0,63}(\n[a-z0-9][a-z0-9._-]{0,63})*$')$columns$);
 
-GRANT SELECT ON content.taxonomy_version TO PUBLIC;
+GRANT SELECT ON content.taxonomy_version TO app;
 GRANT INSERT (domain_id, version, digest, categories, axis_values, undecided_reasons) ON content.taxonomy_version TO app;
 
 -- Written once: no UPDATE, no DELETE, by any session, and no TRUNCATE (CE006, as the other refusals of the content).

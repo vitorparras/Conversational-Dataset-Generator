@@ -1,7 +1,6 @@
 using Core.Annotation;
 using Core.Persistence.Content;
 using Core.Persistence.Domains;
-using Core.Platform.Startup;
 using Npgsql;
 
 namespace Core.Host;
@@ -11,16 +10,13 @@ namespace Core.Host;
 /// </summary>
 internal static class CodebookParts
 {
-    /// <summary>The check of the start over the folder declared, which keeps what it loaded where the host's container finds it.</summary>
-    internal static IStartupCheck CheckOf(IServiceProvider provider, string folder)
-    {
-        var source = provider.GetRequiredService<NpgsqlDataSource>();
-        return new TaxonomyCheck(
-            async token => [.. (await new DomainListing(source).ListAsync(token).ConfigureAwait(false)).Select(domain => new TaxonomyDomain(domain.Id, domain.Name))],
-            folder,
-            (loaded, token) => new TaxonomyVersions(source).RecordAsync([.. loaded.Select(RowOf)], token),
-            provider.GetRequiredService<TaxonomiesInForce>());
-    }
+    /// <summary>The domains of the database, as the check of the start reads them.</summary>
+    internal static Func<CancellationToken, Task<IReadOnlyList<TaxonomyDomain>>> DomainsOf(NpgsqlDataSource source) =>
+        async token => [.. (await new DomainListing(source).ListAsync(token).ConfigureAwait(false)).Select(domain => new TaxonomyDomain(domain.Id, domain.Name))];
+
+    /// <summary>The writing of the versions the check of the start loaded, each once.</summary>
+    internal static Func<IReadOnlyList<TaxonomyInForce>, CancellationToken, Task<string?>> RecorderOf(NpgsqlDataSource source) =>
+        (loaded, token) => new TaxonomyVersions(source).RecordAsync([.. loaded.Select(RowOf)], token);
 
     /// <summary>The domains as the list shows them, each with the version it works under; the dimensions are declared in the same file, so they share its version.</summary>
     internal static IReadOnlyList<ListedDomain> Versioned(IEnumerable<ListedDomain> listed, TaxonomiesInForce? kept) =>

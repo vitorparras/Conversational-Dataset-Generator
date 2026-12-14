@@ -100,7 +100,7 @@ public sealed class DomainCreationModeTests
     {
         using var error = new StringWriter();
 
-        var refused = await DomainCreationMode.RefusedTaxonomyAsync(TaxonomyFiles.Folder, name, error);
+        var refused = await DomainCreationMode.RefusedCodebookAsync(TaxonomyFiles.Folder, name, error);
 
         Assert.True(refused);
         Assert.Contains("nada foi gravado", error.ToString(), StringComparison.Ordinal);
@@ -117,7 +117,7 @@ public sealed class DomainCreationModeTests
             await File.WriteAllTextAsync(Path.Combine(folder, "zqx-domain-c.json"), /*lang=json*/ """{"version": "ensaio-1", "colour": 1}""", TestContext.Current.CancellationToken);
             using var error = new StringWriter();
 
-            var refused = await DomainCreationMode.RefusedTaxonomyAsync(folder, "zqx-domain-c", error);
+            var refused = await DomainCreationMode.RefusedCodebookAsync(folder, "zqx-domain-c", error);
 
             Assert.True(refused);
             Assert.Contains("$.colour", error.ToString(), StringComparison.Ordinal);
@@ -133,7 +133,7 @@ public sealed class DomainCreationModeTests
     {
         using var error = new StringWriter();
 
-        var refused = await DomainCreationMode.RefusedTaxonomyAsync(TaxonomyFiles.Folder, "zqx-domain-a", error);
+        var refused = await DomainCreationMode.RefusedCodebookAsync(TaxonomyFiles.Folder, "zqx-domain-a", error);
 
         Assert.Equal((false, string.Empty), (refused, error.ToString()));
     }

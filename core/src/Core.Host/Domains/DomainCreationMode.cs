@@ -78,7 +78,7 @@ internal static class DomainCreationMode
             return HostLaunch.Ended(ExitCode.ConfigurationRefused);
         }
 
-        if (await RefusedTaxonomyAsync(folder, name, error).ConfigureAwait(false))
+        if (await RefusedCodebookAsync(folder, name, error).ConfigureAwait(false))
         {
             return HostLaunch.Ended(ExitCode.DomainCreationRefused);
         }
@@ -89,7 +89,7 @@ internal static class DomainCreationMode
     }
 
     /// <summary>Whether the domain has no valid file of its taxonomy in the folder, which keeps it from being created (issue 120): a domain without one would stop the next start.</summary>
-    internal static async Task<bool> RefusedTaxonomyAsync(string folder, string name, TextWriter error)
+    internal static async Task<bool> RefusedCodebookAsync(string folder, string name, TextWriter error)
     {
         var defects = TaxonomyFolder.DefectsOf(folder, name);
         if (defects.Count > 0)

@@ -4,9 +4,11 @@ using System.Net;
 using System.Text.Json;
 using Core.Annotation;
 using Core.Host.Endpoints;
+using Core.Host.Operators;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using Core.Platform.Sessions;
 using Core.Platform.Startup;
 using Core.Tests.Support.Annotation;
 using Microsoft.AspNetCore.Builder;
@@ -33,9 +35,9 @@ public sealed class TaxonomyRouteTests
         await using var world = await WorldAsync("Anotação", Loaded);
 
         using var response = await world.Host.GetAsync(CodebookEndpoint.Route, world.Session, encrypted: true, Token);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
         var root = body.RootElement;
         Assert.Equal(Loaded, root.GetProperty("domain").GetProperty("name").GetString());
         Assert.Equal("zqx-domain-a.json", root.GetProperty("file").GetString());
@@ -59,6 +61,7 @@ public sealed class TaxonomyRouteTests
         using var response = await world.Host.GetAsync(CodebookEndpoint.Route, world.Session, encrypted: true, Token);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains("não tem taxonomia carregada", await response.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -91,9 +94,13 @@ public sealed class TaxonomyRouteTests
         var check = await new TaxonomyCheck(_ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(loaded, Loaded)]), TaxonomyFiles.Folder, (_, _) => Task.FromResult<string?>(null), kept)
             .RunAsync(Token);
         Assert.Equal(CheckStatus.Passed, check.Status);
+        var staff = new OperatorAdministration(
+            new PersonRegistry(source),
+            new PersonCredentials(source, new PasswordDerivation(1)),
+            new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System),
+            new PersonNotices(source));
         var host = await SessionedHost.StartAsync(
-            services => services.AddSingleton(new ServiceCollection().BuildServiceProvider()).AddSingleton(new DomainListing(source))
-                .AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)).AddSingleton(kept),
+            services => services.AddSingleton(staff).AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)).AddSingleton(kept),
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);

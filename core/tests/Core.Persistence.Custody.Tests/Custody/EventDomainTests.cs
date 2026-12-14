@@ -50,6 +50,16 @@ public sealed class EventDomainTests
         GROUP BY p.proname ORDER BY p.proname
         """;
 
+    // A copy of the function under another name, with the parameters qualified by the new name, so the original can be replaced by one that counts the calls and then asks the copy.
+    private const string CopyOfTheFunction = """
+        DO $copy$
+        BEGIN
+            EXECUTE replace(replace(pg_catalog.pg_get_functiondef('public.event_domain(text, bigint)'::regprocedure),
+                'public.event_domain(', 'public.zqx_event_domain('), 'event_domain.item_id', 'zqx_event_domain.item_id');
+        END
+        $copy$
+        """;
+
     private const string GrantedEvent = "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
         + "SELECT NULL, true, 'domain_grant', g.id, 'domain_granted', 'administrative_act', g.term_reference FROM public.domain_grant g WHERE g.domain_id = 2";
 
@@ -163,10 +173,10 @@ public sealed class EventDomainTests
         await database.RunAsOwnerAsync(
             "CREATE TABLE public.zqx_calls (called integer)",
             "GRANT INSERT ON public.zqx_calls TO app",
-            "ALTER FUNCTION public.event_domain(text, bigint) RENAME TO zqx_event_domain",
-            "CREATE FUNCTION public.event_domain(item_kind text, item_id bigint) RETURNS integer LANGUAGE plpgsql VOLATILE AS "
-            + "$zqx$ BEGIN INSERT INTO public.zqx_calls VALUES (1); RETURN public.zqx_event_domain(item_kind, item_id); END $zqx$",
-            "GRANT EXECUTE ON FUNCTION public.event_domain(text, bigint) TO app");
+            CopyOfTheFunction,
+            "GRANT EXECUTE ON FUNCTION public.zqx_event_domain(text, bigint) TO app",
+            "CREATE OR REPLACE FUNCTION public.event_domain(item_kind text, item_id bigint) RETURNS integer LANGUAGE plpgsql VOLATILE AS "
+            + "$zqx$ BEGIN INSERT INTO public.zqx_calls VALUES (1); RETURN public.zqx_event_domain(item_kind, item_id); END $zqx$");
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
 
         var page = await new AccessSeries(source).PageAsync(new AccessFilter(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)) { Domain = "zqx-domain-b", Take = 1 }, Token);

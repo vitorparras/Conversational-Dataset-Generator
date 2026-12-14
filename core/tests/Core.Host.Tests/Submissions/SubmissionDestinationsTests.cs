@@ -106,8 +106,8 @@ public sealed class SubmissionDestinationsTests
         var keeping = await new SubmissionStoring.Keeper(world.Batches, intake, NullLogger.Instance).KeepAsync(kept, Token);
 
         Assert.Equal(
-            (SubmissionStoring.Keeping.WriteFailed, ["rejected"]),
-            (keeping, await world.StoredAsync($"SELECT state::text FROM content.ingestion_batch WHERE id = {opened.BatchId.Value}")));
+            (SubmissionStoring.Keeping.WriteFailed, "rejected"),
+            (keeping, string.Join(',', await world.StoredAsync($"SELECT state::text FROM content.ingestion_batch WHERE id = {opened.BatchId.Value}"))));
     }
 
     [DatabaseFact]

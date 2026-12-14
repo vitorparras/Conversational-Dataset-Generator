@@ -74,7 +74,7 @@ internal sealed class RerunWorld : IAsyncDisposable
 
     /// <summary>Where the request stands, read by the queue of production.</summary>
     internal async Task<RerunProgress> ProgressAsync(long rerun) =>
-        await Queue.ProgressAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, rerun, Token) ?? throw new InvalidOperationException("The request was not found.");
+        await Queue.ProgressAsync(ContentActor.Of(SystemWork.SanitizationRerun), SubmissionWorld.Domain, rerun, Token) ?? throw new InvalidOperationException("The request was not found.");
 
     /// <summary>The version the detail of the batch names, read by the counts of production.</summary>
     internal async Task<string?> VersionAsync() => (await new BatchCounts(Submissions.DataSource).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, Batch, Token)).SanitizationVersion;

@@ -61,7 +61,6 @@ public sealed class DomainCheckCostTests
         Assert.Equal((3L, 1L), measured);
     }
 
-    /// <summary>The rows of the table a person with a grant in the first domain sees, with every row scanned, and how many times the grants were scanned to decide it.</summary>
     [DatabaseFact]
     public async Task EveryPolicyOfContentAsksTheDomainInASubquery()
     {
@@ -73,6 +72,7 @@ public sealed class DomainCheckCostTests
         Assert.Equal((true, 0L), (policies > 10, perRow));
     }
 
+    /// <summary>The rows of the table a person with a grant in the first domain sees, with every row scanned, and how many times the grants were scanned to decide it.</summary>
     private static async Task<(long Seen, long Scans)> CountedAsync(ContentWorld world, string table)
     {
         var reader = await world.PersonAsync("zqx-active");

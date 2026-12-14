@@ -392,7 +392,7 @@ public sealed class SubmissionScreensRouteTests
         Assert.Equal((HttpStatusCode.NotFound, 0L), (status, await world.Inner.BatchCountAsync()));
     }
 
-    /// <summary>The screen offers the domain, but the grant was revoked since: the database turns the submission back and the answer is still the one of a domain that does not exist.</summary>
+    /// <summary>The grant of the domain was revoked after the session began: the submission is turned back with the answer of a domain that does not exist, and nothing is recorded.</summary>
     [DatabaseFact]
     public async Task SubmissionOfWhoLostTheGrantIsADomainThatDoesNotExistAndNothingIsRecorded()
     {

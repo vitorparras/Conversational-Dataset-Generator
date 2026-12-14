@@ -1,6 +1,7 @@
 using System.Globalization;
 using Core.Host.Screens;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Reading;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -20,6 +21,7 @@ internal static class CollectionScreensEndpoint
     {
         _ = endpoints.MapGet(ScreenPaths.Collection, ListAsync).WithMetadata(ScreenAccess.OfFunction(CollectionScreen.Title, Place, PersonFunctions.Curation));
         _ = endpoints.MapGet(ScreenPaths.CollectionItem, ItemAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Curation));
+        _ = endpoints.MapPost(ScreenPaths.CollectionItem, TextAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Curation));
     }
 
     private static async Task<IResult> ListAsync(HttpContext context, [FromServices] ItemListing? collection, [FromServices] DomainListing? listing)
@@ -67,18 +69,28 @@ internal static class CollectionScreensEndpoint
         return (totals, page, await collection.PageAsync(actor, domainId, filter with { Skip = (page - 1) * CollectionScreen.Size }, context.RequestAborted));
     }
 
+    // The facts only: an address never opens the text, so that a page opened again, from the history or from a link, records no reading nobody asked for.
+    private static Task<IResult> ItemAsync(long id, HttpContext context, [FromServices] ItemDesk? desk) =>
+        context.Request.Query.ContainsKey(ItemScreen.VersionKey) ? Task.FromResult<IResult>(ScreenResult.NotFound(context)) : ShowAsync(id, context, desk, opening: false);
+
+    // The text, read and recorded in the request the button posts, and only in the one version the curation reaches.
+    private static async Task<IResult> TextAsync(long id, HttpContext context, [FromServices] ItemDesk? desk)
+    {
+        var form = context.Request.HasFormContentType ? await context.Request.ReadFormAsync(context.RequestAborted) : null;
+        return form?[ItemScreen.VersionKey].ToString() == ItemScreen.OpenVersion ? await ShowAsync(id, context, desk, opening: true) : ScreenResult.NotFound(context);
+    }
+
     // An item of another domain, of a batch not accepted, or a version the curation does not reach here answers as an address that does not exist, and reads nothing. An item the
     // domain of work does not hold is a refusal the gate would write, with the person in the chain; telling an item of another domain from none would read the other domains.
-    private static async Task<IResult> ItemAsync(long id, HttpContext context, [FromServices] ItemDesk? desk)
+    private static async Task<IResult> ShowAsync(long id, HttpContext context, ItemDesk? desk, bool opening)
     {
         if (desk is null)
         {
             return ScreenResult.Unavailable(context);
         }
 
-        var version = context.Request.Query[ItemScreen.VersionKey].ToString();
-        var domainId = (await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync))?.Id;
-        if (id <= 0 || domainId is not { } domain || RequestReader.SessionOf(context) is not { } reader || version is not ("" or ItemScreen.OpenVersion))
+        var active = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
+        if (id <= 0 || active is not { Id: var domain } || RequestReader.SessionOf(context) is not { } reader)
         {
             return ScreenResult.NotFound(context);
         }
@@ -89,8 +101,8 @@ internal static class CollectionScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var read = version.Length == 0 || facts.Emptied is not null ? null : await desk.TextAsync(reader, domain, id, context.RequestAborted);
-        if (version.Length > 0 && facts.Emptied is null && read is null)
+        var read = !opening || facts.Emptied is not null ? null : await desk.TextAsync(reader, domain, id, context.RequestAborted);
+        if (opening && facts.Emptied is null && read is null)
         {
             return ScreenResult.Unavailable(context);
         }
@@ -103,6 +115,7 @@ internal static class CollectionScreensEndpoint
             [nameof(ItemScreen.Emptied)] = facts.Emptied,
             [nameof(ItemScreen.Outcome)] = read?.Outcome,
             [nameof(ItemScreen.Text)] = read?.Text,
+            [nameof(ItemScreen.Term)] = read?.Outcome == ContentReadOutcome.Read ? await desk.TermAsync(reader, active.Name, context.RequestAborted) : null,
         };
         return ScreenResult.Of(context, typeof(ItemScreen), ItemScreen.Title, screen);
     }

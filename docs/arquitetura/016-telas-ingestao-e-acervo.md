@@ -23,7 +23,8 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   (requisito 035). A tela é a #610.
 - A K2 registra cada leitura do texto na cadeia com a referência da concessão vigente, que guarda a
   finalidade ([006](../privacidade/006-acesso.md)); o registro não leva conteúdo (requisito 021). A
-  versão que ela mostra está na mesma 006.
+  versão que ela mostra está na mesma 006. A leitura acontece no envio do botão "Abrir o texto";
+  abrir o endereço da página não lê nem registra texto.
 - A edição de taxonomia continua em arquivo versionado; a K3 só lê (decisão
   [0004](../decisoes/0004-taxonomia-configuravel.md)).
 - A K1 filtra pelo que o acervo já guarda. O filtro por origem e pelos estados de anotação e de

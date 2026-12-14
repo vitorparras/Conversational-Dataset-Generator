@@ -49,6 +49,7 @@ public sealed class ReadSweepTests
         await using var world = await ReadSweepWorld.StartAsync();
 
         var read = await ReadsAsync(world, [.. ReadInventory.Swept.SelectMany(world.AddressesOf), Nowhere]);
+        read.Add(await TextOfTheItemAsync(world, world.Curator));
 
         Assert.Empty(Leaks(read));
         Assert.DoesNotContain(read, answer => (int)answer.Reply.Status >= 500);
@@ -72,6 +73,7 @@ public sealed class ReadSweepTests
         Assert.Contains(world.Item.ToString(System.Globalization.CultureInfo.InvariantCulture), Answer(read, "GET /reversao/meus-pedidos (page)").Page, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, Answer(read, "GET /sanitizacao/reexecutar (page)").Status);
         Assert.Equal(HttpStatusCode.NotFound, Answer(read, $"GET {Nowhere} (page)").Status);
+        Assert.InRange(ReadSweepWorld.Marker().Count(Answer(read, $"POST {ScreenPaths.CollectionItemOf(world.Item)} (page)").Page), 1, int.MaxValue);
     }
 
     [DatabaseFact]
@@ -117,6 +119,7 @@ public sealed class ReadSweepTests
     {
         await using var world = await ReadSweepWorld.StartAsync();
         _ = await ReadsAsync(world, [.. ReadInventory.Swept.SelectMany(world.AddressesOf)]);
+        Assert.Equal(HttpStatusCode.OK, (await TextOfTheItemAsync(world, world.Curator)).Reply.Status);
 
         var record = await world.Submissions.StoredAsync(AccessRecord);
 
@@ -137,6 +140,7 @@ public sealed class ReadSweepTests
             refused.Add(($"GET {address} ({(browser ? "page" : "interface")})", await world.ReadAsync(address, browser, world.Evaluator)));
         }
 
+        refused.Add(await TextOfTheItemAsync(world, world.Evaluator));
         var progress = await world.ReadAsync(ScreenPaths.Progress, browser: true, world.Evaluator);
 
         Assert.NotEmpty(addresses);
@@ -185,6 +189,13 @@ public sealed class ReadSweepTests
             from seeded in ReadSweepWorld.Seeded
             where (answer.Reply.Page + answer.Reply.Location).Contains(seeded, StringComparison.Ordinal)
             select $"{answer.Name}: {seeded}"];
+
+    /// <summary>The text of the item of the collection opened by the button of its screen, which posts and is no address the sweep reads, by the person given.</summary>
+    private static async Task<(string Name, Reply Reply)> TextOfTheItemAsync(ReadSweepWorld world, long person)
+    {
+        var route = ScreenPaths.CollectionItemOf(world.Item);
+        return ($"POST {route} (page)", await world.PostAsAsync(person, route, [(ItemScreen.VersionKey, ItemScreen.OpenVersion)]));
+    }
 
     private static Reply Answer(IEnumerable<(string Name, Reply Reply)> read, string name) => read.Single(answer => answer.Name == name).Reply;
 

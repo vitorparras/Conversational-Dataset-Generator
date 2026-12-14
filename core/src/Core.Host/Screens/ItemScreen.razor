@@ -21,10 +21,12 @@ else
 {
     @if (Outcome is ContentReadOutcome.Read)
     {
-        <Notice Kind="Notice.Tone.Info">@ReadDone</Notice>
-        <Panel Id="item-texto" Title="Versão pseudonimizada">
-            <blockquote class="sample__text">@Text</blockquote>
-        </Panel>
+        <div id="@TextAnchor" tabindex="-1" autofocus>
+            <Notice Kind="Notice.Tone.Info">@(Term is null ? $"{ReadDone}." : $"{ReadDone}, {Term}.")</Notice>
+            <Panel Id="item-texto" Title="Versão pseudonimizada">
+                <blockquote class="sample__text">@Text</blockquote>
+            </Panel>
+        </div>
     }
     else if (Outcome is { } outcome)
     {
@@ -43,7 +45,8 @@ else
     </Panel>
     @if (Outcome is null)
     {
-        <form class="form" method="get">
+        <form class="form" method="post" action="@($"{ScreenPaths.CollectionItemOf(Entry.Id)}#{TextAnchor}")">
+            <PageDomain />
             <p id="item-nota" class="field__hint">@ReadNote</p>
             <div class="actions">
                 <Button Id="abrir-texto" Kind="Button.Look.Primary" Name="@VersionKey" Value="@OpenVersion" DescribedBy="item-nota">Abrir o texto</Button>
@@ -61,16 +64,19 @@ else
     /// <summary>The title of the page.</summary>
     internal const string Title = "Item do acervo";
 
-    /// <summary>The key of the version in the address, and the one version the screen opens.</summary>
+    /// <summary>The field of the version the button posts, and the one version the screen opens.</summary>
     internal const string VersionKey = "versao";
 
     internal const string OpenVersion = "pseudonimizada";
 
-    /// <summary>What the person reads before opening the text.</summary>
-    internal const string ReadNote = "Esta leitura fica registrada com a finalidade da sua concessão.";
+    /// <summary>Where the page lands with the text opened, which takes the focus.</summary>
+    internal const string TextAnchor = "texto";
 
-    /// <summary>What the person reads over the text opened.</summary>
-    internal const string ReadDone = "Esta leitura ficou registrada com a finalidade da sua concessão.";
+    /// <summary>What the person reads before opening the text.</summary>
+    internal const string ReadNote = "Abrir o texto fica registrado com a finalidade da sua concessão.";
+
+    /// <summary>What the person reads over the text opened, before the reference of the term of the grant.</summary>
+    internal const string ReadDone = "esta leitura ficou registrada com a finalidade da sua concessão";
 
     /// <summary>What stands for the text of an item emptied.</summary>
     internal const string NoText = "Nenhum: o item foi esvaziado e o texto não existe mais.";
@@ -103,6 +109,10 @@ else
     /// <summary>The pseudonymized text, when it was read.</summary>
     [Parameter]
     public string? Text { get; set; }
+
+    /// <summary>The reference of the term of the grant in force the reading was recorded under; none when the grant declared none.</summary>
+    [Parameter]
+    public string? Term { get; set; }
 
     private static string Unopened(ContentReadOutcome outcome) => outcome switch
     {

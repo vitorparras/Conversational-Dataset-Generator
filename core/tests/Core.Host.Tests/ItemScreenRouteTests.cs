@@ -10,8 +10,8 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The screen of an item of the stock behind the real gates, the real routes and the desk the root registers: only the curation of the domain of work reaches it, an item of
-/// another domain answers as one that does not exist, with the refusal and who asked in the chain, the facts read no text, the pseudonymized text opens only when asked and is
-/// never kept by the browser, and an item emptied says when and why, with no text, and an item withheld opens no text.
+/// another domain answers as one that does not exist, with the refusal and who asked in the chain, the facts read no text, the pseudonymized text opens only by the form the
+/// button posts, never by opening an address, and is never kept by the browser, and an item emptied says when and why, with no text, and an item withheld opens no text.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed partial class ItemScreenRouteTests
@@ -50,7 +50,7 @@ public sealed partial class ItemScreenRouteTests
         var (item, _) = await world.ItemAsync();
 
         var ofTheFirst = await world.GetAsync(ScreenPaths.CollectionItemOf(item), world.Other);
-        var itsText = await world.GetAsync($"{ScreenPaths.CollectionItemOf(item)}?versao=pseudonimizada", world.Other);
+        var itsText = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion), world.Other);
         var none = await world.GetAsync(ScreenPaths.CollectionItemOf(item + 1000), world.Other);
         var notAnItem = await world.GetAsync(ScreenPaths.CollectionItemOf(0), world.Other);
         var noneOfItsOwn = await world.GetAsync(ScreenPaths.CollectionItemOf(item + 1000));
@@ -86,11 +86,12 @@ public sealed partial class ItemScreenRouteTests
         var (item, _) = await world.ItemAsync();
 
         var facts = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
-        var sanitized = await world.GetAsync($"{ScreenPaths.CollectionItemOf(item)}?versao=sanitizada");
-        var raw = await world.GetAsync($"{ScreenPaths.CollectionItemOf(item)}?versao=bruta");
-        var map = await world.GetAsync($"{ScreenPaths.CollectionItemOf(item)}?versao=mapa");
+        var sanitized = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening("sanitizada"));
+        var raw = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening("bruta"));
+        var map = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening("mapa"));
+        var none = await world.PostAsync(ScreenPaths.CollectionItemOf(item), new Dictionary<string, string>(StringComparer.Ordinal));
 
-        Assert.Equal([HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound], [sanitized.Status, raw.Status, map.Status]);
+        Assert.Equal([HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound], [sanitized.Status, raw.Status, map.Status, none.Status]);
         Assert.Equal(["pseudonimizada"], OfferedVersions().Matches(facts.Page).Select(found => found.Groups[1].Value));
         Assert.DoesNotContain("zqx-bruto", raw.Page + sanitized.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("zqx-limpo", raw.Page + sanitized.Page, StringComparison.Ordinal);
@@ -109,6 +110,7 @@ public sealed partial class ItemScreenRouteTests
         Assert.Contains($"href=\"{ScreenPaths.BatchOf(1)}\"", facts.Page, StringComparison.Ordinal);
         Assert.Matches(Origin(), facts.Page);
         Assert.Contains(ItemScreen.ReadNote, facts.Page, StringComparison.Ordinal);
+        Assert.Contains($"method=\"post\" action=\"{ScreenPaths.CollectionItemOf(item)}#{ItemScreen.TextAnchor}\"", facts.Page, StringComparison.Ordinal);
         Assert.Contains($"value=\"{ItemScreen.OpenVersion}\"", facts.Page, StringComparison.Ordinal);
         Assert.DoesNotContain(marker, facts.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("zqx-bruto", facts.Page, StringComparison.Ordinal);
@@ -116,11 +118,42 @@ public sealed partial class ItemScreenRouteTests
     }
 
     [DatabaseFact]
+    public async Task OpeningTheAddressOfTheTextReadsNothing()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var (item, marker) = await world.ItemAsync();
+
+        var opened = await world.GetAsync($"{ScreenPaths.CollectionItemOf(item)}?versao={ItemScreen.OpenVersion}");
+
+        Assert.Equal(HttpStatusCode.NotFound, opened.Status);
+        Assert.DoesNotContain(marker, opened.Page, StringComparison.Ordinal);
+        Assert.Equal("0", await world.ScalarAsync(Readings));
+    }
+
+    [DatabaseFact]
+    public async Task TextOpenedTakesTheFocusAndNamesTheTermOfTheGrant()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var (item, marker) = await world.ItemAsync();
+
+        var opened = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion));
+
+        Assert.Equal(HttpStatusCode.OK, opened.Status);
+        Assert.Contains($"{ItemScreen.ReadDone}, zqx-termo/1.", opened.Page, StringComparison.Ordinal);
+        Assert.Matches(FocusedText(), opened.Page);
+        Assert.Contains($"zqx {marker} zqx", opened.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(ItemScreen.ReadNote, opened.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task TextResponseIsNotCached()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
         var (item, marker) = await world.ItemAsync();
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"{ScreenPaths.CollectionItemOf(item)}?versao=pseudonimizada", UriKind.Relative));
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(ScreenPaths.CollectionItemOf(item), UriKind.Relative))
+        {
+            Content = new FormUrlEncodedContent(Opening(ItemScreen.OpenVersion)),
+        };
         request.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);
 
         using var response = await world.Host.SendAsync(request, world.Host.Sessions.Open(world.Curator), encrypted: true, Token);
@@ -146,7 +179,7 @@ public sealed partial class ItemScreenRouteTests
         Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
 
         var facts = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
-        var asked = await world.GetAsync($"{ScreenPaths.CollectionItemOf(item)}?versao=pseudonimizada");
+        var asked = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion));
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (facts.Status, asked.Status));
         Assert.All(new[] { facts.Page, asked.Page }, page =>
@@ -169,13 +202,16 @@ public sealed partial class ItemScreenRouteTests
         _ = await world.ScalarAsync(
             $"WITH map AS (UPDATE content.reversal_map SET entries = entries WHERE item_id = {item}) UPDATE content.item_text SET pseudonymized_text = pseudonymized_text WHERE id = {item}");
 
-        var asked = await world.GetAsync($"{ScreenPaths.CollectionItemOf(item)}?versao=pseudonimizada");
+        var asked = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion));
 
         Assert.Equal(HttpStatusCode.OK, asked.Status);
         Assert.Contains(ItemScreen.WithheldNote, asked.Page, StringComparison.Ordinal);
         Assert.DoesNotContain(marker, asked.Page, StringComparison.Ordinal);
         Assert.Equal("0", await world.ScalarAsync(Readings));
     }
+
+    /// <summary>The form the button of the screen posts, asking the version given.</summary>
+    private static Dictionary<string, string> Opening(string version) => new(StringComparer.Ordinal) { [ItemScreen.VersionKey] = version };
 
     /// <summary>The page with the address the domain selector sends back to, which is the one the person asked and says nothing of the route.</summary>
     private static string WithoutAddress(string page) => AddressOfTheSelector().Replace(page, string.Empty);
@@ -185,6 +221,9 @@ public sealed partial class ItemScreenRouteTests
 
     [GeneratedRegex("<dt>Origem</dt>\\s*<dd>Enviado por [^<]+, em <time", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Origin();
+
+    [GeneratedRegex("<div id=\"texto\" tabindex=\"-1\" autofocus[^>]*>\\s*<div class=\"notice", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex FocusedText();
 
     [GeneratedRegex("name=\"versao\"[^>]*value=\"([^\"]*)\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex OfferedVersions();

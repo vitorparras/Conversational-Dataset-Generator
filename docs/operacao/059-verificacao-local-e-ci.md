@@ -54,16 +54,11 @@ a árvore do commit com os obrigatórios verdes: se sim, só rodam o CodeQL e os
 não, também o build e os testes.
 O motivo sai no `stderr`: `python tools/ci/changes.py --base origin/main`.
 
-Com `--base`, como no Build remoto, a mutação roda só nos módulos críticos que o diff alcança
-(`tools/ci/mutation/reached.py`): o projeto do módulo, um projeto que ele referencia (o grafo
-vem dos projetos .NET), o projeto de teste dele, a área dele em `docs/operacao/areas` e, no serviço,
-um pacote que ele importa ou um teste que o importa, no head ou na base; teste apagado roda todos.
-`Directory.Build.*`, `global.json`, o lock dos pacotes, `uv.lock`, o workflow, `tools/`,
-`core/Core.slnx`, um caminho fora do grafo, o diff vazio e qualquer dúvida rodam todos; a agendada
-e a manual, sem `--base`, também. `tools/ci/mutate.py --modules --base origin/main` lista os jobs,
-com o motivo de cada módulo no `stderr`, e o job o copia para o resumo da execução. Sem módulo
-alcançado a matriz fica vazia e o agregado aceita `skipped`, desde
-que o `changes` tenha passado; a lista falhar reprova.
+A mutação muta sempre cada módulo crítico inteiro
+([decisão 0082](../decisoes/0082-mutacao-so-do-modulo-inteiro.md)): `tools/ci/mutate.py --modules`
+lista os jobs, com o motivo no `stderr`, e o job o copia para o resumo da execução. Sem módulo na
+lista a matriz fica vazia e o agregado aceita `skipped`, desde que o `changes` tenha passado; a
+lista falhar reprova.
 
 O `tools/ci/tools_tests.py` e o lint das ferramentas, que a CI chama direto (`ruff format
 --check`, `ruff check` e `pyright` estrito sobre `tools`), exigem `ruff`, `pyright`, `coverage` e

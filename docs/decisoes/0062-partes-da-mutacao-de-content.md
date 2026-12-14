@@ -1,7 +1,7 @@
 # 0062 — As partes da mutação de Content e da escrita
 
-> Decisão vigente. 2026-12-03. Substitui a [0059](0059-mutacao-do-diff-e-noturna.md) quanto ao
-> número de partes do módulo.
+> Decisão substituída por [0082](0082-mutacao-so-do-modulo-inteiro.md). 2026-12-03. Substitui a
+> [0059](0059-mutacao-do-diff-e-noturna.md) quanto ao número de partes do módulo.
 
 ## Contexto
 

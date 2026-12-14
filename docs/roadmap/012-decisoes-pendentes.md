@@ -43,7 +43,7 @@ implementar.
 | Até quando o texto bruto é recuperável | [0034](../decisoes/0034-bruto-sem-prazo-proprio.md) |
 
 O ensaio da custódia da chave numa máquina recém-preparada não trava a
-[fase 2](002-custodia-e-cifra.md): é critério de término da [fase 10](010-segundo-dominio.md).
+[fase 2](002-custodia-e-cifra.md): é critério de término da [fase 10](010-isolamento-e-maquina-nova.md).
 
 Nenhuma pendência aberta autoriza avançar provisoriamente a fase que ela trava. Decisão tomada
 depois do código é decisão tomada pelo código — e o formato das decisões, que exige alternativas

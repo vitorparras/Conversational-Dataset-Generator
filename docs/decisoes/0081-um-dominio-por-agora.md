@@ -36,7 +36,7 @@ concreto, nunca por hipótese.
 
 A afirmação de que o método se transfere a outro domínio deixa de ser entrega: fica como hipótese
 declarada, com a validação de [pesquisa 006](../pesquisa/006-validacao-em-outro-dominio.md)
-descrita para quando houver o assunto. A [fase 10](../roadmap/010-segundo-dominio.md) perde o que
+descrita para quando houver o assunto. A [fase 10](../roadmap/010-isolamento-e-maquina-nova.md) perde o que
 pedia um segundo assunto e mantém o resto.
 
 O que piora: a generalidade construída fica sem prova de ponta a ponta. Uma suposição embutida

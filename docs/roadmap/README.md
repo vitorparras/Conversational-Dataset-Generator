@@ -42,7 +42,7 @@ que ainda não foi declarada concluída.
    divergência e a arbitragem que a resolve.
 9. [Exportação](009-exportacao.md) — dataset com o recorte declarado e as métricas recalculáveis
    por quem o recebe.
-10. [Isolamento e máquina nova](010-segundo-dominio.md) — o isolamento exercido com dois domínios
+10. [Isolamento e máquina nova](010-isolamento-e-maquina-nova.md) — o isolamento exercido com dois domínios
     povoados e a subida ensaiada por quem nunca viu o projeto.
 
 ## Também aqui

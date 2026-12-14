@@ -1,5 +1,4 @@
 using Core.Host.Endpoints;
-using Core.Persistence.Custody;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -37,8 +36,7 @@ internal static class ChainCase
                 .AddSingleton(new SealDeclaration(SealSituation.External, null))
                 .AddSingleton<SealWarningState>()
                 .AddSingleton(provider => new ChainAlerts(null, (_, _) => Task.CompletedTask, provider.GetRequiredService<ILogger<ChainAlerts>>()))
-                .AddSingleton(provider => new ChainVerificationService(provider))
-                .AddSingleton(_ => new CustodianRegistry(startup.GetRequiredService<NpgsqlDataSource>()));
+                .AddSingleton(provider => new ChainVerificationService(provider));
         },
         Screens = ChainScreensEndpoint.Map,
         Finish = async host =>

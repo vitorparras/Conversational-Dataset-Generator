@@ -55,9 +55,7 @@ internal static class ScreenGate
     /// </summary>
     internal static async Task RefuseAsync(HttpContext context, ScreenReach reach)
     {
-        var reason = ReasonOf(context, reach);
-        LogRefusal(context, reason);
-        await RecordAsync(context, reason).ConfigureAwait(false);
+        await RefusedAsync(context, ReasonOf(context, reach)).ConfigureAwait(false);
         if (!reach.PasswordExpired)
         {
             await NotFoundAsync(context).ConfigureAwait(false);
@@ -71,6 +69,13 @@ internal static class ScreenGate
         }
 
         PageRedirect.To(context.Response, ScreenPaths.AccountChange);
+    }
+
+    /// <summary>Writes a refusal as the gate does, to the log and, of a route that exists to the person of a session, to the chain, and answers nothing: a route past the gate answers itself.</summary>
+    internal static Task RefusedAsync(HttpContext context, AccessRefusal reason)
+    {
+        LogRefusal(context, reason);
+        return RecordAsync(context, reason);
     }
 
     /// <summary>Writes to the chain, before the answer, the refusal of a route that exists to the person of a session; a route that does not exist stays in the log alone.</summary>

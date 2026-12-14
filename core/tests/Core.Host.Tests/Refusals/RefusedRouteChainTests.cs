@@ -40,6 +40,19 @@ public sealed class RefusedRouteChainTests
     }
 
     [DatabaseFact]
+    public async Task RouteThatDeclaresNoAccessIsRecordedWithItsReason()
+    {
+        await using var world = await RefusalWorld.StartAsync();
+        var curator = await world.PersonAsync("zqx-curadora-sem-marca", PersonFunctions.Curation);
+        await world.GrantAsync(curator, PersonFunctions.Curation);
+
+        var (status, _) = await world.AskAsync("GET", RefusalWorld.Unmarked, world.Open(curator));
+
+        Assert.Equal(404, status);
+        Assert.Equal([$"{curator}|person|{curator}|no_access_declared|zqx-rota-sem-marca"], await world.RefusalEventsAsync());
+    }
+
+    [DatabaseFact]
     public async Task RefusalsOfAPersonFormASeries()
     {
         await using var world = await RefusalWorld.StartAsync();

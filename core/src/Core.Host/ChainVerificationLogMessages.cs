@@ -52,6 +52,9 @@ internal static partial class ChainVerificationLogMessages
     [LoggerMessage(EventId = 323, Level = LogLevel.Error, Message = "Leitura da última verificação da cadeia falhou: {FailureType}; a resposta foi 503")]
     internal static partial void LastUnreadable(this ILogger logger, string failureType);
 
+    [LoggerMessage(EventId = 368, Level = LogLevel.Error, Message = "Leitura dos responsáveis pela custódia falhou: {FailureType}; a resposta foi 503")]
+    internal static partial void HoldersUnreadable(this ILogger logger, string failureType);
+
     [LoggerMessage(
         EventId = 324,
         Level = LogLevel.Error,

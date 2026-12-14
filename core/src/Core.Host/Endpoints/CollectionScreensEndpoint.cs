@@ -68,7 +68,8 @@ internal static class CollectionScreensEndpoint
         return (totals, page, await collection.PageAsync(actor, domainId, filter with { Skip = (page - 1) * CollectionScreen.Size }, context.RequestAborted));
     }
 
-    // An item of another domain, of a batch not accepted, or a version the curation does not reach here answers as an address that does not exist, and reads nothing.
+    // An item of another domain, of a batch not accepted, or a version the curation does not reach here answers as an address that does not exist, and reads nothing. An item the
+    // domain of work does not hold is a refusal the gate would write, with the person in the chain; telling an item of another domain from none would read the other domains.
     private static async Task<IResult> ItemAsync(long id, HttpContext context, [FromServices] ItemDesk? desk)
     {
         if (desk is null)
@@ -78,9 +79,14 @@ internal static class CollectionScreensEndpoint
 
         var version = context.Request.Query[ItemScreen.VersionKey].ToString();
         var domainId = (await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync))?.Id;
-        if (id <= 0 || domainId is not { } domain || RequestReader.SessionOf(context) is not { } reader || version is not ("" or ItemScreen.OpenVersion)
-            || await desk.FactsAsync(reader, domain, id, context.RequestAborted) is not { } facts)
+        if (id <= 0 || domainId is not { } domain || RequestReader.SessionOf(context) is not { } reader || version is not ("" or ItemScreen.OpenVersion))
         {
+            return ScreenResult.NotFound(context);
+        }
+
+        if (await desk.FactsAsync(reader, domain, id, context.RequestAborted) is not { } facts)
+        {
+            await ScreenGate.RefusedAsync(context, AccessRefusal.NotReached);
             return ScreenResult.NotFound(context);
         }
 

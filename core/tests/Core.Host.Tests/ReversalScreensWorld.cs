@@ -6,6 +6,7 @@ using Core.Host.Operators;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Writing;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
@@ -81,8 +82,10 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    /// <summary>The world over a database of its own, with the people, the batch and the grants seeded.</summary>
+    /// <param name="refusals">Whether the refusals go to the chain, as the root of the host sends them; off, a test counts only the events of what it does.</param>
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions and the host it is given and lets go of them with itself.")]
-    internal static async Task<ReversalScreensWorld> StartAsync()
+    internal static async Task<ReversalScreensWorld> StartAsync(bool refusals = false)
     {
         var submissions = await SubmissionWorld.CreateAsync(labels: Labels);
         var database = submissions.Database;
@@ -106,7 +109,8 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 .AddSingleton<TimeProvider>(clock).AddSingleton<RecordedLog>().AddSingleton<ILoggerProvider>(provider => provider.GetRequiredService<RecordedLog>())
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
-                .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other, people.Curator]))),
+                .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other, people.Curator])))
+                .AddSingleton(provider => refusals ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>()) : null!),
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);

@@ -70,9 +70,9 @@ public sealed class PeopleListTests(BrowserFixture browser, PeopleHostFixture pe
         await using var folded = await OpenAsync(browser, people.Host, people.Host.Administrator, List);
         await using var inUse = await OpenAsync(browser, people.Host, people.Host.Administrator, $"{Listed}&estado=ativas");
 
-        await Expect(folded.Page.Locator("details#filtro")).Not.ToHaveAttributeAsync("open", new Regex(".*"));
+        await Expect(folded.Page.Locator("details#filtro")).Not.ToHaveAttributeAsync("open", new Regex(".*", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(folded.Page.Locator("#filtro > summary")).ToHaveTextAsync("Filtrar por nome, função e estado");
-        await Expect(inUse.Page.Locator("details#filtro")).ToHaveAttributeAsync("open", new Regex(".*"));
+        await Expect(inUse.Page.Locator("details#filtro")).ToHaveAttributeAsync("open", new Regex(".*", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(inUse.Page.Locator("#filtro > summary")).ToContainTextAsync("(filtro em uso)");
     }
 

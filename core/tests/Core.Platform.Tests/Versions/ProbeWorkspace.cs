@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using Core.Platform.Tests.Logging;
 using Core.Platform.Versions;
+using Core.Tests.Support.Harness;
 
 namespace Core.Platform.Tests.Versions;
 
@@ -113,9 +113,7 @@ internal sealed class ProbeWorkspace : IDisposable
     /// <summary>dotnet is named by its full path, so the build starts even when the search path is empty.</summary>
     private ProcessStartInfo BuildStartInfo(string searchPath)
     {
-        var dotnet = Path.GetFullPath(Path.Combine(
-            RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet"));
-        var info = new ProcessStartInfo(dotnet) { WorkingDirectory = path };
+        var info = new ProcessStartInfo(RunningDotnet.Path) { WorkingDirectory = path };
         info.Environment["PATH"] = searchPath;
         info.Environment["GIT_CEILING_DIRECTORIES"] = Path.GetDirectoryName(path);
         foreach (var argument in new[] { "build", "-nologo", "-nodeReuse:false", "-p:UseSharedCompilation=false" })

@@ -85,7 +85,7 @@ public sealed class BatchDetailPieceTests(BrowserFixture browser, BatchDetailHos
         await tab.Page.Keyboard.PressAsync("Tab");
         await tab.Page.Keyboard.PressAsync("Enter");
 
-        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Regex.Escape(BatchDetailPieceCase.List)}$"));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Regex.Escape(BatchDetailPieceCase.List)}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public sealed class BatchDetailPieceTests(BrowserFixture browser, BatchDetailHos
         await tab.Page.Keyboard.PressAsync("Tab");
         await tab.Page.Keyboard.PressAsync("Enter");
 
-        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Regex.Escape(BatchDetailPieceCase.List)}$"));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Regex.Escape(BatchDetailPieceCase.List)}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
     }
 
     [Fact]

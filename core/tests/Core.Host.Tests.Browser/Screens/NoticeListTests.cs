@@ -107,7 +107,7 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
 
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Marcar como lido" }).First.ClickAsync();
 
-        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/avisos\?lido$"));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/avisos\?lido$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator(".notice--success")).ToContainTextAsync("O aviso foi marcado como lido.");
         await Expect(tab.Page.Locator(Rows)).ToHaveCountAsync(1);
         await Expect(WordsOfRows(tab.Page)).ToHaveTextAsync(ResetWords + "2 sessões abertas foram encerradas.");

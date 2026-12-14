@@ -88,7 +88,7 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
     {
         await using var tab = await OpenAsync($"{Review}?e={state}", ReviewTitle);
 
-        await Expect(tab.Page.Locator("main .status")).ToHaveTextAsync(new Regex($"{mark}$"));
+        await Expect(tab.Page.Locator("main .status")).ToHaveTextAsync(new Regex($"{mark}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator("main details.more").First).ToContainTextAsync(who);
         await Expect(tab.Page.GetByText(conclusion)).ToBeVisibleAsync();
         await Expect(tab.Page.Locator("#aprovar")).ToHaveCountAsync(0);
@@ -117,7 +117,7 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
             await PressTabAsync(tab.Page, position);
             await tab.Page.Keyboard.PressAsync("Enter");
 
-            await Expect(tab.Page).ToHaveURLAsync(new Regex($"e=revisados-{position}$"));
+            await Expect(tab.Page).ToHaveURLAsync(new Regex($"e=revisados-{position}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
             await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = ReviewTitle, Level = 1 })).ToBeVisibleAsync();
         }
 
@@ -152,7 +152,7 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
         await tab.Page.GetByRole(AriaRole.Link, new() { Name = "Voltar à amostra sem reprovar" }).FocusAsync();
         await tab.Page.Keyboard.PressAsync("Enter");
 
-        await Expect(tab.Page).ToHaveURLAsync(new Regex($"e=revisados-{item - 1}$"));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex($"e=revisados-{item - 1}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator($"#revisado-{item}")).ToBeVisibleAsync();
     }
 

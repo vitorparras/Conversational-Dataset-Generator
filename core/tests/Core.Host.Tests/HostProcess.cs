@@ -106,7 +106,7 @@ internal sealed class HostProcess : IDisposable
     /// <summary>Sends the signal named, such as TERM or INT (what CTRL+C sends), to the host process alone.</summary>
     public void Signal(string name)
     {
-        using var kill = Process.Start("kill", [$"-{name}", process.Id.ToString(CultureInfo.InvariantCulture)])
+        using var kill = Process.Start("/bin/kill", [$"-{name}", process.Id.ToString(CultureInfo.InvariantCulture)])
             ?? throw new InvalidOperationException("kill did not start.");
         kill.WaitForExit();
     }

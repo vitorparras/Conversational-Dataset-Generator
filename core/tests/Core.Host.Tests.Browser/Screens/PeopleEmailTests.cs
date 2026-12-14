@@ -301,7 +301,7 @@ public sealed class PeopleEmailTests(BrowserFixture browser, PeopleHostFixture p
         await tab.Page.Keyboard.PressAsync("Tab");
         await tab.Page.Keyboard.PressAsync("Enter");
 
-        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Regex.Escape(Own)}\\?guardado$"));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Regex.Escape(Own)}\\?guardado$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator(".notice--success")).ToContainTextAsync(Saved);
         await Expect(tab.Page.Locator(OwnField)).ToHaveValueAsync(address);
         await tab.Page.GetByRole(AriaRole.Link, new() { Name = "Voltar à conta" }).FocusAsync();

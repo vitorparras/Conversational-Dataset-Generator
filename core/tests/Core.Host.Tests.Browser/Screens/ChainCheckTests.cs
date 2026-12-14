@@ -52,7 +52,7 @@ public sealed class ChainCheckTests(BrowserFixture browser, IntactChainHostFixtu
 
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Verificar a cadeia agora", Exact = true }).ClickAsync();
 
-        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/custodia\?pedida$"));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/custodia\?pedida$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator(".notice--success")).ToContainTextAsync("A verificação que você pediu terminou");
         await Expect(tab.Page.Locator(FirstRow)).ToHaveCountAsync(rowsBefore + 1);
         await Expect(tab.Page.Locator(FirstRow).First.Locator("td").Nth(2)).ToHaveTextAsync(person);
@@ -71,8 +71,8 @@ public sealed class ChainCheckTests(BrowserFixture browser, IntactChainHostFixtu
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Verificar a cadeia agora", Exact = true }).ClickAsync();
 
         await Expect(tab.Page.Locator(".notice--pending")).ToContainTextAsync("Você pediu uma verificação há pouco: tente de novo a partir de");
-        await Expect(tab.Page.Locator(".notice--pending time")).ToHaveTextAsync(new Regex(@"^\d{2}/\d{2}/\d{4}\sàs\s\d{2}:\d{2}\sUTC$"));
-        await Expect(tab.Page.Locator(".notice--pending")).ToContainTextAsync(new Regex(@"daqui a \d+ segundos\."));
+        await Expect(tab.Page.Locator(".notice--pending time")).ToHaveTextAsync(new Regex(@"^\d{2}/\d{2}/\d{4}\sàs\s\d{2}:\d{2}\sUTC$", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        await Expect(tab.Page.Locator(".notice--pending")).ToContainTextAsync(new Regex(@"daqui a \d+ segundos\.", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator(".notice--pending .notice__kind")).ToHaveTextAsync("Pendente:");
         await Expect(tab.Page.Locator(".notice--error")).ToHaveCountAsync(0);
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = "Verificar a cadeia agora", Level = 1 })).ToBeVisibleAsync();
@@ -87,7 +87,7 @@ public sealed class ChainCheckTests(BrowserFixture browser, IntactChainHostFixtu
 
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Verificar a cadeia agora", Exact = true }).ClickAsync();
 
-        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/custodia\?pedida$"));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/custodia\?pedida$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(FactOf(tab.Page, "Resultado")).ToContainTextAsync("Quebrada: um elo não confere");
         await Expect(FactOf(tab.Page, "Incidente")).ToContainTextAsync($"evento nº {ChainCase.BrokenSequence}");
         await Expect(tab.Page.Locator(FirstRow).First.Locator("td").Nth(2)).ToHaveTextAsync(broken.Host.Administrator);
@@ -164,7 +164,7 @@ public sealed class ChainCheckTests(BrowserFixture browser, IntactChainHostFixtu
 
         Assert.True(await tab.Page.EvaluateAsync<bool>("() => document.activeElement.matches(':focus-visible') && getComputedStyle(document.activeElement).outlineStyle !== 'none'"));
         await tab.Page.Keyboard.PressAsync("Enter");
-        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/custodia\?pedida$"));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/custodia\?pedida$", RegexOptions.None, TimeSpan.FromSeconds(1)));
     }
 
     private static ILocator FactOf(IPage page, string term) => page.Locator($"dl > div:has(dt:text-is('{term}')) dd");

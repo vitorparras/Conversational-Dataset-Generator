@@ -165,7 +165,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AnnotationAsked"
+                "$ref": "#/components/schemas/AnnotationRequest"
               }
             }
           },
@@ -177,7 +177,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RecordedAnnotation"
+                  "$ref": "#/components/schemas/RecordedMarking"
                 }
               }
             }
@@ -701,7 +701,7 @@
         },
         "additionalProperties": false
       },
-      "AnnotationAsked": {
+      "AnnotationRequest": {
         "required": [
           "item"
         ],
@@ -1201,7 +1201,7 @@
           "fake"
         ]
       },
-      "RecordedAnnotation": {
+      "RecordedMarking": {
         "required": [
           "id",
           "version",

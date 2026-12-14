@@ -1,10 +1,11 @@
 namespace Core.Annotation;
 
 /// <summary>
-/// What who annotates sends of an annotation: the categories and the principal, or the tie, and one value per axis; or "not decided" with its reason. The domain, the author,
-/// the version, the provenance and the moment are never among it.
+/// What who annotates sends of an annotation: the item, the categories and the principal, or the tie, and one value per axis; or "not decided" with its reason; and the annotation
+/// it corrects, when it corrects one. The domain, the author, the version, the provenance and the moment are never among it.
 /// </summary>
-public sealed record AnnotationRequest
+/// <param name="Item">The item annotated, of the domain of the session.</param>
+public sealed record AnnotationRequest(long Item)
 {
     /// <summary>The categories, in any order: the version gives the order they are written in.</summary>
     public IReadOnlyList<string> Categories { get; init; } = [];
@@ -20,4 +21,7 @@ public sealed record AnnotationRequest
 
     /// <summary>Why who annotates does not decide, one of the reasons of the version; with it, no category, principal, tie or value goes.</summary>
     public string? Undecided { get; init; }
+
+    /// <summary>The annotation of the same item, by the same person, this one corrects.</summary>
+    public long? Corrects { get; init; }
 }

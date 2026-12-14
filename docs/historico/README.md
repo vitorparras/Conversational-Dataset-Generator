@@ -21,6 +21,6 @@ falsificaria o registro.
 | [005](005-medicao-da-correferencia.md) | Medição da correferência |
 
 O 001 está reservado ao registro do ensaio formal de subida (#50, #264), que é critério de
-término da [fase 10](../roadmap/010-segundo-dominio.md), e não das fases 1 e 2.
+término da [fase 10](../roadmap/010-isolamento-e-maquina-nova.md), e não das fases 1 e 2.
 
 Ver [regras de escrita](../regras-de-escrita.md).

@@ -6,7 +6,7 @@ Registro de um **pré-ensaio feito por agente**, para achar lacunas no texto ant
 da [#50](https://github.com/vitorparras/Conversational-Dataset-Generator/issues/50) e da
 [#264](https://github.com/vitorparras/Conversational-Dataset-Generator/issues/264). **Não é esse
 ensaio**: quem ensaiou foi um agente (Claude Code), não uma pessoa, e o reservado a ele segue em
-aberto, agora como critério de término da [fase 10](../roadmap/010-segundo-dominio.md). É o que
+aberto, agora como critério de término da [fase 10](../roadmap/010-isolamento-e-maquina-nova.md). É o que
 valeu naquela máquina, naquele dia; não é regra nem previsão.
 
 ## Preparo
@@ -280,7 +280,7 @@ referência do PR #450. Os da Fase 2 (`9ee926c1`, `f3985842`) são do PR de docs
 ## O que fica para o ensaio formal, por uma pessoa, na fase 10 (#50 e #264)
 
 O ensaio formal deixou de ser critério de término das fases 1 e 2 e passou a ser da
-[fase 10](../roadmap/010-segundo-dominio.md). O que segue não é pendência dessas fases.
+[fase 10](../roadmap/010-isolamento-e-maquina-nova.md). O que segue não é pendência dessas fases.
 
 - **Uma pessoa**, que nunca viu o projeto, com o tempo dela medido; o pré-ensaio mediu agentes
 - **O artefato publicado** pelo fluxo de empacotamento, com os hashes dele, e não o construído

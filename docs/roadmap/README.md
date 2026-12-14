@@ -34,7 +34,7 @@ que ainda não foi declarada concluída.
 5. [Pseudonimização](005-pseudonimizacao.md) (no código) — identidade substituída por rótulo
    estável, mapa de reversão cifrado, reversão restrita. É aqui que o texto passa a poder ficar em
    claro.
-6. [Acesso](006-acesso.md) (em andamento) — papel, domínio e registro. Antes de o acervo se abrir a
+6. [Acesso](006-acesso.md) (concluída) — papel, domínio e registro. Antes de o acervo se abrir a
    mais de uma pessoa, a negação precisa vir do banco.
 7. [Anotação](007-anotacao.md) — taxonomia carregada na inicialização, procedência da sugestão e a
    tela onde o trabalho humano acontece.

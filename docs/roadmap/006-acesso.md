@@ -32,6 +32,13 @@ A [fase 2](002-custodia-e-cifra.md), que instala o isolamento no banco, e a
 5. [021](../requisitos/021-registro-sem-dado-pessoal.md) continua valendo sobre o registro de
    acesso, que é o registro mais tentado a guardar quem leu o que.
 
+## Resultado
+
+Fase concluída em 2026-12-14, com a [régua pesada](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/runs/49270923543)
+verde em `8101a485` e os alertas do CodeQL, do Dependabot e do SonarCloud zerados. Os itens ASVS
+V6.4.1, V6.4.3, V8.2.3, V16.2.5 e V16.3.2 entraram na
+[lista ASVS](../arquitetura/024-lista-asvs-nivel-2.md), cada um com o teste que o prova.
+
 ## O que destrava
 
 A anotação por mais de uma pessoa e, com ela, tudo o que depende de haver mais de uma anotação sobre

@@ -1,8 +1,9 @@
 # 014 — Telas de entrada, sessão e conta
 
 > Descrição. 2026-11-04.
-> Estado no código: só a página base e os componentes, em `core/src/Core.Host/Screens/`
-> ([0052](../decisoes/0052-montagem-das-telas.md)); as rotas estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: E1, E2, E4 a E6 e C1 a C4 estão em
+> `core/src/Core.Host/Screens/` ([0052](../decisoes/0052-montagem-das-telas.md)); E3 não existe
+> (#493). As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Telas que toda pessoa usa, qualquer que seja a função. Seguem os padrões da
 [0051](../decisoes/0051-navegacao-gestao-e-relatorio.md) e o [índice](013-mapa-de-telas.md).
@@ -27,7 +28,6 @@ Telas que toda pessoa usa, qualquer que seja a função. Seguem os padrões da
 - A recusa da E1 é a mesma para toda falha (requisito 017) e conta no retardo da
   [0048](../decisoes/0048-retardo-da-entrada.md); a sessão é a da
   [0029](../decisoes/0029-identidade-e-sessao.md).
-- A rota de entrada e a de saída já existem (#70, #71, #495); o que falta é a tela.
 - A troca da própria senha (C2) não estava documentada: a 0029 previa só a reposição
   administrativa, que é a tela A2 de [015](015-telas-administracao-tecnica.md), por link temporário.
 - A lista de avisos vem vazia para quem não tem concessão, nunca como erro.

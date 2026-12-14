@@ -19,7 +19,7 @@ people in them, and the people who run such an installation, annotate and audit 
 The [roadmap](docs/roadmap/README.md) has ten phases. Phases 1 and 2 are complete: the core in
 .NET, the language service in Python, encryption done by the application and an immutable custody
 chain. Ingestion, sanitization and pseudonymization (phases 3 to 5) are in the code. Access
-control (phase 6) is in progress. Annotation, agreement and export (phases 7 to 9) do not exist yet.
+control (phase 6) is complete. Annotation, agreement and export (phases 7 to 9) do not exist yet.
 
 What holds on `main` today:
 - The core serves only over HTTPS, and its database connection is encrypted with the server

@@ -3,7 +3,7 @@
 > Descrição. 2026-10-04.
 > Estado no código: a aplicação nega por padrão em `core/src/Core.Host/Endpoints/ScreenGate.cs`,
 > pela função e pelos domínios concedidos, e o banco força política de linha nas tabelas de
-> conteúdo. As telas de acesso que faltam estão na [015](015-telas-administracao-tecnica.md). Ver o
+> conteúdo. As telas de acesso estão na [015](015-telas-administracao-tecnica.md). Ver o
 > [acesso](../roadmap/006-acesso.md).
 
 Controle de acesso não é etapa do pipeline: é condição de qualquer etapa. Por isso aparece em todos

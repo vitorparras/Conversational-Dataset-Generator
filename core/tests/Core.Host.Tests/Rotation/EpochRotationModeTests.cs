@@ -8,8 +8,6 @@ namespace Core.Host.Tests.Rotation;
 /// <summary>The rotate-epoch mode refuses without touching the database when the custody was not read, and says what happened without a key or an epoch in the words.</summary>
 public sealed class EpochRotationModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-7731;Database=d;Timeout=2;Pooling=false";
-
     [Theory]
     [InlineData("rotate-epoch", true)]
     [InlineData("rotate-epoch --Database:Host=h", true)]
@@ -26,7 +24,7 @@ public sealed class EpochRotationModeTests
     [Fact]
     public async Task CustodyNotReadRefusesNamingWhyAndTouchesNothing()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.Absent("o arquivo da chave não foi encontrado");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -40,7 +38,7 @@ public sealed class EpochRotationModeTests
     [Fact]
     public async Task ReadingWithoutAnyEpochRefusesBeforeTouchingTheDatabase()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.FromBytes(new byte[MasterKey.Length], DerivationLabels.None, "teste");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -54,7 +52,7 @@ public sealed class EpochRotationModeTests
     [Fact]
     public async Task DatabaseThatCannotBeReachedFailsWithItsOwnCodeAndNeverPrintsTheCredential()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.FromBytes(
             new byte[MasterKey.Length], DerivationLabels.None, CustodyEpochs.Of(new Dictionary<int, byte[]> { [1] = new byte[MasterKey.Length] }), string.Empty);
         using var output = new StringWriter();
@@ -63,7 +61,7 @@ public sealed class EpochRotationModeTests
         var exit = await EpochRotationMode.RotateAsync(dataSource, reading, output, error);
 
         Assert.Equal(ExitCode.EpochRotationFailed, exit);
-        Assert.DoesNotContain("ZQX-never-printed-7731", error.ToString() + output, StringComparison.Ordinal);
+        Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString() + output, StringComparison.Ordinal);
     }
 
     [Fact]

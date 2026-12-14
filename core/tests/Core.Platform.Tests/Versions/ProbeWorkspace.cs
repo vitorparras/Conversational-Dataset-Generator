@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.Loader;
 using Core.Platform.Tests.Logging;
@@ -96,6 +97,7 @@ internal sealed class ProbeWorkspace : IDisposable
         }
     }
 
+    [SuppressMessage("Security", "S4036", Justification = "The place of git changes from machine to machine; finding it on the search path is what the test needs.")]
     private async Task<string> GitAsync(CancellationToken cancellationToken, params string[] arguments)
     {
         var info = new ProcessStartInfo("git") { WorkingDirectory = path };

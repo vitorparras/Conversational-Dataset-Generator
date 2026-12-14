@@ -2,6 +2,7 @@ using Core.Host.Settings;
 using Core.Platform.Configuration;
 using Core.Platform.Configuration.Sources;
 using Core.Platform.Startup;
+using Core.Tests.Support.Harness;
 
 namespace Core.Host.Tests.Settings;
 
@@ -86,7 +87,7 @@ public sealed class ApplierConfigurationTests : IDisposable
     public void Dispose() => folder.Dispose();
 
     private static string[] DatabaseArguments() =>
-        ["--Database:Host=127.0.0.1:1", "--Database:Name=zqx", "--Database:Username=zqx_leitura", "--Database:Password=ZQX-SENHA-6340"];
+        ["--Database:Host=127.0.0.1:1", "--Database:Name=zqx", "--Database:Username=zqx_leitura", "--Database:Password=" + SyntheticPassword.New()];
 
     private static Dictionary<string, string> Values(string settings, string command) => new(StringComparer.Ordinal)
     {

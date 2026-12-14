@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Core.Host.Tests;
 
@@ -45,6 +46,7 @@ internal static class LanguageServiceInterpreter
             ServiceFolder);
     }
 
+    [SuppressMessage("Security", "S4036", Justification = "The place of uv changes from machine to machine; finding it on the search path is what the test needs.")]
     private static string Resolve(string expression)
     {
         var info = new ProcessStartInfo("uv") { RedirectStandardOutput = true, UseShellExecute = false };

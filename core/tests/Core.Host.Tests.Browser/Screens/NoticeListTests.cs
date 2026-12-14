@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Core.Host.Tests.Browser.Fixtures;
 using Core.Persistence.People;
+using Core.Tests.Support.Harness;
 using Microsoft.Playwright;
 using static Core.Host.Tests.Browser.Screens.NoticePages;
 using static Microsoft.Playwright.Assertions;
@@ -16,7 +17,7 @@ namespace Core.Host.Tests.Browser.Screens;
 [Trait("Category", "Browser")]
 public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixture sound) : IClassFixture<SoundNoticeHostFixture>
 {
-    private const string NewPassword = "ZQX-nova-senha-5950";
+    private static readonly string NewPassword = SyntheticPassword.New();
 
     [Theory]
     [InlineData(0, "Nenhuma sessão estava aberta.", "nenhuma sessão estava aberta")]

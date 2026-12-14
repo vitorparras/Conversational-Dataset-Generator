@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using Core.Platform.Startup;
+using Core.Tests.Support.Harness;
 using Core.Tests.Support.Net;
 
 namespace Core.Host.Tests;
@@ -10,7 +11,7 @@ namespace Core.Host.Tests;
 /// </summary>
 public sealed class ServerGuaranteesHostTests
 {
-    private const string Password = "ZQX-SENHA-7731";
+    private static readonly string Password = SyntheticPassword.New();
 
     [Fact]
     public async Task DeclaredDatabaseThatDoesNotAnswerEndsTheProcessWithTheCheckCodeNamingTheCheck()

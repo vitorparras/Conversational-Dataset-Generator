@@ -1,6 +1,7 @@
 using Core.Persistence.ServerGuarantees;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Startup;
+using Core.Tests.Support.Harness;
 using Npgsql;
 
 namespace Core.Persistence.Tests.ServerGuarantees;
@@ -210,7 +211,7 @@ public sealed class CatalogReadingTests
     public async Task RefusedPasswordIsRefusedNamingTheStateAndTheKeyOfTheUsername()
     {
         var shared = await PostgresFixture.SharedAsync();
-        var wrong = new NpgsqlConnectionStringBuilder(shared.AppConnectionString) { Password = "ZQX-SENHA-7731" };
+        var wrong = new NpgsqlConnectionStringBuilder(shared.AppConnectionString) { Password = SyntheticPassword.New() };
         await using var dataSource = NpgsqlDataSource.Create(wrong.ConnectionString);
 
         var result = await new PrivilegeCheck(dataSource).RunAsync(TestContext.Current.CancellationToken);

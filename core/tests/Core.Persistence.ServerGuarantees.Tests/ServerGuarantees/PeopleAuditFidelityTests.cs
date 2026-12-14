@@ -2,6 +2,7 @@ using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.ServerGuarantees;
 using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Harness;
 
 namespace Core.Persistence.Tests.ServerGuarantees;
 
@@ -12,8 +13,7 @@ namespace Core.Persistence.Tests.ServerGuarantees;
 [Trait("Category", "Database")]
 public sealed class PeopleAuditFidelityTests
 {
-    // nosemgrep: secret-literal-csharp a synthetic password of this test, which hashes it into a throwaway database.
-    private const string Password = "zqx-senha-sintetica";
+    private static readonly string Password = SyntheticPassword.New();
     [DatabaseFact]
     public async Task EveryChangeOfAPersonIsSeenByTheServerAsManyTimesAsTheChainRecordsIt()
     {

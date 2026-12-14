@@ -1,4 +1,5 @@
 using System.Net;
+using Core.Tests.Support.Harness;
 using Core.Tests.Support.Net;
 using Npgsql;
 
@@ -7,7 +8,7 @@ namespace Core.Persistence.Tests.ServerGuarantees;
 /// <summary>A data source that points at a loopback port the test holds without listening on it, with a marked password.</summary>
 internal sealed class UnreachableServer : IAsyncDisposable
 {
-    public const string Password = "ZQX-SENHA-7731";
+    public static readonly string Password = SyntheticPassword.New();
 
     private readonly ClosedPort port = new();
 

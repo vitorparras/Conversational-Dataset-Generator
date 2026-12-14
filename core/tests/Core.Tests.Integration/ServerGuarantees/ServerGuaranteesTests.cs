@@ -2,6 +2,7 @@ using Core.Persistence.ServerGuarantees;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Startup;
 using Core.Tests.Integration.Fixtures;
+using Core.Tests.Support.Harness;
 using Npgsql;
 
 namespace Core.Tests.Integration.ServerGuarantees;
@@ -211,7 +212,8 @@ public sealed class ServerGuaranteesTests
     public async Task RefusedCredentialIsNamedWithoutThePassword()
     {
         var database = await PostgresFixture.SharedAsync();
-        var wrong = new NpgsqlConnectionStringBuilder(database.AppConnectionString) { Password = "ZQX-SENHA-7731" };
+        var password = SyntheticPassword.New();
+        var wrong = new NpgsqlConnectionStringBuilder(database.AppConnectionString) { Password = password };
         await using var dataSource = NpgsqlDataSource.Create(wrong.ConnectionString);
 
         var result = await new PrivilegeCheck(dataSource).RunAsync(TestContext.Current.CancellationToken);
@@ -219,7 +221,7 @@ public sealed class ServerGuaranteesTests
         Assert.Equal(CheckStatus.Failed, result.Status);
         Assert.Equal("Database:Username", result.ExpectedSource);
         Assert.Contains("SQLSTATE 28P01", result.Message, StringComparison.Ordinal);
-        Assert.DoesNotContain("ZQX-SENHA-7731", result.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(password, result.Message, StringComparison.Ordinal);
     }
 
     private static async Task<CheckResult> RunAsApplicationAsync(Func<NpgsqlDataSource, IStartupCheck> check)

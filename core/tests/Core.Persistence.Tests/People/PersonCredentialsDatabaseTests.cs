@@ -1,6 +1,7 @@
 using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Harness;
 
 namespace Core.Persistence.Tests.People;
 
@@ -11,7 +12,7 @@ namespace Core.Persistence.Tests.People;
 [Trait("Category", "Database")]
 public sealed class PersonCredentialsDatabaseTests : IClassFixture<PeopleDatabase>
 {
-    private const string Password = "ZQX-SENHA-6620-A";
+    private static readonly string Password = SyntheticPassword.New();
     private const int LowFactor = 2;
     private const int HighFactor = 5;
 

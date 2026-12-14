@@ -11,8 +11,6 @@ namespace Core.Host.Tests.Loss;
 /// </summary>
 public sealed class RecoveryRehearsalModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-5512;Database=d;Timeout=2;Pooling=false";
-
     [Theory]
     [InlineData("rehearse-recovery", true)]
     [InlineData("rehearse-recovery --Database:Host=h", true)]
@@ -29,7 +27,7 @@ public sealed class RecoveryRehearsalModeTests
     [Fact]
     public async Task CustodyNotReadRefusesNamingWhyAndTouchesNothing()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.Absent("o arquivo da chave não foi encontrado");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -43,7 +41,7 @@ public sealed class RecoveryRehearsalModeTests
     [Fact]
     public async Task DatabaseThatCannotBeReachedFailsWithItsOwnCodeAndNeverPrintsTheCredential()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.FromBytes(new byte[MasterKey.Length], DerivationLabels.None, "teste");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -51,7 +49,7 @@ public sealed class RecoveryRehearsalModeTests
         var exit = await RecoveryRehearsalMode.RehearseAsync(dataSource, reading, new KeyLossMode.Words(output, error));
 
         Assert.Equal(ExitCode.RecoveryFailed, exit);
-        Assert.DoesNotContain("ZQX-never-printed-5512", error.ToString() + output, StringComparison.Ordinal);
+        Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString() + output, StringComparison.Ordinal);
     }
 
     [Fact]

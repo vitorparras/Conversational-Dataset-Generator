@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Core.Platform.Configuration;
 using Core.Platform.Configuration.Sources;
 
@@ -23,6 +24,7 @@ public sealed class SealConfigurationTests
     [InlineData("file:///var/cdg/selos", "caminho de arquivo")]
     [InlineData("zqx-sem-esquema", "não é um endereço absoluto")]
     [InlineData("https://zqx-user:zqx-secret@zqx-vault.example.test/selos", "usuário ou senha")]
+    [SuppressMessage("Security", "S5332", Justification = "The plain http address is the case under test: the refusal of a destination that is not https.")]
     public void DestinationThatTheHostRecognisesAsUnderTheControlOfTheDatabaseIsRefusedWithTheRuleThatCaughtIt(string destination, string rule)
     {
         var problems = SealConfiguration.Refusals(Values("External", destination));
@@ -66,10 +68,10 @@ public sealed class SealConfigurationTests
     public void DestinationWithAUserInItIsRefusedWithoutBeingShownAndOneWithNoneIsShown()
     {
         var withUser = Assert.Single(SealConfiguration.Refusals(Values("External", "https://zqx-user:zqx-secret@zqx-vault.example.test/selos")));
-        var plain = Assert.Single(SealConfiguration.Refusals(Values("External", "http://zqx-vault.example.test/selos")));
+        var plain = Assert.Single(SealConfiguration.Refusals(Values("External", "ftp://zqx-vault.example.test/selos")));
 
         Assert.DoesNotContain("zqx-secret", withUser.Describe(), StringComparison.Ordinal);
-        Assert.Contains("'http://zqx-vault.example.test/selos'", plain.Describe(), StringComparison.Ordinal);
+        Assert.Contains("'ftp://zqx-vault.example.test/selos'", plain.Describe(), StringComparison.Ordinal);
     }
 
     [Theory]

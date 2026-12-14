@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Security.Authentication;
 using Core.Boundary.Http;
@@ -97,6 +98,7 @@ public sealed class SealDeliveryTests
     [Theory]
     [InlineData("http://selo.example/envio")]
     [InlineData("ftp://selo.example/envio")]
+    [SuppressMessage("Security", "S5332", Justification = "The plain http address is the case under test: the refusal of a destination that is not https.")]
     public void AddressThatIsNotHttpsIsRefused(string address)
     {
         using var handler = new Stub(() => new HttpResponseMessage(HttpStatusCode.NoContent));
@@ -107,6 +109,7 @@ public sealed class SealDeliveryTests
     [Theory]
     [InlineData("http://selo.example/envio")]
     [InlineData("ftp://selo.example/envio")]
+    [SuppressMessage("Security", "S5332", Justification = "The plain http address is the case under test: the refusal of a destination that is not https.")]
     public void DeliveryTheHostBuildsRefusesAnAddressThatIsNotHttps(string address) =>
         _ = Assert.Throws<ArgumentException>(() => SealDelivery.To(new Uri(address)));
 

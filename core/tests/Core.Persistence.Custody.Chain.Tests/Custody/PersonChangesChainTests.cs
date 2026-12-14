@@ -1,6 +1,7 @@
 using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Harness;
 
 namespace Core.Persistence.Tests.Custody;
 
@@ -8,7 +9,7 @@ namespace Core.Persistence.Tests.Custody;
 [Trait("Category", "Database")]
 public sealed class PersonChangesChainTests : IClassFixture<CustodyDatabase>
 {
-    private const string Password = "ZQX-SENHA-5810-A";
+    private static readonly string Password = SyntheticPassword.New();
     private const int Factor = 2;
 
     private static readonly string Annotation = PersonFunctions.Accepted[0];

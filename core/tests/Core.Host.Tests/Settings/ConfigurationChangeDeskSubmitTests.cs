@@ -5,6 +5,7 @@ using Core.Persistence.People;
 using Core.Persistence.Settings;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Configuration;
+using Core.Tests.Support.Harness;
 using Npgsql;
 
 namespace Core.Host.Tests.Settings;
@@ -63,7 +64,7 @@ public sealed class ConfigurationChangeDeskSubmitTests
     private static ConfigurationLoadResult InForce()
     {
         var arguments = new HostInstallation(string.Empty, string.Empty, ["--Recognizer:Kind=fake"]) { ProvidesLanguageService = false }.LaunchArguments
-            .Concat(["--Database:Host=127.0.0.1:5432", "--Database:Name=zqx", "--Database:Username=zqx_app", "--Database:Password=ZQX-SENHA-6343"])
+            .Concat(["--Database:Host=127.0.0.1:5432", "--Database:Name=zqx", "--Database:Username=zqx_app", "--Database:Password=" + SyntheticPassword.New()])
             .ToArray();
         var values = arguments.Select(argument => argument[2..].Split('=', 2)).ToDictionary(pair => pair[0], pair => pair[1], StringComparer.Ordinal);
         return ClosedConfiguration.Load(HostConfiguration.Schema(migrating: false, comparing: false), new TrialSource(values, Key, "00:30:00"));

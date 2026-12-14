@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using Core.Persistence.People;
 
@@ -6,6 +7,7 @@ namespace Core.Persistence.Tests.People;
 /// <summary>The derivation of a password (#69, CA-1 and the factor without a value): what it derives, with which salt, and how it judges a password against what was stored.</summary>
 public sealed class PasswordDerivationTests
 {
+    [SuppressMessage("Security", "S2068", Justification = "A synthetic password, never a credential: the near misses of AnotherPasswordDoesNotMatch are written against this exact value.")]
     private const string Password = "ZQX-SENHA-4417";
     private const int Factor = 2;
 

@@ -26,7 +26,8 @@ internal static class CodebookParts
     internal static IReadOnlyList<ListedDomain> Versioned(IEnumerable<ListedDomain> listed, TaxonomiesInForce? kept) =>
         [.. listed.Select(domain => kept?.Of(domain.Id) is { } loaded ? domain with { TaxonomyVersion = loaded.Taxonomy.Version, DimensionsVersion = loaded.Taxonomy.Version } : domain)];
 
-    private static TaxonomyVersionRow RowOf(TaxonomyInForce loaded) =>
+    /// <summary>The row the start writes of what it loaded: each category as its id or parent/id, each value as axis/value, one per line, and no values with no axis.</summary>
+    internal static TaxonomyVersionRow RowOf(TaxonomyInForce loaded) =>
         new(
             loaded.Domain.Id,
             loaded.Taxonomy.Version,

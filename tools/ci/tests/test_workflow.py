@@ -331,17 +331,6 @@ NIGHT_JOBS = {
     "mutation_nightly": "Issue da mutação noturna",
     "mutation": "Mutação nos módulos críticos",
 }
-REMOTE_JOBS = {
-    "mutation_modules": "Módulos da mutação do diff",
-    "mutation_module": "Mutação do diff (${{ matrix.module }})",
-}
-
-
-def remote_job(name: str) -> str:
-    text = REMOTE.read_text(encoding="utf-8")
-    start = text.index(f"\n  {name}:\n")
-    following = re.search(r"\n  [a-z_]+:\n", text[start + 1 :])
-    return text[start : start + 1 + following.start()] if following else text[start:]
 
 
 RESTORE_TOOLS = "./.github/actions/restore-dotnet-tools"
@@ -435,9 +424,9 @@ class DotnetToolsTests(unittest.TestCase):
                 self.assertNotIn("dotnet tool restore", path.read_text(encoding="utf-8"))
 
     def test_the_mutation_installs_stryker_from_its_pinned_nupkg_before_mutating(self) -> None:
-        for text in (job("mutation_module"), remote_job("mutation_module")):
-            restore = text.index(f"uses: {RESTORE_TOOLS}")
-            self.assertIn("folder: core", text[restore : text.index("mutate.py")])
+        text = job("mutation_module")
+        restore = text.index(f"uses: {RESTORE_TOOLS}")
+        self.assertIn("folder: core", text[restore : text.index("mutate.py")])
 
 
 class MutationTests(unittest.TestCase):
@@ -446,7 +435,7 @@ class MutationTests(unittest.TestCase):
     def test_the_night_lists_every_critical_module_without_a_base(self) -> None:
         listing = job("mutation_modules")
 
-        self.assertIn('modules=$(python tools/ci/mutate.py --modules 2> "$RUNNER_TEMP', listing)
+        self.assertIn("modules=$(python tools/ci/mutate.py --modules) ||", listing)
         self.assertNotIn("--base", listing)
 
     def test_each_job_of_the_night_mutates_its_module_and_keeps_the_report(self) -> None:
@@ -463,14 +452,11 @@ class MutationTests(unittest.TestCase):
             job("mutation_nightly"),
         )
 
-    def test_the_remote_build_mutates_the_diff_against_main_with_the_same_script(self) -> None:
-        self.assertIn(
-            "python tools/ci/mutate.py --modules --base origin/main", remote_job("mutation_modules")
-        )
-        self.assertIn(
-            'python tools/ci/mutate.py --module "$MODULE" --base origin/main',
-            remote_job("mutation_module"),
-        )
+    def test_the_remote_build_no_longer_mutates(self) -> None:
+        text = REMOTE.read_text(encoding="utf-8")
+
+        self.assertNotIn("mutate.py", text)
+        self.assertNotIn("\n      mutation:\n", text)
 
     def test_no_workflow_runs_the_mutation_through_the_executor(self) -> None:
         for path in (WORKFLOW, REMOTE):
@@ -484,9 +470,6 @@ class MutationTests(unittest.TestCase):
         for name, title in NIGHT_JOBS.items():
             with self.subTest(job=name):
                 self.assertIn(f"\n    name: {title}\n", job(name))
-        for name, title in REMOTE_JOBS.items():
-            with self.subTest(remote=name):
-                self.assertIn(f"\n    name: {title}\n", remote_job(name))
 
 
 class ZapScanTests(unittest.TestCase):

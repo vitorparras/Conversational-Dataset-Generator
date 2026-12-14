@@ -21,7 +21,7 @@ from .mutation_judge import LanguageRun, ModuleResult, each
 from .mutation_members import slices
 from .mutation_parts import Part, Slice, module_name, parts_of, portion, share, split_module
 from .mutation_policy import MutationPolicy
-from .mutation_scope import DiffScope, Round, mutated_notes
+from .mutation_scope import Round
 from .stryker_config import configuration
 from .stryker_report import read_stryker
 
@@ -45,14 +45,12 @@ class CoreTarget:
     project: str
     patterns: tuple[str, ...]
     part: Part | None = None
-    diff: bool = False
 
     @property
     def shown(self) -> Area:
-        """The area as the report names it: with its part, and saying when only the diff runs."""
+        """The area as the report names it, with its part."""
         part = "" if self.part is None else f", parte {self.part.label}"
-        diff = ", só os arquivos do diff" if self.diff else ""
-        return replace(self.area, name=f"{self.area.name}{part}{diff}")
+        return replace(self.area, name=f"{self.area.name}{part}")
 
 
 def whole(root: Path, area: Area, areas: tuple[Area, ...]) -> CoreTarget | None:
@@ -84,24 +82,6 @@ def sources(root: Path, core: CoreTarget) -> list[str]:
     return [found.as_posix() for found in kept if built.isdisjoint(found.parts)]
 
 
-def files(root: Path, area: Area, areas: tuple[Area, ...]) -> tuple[str, ...]:
-    """The files of the whole area, from the root of the repository."""
-    core = whole(root, area, areas)
-    if core is None:
-        return ()
-    return tuple(sorted(f"{SOURCES}/{core.project}/{name}" for name in sources(root, core)))
-
-
-def scoped(root: Path, area: Area, areas: tuple[Area, ...], scope: DiffScope) -> CoreTarget | None:
-    """The area whole, or only its files the diff changed; None with no code or no such file."""
-    core = whole(root, area, areas)
-    if core is None or scope.paths is None:
-        return core
-    project = f"{SOURCES}/{core.project}/"
-    kept = tuple(name.removeprefix(project) for name in scope.keeps(files(root, area, areas)))
-    return replace(core, patterns=kept, diff=True) if kept else None
-
-
 def pieces(root: Path, core: CoreTarget) -> list[Slice]:
     """Every file of the area cut between the members of its types: what the parts deal out. The
     spans count the characters of the text Stryker reads, byte order mark aside."""
@@ -114,17 +94,13 @@ def pieces(root: Path, core: CoreTarget) -> list[Slice]:
     return [Slice(name, a, b, w) for name, cut in found for a, b, w in cut]
 
 
-def part_count(
-    root: Path, area: Area, areas: tuple[Area, ...], scope: DiffScope | None = None
-) -> int:
-    """In how many parts the area is mutated: those its file asks for, or the share of them the
-    files of the diff weigh, never more than slices; one with no code, outside the core or
-    without the field."""
+def part_count(root: Path, area: Area, areas: tuple[Area, ...]) -> int:
+    """In how many parts the area is mutated: those its file asks for, never more than slices; one
+    with no code, outside the core or without the field."""
     core = whole(root, area, areas)
     if core is None or area.parts == 1 or not within(area.prefix, ROOT):
         return 1
-    mine = core if scope is None else scoped(root, area, areas, scope)
-    return portion(area.parts, pieces(root, core), pieces(root, mine) if mine else [])
+    return portion(area.parts, pieces(root, core))
 
 
 def split(root: Path, core: CoreTarget, part: Part | None) -> CoreTarget:
@@ -215,23 +191,21 @@ def mutate(ctx: Context, core: CoreTarget, seconds: float, policy: MutationPolic
     )
     problems = () if outcome.ok else ("o Stryker terminou com erro", *tail(outcome.text))
     part = core.part is not None
-    return ModuleResult(core.shown, mutants, problems, whole=not core.diff, part=part)
+    return ModuleResult(core.shown, mutants, problems, part=part)
 
 
 def run_core(ctx: Context, areas: tuple[Area, ...], once: Round) -> LanguageRun:
     """Every core module in turn, each cut at the ceiling it has to itself."""
-    everything, policy, scope = once.areas, once.policy, once.scope
+    everything, policy = once.areas, once.policy
     _, asked, _ = split_module(ctx.module)
-    absent = tuple(area for area in areas if whole(ctx.root, area, everything) is None)
-    found = {a: scoped(ctx.root, a, everything, scope) for a in areas if a not in absent}
-    counted = ((c, part_count(ctx.root, a, everything, scope)) for a, c in found.items() if c)
+    found = {a: whole(ctx.root, a, everything) for a in areas}
+    absent = tuple(area for area, core in found.items() if core is None)
+    counted = ((c, part_count(ctx.root, a, everything)) for a, c in found.items() if c)
     split_up = (part_targets(ctx.root, core, count, asked) for core, count in counted)
     targets = tuple(t for found_parts in split_up for t in found_parts)
-    shown = {a.prefix: scope.keeps(files(ctx.root, a, everything)) for a in found}
-    notes = mutated_notes(scope, shown)
     if not targets:
-        return LanguageRun(SIDE, absent=absent, notes=notes)
+        return LanguageRun(SIDE, absent=absent)
     results, findings = each(
         policy, targets, lambda core, seconds: mutate(ctx, core, seconds, policy)
     )
-    return LanguageRun(SIDE, results, absent, findings, notes)
+    return LanguageRun(SIDE, results, absent, findings)

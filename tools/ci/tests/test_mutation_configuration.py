@@ -20,7 +20,7 @@ ROOT = fakes.CI.parents[1]
 TIMEOUT = re.compile(r"^    timeout-minutes: (\d+)$", re.MULTILINE)
 AGGREGATE_NAME = "name: Mutação nos módulos críticos\n"
 MATRIX = "module: ${{ fromJSON(needs.mutation_modules.outputs.modules) }}"
-LISTING = 'mutate.py --modules 2> "$RUNNER_TEMP/alcance.md"'
+LISTING = "modules=$(python tools/ci/mutate.py --modules) ||"
 
 
 def text() -> str:

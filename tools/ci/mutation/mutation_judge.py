@@ -27,14 +27,13 @@ WHOLE = 100
 
 @dataclass(frozen=True)
 class ModuleResult:
-    """The mutants of one module, what kept them from being read, how long the run took, whether it
-    mutated the whole module or only the files of a diff, and whether it was one part of several."""
+    """The mutants of one module, what kept them from being read, how long the run took and whether
+    it was one part of several."""
 
     area: Area
     mutants: tuple[Mutant, ...]
     problems: tuple[str, ...] = ()
     seconds: float = 0.0
-    whole: bool = True
     part: bool = False
 
 
@@ -114,10 +113,8 @@ def outside(by: dict[MutantStatus, list[Mutant]]) -> list[str]:
 
 
 def uncounted(result: ModuleResult) -> str | None:
-    """Why a run where no mutant counts may pass: files of a diff may hold none, and the report of a
-    part must list some, all out of the share; None when it fails."""
-    if not result.whole:
-        return "nenhum mutante nos arquivos do diff"
+    """Why a run where no mutant counts may pass: the report of a part must list some, all out of
+    the share; None when it fails."""
     if result.part and result.mutants:
         return "nenhum mutante da parte entra na conta; o relatório lista os que ficaram fora"
     return None

@@ -39,7 +39,7 @@ Da raiz do repositório. Cada script de `tools/ci` é o mesmo que a verificaçã
 | `python tools/ci/package.py` e `python tools/ci/offline_start.py` | Os passos da noite: a publicação reproduzível de cada alvo e a partida sem rede |
 | `bash tools/ci/ai_attribution.sh origin/main` e `bash tools/ci/migration_order.sh origin/main` | A atribuição a IA nos commits e a ordem das migrações, contra a base |
 | `python tools/ci/changes.py --base origin/main` | Se o diff pede os jobs pesados da CI |
-| `python tools/ci/mutate.py --modules --base origin/main` | Os jobs de mutação que o diff alcança; `--module <job>` muta um deles |
+| `python tools/ci/mutate.py --modules` | Os jobs de mutação, um por módulo crítico ou parte dele; `--module <job>` muta um deles |
 | `python tools/verify-docs/verify.py` | A verificação de texto |
 | `dotnet test core/Core.slnx` | Os testes do núcleo, inclusive o `Core.Tests.Architecture`; na CI, as pernas sem banco, com banco e da arquitetura rodam em paralelo |
 | `uv run --directory language-service pytest` | Os testes do serviço |

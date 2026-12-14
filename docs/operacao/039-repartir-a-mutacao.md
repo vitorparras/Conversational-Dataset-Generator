@@ -5,8 +5,7 @@
 A [017](017-teste-de-mutacao.md) dá o teto de 20 minutos por módulo. A área que não cabe nele
 declara `- Partes da mutação: N` no seu arquivo de áreas (a [014](014-modulos-criticos-e-pisos.md)
 diz o campo), e `tools/ci/mutate.py` a reparte em N jobs, cada um com o mesmo teto, projeto de
-teste e limite de sobreviventes. Com `--base`, como no Build remoto, só os arquivos do diff se
-repartem, em partes na proporção do seu peso.
+teste e limite de sobreviventes.
 
 ## A unidade e o peso
 

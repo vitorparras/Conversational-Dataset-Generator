@@ -73,10 +73,10 @@ deliberada e justificada.
 | [0056](0056-toponimo-vira-marcador.md) | O nome de lugar vira marcador | Substituída por 0063 no que separa pessoa de lugar |
 | [0057](0057-escopo-do-marcador-e-a-conversa.md) | O escopo do marcador é a conversa | Decisão vigente, completada por 0061 na reexecução numa conversa |
 | [0058](0058-padrao-de-usabilidade-e-visual.md) | Padrão de usabilidade e visual das telas | Decisão vigente |
-| [0059](0059-mutacao-do-diff-e-noturna.md) | Mutação do diff no pull request e do módulo inteiro à noite | Substituída por 0062 no número de partes do módulo e por 0065 na mutação no pull request |
+| [0059](0059-mutacao-do-diff-e-noturna.md) | Mutação do diff no pull request e do módulo inteiro à noite | Substituída por 0062 no número de partes do módulo, por 0065 na mutação no pull request e por 0082 na mutação no Build remoto |
 | [0060](0060-correferencia-na-resposta-da-fronteira.md) | A resposta da fronteira carrega o grupo de correferência | Decisão vigente |
 | [0061](0061-reexecucao-numa-conversa.md) | A reexecução numa conversa segue a regra da entrada | Decisão vigente |
-| [0062](0062-partes-da-mutacao-de-content.md) | As partes da mutação de Content e da escrita | Decisão vigente |
+| [0062](0062-partes-da-mutacao-de-content.md) | As partes da mutação de Content e da escrita | Substituída por 0082 |
 | [0063](0063-tipo-separa-pessoa-de-lugar.md) | O tipo dado pelo reconhecedor separa pessoa de lugar | Decisão vigente |
 | [0064](0064-ensaio-le-no-escopo-do-sistema.md) | O ensaio de recuperação lê as amostras no escopo do sistema | Decisão vigente |
 | [0065](0065-portao-rapido-e-regua-noturna.md) | Portão rápido no pull request e régua pesada à noite | Substituída por 0073 na prova da régua |
@@ -96,6 +96,7 @@ deliberada e justificada.
 | [0079](0079-reposicao-por-link.md) | A reposição de senha emite um link de uso único | Decisão vigente |
 | [0080](0080-supressao-complementar-do-recorte-pequeno.md) | O recorte pequeno esconde também o que permite recalculá-lo | Decisão vigente |
 | [0081](0081-um-dominio-por-agora.md) | O projeto entrega um domínio, por agora | Decisão vigente |
+| [0082](0082-mutacao-so-do-modulo-inteiro.md) | A mutação muta só o módulo inteiro | Decisão vigente |
 
 ## Formato
 

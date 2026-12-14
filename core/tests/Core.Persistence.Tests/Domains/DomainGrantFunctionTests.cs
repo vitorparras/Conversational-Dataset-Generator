@@ -74,6 +74,17 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
     }
 
     [DatabaseFact]
+    public async Task GrantFunctionTakenAwayByAChangeIsRefusedAsMissing()
+    {
+        var (writing, person, domain) = await SceneAsync();
+        _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
+
+        var refusal = await database.RefusedToOwnerAsync($"UPDATE public.domain_grant SET function_name = NULL WHERE person_id = {person.Id}");
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "domain_grant_function_required"), (refusal.SqlState, refusal.ConstraintName));
+    }
+
+    [DatabaseFact]
     public async Task GrantFunctionIsReadAndNotTheOneOfTheRegistry()
     {
         var (writing, person, domain) = await SceneAsync();

@@ -163,17 +163,7 @@ public sealed partial class IngestionBatches
             return null;
         }
 
-        try
-        {
-            run.Value = (await BatchInsertion.InsertAsync(scope, opening, cancellationToken).ConfigureAwait(false), null);
-        }
-        catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.ForeignKeyViolation)
-        {
-            // Only the domain can go between the reading and the row, by the owner of the database: nobody deletes a person, the owner included.
-            run.Value = (0, BatchOutcome.DomainUnknown);
-            return null;
-        }
-
+        run.Value = (await BatchInsertion.InsertAsync(scope, opening, cancellationToken).ConfigureAwait(false), null);
         var appended = await CustodyAppend.AppendAsync(scope, CustodyEvent.BatchOpened(opening.AuthorId, run.Value.Batch), cancellationToken).ConfigureAwait(false);
         if (appended.Outcome == CustodyOutcome.Appended && opening.RejectedFor is { } motive)
         {

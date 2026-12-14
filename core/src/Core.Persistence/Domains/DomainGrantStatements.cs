@@ -102,7 +102,7 @@ internal static class DomainGrantStatements
     /// </summary>
     internal const string FunctionIn = """
         SELECT COALESCE(g.function_name, p.function_name) FROM public.domain_grant g
-            JOIN public.person p ON p.id = g.person_id AND p.active AND p.function_name NOT IN ('Administração técnica', 'Auditoria')
+            JOIN public.person p ON p.id = g.person_id AND p.active AND p.function_name NOT IN (@administration, @audit)
         WHERE g.person_id = @person AND g.domain_id = @domain AND g.revoked_at IS NULL AND g.expires_at > now()
         ORDER BY g.id
         LIMIT 1

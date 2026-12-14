@@ -14,7 +14,7 @@ internal static partial class SignInLogMessages
     internal static partial void RefusalNotRecorded(this ILogger logger, CustodyOutcome outcome, string network);
 
     [LoggerMessage(
-        EventId = 341,
+        EventId = 375,
         Level = LogLevel.Warning,
         Message = "Entrada com a senha certa que a cadeia não gravou ({Outcome}), prefixo {Network}; respondida como indisponível, não como recusa")]
     internal static partial void AcceptanceNotRecorded(this ILogger logger, CustodyOutcome outcome, string network);

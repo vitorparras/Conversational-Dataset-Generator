@@ -25,7 +25,7 @@ public sealed class RefusalRecordChainTests
 
         await new RefusalRecord(new CustodyChain(source), minute, clock).RecordAsync(person, AccessRefusal.NotReached, Route, NullLogger.Instance);
 
-        Assert.True(minute.Admits(person, Route, AccessRefusal.NotReached, clock.GetUtcNow()));
+        Assert.True(await minute.AdmitsAsync(person, Route, AccessRefusal.NotReached, clock.GetUtcNow()));
         Assert.Equal(["0"], await database.FirstColumnAsOwnerAsync("SELECT count(*)::text FROM public.custody_event WHERE step = 'access_refused'"));
     }
 }

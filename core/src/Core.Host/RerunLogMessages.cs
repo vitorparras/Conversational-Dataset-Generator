@@ -7,7 +7,7 @@ namespace Core.Host;
 [SuppressMessage("ApiDesign", "RS0030", Justification = "The generated bodies are the one sanctioned caller of ILogger.Log.")]
 internal static partial class RerunLogMessages
 {
-    [LoggerMessage(EventId = 352, Level = LogLevel.Information, Message = "Reexecução da sanitização: item {ItemId} do domínio {DomainId}, {Outcome}")]
+    [LoggerMessage(EventId = 377, Level = LogLevel.Information, Message = "Reexecução da sanitização: item {ItemId} do domínio {DomainId}, {Outcome}")]
     internal static partial void RerunConcluded(this ILogger logger, long itemId, int domainId, RerunOutcome outcome);
 
     [LoggerMessage(EventId = 353, Level = LogLevel.Warning, Message = "Reexecução da sanitização: item {ItemId} do domínio {DomainId} recusado, motivo {Refusal}")]

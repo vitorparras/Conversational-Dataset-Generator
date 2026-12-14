@@ -93,6 +93,34 @@ public sealed class ActorDeclarationTests
         Assert.Equal(("2", string.Create(CultureInfo.InvariantCulture, $"{first}|||")), (ended, (string)(await left.ExecuteScalarAsync(Token))!));
     }
 
+    /// <summary>
+    /// The declaration of a transaction ends with it, even when it commits and the session goes on with no reset by the pool: the next borrower of the same session sees no actor,
+    /// no domain and no row, which only a declaration local to the transaction leaves.
+    /// </summary>
+    [DatabaseFact]
+    public async Task DeclarationEndsWithItsCommittedTransactionOnASessionThePoolDoesNotReset()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        await using var unreset = NpgsqlDataSource.Create(
+            new NpgsqlConnectionStringBuilder(world.Database.AppConnectionString) { Pooling = true, MaxPoolSize = 1, Timeout = 3, NoResetOnClose = true }.ConnectionString);
+        string seen;
+        int session;
+        await using (var transaction = await ContentTransaction.BeginAsync(unreset, ContentActor.Person(reader), 1, Token))
+        {
+            await using var read = transaction.CreateCommand(Seen);
+            seen = (string)(await read.ExecuteScalarAsync(Token))!;
+            await using var process = transaction.CreateCommand("SELECT pg_backend_pid()");
+            session = (int)(await process.ExecuteScalarAsync(Token))!;
+            await transaction.CommitAsync(Token);
+        }
+
+        await using var next = await unreset.OpenConnectionAsync(Token);
+        await using var left = new NpgsqlCommand(LeftOnTheConnection, next);
+
+        Assert.Equal(("1", string.Create(CultureInfo.InvariantCulture, $"{session}|||")), (seen, (string)(await left.ExecuteScalarAsync(Token))!));
+    }
+
     [DatabaseFact]
     public async Task OwnerCredentialFollowsTheSameRule()
     {

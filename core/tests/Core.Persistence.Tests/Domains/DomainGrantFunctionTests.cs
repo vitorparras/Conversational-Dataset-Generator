@@ -67,7 +67,7 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
         var (writing, person, domain) = await SceneAsync();
         _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
 
-        var refusal = await RefusedChangeAsync("function_name = 'Anotação'", person.Id);
+        var refusal = await RefusedChangeAsync("Anotação", person.Id);
 
         Assert.Equal(PostgresErrorCodes.RestrictViolation, refusal.SqlState);
         Assert.Equal([GrantsDatabase.Curating(domain)], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
@@ -79,7 +79,7 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
         var (writing, person, domain) = await SceneAsync();
         _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
 
-        var refusal = await RefusedChangeAsync("function_name = NULL", person.Id);
+        var refusal = await RefusedChangeAsync(DBNull.Value, person.Id);
 
         Assert.Equal((PostgresErrorCodes.CheckViolation, "domain_grant_function_required"), (refusal.SqlState, refusal.ConstraintName));
     }
@@ -175,9 +175,10 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
         return await asked.ExecuteScalarAsync(Token);
     }
 
-    private async Task<PostgresException> RefusedChangeAsync(string assignment, long personId)
+    private async Task<PostgresException> RefusedChangeAsync(object function, long personId)
     {
-        await using var change = owner!.CreateCommand($"UPDATE public.domain_grant SET {assignment} WHERE person_id = @person");
+        await using var change = owner!.CreateCommand("UPDATE public.domain_grant SET function_name = @function WHERE person_id = @person");
+        _ = change.Parameters.AddWithValue("function", function);
         _ = change.Parameters.AddWithValue("person", personId);
         return await Assert.ThrowsAsync<PostgresException>(() => change.ExecuteNonQueryAsync(Token));
     }

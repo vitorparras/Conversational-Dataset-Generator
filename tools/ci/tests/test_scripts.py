@@ -236,12 +236,17 @@ class ShellScriptTests(unittest.TestCase):
             '  test -n "$name" || exit 1',
             'ready && test "$code" -eq 0',
             'elif ! test -d "$dir"; then',
+            'elif test -z "$dir"; then',
+            'if ready; then test -s "$file"; fi',
+            'for file in *; do test -s "$file"; done',
+            'if ready; then :; else test -s "$file"; fi',
         ]
         new = [
             'if [[ -f "$file" ]]; then',
             'dotnet test --project "$project"',
             'echo "$name: dotnet test terminou com $code"',
             "run_test x",
+            "tests=1",
             "# if [ -f file ]; then test it",
         ]
 

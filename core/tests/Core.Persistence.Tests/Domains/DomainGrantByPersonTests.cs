@@ -66,14 +66,15 @@ public sealed class DomainGrantByPersonTests(PeopleDatabase database) : IClassFi
     {
         var (screen, curator, person, domain) = await SceneAsync();
         _ = await screen.GrantAsync(curator.Id, person.Name, domain, GrantsDatabase.Terms(30), Token);
+        var revoker = await database.NewCuratorAsync();
 
-        var revoked = await screen.RevokeAsync(curator.Id, await GrantOfAsync(person.Id), person.Name, domain, Token);
+        var revoked = await screen.RevokeAsync(revoker.Id, await GrantOfAsync(person.Id), person.Name, domain, Token);
 
         Assert.Equal(DomainGrantOutcome.Revoked, revoked);
         Assert.Equal(
-            $"{curator.Id},true",
+            $"{revoker.Id},true",
             await database.TextAsync($"SELECT concat_ws(',', revoked_by_person, (revoked_at IS NOT NULL)::text) FROM public.domain_grant WHERE person_id = {person.Id}"));
-        Assert.Equal($"{curator.Id},domain_granted;{curator.Id},domain_grant_revoked", await database.TextAsync(EventsOf(person.Id)));
+        Assert.Equal($"{curator.Id},domain_granted;{revoker.Id},domain_grant_revoked", await database.TextAsync(EventsOf(person.Id)));
     }
 
     [DatabaseFact]

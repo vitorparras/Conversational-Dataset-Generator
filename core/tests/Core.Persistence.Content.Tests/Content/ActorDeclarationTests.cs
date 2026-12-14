@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Core.Persistence.Content;
 using Core.Persistence.Tests.Fixtures;
@@ -15,9 +16,10 @@ public sealed class ActorDeclarationTests
     /// <summary>The domains of the batches seen, one batch for each domain of the world, read with no filter.</summary>
     private const string Seen = "SELECT coalesce(string_agg(domain_id::text, ',' ORDER BY id), '') FROM content.ingestion_batch";
 
-    // What the connection carries back to the pool: its process, the actor, the domain and the batches it sees.
+    // What the connection carries back to the pool: its process, the actor, the domain, the scope of the system and the batches it sees.
     private const string LeftOnTheConnection =
-        "SELECT pg_backend_pid() || '|' || coalesce(current_setting('app.actor', true), '') || '|' || coalesce(current_setting('app.domain', true), '') || '|' || (" + Seen + ")";
+        "SELECT pg_backend_pid() || '|' || coalesce(current_setting('app.actor', true), '') || '|' || coalesce(current_setting('app.domain', true), '') || '|' "
+        + "|| coalesce(current_setting('app.content_scope', true), '') || '|' || (" + Seen + ")";
     /// <summary>The items of the batch 1 that a function of the owner reads under the domain of the session, counted.</summary>
     private const string ItemsOfTheBatch = "SELECT count(*)::text FROM public.batch_item_ids(1, 1)";
     private const string GrantsInForce = "SELECT count(*) FROM public.domain_grant WHERE person_id = @person AND domain_id = @domain AND revoked_at IS NULL AND expires_at > now()";
@@ -90,7 +92,7 @@ public sealed class ActorDeclarationTests
         await using var next = await oneConnection.OpenConnectionAsync(Token);
         await using var left = new NpgsqlCommand(LeftOnTheConnection, next);
 
-        Assert.Equal(("2", string.Create(CultureInfo.InvariantCulture, $"{first}|||")), (ended, (string)(await left.ExecuteScalarAsync(Token))!));
+        Assert.Equal(("2", string.Create(CultureInfo.InvariantCulture, $"{first}||||")), (ended, (string)(await left.ExecuteScalarAsync(Token))!));
     }
 
     /// <summary>
@@ -102,23 +104,21 @@ public sealed class ActorDeclarationTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var reader = await world.PersonAsync("zqx-active");
-        await using var unreset = NpgsqlDataSource.Create(
-            new NpgsqlConnectionStringBuilder(world.Database.AppConnectionString) { Pooling = true, MaxPoolSize = 1, Timeout = 3, NoResetOnClose = true }.ConnectionString);
-        string seen;
-        int session;
-        await using (var transaction = await ContentTransaction.BeginAsync(unreset, ContentActor.Person(reader), 1, Token))
-        {
-            await using var read = transaction.CreateCommand(Seen);
-            seen = (string)(await read.ExecuteScalarAsync(Token))!;
-            await using var process = transaction.CreateCommand("SELECT pg_backend_pid()");
-            session = (int)(await process.ExecuteScalarAsync(Token))!;
-            await transaction.CommitAsync(Token);
-        }
 
-        await using var next = await unreset.OpenConnectionAsync(Token);
-        await using var left = new NpgsqlCommand(LeftOnTheConnection, next);
+        var (seen, expected, left) = await CommittedThenLeftAsync(world, unreset => ContentTransaction.BeginAsync(unreset, ContentActor.Person(reader), 1, Token));
 
-        Assert.Equal(("1", string.Create(CultureInfo.InvariantCulture, $"{session}|||")), (seen, (string)(await left.ExecuteScalarAsync(Token))!));
+        Assert.Equal(("1", expected), (seen, left));
+    }
+
+    /// <summary>The declaration of a work of the system, with its scope, ends with its transaction too, on the same session the pool does not reset.</summary>
+    [DatabaseFact]
+    public async Task SystemDeclarationEndsWithItsCommittedTransactionOnASessionThePoolDoesNotReset()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var (seen, expected, left) = await CommittedThenLeftAsync(world, unreset => ContentTransaction.BeginSystemAsync(unreset, SystemWork.GuaranteeCheck, 1, Token));
+
+        Assert.Equal(("1", expected), (seen, left));
     }
 
     [DatabaseFact]
@@ -228,6 +228,30 @@ public sealed class ActorDeclarationTests
         Assert.Equal(("0", "0", "1"), reached);
     }
 
+    /// <summary>
+    /// Runs the transaction opened by <paramref name="begin"/> over a session the pool does not reset, reads what it sees and commits; then answers what the next borrower of
+    /// the same session finds, with what an empty session would show.
+    /// </summary>
+    private static async Task<(string Seen, string Empty, string Left)> CommittedThenLeftAsync(ContentWorld world, Func<NpgsqlDataSource, Task<ContentTransaction>> begin)
+    {
+        await using var unreset = NpgsqlDataSource.Create(
+            new NpgsqlConnectionStringBuilder(world.Database.AppConnectionString) { Pooling = true, MaxPoolSize = 1, Timeout = 3, NoResetOnClose = true }.ConnectionString);
+        string seen;
+        int session;
+        await using (var transaction = await begin(unreset))
+        {
+            await using var read = transaction.CreateCommand(Seen);
+            seen = (string)(await read.ExecuteScalarAsync(Token))!;
+            await using var process = transaction.CreateCommand("SELECT pg_backend_pid()");
+            session = (int)(await process.ExecuteScalarAsync(Token))!;
+            await transaction.CommitAsync(Token);
+        }
+
+        await using var next = await unreset.OpenConnectionAsync(Token);
+        await using var left = new NpgsqlCommand(LeftOnTheConnection, next);
+        return (seen, string.Create(CultureInfo.InvariantCulture, $"{session}||||"), (string)(await left.ExecuteScalarAsync(Token))!);
+    }
+
     private static async Task<string> SeenAsync(NpgsqlDataSource dataSource, ContentActor actor, int domainId)
     {
         await using var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, Token);
@@ -239,6 +263,7 @@ public sealed class ActorDeclarationTests
     /// What a transaction sees, by the statement given or else the batches, when it declares, by hand, the actor and the domain given, an empty one meaning none, and the token
     /// of the probe given, a forged one, or else none.
     /// </summary>
+    [SuppressMessage("Security", "CA2100", Justification = "The statement is a literal of the calling test, never input.")]
     private static async Task<string> SeenUnderAsync(string connectionString, string actor, string domain, string statement = Seen, string probe = "")
     {
         await using var connection = new NpgsqlConnection(connectionString);

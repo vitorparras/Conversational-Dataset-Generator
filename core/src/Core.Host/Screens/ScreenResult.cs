@@ -31,7 +31,7 @@ internal static class ScreenResult
                 Menu = menu,
                 reach.Granted,
                 reach.Active,
-                Chosen = reach.Active is { } active && string.Equals(context.Request.Query[DomainPicker.Field].ToString(), active, StringComparison.Ordinal),
+                Chosen = reach.Changed,
                 reach.Unread,
                 Current = current,
                 Demonstration = DemonstrationOf(context),

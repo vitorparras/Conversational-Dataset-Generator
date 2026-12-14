@@ -30,7 +30,7 @@ public sealed class DomainCheckCostTests
         [
             "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_is_born_open",
             "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
-            .. new[] { 1, 2 }.SelectMany(domain => new[]
+            .. Enumerable.Range(1, 2).SelectMany(domain => new[]
             {
                 $"SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '{domain}', true)",
                 $"INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition, closed_at) SELECT {domain}, 'accepted', (SELECT min(id) FROM public.person), 'restrita', now() FROM generate_series(1, {Stock})",

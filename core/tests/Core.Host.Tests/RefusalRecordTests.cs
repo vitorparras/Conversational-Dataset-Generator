@@ -22,4 +22,22 @@ public sealed class RefusalRecordTests
 
         Assert.True(await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, clock.GetUtcNow()));
     }
+
+    [Fact]
+    public async Task ARefusalThatWaitsOnAWritingThatNeverEndsGivesUpAtTheDeadlineWithoutTheChain()
+    {
+        await using var source = NpgsqlDataSource.Create(UnreachableDatabase.ConnectionString);
+        var clock = new ManualClock();
+        var minute = new RefusalMinute();
+        var record = new RefusalRecord(new CustodyChain(source), minute, clock);
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, clock.GetUtcNow());
+
+        var recording = record.RecordAsync(1, AccessRefusal.NotReached, Route, NullLogger.Instance);
+        var (endedBeforeTheDeadline, deadlinesOnTheClock) = (recording.IsCompleted, clock.Waiting);
+        clock.Advance(RefusalRecord.WaitLimit);
+
+        // The chain cannot be reached: a refusal that tried it would end in the error of the database, as the test above shows.
+        var reachedTheChain = await Record.ExceptionAsync(() => recording);
+        Assert.Equal((false, 1, (Exception?)null), (endedBeforeTheDeadline, deadlinesOnTheClock, reachedTheChain));
+    }
 }

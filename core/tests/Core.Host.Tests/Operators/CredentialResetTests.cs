@@ -40,6 +40,20 @@ public sealed class CredentialResetTests
     }
 
     [DatabaseFact]
+    public async Task TheServiceRefusesTheResetOfTheOwnPasswordAndChangesNothing()
+    {
+        await using var world = await World.OpenAsync(Server());
+        var person = await world.NewPersonAsync();
+        var kept = world.Sessions.Open(person);
+
+        _ = await Assert.ThrowsAsync<ArgumentException>(() => world.Reset.ResetAsync(person, person, 0, Token));
+
+        Assert.NotNull(world.Sessions.Resolve(kept));
+        Assert.Equal(PasswordOutcome.Accepted, await world.Credentials.VerifyAsync(person, Old, Token));
+        Assert.Equal((0L, 0), (await world.Reset.IssuedOfAsync(person, Token), (await world.Notices.UnreadAsync(person, Token)).Count));
+    }
+
+    [DatabaseFact]
     public async Task TwoResetsAtOnceFromOnePageResetOnceAndTellOfTheSessionOnce()
     {
         await using var world = await World.OpenAsync(Server());

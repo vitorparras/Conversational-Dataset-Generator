@@ -34,6 +34,9 @@ internal sealed class ScreenReach
     /// <summary>The domain of work, one of the granted, whose function the reach holds; none with no domain granted.</summary>
     internal string? Active { get; init; }
 
+    /// <summary>Whether the selector has just changed the domain of work in this request; choosing the one already of work is no change.</summary>
+    internal bool Changed { get; init; }
+
     /// <summary>How many notices of the person were not read, which the header and the start say.</summary>
     internal int Unread { get; init; }
 

@@ -5,7 +5,7 @@
 
 O projeto usa o OWASP ASVS 5.0.0, nível 2, como lista de verificação. Cada item abaixo está coberto
 pelo teste citado ao lado; item sem teste não entra. O nível 2 tem 253 itens (os 70 do nível 1 e
-183 próprios): 47 estão aqui e faltam 206. A lista fica completa antes da versão, com cada item
+183 próprios): 48 estão aqui e faltam 205. A lista fica completa antes da versão, com cada item
 coberto por teste ou com o motivo de não se aplicar, e a
 [revisão de segurança da fase](../operacao/063-revisao-de-seguranca-da-fase.md) acrescenta os que
 cada fase fecha. As ameaças que esses testes respondem estão no
@@ -33,6 +33,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V6.2.9 | Senha longa admitida | `AVeryLongPasswordOutsideTheListIsAdmitted` |
 | V6.3.1 | Contenção de tentativa em massa | `EightEntriesInParallelFromOneOriginWithTheCheckBlockedLetNoMoreThanFourReachIt`; `AnEntryThatIsNotCheckedStillCountsAsARefusalSoTheDelayKeepsRising` |
 | V6.4.1 | Link de reposição guardado só pelo resumo, de uso único, com prazo, e só o mais novo vale | `LinkKeepsOnlyTheDigest`; `LinkDefinesOnce`; `OnlyTheNewestLinkDefines`; `UsedExpiredOrSupersededLinkGetsTheUniformRefusal` |
+| V6.4.3 | A reposição pelo administrador nunca alcança a própria senha, que se troca na própria conta com a atual: a rota e o serviço recusam | `TheAdministratorAskingTheResetOfTheirOwnPasswordGetsTheAnswerOfARouteThatDoesNotExistAndNoLink`; `TheServiceRefusesTheResetOfTheOwnPasswordAndChangesNothing` |
 | V7.2.1 | Sessão conferida no servidor | `RequestWithAnIdentifierNoSessionHasGetsTheSame401` |
 | V7.3.1 | Limite de inatividade | `SessionWithoutActivityForMoreThanTheIdleLimitIsRefusedWithTheIdentifierIntact` |
 | V7.3.2 | Limite absoluto | `SessionInContinuousUseIsRefusedOnceTheAbsoluteLimitPasses`; `ActivityDoesNotRenewTheAbsoluteLimit` |
@@ -55,7 +56,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V14.3.2 | `Cache-Control: no-store` em toda resposta | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader`; `AnAddressThatLeadsNowhereCarriesEveryHeader` |
 | V16.2.5 | Segredo do link fora do log e da cadeia; endereço de e-mail e link fora do log; caminho pedido fora da cadeia | `SecretIsInNoLogNorEvent`; `FailedSendingOffersManualDeliveryAndLogsNoAddressNorLink`; `RefusalEventCarriesTheTemplateNeverThePath` |
 | V16.3.1 | Entrada aceita e recusada registradas | `AnAcceptedAttemptIsARowAndAnEventAuthoredByThePersonWhoSignedIn`; `ARefusalForAWrongPasswordIsAuthoredByThePerson` |
-| V16.3.2 | Acesso negado registrado na cadeia, com quem pediu; a recusa concorrente do mesmo minuto é admitida quando a primeira não chegou à cadeia | `ExpiredGrantAttemptIsRecordedWithWho`; `RouteThatDeclaresNoAccessIsRecordedWithItsReason`; `EveryMappedRouteDeniesASessionWithoutGrant`; `OfTwoRefusalsWaitingOnAFirstNotTakenOnlyOneGoes` |
+| V16.3.2 | Acesso negado registrado na cadeia, com quem pediu; a recusa concorrente do mesmo minuto é admitida quando a primeira não chegou à cadeia, e desiste depois do prazo da espera | `ExpiredGrantAttemptIsRecordedWithWho`; `RouteThatDeclaresNoAccessIsRecordedWithItsReason`; `EveryMappedRouteDeniesASessionWithoutGrant`; `OfTwoRefusalsWaitingOnAFirstNotTakenOnlyOneGoes`; `ARefusalThatWaitsOnAWritingThatNeverEndsGivesUpAtTheDeadlineWithoutTheChain` |
 | V16.4.1 | Log sem injeção de linha | `LineBreaksInTheMessageAreFlattened` |
 | V16.5.1 | Erro sem detalhe interno | `APageThatFailsIsA500OnTheBasePageWithNothingOfTheFailure`; `ARequestThatDoesNotAskForAPageIsA500WithNoBodyAndEveryHeader` |
 | V16.5.2 | Dependência fora degrada com segurança | `LanguageServiceDownRejectsTheBatchAsAnalysisUnavailable`; `DatabaseLostWhileWritingAnswersThatNothingWasKept` |

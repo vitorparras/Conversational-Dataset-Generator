@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Domains;
@@ -82,6 +83,7 @@ public sealed class DomainGrantReadsTests(PeopleDatabase database) : IClassFixtu
     }
 
     [DatabaseFact]
+    [SuppressMessage("Security", "CA2100", Justification = "The statement is the constant the registry hands over, never input.")]
     public async Task GrantInForceInADomainIsItsNumberAndNoneWhereThePersonHasNoGrant()
     {
         var (writing, domain) = await SceneAsync();

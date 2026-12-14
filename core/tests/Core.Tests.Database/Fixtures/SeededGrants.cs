@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Npgsql;
 
 namespace Core.Persistence.Tests.Fixtures;
@@ -36,6 +37,7 @@ internal static class SeededGrants
         RunAsync(database, RevokeByName, new("person", personId), new("domain", domain));
 
     // Exactly one row: a domain the world did not create is a mistake of the world, not a grant that silently is not there.
+    [SuppressMessage("Security", "CA2100", Justification = "The statement is a literal of the fixture, never input.")]
     private static async Task RunAsync(ScratchDatabase database, string statement, params NpgsqlParameter[] parameters)
     {
         await using var connection = await Sql.OpenAsync(database.OwnerConnectionString);

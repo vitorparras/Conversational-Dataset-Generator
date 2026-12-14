@@ -133,16 +133,35 @@ public sealed class ItemListingTests
         _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment' WHERE item_id = @item", ("item", comment));
         var collection = new ItemListing(world.DataSource);
 
-        var all = await collection.TotalsAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Skip = 1, Take = 1 }, Token);
-        var comments = await collection.TotalsAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Form = "comment" }, Token);
-        var emptied = await collection.TotalsAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Condition = CollectionCondition.Emptied }, Token);
-        var ofTheOtherBatch = await collection.TotalsAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Batch = 2 }, Token);
+        var all = await TotalsAsync(collection, new CollectionFilter { Skip = 1, Take = 1 });
+        var comments = await TotalsAsync(collection, new CollectionFilter { Form = "comment" });
+        var emptied = await TotalsAsync(collection, new CollectionFilter { Condition = CollectionCondition.Emptied });
+        var ofTheOtherBatch = await TotalsAsync(collection, new CollectionFilter { Batch = 2 });
 
         Assert.Equal(new CollectionTotals(3, 1), all);
         Assert.Equal(new CollectionTotals(1, 1), comments);
         Assert.Equal(new CollectionTotals(0, 0), emptied);
         Assert.Equal(new CollectionTotals(0, 0), ofTheOtherBatch);
         Assert.DoesNotContain("content.item_text", ContentQueries.ReadCollectionTotals, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task TotalsAndPageComeFromTheSameSnapshotWhenTheStockChangesBetweenThem()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var first = await ItemAsync(world, 1);
+        var second = await ItemAsync(world, 1);
+        _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment' WHERE item_id = @item", ("item", first));
+
+        // Between the count and the page, another transaction commits a second comment: the page must not see what the count did not.
+        var counted = await new ItemListing(world.DataSource).CountedPageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Form = "comment" }, 1, items =>
+        {
+            _ = world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment' WHERE item_id = @item", ("item", second)).GetAwaiter().GetResult();
+            return 1;
+        }, Token);
+        var after = await TotalsAsync(new ItemListing(world.DataSource), new CollectionFilter { Form = "comment" });
+
+        Assert.Equal((new CollectionTotals(1, 1), true, new CollectionTotals(2, 1)), (counted.Totals, counted.Rows.Select(entry => entry.Id).SequenceEqual([first]), after));
     }
 
     // The item is recorded in the list when it is written, which is while its batch is still open; the stock holds it only once the batch is accepted.
@@ -171,4 +190,7 @@ public sealed class ItemListingTests
 
     private static Task<long> ItemAsync(ContentWorld world, int domainId) =>
         world.Writer.AddPseudonymizedItemAsync(domainId, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
+
+    private static async Task<CollectionTotals> TotalsAsync(ItemListing collection, CollectionFilter filter) =>
+        (await collection.CountedPageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, filter, 1, _ => 1, Token)).Totals;
 }

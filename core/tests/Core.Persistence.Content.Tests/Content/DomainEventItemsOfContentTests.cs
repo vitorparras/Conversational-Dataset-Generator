@@ -11,7 +11,7 @@ namespace Core.Persistence.Tests.Content;
 [Trait("Category", "Database")]
 public sealed class DomainEventItemsOfContentTests
 {
-    private const string Rerun = "INSERT INTO content.sanitization_rerun (domain_id, target_version, requested_by) VALUES (1, @version, 3) RETURNING id";
+    private const string Rerun = "INSERT INTO content.sanitization_rerun (domain_id, target_version, requested_by) VALUES (1, @version, @person) RETURNING id";
 
     private const string ListedOf = """
         SELECT coalesce(string_agg(i.item_kind || ':' || i.item_id, ',' ORDER BY i.item_kind), '') FROM public.domain_event_items(@domain) i
@@ -31,7 +31,7 @@ public sealed class DomainEventItemsOfContentTests
         await using var world = await ContentWorld.CreateAsync();
         var authorized = await AuthorizedAsync(world);
         var revealed = await world.ReversalRevelations.RevealAsync(ByWhoAsked(authorized.Request), Token);
-        var rerun = (long)(await world.InDomainAsync(1, Rerun, ("version", ItemTexts.Version)))!;
+        var rerun = (long)(await world.InDomainAsync(1, Rerun, ("version", ItemTexts.Version), ("person", await world.PersonAsync("zqx-curator"))))!;
         var revelation = (long)(await world.InDomainAsync(1, "SELECT max(id) FROM content.reversal_revelation"))!;
 
         var listed = (string)(await world.InDomainAsync(1, ListedOf, ("domain", 1)))!;

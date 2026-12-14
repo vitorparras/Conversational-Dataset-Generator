@@ -49,7 +49,7 @@ public sealed class ItemListingPageTests
     }
 
     [Fact]
-    public async Task PageAndTotalsWithoutActorDomainOrFilterAreRefusedAtTheCallItself()
+    public async Task PageWithoutActorDomainOrFilterIsRefusedAtTheCallItself()
     {
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var listing = new ItemListing(dataSource);
@@ -60,12 +60,9 @@ public sealed class ItemListingPageTests
             Assert.Throws<ArgumentNullException>(() => { _ = listing.PageAsync(null!, 1, filter, Token); }).ParamName,
             Assert.Throws<ArgumentOutOfRangeException>(() => { _ = listing.PageAsync(Actor, 0, filter, Token); }).ParamName,
             Assert.Throws<ArgumentNullException>(() => { _ = listing.PageAsync(Actor, 1, null!, Token); }).ParamName,
-            Assert.Throws<ArgumentNullException>(() => { _ = listing.TotalsAsync(null!, 1, filter, Token); }).ParamName,
-            Assert.Throws<ArgumentOutOfRangeException>(() => { _ = listing.TotalsAsync(Actor, 0, filter, Token); }).ParamName,
-            Assert.Throws<ArgumentNullException>(() => { _ = listing.TotalsAsync(Actor, 1, null!, Token); }).ParamName,
         ];
 
-        Assert.Equal(["actor", "domainId", "filter", "actor", "domainId", "filter"], named);
+        Assert.Equal(["actor", "domainId", "filter"], named);
     }
 
     [DatabaseFact]
@@ -108,7 +105,7 @@ public sealed class ItemListingPageTests
         var (comments, _, _, plain, last) = await StockAsync(world);
         var listing = new ItemListing(world.DataSource);
 
-        Task<CollectionTotals> TotalsAsync(CollectionFilter filter) => listing.TotalsAsync(Actor, IngestionWorld.Domain, filter, Token);
+        async Task<CollectionTotals> TotalsAsync(CollectionFilter filter) => (await listing.CountedPageAsync(Actor, IngestionWorld.Domain, filter, 1, OnePagePerItem, Token)).Totals;
 
         Assert.Equal(new CollectionTotals(3, 2), await TotalsAsync(new CollectionFilter { Skip = 1, Take = 1 }));
         Assert.Equal(new CollectionTotals(2, 1), await TotalsAsync(new CollectionFilter { Batch = comments }));
@@ -157,7 +154,7 @@ public sealed class ItemListingPageTests
     public async Task EmptiedItemAndItemWithAReversalWaitingAreMarkedAndFilteredByCondition()
     {
         await using var world = await IngestionWorld.CreateAsync();
-        using var custody = SyntheticCustody.Holding(["texto-bruto/1/v1", "mapa-reversao/1/v1"]);
+        using var custody = SyntheticCustody.Holding("texto-bruto/1/v1", "mapa-reversao/1/v1");
         var batch = await IngestionWorld.OpenAsync(world);
         var held = await MarkedAsync(world, custody, batch, ItemTexts.Marker());
         var emptied = await MarkedAsync(world, custody, batch, ItemTexts.Marker());

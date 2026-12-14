@@ -36,19 +36,6 @@ public sealed class ItemListing
         return ReadingAsync(actor, domainId, filter, cancellationToken);
     }
 
-    /// <summary>How many items the filter leaves in the domain over all its pages, and in how many batches; the page of the filter is not looked at.</summary>
-    /// <param name="actor">Who reads the list.</param>
-    /// <param name="domainId">The domain of work.</param>
-    /// <param name="filter">The batch, the condition and the form.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<CollectionTotals> TotalsAsync(ContentActor actor, int domainId, CollectionFilter filter, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(actor);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
-        ArgumentNullException.ThrowIfNull(filter);
-        return CountingAsync(actor, domainId, filter, cancellationToken);
-    }
-
     /// <summary>
     /// The totals of the filter and the page asked of it, both read in one transaction that sees the stock as it was at its first reading: an item that comes in or leaves meanwhile
     /// is in both or in neither. A page past the last is the last.
@@ -137,15 +124,6 @@ public sealed class ItemListing
             }
 
             return entries;
-        }
-    }
-
-    private async Task<CollectionTotals> CountingAsync(ContentActor actor, int domainId, CollectionFilter filter, CancellationToken cancellationToken)
-    {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
-        await using (transaction.ConfigureAwait(false))
-        {
-            return await CountingAsync(transaction, filter, cancellationToken).ConfigureAwait(false);
         }
     }
 

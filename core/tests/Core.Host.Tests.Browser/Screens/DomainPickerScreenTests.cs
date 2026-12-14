@@ -1,3 +1,4 @@
+using Core.Host.Screens;
 using Core.Host.Tests.Browser.Accessibility;
 using Core.Host.Tests.Browser.Fixtures;
 using Core.Persistence.People;
@@ -33,6 +34,7 @@ public sealed class DomainPickerScreenTests(BrowserFixture browser, DomainWorkHo
         await Expect(picker).ToHaveValueAsync(DomainWorkCase.Annotated);
         await Expect(tab.Page.Locator("#inicio-dominio")).ToHaveTextAsync($"Você trabalha em {DomainWorkCase.Annotated} como {DomainWorkCase.AnnotationCaption}.");
         await Expect(tab.Page.Locator("#inicio-dominios-legenda + thead + tbody th")).ToHaveTextAsync([DomainWorkCase.Annotated, DomainWorkCase.Curated]);
+        await Expect(Changed(tab)).ToHaveCountAsync(0);
         var before = await tab.Page.Locator("nav .nav__link").AllInnerTextsAsync();
 
         await picker.FocusAsync();
@@ -45,8 +47,42 @@ public sealed class DomainPickerScreenTests(BrowserFixture browser, DomainWorkHo
         Assert.Equal([DomainWorkCase.AnnotationCaption], before);
         Assert.Equal([DomainWorkCase.CurationCaption], await tab.Page.Locator("nav .nav__link").AllInnerTextsAsync());
         await Expect(tab.Page.Locator("#inicio-dominio")).ToHaveTextAsync($"Você trabalha em {DomainWorkCase.Curated} como {PersonFunctions.Curation}.");
+        await Expect(Changed(tab)).ToContainTextAsync($"{ScreenFrame.ChosenCaption} {DomainWorkCase.Curated}.");
+        await Expect(tab.Page).ToHaveTitleAsync(new System.Text.RegularExpressions.Regex($"^{ScreenFrame.ChosenCaption} {DomainWorkCase.Curated} · "));
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
     }
+
+    [Fact]
+    public async Task DomainPickerWrappedUnderTheNameStaysOnTheRightOnADesk()
+    {
+        await using var tab = await SignedInAsync(work.Host.Annotator);
+        await tab.Page.SetViewportSizeAsync(660, 800);
+        _ = await tab.Page.GotoAsync($"/?dominio={DomainWorkCase.Curated}");
+
+        // Every line of the header ends at its right edge: a line that wrapped under the name starts nowhere but after free space.
+        var gaps = await tab.Page.EvaluateAsync<double[]>("""
+            () => {
+                const header = document.querySelector('.header');
+                const style = getComputedStyle(header);
+                const edge = header.getBoundingClientRect().right - parseFloat(style.paddingRight);
+                const pieces = [...document.querySelectorAll('.header > *, .header__menu > *')]
+                    .filter(piece => !piece.matches('.header__menu, .nav, .header__name, .header__toggle, .header__demo') && piece.getClientRects().length > 0)
+                    .map(piece => piece.getBoundingClientRect());
+                const lines = new Map();
+                for (const box of pieces) {
+                    const top = Math.round(box.top);
+                    lines.set(top, Math.max(lines.get(top) ?? 0, box.right));
+                }
+                return [...lines.values()].map(right => Math.round(edge - right));
+            }
+            """);
+
+        await Expect(tab.Page.Locator("#dominio")).ToHaveValueAsync(DomainWorkCase.Curated);
+        Assert.True(await tab.Page.Locator("form.domain").EvaluateAsync<bool>("form => form.getBoundingClientRect().top > document.querySelector('.header__name').getBoundingClientRect().bottom"));
+        Assert.All(gaps, gap => Assert.InRange(gap, -1, 1));
+    }
+
+    private static ILocator Changed(BrowserTab tab) => tab.Page.GetByRole(AriaRole.Status).Filter(new() { HasText = ScreenFrame.ChosenCaption });
 
     [Theory]
     [InlineData(1280, 800, false)]

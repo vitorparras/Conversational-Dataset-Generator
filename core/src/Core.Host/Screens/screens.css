@@ -66,6 +66,8 @@ code { font-family: var(--font-mono); }
     min-height: var(--header-height);
     display: flex;
     flex-wrap: wrap;
+    /* What wraps under the name stays on the right, where the domain and the exit sit beside the name. */
+    justify-content: flex-end;
     align-items: center;
     gap: var(--space-3) var(--space-5);
     padding: var(--space-3) var(--space-5);

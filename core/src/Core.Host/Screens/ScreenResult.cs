@@ -31,6 +31,7 @@ internal static class ScreenResult
                 Menu = menu,
                 reach.Granted,
                 reach.Active,
+                Chosen = reach.Active is { } active && string.Equals(context.Request.Query[DomainPicker.Field].ToString(), active, StringComparison.Ordinal),
                 reach.Unread,
                 Current = current,
                 Demonstration = DemonstrationOf(context),
@@ -42,12 +43,12 @@ internal static class ScreenResult
 
     /// <summary>
     /// The page of an address that leads nowhere, with 404: the one answer of a route that does not exist and of a screen the function does not reach,
-    /// which carries nothing of the address asked, not even as the entry of the menu or of the header it would mark, so the two are the same to the byte.
+    /// which carries nothing of the address asked, not even as the entry of the menu or of the header it would mark, nor the domain the address chose, so the two are the same to the byte.
     /// </summary>
     internal static RazorComponentResult<ScreenFrame> NotFound(HttpContext context)
     {
         var shown = Of(context, typeof(NotFoundScreen), NotFoundScreen.Title);
-        var parameters = new Dictionary<string, object?>(shown.Parameters, StringComparer.Ordinal) { [nameof(ScreenFrame.Current)] = null };
+        var parameters = new Dictionary<string, object?>(shown.Parameters, StringComparer.Ordinal) { [nameof(ScreenFrame.Current)] = null, [nameof(ScreenFrame.Chosen)] = false };
         return new(parameters) { StatusCode = StatusCodes.Status404NotFound };
     }
 

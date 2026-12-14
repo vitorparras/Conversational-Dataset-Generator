@@ -1,0 +1,15 @@
+@using Core.Host.Endpoints
+
+<h1>@Title</h1>
+<div>
+    <p id="sem-concessao">@Explained</p>
+    <Button Href="@ScreenPaths.Home" Kind="Button.Look.Secondary">Ir para o início</Button>
+</div>
+
+@code {
+    /// <summary>The title of the page and of its heading.</summary>
+    internal const string Title = "Concessão não vigente";
+
+    /// <summary>Why nothing of the sample was opened: the grant of the person in the domain is no longer in force, and who grants one.</summary>
+    internal const string Explained = "Sua concessão neste domínio não está vigente, e nenhum texto da amostra foi aberto. Quem administra o sistema é quem concede.";
+}

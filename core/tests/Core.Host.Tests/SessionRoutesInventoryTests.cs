@@ -49,6 +49,7 @@ public sealed class SessionRoutesInventoryTests
         Assert.Equal(
             [
                 .. expected,
+                "POST /acervo/itens/{id:long}",
                 "POST /analysis",
                 "POST /avisos/{id}/lido",
                 "POST /concessoes/nova",

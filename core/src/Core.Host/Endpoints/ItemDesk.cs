@@ -25,6 +25,7 @@ internal sealed class ItemDesk
     private readonly EmptiedItemReader emptied;
     private readonly PersonRegistry registry;
     private readonly DomainListing domains;
+    private readonly DomainGrantRegistry grants;
 
     private ItemDesk(IServiceProvider startup, NpgsqlDataSource source)
     {
@@ -35,6 +36,7 @@ internal sealed class ItemDesk
         emptied = new EmptiedItemReader(source);
         registry = new PersonRegistry(source);
         domains = new DomainListing(source);
+        grants = new DomainGrantRegistry(source);
     }
 
     internal static ItemDesk Of(IServiceProvider provider)
@@ -44,11 +46,7 @@ internal sealed class ItemDesk
     }
 
     /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>
-    internal async Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken)
-    {
-        var found = await GrantedDomains.OfAsync(domains, Enumerable.Repeat(name, 1), cancellationToken).ConfigureAwait(false);
-        return found.Keys.Select(id => (int?)id).FirstOrDefault();
-    }
+    internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 
     /// <summary>The facts of an item of an accepted batch of the domain; none when the domain holds no such item.</summary>
     internal async Task<ItemFacts?> FactsAsync(long reader, int domainId, long itemId, CancellationToken cancellationToken)
@@ -85,6 +83,10 @@ internal sealed class ItemDesk
             .ReadAsync(new ContentRead(ContentActor.Person(reader), ContentColumns.PseudonymizedText, domainId, itemId), cancellationToken)
             .ConfigureAwait(false);
     }
+
+    /// <summary>The reference of the term of the grant in force of the person in the domain named, which the text read names; none for a grant written before grants declared one.</summary>
+    internal async Task<string?> TermAsync(long reader, string domain, CancellationToken cancellationToken) =>
+        (await grants.OfPersonAsync(reader, cancellationToken).ConfigureAwait(false)).FirstOrDefault(grant => grant.Domain == domain && grant is { Expired: false, RevokedAt: null })?.TermReference;
 
     /// <summary>The facts of an item: its line of the stock, when its submission came and who sent it, and the record of its emptying, when it was emptied.</summary>
     internal sealed record ItemFacts(CollectionEntry Entry, DateTimeOffset? SubmittedAt, string? SubmittedBy, EmptiedItem? Emptied);

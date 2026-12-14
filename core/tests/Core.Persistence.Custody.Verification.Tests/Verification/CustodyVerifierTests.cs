@@ -41,10 +41,12 @@ public sealed class CustodyVerifierTests
         await using var database = new CustodyDatabase();
         var chain = await database.ChainAsync();
         var person = await database.PersonAsync(active: true);
-        _ = await AppendAsync(chain, CustodyAuthor.Person(person), new CustodyItem(CustodyItemKind.Person, person), CustodyStep.PersonCreated);
-        _ = await chain.AppendAsync(
-            CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(CustodyItemKind.ItemText, 9), CustodyStep.RawTextRead, CustodyReason.ContentRead), TestContext.Current.CancellationToken);
-        _ = await chain.AppendAsync(CustodyEvent.Correction(CustodyAuthor.Person(person), new CustodyItem(CustodyItemKind.Person, person), 1), TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await AppendAsync(
+            chain, CustodyAuthor.Person(person), new CustodyItem(CustodyItemKind.Person, person), CustodyStep.PersonCreated)).Outcome);
+        Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(
+            CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(CustodyItemKind.ItemText, 9), CustodyStep.RawTextRead, CustodyReason.ContentRead), TestContext.Current.CancellationToken)).Outcome);
+        Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(
+            CustodyEvent.Correction(CustodyAuthor.Person(person), new CustodyItem(CustodyItemKind.Person, person), 1), TestContext.Current.CancellationToken)).Outcome);
 
         var verification = await (await VerifierAsync(database)).VerifyAsync(TestContext.Current.CancellationToken);
 
@@ -136,7 +138,7 @@ public sealed class CustodyVerifierTests
         var chain = await database.ChainAsync();
         for (var item = 1; item <= count; item++)
         {
-            _ = await AppendAsync(chain, CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, item), CustodyStep.PersonCreated);
+            Assert.Equal(CustodyOutcome.Appended, (await AppendAsync(chain, CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, item), CustodyStep.PersonCreated)).Outcome);
         }
     }
 

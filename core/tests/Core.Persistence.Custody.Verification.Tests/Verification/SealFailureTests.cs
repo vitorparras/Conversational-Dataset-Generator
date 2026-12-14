@@ -161,7 +161,8 @@ public sealed class SealFailureTests
     private static async Task RestoredAsync(CustodyDatabase database)
     {
         await AppendOrdinaryAsync(database, 2);
-        _ = await (await database.ChainAsync()).AppendAsync(CustodyEvent.Restored(2, true, "copy=c1;before=2;after=3"), TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await (await database.ChainAsync()).AppendAsync(
+            CustodyEvent.Restored(2, true, "copy=c1;before=2;after=3"), TestContext.Current.CancellationToken)).Outcome);
     }
 
     private static async Task AppendOrdinaryAsync(CustodyDatabase database, int count)
@@ -169,7 +170,7 @@ public sealed class SealFailureTests
         var chain = await database.ChainAsync();
         for (var item = 1; item <= count; item++)
         {
-            _ = await chain.AppendAsync(Ordinary(item), TestContext.Current.CancellationToken);
+            Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(Ordinary(item), TestContext.Current.CancellationToken)).Outcome);
         }
     }
 

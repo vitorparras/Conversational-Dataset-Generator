@@ -29,11 +29,7 @@ internal sealed class ItemEmptyingDesk
     /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>
     /// <param name="name">The name of the domain.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    internal async Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken)
-    {
-        var found = await GrantedDomains.OfAsync(domains, Enumerable.Repeat(name, 1), cancellationToken).ConfigureAwait(false);
-        return found.Keys.Select(id => (int?)id).FirstOrDefault();
-    }
+    internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 
     /// <summary>The record of the emptying of the item; none when the item was not emptied, is not in the domain or does not exist: the record does not tell them apart.</summary>
     /// <param name="reader">The person of the session, who reads.</param>

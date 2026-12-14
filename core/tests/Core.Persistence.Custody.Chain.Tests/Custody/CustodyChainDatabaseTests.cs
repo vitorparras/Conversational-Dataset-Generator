@@ -35,7 +35,7 @@ public sealed class CustodyChainDatabaseTests : IClassFixture<CustodyDatabase>
         var chain = await database.ChainAsync();
         foreach (var item in new long[] { 4201, 4202, 4203, 4204, 4205 })
         {
-            _ = await chain.AppendAsync(Event(CustodyAuthor.System, item), TestContext.Current.CancellationToken);
+            Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(Event(CustodyAuthor.System, item), TestContext.Current.CancellationToken)).Outcome);
         }
 
         var rows = await database.EventsAsync();
@@ -50,8 +50,9 @@ public sealed class CustodyChainDatabaseTests : IClassFixture<CustodyDatabase>
     public async Task DigestOfEveryEventIsTheOneWorkedOutFromItsRowByTheDeclaredEncoding()
     {
         var chain = await database.ChainAsync();
-        _ = await chain.AppendAsync(Event(CustodyAuthor.Person(await database.PersonAsync(active: true)), 4301), TestContext.Current.CancellationToken);
-        _ = await chain.AppendAsync(Event(CustodyAuthor.System, 4302), TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(
+            Event(CustodyAuthor.Person(await database.PersonAsync(active: true)), 4301), TestContext.Current.CancellationToken)).Outcome);
+        Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(Event(CustodyAuthor.System, 4302), TestContext.Current.CancellationToken)).Outcome);
 
         var rows = await database.EventsAsync();
 

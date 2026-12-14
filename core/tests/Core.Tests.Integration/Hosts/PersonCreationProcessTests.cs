@@ -105,7 +105,7 @@ public sealed class PersonCreationProcessTests
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
         // An act of the person that needs no grant: a reading of a text now names one, and this person holds none.
         var done = CustodyEvent.BatchOpened(id, 7);
-        _ = await new CustodyChain(source).AppendAsync(done, TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await new CustodyChain(source).AppendAsync(done, TestContext.Current.CancellationToken)).Outcome);
         const string Query = "SELECT actor_person_id FROM public.custody_event WHERE step = 'batch_opened' AND item_id = 7";
 
         var whileActive = await ScalarAsync(database, Query);

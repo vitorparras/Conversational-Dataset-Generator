@@ -197,7 +197,7 @@ public sealed class CustodyBrokenChainTests
         var chain = await database.ChainAsync();
         for (var item = 1; item <= count; item++)
         {
-            _ = await AppendAsync(chain, CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, item), CustodyStep.PersonCreated);
+            Assert.Equal(CustodyOutcome.Appended, (await AppendAsync(chain, CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, item), CustodyStep.PersonCreated)).Outcome);
         }
     }
 

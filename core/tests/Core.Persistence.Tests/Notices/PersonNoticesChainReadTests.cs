@@ -19,12 +19,12 @@ public sealed class PersonNoticesChainReadTests : IClassFixture<PeopleDatabase>
     public async Task ANewFailedVerdictTellsAgainWhoReadTheNoticeAndNotWhoDidNot()
     {
         var (reader, other) = (await database.NewPersonAsync(), await database.NewPersonAsync());
-        _ = await database.AppendToChainAsync(CustodyEvent.Verification(1, 1));
+        Assert.Equal(CustodyOutcome.Appended, (await database.AppendToChainAsync(CustodyEvent.Verification(1, 1))).Outcome);
         var notices = await database.NoticesAsync();
         _ = await notices.MarkReadAsync(reader, (await notices.UnreadAsync(reader, TestContext.Current.CancellationToken))[0].Id, TestContext.Current.CancellationToken);
         Assert.Empty(await notices.UnreadAsync(reader, TestContext.Current.CancellationToken));
 
-        _ = await database.AppendToChainAsync(CustodyEvent.Verification(2, 1));
+        Assert.Equal(CustodyOutcome.Appended, (await database.AppendToChainAsync(CustodyEvent.Verification(2, 1))).Outcome);
 
         _ = Assert.Single(await notices.UnreadAsync(reader, TestContext.Current.CancellationToken));
         _ = Assert.Single(await notices.UnreadAsync(other, TestContext.Current.CancellationToken));

@@ -72,22 +72,25 @@ internal sealed class SampleReviewDesk
 
     /// <summary>
     /// The sample for the screen: the items with their text, in the order of the draw, and who decided and when once the batch is decided. The outcome says not sampled when no draw was made,
-    /// and not recorded when a text could not be read or recorded, in which case nothing of the sample is shown.
+    /// and not recorded when a text could not be read or recorded, in which case nothing of the sample is shown, and whether it was for want of a grant in force.
     /// </summary>
-    internal async Task<(BatchReviewOutcome Outcome, SampleReviewScreen.Drawn? Screen)> ViewAsync(BatchEntry batch, string domain, long reviewer, CancellationToken cancellationToken)
+    internal async Task<(BatchReviewOutcome Outcome, SampleReviewScreen.Drawn? Screen, bool WithoutGrant)> ViewAsync(BatchEntry batch, string domain, long reviewer, CancellationToken cancellationToken)
     {
         var held = await steps.Reviews.ReadAsync(ContentActor.Person(reviewer), batch.DomainId, batch.Id, cancellationToken).ConfigureAwait(false);
         if (held?.Sample is null)
         {
             // Whether the batch exists is the rule of the review; that no draw was made is the question of the screen, which shows a closed batch the steps refuse.
-            return (BatchReviews.Refusal(held, drawing: false) is BatchReviewOutcome.NotFound ? BatchReviewOutcome.NotFound : BatchReviewOutcome.NotSampled, null);
+            return (BatchReviews.Refusal(held, drawing: false) is BatchReviewOutcome.NotFound ? BatchReviewOutcome.NotFound : BatchReviewOutcome.NotSampled, null, false);
         }
 
         List<SampleReviewScreen.Item>? items;
+        var withoutGrant = false;
         if (held.State == BatchState.Open)
         {
             using var access = await around.Texts(cancellationToken).ConfigureAwait(false);
-            items = access.Reader is { } reader ? await SampleItems.OpenAsync(reader, batch.Id, batch.DomainId, reviewer, held, cancellationToken).ConfigureAwait(false) : null;
+            (items, withoutGrant) = access.Reader is { } reader
+                ? await SampleItems.OpenAsync(reader, batch.Id, batch.DomainId, reviewer, held, cancellationToken).ConfigureAwait(false)
+                : (null, false);
         }
         else
         {
@@ -95,8 +98,8 @@ internal sealed class SampleReviewDesk
         }
 
         return items is null
-            ? (BatchReviewOutcome.NotRecorded, null)
-            : (BatchReviewOutcome.Drawn, await ScreenAsync(batch.Id, domain, held, items, cancellationToken).ConfigureAwait(false));
+            ? (BatchReviewOutcome.NotRecorded, null, withoutGrant)
+            : (BatchReviewOutcome.Drawn, await ScreenAsync(batch.Id, domain, held, items, cancellationToken).ConfigureAwait(false), false);
     }
 
     private static BatchReviewOutcome Refused(SampleDecision decision) =>

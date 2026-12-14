@@ -63,7 +63,7 @@ public sealed class SampleReviewDeskTests
             await world.Desk.RejectAsync(batch, 1, Kind, world.Curator, Token),
             await world.Desk.ApproveAsync(batch, world.Curator, Token),
         };
-        var (outcome, screen) = await world.Desk.ViewAsync(batch, "dominio", world.Curator, Token);
+        var (outcome, screen, _) = await world.Desk.ViewAsync(batch, "dominio", world.Curator, Token);
 
         Assert.All(steps, step => Assert.Equal(BatchReviewOutcome.AlreadyReviewed, step));
         Assert.Equal((BatchReviewOutcome.Drawn, true), (outcome, screen is not null));

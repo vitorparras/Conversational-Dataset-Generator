@@ -30,7 +30,7 @@ public sealed class RecoveryGateTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var added = CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, 1), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct);
-        _ = await new CustodyChain(world.DataSource).AppendAsync(added, TestContext.Current.CancellationToken);
+        Assert.Equal(CustodyOutcome.Appended, (await new CustodyChain(world.DataSource).AppendAsync(added, TestContext.Current.CancellationToken)).Outcome);
 
         var status = await RecoveryGate.StatusAsync(world.DataSource, TestContext.Current.CancellationToken);
 

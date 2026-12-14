@@ -123,7 +123,6 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
         "/reversao/autorizar/{id:long}" => [Filled(pattern, Reversal), Filled(pattern, OthersReversal)],
         _ when pattern.StartsWith("/reversao/", StringComparison.Ordinal) => [Filled(pattern, Reversal)],
         _ when pattern.StartsWith("/esvaziamento", StringComparison.Ordinal) => [pattern, $"{pattern}?item={Item}"],
-        "/acervo/itens/{id:long}" => [Filled(pattern, Item), $"{Filled(pattern, Item)}?versao=pseudonimizada"],
         _ => [Filled(pattern, 1)],
     };
 
@@ -147,7 +146,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
     internal Task<Reply> PostAsync(string route, params (string Name, string Value)[] fields) => PostAsAsync(Curator, route, fields);
 
     /// <summary>A form posted by the person given as a browser posts it.</summary>
-    private async Task<Reply> PostAsAsync(long person, string route, (string Name, string Value)[] fields)
+    internal async Task<Reply> PostAsAsync(long person, string route, (string Name, string Value)[] fields)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative))
         {

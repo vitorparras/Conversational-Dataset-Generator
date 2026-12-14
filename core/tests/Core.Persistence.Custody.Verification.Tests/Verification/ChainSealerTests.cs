@@ -163,9 +163,9 @@ public sealed class ChainSealerTests
         var chain = await database.ChainAsync();
         for (var item = 1; item <= count; item++)
         {
-            _ = await chain.AppendAsync(
+            Assert.Equal(CustodyOutcome.Appended, (await chain.AppendAsync(
                 CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, item), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct),
-                TestContext.Current.CancellationToken);
+                TestContext.Current.CancellationToken)).Outcome);
         }
     }
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Core.Host.Screens;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Reading;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -20,6 +21,7 @@ internal static class CollectionScreensEndpoint
     {
         _ = endpoints.MapGet(ScreenPaths.Collection, ListAsync).WithMetadata(ScreenAccess.OfFunction(CollectionScreen.Title, Place, PersonFunctions.Curation));
         _ = endpoints.MapGet(ScreenPaths.CollectionItem, ItemAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Curation));
+        _ = endpoints.MapPost(ScreenPaths.CollectionItem, TextAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Curation));
     }
 
     private static async Task<IResult> ListAsync(HttpContext context, [FromServices] ItemListing? collection, [FromServices] DomainListing? listing)
@@ -33,8 +35,7 @@ internal static class CollectionScreensEndpoint
         var (condition, form, batch) = (query[CollectionScreen.ConditionKey].ToString(), query[CollectionScreen.FormKey].ToString(), query[CollectionScreen.BatchKey].ToString());
         var batchId = long.TryParse(batch, NumberStyles.None, CultureInfo.InvariantCulture, out var typed) && typed > 0 ? typed : (long?)null;
         var asked = int.TryParse(query[CollectionScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 1;
-        var active = context.Features.Get<ScreenReach>()?.Active;
-        var domainId = await DomainOfWorkAsync(listing, active, context.RequestAborted);
+        var domain = await ActiveDomain.OfAsync(context, (name, token) => GrantedDomains.IdOfAsync(listing, name, token));
         var filter = new CollectionFilter
         {
             Batch = batchId,
@@ -42,10 +43,10 @@ internal static class CollectionScreensEndpoint
             Form = CollectionScreen.FormOf(form),
             Take = CollectionScreen.Size,
         };
-        var (totals, page, rows) = domainId is { } id ? await PageOfAsync(collection, context, id, filter, asked) : (new CollectionTotals(0, 0), 1, []);
+        var (totals, page, rows) = domain is { } work ? await PageOfAsync(collection, context, work.Id, filter, asked) : (new CollectionTotals(0, 0), 1, []);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(CollectionScreen.Domain)] = domainId is null ? null : active,
+            [nameof(CollectionScreen.Domain)] = domain?.Name,
             [nameof(CollectionScreen.Rows)] = rows,
             [nameof(CollectionScreen.Condition)] = condition,
             [nameof(CollectionScreen.Form)] = form,
@@ -68,18 +69,28 @@ internal static class CollectionScreensEndpoint
         return (totals, page, await collection.PageAsync(actor, domainId, filter with { Skip = (page - 1) * CollectionScreen.Size }, context.RequestAborted));
     }
 
+    // The facts only: an address never opens the text, so that a page opened again, from the history or from a link, records no reading nobody asked for.
+    private static Task<IResult> ItemAsync(long id, HttpContext context, [FromServices] ItemDesk? desk) =>
+        context.Request.Query.ContainsKey(ItemScreen.VersionKey) ? Task.FromResult<IResult>(ScreenResult.NotFound(context)) : ShowAsync(id, context, desk, opening: false);
+
+    // The text, read and recorded in the request the button posts, and only in the one version the curation reaches.
+    private static async Task<IResult> TextAsync(long id, HttpContext context, [FromServices] ItemDesk? desk)
+    {
+        var form = await RequestReader.FormAsync(context);
+        return form?[ItemScreen.VersionKey].ToString() == ItemScreen.OpenVersion ? await ShowAsync(id, context, desk, opening: true) : ScreenResult.NotFound(context);
+    }
+
     // An item of another domain, of a batch not accepted, or a version the curation does not reach here answers as an address that does not exist, and reads nothing. An item the
     // domain of work does not hold is a refusal the gate would write, with the person in the chain; telling an item of another domain from none would read the other domains.
-    private static async Task<IResult> ItemAsync(long id, HttpContext context, [FromServices] ItemDesk? desk)
+    private static async Task<IResult> ShowAsync(long id, HttpContext context, ItemDesk? desk, bool opening)
     {
         if (desk is null)
         {
             return ScreenResult.Unavailable(context);
         }
 
-        var version = context.Request.Query[ItemScreen.VersionKey].ToString();
-        var domainId = (await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync))?.Id;
-        if (id <= 0 || domainId is not { } domain || RequestReader.SessionOf(context) is not { } reader || version is not ("" or ItemScreen.OpenVersion))
+        var active = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
+        if (id <= 0 || active is not { Id: var domain } || RequestReader.SessionOf(context) is not { } reader)
         {
             return ScreenResult.NotFound(context);
         }
@@ -90,8 +101,8 @@ internal static class CollectionScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var read = version.Length == 0 || facts.Emptied is not null ? null : await desk.TextAsync(reader, domain, id, context.RequestAborted);
-        if (version.Length > 0 && facts.Emptied is null && read is null)
+        var read = !opening || facts.Emptied is not null ? null : await desk.TextAsync(reader, domain, id, context.RequestAborted);
+        if (opening && facts.Emptied is null && read is null)
         {
             return ScreenResult.Unavailable(context);
         }
@@ -104,10 +115,8 @@ internal static class CollectionScreensEndpoint
             [nameof(ItemScreen.Emptied)] = facts.Emptied,
             [nameof(ItemScreen.Outcome)] = read?.Outcome,
             [nameof(ItemScreen.Text)] = read?.Text,
+            [nameof(ItemScreen.Term)] = read?.Outcome == ContentReadOutcome.Read ? await desk.TermAsync(reader, active.Name, context.RequestAborted) : null,
         };
         return ScreenResult.Of(context, typeof(ItemScreen), ItemScreen.Title, screen);
     }
-
-    private static async Task<int?> DomainOfWorkAsync(DomainListing listing, string? active, CancellationToken cancellationToken) =>
-        active is null ? null : (await GrantedDomains.OfAsync(listing, [active], cancellationToken)).Keys.Select(id => (int?)id).FirstOrDefault();
 }

@@ -11,9 +11,9 @@ internal static class SampleItems
 
     /// <summary>
     /// The items of the open batch, one reading each, in the order of the draw, an item without the pseudonymized text or withheld with no text at all; null when any text could not be
-    /// read, since a sample shown in part would be reviewed in part.
+    /// read, since a sample shown in part would be reviewed in part, and then whether it was for want of a grant in force, which the reviewer is told.
     /// </summary>
-    internal static async Task<List<SampleReviewScreen.Item>?> OpenAsync(
+    internal static async Task<(List<SampleReviewScreen.Item>? Items, bool WithoutGrant)> OpenAsync(
         SampleTextReader reader, long batch, int domain, long readerId, BatchReview held, CancellationToken cancellationToken)
     {
         var items = new List<SampleReviewScreen.Item>();
@@ -22,7 +22,7 @@ internal static class SampleItems
             var read = await reader.ReadAsync(new SampleReading(domain, batch, id, readerId), cancellationToken).ConfigureAwait(false);
             if (read.Outcome is not (ContentReadOutcome.Read or ContentReadOutcome.Empty or ContentReadOutcome.Withheld))
             {
-                return null;
+                return (null, read.Outcome == ContentReadOutcome.WithoutGrant);
             }
 
             items.Add(new SampleReviewScreen.Item(index + 1, read.Outcome == ContentReadOutcome.Read ? read.Text! : null, index + 1 <= held.ReviewedPosition)
@@ -31,7 +31,7 @@ internal static class SampleItems
             });
         }
 
-        return items;
+        return (items, false);
     }
 
     /// <summary>The items of a batch already decided: their places and how far the review went, and none of the text.</summary>

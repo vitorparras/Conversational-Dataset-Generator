@@ -27,5 +27,5 @@ while IFS= read -r name; do
     found=1
   fi
 done < <(names <<<"$added")
-[ "$found" = 0 ] || exit 1
+[[ "$found" = 0 ]] || exit 1
 echo "$(names <<<"$added" | grep -c .) migrações novas, todas depois das $(names <<<"$published" | grep -c .) da base"

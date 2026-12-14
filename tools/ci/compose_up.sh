@@ -21,7 +21,7 @@ finish() {
   "${compose[@]}" down --volumes --remove-orphans > /dev/null 2>&1 || true
   rm -rf "$work"
 }
-[ "${1:-}" = --keep ] || trap finish EXIT
+[[ "${1:-}" = --keep ]] || trap finish EXIT
 
 report() {
   echo "$1"

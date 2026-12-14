@@ -12,29 +12,29 @@
 set -uo pipefail
 
 usage="uso: trivy.sh [--images <pasta> <imagem>...]"
-if [ $# -gt 0 ]; then
-  [ "$1" = --images ] && [ $# -ge 3 ] || { echo "$usage"; exit 1; }
+if [[ $# -gt 0 ]]; then
+  [[ "$1" = --images ]] && [[ $# -ge 3 ]] || { echo "$usage"; exit 1; }
   out=$2
   shift 2
 fi
 
 ignore=.trivyignore.yaml
-[ -f "$ignore" ] || { echo "falta $ignore, com os riscos aceitos e o prazo de cada um"; exit 1; }
+[[ -f "$ignore" ]] || { echo "falta $ignore, com os riscos aceitos e o prazo de cada um"; exit 1; }
 
 # Trivy would also take exceptions from these files and from inline comments; only $ignore counts.
 for config in trivy.yaml trivy-secret.yaml; do
-  [ -e "$config" ] && { echo "$config não entra: o trivy só lê exceção de $ignore"; exit 1; }
+  [[ -e "$config" ]] && { echo "$config não entra: o trivy só lê exceção de $ignore"; exit 1; }
 done
 # .verify-code is left out at the root only, as trivy's --skip-dirs below; the others at any level.
 shopt -s dotglob nullglob
 roots=()
-for entry in ./*; do [ "$entry" = ./.verify-code ] || roots+=("$entry"); done
+for entry in ./*; do [[ "$entry" = ./.verify-code ]] || roots+=("$entry"); done
 shopt -u dotglob nullglob
 inline=$(grep -rlIE --exclude-dir=.git --exclude-dir=.venv --exclude-dir=bin --exclude-dir=obj \
   '(trivy|tfsec)[:]ignore:[^[:space:]]' "${roots[@]}")
-[ $? -gt 1 ] && { echo "a busca por comentário trivy:ignore ou tfsec:ignore falhou"; exit 1; }
+[[ $? -gt 1 ]] && { echo "a busca por comentário trivy:ignore ou tfsec:ignore falhou"; exit 1; }
 inline=$(grep -vxF "./$ignore" <<< "$inline")
-if [ -n "$inline" ]; then
+if [[ -n "$inline" ]]; then
   echo "$inline"
   echo "comentário trivy:ignore ou tfsec:ignore não entra: o risco aceito vai para $ignore"
   exit 1
@@ -112,36 +112,36 @@ accepted=$(LC_ALL=C awk -v today="$(date -u +%F)" -v q="'" '
   { fail("linha fora do formato: " $0) }
   END { finish(); exit bad }
 ' "$ignore")
-if [ $? -ne 0 ]; then
+if [[ $? -ne 0 ]]; then
   grep -v '^  ' <<< "$accepted"
   echo "todo risco aceito em $ignore tem id, paths, expired_at e statement, e nada mais"
   exit 1
 fi
 echo "riscos aceitos em $ignore: $(grep -c '^  .*, até [0-9-]*: ' <<< "$accepted")"
-[ -n "$accepted" ] && echo "$accepted"
+[[ -n "$accepted" ]] && echo "$accepted"
 
 common=(--disable-telemetry --skip-version-check --no-progress)
 judged=(--ignorefile "$ignore" --show-suppressed --exit-code 1 "${common[@]}")
 failed=0
 
-if [ -n "${out:-}" ]; then
+if [[ -n "${out:-}" ]]; then
   mkdir -p "$out"
   for image in "$@"; do
     name=${image//[:\/@]/-}
     trivy image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed "${judged[@]}" "$image"
     code=$?
-    if [ "$code" -ne 0 ]; then
+    if [[ "$code" -ne 0 ]]; then
       echo "$image: vulnerabilidade HIGH/CRITICAL com correção sem risco aceito, ou o trivy falhou (saída $code)"
       failed=1
     fi
     trivy image --format cyclonedx --output "$out/$name.cdx.json" "${common[@]}" "$image"
     code=$?
-    [ "$code" -ne 0 ] && { echo "$image: o trivy não gerou o SBOM (saída $code)"; failed=1; }
+    [[ "$code" -ne 0 ]] && { echo "$image: o trivy não gerou o SBOM (saída $code)"; failed=1; }
     trivy image --scanners license --format table --output "$out/$name-licencas.txt" "${common[@]}" "$image"
     code=$?
-    [ "$code" -ne 0 ] && { echo "$image: o trivy não gerou a tabela de licenças (saída $code)"; failed=1; }
+    [[ "$code" -ne 0 ]] && { echo "$image: o trivy não gerou a tabela de licenças (saída $code)"; failed=1; }
   done
-  [ "$failed" -eq 0 ] && echo "nenhum achado do trivy em aberto"
+  [[ "$failed" -eq 0 ]] && echo "nenhum achado do trivy em aberto"
   exit "$failed"
 fi
 
@@ -151,13 +151,13 @@ vulnerabilities=$?
 trivy fs --scanners secret,misconfig --severity HIGH,CRITICAL "${judged[@]}" "${skipped[@]}" .
 others=$?
 
-if [ "$vulnerabilities" -ne 0 ]; then
+if [[ "$vulnerabilities" -ne 0 ]]; then
   echo "dependência vulnerável sem risco aceito, ou o trivy falhou (saída $vulnerabilities)"
   failed=1
 fi
-if [ "$others" -ne 0 ]; then
+if [[ "$others" -ne 0 ]]; then
   echo "segredo ou configuração HIGH/CRITICAL sem risco aceito, ou o trivy falhou (saída $others)"
   failed=1
 fi
-[ "$failed" -eq 0 ] && echo "nenhum achado do trivy em aberto"
+[[ "$failed" -eq 0 ]] && echo "nenhum achado do trivy em aberto"
 exit "$failed"

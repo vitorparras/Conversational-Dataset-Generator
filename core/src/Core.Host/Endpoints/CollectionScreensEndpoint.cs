@@ -43,7 +43,9 @@ internal static class CollectionScreensEndpoint
             Form = CollectionScreen.FormOf(form),
             Take = CollectionScreen.Size,
         };
-        var (totals, page, rows) = domain is { } work ? await PageOfAsync(collection, context, work.Id, filter, asked) : (new CollectionTotals(0, 0), 1, []);
+        var (totals, page, rows) = domain is { } work
+            ? await collection.CountedPageAsync(ContentActor.Person(RequestReader.ReaderOf(context)), work.Id, filter, asked, CollectionScreen.PagesOf, context.RequestAborted)
+            : new CollectionPage(new CollectionTotals(0, 0), 1, []);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(CollectionScreen.Domain)] = domain?.Name,
@@ -57,16 +59,6 @@ internal static class CollectionScreensEndpoint
             [nameof(CollectionScreen.Batches)] = totals.Batches,
         };
         return ScreenResult.Of(context, typeof(CollectionScreen), CollectionScreen.Title, screen);
-    }
-
-    /// <summary>The totals of the filter and the page asked, which a page past the last turns into the last, read in the domain of work.</summary>
-    private static async Task<(CollectionTotals Totals, int Page, IReadOnlyList<CollectionEntry> Rows)> PageOfAsync(
-        ItemListing collection, HttpContext context, int domainId, CollectionFilter filter, int asked)
-    {
-        var actor = ContentActor.Person(RequestReader.ReaderOf(context));
-        var totals = await collection.TotalsAsync(actor, domainId, filter, context.RequestAborted);
-        var page = Math.Clamp(asked, 1, CollectionScreen.PagesOf(totals.Items));
-        return (totals, page, await collection.PageAsync(actor, domainId, filter with { Skip = (page - 1) * CollectionScreen.Size }, context.RequestAborted));
     }
 
     // The facts only: an address never opens the text, so that a page opened again, from the history or from a link, records no reading nobody asked for.

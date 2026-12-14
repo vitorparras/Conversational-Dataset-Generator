@@ -1,3 +1,4 @@
+using System.Data;
 using Core.Persistence.Content;
 using Npgsql;
 using NpgsqlTypes;
@@ -48,6 +49,27 @@ public sealed class ItemListing
         return CountingAsync(actor, domainId, filter, cancellationToken);
     }
 
+    /// <summary>
+    /// The totals of the filter and the page asked of it, both read in one transaction that sees the stock as it was at its first reading: an item that comes in or leaves meanwhile
+    /// is in both or in neither. A page past the last is the last.
+    /// </summary>
+    /// <param name="actor">Who reads the list.</param>
+    /// <param name="domainId">The domain of work.</param>
+    /// <param name="filter">The batch, the condition, the form and the size of the page; its skip is not looked at.</param>
+    /// <param name="asked">The page asked, from one.</param>
+    /// <param name="pagesOf">How many pages a number of items takes on the screen, at least one.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public Task<CollectionPage> CountedPageAsync(ContentActor actor, int domainId, CollectionFilter filter, int asked, Func<long, int> pagesOf, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(filter.Take);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(filter.Take, MostTaken);
+        ArgumentNullException.ThrowIfNull(pagesOf);
+        return CountedReadingAsync(actor, domainId, filter, asked, pagesOf, cancellationToken);
+    }
+
     private static void Bind(NpgsqlCommand command, CollectionFilter filter)
     {
         _ = command.Parameters.Add(new NpgsqlParameter("item", NpgsqlDbType.Bigint) { Value = filter.Item is { } item ? item : DBNull.Value });
@@ -70,34 +92,51 @@ public sealed class ItemListing
         _ => CollectionCondition.Held,
     };
 
+    private async Task<CollectionPage> CountedReadingAsync(ContentActor actor, int domainId, CollectionFilter filter, int asked, Func<long, int> pagesOf, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, IsolationLevel.RepeatableRead, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var totals = await CountingAsync(transaction, filter, cancellationToken).ConfigureAwait(false);
+            var page = Math.Clamp(asked, 1, pagesOf(totals.Items));
+            var skip = Math.Min((long)(page - 1) * filter.Take, MostSkipped);
+            return new(totals, page, await ReadingAsync(transaction, filter with { Skip = (int)skip }, cancellationToken).ConfigureAwait(false));
+        }
+    }
+
     private async Task<IReadOnlyList<CollectionEntry>> ReadingAsync(ContentActor actor, int domainId, CollectionFilter filter, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            var command = transaction.CreateCommand(ContentQueries.ReadCollection);
-            await using (command.ConfigureAwait(false))
-            {
-                Bind(command, filter);
-                _ = command.Parameters.Add(new NpgsqlParameter("take", NpgsqlDbType.Integer) { Value = filter.Take });
-                _ = command.Parameters.Add(new NpgsqlParameter("skip", NpgsqlDbType.Integer) { Value = filter.Skip });
-                var entries = new List<CollectionEntry>();
-                var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                await using (reader.ConfigureAwait(false))
-                {
-                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                    {
-                        entries.Add(new(
-                            reader.GetInt64(0),
-                            reader.GetInt64(1),
-                            reader.GetFieldValue<DateTimeOffset>(2),
-                            await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(3),
-                            ConditionOf(reader.GetString(4))));
-                    }
-                }
+            return await ReadingAsync(transaction, filter, cancellationToken).ConfigureAwait(false);
+        }
+    }
 
-                return entries;
+    private static async Task<IReadOnlyList<CollectionEntry>> ReadingAsync(ContentTransaction transaction, CollectionFilter filter, CancellationToken cancellationToken)
+    {
+        var command = transaction.CreateCommand(ContentQueries.ReadCollection);
+        await using (command.ConfigureAwait(false))
+        {
+            Bind(command, filter);
+            _ = command.Parameters.Add(new NpgsqlParameter("take", NpgsqlDbType.Integer) { Value = filter.Take });
+            _ = command.Parameters.Add(new NpgsqlParameter("skip", NpgsqlDbType.Integer) { Value = filter.Skip });
+            var entries = new List<CollectionEntry>();
+            var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await using (reader.ConfigureAwait(false))
+            {
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    entries.Add(new(
+                        reader.GetInt64(0),
+                        reader.GetInt64(1),
+                        reader.GetFieldValue<DateTimeOffset>(2),
+                        await reader.IsDBNullAsync(3, cancellationToken).ConfigureAwait(false) ? null : reader.GetString(3),
+                        ConditionOf(reader.GetString(4))));
+                }
             }
+
+            return entries;
         }
     }
 
@@ -106,15 +145,20 @@ public sealed class ItemListing
         var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            var command = transaction.CreateCommand(ContentQueries.ReadCollectionTotals);
-            await using (command.ConfigureAwait(false))
+            return await CountingAsync(transaction, filter, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task<CollectionTotals> CountingAsync(ContentTransaction transaction, CollectionFilter filter, CancellationToken cancellationToken)
+    {
+        var command = transaction.CreateCommand(ContentQueries.ReadCollectionTotals);
+        await using (command.ConfigureAwait(false))
+        {
+            Bind(command, filter);
+            var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await using (reader.ConfigureAwait(false))
             {
-                Bind(command, filter);
-                var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                await using (reader.ConfigureAwait(false))
-                {
-                    return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? new(reader.GetInt64(0), reader.GetInt64(1)) : new(0, 0);
-                }
+                return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? new(reader.GetInt64(0), reader.GetInt64(1)) : new(0, 0);
             }
         }
     }

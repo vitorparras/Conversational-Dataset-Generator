@@ -39,6 +39,27 @@ public sealed class ReadingUnderGrantTests
         Assert.Equal((ContentReadOutcome.WithoutGrant, null, 0L), (result.Outcome, result.Text, await world.ScalarAsync(Events)));
     }
 
+    // Each column a person reads only under a grant is its own case: the one of the raw text above does not prove the others.
+    [DatabaseFact]
+    public async Task SanitizedPseudonymizedAndOccurrencesWithoutAGrantInForceOpenNothing()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        var item = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem(Raw, "sanitizado zqx", "pseudonimizado zqx"), TestContext.Current.CancellationToken);
+        _ = await world.ScalarAsync(Revoke, ("person", reader));
+        var before = await world.ScalarAsync(Events);
+        var outcomes = new List<(ContentReadOutcome, string?)>();
+
+        foreach (var column in new[] { ContentColumns.SanitizedText, ContentColumns.PseudonymizedText, ContentColumns.Occurrences })
+        {
+            var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(reader), column, 1, item), TestContext.Current.CancellationToken);
+            outcomes.Add((result.Outcome, result.Text));
+        }
+
+        Assert.Equal([(ContentReadOutcome.WithoutGrant, null), (ContentReadOutcome.WithoutGrant, null), (ContentReadOutcome.WithoutGrant, null)], outcomes);
+        Assert.Equal(before, await world.ScalarAsync(Events));
+    }
+
     [DatabaseFact]
     public async Task ReadEventCarriesTheGrant()
     {

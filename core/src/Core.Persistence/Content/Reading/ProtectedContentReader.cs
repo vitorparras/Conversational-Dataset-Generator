@@ -151,7 +151,7 @@ public sealed class ProtectedContentReader
     {
         if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
-            return new StoredValue(Found: false, 0, null, Emptied: false);
+            return StoredValue.NotFound;
         }
 
         var first = lookup.First;
@@ -199,7 +199,7 @@ public sealed class ProtectedContentReader
 
     private sealed record Lookup(string Statement, long Id, bool First, NpgsqlParameter[]? Bound = null);
 
-    private sealed record StoredValue(bool Found, long RowId, byte[]? Envelope, bool Emptied, ContentKey? Key = null, ItemAccommodation? Accommodation = null)
+    private sealed record StoredValue(bool Found, long RowId, byte[]? Envelope, bool Emptied = false, ContentKey? Key = null, ItemAccommodation? Accommodation = null)
     {
         /// <summary>Whether the item is not cleared for the version it holds, which only the reading of the sanitized text asks.</summary>
         public bool Withheld { get; init; }
@@ -210,6 +210,9 @@ public sealed class ProtectedContentReader
         /// <summary>Whether the person who reads holds no grant valid in the domain, so nothing was looked up.</summary>
         public bool LacksGrant { get; init; }
 
-        public static StoredValue WithoutGrant { get; } = new(Found: false, 0, null, Emptied: false) { LacksGrant = true };
+        // Computed, not initialized once: the mutation reuses the test process, and a static initializer that already ran is never mutated.
+        public static StoredValue NotFound => new(Found: false, 0, null);
+
+        public static StoredValue WithoutGrant => NotFound with { LacksGrant = true };
     }
 }

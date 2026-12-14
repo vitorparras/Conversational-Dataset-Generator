@@ -615,9 +615,8 @@ jobs:
       - id: list
         name: Ler os módulos críticos (todos, porque só a noturna e a execução manual mutam)
         run: |
-          modules=$(python tools/ci/mutate.py --modules 2> "$RUNNER_TEMP/alcance.md") || { echo "$modules"; exit 1; }
+          modules=$(python tools/ci/mutate.py --modules) || { echo "$modules"; exit 1; }
           echo "modules=$modules" >> "$GITHUB_OUTPUT"
-          { echo "### Mutação: módulos alcançados e o motivo de cada um"; cat "$RUNNER_TEMP/alcance.md"; } >> "$GITHUB_STEP_SUMMARY"
 
   # Publishes the database image of the content, from main only: a pull request runs code of its own
   # and never holds a token that writes packages. The jobs of a pull request pull what main published

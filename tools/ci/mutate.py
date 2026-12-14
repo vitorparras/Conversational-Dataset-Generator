@@ -32,7 +32,6 @@ def modules() -> int:
     if problems:
         print("\n".join(problems))
         return 1
-    print("todos os módulos: não é pull request", file=sys.stderr)
     print(json.dumps(names, ensure_ascii=False))
     return 0
 

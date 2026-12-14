@@ -435,7 +435,7 @@ class MutationTests(unittest.TestCase):
     def test_the_night_lists_every_critical_module_without_a_base(self) -> None:
         listing = job("mutation_modules")
 
-        self.assertIn('modules=$(python tools/ci/mutate.py --modules 2> "$RUNNER_TEMP', listing)
+        self.assertIn("modules=$(python tools/ci/mutate.py --modules) ||", listing)
         self.assertNotIn("--base", listing)
 
     def test_each_job_of_the_night_mutates_its_module_and_keeps_the_report(self) -> None:

@@ -56,9 +56,8 @@ O motivo sai no `stderr`: `python tools/ci/changes.py --base origin/main`.
 
 A mutação muta sempre cada módulo crítico inteiro
 ([decisão 0082](../decisoes/0082-mutacao-so-do-modulo-inteiro.md)): `tools/ci/mutate.py --modules`
-lista os jobs, com o motivo no `stderr`, e o job o copia para o resumo da execução. Sem módulo na
-lista a matriz fica vazia e o agregado aceita `skipped`, desde que o `changes` tenha passado; a
-lista falhar reprova.
+lista os jobs. Sem módulo na lista a matriz fica vazia e o agregado aceita `skipped`, desde que o
+`changes` tenha passado; a lista falhar reprova.
 
 O `tools/ci/tools_tests.py` e o lint das ferramentas, que a CI chama direto (`ruff format
 --check`, `ruff check` e `pyright` estrito sobre `tools`), exigem `ruff`, `pyright`, `coverage` e

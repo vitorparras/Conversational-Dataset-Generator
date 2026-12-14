@@ -33,8 +33,7 @@ class ModulesTests(unittest.TestCase):
             for a in areas
             for n in range(1, a.parts + 1)
         ]
-        self.assertEqual((code, json.loads(out)), (0, listed))
-        self.assertIn("todos os módulos", err)
+        self.assertEqual((code, json.loads(out), err), (0, listed, ""))
 
     def test_areas_that_give_no_matrix_fail_printing_why(self) -> None:
         with mock.patch.object(mutation, "names", return_value=([], ["nenhum módulo crítico"])):

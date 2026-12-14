@@ -305,6 +305,29 @@ public sealed partial class ContentDomainTests
     }
 
     [DatabaseFact]
+    public async Task PolicyThatAsksTheDomainOnceInASubqueryDoesNotOpenTheTable()
+    {
+        await using var database = await WithTwoDomainsAsync();
+        await database.RunAsOwnerAsync($"CREATE POLICY once ON {Table} FOR SELECT USING (domain_id = (SELECT public.declared_domain()))");
+
+        var result = await CheckAsync(database);
+
+        Assert.Equal(CheckStatus.Passed, result.Status);
+    }
+
+    [DatabaseFact]
+    public async Task PolicyWhoseSubqueryDoesMoreThanAskTheDomainIsNamed()
+    {
+        await using var database = await WithTwoDomainsAsync();
+        await database.RunAsOwnerAsync($"CREATE POLICY wider ON {Table} FOR SELECT USING (domain_id = (SELECT coalesce(public.declared_domain(), domain_id)))");
+
+        var result = await CheckAsync(database);
+
+        Assert.Equal(CheckStatus.Failed, result.Status);
+        Assert.Contains(Table, result.Message, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task MaterializedViewInTheContentSchemaIsNamed()
     {
         await using var database = await WithTwoDomainsAsync();

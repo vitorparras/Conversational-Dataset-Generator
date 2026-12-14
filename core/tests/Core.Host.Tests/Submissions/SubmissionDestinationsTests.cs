@@ -8,6 +8,7 @@ using Core.Persistence.Content.Reading;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
 
 namespace Core.Host.Tests.Submissions;
 
@@ -87,6 +88,26 @@ public sealed class SubmissionDestinationsTests
         Assert.Equal(
             [(0, 12, 27, "PERSON", OccurrenceDestination.Pseudonymize), (1, 0, 15, "PERSON", OccurrenceDestination.Pseudonymize)],
             await OccurrencesAsync(world, opened.BatchId.Value));
+    }
+
+    /// <summary>The grant of who submitted is revoked while the file is being kept and the writing fails: the clean-up is work of the system, so the batch is still rejected and not left open.</summary>
+    [DatabaseFact]
+    public async Task GrantRevokedWhileKeepingDoesNotLeaveTheBatchOpen()
+    {
+        await using var world = await SubmissionWorld.CreateAsync();
+        var opened = await world.Batches.OpenAsync(new BatchOpening(SubmissionWorld.Domain, SubmissionWorld.Person) { DeclaredForm = "document", SourceForm = "conversation" }, Token);
+        var instant = new DateTimeOffset(2031, 3, 4, 8, 0, 0, TimeSpan.Zero);
+        var material = new ReadMaterial([new ReadUnit("ZQXTERCEIRO", "ZQXUM", instant, null, [])]);
+        var kept = new SubmissionStoring.Kept(SubmissionWorld.Domain, opened.BatchId!.Value, material, MaterialForm.Document, SubmissionWorld.AccommodatedAsDocument(material), SubmissionWorld.Person);
+        await using var lost = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=zqx;Username=zqx;Password=zqx;Timeout=2");
+        var intake = SubmissionWorld.Intake(1_000_000, OriginConditions.Of([SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest]), world.Content, lost);
+        await world.Database.RunAsOwnerAsync("UPDATE public.domain_grant SET revoked_at = now()");
+
+        var keeping = await new SubmissionStoring.Keeper(world.Batches, intake, NullLogger.Instance).KeepAsync(kept, Token);
+
+        Assert.Equal(
+            (SubmissionStoring.Keeping.WriteFailed, "rejected"),
+            (keeping, string.Join(',', await world.StoredAsync($"SELECT state::text FROM content.ingestion_batch WHERE id = {opened.BatchId.Value}"))));
     }
 
     [DatabaseFact]

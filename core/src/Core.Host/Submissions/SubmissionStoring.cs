@@ -236,7 +236,8 @@ internal static class SubmissionStoring
         /// <param name="cancellationToken">Cancels the writing.</param>
         internal async Task<Keeping> KeepAsync(Kept kept, CancellationToken cancellationToken)
         {
-            var closing = new BatchClosing(kept.DomainId, kept.BatchId, CustodyAuthor.System) { Submitter = kept.AuthorId, ActingFor = kept.Actor };
+            // The clean-up is work of the system: a grant revoked while the file was kept does not leave the batch open.
+            var closing = new BatchClosing(kept.DomainId, kept.BatchId, CustodyAuthor.System) { Submitter = kept.AuthorId, ActingFor = ContentActor.Of(SystemWork.SubmissionCleanUp) };
             var stored = await StoreAsync(Intake, kept, Logger, cancellationToken).ConfigureAwait(false);
             stored = stored == Keeping.Kept ? await SubmissionCleaning.RecordedAsync(Batches, Intake.Cleaner.Version, kept, cancellationToken).ConfigureAwait(false) : stored;
             if (stored == Keeping.Kept)

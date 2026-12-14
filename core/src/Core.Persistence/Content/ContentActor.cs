@@ -40,6 +40,7 @@ public sealed record ContentActor
         SystemWork.Copy => "copy",
         SystemWork.RecoveryRehearsal => "recovery_rehearsal",
         SystemWork.GuaranteeCheck => "guarantee_check",
+        SystemWork.SubmissionCleanUp => "submission_cleanup",
         _ => throw new ArgumentOutOfRangeException(nameof(work), work, "The work is not one the database knows."),
     };
 }

@@ -29,4 +29,9 @@ telas da função estão no documento 015, listadas abaixo.
 - O domínio de cada linha vem de `public.event_domain`, que lê só o domínio do item, nunca o
   material. A recusa de rota e a leitura do mapa de reversão não têm domínio na cadeia: aparecem
   com "–" e saem do filtro por domínio.
+- O filtro por domínio lista uma vez os itens do domínio, com `public.domain_event_items`, antes
+  de cortar a página. `public.event_domain` só roda para as linhas mostradas.
+- As duas funções só atendem a credencial da aplicação, além do dono. A auditoria precisa do
+  domínio do item sem ter acesso ao conteúdo. As funções respondem só o número do domínio ou o
+  tipo e o identificador do item, e essa credencial é a que a tela usa.
 - Com uma pessoa e só as recusas, a U1 é a série de recusas dessa pessoa, inclusive as de reversão.

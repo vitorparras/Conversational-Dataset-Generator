@@ -13,7 +13,8 @@ namespace Core.Persistence.ServerGuarantees;
 /// </summary>
 public sealed class RlsForceCheck : IStartupCheck
 {
-    // A permissive policy is the domain one when its expressions, stripped of blanks, parentheses and the schema, read domain_id=declared_domain.
+    // A permissive policy is the domain one when its expressions, the call asked once in a subquery unwrapped and then stripped of blanks, parentheses and the schema,
+    // read domain_id=declared_domain.
     private const string Query = """
         WITH content AS (
             SELECT t.oid, t.relkind FROM pg_catalog.pg_class t JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace WHERE n.nspname = 'content')
@@ -30,10 +31,10 @@ public sealed class RlsForceCheck : IStartupCheck
                 AND NOT EXISTS (SELECT FROM pg_catalog.pg_policy p WHERE p.polrelid = t.oid AND p.polpermissive)) AS without_policy,
             (SELECT pg_catalog.min(t.oid::regclass::text) FROM content t WHERE t.relkind IN ('r', 'p')
                 AND EXISTS (SELECT FROM pg_catalog.pg_policy p WHERE p.polrelid = t.oid AND p.polpermissive AND (
-                    pg_catalog.regexp_replace(coalesce(pg_catalog.pg_get_expr(p.polqual, p.polrelid), 'domain_id=declared_domain'),
-                        '[\s()]|public\.', '', 'g') <> 'domain_id=declared_domain'
-                    OR pg_catalog.regexp_replace(coalesce(pg_catalog.pg_get_expr(p.polwithcheck, p.polrelid), 'domain_id=declared_domain'),
-                        '[\s()]|public\.', '', 'g') <> 'domain_id=declared_domain'))) AS open_policy,
+                    pg_catalog.regexp_replace(pg_catalog.regexp_replace(coalesce(pg_catalog.pg_get_expr(p.polqual, p.polrelid), 'domain_id=declared_domain'),
+                        '\(\s*SELECT\s+((public\.)?declared_domain\(\))\s+AS\s+declared_domain\s*\)', '\1', 'g'), '[\s()]|public\.', '', 'g') <> 'domain_id=declared_domain'
+                    OR pg_catalog.regexp_replace(pg_catalog.regexp_replace(coalesce(pg_catalog.pg_get_expr(p.polwithcheck, p.polrelid), 'domain_id=declared_domain'),
+                        '\(\s*SELECT\s+((public\.)?declared_domain\(\))\s+AS\s+declared_domain\s*\)', '\1', 'g'), '[\s()]|public\.', '', 'g') <> 'domain_id=declared_domain'))) AS open_policy,
             (SELECT pg_catalog.min(t.oid::regclass::text) FROM content t WHERE t.relkind IN ('v', 'm', 'f')) AS not_a_table
         FROM pg_catalog.pg_class c
         WHERE c.relkind IN ('r', 'p')

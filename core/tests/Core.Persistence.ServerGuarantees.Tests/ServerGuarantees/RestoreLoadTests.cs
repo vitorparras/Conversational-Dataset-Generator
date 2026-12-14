@@ -87,6 +87,28 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
                 + " || ',' || (SELECT count(*) FROM content.reversal_map)"));
     }
 
+    /// <summary>The load of a part of content and the close declare the copy and each domain for themselves, and give back the actor and the domain the transaction declared before them (#1313).</summary>
+    [DatabaseFact]
+    public async Task LoadAndCloseGiveBackTheActorAndTheDomainDeclaredBeforeThem()
+    {
+        await using var destination = await Destination.CreateAsync();
+        await destination.OpenAsync();
+        foreach (var table in new[] { "public.domain", "public.derivation_label", "public.derivation_label_revocation", "public.person", "public.person_credential", "public.person_change" })
+        {
+            _ = await destination.LoadAsync(table, source.Copy[table]);
+        }
+
+        _ = await destination.EventsAsync(source.Copy["public.custody_event"]);
+
+        var loaded = await destination.DeclaredAroundAsync("SELECT public.restore_load('content.ingestion_batch', @rows)::text", source.Copy["content.ingestion_batch"]);
+        var closed = await destination.DeclaredAroundAsync("SELECT public.restore_close(true)::text", null);
+
+        var batches = JsonNode.Parse(source.Copy["content.ingestion_batch"])!.AsArray().Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal((batches, "person:7|9"), loaded);
+        Assert.Equal((string.Empty, "person:7|9"), closed);
+        Assert.Equal(["closed:true,opened:-"], await destination.Database.FirstColumnAsOwnerAsync(Window));
+    }
+
     [DatabaseFact]
     public async Task SignInAttemptsComeBackAsTheCopyHasThemAndTheNextOneContinuesTheSequence()
     {
@@ -393,6 +415,32 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
             await using var transaction = await ContentTransaction.BeginAsync(App, ContentActor.Of(SystemWork.GuaranteeCheck), domain, TestContext.Current.CancellationToken);
             await using var command = transaction.CreateCommand(statement);
             return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+        }
+
+        /// <summary>
+        /// Runs the call in a transaction that declared a person and the second domain before it, and answers what the call answered and the actor and the domain the transaction
+        /// holds after it.
+        /// </summary>
+        internal async Task<(string Answer, string Declared)> DeclaredAroundAsync(string call, string? rows)
+        {
+            await using var connection = await App.OpenConnectionAsync(TestContext.Current.CancellationToken);
+            await using var transaction = await connection.BeginTransactionAsync(TestContext.Current.CancellationToken);
+            await using (var declare = new NpgsqlCommand("SELECT set_config('app.actor', 'person:7', true), set_config('app.domain', '9', true)", connection, transaction))
+            {
+                _ = await declare.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+            }
+
+            await using var command = new NpgsqlCommand(call, connection, transaction);
+            if (rows is not null)
+            {
+                _ = command.Parameters.Add(new NpgsqlParameter("rows", NpgsqlDbType.Jsonb) { Value = rows });
+            }
+
+            var answer = (string?)await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) ?? string.Empty;
+            await using var after = new NpgsqlCommand("SELECT current_setting('app.actor', true) || '|' || current_setting('app.domain', true)", connection, transaction);
+            var declared = (string)(await after.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
+            await transaction.CommitAsync(TestContext.Current.CancellationToken);
+            return (answer, declared);
         }
 
         internal async Task RefusedAsync(string function, params object[] arguments)

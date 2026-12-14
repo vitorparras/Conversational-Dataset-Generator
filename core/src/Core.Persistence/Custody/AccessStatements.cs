@@ -2,14 +2,16 @@ namespace Core.Persistence.Custody;
 
 internal static class AccessStatements
 {
-    // The domain of a line is asked once, in the lateral, and the number of the grant is cast only after the reference is known to be one.
+    // The filter by domain lists the items of the domain once, before the page is cut; the domain of a line is asked only for the lines of the page, in the lateral, and the number
+    // of the grant is cast only after the reference is known to be one.
     internal const string Page = """
         WITH page AS (
             SELECT e.sequence, e.occurred_at, e.actor_person_id, e.item_kind, e.item_id, e.step, e.reason, e.reference
             FROM public.custody_event e
             WHERE e.step = ANY(@steps) AND e.occurred_at >= @start AND e.occurred_at < @end
               AND (@person::text IS NULL OR e.actor_person_id = (SELECT p.id FROM public.person p WHERE p.name = @person))
-              AND (@domain::text IS NULL OR public.event_domain(e.item_kind, e.item_id) = (SELECT d.id FROM public.domain d WHERE d.name = @domain))
+              AND (@domain::text IS NULL OR (e.item_kind, e.item_id) IN (
+                  SELECT i.item_kind, i.item_id FROM public.domain_event_items((SELECT d.id FROM public.domain d WHERE d.name = @domain)) i))
             ORDER BY e.sequence DESC
             LIMIT @take OFFSET @skip)
         SELECT page.occurred_at, actor.name, d.name, page.step, page.reason, page.item_kind, page.item_id,

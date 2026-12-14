@@ -66,6 +66,7 @@ public sealed partial class ItemScreenRouteTests
     {
         await using var world = await ReversalScreensWorld.StartAsync(refusals: true);
         var (item, _) = await world.ItemAsync();
+        // The grant ended in the domain of the item; the domain of work, the one in force, is another, and it alone decides what the item answers.
         await world.Submissions.Database.RunAsOwnerAsync(
             "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name) "
             + $"VALUES ({world.Other}, {SubmissionWorld.Domain}, now() - interval '2 days', now() - interval '1 day', 'zqx-finalidade: os testes', 'zqx-termo/1', 'Curadoria do acervo')");

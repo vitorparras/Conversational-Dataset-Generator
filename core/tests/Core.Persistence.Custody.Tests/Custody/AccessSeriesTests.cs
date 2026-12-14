@@ -6,9 +6,9 @@ using Npgsql;
 namespace Core.Persistence.Tests.Custody;
 
 /// <summary>
-/// The page of the audit over a chain of three accesses, oldest first: a grant of the second domain by the system, a reading by the person under that grant, and a route refused to
-/// the same person (#1308). Each line carries who acted, the domain of its item, the route only of a refusal, the term only of a reading under a grant and the grantee only of a grant;
-/// the filter keeps the refusals, the person or the domain asked, and the page skips and takes what it is told, up to its bounds.
+/// The page of the audit over a chain of three accesses, oldest first: a grant of the second domain by the system, a reading by the person under that grant of an item of that
+/// domain, and a route refused to the same person (#1308). Each line carries who acted, the domain of its item, the route only of a refusal, the term only of a reading under a grant
+/// and the grantee only of a grant; the filter keeps the refusals, the person or the domain asked, and the page skips and takes what it is told, up to its bounds.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AccessSeriesTests
@@ -33,7 +33,7 @@ public sealed class AccessSeriesTests
         Assert.Equal(
             [
                 (Person, null, CustodyStep.AccessRefused, CustodyReason.RouteNotReached, new CustodyItem(CustodyItemKind.Person, person), Route, null, null),
-                (Person, null, CustodyStep.PseudonymizedTextRead, CustodyReason.ContentRead, new CustodyItem(CustodyItemKind.ItemText, 1), null, Term, null),
+                (Person, Domain, CustodyStep.PseudonymizedTextRead, CustodyReason.ContentRead, new CustodyItem(CustodyItemKind.ItemText, 1), null, Term, null),
                 (null, Domain, CustodyStep.DomainGranted, CustodyReason.AdministrativeAct, new CustodyItem(CustodyItemKind.DomainGrant, grant), null, null, Person),
             ],
             page.Select(line => (line.Person, line.Domain, line.Step, line.Reason, line.Item, line.Route, line.Term, line.Grantee)));
@@ -66,7 +66,7 @@ public sealed class AccessSeriesTests
 
         var page = await PageAsync(database, Day with { Domain = Domain });
 
-        Assert.Equal([CustodyStep.DomainGranted], page.Select(line => line.Step));
+        Assert.Equal([CustodyStep.PseudonymizedTextRead, CustodyStep.DomainGranted], page.Select(line => line.Step));
     }
 
     [DatabaseFact]
@@ -110,6 +110,8 @@ public sealed class AccessSeriesTests
             $"INSERT INTO public.person (name, function_name) VALUES ('{Person}', 'Anotação')",
             "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
             + $"SELECT id, 2, now() + interval '30 days', 'zqx-finalidade', '{Term}', 'Anotação' FROM public.person WHERE name = '{Person}'");
+        await database.RunAsOwnerAsync([.. SeededBatches.Statements(1, 2), "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '2', true)",
+            ItemTexts.VersionRow(2), EventDomainTests.Item, EventDomainTests.MapOfTheItem]);
         await database.RunAsOwnerAsync(
             "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
             + "SELECT NULL, true, 'domain_grant', g.id, 'domain_granted', 'administrative_act', g.term_reference FROM public.domain_grant g",

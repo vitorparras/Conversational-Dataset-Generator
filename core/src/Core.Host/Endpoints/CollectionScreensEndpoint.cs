@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Reading;
@@ -16,6 +17,7 @@ namespace Core.Host.Endpoints;
 internal static class CollectionScreensEndpoint
 {
     private const int Place = 19;
+    private const string Removed = "Pessoa removida";
 
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
@@ -24,9 +26,10 @@ internal static class CollectionScreensEndpoint
         _ = endpoints.MapPost(ScreenPaths.CollectionItem, TextAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Curation));
     }
 
-    private static async Task<IResult> ListAsync(HttpContext context, [FromServices] ItemListing? collection, [FromServices] DomainListing? listing)
+    private static async Task<IResult> ListAsync(
+        HttpContext context, [FromServices] ItemListing? collection, [FromServices] DomainListing? listing, [FromServices] OperatorAdministration? staff)
     {
-        if (collection is null || listing is null)
+        if (collection is null || listing is null || staff is null)
         {
             return ScreenResult.Unavailable(context);
         }
@@ -34,6 +37,7 @@ internal static class CollectionScreensEndpoint
         var query = context.Request.Query;
         var (condition, form, batch) = (query[CollectionScreen.ConditionKey].ToString(), query[CollectionScreen.FormKey].ToString(), query[CollectionScreen.BatchKey].ToString());
         var batchId = long.TryParse(batch, NumberStyles.None, CultureInfo.InvariantCulture, out var typed) && typed > 0 ? typed : (long?)null;
+        var (origin, submitter) = (query[CollectionScreen.OriginKey].ToString(), query[CollectionScreen.SubmitterKey].ToString());
         var asked = int.TryParse(query[CollectionScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 1;
         var domain = await ActiveDomain.OfAsync(context, (name, token) => GrantedDomains.IdOfAsync(listing, name, token));
         var filter = new CollectionFilter
@@ -41,11 +45,16 @@ internal static class CollectionScreensEndpoint
             Batch = batchId,
             Condition = CollectionScreen.ConditionOf(condition),
             Form = CollectionScreen.FormOf(form),
+            Origin = CollectionScreen.OriginOf(origin),
+            SubmittedBy = CollectionScreen.SubmitterOf(submitter),
             Take = CollectionScreen.Size,
         };
+        var actor = ContentActor.Person(RequestReader.ReaderOf(context));
         var (totals, page, rows) = domain is { } work
-            ? await collection.CountedPageAsync(ContentActor.Person(RequestReader.ReaderOf(context)), work.Id, filter, asked, CollectionScreen.PagesOf, context.RequestAborted)
+            ? await collection.CountedPageAsync(actor, work.Id, filter, asked, CollectionScreen.PagesOf, context.RequestAborted)
             : new CollectionPage(new CollectionTotals(0, 0), 1, []);
+        var submitters = domain is { } granted ? await collection.SubmittersAsync(actor, granted.Id, context.RequestAborted) : [];
+        var names = await staff.Registry.NamesOfAsync(submitters, context.RequestAborted);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(CollectionScreen.Domain)] = domain?.Name,
@@ -53,6 +62,9 @@ internal static class CollectionScreensEndpoint
             [nameof(CollectionScreen.Condition)] = condition,
             [nameof(CollectionScreen.Form)] = form,
             [nameof(CollectionScreen.Batch)] = batch,
+            [nameof(CollectionScreen.Origin)] = origin,
+            [nameof(CollectionScreen.Submitter)] = submitter,
+            [nameof(CollectionScreen.Submitters)] = submitters.Select(id => new Field.Option(id.ToString(CultureInfo.InvariantCulture), names.GetValueOrDefault(id, Removed))).ToList(),
             [nameof(CollectionScreen.BatchError)] = batch.Length > 0 && batchId is null ? CollectionScreen.NotABatch : null,
             [nameof(CollectionScreen.Page)] = page,
             [nameof(CollectionScreen.Total)] = totals.Items,

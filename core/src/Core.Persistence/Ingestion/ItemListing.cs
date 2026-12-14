@@ -22,7 +22,7 @@ public sealed class ItemListing
     /// <summary>A page of the items of the domain, the newest first.</summary>
     /// <param name="actor">Who reads the list.</param>
     /// <param name="domainId">The domain of work.</param>
-    /// <param name="filter">The batch, the condition and the page.</param>
+    /// <param name="filter">The batch, the condition, the form, the origin, who submitted and the page.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
     public Task<IReadOnlyList<CollectionEntry>> PageAsync(ContentActor actor, int domainId, CollectionFilter filter, CancellationToken cancellationToken)
     {
@@ -57,12 +57,48 @@ public sealed class ItemListing
         return CountedReadingAsync(actor, domainId, filter, asked, pagesOf, cancellationToken);
     }
 
+    /// <summary>Who submitted the accepted batches of the domain, by identifier, each once, as the filter offers them.</summary>
+    /// <param name="actor">Who reads the list.</param>
+    /// <param name="domainId">The domain of work.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public Task<IReadOnlyList<long>> SubmittersAsync(ContentActor actor, int domainId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        return SubmittersReadingAsync(actor, domainId, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<long>> SubmittersReadingAsync(ContentActor actor, int domainId, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var command = transaction.CreateCommand(ContentQueries.ReadCollectionSubmitters);
+            await using (command.ConfigureAwait(false))
+            {
+                var people = new List<long>();
+                var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+                await using (reader.ConfigureAwait(false))
+                {
+                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                    {
+                        people.Add(reader.GetInt64(0));
+                    }
+                }
+
+                return people;
+            }
+        }
+    }
+
     private static void Bind(NpgsqlCommand command, CollectionFilter filter)
     {
         _ = command.Parameters.Add(new NpgsqlParameter("item", NpgsqlDbType.Bigint) { Value = filter.Item is { } item ? item : DBNull.Value });
         _ = command.Parameters.Add(new NpgsqlParameter("batch", NpgsqlDbType.Bigint) { Value = filter.Batch is { } batch ? batch : DBNull.Value });
         _ = command.Parameters.Add(new NpgsqlParameter("condition", NpgsqlDbType.Text) { Value = filter.Condition is { } condition ? CodeOf(condition) : DBNull.Value });
         _ = command.Parameters.Add(new NpgsqlParameter("form", NpgsqlDbType.Text) { Value = filter.Form is { } form ? form : DBNull.Value });
+        _ = command.Parameters.Add(new NpgsqlParameter("origin", NpgsqlDbType.Text) { Value = filter.Origin is { } origin ? origin : DBNull.Value });
+        _ = command.Parameters.Add(new NpgsqlParameter("submitter", NpgsqlDbType.Bigint) { Value = filter.SubmittedBy is { } submitter ? submitter : DBNull.Value });
     }
 
     private static string CodeOf(CollectionCondition condition) => condition switch

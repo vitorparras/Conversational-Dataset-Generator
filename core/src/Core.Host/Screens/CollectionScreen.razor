@@ -21,6 +21,8 @@ else
             <Field Id="filtro-condicao" Name="@ConditionKey" Caption="Condição" Options="ConditionChoices" Value="@(ConditionOf(Condition) is null ? string.Empty : Condition)" />
             <Field Id="filtro-forma" Name="@FormKey" Caption="Forma" Options="FormChoices" Value="@(FormOf(Form) is null ? string.Empty : Form)" />
             <Field Id="filtro-lote" Name="@BatchKey" Caption="Lote" InputMode="numeric" Autocomplete="off" Value="@Batch" Error="@BatchError" />
+            <Field Id="filtro-origem" Name="@OriginKey" Caption="Origem" Options="OriginChoices" Value="@(OriginOf(Origin) is null ? string.Empty : Origin)" />
+            <Field Id="filtro-enviado-por" Name="@SubmitterKey" Caption="Enviado por" Options="SubmitterChoices()" Value="@(SubmitterOf(Submitter)?.ToString(CultureInfo.InvariantCulture) ?? string.Empty)" />
             <div class="actions">
                 <Button Id="filtrar" Kind="Button.Look.Secondary">Filtrar</Button>
                 <Button Href="?" Kind="Button.Look.Quiet">Limpar filtro</Button>
@@ -64,6 +66,7 @@ else
 <details class="more">
     <summary>Como funciona</summary>
     <p>Os itens dos lotes aceitos no domínio de trabalho escolhido no cabeçalho, do mais novo ao mais antigo, cada um com o lote, a condição, a forma e a entrada.</p>
+    <p>A origem filtra pelo que o envio do lote disse: que declarou de onde veio o material ou que a origem é desconhecida. O texto da origem não é aberto pelo filtro.</p>
     <p>Um item de outro domínio não aparece aqui, nem pelo filtro de lote. Nenhum texto do material aparece na lista.</p>
 </details>
 
@@ -77,6 +80,10 @@ else
     internal const string BatchKey = "lote";
 
     internal const string FormKey = "forma";
+
+    internal const string OriginKey = "origem";
+
+    internal const string SubmitterKey = "enviado-por";
 
     internal const string PageKey = "pagina";
 
@@ -103,6 +110,8 @@ else
         new("", "Todas"), new("conversa", "Conversa"), new("comentario", "Comentário"), new("documento", "Documento"), new("sequencia-anotada", "Sequência anotada"),
     };
 
+    private static readonly Field.Option[] OriginChoices = { new("", "Todas"), new("declarada", "Declarada"), new("desconhecida", "Desconhecida") };
+
     private static readonly NumberFormatInfo Format = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
 
     /// <summary>The domain of work, by name; none when no domain is granted, and the list is then empty and says why, with no filter and no pages.</summary>
@@ -123,6 +132,16 @@ else
     [Parameter]
     public string? Form { get; set; }
 
+    [Parameter]
+    public string? Origin { get; set; }
+
+    [Parameter]
+    public string? Submitter { get; set; }
+
+    /// <summary>Who submitted the accepted batches of the domain, by name, as the filter offers them.</summary>
+    [Parameter]
+    public IReadOnlyList<Field.Option> Submitters { get; set; } = Array.Empty<Field.Option>();
+
     /// <summary>What the server left out of the filter of the batch.</summary>
     [Parameter]
     public string? BatchError { get; set; }
@@ -138,7 +157,10 @@ else
     public long Batches { get; set; }
 
     /// <summary>Whether a filter is in use, or the batch refused; the box of the filter then opens by itself, and folds otherwise so the list comes first.</summary>
-    private bool Filtered => ConditionOf(Condition) is not null || FormOf(Form) is not null || !string.IsNullOrEmpty(Batch);
+    private bool Filtered =>
+        ConditionOf(Condition) is not null || FormOf(Form) is not null || !string.IsNullOrEmpty(Batch) || OriginOf(Origin) is not null || SubmitterOf(Submitter) is not null;
+
+    private IReadOnlyList<Field.Option> SubmitterChoices() => [new(string.Empty, "Todas as pessoas"), .. Submitters];
 
     private int PageCount => PagesOf(Total);
 
@@ -154,6 +176,17 @@ else
         "sequencia-anotada" => "labeled_sequence",
         _ => null,
     };
+
+    /// <summary>The state of the origin the address asks for, by its code; none for any, or for a value the screen does not offer.</summary>
+    internal static string? OriginOf(string? key) => key switch
+    {
+        "declarada" => OriginDeclaration.DeclaredState,
+        "desconhecida" => OriginDeclaration.UnknownState,
+        _ => null,
+    };
+
+    /// <summary>The person the address asks for, by identifier; none for any, or for what is not an identifier.</summary>
+    internal static long? SubmitterOf(string? key) => long.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out var person) && person > 0 ? person : null;
 
     private static string Counted(long count, string one, string many) => count == 1 ? $"1 {one}" : $"{count.ToString("N0", Format)} {many}";
 
@@ -183,7 +216,7 @@ else
     /// <summary>The address of a page with the filter in force, leaving out what is not filtered.</summary>
     private string Address(int page)
     {
-        var keys = new Dictionary<string, string?>(StringComparer.Ordinal) { [ConditionKey] = Condition, [FormKey] = Form, [BatchKey] = Batch };
+        var keys = new Dictionary<string, string?>(StringComparer.Ordinal) { [ConditionKey] = Condition, [FormKey] = Form, [BatchKey] = Batch, [OriginKey] = Origin, [SubmitterKey] = Submitter };
         keys[PageKey] = page.ToString(CultureInfo.InvariantCulture);
         return QueryString.Create(keys.Where(pair => !string.IsNullOrEmpty(pair.Value))).ToUriComponent();
     }

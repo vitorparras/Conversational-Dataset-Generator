@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
@@ -27,6 +28,7 @@ public sealed partial class CollectionScreensRouteTests
     private const string Second = "zqx-domain-b";
     private const string ItemRow = "Item 1</a></th>";
     private const string NoneFiltered = "Nenhum item com esse filtro.";
+    private const string Events = "SELECT count(*)::text FROM public.custody_event";
 
     private const string InTheSecond = $"{ScreenPaths.Collection}?{DomainPicker.Field}={Second}";
 
@@ -136,6 +138,65 @@ public sealed partial class CollectionScreensRouteTests
         Assert.Contains("Filtrar (filtro em uso)", conversations, StringComparison.Ordinal);
     }
 
+    // The origin filters by what the submission said of it (P26): the item of the batch whose origin was declared, the item of the one said unknown, and never the one of a batch no submission opened.
+    [DatabaseFact]
+    public async Task CollectionFiltersByDeclaredOrUnknownOrigin()
+    {
+        await using var world = await EmptyingWorld.CreateAsync();
+        await world.AddItemsAsync(1, await SubmittedBatchAsync(world, "declared", world.Auditor));
+        await world.AddItemsAsync(1, await SubmittedBatchAsync(world, "unknown", world.Auditor));
+        await using var host = await StartAsync(world);
+
+        var declared = await PageAsync(host, $"{ScreenPaths.Collection}?origem=declarada", world.Curator);
+        var unknown = await PageAsync(host, $"{ScreenPaths.Collection}?origem=desconhecida", world.Curator);
+        var any = await PageAsync(host, $"{ScreenPaths.Collection}?origem=zqx", world.Curator);
+
+        Assert.Equal(["2"], Items(declared));
+        Assert.Contains("<option value=\"declarada\" selected", declared, StringComparison.Ordinal);
+        Assert.Contains("Filtrar (filtro em uso)", declared, StringComparison.Ordinal);
+        Assert.Equal(["3"], Items(unknown));
+        Assert.Equal(["3", "2", "1"], Items(any));
+    }
+
+    // Who submitted is offered by name, among the people who submitted an accepted batch of the domain, and filters to the items of the batches that person submitted.
+    [DatabaseFact]
+    public async Task CollectionFiltersBySubmitter()
+    {
+        await using var world = await EmptyingWorld.CreateAsync();
+        await world.AddItemsAsync(1, await SubmittedBatchAsync(world, "declared", world.Auditor));
+        await world.AddItemsAsync(1, await SubmittedBatchAsync(world, "unknown", world.CuratorOfTheOtherDomain));
+        await using var host = await StartAsync(world);
+
+        var byAuditor = await PageAsync(host, $"{ScreenPaths.Collection}?enviado-por={world.Auditor}", world.Curator);
+        var byOther = await PageAsync(host, $"{ScreenPaths.Collection}?enviado-por={world.CuratorOfTheOtherDomain}", world.Curator);
+        var byNobody = await PageAsync(host, $"{ScreenPaths.Collection}?enviado-por={world.Curator}", world.Curator);
+
+        Assert.Equal(["2"], Items(byAuditor));
+        Assert.Contains($"<option value=\"{world.Auditor}\" selected", byAuditor, StringComparison.Ordinal);
+        Assert.Contains(">zqx-auditor</option>", byAuditor, StringComparison.Ordinal);
+        Assert.Contains($"<option value=\"{world.CuratorOfTheOtherDomain}\">zqx-curator-b</option>", byAuditor, StringComparison.Ordinal);
+        Assert.Equal(["3"], Items(byOther));
+        Assert.Empty(Items(byNobody));
+        Assert.Contains(NoneFiltered, byNobody, StringComparison.Ordinal);
+        Assert.DoesNotContain(">zqx-curator</option>", byNobody, StringComparison.Ordinal);
+    }
+
+    // Filtering by origin reads only the state of the batch: no text of the item reaches the page, and the chain records no reading of anything.
+    [DatabaseFact]
+    public async Task OriginFilterOpensNoText()
+    {
+        await using var world = await EmptyingWorld.CreateAsync();
+        await world.AddItemsAsync(1, await SubmittedBatchAsync(world, "declared", world.Auditor), pseudonymized: "zqx-trecho-1330");
+        await using var host = await StartAsync(world);
+        var before = await world.StoredAsync(Events);
+
+        var page = await PageAsync(host, $"{ScreenPaths.Collection}?origem=declarada&enviado-por={world.Auditor}", world.Curator);
+
+        Assert.Equal(["2"], Items(page));
+        Assert.DoesNotContain("zqx-trecho-1330", page, StringComparison.Ordinal);
+        Assert.Equal(before, await world.StoredAsync(Events));
+    }
+
     // CA-3 of #611 on the screen: an item whose pseudonymized text carries a marker is listed, and the marker is nowhere on the page.
     [DatabaseFact]
     public async Task ListedItemBringsNoPassageOfItsText()
@@ -192,6 +253,23 @@ public sealed partial class CollectionScreensRouteTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, listed.StatusCode);
     }
 
+    // A batch accepted in the first domain as a submission opens one, with its receipt and the state of its origin, seeded by the owner outside the system as the batch of the world is.
+    private static async Task<long> SubmittedBatchAsync(EmptyingWorld world, string origin, long person)
+    {
+        await world.RunAsOwnerAsync(
+            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_is_born_open",
+            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
+            "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)",
+            "INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition, closed_at, submission, received_bytes, received_digest, origin_state) "
+            + $"SELECT 1, 'accepted', {person}, 'restrita', now(), md5(random()::text), 1, encode(sha256('zqx'::bytea), 'hex'), '{origin}'",
+            "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_is_born_open",
+            "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
+        return long.Parse((await world.StoredAsync("SELECT max(id)::text FROM content.ingestion_batch")).Single(), CultureInfo.InvariantCulture);
+    }
+
+    // The numbers of the items listed, in the order of the list.
+    private static string[] Items(string page) => [.. ListedItem().Matches(page).Select(found => found.Groups[1].Value)];
+
     private static Task<SessionedHost> StartAsync(EmptyingWorld world, DomainGrants? grants = null) =>
         SessionedHost.StartAsync(
             services => services
@@ -234,6 +312,9 @@ public sealed partial class CollectionScreensRouteTests
 
     [GeneratedRegex("role=\"rowheader\"><a href=\"/acervo/itens/[0-9]+\">Item", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ItemHeader();
+
+    [GeneratedRegex("rowheader\"><a href=\"/acervo/itens/[0-9]+\">Item\u00A0([0-9]+)</a>", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex ListedItem();
 
     [GeneratedRegex("(value=\"|lote=)(1|999)", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex TypedBatch();

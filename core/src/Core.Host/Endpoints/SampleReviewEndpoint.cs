@@ -93,7 +93,7 @@ internal static class SampleReviewEndpoint
     private static Task<IResult> ReviewAsync(HttpContext context, long id, [AsParameters] SampleReviewSources sources) =>
         GuardedAsync(context, (id, sources), async (found, reviewer) =>
         {
-            var (outcome, screen) = await sources.Desk!.ViewAsync(found.Batch, found.Domain, reviewer, context.RequestAborted).ConfigureAwait(false);
+            var (outcome, screen, withoutGrant) = await sources.Desk!.ViewAsync(found.Batch, found.Domain, reviewer, context.RequestAborted).ConfigureAwait(false);
             if (outcome == BatchReviewOutcome.Drawn)
             {
                 var counts = sources.Counts is { } reading ? await reading.ReadAsync(ContentActor.Person(reviewer), found.Batch.DomainId, id, context.RequestAborted).ConfigureAwait(false) : null;
@@ -109,6 +109,13 @@ internal static class SampleReviewEndpoint
             if (outcome == BatchReviewOutcome.NotFound)
             {
                 return ScreenResult.NotFound(context);
+            }
+
+            if (withoutGrant)
+            {
+                var refused = ScreenResult.Of(context, typeof(WithoutGrantScreen), WithoutGrantScreen.Title);
+                refused.StatusCode = StatusCodes.Status403Forbidden;
+                return refused;
             }
 
             return outcome == BatchReviewOutcome.NotSampled

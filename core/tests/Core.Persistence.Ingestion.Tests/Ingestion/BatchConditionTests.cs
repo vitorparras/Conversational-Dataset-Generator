@@ -55,6 +55,16 @@ public sealed class BatchConditionTests
     }
 
     [DatabaseFact]
+    public async Task FirstConditionOfTheListDeclaredIsKnownAndTheBatchKeepsIt()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+
+        var batch = await IngestionWorld.OpenAsync(world, TestConditions.Strictest);
+
+        Assert.Equal(TestConditions.Strictest, await world.InDomainAsync(IngestionWorld.Domain, HeldInTheTable, ("id", batch)) as string);
+    }
+
+    [DatabaseFact]
     public async Task ConditionTheInstallationDoesNotKnowRefusesTheOpeningAndLeavesNoBatchAndNoEvent()
     {
         await using var world = await IngestionWorld.CreateAsync();

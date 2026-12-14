@@ -13,7 +13,8 @@ namespace Core.Persistence.ServerGuarantees;
 /// </summary>
 public sealed class RlsForceCheck : IStartupCheck
 {
-    // A permissive policy is the domain one when its expressions, stripped of blanks, parentheses and the schema, read domain_id=declared_domain.
+    // A permissive policy is the domain one when its expressions, the call asked once in a subquery unwrapped and then stripped of blanks, parentheses and the schema,
+    // read domain_id=declared_domain.
     private const string Query = """
         WITH content AS (
             SELECT t.oid, t.relkind FROM pg_catalog.pg_class t JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace WHERE n.nspname = 'content')

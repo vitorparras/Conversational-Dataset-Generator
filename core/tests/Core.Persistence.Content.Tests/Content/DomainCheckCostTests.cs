@@ -12,6 +12,11 @@ public sealed class DomainCheckCostTests
 {
     private const int Stock = 5_000;
 
+    private const string Policies = "SELECT count(*) FROM pg_catalog.pg_policies WHERE schemaname = 'content' AND policyname = 'domain_isolation'";
+
+    // A policy that calls the function outside a subquery asks the grant once per row.
+    private const string PerRow = @" AND NOT (qual ~ 'SELECT\s+(public\.)?declared_domain\(\)' AND with_check ~ 'SELECT\s+(public\.)?declared_domain\(\)')";
+
     private const string ScansOfTheGrants =
         "SELECT coalesce(sum(seq_scan + coalesce(idx_scan, 0)), 0) FROM pg_stat_xact_user_tables WHERE schemaname = 'public' AND relname = 'domain_grant'";
 
@@ -57,6 +62,17 @@ public sealed class DomainCheckCostTests
     }
 
     /// <summary>The rows of the table a person with a grant in the first domain sees, with every row scanned, and how many times the grants were scanned to decide it.</summary>
+    [DatabaseFact]
+    public async Task EveryPolicyOfContentAsksTheDomainInASubquery()
+    {
+        await using var world = await ContentWorld.CreateAsync(seeded: false);
+
+        var policies = (long)(await world.ScalarAsync(Policies))!;
+        var perRow = (long)(await world.ScalarAsync(Policies + PerRow))!;
+
+        Assert.Equal((true, 0L), (policies > 10, perRow));
+    }
+
     private static async Task<(long Seen, long Scans)> CountedAsync(ContentWorld world, string table)
     {
         var reader = await world.PersonAsync("zqx-active");

@@ -107,7 +107,7 @@ public sealed class EventDomainTests
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
         await using var connection = await source.OpenConnectionAsync(Token);
         await using var transaction = await connection.BeginTransactionAsync(Token);
-        await using (var declare = new NpgsqlCommand("SELECT set_config('app.domain', '1', true), set_config('app.actor', 'person:7', true)", connection, transaction))
+        await using (var declare = new NpgsqlCommand("SELECT set_config('app.domain', '7', true), set_config('app.actor', 'person:7', true)", connection, transaction))
         {
             _ = await declare.ExecuteScalarAsync(Token);
         }
@@ -118,7 +118,7 @@ public sealed class EventDomainTests
         var grant = await GrantAsync(database);
 
         Assert.Equal(
-            ($"domain:2,domain_grant:{grant},ingestion_batch:2,item_text:1", "domain:1,ingestion_batch:1", string.Empty, string.Empty, "1|person:7|"),
+            ($"domain:2,domain_grant:{grant},ingestion_batch:2,item_text:1", "domain:1,ingestion_batch:1", string.Empty, string.Empty, "7|person:7|"),
             (reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4)));
     }
 

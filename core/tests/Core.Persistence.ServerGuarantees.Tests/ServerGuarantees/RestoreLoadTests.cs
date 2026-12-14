@@ -104,8 +104,8 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
         var closed = await destination.DeclaredAroundAsync("SELECT public.restore_close(true)::text", null);
 
         var batches = JsonNode.Parse(source.Copy["content.ingestion_batch"])!.AsArray().Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        Assert.Equal((batches, "person:7|2"), loaded);
-        Assert.Equal((string.Empty, "person:7|2"), closed);
+        Assert.Equal((batches, "person:7|9"), loaded);
+        Assert.Equal((string.Empty, "person:7|9"), closed);
         Assert.Equal(["closed:true,opened:-"], await destination.Database.FirstColumnAsOwnerAsync(Window));
     }
 
@@ -425,7 +425,7 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
         {
             await using var connection = await App.OpenConnectionAsync(TestContext.Current.CancellationToken);
             await using var transaction = await connection.BeginTransactionAsync(TestContext.Current.CancellationToken);
-            await using (var declare = new NpgsqlCommand("SELECT set_config('app.actor', 'person:7', true), set_config('app.domain', '2', true)", connection, transaction))
+            await using (var declare = new NpgsqlCommand("SELECT set_config('app.actor', 'person:7', true), set_config('app.domain', '9', true)", connection, transaction))
             {
                 _ = await declare.ExecuteScalarAsync(TestContext.Current.CancellationToken);
             }

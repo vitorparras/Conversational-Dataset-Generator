@@ -110,6 +110,10 @@ internal static class CompositionRoot
         _ = services.AddTransient<MaterialAnalysis>();
     }
 
+    /// <summary>The grants of the screens and the daily warning of the ones that end soon, both under the limits of the configuration.</summary>
+    internal static void AddGrants(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
+        _ = services.AddSingleton(provider => GrantDesk.Of(provider, values)).AddHostedService(provider => GrantEndingService.Of(provider, values));
+
     /// <summary>What the checks need before the host's container exists: redacted logging, the server checks and the language service's supervision, which the host then adopts.</summary>
     private static ServiceProvider StartupServices(ConfigurationLoadResult loaded, FileLoggerProvider? fileLog, DatabaseSettings database)
     {
@@ -210,6 +214,7 @@ internal static class CompositionRoot
         _ = builder.Services.Configure<CookiePolicyOptions>(TransportSecurity.CookiePolicy);
         Compose(builder, loaded.View, fileLog);
         AddAnalysis(builder.Services, loaded.Values, analyzeTimeout);
+        AddGrants(builder.Services, loaded.Values);
         _ = builder.Services
             .AddSingleton(PasswordConfiguration.Derivation(loaded.Values))
             .AddSingleton(VerificationConfiguration.Schedule(loaded.Values))
@@ -219,9 +224,7 @@ internal static class CompositionRoot
             .AddSingleton(provider => SubmissionParts.BatchesOf(provider, loaded.Values))
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))
             .AddSingleton(provider => SampleReviewParts.DeskOf(provider, loaded.Values))
-            .AddSingleton(provider => GrantDesk.Of(provider, loaded.Values))
             .AddSingleton(provider => ProgressDesk.Of(provider, loaded.Values))
-            .AddHostedService(provider => GrantEndingService.Of(provider, loaded.Values))
             .AddSingleton(_ => new ServerAuditLog(AuditConfiguration.ServerLogDirectory(loaded.Values)))
             .AddSingleton(provider => new ChainAlerts(
                 MailConfiguration.Declaration(loaded.Values),

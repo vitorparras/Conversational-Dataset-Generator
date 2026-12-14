@@ -1,6 +1,7 @@
 using Core.Host.Domains;
 using Core.Platform.Sessions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
@@ -8,7 +9,7 @@ using Npgsql;
 namespace Core.Host.Tests.Domains;
 
 /// <summary>
-/// What the root builds for the grants: the desk over the declared database with the limits of the configuration and the clock of the host, none without a database; and the service of
+/// What the root builds and registers for the grants: the desk over the declared database with the limits of the configuration and the clock of the host, none without a database; and the service of
 /// the warning, which keeps the host up whatever a round meets, tells the failure by its type in the log and tries again well before a day, and does nothing without a database.
 /// </summary>
 public sealed class GrantRootTests
@@ -35,6 +36,20 @@ public sealed class GrantRootTests
         var desk = GrantDesk.Of(root, Values);
 
         Assert.Equal((45, 6, new DateOnly(2027, 1, 28)), (desk.MaximumDays, desk.NoticeLeadDays, desk.LastDay));
+    }
+
+    [Fact]
+    public async Task RootRegistersTheDeskWithTheLimitsOfTheConfigurationAndTheServiceOfTheWarning()
+    {
+        await using var source = NpgsqlDataSource.Create(Connection);
+        var services = Services(source, new FakeTimeProvider(Start), log: null);
+        CompositionRoot.AddGrants(services, Values);
+        await using var root = services.BuildServiceProvider();
+
+        var desk = root.GetRequiredService<GrantDesk>();
+
+        Assert.Equal((45, 6), (desk.MaximumDays, desk.NoticeLeadDays));
+        _ = Assert.Single(root.GetServices<IHostedService>().OfType<GrantEndingService>());
     }
 
     [Fact]
@@ -96,7 +111,9 @@ public sealed class GrantRootTests
         Assert.Equal(Unwarned, log.Lines);
     }
 
-    private static ServiceProvider Root(NpgsqlDataSource? source, TimeProvider clock, RecordedLog? log)
+    private static ServiceProvider Root(NpgsqlDataSource? source, TimeProvider clock, RecordedLog? log) => Services(source, clock, log).BuildServiceProvider();
+
+    private static IServiceCollection Services(NpgsqlDataSource? source, TimeProvider clock, RecordedLog? log)
     {
         var startup = new ServiceCollection();
         _ = source is null ? startup : startup.AddSingleton(source);
@@ -104,8 +121,7 @@ public sealed class GrantRootTests
             .AddSingleton(startup.BuildServiceProvider())
             .AddSingleton(clock)
             .AddSingleton(new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), clock))
-            .AddLogging(builder => _ = log is null ? builder : builder.AddProvider(log))
-            .BuildServiceProvider();
+            .AddLogging(builder => _ = log is null ? builder : builder.AddProvider(log));
     }
 
     private static async Task UntilAsync(Func<bool> done)

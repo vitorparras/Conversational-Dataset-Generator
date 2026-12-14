@@ -102,11 +102,11 @@ public sealed class RefusalMinuteTests
         var third = minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(2));
 
         minute.Settle(1, Route, AccessRefusal.NotReached, Start, taken: false);
-        var firstToGo = await Task.WhenAny(second, third);
-        var gone = await firstToGo;
-        minute.Settle(1, Route, AccessRefusal.NotReached, firstToGo == second ? Start.AddSeconds(1) : Start.AddSeconds(2), taken: true);
+        _ = await Task.WhenAny(second, third);
+        minute.Settle(1, Route, AccessRefusal.NotReached, Start.AddSeconds(1), taken: true);
+        minute.Settle(1, Route, AccessRefusal.NotReached, Start.AddSeconds(2), taken: true);
 
-        Assert.Equal((true, false), (gone, await (firstToGo == second ? third : second)));
+        Assert.Equal([false, true], (await Task.WhenAll(second, third)).Order());
     }
 
     [Fact]

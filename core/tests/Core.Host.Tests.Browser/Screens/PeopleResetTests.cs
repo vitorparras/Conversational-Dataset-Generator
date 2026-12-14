@@ -19,6 +19,13 @@ public sealed class PeopleResetTests(BrowserFixture browser, PeopleHostFixture p
 {
     private const int WideWidth = 1280;
     private const int WideHeight = 800;
+    private const int Target = 44;
+
+    // Every control a finger reaches in the header and in the page, with its size, when it is smaller than the target.
+    private static readonly string SmallTargets =
+        $"() => [...document.querySelectorAll('header a, header button, main a, main button, main summary, main input:not([type=hidden])')]"
+        + ".map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && r.height > 0)"
+        + $".filter(([, r]) => r.width < {Target} || r.height < {Target}).map(([e, r]) => `${{(e.textContent || e.id).trim()}} ${{Math.round(r.width)}}x${{Math.round(r.height)}}`)";
 
     private readonly string chosen = PasswordScreenTests.Made("DEFINIDA");
 
@@ -37,10 +44,58 @@ public sealed class PeopleResetTests(BrowserFixture browser, PeopleHostFixture p
 
         await Expect(tab.Page).ToHaveURLAsync(new Regex($"/pessoas/{id}/reposicao$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = $"Repor a senha de {name}?", Level = 1 })).ToBeVisibleAsync();
-        await Expect(tab.Page.GetByRole(AriaRole.Button, new() { Name = "Repor a senha" })).ToBeVisibleAsync();
-        await Expect(tab.Page.GetByRole(AriaRole.Link, new() { Name = "Voltar sem repor" })).ToBeVisibleAsync();
-        await Expect(tab.Page.GetByText("aparece nesta página uma única vez, para entrega em mão")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByRole(AriaRole.Button, new() { Name = "Repor e mostrar o link" })).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByRole(AriaRole.Link, new() { Name = "Voltar", Exact = true })).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator(".facts__item dd").Last).ToHaveTextAsync("Em mão: o link aparece nesta página uma única vez");
+
+        // The page that asks changed nothing: the password in force still enters, and the person has no notice of a reset.
         await using var entered = await NoticePages.EnterAsync(browser, people.Host, name, people.Host.Password);
+        await Expect(entered.Page).Not.ToHaveURLAsync(new Regex("/entrada$", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        await Expect(entered.Page.Locator(".header__notices")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task TheRowOfWhoAdministersOffersNoReset()
+    {
+        var self = people.Host.Administrator;
+        await using var tab = await OpenAsync(browser, people.Host, self, $"{List}?nome={self}");
+
+        await Expect(tab.Page.GetByRole(AriaRole.Link, new() { Name = $"E-mail de {self}", Exact = true })).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByRole(AriaRole.Link, new() { Name = $"Repor a senha de {self}", Exact = true })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task ReloadingTheAnswerResetsNothingAgain()
+    {
+        var (name, id) = await NewPersonAsync();
+        await using var tab = await OpenAsync(browser, people.Host, people.Host.Administrator, $"/pessoas/{id}/reposicao");
+        await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Repor e mostrar o link" }).ClickAsync();
+        var link = await tab.Page.GetByLabel($"Link para {name} definir a senha").InputValueAsync();
+
+        // The reload sends the post of the answer again, as the browser does on F5.
+        var again = await tab.Page.ReloadAsync();
+
+        Assert.Equal(("POST", 409), (again?.Request.Method, again?.Status));
+        await Expect(tab.Page.GetByText("a senha já foi reposta depois que a página abriu, e nenhum link novo saiu.")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByLabel($"Link para {name} definir a senha")).ToHaveCountAsync(0);
+        await NoticePages.DefineByLinkAsync(browser, people.Host, link, chosen);
+    }
+
+    [Theory]
+    [InlineData("confirmação")]
+    [InlineData("resposta")]
+    public async Task EveryTargetOfTheResetIsAtLeast44PixelsOnAPhone(string state)
+    {
+        var (_, id) = await NewPersonAsync();
+        await using var tab = await OpenAsync(browser, people.Host, people.Host.Administrator, $"/pessoas/{id}/reposicao");
+        await tab.Page.SetViewportSizeAsync(PhoneWidth, PhoneHeight);
+        if (state == "resposta")
+        {
+            await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Repor e mostrar o link" }).ClickAsync();
+            await Expect(tab.Page.GetByRole(AriaRole.Link, new() { Name = "Já entreguei" })).ToBeVisibleAsync();
+        }
+
+        Assert.Empty(await tab.Page.EvaluateAsync<string[]>(SmallTargets));
     }
 
     [Fact]
@@ -50,7 +105,7 @@ public sealed class PeopleResetTests(BrowserFixture browser, PeopleHostFixture p
         await using var tab = await OpenAsync(browser, people.Host, people.Host.Administrator, $"/pessoas/{id}/reposicao");
 
         var answer = await tab.Page.RunAndWaitForResponseAsync(
-            () => tab.Page.GetByRole(AriaRole.Button, new() { Name = "Repor a senha" }).ClickAsync(), response => response.Request.Method == "POST");
+            () => tab.Page.GetByRole(AriaRole.Button, new() { Name = "Repor e mostrar o link" }).ClickAsync(), response => response.Request.Method == "POST");
         var field = tab.Page.GetByLabel($"Link para {name} definir a senha");
         var link = await field.InputValueAsync();
         var code = link[(link.IndexOf("codigo=", StringComparison.Ordinal) + "codigo=".Length)..];
@@ -87,14 +142,15 @@ public sealed class PeopleResetTests(BrowserFixture browser, PeopleHostFixture p
         Assert.True(overflow <= 0, $"The page is {overflow} px wider than the phone.");
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
 
-        await Expect(tab.Page.GetByLabel("Nova senha", new() { Exact = true })).ToBeFocusedAsync();
+        await Expect(tab.Page.GetByLabel("Senha nova", new() { Exact = true })).ToBeFocusedAsync();
         await tab.Page.Keyboard.TypeAsync(chosen);
         await tab.Page.Keyboard.PressAsync("Tab");
-        await Expect(tab.Page.GetByLabel("Repita a nova senha")).ToBeFocusedAsync();
+        await Expect(tab.Page.GetByLabel("Repita a senha nova")).ToBeFocusedAsync();
         await tab.Page.Keyboard.TypeAsync(chosen);
         await tab.Page.Keyboard.PressAsync("Enter");
 
-        await Expect(tab.Page.GetByText("Senha definida, e o link deixou de valer.")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = "Senha definida", Level = 1 })).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByRole(AriaRole.Link, new() { Name = "Entrar", Exact = true })).ToBeVisibleAsync();
         Assert.DoesNotContain("codigo", tab.Page.Url, StringComparison.Ordinal);
         await using var entered = await NoticePages.EnterAsync(browser, people.Host, name, chosen);
     }

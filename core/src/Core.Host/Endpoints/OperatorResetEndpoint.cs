@@ -37,7 +37,8 @@ internal static class OperatorResetEndpoint
 
         var active = await staff.Registry.ActiveFunctionOfAsync(id, context.RequestAborted) is not null;
         var mails = active && reset.Mails && await emails.AddressOfAsync(id, context.RequestAborted) is not null;
-        return Page(context, new OperatorResetScreen.Shown(id, name, active, mails), done: null);
+        var facts = new OperatorResetScreen.Asked(reset.OpenOf(id), reset.Lifetime, await reset.IssuedOfAsync(id, context.RequestAborted));
+        return Page(context, new OperatorResetScreen.Shown(id, name, active, mails), new() { [nameof(OperatorResetScreen.Facts)] = facts });
     }
 
     private static async Task<IResult> ResetAsync(long id, HttpContext context, [FromServices] OperatorAdministration? staff, [FromServices] CredentialReset? reset)
@@ -52,15 +53,23 @@ internal static class OperatorResetEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var done = await reset.ResetAsync(author, id, context.RequestAborted);
+        var form = await RequestReader.FormAsync(context);
+        var seen = long.TryParse(form?[OperatorResetScreen.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
+        if (await reset.ResetAsync(author, id, seen, context.RequestAborted) is not { } done)
+        {
+            return WithStatus(Page(context, new OperatorResetScreen.Shown(id, name, Active: true, Mails: false), new() { [nameof(OperatorResetScreen.Stale)] = true }), StatusCodes.Status409Conflict);
+        }
+
         return done.Result.Outcome switch
         {
-            PersonOutcome.Done => Page(context, new OperatorResetScreen.Shown(id, name, Active: true, done.Channel == ResetChannel.Mailed), done),
-            PersonOutcome.Deactivated => WithStatus(Page(context, new OperatorResetScreen.Shown(id, name, Active: false, Mails: false), done: null), StatusCodes.Status409Conflict),
+            PersonOutcome.Done => Page(context, new OperatorResetScreen.Shown(id, name, Active: true, done.Channel == ResetChannel.Mailed), new() { [nameof(OperatorResetScreen.Reset)] = AnswerOf(done) }),
+            PersonOutcome.Deactivated => WithStatus(Page(context, new OperatorResetScreen.Shown(id, name, Active: false, Mails: false), new()), StatusCodes.Status409Conflict),
             PersonOutcome.NotFound => ScreenResult.NotFound(context),
             _ => ScreenResult.Failure(context),
         };
     }
+
+    private static OperatorResetScreen.Answer AnswerOf(LinkReset done) => new(done.SessionsEnded, done.Link, done.Channel == ResetChannel.ByHandAfterMailFailed);
 
     private static RazorComponentResult WithStatus(RazorComponentResult page, int status)
     {
@@ -68,10 +77,9 @@ internal static class OperatorResetEndpoint
         return page;
     }
 
-    private static RazorComponentResult<ScreenFrame> Page(HttpContext context, OperatorResetScreen.Shown target, LinkReset? done) =>
-        ScreenResult.Of(context, typeof(OperatorResetScreen), OperatorResetScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            [nameof(OperatorResetScreen.Subject)] = target,
-            [nameof(OperatorResetScreen.Reset)] = done is null ? null : new OperatorResetScreen.Answer(done.SessionsEnded, done.Link, done.Channel == ResetChannel.ByHandAfterMailFailed),
-        });
+    private static RazorComponentResult<ScreenFrame> Page(HttpContext context, OperatorResetScreen.Shown target, Dictionary<string, object?> state)
+    {
+        state[nameof(OperatorResetScreen.Subject)] = target;
+        return ScreenResult.Of(context, typeof(OperatorResetScreen), OperatorResetScreen.Title, state);
+    }
 }

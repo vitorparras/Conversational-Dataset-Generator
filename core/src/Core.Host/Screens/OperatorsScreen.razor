@@ -29,7 +29,10 @@
         @if (context.Active)
         {
             <Button Href="@OperatorEmailEndpoint.Of(context.Id)" Kind="Button.Look.Quiet">E-mail de @context.Name</Button>
-            <Button Href="@OperatorResetEndpoint.Of(context.Id)" Kind="Button.Look.Quiet">Repor a senha de @context.Name</Button>
+            @if (context.Id != Self)
+            {
+                <Button Href="@OperatorResetEndpoint.Of(context.Id)" Kind="Button.Look.Quiet">Repor a senha de @context.Name</Button>
+            }
         }
     </ItemContent>
 </PagedList>
@@ -58,6 +61,10 @@
     internal const string StateKey = "estado";
 
     internal const string PageKey = "pagina";
+
+    /// <summary>The person who administers, whose own row offers no reset: a password of one's own is changed on the own account.</summary>
+    [Parameter]
+    public long? Self { get; set; }
 
     internal const string ActiveState = "ativas";
 

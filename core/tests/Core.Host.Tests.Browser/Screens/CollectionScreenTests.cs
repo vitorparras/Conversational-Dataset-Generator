@@ -34,6 +34,10 @@ public sealed class CollectionScreenTests(BrowserFixture browser, CollectionHost
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         await RealBackgroundContrast.AssertAaAsync(tab.Page);
         await ModeCapture.SaveAsync(tab.Page, "celular", "acervo");
+
+        // On a phone the header scrolls away with the page instead of covering the rows.
+        await tab.Page.EvaluateAsync("() => window.scrollTo(0, document.body.scrollHeight)");
+        Assert.True(await tab.Page.Locator("header.header").EvaluateAsync<double>("(header) => header.getBoundingClientRect().bottom") <= 0);
     }
 
     // Issue 1281: the pager follows fifty rows of two links each; the link that skips them is the first stop after the filter, and the next stop after it is in the pager.

@@ -30,7 +30,7 @@ public sealed class CredentialResetTests
         var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync());
         var kept = new[] { world.Sessions.Open(subject), world.Sessions.Open(subject) };
 
-        var reset = await world.Reset.ResetAsync(author, subject, Token);
+        var reset = await world.ResetAsync(author, subject);
 
         Assert.Equal((PersonOutcome.Done, 2), (reset.Result.Outcome, reset.SessionsEnded));
         Assert.All(kept, identifier => Assert.Null(world.Sessions.Resolve(identifier)));
@@ -40,17 +40,34 @@ public sealed class CredentialResetTests
     }
 
     [DatabaseFact]
-    public async Task TwoResetsAtOnceNeverTellOfTheSameSessionTwice()
+    public async Task TwoResetsAtOnceFromOnePageResetOnceAndTellOfTheSessionOnce()
     {
         await using var world = await World.OpenAsync(Server());
         var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync());
         _ = world.Sessions.Open(subject);
 
-        var results = await Task.WhenAll(world.Reset.ResetAsync(author, subject, Token), world.Reset.ResetAsync(author, subject, Token));
+        var results = await Task.WhenAll(world.Reset.ResetAsync(author, subject, 0, Token), world.Reset.ResetAsync(author, subject, 0, Token));
 
         var notices = await world.Notices.UnreadAsync(subject, Token);
-        Assert.All(results, result => Assert.Equal(PersonOutcome.Done, result.Result.Outcome));
-        Assert.Equal((2, 1), (notices.Count, notices.Sum(notice => notice.SessionsEnded)));
+        Assert.Equal(PersonOutcome.Done, Assert.Single(results, result => result is not null)!.Result.Outcome);
+        Assert.Equal((1, 1), (notices.Count, notices.Sum(notice => notice.SessionsEnded)));
+    }
+
+    [DatabaseFact]
+    public async Task AResetAskedFromAPageShownBeforeAnotherResetDoesNothing()
+    {
+        await using var world = await World.OpenAsync(Server());
+        var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync());
+        var seen = await world.Reset.IssuedOfAsync(subject, Token);
+        _ = await world.Reset.ResetAsync(author, subject, seen, Token);
+        var opened = world.Sessions.Open(subject);
+
+        var again = await world.Reset.ResetAsync(author, subject, seen, Token);
+
+        Assert.Null(again);
+        Assert.Equal(seen + 1, await world.Reset.IssuedOfAsync(subject, Token));
+        Assert.NotNull(world.Sessions.Resolve(opened));
+        Assert.Single(await world.Notices.UnreadAsync(subject, Token));
     }
 
     [DatabaseFact]
@@ -59,7 +76,7 @@ public sealed class CredentialResetTests
         await using var world = await World.OpenAsync(Server());
         var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync());
 
-        _ = await world.Reset.ResetAsync(author, subject, Token);
+        _ = await world.ResetAsync(author, subject);
 
         Assert.Equal(0, Assert.Single(await world.Notices.UnreadAsync(subject, Token)).SessionsEnded);
     }
@@ -71,7 +88,7 @@ public sealed class CredentialResetTests
         var author = await world.NewPersonAsync();
         var session = world.Sessions.Open(987_654);
 
-        var reset = await world.Reset.ResetAsync(author, 987_654, Token);
+        var reset = await world.ResetAsync(author, 987_654);
 
         Assert.Equal((PersonOutcome.NotFound, null), (reset.Result.Outcome, reset.Link));
         Assert.Equal(987_654, world.Sessions.Resolve(session));
@@ -86,7 +103,7 @@ public sealed class CredentialResetTests
         var session = world.Sessions.Open(subject);
         await world.RefuseNoticesAsync();
 
-        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => world.Reset.ResetAsync(author, subject, Token));
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => world.ResetAsync(author, subject));
 
         Assert.Equal(PasswordOutcome.Accepted, await world.Credentials.VerifyAsync(subject, Old, Token));
         Assert.Equal(subject, world.Sessions.Resolve(session));
@@ -99,7 +116,7 @@ public sealed class CredentialResetTests
         await using var world = await World.OpenAsync(Server());
         var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync(Address));
 
-        var reset = await world.Reset.ResetAsync(author, subject, Token);
+        var reset = await world.ResetAsync(author, subject);
 
         Assert.Equal((ResetChannel.Mailed, null), (reset.Channel, reset.Link));
         var (from, to, subjectLine, body) = Assert.Single(world.Sent);
@@ -119,7 +136,7 @@ public sealed class CredentialResetTests
         {
             var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync(world == noAddress ? null : Address));
 
-            var reset = await world.Reset.ResetAsync(author, subject, Token);
+            var reset = await world.ResetAsync(author, subject);
 
             Assert.Equal(ResetChannel.ByHand, reset.Channel);
             Assert.True(await world.Links.CountsAsync(CodeIn(reset.Link!), Token));
@@ -137,7 +154,7 @@ public sealed class CredentialResetTests
         await using var world = await World.OpenAsync(Server(), failing: true);
         var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync(Address));
 
-        var reset = await world.Reset.ResetAsync(author, subject, Token);
+        var reset = await world.ResetAsync(author, subject);
 
         Assert.Equal(ResetChannel.ByHandAfterMailFailed, reset.Channel);
         var code = CodeIn(reset.Link!);
@@ -156,7 +173,7 @@ public sealed class CredentialResetTests
         var (author, subject) = (await world.NewPersonAsync(), await world.NewPersonAsync());
         const string Chosen = "zqx a password only the person knows";
 
-        var reset = await world.Reset.ResetAsync(author, subject, Token);
+        var reset = await world.ResetAsync(author, subject);
         var defined = await world.Links.DefineAsync(CodeIn(reset.Link!), Chosen, Token);
 
         Assert.Equal(PersonOutcome.Done, defined.Outcome);
@@ -206,6 +223,9 @@ public sealed class CredentialResetTests
         internal PasswordResetLinks Links { get; }
 
         internal CredentialReset Reset { get; }
+
+        /// <summary>A reset asked from a page shown just now, which no other reset came after.</summary>
+        internal async Task<LinkReset> ResetAsync(long author, long subject) => Assert.IsType<LinkReset>(await Reset.ResetAsync(author, subject, await Reset.IssuedOfAsync(subject, Token), Token));
 
         internal static async Task<World> OpenAsync(MailServer? server, bool failing = false)
         {

@@ -19,10 +19,11 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
     private const string NewPassword = "ZQX-nova-senha-5950";
 
     [Theory]
-    [InlineData(0, "Nenhuma sessão estava aberta.")]
-    [InlineData(1, "1 sessão aberta foi encerrada.")]
-    [InlineData(3, "3 sessões abertas foram encerradas.")]
-    public async Task Ca2ThePasswordSetAgainByAnotherIsToldWithTheNumberOfSessionsItEnded(int open, string told)
+    [InlineData(0, "Nenhuma sessão estava aberta.", "nenhuma sessão estava aberta")]
+    [InlineData(1, "1 sessão aberta foi encerrada.", "1 sessão terminou")]
+    [InlineData(2, "2 sessões abertas foram encerradas.", "2 sessões terminaram")]
+    [InlineData(3, "3 sessões abertas foram encerradas.", "3 sessões terminaram")]
+    public async Task Ca2ThePasswordSetAgainByAnotherIsToldWithTheNumberOfSessionsItEnded(int open, string told, string answered)
     {
         var host = sound.Host;
         var person = await sound.Case.AddPersonAsync(PersonFunctions.Audit, TestContext.Current.CancellationToken);
@@ -35,7 +36,10 @@ public sealed class NoticeListTests(BrowserFixture browser, SoundNoticeHostFixtu
             }
 
             await using var administrator = await ScreenSession.SignedInAsync(browser, host, host.Administrator);
-            await DefineByLinkAsync(browser, host, await ResetPasswordAsync(administrator, person.Id), NewPassword);
+            var link = await ResetPasswordAsync(administrator, person.Id);
+            // The administrator is told the same number the person is.
+            await Expect(administrator.Page.Locator(".notice--success p")).ToHaveTextAsync($"Registrado: {answered}, e a senha anterior não vale mais.");
+            await DefineByLinkAsync(browser, host, link, NewPassword);
             await using var again = await EnterAsync(browser, host, person.Name, NewPassword);
 
             _ = await again.Page.GotoAsync(List);

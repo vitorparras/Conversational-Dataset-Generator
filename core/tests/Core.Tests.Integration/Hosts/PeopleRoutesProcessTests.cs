@@ -252,8 +252,16 @@ public sealed class PeopleRoutesProcessTests
 
     private static Dictionary<string, string> NoFields => new(StringComparer.Ordinal);
 
-    /// <summary>The reset of the password of the person by the form of their page: with no e-mail declared, the answer carries the link to hand over.</summary>
-    private static Task<HttpResponseMessage> ResetAsync(AuthenticatedHost host, long id) => host.PostFormAsAsync($"/pessoas/{id}/reposicao", NoFields, host.Identifier, Token);
+    /// <summary>
+    /// The reset of the password of the person by the form of their page, which carries the number of links issued when it was shown: with no e-mail declared, the answer carries the
+    /// link to hand over.
+    /// </summary>
+    private static async Task<HttpResponseMessage> ResetAsync(AuthenticatedHost host, long id)
+    {
+        var seen = await CountAsync(host, $"public.password_reset_link WHERE person_id = {id}");
+        return await host.PostFormAsAsync(
+            $"/pessoas/{id}/reposicao", new Dictionary<string, string>(StringComparer.Ordinal) { ["emitidos"] = seen.ToString(CultureInfo.InvariantCulture) }, host.Identifier, Token);
+    }
 
     /// <summary>The person opens nothing but the form of the link the answer of the reset carries, with no session, and defines the password.</summary>
     private static async Task<HttpResponseMessage> DefineAsync(AuthenticatedHost host, HttpResponseMessage reset, string password)

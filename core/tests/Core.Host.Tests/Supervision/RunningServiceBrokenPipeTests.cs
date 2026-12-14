@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using Core.Host.Supervision;
+using Core.Tests.Support.Harness;
 
 namespace Core.Host.Tests.Supervision;
 
@@ -14,7 +15,7 @@ public sealed class RunningServiceBrokenPipeTests
     public async Task ServiceThatEndedBeforeTheDeliveryOfTheSecretIsReleasedWithoutAnError()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var process = Process.Start(new ProcessStartInfo("dotnet", "--version")
+        var process = Process.Start(new ProcessStartInfo(RunningDotnet.Path, "--version")
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,

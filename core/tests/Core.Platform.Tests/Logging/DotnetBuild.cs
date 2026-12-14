@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Core.Tests.Support.Harness;
 
 namespace Core.Platform.Tests.Logging;
 
@@ -15,7 +16,7 @@ internal static class DotnetBuild
     /// <summary>No node reuse and no shared compiler, so that nothing of the build outlives the test.</summary>
     private static ProcessStartInfo StartInfo(string projectPath)
     {
-        var info = new ProcessStartInfo("dotnet") { WorkingDirectory = Path.GetDirectoryName(projectPath) };
+        var info = new ProcessStartInfo(RunningDotnet.Path) { WorkingDirectory = Path.GetDirectoryName(projectPath) };
         info.ArgumentList.Add("build");
         info.ArgumentList.Add(projectPath);
         info.ArgumentList.Add("-nologo");

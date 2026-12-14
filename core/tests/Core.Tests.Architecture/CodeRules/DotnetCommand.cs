@@ -115,7 +115,7 @@ internal static class DotnetCommand
 
     private static ProcessStartInfo StartInfo(IReadOnlyList<string> arguments, string workingDirectory, IReadOnlyDictionary<string, string> environment)
     {
-        var info = new ProcessStartInfo("dotnet")
+        var info = new ProcessStartInfo(Path.Combine(ToolLocations.DotnetRoot, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet"))
         {
             WorkingDirectory = workingDirectory,
             RedirectStandardOutput = true,

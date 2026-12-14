@@ -9,6 +9,6 @@ internal static class Sleeper
 
     public static ProcessStartInfo StartInfo() =>
         OperatingSystem.IsWindows()
-            ? new ProcessStartInfo("cmd.exe") { ArgumentList = { "/c", "ping", "-n", Seconds, "127.0.0.1" } }
-            : new ProcessStartInfo("sleep") { ArgumentList = { Seconds } };
+            ? new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe")) { ArgumentList = { "/c", "ping", "-n", Seconds, "127.0.0.1" } }
+            : new ProcessStartInfo("/bin/sleep") { ArgumentList = { Seconds } };
 }

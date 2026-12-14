@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Core.Tests.Support.Harness;
 
 namespace Core.Host.Tests.Privacy;
 
@@ -18,7 +19,7 @@ internal static class PublishedHost
     public static async Task<IReadOnlyList<string>> IntoAsync(string folder, CancellationToken cancellationToken)
     {
         using var tree = await PublishTree.TakeAsync(RepositoryFiles.Root(), cancellationToken);
-        var info = new ProcessStartInfo("dotnet")
+        var info = new ProcessStartInfo(RunningDotnet.Path)
         {
             WorkingDirectory = RepositoryFiles.Root(),
             RedirectStandardOutput = true,

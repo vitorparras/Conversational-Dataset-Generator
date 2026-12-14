@@ -11,6 +11,9 @@ internal static class UnreachableDatabase
     /// <summary>A password made at run time, for the tests that prove no output shows it.</summary>
     internal static readonly string Password = SyntheticPassword.New();
 
+    /// <summary>The marker and the first half of the random part: an output that shows the password even cut short or half masked shows this.</summary>
+    internal static string PasswordStart => Password[..12];
+
     /// <summary>The same address with that password.</summary>
     internal static readonly string WithPassword = new NpgsqlConnectionStringBuilder(ConnectionString) { Password = Password }.ConnectionString;
 }

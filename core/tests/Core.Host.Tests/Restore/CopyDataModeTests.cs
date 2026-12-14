@@ -61,7 +61,7 @@ public sealed class CopyDataModeTests
 
             Assert.Equal((ExitCode.CopyFailed, string.Empty), (exit, output.ToString()));
             Assert.Contains("falhou ao falar com o banco", error.ToString(), StringComparison.Ordinal);
-            Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain(UnreachableDatabase.PasswordStart, error.ToString(), StringComparison.Ordinal);
         }
         finally
         {
@@ -117,7 +117,7 @@ public sealed class CopyDataModeTests
 
             Assert.Equal((ExitCode.CopyRefused, string.Empty), (exit, output.ToString()));
             Assert.Contains("a pasta já tem conteúdo", error.ToString(), StringComparison.Ordinal);
-            Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain(UnreachableDatabase.PasswordStart, error.ToString(), StringComparison.Ordinal);
         }
         finally
         {

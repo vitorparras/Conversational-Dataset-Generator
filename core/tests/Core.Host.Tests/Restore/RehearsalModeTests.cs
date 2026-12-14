@@ -136,7 +136,7 @@ public sealed class RehearsalModeTests
         var exit = await RehearsalMode.RehearseAsync(dataSource, Seal, new RehearsalMode.Words(output, error));
 
         Assert.Equal((ExitCode.RehearsalNotRun, string.Empty), (exit, output.ToString()));
-        Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(UnreachableDatabase.PasswordStart, error.ToString(), StringComparison.Ordinal);
     }
 
     private static ChainVerification Verified(ChainSeal seal) => new()

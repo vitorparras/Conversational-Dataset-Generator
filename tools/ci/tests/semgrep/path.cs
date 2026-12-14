@@ -1,5 +1,7 @@
 using System.IO;
 
+namespace SemgrepSamples;
+
 internal static class Sample
 {
     internal static string Read(UploadRequest request, string folder)

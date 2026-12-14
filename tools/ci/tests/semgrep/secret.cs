@@ -1,5 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
+
+namespace SemgrepSamples;
+
 internal static class Sample
 {
+    [SuppressMessage("Security", "S2068", Justification = "Planted on purpose: the test of the semgrep secret rule must find this literal.")]
     // ruleid: secret-literal-csharp
     private const string Password = "planted-value-pw";
     // ok: secret-literal-csharp
@@ -18,6 +23,7 @@ internal static class Sample
     // ruleid: secret-literal-csharp
     internal static string Sign(string signingKey = "planted-value-signing") => signingKey + UrlsKey;
 
+    [SuppressMessage("Security", "S2068", Justification = "Planted on purpose: the test of the semgrep secret rule must find these literals.")]
     internal static void M()
     {
         // ruleid: secret-literal-csharp

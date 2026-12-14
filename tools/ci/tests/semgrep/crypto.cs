@@ -1,7 +1,12 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
+
+namespace SemgrepSamples;
 
 internal static class Sample
 {
+    [SuppressMessage("Security", "S4790", Justification = "Planted on purpose: the test of the semgrep crypto rule must find these weak hashes.")]
+    [SuppressMessage("Security", "S5547", Justification = "Planted on purpose: the test of the semgrep crypto rule must find these weak ciphers.")]
     internal static void Digest(byte[] data)
     {
         // ruleid: weak-crypto-csharp

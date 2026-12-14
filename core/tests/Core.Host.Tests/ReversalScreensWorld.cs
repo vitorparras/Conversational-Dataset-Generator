@@ -132,7 +132,8 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
             $"INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition) SELECT {SubmissionWorld.Domain}, 'open', min(id), 'restrita' FROM public.person",
             "SELECT set_config('app.domain', '', false)",
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
-        var batch = Parsed((await Submissions.Database.FirstColumnAsOwnerAsync("SELECT max(id)::text FROM content.ingestion_batch"))[0]);
+        // The rows of a batch are seen only in its domain, which the owner declares no longer: the superuser reads past the policy.
+        var batch = Parsed(await ScalarAsync("SELECT max(id)::text FROM content.ingestion_batch"));
         return (await ItemInAsync(batch)).Item;
     }
 

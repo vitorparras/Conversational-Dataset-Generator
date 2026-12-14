@@ -69,8 +69,11 @@ public sealed partial class ItemScreenRouteTests
         var (item, _) = await world.ItemAsync();
         var own = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
         // The gate of the world still lets the curator in; the grant the database holds is the one that ended, and it alone makes the same address answer otherwise.
-        await world.Submissions.Database.RunAsOwnerAsync(
-            $"UPDATE public.domain_grant SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE person_id = {world.Curator} AND domain_id = {SubmissionWorld.Domain}");
+        // A grant is never changed: only the superuser sets that rule aside, for the one statement, to put its term in the past.
+        await world.Submissions.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE public.domain_grant DISABLE TRIGGER domain_grant_only_revoked; "
+            + $"UPDATE public.domain_grant SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE person_id = {world.Curator} AND domain_id = {SubmissionWorld.Domain}; "
+            + "ALTER TABLE public.domain_grant ENABLE TRIGGER domain_grant_only_revoked");
 
         var expired = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
 

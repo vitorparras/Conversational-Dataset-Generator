@@ -27,7 +27,7 @@ Telas que toda pessoa usa, qualquer que seja a função. Seguem os padrões da
   consulta dela; depois da entrada, o navegador volta a eles com GET, e um formulário enviado
   depois do vencimento nunca é repetido. Só vale caminho deste servidor: uma barra no início, sem
   outra barra nem barra invertida em seguida. Quem ainda traz a sessão vencida lê "Sua sessão
-  venceu. Entre de novo para voltar aonde estava."; o que foi gravado antes continua gravado.
+  venceu: entre de novo para voltar aonde estava."; o que foi gravado antes continua gravado.
 - A recusa da E1 é a mesma para toda falha (requisito 017) e conta no retardo da
   [0048](../decisoes/0048-retardo-da-entrada.md); a sessão é a da
   [0029](../decisoes/0029-identidade-e-sessao.md).

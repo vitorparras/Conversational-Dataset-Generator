@@ -28,6 +28,16 @@ public sealed class SignInScreenPatternTests
     }
 
     [Fact]
+    public async Task AnExpiredSessionSaysOneShortSentence()
+    {
+        var page = await ScreenPattern.RenderAsync(typeof(SignInScreen), new Dictionary<string, object?> { ["Expired"] = true });
+
+        Assert.Contains("Sua sessão venceu: entre de novo para voltar aonde estava.", page, StringComparison.Ordinal);
+        ScreenPattern.NoticesSayOneSentence(page);
+        ScreenPattern.SentencesAreShort(page);
+    }
+
+    [Fact]
     public async Task AForgottenPasswordIsFolded()
     {
         var page = await ScreenPattern.RenderAsync(typeof(SignInScreen), new Dictionary<string, object?> { ["Refused"] = true });

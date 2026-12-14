@@ -5,7 +5,7 @@
 <form class="sign-in" method="post" action="@ScreenPaths.SignIn" data-wait="entrada-espera" novalidate>
     @if (Expired)
     {
-        <Notice>Sua sessão venceu. Entre de novo para voltar aonde estava.</Notice>
+        <Notice>Sua sessão venceu: entre de novo para voltar aonde estava.</Notice>
     }
     @if (Origin is not null)
     {

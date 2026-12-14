@@ -15,7 +15,7 @@ public sealed class EntryPageTests
     private const string Refusal = "Nome ou senha não conferem";
     private const string CookieName = "__Host-sessao";
     private const string BrowserAccept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8";
-    private const string Expired = "Sua sessão venceu. Entre de novo para voltar aonde estava.";
+    private const string Expired = "Sua sessão venceu: entre de novo para voltar aonde estava.";
     private const string Kept = "zqx-guardado-antes@example.test";
 
     [Fact]
@@ -164,12 +164,14 @@ public sealed class EntryPageTests
         var signIn = refused.Headers.Location?.OriginalString ?? string.Empty;
         using var shown = await entry.Host.SendAsync(Request(HttpMethod.Get, signIn), expired, encrypted: true, cancellationToken);
         var page = WebUtility.HtmlDecode(await shown.Content.ReadAsStringAsync(cancellationToken));
+        var mistyped = await EnterAsync(entry, entry.Name, $"zqx-errada-{Guid.NewGuid():N}", cancellationToken, origin: origin);
         var entered = await EnterAsync(entry, entry.Name, entry.Password, cancellationToken, origin: origin);
 
         Assert.Equal((HttpStatusCode.SeeOther, "/entrada?volta=%2Fminha-conta%2Femail%3Fzqx%3D1"), (refused.StatusCode, signIn));
         Assert.Equal(HttpStatusCode.OK, shown.StatusCode);
         Assert.Contains(Expired, page, StringComparison.Ordinal);
         Assert.Contains($"name=\"{SignInScreen.ReturnField}\" value=\"{origin}\"", page, StringComparison.Ordinal);
+        Assert.Contains($"name=\"{SignInScreen.ReturnField}\" value=\"{origin}\"", WebUtility.HtmlDecode(mistyped.Page), StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.SeeOther, origin), (entered.Status, entered.Location));
     }
 

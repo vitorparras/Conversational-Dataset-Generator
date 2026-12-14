@@ -16,7 +16,7 @@ namespace Core.Host.Tests.Browser.Screens;
 [Trait("Category", "Browser")]
 public sealed class SessionExpiryTests(BrowserFixture browser, EntryHostFixture entry) : IClassFixture<EntryHostFixture>
 {
-    private const string Expired = "Sua sessão venceu. Entre de novo para voltar aonde estava.";
+    private const string Expired = "Sua sessão venceu: entre de novo para voltar aonde estava.";
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(1);
 
     [Fact]

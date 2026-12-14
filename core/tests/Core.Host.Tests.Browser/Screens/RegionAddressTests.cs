@@ -88,6 +88,20 @@ public sealed class RegionAddressTests(BrowserFixture browser)
         Assert.True(await tab.Page.EvaluateAsync<bool>(SameDocument), "The page was loaded again instead of the region being swapped.");
     }
 
+    [Fact]
+    public async Task ALinkWhoseSwapGetsNoAnswerIsFollowedAsAPlainLoad()
+    {
+        await using var tab = await browser.OpenAsync(TrialRoutes.List);
+        await MarkTheDocumentAsync(tab.Page);
+        await tab.Page.RouteAsync(Ending(@"\?pagina=2"), route => route.AbortAsync(), new PageRouteOptions { Times = 1 });
+
+        await tab.Page.Locator("#proxima").ClickAsync();
+
+        await Expect(tab.Page).ToHaveURLAsync(Ending(@"\?pagina=2"));
+        await Expect(tab.Page.Locator("[data-page]")).ToHaveTextAsync("Página 2");
+        Assert.False(await tab.Page.EvaluateAsync<bool>(SameDocument), "The link was not followed as a plain load once its swap got no answer.");
+    }
+
     private static async Task MarkTheDocumentAsync(IPage page) => _ = await page.EvaluateAsync("() => { window.sameDocument = true; }");
 
     private static Regex Ending(string end) => new(end + "$", RegexOptions.None, TimeSpan.FromSeconds(1));

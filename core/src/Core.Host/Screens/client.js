@@ -79,9 +79,10 @@
         history.pushState({ swap: id }, "", url);
     }
 
-    // Resolves to true when nothing reached back from the server, so that only a request that changes nothing may be sent again as a plain load.
+    // Calls unanswered when nothing reached back from the server, so that only a request that changes nothing may be sent again as a plain load;
+    // an answer that could not be read or put in place is not sent again either, and the region only stops waiting.
     // A request that is to be remembered puts its address in the history once its region is swapped in, and only then.
-    function request(url, init, id, remembered) {
+    function request(url, init, id, remembered, unanswered) {
         var region = document.getElementById(id);
         if (region) {
             region.setAttribute("aria-busy", "true");
@@ -89,7 +90,13 @@
         // The request asks for a page, as the browser would, so that the server answers a refusal or a failure with a page and never with a blank.
         init.credentials = "same-origin";
         init.headers = { Accept: "text/html" };
-        return fetch(url, init).then(function (response) {
+        var settle = function () {
+            var after = document.getElementById(id);
+            if (after) {
+                after.removeAttribute("aria-busy");
+            }
+        };
+        fetch(url, init).then(function (response) {
             return response.text().then(function (html) {
                 var received = new DOMParser().parseFromString(html, "text/html");
                 if (!swapIn(id, received)) {
@@ -101,13 +108,12 @@
             });
         }, function () {
             return true;
-        }).then(function (unanswered) {
-            var after = document.getElementById(id);
-            if (after) {
-                after.removeAttribute("aria-busy");
+        }).then(function (failed) {
+            settle();
+            if (failed) {
+                unanswered();
             }
-            return unanswered;
-        });
+        }, settle);
     }
 
     // A form that declares a waiting notice says, while it is on its way, that the answer is coming, and is not sent a second time meanwhile.
@@ -156,8 +162,8 @@
         } else {
             init.body = new URLSearchParams(data);
         }
-        request(url, init, id, method === "GET").then(function (unanswered) {
-            if (unanswered && method === "GET") {
+        request(url, init, id, method === "GET", function () {
+            if (method === "GET") {
                 location.assign(url);
             }
         });
@@ -169,10 +175,8 @@
             return;
         }
         event.preventDefault();
-        request(link.href, { method: "GET" }, link.getAttribute("data-swap"), true).then(function (unanswered) {
-            if (unanswered) {
-                location.assign(link.href);
-            }
+        request(link.href, { method: "GET" }, link.getAttribute("data-swap"), true, function () {
+            location.assign(link.href);
         });
     });
 
@@ -183,10 +187,8 @@
         if (!id) {
             return;
         }
-        request(location.href, { method: "GET" }, id, false).then(function (unanswered) {
-            if (unanswered) {
-                location.reload();
-            }
+        request(location.href, { method: "GET" }, id, false, function () {
+            location.reload();
         });
     });
 

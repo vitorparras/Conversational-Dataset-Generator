@@ -42,7 +42,7 @@ public sealed class AccountScreenTests(BrowserFixture browser, AccountHostFixtur
         var rows = tabs.Current.Page.Locator(Rows);
         await Expect(rows).ToHaveCountAsync(2);
         Assert.Equal(["Aparelho", "Início", "Última atividade", "Ação"], await tabs.Current.Page.Locator("[aria-labelledby=sessoes-titulo] thead th").AllInnerTextsAsync());
-        await Expect(rows.Locator("th")).ToHaveTextAsync([new Regex("^[^0-9]+$"), new Regex("^[^0-9]+$")]);
+        await Expect(rows.Locator("th")).ToHaveTextAsync([new Regex("^[^0-9]+$", RegexOptions.None, TimeSpan.FromSeconds(1)), new Regex("^[^0-9]+$", RegexOptions.None, TimeSpan.FromSeconds(1))]);
         await Expect(rows.Locator("th")).ToHaveTextAsync([new Regex(" no (Windows|macOS|Linux)$"), new Regex(" no (Windows|macOS|Linux)$")]);
         await Expect(rows.Locator("td:nth-child(2) time")).ToHaveCountAsync(2);
         await Expect(rows.Locator("td:nth-child(3) time")).ToHaveCountAsync(2);

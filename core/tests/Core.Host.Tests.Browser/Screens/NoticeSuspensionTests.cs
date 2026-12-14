@@ -95,7 +95,7 @@ public sealed partial class NoticeSuspensionTests(BrowserFixture browser, Broken
 
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Marcar como lido" }).ClickAsync();
 
-        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/avisos\?lido$"));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/avisos\?lido$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator(".empty-state__title")).ToHaveTextAsync("Nenhum aviso não lido");
         Assert.Equal((1, 1), await broken.Case.RecordOfAsync(person.Id));
         await broken.Case.VerifyAsync(TestContext.Current.CancellationToken);

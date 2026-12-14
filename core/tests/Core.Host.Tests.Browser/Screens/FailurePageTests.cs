@@ -86,7 +86,7 @@ public sealed class FailurePageTests(BrowserFixture browser)
         await Expect(again).ToBeVisibleAsync();
         await again.ClickAsync();
 
-        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Regex.Escape(TrialRoutes.Failure)}$"));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{Regex.Escape(TrialRoutes.Failure)}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = Title })).ToBeVisibleAsync();
     }
 

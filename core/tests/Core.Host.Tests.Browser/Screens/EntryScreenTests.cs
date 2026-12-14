@@ -183,5 +183,5 @@ public sealed class EntryScreenTests(BrowserFixture browser, EntryHostFixture en
         Assert.Equal(expected, entry.Host.Posts);
     }
 
-    private Regex EntryAddress() => new($"^{Regex.Escape(entry.Host.Address.GetLeftPart(UriPartial.Authority))}{Entry}$");
+    private Regex EntryAddress() => new($"^{Regex.Escape(entry.Host.Address.GetLeftPart(UriPartial.Authority))}{Entry}$", RegexOptions.None, TimeSpan.FromSeconds(1));
 }

@@ -219,7 +219,7 @@ public sealed partial class PeopleEmailCorrectionTests(BrowserFixture browser, P
         await admin.Page.Keyboard.PressAsync("Tab");
         await admin.Page.Keyboard.PressAsync("Enter");
 
-        await Expect(admin.Page).ToHaveURLAsync(new Regex(@"/pessoas/\d+/email\?guardado$"));
+        await Expect(admin.Page).ToHaveURLAsync(new Regex(@"/pessoas/\d+/email\?guardado$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(admin.Page.Locator(Field)).ToHaveValueAsync(address);
         await admin.Page.GetByRole(AriaRole.Link, new() { Name = "Voltar às pessoas" }).FocusAsync();
         await admin.Page.Keyboard.PressAsync("Enter");

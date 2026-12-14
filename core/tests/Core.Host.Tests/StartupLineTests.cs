@@ -8,10 +8,10 @@ public sealed class StartupLineTests
 {
     private static readonly Regex ListeningLine = new(
         @"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z INFO  Microsoft\.Hosting\.Lifetime\[14\] Now listening on: https://127\.0\.0\.1:\d+ address=",
-        RegexOptions.Multiline);
+        RegexOptions.Multiline, TimeSpan.FromSeconds(1));
 
     private static readonly Regex VersionsLine = new(
-        @"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z INFO  Core\.Host\[200\] Versões em execução .*$", RegexOptions.Multiline);
+        @"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z INFO  Core\.Host\[200\] Versões em execução .*$", RegexOptions.Multiline, TimeSpan.FromSeconds(1));
 
     [Fact]
     public async Task ListeningLineComesOutInThePlatformFormat()

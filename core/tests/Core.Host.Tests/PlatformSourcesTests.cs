@@ -5,7 +5,7 @@ namespace Core.Host.Tests;
 /// <summary>The built host takes nothing from the platform's own sources: not the environment variables of the logging or the web host, and nothing leaves a machine path in its log.</summary>
 public sealed class PlatformSourcesTests
 {
-    private static readonly Regex VerboseLine = new(@"^\S+ (TRACE|DEBUG)\s", RegexOptions.Multiline);
+    private static readonly Regex VerboseLine = new(@"^\S+ (TRACE|DEBUG)\s", RegexOptions.Multiline, TimeSpan.FromSeconds(1));
 
     [Fact]
     public async Task LogLevelFromTheEnvironmentDoesNotChangeWhatTheHostLogs()

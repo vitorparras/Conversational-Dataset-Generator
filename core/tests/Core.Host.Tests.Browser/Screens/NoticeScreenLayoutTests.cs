@@ -86,7 +86,7 @@ public sealed class NoticeScreenLayoutTests(BrowserFixture browser, SoundNoticeH
         Assert.DoesNotContain(false, seen);
         await tab.Page.Keyboard.PressAsync("Shift+Tab");
         await tab.Page.Keyboard.PressAsync("Enter");
-        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/avisos\?lido$"));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/avisos\?lido$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator(Rows)).ToHaveCountAsync(1);
         Assert.Equal([unread[1]], await sound.Case.UnreadIdsOfAsync(person.Id));
     }

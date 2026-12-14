@@ -106,7 +106,7 @@ public sealed class RecoveryReceiptTests
 
         var proof = KeyProof.Of(first.Key!);
 
-        Assert.Equal((proof, true, false), (KeyProof.Of(again.Key!), System.Text.RegularExpressions.Regex.IsMatch(proof, "^[0-9a-f]{16}$"), proof == KeyProof.Of(other.Key!)));
+        Assert.Equal((proof, true, false), (KeyProof.Of(again.Key!), System.Text.RegularExpressions.Regex.IsMatch(proof, "^[0-9a-f]{16}$", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)), proof == KeyProof.Of(other.Key!)));
     }
 
     [Fact]

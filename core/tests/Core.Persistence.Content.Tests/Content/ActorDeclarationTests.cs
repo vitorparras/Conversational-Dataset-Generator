@@ -14,6 +14,10 @@ public sealed class ActorDeclarationTests
 {
     /// <summary>The domains of the batches seen, one batch for each domain of the world, read with no filter.</summary>
     private const string Seen = "SELECT coalesce(string_agg(domain_id::text, ',' ORDER BY id), '') FROM content.ingestion_batch";
+
+    // What the connection carries back to the pool: its process, the actor, the domain and the batches it sees.
+    private const string LeftOnTheConnection =
+        "SELECT pg_backend_pid() || '|' || coalesce(current_setting('app.actor', true), '') || '|' || coalesce(current_setting('app.domain', true), '') || '|' || (" + Seen + ")";
     /// <summary>The items of the batch 1 that a function of the owner reads under the domain of the session, counted.</summary>
     private const string ItemsOfTheBatch = "SELECT count(*)::text FROM public.batch_item_ids(1, 1)";
     private const string GrantsInForce = "SELECT count(*) FROM public.domain_grant WHERE person_id = @person AND domain_id = @domain AND revoked_at IS NULL AND expires_at > now()";
@@ -60,6 +64,33 @@ public sealed class ActorDeclarationTests
             await SeenAsync(oneConnection, ContentActor.Person(second), 2), await SeenAsync(oneConnection, ContentActor.Person(first), 2));
 
         Assert.Equal(("1", string.Empty, "2", string.Empty), seen);
+    }
+
+    /// <summary>
+    /// The connection goes back to the pool and the next borrower gets the same session (#1313): neither a declaration made for the whole session by an earlier borrower nor the one
+    /// of a transaction that ended on it reaches the next borrower, who sees no actor, no domain and no row.
+    /// </summary>
+    [DatabaseFact]
+    public async Task DeclarationDoesNotOutliveItsBorrowerOnAPooledConnection()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        await using var oneConnection = NpgsqlDataSource.Create(
+            new NpgsqlConnectionStringBuilder(world.Database.AppConnectionString) { Pooling = true, MaxPoolSize = 1, Timeout = 3 }.ConnectionString);
+        int first;
+        await using (var borrowed = await oneConnection.OpenConnectionAsync(Token))
+        {
+            await using var declare = new NpgsqlCommand(
+                "SELECT pg_backend_pid(), pg_catalog.set_config('app.actor', @actor, false), pg_catalog.set_config('app.domain', '1', false)", borrowed);
+            _ = declare.Parameters.AddWithValue("actor", string.Create(CultureInfo.InvariantCulture, $"person:{reader}"));
+            first = (int)(await declare.ExecuteScalarAsync(Token))!;
+        }
+
+        var ended = await SeenAsync(oneConnection, ContentActor.Person(reader), 2);
+        await using var next = await oneConnection.OpenConnectionAsync(Token);
+        await using var left = new NpgsqlCommand(LeftOnTheConnection, next);
+
+        Assert.Equal(("2", string.Create(CultureInfo.InvariantCulture, $"{first}|||")), (ended, (string)(await left.ExecuteScalarAsync(Token))!));
     }
 
     [DatabaseFact]

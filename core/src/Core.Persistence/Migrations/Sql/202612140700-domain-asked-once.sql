@@ -45,3 +45,82 @@ BEGIN
     EXECUTE format('ALTER TABLE content.%I ENABLE ALWAYS TRIGGER content_write_needs_intact_chain', table_name);
 END
 $mold$;
+
+-- The load of a restore, as the 202612140600 had it, giving back at the end the actor and the domain the transaction declared before it. When the load fails, the rollback of
+-- the block already takes back what it declared.
+CREATE OR REPLACE FUNCTION public.restore_load(table_name text, rows jsonb) RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $load$
+DECLARE
+    target regclass;
+    declared integer;
+    part bigint;
+    loaded bigint := 0;
+    previous_actor text := pg_catalog.current_setting('app.actor', true);
+    previous_domain text := pg_catalog.current_setting('app.domain', true);
+BEGIN
+    PERFORM public.restore_require_open();
+    BEGIN
+        IF table_name NOT IN ('public.domain', 'public.derivation_label', 'public.derivation_label_revocation', 'public.person', 'public.person_change', 'public.person_credential', 'public.domain_grant',
+                              'public.custodian', 'public.sign_in_attempt', 'public.configuration_change', 'content.ingestion_batch', 'content.batch_origin', 'content.sanitization_version',
+                              'content.item_text', 'content.item_listing', 'content.item_cleared', 'content.reversal_map', 'content.item_emptied', 'content.replication_occurrence',
+                              'content.replication_mark', 'content.marker_in_use', 'content.item_marker', 'content.sanitization_rerun', 'content.sanitization_rerun_item', 'content.date_shift',
+                              'content.reversal_request', 'content.reversal_authorization', 'content.reversal_revelation') THEN
+            RAISE EXCEPTION 'the table is not one the load puts back' USING ERRCODE = 'CE005';
+        END IF;
+
+        target := table_name::regclass;
+        IF table_name LIKE 'content.%' THEN
+            PERFORM pg_catalog.set_config('app.actor', 'system:copy', true);
+            FOR declared IN SELECT DISTINCT (r ->> 'domain_id')::integer FROM jsonb_array_elements(rows) r LOOP
+                PERFORM pg_catalog.set_config('app.domain', declared::text, true);
+                EXECUTE format('INSERT INTO %s OVERRIDING SYSTEM VALUE SELECT * FROM jsonb_populate_recordset(NULL::%s, $1) WHERE domain_id = $2', target, target) USING rows, declared;
+                GET DIAGNOSTICS part = ROW_COUNT;
+                loaded := loaded + part;
+            END LOOP;
+        ELSE
+            EXECUTE format('INSERT INTO %s OVERRIDING SYSTEM VALUE SELECT * FROM jsonb_populate_recordset(NULL::%s, $1)', target, target) USING rows;
+            GET DIAGNOSTICS loaded = ROW_COUNT;
+        END IF;
+
+        IF table_name = 'public.person' THEN
+            INSERT INTO public.restore_inactive SELECT id FROM public.person WHERE NOT active;
+            UPDATE public.person SET active = true WHERE NOT active;
+        END IF;
+
+        IF table_name NOT IN ('public.derivation_label', 'public.derivation_label_revocation', 'public.person_credential') AND loaded > 0 THEN
+            PERFORM pg_catalog.setval(pg_catalog.pg_get_serial_sequence(table_name, 'id')::regclass, (SELECT max((r ->> 'id')::bigint) FROM jsonb_array_elements(rows) r));
+        END IF;
+    EXCEPTION WHEN OTHERS THEN
+        PERFORM public.restore_close(false);
+        RETURN -1;
+    END;
+
+    PERFORM pg_catalog.set_config('app.actor', coalesce(previous_actor, ''), true);
+    PERFORM pg_catalog.set_config('app.domain', coalesce(previous_domain, ''), true);
+    RETURN loaded;
+END
+$load$;
+
+-- The close of a restore, as the 202612140600 had it, giving back at the end the actor and the domain the transaction declared before it.
+CREATE OR REPLACE FUNCTION public.restore_close(approved boolean) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $close$
+DECLARE
+    declared integer;
+    previous_actor text := pg_catalog.current_setting('app.actor', true);
+    previous_domain text := pg_catalog.current_setting('app.domain', true);
+BEGIN
+    PERFORM public.restore_require_open();
+    IF approved THEN
+        UPDATE public.person SET active = false WHERE id IN (SELECT person_id FROM public.restore_inactive);
+        DELETE FROM public.content_domain;
+        PERFORM pg_catalog.set_config('app.actor', 'system:copy', true);
+        FOR declared IN SELECT id FROM public.domain LOOP
+            PERFORM pg_catalog.set_config('app.domain', declared::text, true);
+            INSERT INTO public.content_domain SELECT declared, 'item_text', count(*) FROM content.item_text WHERE emptied_at IS NULL HAVING count(*) > 0;
+            INSERT INTO public.content_domain SELECT declared, 'reversal_map', count(*) FROM content.reversal_map WHERE emptied_at IS NULL HAVING count(*) > 0;
+        END LOOP;
+        PERFORM pg_catalog.set_config('app.actor', coalesce(previous_actor, ''), true);
+        PERFORM pg_catalog.set_config('app.domain', coalesce(previous_domain, ''), true);
+    END IF;
+
+    INSERT INTO public.restore_window (state, approved) VALUES ('closed', approved);
+END
+$close$;

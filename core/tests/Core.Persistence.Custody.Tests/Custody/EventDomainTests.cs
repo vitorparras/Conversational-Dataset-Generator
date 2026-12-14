@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Globalization;
 using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -7,7 +9,8 @@ namespace Core.Persistence.Tests.Custody;
 /// <summary>
 /// The function that tells the audit the domain of the item of an event, over a database with two domains, a batch in each, an item in the second and a grant in the second: the answer is
 /// the number of the domain and nothing else, whatever domain the session declared, and no table that holds material is read to find it. The function that lists the items of one
-/// domain, which the filter of the audit by domain uses, answers only identifiers, and the page filtered by domain finds the domain only of the events it shows (#1300).
+/// domain, which the filter of the audit by domain uses, answers only identifiers, and the page filtered by domain finds the domain only of the events it shows (#1300) and lists the
+/// items of the domain once, over a large stock too.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class EventDomainTests
@@ -65,6 +68,17 @@ public sealed class EventDomainTests
 
     private const string RefusedEvent = "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
         + "SELECT id, false, 'person', id, 'access_refused', 'route_not_reached', 'zqx-rota-recusada' FROM public.person WHERE name = 'zqx-annotator'";
+
+    // The same as the copy of the function of the domain, for the function that lists the items of one domain; its parameter is not qualified, so only the name changes.
+    private const string CopyOfTheListing = """
+        DO $copy$
+        BEGIN
+            EXECUTE replace(pg_catalog.pg_get_functiondef('public.domain_event_items(integer)'::regprocedure), 'public.domain_event_items(', 'public.zqx_domain_event_items(');
+        END
+        $copy$
+        """;
+
+    private const int Stock = 20_000;
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -183,6 +197,38 @@ public sealed class EventDomainTests
 
         Assert.Equal((CustodyStep.DomainGranted, "zqx-domain-b"), (Assert.Single(page).Step, page[0].Domain));
         Assert.Equal(["1"], await database.FirstColumnAsOwnerAsync("SELECT count(*)::text FROM public.zqx_calls"));
+    }
+
+    /// <summary>
+    /// The page filtered by the second domain over a stock of twenty thousand events of grants in each of the two domains: the items of the domain are listed once for the query, and
+    /// the time the page took is written to the output of the test, with no bound, since the time of a shared machine of the integration varies.
+    /// </summary>
+    [DatabaseFact]
+    public async Task PageFilteredByDomainOverALargeStockListsTheItemsOfTheDomainOnce()
+    {
+        await using var database = await WorldAsync();
+        await database.RunAsOwnerAsync(
+            Grant.Replace("SELECT id, 2,", "SELECT id, 1,", StringComparison.Ordinal),
+            GrantedEvent.Replace("WHERE g.domain_id = 2", $"CROSS JOIN generate_series(1, {Stock}) WHERE g.domain_id IN (1, 2)", StringComparison.Ordinal),
+            "ANALYZE public.custody_event",
+            "CREATE TABLE public.zqx_listings (called integer)",
+            "GRANT INSERT ON public.zqx_listings TO app",
+            CopyOfTheListing,
+            "GRANT EXECUTE ON FUNCTION public.zqx_domain_event_items(integer) TO app",
+            "CREATE OR REPLACE FUNCTION public.domain_event_items(of_domain integer) RETURNS TABLE (item_kind text, item_id bigint) LANGUAGE plpgsql VOLATILE AS "
+            + "$zqx$ BEGIN INSERT INTO public.zqx_listings VALUES (1); RETURN QUERY SELECT * FROM public.zqx_domain_event_items(of_domain); END $zqx$");
+        await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
+        var filter = new AccessFilter(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1)) { Domain = "zqx-domain-b" };
+
+        var clock = Stopwatch.StartNew();
+        var page = await new AccessSeries(source).PageAsync(filter, Token);
+        clock.Stop();
+        TestContext.Current.TestOutputHelper?.WriteLine(string.Create(
+            CultureInfo.InvariantCulture, $"page filtered by domain over {2 * Stock} events: {clock.Elapsed.TotalMilliseconds:F0} ms"));
+
+        Assert.Equal(filter.Take, page.Count);
+        Assert.Equal(["zqx-domain-b"], page.Select(line => line.Domain).Distinct());
+        Assert.Equal(["1"], await database.FirstColumnAsOwnerAsync("SELECT count(*)::text FROM public.zqx_listings"));
     }
 
     private static int? IntOf(NpgsqlDataReader reader, int column) => reader.IsDBNull(column) ? null : reader.GetInt32(column);

@@ -113,7 +113,7 @@ public sealed class NoticeScreensRouteTests
         private readonly ScratchDatabase database;
         private readonly NpgsqlDataSource source;
 
-        private World(ScratchDatabase database, NpgsqlDataSource source, SessionedHost host)
+        internal World(ScratchDatabase database, NpgsqlDataSource source, SessionedHost host)
         {
             this.database = database;
             this.source = source;

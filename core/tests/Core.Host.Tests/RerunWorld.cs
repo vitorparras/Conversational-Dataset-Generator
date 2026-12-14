@@ -31,7 +31,7 @@ internal sealed class RerunWorld : IAsyncDisposable
     private RerunService? worker;
     private ServiceProvider? host;
 
-    private RerunWorld(SubmissionWorld submissions, long batch)
+    internal RerunWorld(SubmissionWorld submissions, long batch)
     {
         Submissions = submissions;
         Batch = batch;

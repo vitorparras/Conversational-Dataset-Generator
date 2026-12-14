@@ -25,7 +25,7 @@ internal sealed class FidelityWorld : IAsyncDisposable
     private readonly ScratchDatabase database;
     private readonly SyntheticCustody custody;
 
-    private FidelityWorld(ScratchDatabase database, NpgsqlDataSource dataSource, SyntheticCustody custody)
+    internal FidelityWorld(ScratchDatabase database, NpgsqlDataSource dataSource, SyntheticCustody custody)
     {
         this.database = database;
         DataSource = dataSource;

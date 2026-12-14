@@ -9,7 +9,7 @@ namespace Core.Persistence.Tests.Fixtures;
 /// </summary>
 internal sealed class RestoredCopy : IAsyncDisposable
 {
-    private RestoredCopy(ScratchDatabase database, NpgsqlDataSource app)
+    internal RestoredCopy(ScratchDatabase database, NpgsqlDataSource app)
     {
         Database = database;
         App = app;

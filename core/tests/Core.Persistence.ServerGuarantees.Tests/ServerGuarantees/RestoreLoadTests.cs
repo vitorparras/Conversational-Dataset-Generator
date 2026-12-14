@@ -373,7 +373,7 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
 
     private sealed class Destination : IAsyncDisposable
     {
-        private Destination(ScratchDatabase database, NpgsqlDataSource app)
+        internal Destination(ScratchDatabase database, NpgsqlDataSource app)
         {
             Database = database;
             App = app;

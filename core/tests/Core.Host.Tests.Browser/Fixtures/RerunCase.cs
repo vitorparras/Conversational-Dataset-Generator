@@ -20,7 +20,7 @@ internal sealed class RerunCase : IAsyncDisposable
     /// <summary>How many items the accepted batch holds.</summary>
     public const int Items = 3;
 
-    private RerunCase(ScreenHost host)
+    internal RerunCase(ScreenHost host)
     {
         Host = host;
     }

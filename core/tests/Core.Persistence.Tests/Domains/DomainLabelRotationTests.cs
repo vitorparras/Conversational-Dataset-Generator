@@ -230,7 +230,7 @@ public sealed class DomainLabelRotationTests
 
     private sealed class World : IAsyncDisposable
     {
-        private World(ScratchDatabase database, NpgsqlDataSource dataSource)
+        internal World(ScratchDatabase database, NpgsqlDataSource dataSource)
         {
             Database = database;
             DataSource = dataSource;

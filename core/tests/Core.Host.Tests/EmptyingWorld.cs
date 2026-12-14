@@ -38,7 +38,7 @@ internal sealed class EmptyingWorld : IAsyncDisposable
 
     private readonly ScratchDatabase database;
 
-    private EmptyingWorld(ScratchDatabase database, NpgsqlDataSource source, long[] people)
+    internal EmptyingWorld(ScratchDatabase database, NpgsqlDataSource source, long[] people)
     {
         this.database = database;
         Source = source;

@@ -33,7 +33,7 @@ internal sealed class ReversalCase : IAsyncDisposable
 
     private readonly PostGate gate;
 
-    private ReversalCase(ScreenHost host, string second, long secondId, PostGate gate)
+    internal ReversalCase(ScreenHost host, string second, long secondId, PostGate gate)
     {
         Host = host;
         Second = second;

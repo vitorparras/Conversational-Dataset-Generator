@@ -37,7 +37,7 @@ internal sealed class ConversationRerun : IAsyncDisposable
 
     private readonly RerunAnswers answers = new();
 
-    private ConversationRerun(RerunWorld world, GroupTableRecognizer recognizer)
+    internal ConversationRerun(RerunWorld world, GroupTableRecognizer recognizer)
     {
         World = world;
         Recognizer = recognizer;

@@ -18,7 +18,7 @@ internal sealed class AuditedTable : IAsyncDisposable
     private readonly ScratchDatabase database;
     private readonly string suffix = $"{Guid.NewGuid():N}";
 
-    private AuditedTable(ScratchDatabase database)
+    internal AuditedTable(ScratchDatabase database)
     {
         this.database = database;
         Name = $"zqx_material_{suffix}";

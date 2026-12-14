@@ -36,7 +36,7 @@ internal sealed class NoticeCase : IAsyncDisposable
     private readonly bool broken;
     private readonly PersonPool pool;
 
-    private NoticeCase(ScreenHost host, bool broken, PersonPool pool)
+    internal NoticeCase(ScreenHost host, bool broken, PersonPool pool)
     {
         Host = host;
         this.broken = broken;
@@ -180,7 +180,7 @@ internal sealed class NoticeCase : IAsyncDisposable
     }
 
     /// <summary>The people made before the chain is broken, which the tests take one by one, by function.</summary>
-    private sealed class PersonPool
+    internal sealed class PersonPool
     {
         private readonly Dictionary<string, Queue<PersonOfTheRun>> made = [];
 

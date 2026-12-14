@@ -30,7 +30,7 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
 {
     internal const string Browser = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8";
 
-    private SampleReviewWorld(SubmissionWorld submissions, SessionedHost host,
+    internal SampleReviewWorld(SubmissionWorld submissions, SessionedHost host,
         (long Batch, (long Curator, long Colleague, long Stranger) people) ids,
         (int? Size, (string, string)[] Conversation, NpgsqlDataSource Desk, SampleReviewDesk Review, StrongBox<Func<Task>?> BeforeTexts) shape)
     {

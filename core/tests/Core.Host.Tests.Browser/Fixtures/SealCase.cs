@@ -13,7 +13,7 @@ internal sealed class SealCase : IAsyncDisposable
 {
     private readonly KeptLog keeper;
 
-    private SealCase(ScreenHost host, KeptLog keeper)
+    internal SealCase(ScreenHost host, KeptLog keeper)
     {
         Host = host;
         this.keeper = keeper;

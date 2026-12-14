@@ -67,7 +67,7 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
         var (writing, person, domain) = await SceneAsync();
         _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
 
-        var refusal = await database.RefusedToOwnerAsync($"UPDATE public.domain_grant SET function_name = 'Anotação' WHERE person_id = {person.Id}");
+        var refusal = await RefusedChangeAsync("function_name = 'Anotação'", person.Id);
 
         Assert.Equal(PostgresErrorCodes.RestrictViolation, refusal.SqlState);
         Assert.Equal([GrantsDatabase.Curating(domain)], await (await database.ReadingAsync()).GrantedToAsync(person.Id, Token));
@@ -79,7 +79,7 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
         var (writing, person, domain) = await SceneAsync();
         _ = await writing.GrantAsync(person.Name, domain, GrantsDatabase.Terms(30), Token);
 
-        var refusal = await database.RefusedToOwnerAsync($"UPDATE public.domain_grant SET function_name = NULL WHERE person_id = {person.Id}");
+        var refusal = await RefusedChangeAsync("function_name = NULL", person.Id);
 
         Assert.Equal((PostgresErrorCodes.CheckViolation, "domain_grant_function_required"), (refusal.SqlState, refusal.ConstraintName));
     }
@@ -173,6 +173,13 @@ public sealed class DomainGrantFunctionTests(PeopleDatabase database) : IClassFi
         _ = asked.Parameters.AddWithValue("administration", PersonFunctions.Administration);
         _ = asked.Parameters.AddWithValue("audit", PersonFunctions.Audit);
         return await asked.ExecuteScalarAsync(Token);
+    }
+
+    private async Task<PostgresException> RefusedChangeAsync(string assignment, long personId)
+    {
+        await using var change = owner!.CreateCommand($"UPDATE public.domain_grant SET {assignment} WHERE person_id = @person");
+        _ = change.Parameters.AddWithValue("person", personId);
+        return await Assert.ThrowsAsync<PostgresException>(() => change.ExecuteNonQueryAsync(Token));
     }
 
     private static string Insert(long personId, string domain, string function) =>

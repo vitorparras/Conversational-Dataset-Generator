@@ -1,5 +1,8 @@
+using Core.Host.Submissions;
 using Core.Ingestion;
+using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Core.Host.Tests.Submissions;
 
@@ -64,5 +67,25 @@ public sealed class SubmissionStructureTests
 
         Assert.NotNull(outcome.Batch);
         Assert.Equal(["0|-|08:00|-|-"], await world.StoredAsync(Structures));
+    }
+
+    // The only reader there is reads no document, so the storing step proves it, with a material the conference would accept as one.
+    [DatabaseFact]
+    public async Task DocumentLeavesWithThePositionOfEachSectionAndNothingElse()
+    {
+        await using var world = await SubmissionWorld.CreateAsync();
+        var conditions = OriginConditions.Of([SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest]);
+        var batches = new IngestionBatches(world.DataSource, conditions);
+        var opened = await batches.OpenAsync(new BatchOpening(SubmissionWorld.Domain, SubmissionWorld.Person), TestContext.Current.CancellationToken);
+        var instant = new DateTimeOffset(2031, 3, 4, 8, 0, 0, TimeSpan.Zero);
+        var material = new ReadMaterial([new ReadUnit("ZQXTERCEIRO", null, instant, null, []), new ReadUnit("ZQXQUARTO", null, instant, null, [])]);
+        var document = SubmissionWorld.AcceptedAs(MaterialForm.Document, material);
+        var kept = new SubmissionStoring.Kept(SubmissionWorld.Domain, opened.BatchId!.Value, material, MaterialForm.Document, document, SubmissionWorld.Person);
+
+        var intake = SubmissionWorld.Intake(1_000_000, conditions, world.Content, world.DataSource);
+        var stored = await new SubmissionStoring.Keeper(batches, intake, NullLogger.Instance).KeepAsync(kept, TestContext.Current.CancellationToken);
+
+        Assert.Equal(SubmissionStoring.Keeping.Kept, stored);
+        Assert.Equal(["0|-|-|-", "1|-|-|-"], await world.StoredAsync(Structures));
     }
 }

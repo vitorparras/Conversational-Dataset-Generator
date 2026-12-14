@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Persistence.People;
@@ -19,9 +18,9 @@ internal sealed class AccountCase : IAsyncDisposable
     /// <summary>The domain the grants of <see cref="GrantAsync"/> are in.</summary>
     public const string Domain = "zqx-dominio-conta";
 
-    private readonly LogKeeper keeper;
+    private readonly KeptLog keeper;
 
-    internal AccountCase(ScreenHost host, LogKeeper keeper)
+    internal AccountCase(ScreenHost host, KeptLog keeper)
     {
         Host = host;
         this.keeper = keeper;
@@ -31,11 +30,11 @@ internal sealed class AccountCase : IAsyncDisposable
     public ScreenHost Host { get; }
 
     /// <summary>Every line the host logged, with its scopes and its message, as text.</summary>
-    public string Log => string.Join('\n', keeper.Lines);
+    public string Log => keeper.Text;
 
     public static async Task<AccountCase> StartAsync(CancellationToken cancellationToken)
     {
-        var keeper = new LogKeeper();
+        var keeper = new KeptLog();
         var host = await ScreenHost.StartAsync(
             new ScreenParts
             {
@@ -72,29 +71,4 @@ internal sealed class AccountCase : IAsyncDisposable
     private static string Grant(string person, string function, string from, string until) =>
         "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name) "
         + $"SELECT p.id, d.id, {from}, {until}, 'zqx-finalidade: a conta', 'zqx-termo/2', '{function}' FROM public.person p, public.domain d WHERE p.name = '{person}' AND d.name = '{Domain}'";
-
-    internal sealed class LogKeeper : ILoggerProvider
-    {
-        public ConcurrentQueue<string> Lines { get; } = new();
-
-        public ILogger CreateLogger(string categoryName) => new Keeping(categoryName, Lines);
-
-        public void Dispose()
-        {
-        }
-
-        private sealed class Keeping(string category, ConcurrentQueue<string> lines) : ILogger
-        {
-            public IDisposable? BeginScope<TState>(TState state)
-                where TState : notnull => null;
-
-            public bool IsEnabled(LogLevel logLevel) => true;
-
-            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-            {
-                ArgumentNullException.ThrowIfNull(formatter);
-                lines.Enqueue($"{category}: {formatter(state, exception)} {exception}");
-            }
-        }
-    }
 }

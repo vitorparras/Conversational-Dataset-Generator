@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Persistence.Custody;
@@ -24,9 +23,9 @@ internal sealed class PeopleCase : IAsyncDisposable
     private const int ListedCount = 46;
     private const int DeactivatedEvery = 10;
 
-    private readonly LogKeeper keeper;
+    private readonly KeptLog keeper;
 
-    internal PeopleCase(ScreenHost host, LogKeeper keeper)
+    internal PeopleCase(ScreenHost host, KeptLog keeper)
     {
         Host = host;
         this.keeper = keeper;
@@ -40,11 +39,11 @@ internal sealed class PeopleCase : IAsyncDisposable
         [.. Enumerable.Range(1, ListedCount).Select(number => new Seed($"{Prefix}{number:00}", PersonFunctions.Accepted[number % PersonFunctions.Accepted.Count], number % DeactivatedEvery != 0))];
 
     /// <summary>Every line the host logged, with its category and its message, as text.</summary>
-    public string Log => string.Join('\n', keeper.Lines);
+    public string Log => keeper.Text;
 
     public static async Task<PeopleCase> StartAsync(CancellationToken cancellationToken)
     {
-        var keeper = new LogKeeper();
+        var keeper = new KeptLog();
         var host = await ScreenHost.StartAsync(
             new ScreenParts
             {
@@ -102,29 +101,4 @@ internal sealed class PeopleCase : IAsyncDisposable
 
     /// <summary>One person of the list: the name, the function and whether the person is active.</summary>
     internal sealed record Seed(string Name, string Function, bool Active);
-
-    internal sealed class LogKeeper : ILoggerProvider
-    {
-        public ConcurrentQueue<string> Lines { get; } = new();
-
-        public ILogger CreateLogger(string categoryName) => new Keeping(categoryName, Lines);
-
-        public void Dispose()
-        {
-        }
-
-        private sealed class Keeping(string category, ConcurrentQueue<string> lines) : ILogger
-        {
-            public IDisposable? BeginScope<TState>(TState state)
-                where TState : notnull => null;
-
-            public bool IsEnabled(LogLevel logLevel) => true;
-
-            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-            {
-                ArgumentNullException.ThrowIfNull(formatter);
-                lines.Enqueue($"{category}: {formatter(state, exception)} {exception}");
-            }
-        }
-    }
 }

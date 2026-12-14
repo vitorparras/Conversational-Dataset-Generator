@@ -120,7 +120,7 @@ public sealed class ItemListingPageTests
     public async Task EmptiedItemAndItemWithAReversalWaitingAreMarkedAndFilteredByCondition()
     {
         await using var world = await IngestionWorld.CreateAsync();
-        using var custody = SyntheticCustody.Holding(["texto-bruto/1/v1", "mapa-reversao/1/v1"]);
+        using var custody = SyntheticCustody.Holding("texto-bruto/1/v1", "mapa-reversao/1/v1");
         var batch = await IngestionWorld.OpenAsync(world);
         var held = await MarkedAsync(world, custody, batch, ItemTexts.Marker());
         var emptied = await MarkedAsync(world, custody, batch, ItemTexts.Marker());

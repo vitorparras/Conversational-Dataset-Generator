@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Core.Persistence.Content;
 using Core.Persistence.People;
@@ -69,6 +70,7 @@ public sealed class SecondLayerTests
     }
 
     /// <summary>What a transaction that declares the second domain and no actor sees of the items, and the state the database answers its write of one with.</summary>
+    [SuppressMessage("Security", "CA2100", Justification = "The statement interpolates only the version of the sanitization the fixtures hold, a constant of the test.")]
     private static async Task<(long Seen, string Refused)> WithoutActorAsync(string connectionString)
     {
         await using var connection = await Sql.OpenAsync(connectionString);

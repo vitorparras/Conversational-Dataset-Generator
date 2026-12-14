@@ -421,6 +421,7 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
         /// Runs the call in a transaction that declared a person and the second domain before it, and answers what the call answered and the actor and the domain the transaction
         /// holds after it.
         /// </summary>
+        [SuppressMessage("Security", "CA2100", Justification = "The call is a literal of the calling test, never input.")]
         internal async Task<(string Answer, string Declared)> DeclaredAroundAsync(string call, string? rows)
         {
             await using var connection = await App.OpenConnectionAsync(TestContext.Current.CancellationToken);

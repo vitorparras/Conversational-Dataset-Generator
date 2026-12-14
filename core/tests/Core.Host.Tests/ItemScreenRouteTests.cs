@@ -66,16 +66,33 @@ public sealed partial class ItemScreenRouteTests
     {
         await using var world = await ReversalScreensWorld.StartAsync(refusals: true);
         var (item, _) = await world.ItemAsync();
-        // The grant ended in the domain of the item; the domain of work, the one in force, is another, and it alone decides what the item answers.
-        await world.Submissions.Database.RunAsOwnerAsync(
-            "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name) "
-            + $"VALUES ({world.Other}, {SubmissionWorld.Domain}, now() - interval '2 days', now() - interval '1 day', 'zqx-finalidade: os testes', 'zqx-termo/1', 'Curadoria do acervo')");
-
         var own = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
-        var expired = await world.GetAsync(ScreenPaths.CollectionItemOf(item), world.Other);
+        // The gate of the world still lets the curator in; the grant the database holds is the one that ended, and it alone makes the same address answer otherwise.
+        await world.Submissions.Database.RunAsOwnerAsync(
+            $"UPDATE public.domain_grant SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE person_id = {world.Curator} AND domain_id = {SubmissionWorld.Domain}");
+
+        var expired = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (own.Status, expired.Status));
-        Assert.Equal($"{world.Other}|person|{world.Other}|route_not_reached|acervo/itens/id", await world.ScalarAsync(Refusals));
+        Assert.Equal($"{world.Curator}|person|{world.Curator}|route_not_reached|acervo/itens/id", await world.ScalarAsync(Refusals));
+        Assert.Equal("0", await world.ScalarAsync(Readings));
+    }
+
+    // The gate and the facts let the curator through; the grant ended right after, before the text: the item answers as the review does, with 403, the same notice and no reading.
+    [DatabaseFact]
+    public async Task ItemWhoseGrantEndsBetweenTheGateAndTheReadingIsForbiddenAndReadsNoText()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var (item, marker) = await world.ItemAsync();
+        world.BeforeTheNextKey(() => world.Submissions.Database.RunAsOwnerAsync(
+            $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {world.Curator} AND domain_id = {SubmissionWorld.Domain}"));
+
+        var refused = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion));
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
+        Assert.Contains($"<title>{WithoutGrantScreen.Title}", refused.Page, StringComparison.Ordinal);
+        Assert.Contains(WithoutGrantScreen.Explained, refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(marker, refused.Page, StringComparison.Ordinal);
         Assert.Equal("0", await world.ScalarAsync(Readings));
     }
 

@@ -221,6 +221,9 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     /// <summary>From now on the key reads as unreadable, as a file damaged after the start would.</summary>
     internal void LoseTheKey() => key.Lost = true;
 
+    /// <summary>Does the act once, the next time the key is read, which on the screen of an item is after the gate and the facts let the person through and before the text is read.</summary>
+    internal void BeforeTheNextKey(Func<Task> act) => key.Before = act;
+
     private static long Parsed(string id) => long.Parse(id, NumberStyles.None, CultureInfo.InvariantCulture);
 
     private async Task<Reply> SendAsync(HttpRequestMessage request, long? person)
@@ -235,18 +238,30 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     {
         public string Origin => "zqx-test";
 
+        private Func<Task>? before;
+
         internal bool Lost { get; set; }
 
-        public Task<MasterKeyReading> ReadAsync(CancellationToken cancellationToken)
+        internal Func<Task>? Before
         {
+            set => before = value;
+        }
+
+        public async Task<MasterKeyReading> ReadAsync(CancellationToken cancellationToken)
+        {
+            if (Interlocked.Exchange(ref before, null) is { } act)
+            {
+                await act();
+            }
+
             if (Lost)
             {
-                return Task.FromResult(MasterKeyReading.Unreadable("zqx-chave-ilegivel"));
+                return MasterKeyReading.Unreadable("zqx-chave-ilegivel");
             }
 
             var key = Enumerable.Range(0, MasterKey.Length).Select(index => (byte)(0x5A ^ ((index * 29) + 3))).ToArray();
             var secret = Enumerable.Range(0, MasterKey.Length).Select(index => (byte)(0xA7 ^ ((index * 31) + 11))).ToArray();
-            return Task.FromResult(MasterKeyReading.FromBytes(key, DerivationLabels.Of(Labels), CustodyEpochs.Of(new Dictionary<int, byte[]> { [1] = secret }), "zqx-test"));
+            return MasterKeyReading.FromBytes(key, DerivationLabels.Of(Labels), CustodyEpochs.Of(new Dictionary<int, byte[]> { [1] = secret }), "zqx-test");
         }
     }
 

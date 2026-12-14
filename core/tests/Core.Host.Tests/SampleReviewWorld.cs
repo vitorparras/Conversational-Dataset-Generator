@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
+using System.Runtime.CompilerServices;
 using Core.Boundary.Contracts;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
@@ -31,8 +32,9 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
 
     private SampleReviewWorld(SubmissionWorld submissions, SessionedHost host,
         (long Batch, (long Curator, long Colleague, long Stranger) people) ids,
-        (int? Size, (string, string)[] Conversation, NpgsqlDataSource Desk, SampleReviewDesk Review) shape)
+        (int? Size, (string, string)[] Conversation, NpgsqlDataSource Desk, SampleReviewDesk Review, StrongBox<Func<Task>?> BeforeTexts) shape)
     {
+        beforeTexts = shape.BeforeTexts;
         DeskSource = shape.Desk;
         Desk = shape.Review;
         Submissions = submissions;
@@ -44,6 +46,8 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
         Reviews = new BatchReviews(submissions.DataSource, shape.Size);
         Conversation = shape.Conversation;
     }
+
+    private readonly StrongBox<Func<Task>?> beforeTexts;
 
     internal SessionedHost Host { get; }
 
@@ -78,6 +82,9 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
     /// <summary>Takes the database away from the desk and from the register, as a server that stops answering does, while the session of the person still holds.</summary>
     internal ValueTask LoseDatabaseAsync() => DeskSource.DisposeAsync();
 
+    /// <summary>Does the act once, in the next request that opens the texts of the sample, after the gate and the batch let it through and before any text is read.</summary>
+    internal void BeforeTheNextTexts(Func<Task> act) => beforeTexts.Value = act;
+
     /// <summary>A world with the batch open and its sample not drawn yet.</summary>
     /// <param name="size">The size of the sample the installation declares; none when it declares none.</param>
     /// <param name="messages">How many messages the conversation of the batch has, which is how many items.</param>
@@ -107,12 +114,23 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
             new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System),
             new PersonNotices(source));
         var held = NpgsqlDataSource.Create(submissions.Database.AppConnectionString);
+        var beforeTexts = new StrongBox<Func<Task>?>();
         var desk = new SampleReviewDesk(
             new BatchReviews(held, size),
             new SampleMarks(held),
             new CopyClosing(new BatchApprovals(held), new IngestionBatches(held, OriginConditions.Of(["zqx_media"]))),
             new SampleRefusals(held),
-            new PersonRegistry(held), _ => Task.FromResult(new SampleTextAccess(new SampleTextReader(held, submissions.Content), null)), size);
+            new PersonRegistry(held),
+            async _ =>
+            {
+                if (Interlocked.Exchange(ref beforeTexts.Value, null) is { } act)
+                {
+                    await act();
+                }
+
+                return new SampleTextAccess(new SampleTextReader(held, submissions.Content), null);
+            },
+            size);
         var host = await SessionedHost.StartAsync(
             services => (log is null ? services : services.AddSingleton(log))
                 .AddSingleton(staff).AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held)).AddSingleton(desk)
@@ -123,7 +141,7 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
                 BatchRoutes.Map(routes);
             },
             Token);
-        return new SampleReviewWorld(submissions, host, (outcome.Batch!.Value, (curator, colleague, stranger)), (size, conversation, held, desk));
+        return new SampleReviewWorld(submissions, host, (outcome.Batch!.Value, (curator, colleague, stranger)), (size, conversation, held, desk, beforeTexts));
     }
 
     internal string ReviewRoute => RouteOf(Batch);

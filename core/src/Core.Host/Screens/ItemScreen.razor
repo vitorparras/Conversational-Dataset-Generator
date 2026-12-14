@@ -116,7 +116,6 @@ else
 
     private static string Unopened(ContentReadOutcome outcome) => outcome switch
     {
-        ContentReadOutcome.WithoutGrant => "Sua concessão neste domínio não está vigente, e o texto não foi aberto. Quem administra o sistema é quem concede.",
         ContentReadOutcome.Withheld => WithheldNote,
         ContentReadOutcome.NotRecorded => "A leitura não pôde ser registrada, e o texto não foi aberto. Tente de novo.",
         ContentReadOutcome.LabelMissing or ContentReadOutcome.KeyLossDeclared => "A chave deste item não está disponível, e o texto não foi aberto.",

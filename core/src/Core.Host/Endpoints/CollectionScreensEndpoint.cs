@@ -99,6 +99,11 @@ internal static class CollectionScreensEndpoint
             return ScreenResult.Unavailable(context);
         }
 
+        if (read?.Outcome == ContentReadOutcome.WithoutGrant)
+        {
+            return ScreenResult.WithoutGrant(context);
+        }
+
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(ItemScreen.Entry)] = facts.Entry,

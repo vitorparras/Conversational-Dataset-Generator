@@ -61,6 +61,14 @@ internal static class ScreenResult
         return page;
     }
 
+    /// <summary>The page of a reading whose grant ended after the gate let the person in, with 403: no text was opened, and the item and the review answer it alike.</summary>
+    internal static RazorComponentResult<ScreenFrame> WithoutGrant(HttpContext context)
+    {
+        var page = Of(context, typeof(WithoutGrantScreen), WithoutGrantScreen.Title);
+        page.StatusCode = StatusCodes.Status403Forbidden;
+        return page;
+    }
+
     /// <summary>The same page with 503, for a screen whose service the host does not have or whose session ended meanwhile: what to do, and nothing of why.</summary>
     internal static RazorComponentResult<ScreenFrame> Unavailable(HttpContext context)
     {

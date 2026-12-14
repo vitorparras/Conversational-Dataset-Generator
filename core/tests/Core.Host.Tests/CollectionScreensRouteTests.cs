@@ -267,7 +267,8 @@ public sealed partial class CollectionScreensRouteTests
             + $"SELECT {domain}, '{state}', {person}, 'restrita', CASE WHEN '{state}' = 'open' THEN NULL ELSE now() END, md5(random()::text), 1, encode(sha256('zqx'::bytea), 'hex'), '{origin}'",
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_is_born_open",
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
-        return long.Parse((await world.StoredAsync("SELECT max(id)::text FROM content.ingestion_batch")).Single(), CultureInfo.InvariantCulture);
+        // The owner reads the batches through the row policy, which hides them with no domain declared; the sequence says which was the last.
+        return long.Parse((await world.StoredAsync("SELECT pg_sequence_last_value(pg_get_serial_sequence('content.ingestion_batch', 'id'))::text")).Single(), CultureInfo.InvariantCulture);
     }
 
     // The numbers of the items listed, in the order of the list.

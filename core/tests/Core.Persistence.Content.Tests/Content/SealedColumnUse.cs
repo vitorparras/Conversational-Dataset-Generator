@@ -8,6 +8,12 @@ namespace Core.Persistence.Tests.Content;
 /// </summary>
 internal static partial class SealedColumnUse
 {
+    /// <summary>The sealed columns the statement names at all, read or carried, each as a whole name: a parameter or a longer column that starts with one is not it.</summary>
+    /// <param name="statement">The statement as the query holds it.</param>
+    /// <param name="sealedColumns">The names of the sealed columns.</param>
+    public static IReadOnlyList<string> Named(string statement, IEnumerable<string> sealedColumns) =>
+        [.. sealedColumns.Where(column => Regex.IsMatch(statement, $@"(?<![@\w]){Regex.Escape(column)}\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))];
+
     /// <summary>The sealed columns the statement uses beyond carrying them; none when it only carries them.</summary>
     /// <param name="statement">The statement as the query holds it.</param>
     /// <param name="sealedColumns">The names of the sealed columns.</param>

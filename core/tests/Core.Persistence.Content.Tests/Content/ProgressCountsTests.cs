@@ -46,7 +46,7 @@ public sealed class ProgressCountsTests
         Assert.All([ContentQueries.ReadConditionCounts, ContentQueries.ReadBatchStateCounts], statement =>
         {
             Assert.DoesNotContain("content.item_text", statement, StringComparison.Ordinal);
-            Assert.Empty(sealedColumns.Where(column => statement.Contains(column, StringComparison.Ordinal)));
+            Assert.Empty(SealedColumnUse.Named(statement, sealedColumns));
         });
         Assert.Equal(["Outcome", "Conditions", "ConditionsByBatch", "Batches"], typeof(ProgressRead).GetProperties().Select(property => property.Name));
         Assert.Equal(0L, await world.ScalarAsync(ReadingEvents));

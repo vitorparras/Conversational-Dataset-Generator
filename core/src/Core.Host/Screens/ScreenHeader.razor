@@ -8,7 +8,7 @@
     }
     @if (Active is not null && Granted.Any())
     {
-        <p id="cabecalho-dominio" class="header__domain@(Granted.Skip(1).Any() ? " header__domain--picked" : null)">Domínio: @Active</p>
+        <p id="cabecalho-dominio" class="header__domain@(Granted.Skip(1).Any() ? " header__domain--picked" : null)">Domínio: <strong>@Active</strong></p>
     }
     @if (Collapses)
     {

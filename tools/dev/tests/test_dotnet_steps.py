@@ -104,6 +104,13 @@ class OutputTests(unittest.TestCase):
             dotnet_steps.findings(text, dotnet_steps.DIAGNOSTIC),
         )
 
+    def test_the_failed_tests_are_the_lines_that_start_with_failed_and_a_name(self) -> None:
+        text = "  passed A.Ok (1 ms)\n  failed A.Broken (2 ms)\nfailed\nnot failed B.C\n"
+
+        self.assertEqual(
+            ["failed A.Broken (2 ms)"], dotnet_steps.findings(text, dotnet_steps.FAILED_TEST)
+        )
+
     def test_without_a_match_the_first_lines_show_instead_of_silence(self) -> None:
         self.assertEqual(["boom"], dotnet_steps.findings("boom\n", dotnet_steps.DIAGNOSTIC))
 

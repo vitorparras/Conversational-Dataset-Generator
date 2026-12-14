@@ -12,7 +12,7 @@ BUILD, FORMAT, TESTS = "build_core", "format_core", "test_core"
 WITHOUT_REAL_SERVICE = ("--filter-not-trait", "Category=RealService")
 NO_SERVER = ("-nodeReuse:false", "-p:UseSharedCompilation=false", "-p:UseRazorBuildServer=false")
 DIAGNOSTIC = re.compile(r": (error|warning) ")
-FAILED_TEST = re.compile(r"^\s*failed\s+(.+)$", re.MULTILINE)
+FAILED_TEST = re.compile(r"^failed\s+\S")  # findings reads stripped lines
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 SOLUTION = "core/Core.slnx"
 # The analyzers skip the test code, as its build does; spacing and style do not.

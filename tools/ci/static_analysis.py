@@ -193,7 +193,8 @@ def rule_problems(results: dict[str, Any]) -> list[str]:
 def narrowed(root: Path, run: Run) -> list[str]:
     """Semgrep's own reading of the rule folder: every required rule loads, none with `paths:`."""
     dump = run([TOOL, "show", "dump-config", RULES], root).text
-    loaded = set(re.findall(r'Rule\.id = \("[\w.-]*?([\w-]+)", ', dump))
+    ids = re.findall(r'Rule\.id = \("([\w.-]+)", ', dump)
+    loaded = {rule_id.rsplit(".", 1)[-1] for rule_id in ids}
     whole = dump.count("paths =") == dump.count("paths = None")
     unrestricted = whole and set(REQUIRED_RULES) <= loaded
     return [] if unrestricted else [f"regra de {RULES}/ com `paths:` ou que o semgrep não carrega"]

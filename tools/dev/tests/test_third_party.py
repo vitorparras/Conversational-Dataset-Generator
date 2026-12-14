@@ -198,6 +198,32 @@ class NugetLicenceTests(unittest.TestCase):
 
         self.assertEqual("no arquivo LICENSE.txt do pacote", third_party.nuget_licence(nuspec))
 
+    def test_the_spaces_around_each_field_are_not_part_of_the_licence(self) -> None:
+        cases = {
+            '<license type="expression">\n  PostgreSQL\n</license>': "PostgreSQL",
+            '<license  version="1.0.0" type="file"> LICENSE.txt </license>': (
+                "no arquivo LICENSE.txt do pacote"
+            ),
+            "<licenseUrl> https://example.invalid/terms </licenseUrl>": (
+                "https://example.invalid/terms"
+            ),
+        }
+
+        for nuspec, licence in cases.items():
+            self.assertEqual(licence, third_party.nuget_licence(nuspec), nuspec)
+
+    def test_a_licence_in_a_file_wins_over_an_expression_declared_before_it(self) -> None:
+        nuspec = (
+            '<license type="expression">MIT</license><license type="file">LICENSE.txt</license>'
+        )
+
+        self.assertEqual("no arquivo LICENSE.txt do pacote", third_party.nuget_licence(nuspec))
+
+    def test_of_two_licence_fields_the_first_is_the_licence(self) -> None:
+        nuspec = '<license type="expression">MIT</license><license>Apache-2.0</license>'
+
+        self.assertEqual("MIT", third_party.nuget_licence(nuspec))
+
     def test_a_nuspec_that_declares_nothing_says_so(self) -> None:
         self.assertEqual("não declarada", third_party.nuget_licence("<package/>"))
 

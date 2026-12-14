@@ -105,12 +105,12 @@ def place(mutant: Mutant) -> str:
     )
 
 
-def outside(by: dict[MutantStatus, list[Mutant]]) -> tuple[str, ...]:
+def outside(by: dict[MutantStatus, list[Mutant]]) -> list[str]:
     """The mutants left out of the share, so a switch-off in the code stays visible."""
     broken, ignored = len(by[MutantStatus.NOT_COUNTED]), len(by[MutantStatus.IGNORED])
     if not (broken or ignored):
-        return ()
-    return (f"  fora da conta: {broken} não compilam, {ignored} ignorados ou desligados",)
+        return []
+    return [f"  fora da conta: {broken} não compilam, {ignored} ignorados ou desligados"]
 
 
 def uncounted(result: ModuleResult) -> str | None:

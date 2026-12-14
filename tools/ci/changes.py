@@ -23,7 +23,7 @@ from ci.shared.common import OUTPUT_DIRECTORY, Context, run_process  # noqa: E40
 from ci.shared.step import print_utf8  # noqa: E402
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> None:
     print_utf8()
     parser = argparse.ArgumentParser(description="Imprime heavy=true ou heavy=false para a CI.")
     parser.add_argument("--base", help="ref de comparação (ex.: origin/main)")
@@ -40,13 +40,12 @@ def main(argv: list[str] | None = None) -> int:
         and tested_tree.tested(ctx, args.repository, args.tested_sha)
     ):
         print("heavy=false")
-        return 0
+        return
     decision = changes.verdict(ctx, dispense_verifier=not args.codeql)
     for reason in decision.reasons:
         print(reason, file=sys.stderr)
     print(decision.output)
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

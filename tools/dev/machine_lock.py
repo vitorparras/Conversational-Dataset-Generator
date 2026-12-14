@@ -67,7 +67,7 @@ def machine_lock(
     """Holds the lock for the block; waits ``limit`` seconds for it, then raises TimeoutError."""
     waited = 0.0
     while not try_take(path, time.time()):
-        if waited == 0.0:
+        if not waited:
             say(f"outro build usa a máquina ({path}); aguardando a vez")
         if waited >= limit:
             raise TimeoutError(f"a máquina seguiu ocupada por {limit / 60:.0f} min ({path})")

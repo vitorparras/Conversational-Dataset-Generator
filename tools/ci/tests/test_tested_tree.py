@@ -240,8 +240,7 @@ class CommandLineTests(unittest.TestCase):
             contextlib.redirect_stdout(out),
             contextlib.redirect_stderr(err),
         ):
-            code = changes_script.main(["--tested-sha", "abc", "--repository", REPOSITORY])
-        self.assertEqual(code, 0)
+            changes_script.main(["--tested-sha", "abc", "--repository", REPOSITORY])
         return out.getvalue(), err.getvalue()
 
     def test_a_tested_tree_prints_only_heavy_false(self) -> None:

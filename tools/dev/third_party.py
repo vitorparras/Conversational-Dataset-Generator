@@ -52,9 +52,9 @@ DOTNET_RUNTIME = "Runtime do .NET (Microsoft.NETCore.App e Microsoft.AspNetCore.
 PYTHON_INTERPRETER = "CPython, na distribuição python-build-standalone"
 PYTHON_VERSION = re.compile(r'^PYTHON_VERSION = "([^"]+)"', re.MULTILINE)
 UNDECLARED = "não declarada"
-NUSPEC_FILE = re.compile(r'<license\b[^>]*\btype="file"[^>]*>\s*([^<]+?)\s*</license>')
-NUSPEC_EXPRESSION = re.compile(r"<license\b[^>]*>\s*([^<]+?)\s*</license>")
-NUSPEC_ADDRESS = re.compile(r"<licenseUrl>\s*([^<]+?)\s*</licenseUrl>")
+NUSPEC_LICENCE = re.compile(r"<license\b([^>]*)>([^<]+)</license>")
+NUSPEC_IN_FILE = re.compile(r'\btype="file"')
+NUSPEC_ADDRESS = re.compile(r"<licenseUrl>([^<]+)</licenseUrl>")
 
 
 @dataclass(frozen=True, order=True)
@@ -124,10 +124,13 @@ def with_targets(by_target: Mapping[str, Sequence[Package]]) -> list[Package]:
 
 
 def nuget_licence(nuspec: str) -> str:
-    if in_file := NUSPEC_FILE.search(nuspec):
-        return f"no arquivo {in_file.group(1)} do pacote"
-    found = NUSPEC_EXPRESSION.search(nuspec) or NUSPEC_ADDRESS.search(nuspec)
-    return found.group(1) if found else UNDECLARED
+    licences = [(kind, text.strip()) for kind, text in NUSPEC_LICENCE.findall(nuspec)]
+    if in_file := next((text for kind, text in licences if NUSPEC_IN_FILE.search(kind)), None):
+        return f"no arquivo {in_file} do pacote"
+    if licences:
+        return licences[0][1]
+    found = NUSPEC_ADDRESS.search(nuspec)
+    return found.group(1).strip() if found else UNDECLARED
 
 
 def python_licence(metadata: PackageMetadata) -> str:

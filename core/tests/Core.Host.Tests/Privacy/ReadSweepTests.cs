@@ -35,13 +35,15 @@ public sealed partial class ReadSweepTests
 
     /// <summary>
     /// The reads swept whose every address answers the same and never a page, and how: no rerun is ever started there, since no step of the sanitization changed its version; and the
-    /// revelation opens only for a request authorized, which a person with no authorization of reversal never holds, so it leads to the request, whose page is read in its place. Every
+    /// revelation opens only for a request authorized, which a person with no authorization of reversal never holds, so it leads to the request, whose page is read in its place; the
+    /// reading of an item to annotate answers only the annotation of the domain, and the curator who sweeps reads it as an address that does not exist. Every
     /// other read answers a page at least at one of its addresses, so that the sweep reads a page and not a refusal nor a way to another one.
     /// </summary>
     private static readonly Dictionary<string, HttpStatusCode> Fixed = new(StringComparer.Ordinal)
     {
         ["/sanitizacao/reexecucoes/{id:long}"] = HttpStatusCode.NotFound,
         ["/reversao/meus-pedidos/{id:long}/revelar"] = HttpStatusCode.SeeOther,
+        ["/anotar/itens/{id:long}"] = HttpStatusCode.NotFound,
     };
 
     [DatabaseFact]

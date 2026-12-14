@@ -1,8 +1,12 @@
 using System.Data.Common;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
+
+namespace SemgrepSamples;
 
 internal static class Sample
 {
+    [SuppressMessage("Security", "S2077", Justification = "Planted on purpose: the test of the semgrep SQL rule must find these queries built from text.")]
     internal static void Find(DbDataSource source, DbConnection connection, DbCommand command, string name)
     {
         // ruleid: sql-concatenation-csharp

@@ -30,7 +30,7 @@ internal static class OperatorResetEndpoint
             return ScreenResult.Unavailable(context);
         }
 
-        if (await staff.Registry.NameOfAsync(id, context.RequestAborted) is not { } name)
+        if (id == RequestReader.SessionOf(context) || await staff.Registry.NameOfAsync(id, context.RequestAborted) is not { } name)
         {
             return ScreenResult.NotFound(context);
         }
@@ -48,7 +48,8 @@ internal static class OperatorResetEndpoint
             return ScreenResult.Unavailable(context);
         }
 
-        if (await staff.Registry.NameOfAsync(id, context.RequestAborted) is not { } name)
+        // The own password is changed in the own account, with the current one: the list offers no reset of it, and a post typed by hand does not do it either.
+        if (id == author || await staff.Registry.NameOfAsync(id, context.RequestAborted) is not { } name)
         {
             return ScreenResult.NotFound(context);
         }
@@ -57,17 +58,23 @@ internal static class OperatorResetEndpoint
         var seen = long.TryParse(form?[OperatorResetScreen.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
         if (await reset.ResetAsync(author, id, seen, context.RequestAborted) is not { } done)
         {
-            return WithStatus(Page(context, new OperatorResetScreen.Shown(id, name, Active: true, Mails: false), new() { [nameof(OperatorResetScreen.Stale)] = true }), StatusCodes.Status409Conflict);
+            // A page older than the last reset tells first that the person is no longer active, if they were deactivated since: that is what stops any new reset.
+            return await staff.Registry.ActiveFunctionOfAsync(id, context.RequestAborted) is null
+                ? Deactivated(context, id, name)
+                : WithStatus(Page(context, new OperatorResetScreen.Shown(id, name, Active: true, Mails: false), new() { [nameof(OperatorResetScreen.Stale)] = true }), StatusCodes.Status409Conflict);
         }
 
         return done.Result.Outcome switch
         {
             PersonOutcome.Done => Page(context, new OperatorResetScreen.Shown(id, name, Active: true, done.Channel == ResetChannel.Mailed), new() { [nameof(OperatorResetScreen.Reset)] = AnswerOf(done) }),
-            PersonOutcome.Deactivated => WithStatus(Page(context, new OperatorResetScreen.Shown(id, name, Active: false, Mails: false), new()), StatusCodes.Status409Conflict),
+            PersonOutcome.Deactivated => Deactivated(context, id, name),
             PersonOutcome.NotFound => ScreenResult.NotFound(context),
             _ => ScreenResult.Failure(context),
         };
     }
+
+    private static RazorComponentResult Deactivated(HttpContext context, long id, string name) =>
+        WithStatus(Page(context, new OperatorResetScreen.Shown(id, name, Active: false, Mails: false), new()), StatusCodes.Status409Conflict);
 
     private static OperatorResetScreen.Answer AnswerOf(LinkReset done) => new(done.SessionsEnded, done.Link, done.Channel == ResetChannel.ByHandAfterMailFailed);
 

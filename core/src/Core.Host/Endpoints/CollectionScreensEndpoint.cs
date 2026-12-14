@@ -101,7 +101,13 @@ internal static class CollectionScreensEndpoint
         }
 
         var repeated = opening && facts.Emptied is null && seen != facts.Readings;
-        var read = !opening || facts.Emptied is not null || repeated ? null : await desk.TextAsync(reader, domain, id, context.RequestAborted);
+        var read = !opening || facts.Emptied is not null || repeated ? null : await desk.TextAsync(reader, domain, id, facts.Readings, context.RequestAborted);
+        if (read?.Outcome == ContentReadOutcome.Repeated)
+        {
+            // Another opening of the same page recorded its reading after the count above: answered as a post sent again, with the count as the chain now holds it.
+            return await ShowAsync(id, context, desk, opening: true, seen: -1);
+        }
+
         if (opening && facts.Emptied is null && !repeated && read is null)
         {
             return ScreenResult.Unavailable(context);

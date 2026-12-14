@@ -12,8 +12,9 @@ namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>
 /// The reading of the text of an item of the sample by its own service (issues 822 and 939): the text is the pseudonymized one and never the sanitized nor the raw, the event of the reading
-/// is written once and before the text is opened, the map is never read, an item without the pseudonymized text or withheld shows nothing and records nothing, an item outside the sample is not found
-/// and records nothing, a reading that meets another writer on the chain is repeated, and a reading goes on, recorded, while the chain is broken.
+/// is written once and before the text is opened, the map is never read, an item without the pseudonymized text or withheld shows nothing and records nothing, an item outside the sample
+/// is not found and records nothing, a reader without a grant in force opens nothing and records nothing, a reading that meets another writer on the chain is repeated, and a reading
+/// goes on, recorded, while the chain is broken.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class SampleTextReaderTests
@@ -149,6 +150,19 @@ public sealed class SampleTextReaderTests
         Assert.Equal(
             (ContentReadOutcome.NotRecorded, null, item, CustodyOutcome.Conflict, null),
             (read.Outcome, read.Text, read.RowId, read.Refusal?.Outcome, await world.AsSuperuserAsync(Reads) as string));
+    }
+
+    [DatabaseFact]
+    public async Task AReaderWithoutAGrantInForceOpensNoTextAndNothingIsRecorded()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        using var custody = SyntheticCustody.Holding(Labels);
+        var (batch, item) = await SampledAsync(world, custody);
+        _ = await world.ScalarAsync("UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = @person", ("person", IngestionWorld.Person));
+
+        var read = await ReadAsync(world, custody, batch, item);
+
+        Assert.Equal((ContentReadOutcome.WithoutGrant, null, item, null), (read.Outcome, read.Text, read.RowId, await world.AsSuperuserAsync(Reads) as string));
     }
 
     [Fact]

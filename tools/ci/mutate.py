@@ -4,8 +4,8 @@
     python tools/ci/mutate.py --modules       the matrix, a JSON list of jobs
     python tools/ci/mutate.py --module JOB    one job, `Módulo` or `Módulo@N/M`
 
-The reason of the matrix goes to stderr. The job prints the verdict in the lines the nightly issue
-reads (`sobrevivente:`). Exit 0 only when it passes.
+The job prints the verdict in the lines the nightly issue reads (`sobrevivente:`). Exit 0 only
+when it passes.
 """
 
 from __future__ import annotations

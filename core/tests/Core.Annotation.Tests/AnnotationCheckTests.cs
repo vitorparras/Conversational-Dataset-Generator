@@ -1,6 +1,4 @@
-using Core.Annotation;
-
-namespace Core.Host.Tests.Annotation;
+namespace Core.Annotation.Tests;
 
 /// <summary>
 /// The judgment of an annotation against the version in force (#122): the label written in the order of the version, the principal chosen or derived by the tie from that order,
@@ -19,7 +17,7 @@ public sealed class AnnotationCheckTests
     [Fact]
     public void TwoCategoriesWithAPrincipalAreWrittenInTheOrderOfTheVersion()
     {
-        var verdict = AnnotationCheck.Judge(Version, new AnnotationRequest { Categories = ["zqx-cat-b", "zqx-cat-a"], Principals = ["zqx-cat-b"], Axes = High });
+        var verdict = AnnotationCheck.Judge(Version, new AnnotationRequest(1) { Categories = ["zqx-cat-b", "zqx-cat-a"], Principals = ["zqx-cat-b"], Axes = High });
 
         Assert.Equal(("zqx-cat-a,zqx-cat-b", "zqx-cat-b", false, "zqx-eixo/alto", null), Shape(verdict));
     }
@@ -27,7 +25,7 @@ public sealed class AnnotationCheckTests
     [Fact]
     public void TieDerivesThePrincipalFromTheOrderOfTheVersion()
     {
-        var verdict = AnnotationCheck.Judge(Version, new AnnotationRequest { Categories = ["zqx-cat-b", "zqx-cat-a1"], Tie = true, Axes = High });
+        var verdict = AnnotationCheck.Judge(Version, new AnnotationRequest(1) { Categories = ["zqx-cat-b", "zqx-cat-a1"], Tie = true, Axes = High });
 
         Assert.Equal(("zqx-cat-a1,zqx-cat-b", "zqx-cat-a1", true, "zqx-eixo/alto", null), Shape(verdict));
     }
@@ -35,7 +33,7 @@ public sealed class AnnotationCheckTests
     [Fact]
     public void UndecidedWithAReasonOfTheVersionHasNoLabel()
     {
-        var verdict = AnnotationCheck.Judge(Version, new AnnotationRequest { Undecided = "fora-da-taxonomia" });
+        var verdict = AnnotationCheck.Judge(Version, new AnnotationRequest(1) { Undecided = "fora-da-taxonomia" });
 
         Assert.Equal((string.Empty, null, null, string.Empty, "fora-da-taxonomia"), Shape(verdict));
     }
@@ -43,7 +41,7 @@ public sealed class AnnotationCheckTests
     [Fact]
     public void DomainWithoutAxesNeedsNoValue()
     {
-        var verdict = AnnotationCheck.Judge(Version with { Axes = [] }, new AnnotationRequest { Categories = ["zqx-cat-a"], Principals = ["zqx-cat-a"] });
+        var verdict = AnnotationCheck.Judge(Version with { Axes = [] }, new AnnotationRequest(1) { Categories = ["zqx-cat-a"], Principals = ["zqx-cat-a"] });
 
         Assert.Equal(("zqx-cat-a", "zqx-cat-a", false, string.Empty, null), Shape(verdict));
     }
@@ -51,7 +49,7 @@ public sealed class AnnotationCheckTests
     [Fact]
     public void EachDefectIsNamed()
     {
-        AnnotationRequest decided = new() { Categories = ["zqx-cat-a", "zqx-cat-b"], Principals = ["zqx-cat-a"], Axes = High };
+        AnnotationRequest decided = new(1) { Categories = ["zqx-cat-a", "zqx-cat-b"], Principals = ["zqx-cat-a"], Axes = High };
         AnnotationRequest[] requests =
         [
             decided with { Categories = ["zqx-cat-a", "zqx-cat-x"] },
@@ -65,11 +63,11 @@ public sealed class AnnotationCheckTests
             decided with { Axes = new Dictionary<string, string>(StringComparer.Ordinal) { ["zqx-eixo"] = "alto", ["zqx-outro"] = "alto" } },
             decided with { Axes = new Dictionary<string, string>(StringComparer.Ordinal) { ["zqx-eixo"] = "medio" } },
             decided with { Axes = new Dictionary<string, string>(StringComparer.Ordinal) },
-            new AnnotationRequest { Undecided = "zqx-motivo" },
+            new AnnotationRequest(1) { Undecided = "zqx-motivo" },
             decided with { Undecided = "contexto-insuficiente" },
-            new AnnotationRequest { Undecided = "contexto-insuficiente", Tie = true },
-            new AnnotationRequest { Undecided = "contexto-insuficiente", Principals = ["zqx-cat-a"] },
-            new AnnotationRequest { Undecided = "contexto-insuficiente", Axes = High },
+            new AnnotationRequest(1) { Undecided = "contexto-insuficiente", Tie = true },
+            new AnnotationRequest(1) { Undecided = "contexto-insuficiente", Principals = ["zqx-cat-a"] },
+            new AnnotationRequest(1) { Undecided = "contexto-insuficiente", Axes = High },
         ];
 
         Assert.Equal(

@@ -11,6 +11,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Core.Tests.Architecture/Core.Tests.Architecture.csproj" />
+    <Project Path="tests/Core.Annotation.Tests/Core.Annotation.Tests.csproj" />
     <Project Path="tests/Core.Boundary.Tests/Core.Boundary.Tests.csproj" />
     <Project Path="tests/Core.Host.Analysis.Tests/Core.Host.Analysis.Tests.csproj" />
     <Project Path="tests/Core.Host.Tests/Core.Host.Tests.csproj" />

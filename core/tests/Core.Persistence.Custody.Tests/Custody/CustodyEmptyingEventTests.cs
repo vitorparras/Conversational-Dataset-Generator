@@ -102,6 +102,31 @@ public sealed class CustodyEmptyingEventTests
     }
 
     [Fact]
+    public void EmptyingWithoutAnAuthorIsRefusedByTheAuthorParameter() =>
+        Assert.Equal("author", Assert.Throws<ArgumentNullException>(() => CustodyEvent.Emptied(null!, 9, CustodyReason.ContractRequirement, Protocol)).ParamName);
+
+    [Fact]
+    public void RefusalWithoutAnAuthorIsRefusedByTheAuthorParameter() =>
+        Assert.Equal("author", Assert.Throws<ArgumentNullException>(() => CustodyEvent.EmptyingRefused(null!, 9, CustodyReason.ItemAlreadyEmptied, Protocol)).ParamName);
+
+    [Fact]
+    public void EmptyingForAReasonThatIsNotAMotiveSaysWhoMayEmptyAndWhy() =>
+        Assert.Contains("done by a person", Assert.Throws<ArgumentException>(() => CustodyEvent.Emptied(CustodyAuthor.System, 9, CustodyReason.ContractRequirement, Protocol)).Message, StringComparison.Ordinal);
+
+    [Fact]
+    public void RefusalForAReasonThatIsNotARefusalSaysTheTwoReasons() =>
+        Assert.Contains("emptied already", Assert.Throws<ArgumentException>(() => CustodyEvent.EmptyingRefused(CustodyAuthor.System, 9, CustodyReason.ContentRead, Protocol)).Message, StringComparison.Ordinal);
+
+    [Fact]
+    public void ReferenceThatIsNotAProtocolNumberSaysWhatOneIs()
+    {
+        var refused = Assert.Throws<ArgumentException>(() => CustodyEvent.Emptied(CustodyAuthor.Person(5), 9, CustodyReason.ContractRequirement, "a;b"));
+
+        Assert.Equal("reference", refused.ParamName);
+        Assert.Contains("up to 64 characters", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void EventThatIsNotAnEmptyingCarriesNoReference() =>
         Assert.Null(CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Person, 1), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct).Reference);
 }

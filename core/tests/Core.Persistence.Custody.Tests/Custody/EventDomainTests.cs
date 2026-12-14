@@ -12,11 +12,11 @@ namespace Core.Persistence.Tests.Custody;
 [Trait("Category", "Database")]
 public sealed class EventDomainTests
 {
-    private static readonly string Item = "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, "
+    internal static readonly string Item = "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, "
         + $"sanitization_trail, sanitization_counts) VALUES (2, 2, '\x01', '\x02', '\x05', 1, '\x03', '{ItemTexts.Version}', '\x04', '{{0}}')";
 
     // The pseudonymized text needs its map in the same transaction, as in the other worlds of the tests.
-    private const string MapOfTheItem =
+    internal const string MapOfTheItem =
         "INSERT INTO content.reversal_map (domain_id, batch_id, item_id, entries, dek_epoch, dek_wrapped) SELECT domain_id, batch_id, id, '\x06', 1, '\x07' FROM content.item_text";
 
     private const string Grant = "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "

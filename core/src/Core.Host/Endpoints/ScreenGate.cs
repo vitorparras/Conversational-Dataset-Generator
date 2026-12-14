@@ -144,28 +144,29 @@ internal static class ScreenGate
         }
 
         var granted = inForce.Domains;
-        var active = ActiveOf(context, granted);
+        var (active, changed) = ActiveOf(context, granted);
         var held = active is not null && PersonFunctions.HoldsADomain(function) ? active.Function : function;
         var unread = await administration.Notices.UnreadCountAsync(entered, context.RequestAborted).ConfigureAwait(false);
-        return new ScreenReach(held, granted.Select(grant => grant.Name).ToList()) { Unread = unread, Active = active?.Name };
+        return new ScreenReach(held, granted.Select(grant => grant.Name).ToList()) { Unread = unread, Active = active?.Name, Changed = changed };
     }
 
     /// <summary>
     /// The domain of work: the one the selector sends, if granted, which the session keeps from then on; else the one the session kept, while it is granted; else the first granted.
-    /// A domain not granted changes nothing.
+    /// A domain not granted changes nothing. Whether the selector changed it: choosing the domain already of work changes nothing.
     /// </summary>
-    private static GrantedDomain? ActiveOf(HttpContext context, IReadOnlyList<GrantedDomain> granted)
+    private static (GrantedDomain? Active, bool Changed) ActiveOf(HttpContext context, IReadOnlyList<GrantedDomain> granted)
     {
         var sessions = context.RequestServices.GetRequiredService<SessionStore>();
         var identifier = SessionCookie.Read(context.Request);
+        var kept = sessions.DomainOf(identifier);
+        var before = granted.FirstOrDefault(grant => string.Equals(grant.Name, kept, StringComparison.Ordinal)) ?? (granted.Count > 0 ? granted[0] : null);
         var asked = context.Request.Query[DomainPicker.Field].ToString();
         if (granted.FirstOrDefault(grant => string.Equals(grant.Name, asked, StringComparison.Ordinal)) is { } chosen)
         {
             sessions.Choose(identifier, chosen.Name);
-            return chosen;
+            return (chosen, !string.Equals(chosen.Name, before?.Name, StringComparison.Ordinal));
         }
 
-        var kept = sessions.DomainOf(identifier);
-        return granted.FirstOrDefault(grant => string.Equals(grant.Name, kept, StringComparison.Ordinal)) ?? (granted.Count > 0 ? granted[0] : null);
+        return (before, false);
     }
 }

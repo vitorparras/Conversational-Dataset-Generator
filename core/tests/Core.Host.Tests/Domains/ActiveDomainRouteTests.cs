@@ -101,6 +101,19 @@ public sealed partial class ActiveDomainRouteTests
     }
 
     [DatabaseFact]
+    public async Task TheNoticeOfTheDomainChangedComesOnlyWhenTheChoiceChangesTheDomainOfWork()
+    {
+        await using var screens = await ScreensAsync();
+        var session = screens.Open();
+
+        var same = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Annotated}", session);
+        var changed = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Curated}", session);
+        var again = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Curated}", session);
+
+        Assert.Equal((false, true, false), (Notified(same), Notified(changed), Notified(again)));
+    }
+
+    [DatabaseFact]
     public async Task ChoosingADomainNotGrantedKeepsTheCurrentOne()
     {
         await using var screens = await ScreensAsync();
@@ -127,6 +140,8 @@ public sealed partial class ActiveDomainRouteTests
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (kept, untouched));
     }
+
+    private static bool Notified(string page) => page.Contains(ScreenFrame.ChosenCaption, StringComparison.Ordinal);
 
     /// <summary>The domain the selector of the page marks as the one of work; none when the page has no selector or marks nothing.</summary>
     private static string? Selected(string page) => SelectedOption().Match(page) is { Success: true } found ? found.Groups["domain"].Value : null;

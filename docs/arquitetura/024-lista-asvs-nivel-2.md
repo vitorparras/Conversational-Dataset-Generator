@@ -33,6 +33,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V6.2.9 | Senha longa admitida | `AVeryLongPasswordOutsideTheListIsAdmitted` |
 | V6.3.1 | Contenção de tentativa em massa | `EightEntriesInParallelFromOneOriginWithTheCheckBlockedLetNoMoreThanFourReachIt`; `AnEntryThatIsNotCheckedStillCountsAsARefusalSoTheDelayKeepsRising` |
 | V6.4.1 | Link de reposição guardado só pelo resumo, de uso único, com prazo, e só o mais novo vale | `LinkKeepsOnlyTheDigest`; `LinkDefinesOnce`; `OnlyTheNewestLinkDefines`; `UsedExpiredOrSupersededLinkGetsTheUniformRefusal` |
+| V6.4.3 | A reposição pelo administrador nunca alcança a própria senha, que se troca na própria conta com a atual: a rota e o serviço recusam | `TheAdministratorAskingTheResetOfTheirOwnPasswordGetsTheAnswerOfARouteThatDoesNotExistAndNoLink`; `TheServiceRefusesTheResetOfTheOwnPasswordAndChangesNothing` |
 | V7.2.1 | Sessão conferida no servidor | `RequestWithAnIdentifierNoSessionHasGetsTheSame401` |
 | V7.3.1 | Limite de inatividade | `SessionWithoutActivityForMoreThanTheIdleLimitIsRefusedWithTheIdentifierIntact` |
 | V7.3.2 | Limite absoluto | `SessionInContinuousUseIsRefusedOnceTheAbsoluteLimitPasses`; `ActivityDoesNotRenewTheAbsoluteLimit` |

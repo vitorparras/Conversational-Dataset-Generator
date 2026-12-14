@@ -42,9 +42,15 @@ internal sealed class CredentialReset
 
     /// <summary>
     /// Resets the password of the subject by the author, unless a link was issued after the page counted <paramref name="seen"/>: then nothing is done and the answer is null.
+    /// The own password is never reset: it is changed in the own account, with the current one.
     /// </summary>
     internal async Task<LinkReset?> ResetAsync(long author, long subject, long seen, CancellationToken cancellationToken)
     {
+        if (author == subject)
+        {
+            throw new ArgumentException("The own password is changed in the own account, with the current one, and never reset.", nameof(subject));
+        }
+
         var address = mail.Ready ? await emails.AddressOfAsync(subject, cancellationToken).ConfigureAwait(false) : null;
         var request = new LinkRequest(subject, author, SessionsEnded: 0, address is null ? LinkVia.Manual : LinkVia.Email);
         if (await IssueAsync(request, seen, cancellationToken).ConfigureAwait(false) is not { } done)

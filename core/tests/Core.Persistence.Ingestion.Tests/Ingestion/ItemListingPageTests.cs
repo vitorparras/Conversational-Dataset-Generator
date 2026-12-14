@@ -1,5 +1,12 @@
+using System.Globalization;
+using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Emptying;
+using Core.Persistence.Content.Reversal;
+using Core.Persistence.Content.Writing;
+using Core.Persistence.Custody;
 using Core.Persistence.Ingestion;
+using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
@@ -109,6 +116,33 @@ public sealed class ItemListingPageTests
         Assert.Equal(new CollectionTotals(0, 0), await TotalsAsync(new CollectionFilter { Condition = CollectionCondition.Emptied }));
     }
 
+    [DatabaseFact]
+    public async Task EmptiedItemAndItemWithAReversalWaitingAreMarkedAndFilteredByCondition()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        using var custody = SyntheticCustody.Holding(["texto-bruto/1/v1", "mapa-reversao/1/v1"]);
+        var batch = await IngestionWorld.OpenAsync(world);
+        var held = await MarkedAsync(world, custody, batch, ItemTexts.Marker());
+        var emptied = await MarkedAsync(world, custody, batch, ItemTexts.Marker());
+        var marker = ItemTexts.Marker();
+        var asked = await MarkedAsync(world, custody, batch, marker);
+        Assert.Equal(BatchOutcome.Accepted, (await IngestionWorld.AcceptAsync(world, batch)).Outcome);
+        var curator = await world.PersonAsync("zqx-curator");
+        var emptying = await new ContentEmptier(world.DataSource).EmptyAsync(
+            new ItemEmptying(ContentActor.Person(curator), IngestionWorld.Domain, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0611"), Token);
+        var draft = new ReversalRequestDraft { Item = asked.ToString(CultureInfo.InvariantCulture), Marker = marker, Term = "30", Reason = "zqx-porque", Use = "zqx-uso" };
+        var request = await new ReversalRequests(world.DataSource, custody.Content, TimeProvider.System).AskAsync(IngestionWorld.Domain, curator, draft, Token);
+        Assert.Equal((EmptyingOutcome.Emptied, ReversalOutcome.Recorded), (emptying.Outcome, request.Outcome));
+        var listing = new ItemListing(world.DataSource);
+
+        async Task<IEnumerable<(long, CollectionCondition)>> PageAsync(CollectionCondition? condition) =>
+            (await listing.PageAsync(Actor, IngestionWorld.Domain, new CollectionFilter { Condition = condition }, Token)).Select(entry => (entry.Id, entry.Condition));
+
+        Assert.Equal([(asked, CollectionCondition.Reversal), (emptied, CollectionCondition.Emptied), (held, CollectionCondition.Held)], await PageAsync(null));
+        Assert.Equal([(emptied, CollectionCondition.Emptied)], await PageAsync(CollectionCondition.Emptied));
+        Assert.Equal([(asked, CollectionCondition.Reversal)], await PageAsync(CollectionCondition.Reversal));
+    }
+
     // A batch that declared the comment form with two items, then a batch that declared none with one, both accepted: the form of an item is the one of its batch when it got none.
     private static async Task<(long Comments, long Older, long Newer, long Plain, long Last)> StockAsync(BatchesWorld world)
     {
@@ -121,4 +155,15 @@ public sealed class ItemListingPageTests
         Assert.Equal((BatchOutcome.Accepted, BatchOutcome.Accepted), ((await IngestionWorld.AcceptAsync(world, comments)).Outcome, (await IngestionWorld.AcceptAsync(world, plain)).Outcome));
         return (comments, older, newer, plain, last);
     }
+
+    private static async Task<long> MarkedAsync(BatchesWorld world, SyntheticCustody custody, long batch, string marker) =>
+        (await new ContentWriter(world.DataSource, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(
+            IngestionWorld.Domain,
+            batch,
+            new NewItemText("texto bruto zqx", marker, [])
+            {
+                Sanitization = ItemTexts.Sanitization("texto sanitizado zqx"),
+                Map = [new NewMapEntry(marker, "original sintetico zqx", false, OccurrenceDestination.Pseudonymize)],
+            },
+            Token)).ItemId!.Value;
 }

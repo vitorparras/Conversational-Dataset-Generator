@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
@@ -168,6 +169,31 @@ public sealed partial class ItemScreenRouteTests
         Assert.DoesNotContain(ItemScreen.ReadNote, opened.Page, StringComparison.Ordinal);
     }
 
+    // A reload of the page of the text posts the same form again: it answers 409 with the facts and the button, reads nothing, and the button posts the readings the chain holds.
+    [DatabaseFact]
+    public async Task TextPostedAgainFromTheSamePageReadsNothingAndOffersTheButtonAgain()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var (item, marker) = await world.ItemAsync();
+        var first = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion));
+
+        var again = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion));
+        var unseen = await world.PostAsync(ScreenPaths.CollectionItemOf(item), new Dictionary<string, string>(StringComparer.Ordinal) { [ItemScreen.VersionKey] = ItemScreen.OpenVersion });
+        var anew = await world.PostAsync(ScreenPaths.CollectionItemOf(item), Opening(ItemScreen.OpenVersion, seen: 1));
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.Conflict, HttpStatusCode.OK), (first.Status, again.Status, unseen.Status, anew.Status));
+        Assert.All(new[] { again.Page, unseen.Page }, page =>
+        {
+            Assert.Contains(ItemScreen.RepeatedNote, page, StringComparison.Ordinal);
+            Assert.Contains($"<h1>Item {item}</h1>", page, StringComparison.Ordinal);
+            Assert.Contains($"name=\"{ItemScreen.SeenKey}\" value=\"1\"", page, StringComparison.Ordinal);
+            Assert.Contains($"value=\"{ItemScreen.OpenVersion}\"", page, StringComparison.Ordinal);
+            Assert.DoesNotContain(marker, page, StringComparison.Ordinal);
+        });
+        Assert.Contains($"zqx {marker} zqx", anew.Page, StringComparison.Ordinal);
+        Assert.Equal("2", await world.ScalarAsync(Readings));
+    }
+
     [DatabaseFact]
     public async Task TextResponseIsNotCached()
     {
@@ -233,8 +259,9 @@ public sealed partial class ItemScreenRouteTests
         Assert.Equal("0", await world.ScalarAsync(Readings));
     }
 
-    /// <summary>The form the button of the screen posts, asking the version given.</summary>
-    private static Dictionary<string, string> Opening(string version) => new(StringComparer.Ordinal) { [ItemScreen.VersionKey] = version };
+    /// <summary>The form the button of the screen posts, asking the version given, from a page that saw the readings given.</summary>
+    private static Dictionary<string, string> Opening(string version, int seen = 0) =>
+        new(StringComparer.Ordinal) { [ItemScreen.VersionKey] = version, [ItemScreen.SeenKey] = seen.ToString(CultureInfo.InvariantCulture) };
 
     /// <summary>The page with the address the domain selector sends back to, which is the one the person asked and says nothing of the route.</summary>
     private static string WithoutAddress(string page) => AddressOfTheSelector().Replace(page, string.Empty);

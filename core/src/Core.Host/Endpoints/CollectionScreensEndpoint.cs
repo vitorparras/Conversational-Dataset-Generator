@@ -63,18 +63,25 @@ internal static class CollectionScreensEndpoint
 
     // The facts only: an address never opens the text, so that a page opened again, from the history or from a link, records no reading nobody asked for.
     private static Task<IResult> ItemAsync(long id, HttpContext context, [FromServices] ItemDesk? desk) =>
-        context.Request.Query.ContainsKey(ItemScreen.VersionKey) ? Task.FromResult<IResult>(ScreenResult.NotFound(context)) : ShowAsync(id, context, desk, opening: false);
+        context.Request.Query.ContainsKey(ItemScreen.VersionKey) ? Task.FromResult<IResult>(ScreenResult.NotFound(context)) : ShowAsync(id, context, desk, opening: false, seen: null);
 
     // The text, read and recorded in the request the button posts, and only in the one version the curation reaches.
     private static async Task<IResult> TextAsync(long id, HttpContext context, [FromServices] ItemDesk? desk)
     {
         var form = await RequestReader.FormAsync(context);
-        return form?[ItemScreen.VersionKey].ToString() == ItemScreen.OpenVersion ? await ShowAsync(id, context, desk, opening: true) : ScreenResult.NotFound(context);
+        if (form?[ItemScreen.VersionKey].ToString() != ItemScreen.OpenVersion)
+        {
+            return ScreenResult.NotFound(context);
+        }
+
+        var seen = long.TryParse(form[ItemScreen.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
+        return await ShowAsync(id, context, desk, opening: true, seen);
     }
 
     // An item of another domain, of a batch not accepted, or a version the curation does not reach here answers as an address that does not exist, and reads nothing. An item the
     // domain of work does not hold is a refusal the gate would write, with the person in the chain; telling an item of another domain from none would read the other domains.
-    private static async Task<IResult> ShowAsync(long id, HttpContext context, ItemDesk? desk, bool opening)
+    // A post whose page saw fewer readings than the chain holds was sent again, by a reload or a resubmission: it answers 409 with the facts and the button, and reads nothing.
+    private static async Task<IResult> ShowAsync(long id, HttpContext context, ItemDesk? desk, bool opening, long? seen)
     {
         if (desk is null)
         {
@@ -93,8 +100,9 @@ internal static class CollectionScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var read = !opening || facts.Emptied is not null ? null : await desk.TextAsync(reader, domain, id, context.RequestAborted);
-        if (opening && facts.Emptied is null && read is null)
+        var repeated = opening && facts.Emptied is null && seen != facts.Readings;
+        var read = !opening || facts.Emptied is not null || repeated ? null : await desk.TextAsync(reader, domain, id, context.RequestAborted);
+        if (opening && facts.Emptied is null && !repeated && read is null)
         {
             return ScreenResult.Unavailable(context);
         }
@@ -113,7 +121,15 @@ internal static class CollectionScreensEndpoint
             [nameof(ItemScreen.Outcome)] = read?.Outcome,
             [nameof(ItemScreen.Text)] = read?.Text,
             [nameof(ItemScreen.Term)] = read?.Term,
+            [nameof(ItemScreen.Readings)] = facts.Readings,
+            [nameof(ItemScreen.Repeated)] = repeated,
         };
-        return ScreenResult.Of(context, typeof(ItemScreen), ItemScreen.Title, screen);
+        var page = ScreenResult.Of(context, typeof(ItemScreen), ItemScreen.Title, screen);
+        if (repeated)
+        {
+            page.StatusCode = StatusCodes.Status409Conflict;
+        }
+
+        return page;
     }
 }

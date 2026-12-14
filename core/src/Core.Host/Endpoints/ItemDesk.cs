@@ -25,6 +25,7 @@ internal sealed class ItemDesk
     private readonly EmptiedItemReader emptied;
     private readonly PersonRegistry registry;
     private readonly DomainListing domains;
+    private readonly ItemReadings readings;
 
     private ItemDesk(IServiceProvider startup, NpgsqlDataSource source)
     {
@@ -35,6 +36,7 @@ internal sealed class ItemDesk
         emptied = new EmptiedItemReader(source);
         registry = new PersonRegistry(source);
         domains = new DomainListing(source);
+        readings = new ItemReadings(source);
     }
 
     internal static ItemDesk Of(IServiceProvider provider)
@@ -59,7 +61,8 @@ internal sealed class ItemDesk
         var origin = await register.ProvenanceAsync(actor, [domainId], itemId, cancellationToken).ConfigureAwait(false);
         var sender = origin is null ? null : (await registry.NamesOfAsync([origin.SubmittedBy], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(origin.SubmittedBy, Removed);
         var record = entry.Condition == CollectionCondition.Emptied ? await emptied.ReadAsync(actor, domainId, itemId, cancellationToken).ConfigureAwait(false) : null;
-        return new ItemFacts(entry, origin?.SubmittedAt, sender, record);
+        var read = await readings.CountAsync(actor, domainId, itemId, cancellationToken).ConfigureAwait(false);
+        return new ItemFacts(entry, origin?.SubmittedAt, sender, record, read);
     }
 
     /// <summary>The pseudonymized text of the item, read by whoever asks; none when the key cannot be read, and then nothing was read.</summary>
@@ -82,7 +85,9 @@ internal sealed class ItemDesk
             .ConfigureAwait(false);
     }
 
-
-    /// <summary>The facts of an item: its line of the stock, when its submission came and who sent it, and the record of its emptying, when it was emptied.</summary>
-    internal sealed record ItemFacts(CollectionEntry Entry, DateTimeOffset? SubmittedAt, string? SubmittedBy, EmptiedItem? Emptied);
+    /// <summary>
+    /// The facts of an item: its line of the stock, when its submission came and who sent it, the record of its emptying, when it was emptied, and how many times the person who
+    /// asks opened its text.
+    /// </summary>
+    internal sealed record ItemFacts(CollectionEntry Entry, DateTimeOffset? SubmittedAt, string? SubmittedBy, EmptiedItem? Emptied, long Readings);
 }

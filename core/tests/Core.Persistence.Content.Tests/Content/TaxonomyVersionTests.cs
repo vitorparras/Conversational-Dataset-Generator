@@ -1,0 +1,73 @@
+using Core.Persistence.Content;
+using Core.Persistence.Tests.Fixtures;
+using Npgsql;
+
+namespace Core.Persistence.Tests.Content;
+
+/// <summary>
+/// The versions of the taxonomy the start loads (#120): each written once per domain and never changed, the same file loaded at every start keeping one row, and the same version
+/// with another content refused for every domain, so that one refused domain writes none.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed class TaxonomyVersionTests
+{
+    private const string WrittenOnce = "CE006";
+    private const string Count = "SELECT count(*) FROM content.taxonomy_version";
+    private static readonly string DigestA = new('a', 64);
+    private static readonly string DigestB = new('b', 64);
+
+    [DatabaseFact]
+    public async Task TaxonomyVersionIsImmutable()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var versions = new TaxonomyVersions(world.DataSource);
+        Assert.Null(await versions.RecordAsync([Row(1, "ensaio-1", DigestA)], TestContext.Current.CancellationToken));
+
+        var updated = await Assert.ThrowsAsync<PostgresException>(() => world.OwnerInDomainAsync(1, "UPDATE content.taxonomy_version SET version = 'ensaio-2'"));
+        var deleted = await Assert.ThrowsAsync<PostgresException>(() => world.OwnerInDomainAsync(1, "DELETE FROM content.taxonomy_version"));
+        var truncated = await Assert.ThrowsAsync<PostgresException>(() => world.ScalarAsync("TRUNCATE content.taxonomy_version"));
+        var changed = await versions.RecordAsync([Row(1, "ensaio-1", DigestB)], TestContext.Current.CancellationToken);
+
+        Assert.Equal([WrittenOnce, WrittenOnce, WrittenOnce], [updated.SqlState, deleted.SqlState, truncated.SqlState]);
+        Assert.Contains("a versão 'ensaio-1' já foi carregada com outro conteúdo", changed, StringComparison.Ordinal);
+        Assert.Equal(
+            ("ensaio-1", DigestA, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente"),
+            await ReadAsync(world, "SELECT version || '|' || digest || '|' || categories || '|' || axis_values || '|' || undecided_reasons FROM content.taxonomy_version"));
+    }
+
+    [DatabaseFact]
+    public async Task SameFileLoadedTwiceKeepsOneVersion()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var versions = new TaxonomyVersions(world.DataSource);
+        TaxonomyVersionRow[] both = [Row(1, "ensaio-1", DigestA), Row(2, "ensaio-1", DigestB) with { AxisValues = null }];
+
+        var first = await versions.RecordAsync(both, TestContext.Current.CancellationToken);
+        var second = await versions.RecordAsync(both, TestContext.Current.CancellationToken);
+
+        Assert.Equal((null, null), (first, second));
+        Assert.Equal((1L, 1L), ((long)(await world.InDomainAsync(1, Count))!, (long)(await world.InDomainAsync(2, Count))!));
+    }
+
+    [DatabaseFact]
+    public async Task OneRefusedDomainWritesNoVersionOfAnyDomain()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var versions = new TaxonomyVersions(world.DataSource);
+        Assert.Null(await versions.RecordAsync([Row(2, "ensaio-1", DigestA)], TestContext.Current.CancellationToken));
+
+        var refused = await versions.RecordAsync([Row(1, "ensaio-1", DigestA), Row(2, "ensaio-1", DigestB)], TestContext.Current.CancellationToken);
+
+        Assert.Contains("domínio 2", refused, StringComparison.Ordinal);
+        Assert.Equal((0L, 1L), ((long)(await world.InDomainAsync(1, Count))!, (long)(await world.InDomainAsync(2, Count))!));
+    }
+
+    private static TaxonomyVersionRow Row(int domain, string version, string digest) =>
+        new(domain, version, digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente");
+
+    private static async Task<(string, string, string, string, string)> ReadAsync(ContentWorld world, string statement)
+    {
+        var parts = ((string)(await world.InDomainAsync(1, statement))!).Split('|');
+        return (parts[0], parts[1], parts[2], parts[3], parts[4]);
+    }
+}

@@ -1,0 +1,86 @@
+using Core.Persistence.Custody.Chain;
+using Npgsql;
+
+namespace Core.Persistence.Content;
+
+/// <summary>
+/// Writes the versions of the taxonomy the start loaded, every domain in one transaction, all or none: a version already written with the same digest is left as it is,
+/// so the same file loaded at every start keeps one row; the same version with another digest is refused, since a changed file must declare a new version.
+/// </summary>
+public sealed class TaxonomyVersions
+{
+    private readonly NpgsqlDataSource dataSource;
+
+    /// <summary>The versions over the source with the credential of the application.</summary>
+    /// <param name="dataSource">The source of the connection.</param>
+    public TaxonomyVersions(NpgsqlDataSource dataSource)
+    {
+        this.dataSource = dataSource;
+    }
+
+    /// <summary>Writes the versions not yet written; says why it refused, and writes none, or null when every version is written.</summary>
+    /// <param name="rows">The versions, one per domain.</param>
+    /// <param name="cancellationToken">Cancels the writing.</param>
+    public async Task<string?> RecordAsync(IReadOnlyList<TaxonomyVersionRow> rows, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        if (rows.Count == 0)
+        {
+            return null;
+        }
+
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.Taxonomy), rows[0].DomainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            try
+            {
+                foreach (var row in rows)
+                {
+                    if (await WriteAsync(transaction, row, cancellationToken).ConfigureAwait(false) is { } refused)
+                    {
+                        return refused;
+                    }
+                }
+            }
+            catch (PostgresException broken) when (broken.SqlState == CustodyStatements.ChainBrokenSqlState)
+            {
+                return "a cadeia de custódia está quebrada, e nenhuma versão nova da taxonomia é gravada até que seja verificada";
+            }
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+    }
+
+    private static async Task<string?> WriteAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
+    {
+        await transaction.ChangeDomainAsync(row.DomainId, cancellationToken).ConfigureAwait(false);
+        var read = transaction.CreateCommand(ContentQueries.ReadTaxonomyVersionDigest);
+        await using (read.ConfigureAwait(false))
+        {
+            _ = read.Parameters.AddWithValue("domain", row.DomainId);
+            _ = read.Parameters.AddWithValue("version", row.Version);
+            var written = (string?)await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            if (written is not null)
+            {
+                return written == row.Digest
+                    ? null
+                    : $"domínio {row.DomainId}: a versão '{row.Version}' já foi carregada com outro conteúdo (sha256 {written}); um arquivo mudado declara versão nova";
+            }
+        }
+
+        var insert = transaction.CreateCommand(ContentQueries.InsertTaxonomyVersion);
+        await using (insert.ConfigureAwait(false))
+        {
+            _ = insert.Parameters.AddWithValue("domain", row.DomainId);
+            _ = insert.Parameters.AddWithValue("version", row.Version);
+            _ = insert.Parameters.AddWithValue("digest", row.Digest);
+            _ = insert.Parameters.AddWithValue("categories", row.Categories);
+            _ = insert.Parameters.AddWithValue("axis_values", (object?)row.AxisValues ?? DBNull.Value);
+            _ = insert.Parameters.AddWithValue("undecided_reasons", row.UndecidedReasons);
+            _ = await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return null;
+    }
+}

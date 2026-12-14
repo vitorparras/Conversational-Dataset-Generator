@@ -73,7 +73,7 @@ public sealed partial class ItemScreenRouteTests
         await world.Submissions.Database.ExecuteAsSuperuserAsync(
             "ALTER TABLE public.domain_grant DISABLE TRIGGER domain_grant_only_revoked; "
             + $"UPDATE public.domain_grant SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE person_id = {world.Curator} AND domain_id = {SubmissionWorld.Domain}; "
-            + "ALTER TABLE public.domain_grant ENABLE TRIGGER domain_grant_only_revoked");
+            + "ALTER TABLE public.domain_grant ENABLE ALWAYS TRIGGER domain_grant_only_revoked");
 
         var expired = await world.GetAsync(ScreenPaths.CollectionItemOf(item));
 

@@ -165,6 +165,10 @@ public static partial class ContentQueries
     internal const string ReadItemEmptied = "SELECT true FROM content.item_emptied WHERE item_id = @id";
 
     /// <summary>How many readings of the pseudonymized text of the item the person made, counted in the chain by the index of the item and the step; no row when none, as every reading query.</summary>
+    /// <summary>How many times the person opened the pseudonymized texts of the items given, as the chain recorded it.</summary>
+    internal const string ReadMaterialReadings =
+        "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = ANY(@ids) AND step = 'pseudonymized_text_read' AND actor_person_id = @person";
+
     internal const string ReadItemReadings =
         "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @id AND step = 'pseudonymized_text_read' AND actor_person_id = @person HAVING count(*) > 0";
 

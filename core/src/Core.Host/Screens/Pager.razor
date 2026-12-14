@@ -3,12 +3,12 @@
     <nav class="pager" aria-label="Páginas de @Caption.ToLowerInvariant()">
         @if (Page > 1)
         {
-            <a href="@Address(Page - 1)" rel="prev" data-swap="@Swap">Anterior</a>
+            <a href="@Address(Page - 1)" rel="prev">Anterior</a>
         }
         <span aria-current="page">Página @Page de @PageCount, @PageSize por página</span>
         @if (Page < PageCount)
         {
-            <a href="@Address(Page + 1)" rel="next" data-swap="@Swap">Próxima</a>
+            <a href="@Address(Page + 1)" rel="next">Próxima</a>
         }
     </nav>
 }
@@ -32,8 +32,4 @@
     /// <summary>The address of a page, which keeps the page and the filter in the address so that going back and sharing work.</summary>
     [Parameter, EditorRequired]
     public Func<int, string> Address { get; set; } = _ => "";
-
-    /// <summary>The region the links swap in place of loading the page; none loads the page.</summary>
-    [Parameter]
-    public string? Swap { get; set; }
 }

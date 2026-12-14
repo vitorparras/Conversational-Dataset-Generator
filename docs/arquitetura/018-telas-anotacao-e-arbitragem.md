@@ -26,14 +26,16 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - `/anotar/itens/{id}`, só da Anotação do domínio de trabalho; outra função e item fora do acervo
   aceito do domínio recebem o endereço que não existe. Até a atribuição, qualquer item aceito abre.
 - A tela tem três peças: a página, a região do texto (`texto`) e o formulário ao lado, fora da
-  região. Bloco, busca, ordem e autoria vão por GET no endereço, e a região é trocada.
+  região. O endereço mostra o contorno do bloco e não abre texto. Bloco, busca, ordem e autoria vão
+  por POST, como no acervo, e a região é trocada. O POST reenviado responde 409 e não lê nada.
 - O material vem em blocos de 4 itens, com "Bloco 2 de 5" no título da região. A estrutura sai da
   ingestão: posição, resposta, momento e o marcador do autor da mensagem, nunca o nome. O comentário
-  não declara autoria, porque a norma marca só o autor de mensagem
-  ([dado pessoal](../privacidade/001-dado-pessoal.md)). Item ingerido antes diz que a estrutura não
-  foi declarada e segue a ordem de entrada.
+  não declara autoria: a norma nomeia a autoria de mensagem
+  ([dado pessoal](../privacidade/001-dado-pessoal.md)), e a ingestão não sorteia marcador para quem
+  comenta. Item ingerido antes diz que a estrutura não foi declarada e segue a ordem de entrada.
 - O texto é cifrado ([0030](../decisoes/0030-qual-texto-fica-em-claro.md)). Cada item aberto, pelo
-  bloco ou pela busca, é uma leitura registrada, e o bloco abre tudo ou nada.
+  bloco ou pela busca, é uma leitura registrada, e o bloco abre tudo ou nada. Só o botão da busca
+  abre o material inteiro; o bloco postado com o termo abre só o bloco e marca os achados dele.
 
 ## Observações
 

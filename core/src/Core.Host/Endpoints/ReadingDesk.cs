@@ -36,6 +36,10 @@ internal sealed class ReadingDesk
     internal Task<MaterialOutline?> OutlineAsync(long reader, int domainId, long itemId, CancellationToken cancellationToken) =>
         new MaterialOutlineReader(source).ReadAsync(ContentActor.Person(reader), domainId, itemId, cancellationToken);
 
+    /// <summary>How many times the person opened the texts of the items given, which a page posts back so that a post sent again reads nothing.</summary>
+    internal Task<long> ReadingsAsync(long reader, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken) =>
+        new ItemReadings(source).CountAsync(ContentActor.Person(reader), domainId, items, cancellationToken);
+
     /// <summary>The texts of the items given, opened all or nothing; none when the key cannot be read, and then nothing was read.</summary>
     internal async Task<BlockRead?> OpenAsync(long reader, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken)
     {

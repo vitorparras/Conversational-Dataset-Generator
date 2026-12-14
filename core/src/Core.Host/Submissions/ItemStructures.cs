@@ -19,7 +19,8 @@ internal static class ItemStructures
     {
         Conversation conversation => Spoken(position, conversation.Messages[position], drawn),
 
-        // The comment keeps its author out of the clear: the norm marks the author of a message only (docs/privacy/001), and the comment is left to a decision of the product.
+        // The comment keeps its author out of the clear: the norm names the author of a message (docs/privacy/001), the ingestion draws no marker for whoever comments
+        // (MaterialTexts.AuthorsOf), and the comment is left to a decision of the product.
         Comment comment => new ItemStructure(0, SaidAt: comment.Instant),
         _ => new ItemStructure(position),
     };

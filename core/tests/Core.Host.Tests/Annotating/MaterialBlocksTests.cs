@@ -24,6 +24,12 @@ public sealed class MaterialBlocksTests
     public void MaterialWithNoItemStillHasItsOneBlock() => Assert.Equal(1, MaterialBlocks.CountOf(0));
 
     [Theory]
+    [InlineData(4, 1)]
+    [InlineData(5, 2)]
+    [InlineData(8, 2)]
+    public void FullBlockOpensNoEmptyOneAfterIt(int items, int blocks) => Assert.Equal(blocks, MaterialBlocks.CountOf(items));
+
+    [Theory]
     [InlineData(100, 1)]
     [InlineData(103, 1)]
     [InlineData(104, 2)]
@@ -36,10 +42,12 @@ public sealed class MaterialBlocksTests
     {
         Assert.Equal(new long[] { 108, 107, 106 }, Ids(MaterialBlocks.Ordered(Nine, newestFirst: true, author: null)).Take(3));
         Assert.Equal(new long[] { 101, 103, 105, 107 }, Ids(MaterialBlocks.Ordered(Nine, newestFirst: false, author: Second)));
+        Assert.Equal(new long[] { 107, 105, 103, 101 }, Ids(MaterialBlocks.Ordered(Nine, newestFirst: true, author: Second)));
     }
 
     [Fact]
-    public void AuthorsAreListedOnceInTheOrderTheyFirstSpeak() => Assert.Equal(new[] { First, Second }, MaterialBlocks.AuthorsOf(Nine));
+    public void AuthorsAreListedOnceInTheOrderTheyFirstSpeak() =>
+        Assert.Equal(new[] { Second, First }, MaterialBlocks.AuthorsOf([Part(0, Second), Part(1, First), Part(2, Second)]));
 
     [Fact]
     public void SearchCountsTheFindingsOfEachBlockCaseAsideAndAnItemNotReadCountsNothing()

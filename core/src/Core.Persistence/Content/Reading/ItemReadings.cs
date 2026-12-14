@@ -42,4 +42,28 @@ public sealed class ItemReadings
             }
         }
     }
+
+    /// <summary>How many times the person who reads opened the pseudonymized texts of the items given, all of them counted together.</summary>
+    /// <param name="actor">The person who reads, whose readings are counted.</param>
+    /// <param name="domainId">The identifier of the domain of the items.</param>
+    /// <param name="itemIds">The identifiers of the items in <c>content.item_text</c>.</param>
+    /// <param name="cancellationToken">Cancels the count.</param>
+    public async Task<long> CountAsync(ContentActor actor, int domainId, IReadOnlyList<long> itemIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentNullException.ThrowIfNull(itemIds);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        var person = actor.Author.PersonId ?? throw new ArgumentException("Only a person reads the text of an item.", nameof(actor));
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var command = transaction.CreateCommand(ContentQueries.ReadMaterialReadings);
+            await using (command.ConfigureAwait(false))
+            {
+                _ = command.Parameters.Add(new NpgsqlParameter("ids", (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Bigint)) { Value = itemIds.ToArray() });
+                _ = command.Parameters.Add(new NpgsqlParameter("person", NpgsqlDbType.Bigint) { Value = person });
+                return (long)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0L);
+            }
+        }
+    }
 }

@@ -16,8 +16,9 @@
     [Parameter, EditorRequired]
     public MaterialText.View View { get; set; } = null!;
 
-    [Parameter, EditorRequired]
-    public IReadOnlyDictionary<long, ContentReadResult> Texts { get; set; } = null!;
+    /// <summary>What the reading answered of each item opened; none when the page opened no text.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<long, ContentReadResult>? Texts { get; set; }
 
     [Parameter]
     public string? Term { get; set; }

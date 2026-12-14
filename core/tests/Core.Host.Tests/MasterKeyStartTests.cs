@@ -118,6 +118,20 @@ public sealed class MasterKeyStartTests : IDisposable
     }
 
     [Fact]
+    public async Task RealInstallationWithTheExampleSafekeepingEndsWithTheRefusalCodeAndNamesBothKeysWithoutTheHolder()
+    {
+        var real = Installation(HostProcess.FreeAddress(), CustodyFiles.Shared.KeyPath, CustodyFiles.Shared.LabelsPath, "real");
+        var installation = real with { Arguments = [.. real.Arguments, "--Custody:LastRecoveryTest=2026-01-01", "--Custody:Holder=PESSOA_1"] };
+
+        var exit = await HostProcess.RunToExitAsync(installation, HostProcess.StartupTimeout, TestContext.Current.CancellationToken);
+
+        Assert.Equal((int)ExitCode.ConfigurationRefused, exit.Code);
+        Assert.Contains("valor não aceito para 'Custody:LastRecoveryTest': encontrado '2026-01-01'; aceitos: um valor próprio, não um de exemplo", exit.Error, StringComparison.Ordinal);
+        Assert.Contains("valor não aceito para 'Custody:Holder': encontrado [valor sensível, não exibido]; aceitos: um valor próprio, não um de exemplo", exit.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("PESSOA_1", exit.Output + exit.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task RealInstallationWithTheDeclarationStartsAndSaysItInTheStartupLineWithoutTheHolder()
     {
         var baseAddress = HostProcess.FreeAddress();

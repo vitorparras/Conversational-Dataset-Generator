@@ -1,6 +1,7 @@
 using Core.Persistence.Custody;
 using Core.Persistence.ServerGuarantees;
 using Core.Platform.Startup;
+using Core.Tests.Support.Harness;
 
 namespace Core.Host.Tests;
 
@@ -10,7 +11,7 @@ namespace Core.Host.Tests;
 /// </summary>
 public sealed class AuditCompareTests
 {
-    private const string Database = "--Database:Host=127.0.0.1:5432 --Database:Name=zqx --Database:Username=zqx_app --Database:Password=ZQX-SENHA-7731";
+    private static readonly string Database = "--Database:Host=127.0.0.1:5432 --Database:Name=zqx --Database:Username=zqx_app --Database:Password=" + SyntheticPassword.New();
 
     private const string KnownReason = "diferença conhecida do teste, com o motivo";
 

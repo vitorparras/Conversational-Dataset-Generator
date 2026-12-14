@@ -13,7 +13,7 @@ namespace Core.Host.Tests.Settings;
 public sealed class ConfigurationRefusalsTests : IDisposable
 {
     private readonly RecordedLog log = new();
-    private readonly NpgsqlDataSource nowhere = NpgsqlDataSource.Create("Host=zqx-nenhum-6340.invalid;Database=zqx;Username=zqx;Password=ZQX-SENHA-6340;Timeout=1");
+    private readonly NpgsqlDataSource nowhere = NpgsqlDataSource.Create("Host=zqx-nenhum-6340.invalid;Database=zqx;Username=zqx;Timeout=1");
     private readonly ILoggerFactory loggers;
 
     public ConfigurationRefusalsTests()

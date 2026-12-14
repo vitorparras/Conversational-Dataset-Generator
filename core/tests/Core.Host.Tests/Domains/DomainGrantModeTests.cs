@@ -11,8 +11,6 @@ namespace Core.Host.Tests.Domains;
 /// </summary>
 public sealed class DomainGrantModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-7731;Database=d;Timeout=2;Pooling=false";
-
     [Theory]
     [InlineData("grant-domain --function Anotação --person zqx-pessoa --domain zqx-dominio --until 2099-01-01 --purpose zqx-finalidade --term zqx-termo-1", true)]
     [InlineData("revoke-domain-grant --person zqx-pessoa --domain zqx-dominio", true)]
@@ -67,7 +65,7 @@ public sealed class DomainGrantModeTests
     [InlineData("revoke-domain-grant")]
     public async Task DatabaseThatCannotBeReachedFailsWithItsOwnCodeAndNeverPrintsTheCredential(string word)
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
         var terms = word == "grant-domain" ? new DomainGrantTerms(new DateOnly(2099, 1, 1), "zqx-finalidade", "zqx-termo-1", "Anotação") : null;
@@ -77,7 +75,7 @@ public sealed class DomainGrantModeTests
 
         Assert.Equal((ExitCode.DomainGrantFailed, string.Empty), (exit, output.ToString()));
         Assert.Contains("nada foi gravado", error.ToString(), StringComparison.Ordinal);
-        Assert.DoesNotContain("ZQX-never-printed-7731", error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -85,7 +83,7 @@ public sealed class DomainGrantModeTests
     [InlineData("zqx-finalidade", "zqx termo")]
     public async Task TermsOutOfShapeAreRefusedBeforeTheDatabaseWithTheGrantCodeAndNeverEchoThePurpose(string purpose, string term)
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
         var request = new DomainGrantMode.Request("grant-domain", "zqx-pessoa", "zqx-dominio", new DomainGrantTerms(new DateOnly(2099, 1, 1), purpose, term, "Anotação"));

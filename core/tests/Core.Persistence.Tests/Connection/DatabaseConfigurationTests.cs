@@ -2,6 +2,7 @@ using System.Data.Common;
 using Core.Persistence.Connection;
 using Core.Platform.Configuration;
 using Core.Platform.Configuration.Sources;
+using Core.Tests.Support.Harness;
 using Core.Tests.Support.Net;
 using Npgsql;
 
@@ -14,7 +15,7 @@ namespace Core.Persistence.Tests.Connection;
 /// </summary>
 public sealed class DatabaseConfigurationTests
 {
-    private const string Password = "ZQX-SENHA-7731";
+    private static readonly string Password = SyntheticPassword.New();
 
     [Fact]
     public void ConnectionStringCarriesTheConfiguredServerDatabaseAndCredential()

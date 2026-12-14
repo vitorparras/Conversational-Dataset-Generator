@@ -11,8 +11,6 @@ namespace Core.Host.Tests.Domains;
 /// </summary>
 public sealed class DomainRewrapModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-7731;Database=d;Timeout=2;Pooling=false";
-
     [Theory]
     [InlineData("rewrap-domain --domain 1", true)]
     [InlineData("rewrap-domain --domain 1 --status", true)]
@@ -35,7 +33,7 @@ public sealed class DomainRewrapModeTests
     [InlineData("99999999999", false)]
     public async Task ADomainThatIsNotAPositiveIntegerRefusesBeforeTouchingTheDatabase(string domain, bool status)
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.FromBytes(new byte[MasterKey.Length], DerivationLabels.None, "teste");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -49,7 +47,7 @@ public sealed class DomainRewrapModeTests
     [Fact]
     public async Task CustodyNotReadRefusesNamingWhyAndTouchesNothing()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.Absent("o arquivo da chave não foi encontrado");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -65,7 +63,7 @@ public sealed class DomainRewrapModeTests
     [InlineData(true)]
     public async Task DatabaseThatCannotBeReachedFailsWithItsOwnCodeAndNeverPrintsTheCredential(bool status)
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.FromBytes(new byte[MasterKey.Length], DerivationLabels.None, "teste");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -73,7 +71,7 @@ public sealed class DomainRewrapModeTests
         var exit = await DomainRewrapMode.RewrapAsync(dataSource, reading, "1", status, new DomainGenerationMode.Words(output, error));
 
         Assert.Equal(ExitCode.DomainRewrapFailed, exit);
-        Assert.DoesNotContain("ZQX-never-printed-7731", error.ToString() + output, StringComparison.Ordinal);
+        Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString() + output, StringComparison.Ordinal);
     }
 
     [Fact]

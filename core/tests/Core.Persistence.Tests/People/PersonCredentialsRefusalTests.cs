@@ -2,6 +2,7 @@ using System.Text;
 using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.Tests.ServerGuarantees;
+using Core.Tests.Support.Harness;
 using Npgsql;
 
 namespace Core.Persistence.Tests.People;
@@ -12,7 +13,7 @@ namespace Core.Persistence.Tests.People;
 /// </summary>
 public sealed class PersonCredentialsRefusalTests
 {
-    private const string Password = "ZQX-SENHA-9052-A";
+    private static readonly string Password = SyntheticPassword.New();
     private const string Short = "ZQX-SENHA-9052";
     private const string Common = "senhasenhasenha";
     private const string WeakWords = "A senha precisa ter pelo menos 15 caracteres e não pode ser uma das senhas comuns.";

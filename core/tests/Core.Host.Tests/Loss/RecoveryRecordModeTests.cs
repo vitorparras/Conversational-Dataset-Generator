@@ -12,8 +12,6 @@ namespace Core.Host.Tests.Loss;
 /// </summary>
 public sealed class RecoveryRecordModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-6604;Database=d;Timeout=2;Pooling=false";
-
     [Theory]
     [InlineData("record-recovery-test --receipt x", true)]
     [InlineData("record-recovery-test", true)]
@@ -30,7 +28,7 @@ public sealed class RecoveryRecordModeTests
     [Fact]
     public async Task AReceiptThatDoesNotHoldRefusesWithTheReasonBeforeTouchingTheDatabase()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.FromBytes(new byte[MasterKey.Length], DerivationLabels.None, "teste");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -44,7 +42,7 @@ public sealed class RecoveryRecordModeTests
     [Fact]
     public async Task CustodyNotReadRefusesNamingWhyAndTouchesNothing()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.Absent("o arquivo da chave não foi encontrado");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -58,7 +56,7 @@ public sealed class RecoveryRecordModeTests
     [Fact]
     public async Task DatabaseThatCannotBeReachedFailsWithItsOwnCodeAndNeverPrintsTheCredential()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.FromBytes(new byte[MasterKey.Length], DerivationLabels.None, "teste");
         var receipt = new RecoveryReceipt(new DateTimeOffset(2031, 3, 4, 8, 6, 7, TimeSpan.Zero), 1, new string('a', 64), KeyProof.Of(reading.Key!), new SampleCounts(1, 1, 0)).ToText();
         using var output = new StringWriter();
@@ -67,6 +65,6 @@ public sealed class RecoveryRecordModeTests
         var exit = await RecoveryRecordMode.RecordAsync(dataSource, reading, receipt, new KeyLossMode.Words(output, error));
 
         Assert.Equal(ExitCode.RecoveryFailed, exit);
-        Assert.DoesNotContain("ZQX-never-printed-6604", error.ToString() + output, StringComparison.Ordinal);
+        Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString() + output, StringComparison.Ordinal);
     }
 }

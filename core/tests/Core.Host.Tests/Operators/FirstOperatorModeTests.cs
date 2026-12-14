@@ -11,7 +11,6 @@ namespace Core.Host.Tests.Operators;
 /// </summary>
 public sealed class FirstOperatorModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-7731;Database=d;Timeout=2;Pooling=false";
     private const string Password = "ZQX-password-never-printed-4408";
     private const string Name = "zqx-name-never-printed";
 
@@ -80,7 +79,7 @@ public sealed class FirstOperatorModeTests
     [InlineData("zqx-name ", "Auditoria", "nome")]
     public async Task AFieldNotAcceptedRefusesNamingItBeforeTouchingTheDatabase(string name, string function, string field)
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
@@ -94,7 +93,7 @@ public sealed class FirstOperatorModeTests
     [Fact]
     public async Task AnEmptyPasswordRefusesNamingTheFieldBeforeTouchingTheDatabase()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
@@ -107,7 +106,7 @@ public sealed class FirstOperatorModeTests
     [Fact]
     public async Task EveryFieldAtFaultIsNamedInOneRefusal()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
@@ -119,7 +118,7 @@ public sealed class FirstOperatorModeTests
     [Fact]
     public async Task DatabaseThatCannotBeReachedFailsWithItsOwnCodeAndNeverPrintsTheCredentialTheNameNorThePassword()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
@@ -127,7 +126,7 @@ public sealed class FirstOperatorModeTests
 
         var words = error.ToString() + output;
         Assert.Equal(ExitCode.PersonCreationFailed, exit);
-        Assert.All(["ZQX-never-printed-7731", Name, Password], secret => Assert.DoesNotContain(secret, words, StringComparison.Ordinal));
+        Assert.All([UnreachableDatabase.Password, Name, Password], secret => Assert.DoesNotContain(secret, words, StringComparison.Ordinal));
     }
 
     [Fact]

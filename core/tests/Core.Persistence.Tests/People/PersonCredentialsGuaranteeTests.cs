@@ -2,6 +2,7 @@ using System.Globalization;
 using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Harness;
 using Npgsql;
 
 namespace Core.Persistence.Tests.People;
@@ -11,7 +12,7 @@ namespace Core.Persistence.Tests.People;
 public sealed class PersonCredentialsGuaranteeTests : IClassFixture<PeopleDatabase>
 {
     private const string InsufficientPrivilege = PostgresErrorCodes.InsufficientPrivilege;
-    private const string Password = "ZQX-SENHA-3381-A";
+    private static readonly string Password = SyntheticPassword.New();
     private const string Salt = "decode('00000000000000000000000000000000', 'hex')";
     private const string Result = "decode('00', 'hex')";
 

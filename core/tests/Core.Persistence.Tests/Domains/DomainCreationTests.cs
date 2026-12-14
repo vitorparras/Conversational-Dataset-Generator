@@ -246,7 +246,7 @@ public sealed class DomainCreationTests
     [Fact]
     public async Task ANameOrACustodyThatIsNotGivenIsADefect()
     {
-        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-used;Database=d");
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Database=d");
         var creation = new DomainCreation(dataSource);
 
         _ = await Assert.ThrowsAsync<ArgumentNullException>(() => creation.CreateAsync(null!, First, TestContext.Current.CancellationToken));

@@ -10,8 +10,6 @@ namespace Core.Host.Tests.Loss;
 /// </summary>
 public sealed class KeyLossModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-9921;Database=d;Timeout=2;Pooling=false";
-
     [Theory]
     [InlineData("declare-key-loss --scope master --tried copia-de-guarda", true)]
     [InlineData("declare-key-loss", true)]
@@ -32,7 +30,7 @@ public sealed class KeyLossModeTests
     [InlineData("")]
     public async Task AScopeOutsideTheListRefusesBeforeTouchingTheDatabase(string scope)
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
@@ -49,7 +47,7 @@ public sealed class KeyLossModeTests
     [InlineData("")]
     public async Task WhatWasTriedOutsideTheListRefusesBeforeTouchingTheDatabaseAndTellsTheList(string tried)
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
@@ -62,14 +60,14 @@ public sealed class KeyLossModeTests
     [Fact]
     public async Task DatabaseThatCannotBeReachedFailsWithItsOwnCodeAndNeverPrintsTheCredential()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
         var exit = await KeyLossMode.DeclareAsync(dataSource, "master", "copia-de-guarda", new KeyLossMode.Words(output, error));
 
         Assert.Equal(ExitCode.KeyLossFailed, exit);
-        Assert.DoesNotContain("ZQX-never-printed-9921", error.ToString() + output, StringComparison.Ordinal);
+        Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString() + output, StringComparison.Ordinal);
     }
 
     [Fact]

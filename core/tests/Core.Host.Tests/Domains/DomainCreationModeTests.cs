@@ -11,8 +11,6 @@ namespace Core.Host.Tests.Domains;
 /// </summary>
 public sealed class DomainCreationModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-7731;Database=d;Timeout=2;Pooling=false";
-
     [Theory]
     [InlineData("create-domain --name x", true)]
     [InlineData("create-domain", true)]
@@ -51,7 +49,7 @@ public sealed class DomainCreationModeTests
     [Fact]
     public async Task CustodyNotReadRefusesNamingWhyAndTouchesNothing()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.Absent("o arquivo da chave não foi encontrado");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -68,7 +66,7 @@ public sealed class DomainCreationModeTests
     [InlineData("zqx-domain ")]
     public async Task ANameEmptyOrPaddedRefusesBeforeTouchingTheDatabase(string name)
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.FromBytes(new byte[MasterKey.Length], DerivationLabels.None, "teste");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -82,7 +80,7 @@ public sealed class DomainCreationModeTests
     [Fact]
     public async Task DatabaseThatCannotBeReachedFailsWithItsOwnCodeAndNeverPrintsTheCredentialNorTheName()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.FromBytes(new byte[MasterKey.Length], DerivationLabels.None, "teste");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -90,7 +88,7 @@ public sealed class DomainCreationModeTests
         var exit = await DomainCreationMode.CreateAsync(dataSource, reading, "zqx-name-never-printed", new DomainCreationMode.Words(output, error));
 
         Assert.Equal(ExitCode.DomainCreationFailed, exit);
-        Assert.DoesNotContain("ZQX-never-printed-7731", error.ToString() + output, StringComparison.Ordinal);
+        Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString() + output, StringComparison.Ordinal);
         Assert.DoesNotContain("zqx-name-never-printed", error.ToString() + output, StringComparison.Ordinal);
     }
 

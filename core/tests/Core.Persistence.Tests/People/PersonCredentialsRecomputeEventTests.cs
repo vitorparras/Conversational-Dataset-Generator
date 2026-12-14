@@ -3,6 +3,7 @@ using System.Globalization;
 using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Harness;
 using Npgsql;
 
 namespace Core.Persistence.Tests.People;
@@ -14,8 +15,7 @@ namespace Core.Persistence.Tests.People;
 [Trait("Category", "Database")]
 public sealed class PersonCredentialsRecomputeEventTests : IClassFixture<PeopleDatabase>
 {
-    // nosemgrep: secret-literal-csharp a synthetic password of this test, which hashes it into a throwaway database.
-    private const string Password = "ZQX-SENHA-5521-A";
+    private static readonly string Password = SyntheticPassword.New();
     private const int LowFactor = 2;
     private const int HighFactor = 3;
 

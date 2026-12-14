@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using Core.Host.Migration;
 using Core.Persistence.Migrations;
 using Core.Platform.Startup;
+using Core.Tests.Support.Harness;
 using Core.Tests.Support.Net;
 
 namespace Core.Host.Tests.Migration;
@@ -9,7 +10,7 @@ namespace Core.Host.Tests.Migration;
 /// <summary>The migration mode is asked for by its word, needs the database section, and ends with a code for each way it can end.</summary>
 public sealed class MigrationModeTests
 {
-    private const string Password = "ZQX-SENHA-7731";
+    private static readonly string Password = SyntheticPassword.New();
 
     [Fact]
     public void EveryOutcomeHasItsOwnExitCodeAndOnlyAppliedIsSuccess()

@@ -3,6 +3,7 @@ using Core.Persistence.People;
 using Core.Persistence.Settings;
 using Core.Platform.Configuration;
 using Core.Platform.Configuration.Sources;
+using Core.Tests.Support.Harness;
 using Npgsql;
 
 namespace Core.Host.Tests.Settings;
@@ -115,7 +116,7 @@ public sealed class ConfigurationChangeDeskTests : IDisposable
     private static Dictionary<string, string> Values()
     {
         var arguments = new HostInstallation(string.Empty, string.Empty, ["--Recognizer:Kind=fake"]) { ProvidesLanguageService = false }.LaunchArguments
-            .Concat(["--Database:Host=127.0.0.1:5432", "--Database:Name=zqx", "--Database:Username=zqx_app", "--Database:Password=ZQX-SENHA-6340"]);
+            .Concat(["--Database:Host=127.0.0.1:5432", "--Database:Name=zqx", "--Database:Username=zqx_app", "--Database:Password=" + SyntheticPassword.New()]);
         return arguments.Select(argument => argument[2..].Split('=', 2)).ToDictionary(pair => pair[0], pair => pair[1], StringComparer.Ordinal);
     }
 

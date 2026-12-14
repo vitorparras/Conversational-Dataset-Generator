@@ -10,8 +10,6 @@ namespace Core.Host.Tests.Domains;
 /// </summary>
 public sealed class DomainRevocationModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-7731;Database=d;Timeout=2;Pooling=false";
-
     [Theory]
     [InlineData("revoke-domain-label --label texto-bruto/1/v1", true)]
     [InlineData("revoke-domain-label", true)]
@@ -32,7 +30,7 @@ public sealed class DomainRevocationModeTests
     [InlineData("texto-bruto/01/v1")]
     public async Task ATextThatIsNotALabelRefusesBeforeTouchingTheDatabase(string target)
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
@@ -45,14 +43,14 @@ public sealed class DomainRevocationModeTests
     [Fact]
     public async Task DatabaseThatCannotBeReachedFailsWithItsOwnCodeAndNeverPrintsTheCredential()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
         var exit = await DomainRevocationMode.RevokeAsync(dataSource, "texto-bruto/1/v1", new DomainGenerationMode.Words(output, error));
 
         Assert.Equal(ExitCode.DomainLabelRevocationFailed, exit);
-        Assert.DoesNotContain("ZQX-never-printed-7731", error.ToString() + output, StringComparison.Ordinal);
+        Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString() + output, StringComparison.Ordinal);
     }
 
     [Fact]

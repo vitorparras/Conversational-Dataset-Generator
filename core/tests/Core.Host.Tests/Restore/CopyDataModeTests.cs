@@ -13,8 +13,6 @@ namespace Core.Host.Tests.Restore;
 /// </summary>
 public sealed class CopyDataModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-9921;Database=d;Timeout=2;Pooling=false";
-
     [Theory]
     [InlineData("copy-data --to pasta", true)]
     [InlineData("copy-data", true)]
@@ -55,7 +53,7 @@ public sealed class CopyDataModeTests
         var folder = Path.Combine(Path.GetTempPath(), "zqx-copy-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture));
         try
         {
-            await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+            await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
             using var output = new StringWriter();
             using var error = new StringWriter();
 
@@ -63,7 +61,7 @@ public sealed class CopyDataModeTests
 
             Assert.Equal((ExitCode.CopyFailed, string.Empty), (exit, output.ToString()));
             Assert.Contains("falhou ao falar com o banco", error.ToString(), StringComparison.Ordinal);
-            Assert.DoesNotContain("ZQX-never-printed", error.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString(), StringComparison.Ordinal);
         }
         finally
         {
@@ -111,7 +109,7 @@ public sealed class CopyDataModeTests
         await File.WriteAllTextAsync(Path.Combine(folder, "other.txt"), "zqx", TestContext.Current.CancellationToken);
         try
         {
-            await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+            await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
             using var output = new StringWriter();
             using var error = new StringWriter();
 
@@ -119,7 +117,7 @@ public sealed class CopyDataModeTests
 
             Assert.Equal((ExitCode.CopyRefused, string.Empty), (exit, output.ToString()));
             Assert.Contains("a pasta já tem conteúdo", error.ToString(), StringComparison.Ordinal);
-            Assert.DoesNotContain("ZQX-never-printed", error.ToString(), StringComparison.Ordinal);
+            Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString(), StringComparison.Ordinal);
         }
         finally
         {

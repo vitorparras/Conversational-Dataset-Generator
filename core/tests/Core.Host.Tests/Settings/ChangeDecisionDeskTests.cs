@@ -3,6 +3,7 @@ using Core.Persistence.People;
 using Core.Persistence.Settings;
 using Core.Platform.Configuration;
 using Core.Platform.Configuration.Sources;
+using Core.Tests.Support.Harness;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 
@@ -84,7 +85,7 @@ public sealed class ChangeDecisionDeskTests : IDisposable
     private static ConfigurationLoadResult Load(params string[] extra)
     {
         var arguments = new HostInstallation(string.Empty, string.Empty, ["--Recognizer:Kind=fake"]) { ProvidesLanguageService = false }.LaunchArguments
-            .Concat(["--Database:Host=127.0.0.1:5432", "--Database:Name=zqx", "--Database:Username=zqx_app", "--Database:Password=ZQX-SENHA-6342"])
+            .Concat(["--Database:Host=127.0.0.1:5432", "--Database:Name=zqx", "--Database:Username=zqx_app", "--Database:Password=" + SyntheticPassword.New()])
             .Concat(extra)
             .ToArray();
         return ClosedConfiguration.Load(HostConfiguration.Schema(migrating: false, comparing: false), new StrictArgumentsSource(arguments));

@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Core.Host.Settings;
 using Core.Persistence.Settings;
 using Core.Platform.Configuration;
+using Core.Tests.Support.Harness;
 using Microsoft.Extensions.Logging;
 
 namespace Core.Host.Tests.Settings;
@@ -130,7 +131,7 @@ public sealed class ConfigurationApplierTests : IDisposable
     private static IReadOnlyDictionary<string, string> InForce()
     {
         var arguments = new HostInstallation(string.Empty, string.Empty, ["--Recognizer:Kind=fake"]) { ProvidesLanguageService = false }.LaunchArguments
-            .Concat(["--Database:Host=127.0.0.1:5432", "--Database:Name=zqx", "--Database:Username=zqx_app", "--Database:Password=ZQX-SENHA-6340"]);
+            .Concat(["--Database:Host=127.0.0.1:5432", "--Database:Name=zqx", "--Database:Username=zqx_app", "--Database:Password=" + SyntheticPassword.New()]);
         var values = arguments.Select(argument => argument[2..].Split('=', 2)).ToDictionary(pair => pair[0], pair => pair[1], StringComparer.Ordinal);
         return ClosedConfiguration.Load(HostConfiguration.Schema(migrating: false, comparing: false), new TrialSource(values, Key, "00:30:00")).Values;
     }

@@ -13,7 +13,7 @@ public sealed class ConfigurationInForceTests : IDisposable
 {
     private readonly RecordedLog log = new();
     private readonly ILoggerFactory factory;
-    private readonly NpgsqlDataSource nowhere = NpgsqlDataSource.Create("Host=zqx-nenhum-6340.invalid;Database=zqx;Username=zqx;Password=ZQX-SENHA-6340;Timeout=1");
+    private readonly NpgsqlDataSource nowhere = NpgsqlDataSource.Create("Host=zqx-nenhum-6340.invalid;Database=zqx;Username=zqx;Timeout=1");
 
     [Fact]
     public async Task AHostWithNoDatabaseMarksNothingAndWritesNothingInTheLog()

@@ -11,8 +11,6 @@ namespace Core.Host.Tests.Domains;
 /// </summary>
 public sealed class DomainGenerationModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-7731;Database=d;Timeout=2;Pooling=false";
-
     [Theory]
     [InlineData("rotate-domain-label --domain 1", true)]
     [InlineData("rotate-domain-label", true)]
@@ -50,7 +48,7 @@ public sealed class DomainGenerationModeTests
     [InlineData("99999999999")]
     public async Task ADomainThatIsNotAPositiveIntegerRefusesBeforeTouchingTheDatabase(string domain)
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.FromBytes(new byte[MasterKey.Length], DerivationLabels.None, "teste");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -64,7 +62,7 @@ public sealed class DomainGenerationModeTests
     [Fact]
     public async Task CustodyNotReadRefusesNamingWhyAndTouchesNothing()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.Absent("o arquivo da chave não foi encontrado");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -78,7 +76,7 @@ public sealed class DomainGenerationModeTests
     [Fact]
     public async Task DatabaseThatCannotBeReachedFailsWithItsOwnCodeAndNeverPrintsTheCredential()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var reading = MasterKeyReading.FromBytes(new byte[MasterKey.Length], DerivationLabels.None, "teste");
         using var output = new StringWriter();
         using var error = new StringWriter();
@@ -87,7 +85,7 @@ public sealed class DomainGenerationModeTests
         var rotating = await DomainGenerationMode.RotateAsync(dataSource, reading, "1", words);
 
         Assert.Equal(ExitCode.DomainLabelFailed, rotating);
-        Assert.DoesNotContain("ZQX-never-printed-7731", error.ToString() + output, StringComparison.Ordinal);
+        Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString() + output, StringComparison.Ordinal);
     }
 
     [Fact]

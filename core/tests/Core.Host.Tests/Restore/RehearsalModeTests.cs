@@ -13,8 +13,6 @@ namespace Core.Host.Tests.Restore;
 /// </summary>
 public sealed class RehearsalModeTests
 {
-    private const string Unreachable = "Host=127.0.0.1;Port=1;Username=u;Password=ZQX-never-printed-9921;Database=d;Timeout=2;Pooling=false";
-
     private static readonly ChainSeal Seal = ChainSeal.Of(new DateTimeOffset(2026, 11, 3, 12, 0, 0, TimeSpan.Zero), 7, new byte[32]);
 
     [Theory]
@@ -131,14 +129,14 @@ public sealed class RehearsalModeTests
     [Fact]
     public async Task DatabaseThatDoesNotAnswerEndsWithTheCodeOfItsOwnAndNeverPrintsTheCredential()
     {
-        await using var dataSource = NpgsqlDataSource.Create(Unreachable);
+        await using var dataSource = NpgsqlDataSource.Create(UnreachableDatabase.WithPassword);
         using var output = new StringWriter();
         using var error = new StringWriter();
 
         var exit = await RehearsalMode.RehearseAsync(dataSource, Seal, new RehearsalMode.Words(output, error));
 
         Assert.Equal((ExitCode.RehearsalNotRun, string.Empty), (exit, output.ToString()));
-        Assert.DoesNotContain("ZQX-never-printed", error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain(UnreachableDatabase.Password, error.ToString(), StringComparison.Ordinal);
     }
 
     private static ChainVerification Verified(ChainSeal seal) => new()

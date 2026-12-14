@@ -2,6 +2,7 @@ using Core.Persistence.Custody;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.ServerGuarantees;
+using Core.Tests.Support.Harness;
 using Npgsql;
 
 namespace Core.Persistence.Tests.People;
@@ -12,7 +13,7 @@ namespace Core.Persistence.Tests.People;
 /// </summary>
 public sealed class PersonCredentialsFailureLogTests
 {
-    private const string Password = "ZQX-SENHA-5914-A";
+    private static readonly string Password = SyntheticPassword.New();
     private const int LowFactor = 2;
     private const int HighFactor = 5;
 

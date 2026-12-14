@@ -42,7 +42,7 @@ public sealed class AnnotationRouteTests
     {
         await using var world = await WorldAsync();
 
-        var (status, body) = await world.PostAsync(world.Item, """"categories":["zqx-cat-b","zqx-cat-a"],"principals":["zqx-cat-b"],"axes":{"zqx-eixo":"alto"} """");
+        var (status, body) = await world.PostAsync(world.Item, """{"categories":["zqx-cat-b","zqx-cat-a"],"principals":["zqx-cat-b"],"axes":{"zqx-eixo":"alto"}}""");
 
         Assert.Equal(HttpStatusCode.Created, status);
         var id = body.GetProperty("id").GetInt64();
@@ -71,9 +71,9 @@ public sealed class AnnotationRouteTests
 
         foreach (var (label, defect) in cases)
         {
-            var (status, body) = await world.PostAsync(world.Item, label[1..^1]);
+            var (status, body) = await world.PostAsync(world.Item, label);
 
-            Assert.Equal((HttpStatusCode.UnprocessableEntity, defect), (status, body.GetProperty(AnnotationEndpoint.Defect).GetString()));
+            Assert.Equal((HttpStatusCode.UnprocessableEntity, defect), (status, body.GetProperty(MarkingEndpoint.Defect).GetString()));
         }
 
         Assert.Empty(await world.ReadAsync(Rows));
@@ -85,7 +85,7 @@ public sealed class AnnotationRouteTests
     {
         await using var world = await WorldAsync();
 
-        var (status, body) = await world.PostAsync(world.Item, """"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"baixo"} """");
+        var (status, body) = await world.PostAsync(world.Item, """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"baixo"}}""");
 
         Assert.Equal((HttpStatusCode.Created, Version), (status, body.GetProperty("version").GetString()));
         Assert.Equal([Version], await world.ReadAsync("SELECT taxonomy_version FROM content.annotation"));
@@ -96,7 +96,7 @@ public sealed class AnnotationRouteTests
     {
         await using var world = await WorldAsync();
 
-        var (status, body) = await world.PostAsync(world.Item, """"undecided":"fora-da-taxonomia" """");
+        var (status, body) = await world.PostAsync(world.Item, """{"undecided":"fora-da-taxonomia"}""");
 
         Assert.Equal(HttpStatusCode.Created, status);
         Assert.Equal(JsonValueKind.Null, body.GetProperty("principal").ValueKind);
@@ -108,9 +108,9 @@ public sealed class AnnotationRouteTests
     {
         await using var world = await WorldAsync();
 
-        var (status, body) = await world.PostAsync(world.Item, """"undecided":"zqx-motivo-inventado" """");
+        var (status, body) = await world.PostAsync(world.Item, """{"undecided":"zqx-motivo-inventado"}""");
 
-        Assert.Equal((HttpStatusCode.UnprocessableEntity, "UnknownReason"), (status, body.GetProperty(AnnotationEndpoint.Defect).GetString()));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "UnknownReason"), (status, body.GetProperty(MarkingEndpoint.Defect).GetString()));
         Assert.Empty(await world.ReadAsync(Rows));
     }
 
@@ -119,7 +119,7 @@ public sealed class AnnotationRouteTests
     {
         await using var world = await WorldAsync();
 
-        var (status, body) = await world.PostAsync(world.Item, """"categories":["zqx-cat-b","zqx-cat-a1"],"tie":true,"axes":{"zqx-eixo":"alto"} """");
+        var (status, body) = await world.PostAsync(world.Item, """{"categories":["zqx-cat-b","zqx-cat-a1"],"tie":true,"axes":{"zqx-eixo":"alto"}}""");
 
         Assert.Equal(HttpStatusCode.Created, status);
         Assert.Equal(("zqx-cat-a1", true), (body.GetProperty("principal").GetString(), body.GetProperty("principalDerived").GetBoolean()));
@@ -130,9 +130,9 @@ public sealed class AnnotationRouteTests
     public async Task DomainAuthorAndVersionComeFromTheSession()
     {
         await using var world = await WorldAsync();
-        const string Label = """"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"} """";
+        const string Label = """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""";
 
-        var (sent, _) = await world.PostAsync(world.Item, Label + ""","domain":2,"author":999,"version":"zqx-outra" """);
+        var (sent, _) = await world.PostAsync(world.Item, Label[..^1] + ""","domain":2,"author":999,"version":"zqx-outra"}""");
         var (status, _) = await world.PostAsync(world.Item, Label);
 
         Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.Created), (sent, status));
@@ -143,14 +143,14 @@ public sealed class AnnotationRouteTests
     public async Task CorrectionPointsTheOneBeforeOnlyOnce()
     {
         await using var world = await WorldAsync();
-        const string Label = """"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"} """";
+        const string Label = """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""";
         var (_, first) = await world.PostAsync(world.Item, Label);
         var id = first.GetProperty("id").GetInt64();
-        var corrects = Label + ",\"corrects\":" + id.ToString(CultureInfo.InvariantCulture);
+        var corrects = Label[..^1] + ",\"corrects\":" + id.ToString(CultureInfo.InvariantCulture) + "}";
 
         var (corrected, _) = await world.PostAsync(world.Item, corrects);
         var (again, _) = await world.PostAsync(world.Item, corrects);
-        var (nowhere, _) = await world.PostAsync(world.Item, Label + ",\"corrects\":999999");
+        var (nowhere, _) = await world.PostAsync(world.Item, Label[..^1] + ",\"corrects\":999999}");
 
         Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Conflict, HttpStatusCode.NotFound), (corrected, again, nowhere));
         Assert.Equal(
@@ -163,7 +163,7 @@ public sealed class AnnotationRouteTests
     {
         await using var world = await WorldAsync();
 
-        var (status, _) = await world.PostAsync(world.OtherItem, """"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"} """");
+        var (status, _) = await world.PostAsync(world.OtherItem, """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""");
 
         Assert.Equal(HttpStatusCode.NotFound, status);
         Assert.Empty(await world.ReadAsync(Rows));
@@ -205,7 +205,7 @@ public sealed class AnnotationRouteTests
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
-                AnnotationEndpoint.Map(routes);
+                MarkingEndpoint.Map(routes);
             },
             Token);
         return new World(submissions, host, host.Sessions.Open(SubmissionWorld.Person), (items[0], items[1]));
@@ -217,11 +217,11 @@ public sealed class AnnotationRouteTests
 
         internal long OtherItem => items.Other;
 
-        /// <summary>Posts the annotation of the item given, with the members given after it, as the person of the session: the status, and the body read as JSON, a problem included.</summary>
-        internal async Task<(HttpStatusCode Status, JsonElement Body)> PostAsync(long item, string members)
+        /// <summary>Posts the annotation of the item given, with the members of the object given after it, as the person of the session: the status, and the body read as JSON, a problem included.</summary>
+        internal async Task<(HttpStatusCode Status, JsonElement Body)> PostAsync(long item, string label)
         {
-            var json = "{\"item\":" + item.ToString(CultureInfo.InvariantCulture) + "," + members.Trim() + "}";
-            using var response = await host.PostAsync(AnnotationEndpoint.Route, json, session, Token);
+            var json = "{\"item\":" + item.ToString(CultureInfo.InvariantCulture) + "," + label[1..];
+            using var response = await host.PostAsync(MarkingEndpoint.Route, json, session, Token);
             var text = await response.Content.ReadAsStringAsync(Token);
             using var body = JsonDocument.Parse(text.Length == 0 ? "{}" : text);
             return (response.StatusCode, body.RootElement.Clone());

@@ -24,7 +24,7 @@ public sealed class AnnotationScreenTests(BrowserFixture browser, ReversalHostFi
     public async Task BlockSaysItsPositionAndReachesTheNeighbour()
     {
         var items = await reversal.Case.ConversationAsync(Messages);
-        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.AnnotationItemOf(items[0]));
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.MarkingItemOf(items[0]));
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = "Bloco 1 de 3", Level = 2 })).ToBeVisibleAsync();
         await Expect(tab.Page.GetByText("zqx mensagem 3")).ToHaveCountAsync(0);
 
@@ -39,7 +39,7 @@ public sealed class AnnotationScreenTests(BrowserFixture browser, ReversalHostFi
         await Expect(second).ToBeFocusedAsync();
         await Expect(tab.Page.GetByText("zqx mensagem 4")).ToBeVisibleAsync();
         await Expect(tab.Page.GetByText("zqx mensagem 3")).ToHaveCountAsync(0);
-        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{ScreenPaths.AnnotationItemOf(items[0])}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex($"{ScreenPaths.MarkingItemOf(items[0])}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
 
         _ = await tab.Page.ReloadAsync();
 
@@ -51,13 +51,13 @@ public sealed class AnnotationScreenTests(BrowserFixture browser, ReversalHostFi
     public async Task SwapKeepsWhatWasMarkedOutsideTheRegion()
     {
         var items = await reversal.Case.ConversationAsync(Messages);
-        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.AnnotationItemOf(items[0]));
-        _ = await tab.Page.EvaluateAsync($"() => {{ document.getElementById('{AnnotationForm.Id}').dataset.mark = 'zqx-marcado'; window.zqxMark = 'same page'; }}");
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.MarkingItemOf(items[0]));
+        _ = await tab.Page.EvaluateAsync($"() => {{ document.getElementById('{MarkingForm.Id}').dataset.mark = 'zqx-marcado'; window.zqxMark = 'same page'; }}");
 
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Próximo bloco" }).ClickAsync();
 
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = "Bloco 2 de 3", Level = 2 })).ToBeVisibleAsync();
-        await Expect(tab.Page.Locator($"#{AnnotationForm.Id}")).ToHaveAttributeAsync("data-mark", "zqx-marcado");
+        await Expect(tab.Page.Locator($"#{MarkingForm.Id}")).ToHaveAttributeAsync("data-mark", "zqx-marcado");
         Assert.Equal("same page", await tab.Page.EvaluateAsync<string>("() => window.zqxMark"));
     }
 
@@ -65,7 +65,7 @@ public sealed class AnnotationScreenTests(BrowserFixture browser, ReversalHostFi
     public async Task ReadingPassesTheAccessibilityCheckAtBothSizes()
     {
         var items = await reversal.Case.ConversationAsync(Messages);
-        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.AnnotationItemOf(items[5]));
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.MarkingItemOf(items[5]));
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = "Bloco 2 de 3", Level = 2 })).ToBeVisibleAsync();
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Abrir o bloco" }).ClickAsync();
         await Expect(tab.Page.GetByText("zqx mensagem 5")).ToBeVisibleAsync();

@@ -1,5 +1,5 @@
 @using System.Globalization
-@using Core.Host.Annotating
+@using Core.Host.Marking
 @using Core.Host.Endpoints
 @using Core.Persistence.Content.Reading
 
@@ -174,7 +174,7 @@
 
     private IReadOnlyList<Field.Option> AuthorOptions() => [new("", "Todas"), .. Shown.Authors.Select(marker => new Field.Option(marker, marker))];
 
-    private string Action => ScreenPaths.AnnotationItemOf(Shown.Target);
+    private string Action => ScreenPaths.MarkingItemOf(Shown.Target);
 
     private string Seen => Shown.Readings.ToString(CultureInfo.InvariantCulture);
 
@@ -198,12 +198,14 @@
             }
         </text>;
 
-    // The head of each item by its form: the message by its author's marker and what it answers, the comment without its author, the section and the passage by their place.
+    // The head of each item by its form: the message by its author's marker and what it answers, the comment by its author's marker, or as not declared when it was written without one, the section and the passage by their place.
     private string Heading(MaterialPart part) => (part.Form, part.Structure) switch
     {
         (_, null) => "Item sem estrutura",
         ("conversation", { AuthorMarker: { } author, RepliesTo: { } replied }) => $"{author}, em resposta à mensagem {replied + 1}",
         ("conversation", { AuthorMarker: { } author }) => author,
+        ("conversation", { Position: var at }) => $"Mensagem {at + 1} de {Shown.Total}, autoria não declarada",
+        ("comment", { AuthorMarker: { } author }) => $"Comentário de {author}",
         ("comment", _) => "Comentário, autoria não declarada",
         ("document", { Position: var at }) => $"Seção {at + 1} de {Shown.Total}",
         ("labeled_sequence", { Position: var at }) => $"Trecho {at + 1} de {Shown.Total}",

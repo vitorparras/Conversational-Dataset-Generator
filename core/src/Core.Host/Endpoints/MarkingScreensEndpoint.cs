@@ -1,5 +1,5 @@
 using System.Globalization;
-using Core.Host.Annotating;
+using Core.Host.Marking;
 using Core.Host.Screens;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.People;
@@ -14,14 +14,14 @@ namespace Core.Host.Endpoints;
 /// that a page opened again, from the history or a reload, records no reading nobody asked for. Every item whose text a post shows, or searches, is a reading the chain records before
 /// the text is opened. Until the assignment of items, any accepted item of the domain is reached.
 /// </summary>
-internal static class AnnotationScreensEndpoint
+internal static class MarkingScreensEndpoint
 {
     private const int LongestSearch = 200;
 
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
-        _ = endpoints.MapGet(ScreenPaths.AnnotationItem, PageAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
-        _ = endpoints.MapPost(ScreenPaths.AnnotationItem, ReadAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
+        _ = endpoints.MapGet(ScreenPaths.MarkingItem, PageAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
+        _ = endpoints.MapPost(ScreenPaths.MarkingItem, ReadAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
     }
 
     private static Task<IResult> PageAsync(long id, HttpContext context, [FromServices] ReadingDesk? desk) => ShowAsync(id, context, desk, form: null);
@@ -107,10 +107,10 @@ internal static class AnnotationScreensEndpoint
     {
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(AnnotationScreen.View)] = view,
-            [nameof(AnnotationScreen.Texts)] = texts,
-            [nameof(AnnotationScreen.Term)] = term,
+            [nameof(MarkingScreen.View)] = view,
+            [nameof(MarkingScreen.Texts)] = texts,
+            [nameof(MarkingScreen.Term)] = term,
         };
-        return ScreenResult.Of(context, typeof(AnnotationScreen), AnnotationScreen.Title, screen);
+        return ScreenResult.Of(context, typeof(MarkingScreen), MarkingScreen.Title, screen);
     }
 }

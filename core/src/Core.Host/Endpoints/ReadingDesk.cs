@@ -55,6 +55,6 @@ internal sealed class ReadingDesk
         }
 
         var content = CompositionRoot.ContentOf(reading, await RegisteredLabels.ReadAsync(source, cancellationToken).ConfigureAwait(false));
-        return await new MaterialReader(source, content).OpenAsync(ContentActor.Person(reader), domainId, items, cancellationToken).ConfigureAwait(false);
+        return await CompositionRoot.MaterialReaderOf(source, content).OpenAsync(ContentActor.Person(reader), domainId, items, cancellationToken).ConfigureAwait(false);
     }
 }

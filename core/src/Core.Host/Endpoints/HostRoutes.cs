@@ -29,7 +29,7 @@ internal static class HostRoutes
         OperatorScreensEndpoint.Map(app);
         EmptyingScreensEndpoint.Map(app);
         BatchRoutes.Map(app);
-        AnnotationScreensEndpoint.Map(app);
+        MarkingScreensEndpoint.Map(app);
         ProgressScreensEndpoint.Map(app);
         AuditEndpoint.Map(app);
         EventsScreensEndpoint.Map(app);

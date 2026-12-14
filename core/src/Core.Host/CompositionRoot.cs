@@ -160,6 +160,7 @@ internal static class CompositionRoot
     internal static KeyDerivation DerivationOf(MasterKeyReading reading) => new(reading.Key!, reading.Labels);
     internal static EpochRotation RotationOf(NpgsqlDataSource dataSource, ItemKeys keys) => new(dataSource, keys);
     internal static ProtectedContent ContentOf(MasterKeyReading reading, IReadOnlySet<string> known) => new(reading.Labels, KeysOf(reading), known);
+    internal static MaterialReader MaterialReaderOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Ingestion.SampleTextReader SampleTextOf(NpgsqlDataSource source, MasterKeyReading reading, IReadOnlySet<string> known) => new(source, ContentOf(reading, known));
     internal static Persistence.Content.Rerun.ItemResanitizer ResanitizerOf(NpgsqlDataSource pool, ProtectedContent content, TimeProvider time) => new(pool, content, ReadingOf(pool, content), time);
     internal static ReversalAccess ReversalOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time, MasterKeyReading reading) =>

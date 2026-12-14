@@ -35,16 +35,16 @@ public sealed partial class AnnotationScreenRouteTests
         var items = await world.MaterialAsync("conversation", ($"zqx {author} abre", Said(0, author)));
         var outOfTheStock = await world.ItemOfAnOpenBatchAsync();
 
-        var reached = await world.GetAsync(ScreenPaths.AnnotationItemOf(items[0]), ReversalScreensWorld.Annotator);
+        var reached = await world.GetAsync(ScreenPaths.MarkingItemOf(items[0]), ReversalScreensWorld.Annotator);
         var readings = await world.ScalarAsync(Readings);
         var opened = await OpenAsync(world, items[0], ("leituras", "0"));
-        var notAccepted = await world.GetAsync(ScreenPaths.AnnotationItemOf(outOfTheStock), ReversalScreensWorld.Annotator);
+        var notAccepted = await world.GetAsync(ScreenPaths.MarkingItemOf(outOfTheStock), ReversalScreensWorld.Annotator);
         var missing = await world.GetAsync(Missing, ReversalScreensWorld.Annotator);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (reached.Status, notAccepted.Status));
         Assert.Contains("<h1>Anotar</h1>", reached.Page, StringComparison.Ordinal);
         Assert.Contains(author, reached.Page, StringComparison.Ordinal);
-        Assert.DoesNotContain("abre", reached.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain($"zqx {author} abre", reached.Page, StringComparison.Ordinal);
         Assert.Contains($"zqx {author} abre", opened.Page, StringComparison.Ordinal);
         Assert.Equal(WithoutAddress(missing.Page), WithoutAddress(notAccepted.Page));
         Assert.Equal(("0", "1"), (readings, await world.ScalarAsync(Readings)));
@@ -58,8 +58,8 @@ public sealed partial class AnnotationScreenRouteTests
         await using var world = await ReversalScreensWorld.StartAsync();
         var items = await world.MaterialAsync("document", ("zqx secao unica", new ItemStructure(0)));
 
-        var curating = await world.GetAsync(ScreenPaths.AnnotationItemOf(items[0]));
-        var posted = await world.PostAsync(ScreenPaths.AnnotationItemOf(items[0]), new Dictionary<string, string> { ["leituras"] = "0" });
+        var curating = await world.GetAsync(ScreenPaths.MarkingItemOf(items[0]));
+        var posted = await world.PostAsync(ScreenPaths.MarkingItemOf(items[0]), new Dictionary<string, string> { ["leituras"] = "0" });
         var missing = await world.GetAsync(Missing);
 
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (curating.Status, posted.Status));
@@ -72,18 +72,22 @@ public sealed partial class AnnotationScreenRouteTests
     public async Task EachFormShowsItsStructure()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var (first, second) = (ItemTexts.Marker(), ItemTexts.Marker());
+        var (first, second, commenter) = (ItemTexts.Marker(), ItemTexts.Marker(), ItemTexts.Marker());
         var conversation = await world.MaterialAsync("conversation", ("zqx primeira", Said(0, first)), ("zqx resposta", Said(1, second) with { RepliesTo = 0 }));
-        var comment = await world.MaterialAsync("comment", ("zqx comentario", new ItemStructure(0, SaidAt: Eight)));
+        var comment = await world.MaterialAsync("comment", ("zqx comentario", new ItemStructure(0, SaidAt: Eight, AuthorMarker: commenter)));
+        var unsigned = await world.MaterialAsync("comment", ("zqx comentario antigo", new ItemStructure(0, SaidAt: Eight)));
+        var silent = await world.MaterialAsync("conversation", ("zqx mensagem antiga", new ItemStructure(0, SaidAt: Eight)));
         var document = await world.MaterialAsync("document", ("zqx secao um", new ItemStructure(0)), ("zqx secao dois", new ItemStructure(1)));
         var sequence = await world.MaterialAsync("labeled_sequence", ("zqx trecho um", new ItemStructure(0)), ("zqx trecho dois", new ItemStructure(1)));
         var before = await world.MaterialAsync("document", ("zqx sem estrutura", null));
 
-        var talk = (await world.GetAsync(ScreenPaths.AnnotationItemOf(conversation[1]), ReversalScreensWorld.Annotator)).Page;
-        var said = (await world.GetAsync(ScreenPaths.AnnotationItemOf(comment[0]), ReversalScreensWorld.Annotator)).Page;
-        var sections = (await world.GetAsync(ScreenPaths.AnnotationItemOf(document[0]), ReversalScreensWorld.Annotator)).Page;
-        var passages = (await world.GetAsync(ScreenPaths.AnnotationItemOf(sequence[1]), ReversalScreensWorld.Annotator)).Page;
-        var undeclared = (await world.GetAsync(ScreenPaths.AnnotationItemOf(before[0]), ReversalScreensWorld.Annotator)).Page;
+        var talk = (await world.GetAsync(ScreenPaths.MarkingItemOf(conversation[1]), ReversalScreensWorld.Annotator)).Page;
+        var said = (await world.GetAsync(ScreenPaths.MarkingItemOf(comment[0]), ReversalScreensWorld.Annotator)).Page;
+        var unsignedSaid = (await world.GetAsync(ScreenPaths.MarkingItemOf(unsigned[0]), ReversalScreensWorld.Annotator)).Page;
+        var silentTalk = (await world.GetAsync(ScreenPaths.MarkingItemOf(silent[0]), ReversalScreensWorld.Annotator)).Page;
+        var sections = (await world.GetAsync(ScreenPaths.MarkingItemOf(document[0]), ReversalScreensWorld.Annotator)).Page;
+        var passages = (await world.GetAsync(ScreenPaths.MarkingItemOf(sequence[1]), ReversalScreensWorld.Annotator)).Page;
+        var undeclared = (await world.GetAsync(ScreenPaths.MarkingItemOf(before[0]), ReversalScreensWorld.Annotator)).Page;
         var readings = await world.ScalarAsync(Readings);
         var passagesRead = (await OpenAsync(world, sequence[1], ("leituras", "0"))).Page;
         var undeclaredRead = (await OpenAsync(world, before[0], ("leituras", "0"))).Page;
@@ -92,7 +96,9 @@ public sealed partial class AnnotationScreenRouteTests
         Assert.Contains($"{second}, em resposta à mensagem 1", talk, StringComparison.Ordinal);
         Assert.Contains("datetime=\"2031-03-04T08:01:00.0000000+00:00\"", talk, StringComparison.Ordinal);
         Assert.DoesNotContain(ReversalScreensWorld.Original, talk, StringComparison.Ordinal);
-        Assert.Contains("Comentário, autoria não declarada", said, StringComparison.Ordinal);
+        Assert.Contains($"Comentário de {commenter}", said, StringComparison.Ordinal);
+        Assert.Contains("Comentário, autoria não declarada", unsignedSaid, StringComparison.Ordinal);
+        Assert.Contains("Mensagem 1 de 1, autoria não declarada", silentTalk, StringComparison.Ordinal);
         Assert.Contains("datetime=\"2031-03-04T08:00:00.0000000+00:00\"", said, StringComparison.Ordinal);
         Assert.Contains("Seção 1 de 2", sections, StringComparison.Ordinal);
         Assert.Contains("Seção 2 de 2", sections, StringComparison.Ordinal);
@@ -127,6 +133,25 @@ public sealed partial class AnnotationScreenRouteTests
         Assert.Contains("zqx mensagem 5 com <mark>zqxachado</mark>", next.Page, StringComparison.Ordinal);
     }
 
+    // CA-6: what the reading records and what the host logs name the item and the person, never the text read nor the term searched.
+    [DatabaseFact]
+    public async Task ReadingRecordsAndLogsNothingOfTheTextNorOfTheTerm()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var author = ItemTexts.Marker();
+        var items = await world.MaterialAsync("conversation", ("zqxsigilo um", Said(0, author)), ("zqxsigilo dois", Said(1, author)));
+
+        var block = await OpenAsync(world, items[0], ("leituras", "0"));
+        var search = await OpenAsync(world, items[0], ("leituras", "2"), ("busca", "zqxsigilo"), ("acao", "buscar"));
+        var recorded = await world.ScalarAsync("SELECT count(*)::text FROM public.custody_event e WHERE row_to_json(e)::text ILIKE '%zqxsigilo%'");
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, "4"), (block.Status, search.Status, await world.ScalarAsync(Readings)));
+        Assert.Contains("zqxsigilo um", block.Page, StringComparison.Ordinal);
+        Assert.Equal("0", recorded);
+        Assert.NotEmpty(world.Log.Lines);
+        Assert.DoesNotContain(world.Log.Lines, line => line.Contains("zqxsigilo", StringComparison.OrdinalIgnoreCase));
+    }
+
     [DatabaseFact]
     public async Task PostSentAgainAndTheAddressReadNothing()
     {
@@ -136,7 +161,7 @@ public sealed partial class AnnotationScreenRouteTests
 
         var first = await OpenAsync(world, items[0], ("leituras", "0"));
         var again = await OpenAsync(world, items[0], ("leituras", "0"));
-        var page = await world.GetAsync(ScreenPaths.AnnotationItemOf(items[0]), ReversalScreensWorld.Annotator);
+        var page = await world.GetAsync(ScreenPaths.MarkingItemOf(items[0]), ReversalScreensWorld.Annotator);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.OK), (first.Status, again.Status, page.Status));
         Assert.Equal("4", await world.ScalarAsync(Readings));
@@ -161,7 +186,7 @@ public sealed partial class AnnotationScreenRouteTests
     }
 
     private static Task<Reply> OpenAsync(ReversalScreensWorld world, long item, params (string Key, string Value)[] fields) =>
-        world.PostAsync(ScreenPaths.AnnotationItemOf(item), fields.ToDictionary(field => field.Key, field => field.Value), ReversalScreensWorld.Annotator);
+        world.PostAsync(ScreenPaths.MarkingItemOf(item), fields.ToDictionary(field => field.Key, field => field.Value), ReversalScreensWorld.Annotator);
 
     private static ItemStructure Said(int position, string author) => new(position, SaidAt: Eight.AddMinutes(position), AuthorMarker: author);
 

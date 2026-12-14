@@ -1,6 +1,6 @@
 using Core.Persistence.Content.Reading;
 
-namespace Core.Host.Annotating;
+namespace Core.Host.Marking;
 
 /// <summary>
 /// The material cut in blocks of a fixed size (P22, decision 0051): in the order of the material or the reverse, narrowed to one author when asked, and the search over every item it

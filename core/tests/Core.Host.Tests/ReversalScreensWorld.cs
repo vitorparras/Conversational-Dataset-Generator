@@ -115,7 +115,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
                 BatchRoutes.Map(routes);
-                AnnotationScreensEndpoint.Map(routes);
+                MarkingScreensEndpoint.Map(routes);
             },
             Token);
         return new ReversalScreensWorld(submissions, host, people, clock, key);

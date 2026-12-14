@@ -71,7 +71,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                 Screens = routes =>
                 {
                     BatchRoutes.Map(routes);
-                    AnnotationScreensEndpoint.Map(routes);
+                    MarkingScreensEndpoint.Map(routes);
                 },
                 Pipeline = (started, parts) =>
                 {

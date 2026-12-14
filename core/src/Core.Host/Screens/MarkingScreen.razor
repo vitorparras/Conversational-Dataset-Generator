@@ -1,14 +1,12 @@
 @using System.Globalization
-@using Core.Host.Annotating
+@using Core.Host.Marking
 @using Core.Host.Endpoints
 @using Core.Persistence.Content.Reading
 
 <h1>@Title</h1>
 <p class="status">@Situation</p>
-<div>
-    <MaterialText Shown="View" Texts="Texts" Term="@Term" />
-    <AnnotationForm />
-</div>
+<MaterialText Shown="View" Texts="Texts" Term="@Term" />
+<MarkingForm />
 
 @code {
     internal const string Title = "Anotar";

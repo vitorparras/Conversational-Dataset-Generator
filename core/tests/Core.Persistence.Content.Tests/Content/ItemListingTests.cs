@@ -161,7 +161,7 @@ public sealed class ItemListingTests
         }, Token);
         var after = await TotalsAsync(new ItemListing(world.DataSource), new CollectionFilter { Form = "comment" });
 
-        Assert.Equal((new CollectionTotals(1, 1), new long[] { first }, new CollectionTotals(2, 1)), (counted.Totals, counted.Rows.Select(entry => entry.Id).ToArray(), after));
+        Assert.Equal((new CollectionTotals(1, 1), true, new CollectionTotals(2, 1)), (counted.Totals, counted.Rows.Select(entry => entry.Id).SequenceEqual([first]), after));
     }
 
     // The item is recorded in the list when it is written, which is while its batch is still open; the stock holds it only once the batch is accepted.

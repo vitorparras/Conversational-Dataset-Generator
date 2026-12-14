@@ -109,8 +109,9 @@ public sealed partial class ActiveDomainRouteTests
         var same = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Annotated}", session);
         var changed = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Curated}", session);
         var again = await screens.PageAsync($"{ScreenPaths.Home}?{DomainPicker.Field}={Curated}", session);
+        var unchosen = await screens.PageAsync(ScreenPaths.Home, session);
 
-        Assert.Equal((false, true, false), (Notified(same), Notified(changed), Notified(again)));
+        Assert.Equal((false, true, false, false), (Notified(same), Notified(changed), Notified(again), Notified(unchosen)));
     }
 
     [DatabaseFact]

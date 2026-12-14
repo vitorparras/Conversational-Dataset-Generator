@@ -154,9 +154,9 @@ public static partial class ContentQueries
     /// <summary>The row of an item of the domain that was emptied, none when it was not; asked of the table of the items emptied, so that the audit sees no read of a text.</summary>
     internal const string ReadItemEmptied = "SELECT true FROM content.item_emptied WHERE item_id = @id";
 
-    /// <summary>How many readings of the pseudonymized text of the item the person made, counted in the chain by the index of the item and the step.</summary>
+    /// <summary>How many readings of the pseudonymized text of the item the person made, counted in the chain by the index of the item and the step; no row when none, as every reading query.</summary>
     internal const string ReadItemReadings =
-        "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @id AND step = 'pseudonymized_text_read' AND actor_person_id = @person";
+        "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @id AND step = 'pseudonymized_text_read' AND actor_person_id = @person HAVING count(*) > 0";
 
     /// <summary>
     /// When, by whom, why and for which protocol an item of the domain was emptied, none when it was not:

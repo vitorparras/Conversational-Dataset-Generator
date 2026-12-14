@@ -38,7 +38,7 @@ public sealed class ItemReadings
             {
                 _ = command.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = itemId });
                 _ = command.Parameters.Add(new NpgsqlParameter("person", NpgsqlDbType.Bigint) { Value = person });
-                return (long)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
+                return (long?)await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0;
             }
         }
     }

@@ -142,7 +142,8 @@ public sealed partial class ActiveDomainRouteTests
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (kept, untouched));
     }
 
-    private static bool Notified(string page) => page.Contains(ScreenFrame.ChosenCaption, StringComparison.Ordinal);
+    // The page encodes the accents of the notice, so it is read decoded, as a person reads it.
+    private static bool Notified(string page) => WebUtility.HtmlDecode(page).Contains(ScreenFrame.ChosenCaption, StringComparison.Ordinal);
 
     /// <summary>The domain the selector of the page marks as the one of work; none when the page has no selector or marks nothing.</summary>
     private static string? Selected(string page) => SelectedOption().Match(page) is { Success: true } found ? found.Groups["domain"].Value : null;

@@ -488,7 +488,7 @@ public sealed class SubmissionScreensRouteTests
 
         private readonly NpgsqlDataSource lost;
 
-        private World(SubmissionWorld inner, SessionedHost host, NpgsqlDataSource lost)
+        internal World(SubmissionWorld inner, SessionedHost host, NpgsqlDataSource lost)
         {
             Inner = inner;
             Host = host;

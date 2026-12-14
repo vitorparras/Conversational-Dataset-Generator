@@ -26,7 +26,7 @@ internal sealed class PeopleCase : IAsyncDisposable
 
     private readonly LogKeeper keeper;
 
-    private PeopleCase(ScreenHost host, LogKeeper keeper)
+    internal PeopleCase(ScreenHost host, LogKeeper keeper)
     {
         Host = host;
         this.keeper = keeper;
@@ -103,7 +103,7 @@ internal sealed class PeopleCase : IAsyncDisposable
     /// <summary>One person of the list: the name, the function and whether the person is active.</summary>
     internal sealed record Seed(string Name, string Function, bool Active);
 
-    private sealed class LogKeeper : ILoggerProvider
+    internal sealed class LogKeeper : ILoggerProvider
     {
         public ConcurrentQueue<string> Lines { get; } = new();
 

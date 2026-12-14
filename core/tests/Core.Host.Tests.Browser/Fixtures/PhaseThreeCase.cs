@@ -34,7 +34,7 @@ internal sealed class PhaseThreeCase : IAsyncDisposable
         ],
         new DateTimeOffset(2026, 11, 6, 9, 30, 0, TimeSpan.Zero));
 
-    private PhaseThreeCase(ScreenHost host, string noticed)
+    internal PhaseThreeCase(ScreenHost host, string noticed)
     {
         Host = host;
         Noticed = noticed;

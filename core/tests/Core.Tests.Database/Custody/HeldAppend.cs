@@ -15,7 +15,7 @@ internal sealed class HeldAppend : IAsyncDisposable
     private readonly NpgsqlConnection connection;
     private readonly NpgsqlTransaction transaction;
 
-    private HeldAppend(NpgsqlConnection connection, NpgsqlTransaction transaction)
+    internal HeldAppend(NpgsqlConnection connection, NpgsqlTransaction transaction)
     {
         this.connection = connection;
         this.transaction = transaction;

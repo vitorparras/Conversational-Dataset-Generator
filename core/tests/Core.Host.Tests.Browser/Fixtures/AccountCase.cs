@@ -21,7 +21,7 @@ internal sealed class AccountCase : IAsyncDisposable
 
     private readonly LogKeeper keeper;
 
-    private AccountCase(ScreenHost host, LogKeeper keeper)
+    internal AccountCase(ScreenHost host, LogKeeper keeper)
     {
         Host = host;
         this.keeper = keeper;
@@ -73,7 +73,7 @@ internal sealed class AccountCase : IAsyncDisposable
         "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name) "
         + $"SELECT p.id, d.id, {from}, {until}, 'zqx-finalidade: a conta', 'zqx-termo/2', '{function}' FROM public.person p, public.domain d WHERE p.name = '{person}' AND d.name = '{Domain}'";
 
-    private sealed class LogKeeper : ILoggerProvider
+    internal sealed class LogKeeper : ILoggerProvider
     {
         public ConcurrentQueue<string> Lines { get; } = new();
 

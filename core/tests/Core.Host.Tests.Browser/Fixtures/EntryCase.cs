@@ -20,7 +20,7 @@ internal sealed class EntryCase : IAsyncDisposable
     private readonly PostGate gate;
     private readonly DirectoryInfo folder;
 
-    private EntryCase(ScreenHost host, string name, DirectoryInfo folder, PostGate gate)
+    internal EntryCase(ScreenHost host, string name, DirectoryInfo folder, PostGate gate)
     {
         Host = host;
         Name = name;

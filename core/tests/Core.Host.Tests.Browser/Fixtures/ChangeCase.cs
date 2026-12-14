@@ -18,7 +18,7 @@ namespace Core.Host.Tests.Browser.Fixtures;
 /// </summary>
 internal sealed class ChangeCase : IAsyncDisposable
 {
-    private ChangeCase(ScreenHost host, string secondAdministrator, long secondAdministratorId)
+    internal ChangeCase(ScreenHost host, string secondAdministrator, long secondAdministratorId)
     {
         Host = host;
         SecondAdministrator = secondAdministrator;

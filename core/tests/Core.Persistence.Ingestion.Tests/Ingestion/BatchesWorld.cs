@@ -8,7 +8,7 @@ namespace Core.Persistence.Tests.Ingestion;
 /// <summary>A migrated database of its own with two domains and three people (one active, one who is not and a curator), and the application's credential over it.</summary>
 internal sealed class BatchesWorld : IAsyncDisposable
 {
-    private BatchesWorld(ScratchDatabase database, NpgsqlDataSource dataSource)
+    internal BatchesWorld(ScratchDatabase database, NpgsqlDataSource dataSource)
     {
         Database = database;
         DataSource = dataSource;

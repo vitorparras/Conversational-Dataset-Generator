@@ -26,7 +26,7 @@ namespace Core.Host.Tests;
 /// </summary>
 internal sealed partial class RerunScreensWorld : IAsyncDisposable
 {
-    private RerunScreensWorld(RerunWorld rerun, SessionedHost host, (long Curator, long OtherCurator) people)
+    internal RerunScreensWorld(RerunWorld rerun, SessionedHost host, (long Curator, long OtherCurator) people)
     {
         Rerun = rerun;
         Host = host;

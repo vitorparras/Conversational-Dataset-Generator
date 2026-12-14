@@ -28,7 +28,7 @@ internal sealed class SystemCase : IAsyncDisposable
 
     private readonly ReportKeeper keeper;
 
-    private SystemCase(ScreenHost host, string secret, EffectiveConfiguration configuration, ReportKeeper keeper)
+    internal SystemCase(ScreenHost host, string secret, EffectiveConfiguration configuration, ReportKeeper keeper)
     {
         Host = host;
         Secret = secret;
@@ -81,7 +81,7 @@ internal sealed class SystemCase : IAsyncDisposable
     public ValueTask DisposeAsync() => Host.DisposeAsync();
 
     /// <summary>The startup report the host reads at each request, which a test can replace.</summary>
-    private sealed class ReportKeeper
+    internal sealed class ReportKeeper
     {
         public StartupReport Current { get; set; } = new(
             [

@@ -29,7 +29,7 @@ internal sealed class SessionScenario : IAsyncDisposable
     private readonly string logFile = Path.Combine(Path.GetTempPath(), $"zqx-sessao-{Guid.NewGuid():N}.log");
     private readonly HttpClient client;
 
-    private SessionScenario(ScratchDatabase database, NpgsqlDataSource application, Uri address, ProcessStartInfo start)
+    internal SessionScenario(ScratchDatabase database, NpgsqlDataSource application, Uri address, ProcessStartInfo start)
     {
         this.database = database;
         this.application = application;

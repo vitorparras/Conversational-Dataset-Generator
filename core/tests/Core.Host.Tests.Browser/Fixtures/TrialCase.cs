@@ -15,7 +15,7 @@ internal sealed class TrialCase : IAsyncDisposable
     private readonly ScreenHost host;
     private readonly HostLog log;
 
-    private TrialCase(ScreenHost host, HostLog log)
+    internal TrialCase(ScreenHost host, HostLog log)
     {
         this.host = host;
         this.log = log;

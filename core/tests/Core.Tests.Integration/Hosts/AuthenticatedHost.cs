@@ -33,7 +33,7 @@ internal sealed class AuthenticatedHost : IAsyncDisposable
     private readonly HttpClient forms;
     private readonly DirectoryInfo? copy;
 
-    private AuthenticatedHost(ScratchDatabase database, NpgsqlDataSource application, HostSetup setup, Uri address)
+    internal AuthenticatedHost(ScratchDatabase database, NpgsqlDataSource application, HostSetup setup, Uri address)
     {
         this.database = database;
         this.application = application;

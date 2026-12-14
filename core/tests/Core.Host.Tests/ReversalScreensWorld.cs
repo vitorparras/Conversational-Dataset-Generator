@@ -49,7 +49,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
 
     private readonly MapKeySource key;
 
-    private ReversalScreensWorld(SubmissionWorld submissions, SessionedHost host, (long Curator, long Second, long Other) people, StillClock clock, MapKeySource key)
+    internal ReversalScreensWorld(SubmissionWorld submissions, SessionedHost host, (long Curator, long Second, long Other) people, StillClock clock, MapKeySource key)
     {
         Submissions = submissions;
         Host = host;
@@ -250,7 +250,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     }
 
     /// <summary>The key of the test, with the labels of the raw text and of the map of both domains, as the installation would load them.</summary>
-    private sealed class MapKeySource : IMasterKeySource
+    internal sealed class MapKeySource : IMasterKeySource
     {
         public string Origin => "zqx-test";
 

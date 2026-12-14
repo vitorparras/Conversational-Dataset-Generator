@@ -18,7 +18,7 @@ internal sealed class EntryPagesHost : IAsyncDisposable
 {
     private readonly TemporaryDirectory folder;
 
-    private EntryPagesHost(ScratchDatabase database, TemporaryDirectory folder, SessionedHost host, RecordedLog log)
+    internal EntryPagesHost(ScratchDatabase database, TemporaryDirectory folder, SessionedHost host, RecordedLog log)
     {
         Database = database;
         this.folder = folder;

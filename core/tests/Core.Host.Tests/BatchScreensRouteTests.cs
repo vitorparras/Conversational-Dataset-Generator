@@ -152,7 +152,7 @@ public sealed class BatchScreensRouteTests
         private readonly ScratchDatabase database;
         private readonly NpgsqlDataSource source;
 
-        private World(ScratchDatabase database, NpgsqlDataSource source, SessionedHost host, long curator, long annotator)
+        internal World(ScratchDatabase database, NpgsqlDataSource source, SessionedHost host, long curator, long annotator)
         {
             this.database = database;
             this.source = source;

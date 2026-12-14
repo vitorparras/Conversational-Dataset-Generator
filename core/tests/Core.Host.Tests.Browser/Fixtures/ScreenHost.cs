@@ -28,7 +28,7 @@ internal sealed class ScreenHost : IAsyncDisposable
     private readonly Action disposing;
     private readonly ScreenPeople people;
 
-    private ScreenHost(ScratchDatabase database, ScreenPeople people, WebApplication app, Action disposing)
+    internal ScreenHost(ScratchDatabase database, ScreenPeople people, WebApplication app, Action disposing)
     {
         Database = database;
         this.people = people;

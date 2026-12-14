@@ -11,7 +11,7 @@ internal sealed class CopiedWorld : IAsyncDisposable
 {
     public const string Marker = "texto bruto sintetico zqx";
 
-    private CopiedWorld(FidelityWorld world, string folder, DataCopyResult result)
+    internal CopiedWorld(FidelityWorld world, string folder, DataCopyResult result)
     {
         World = world;
         Folder = folder;

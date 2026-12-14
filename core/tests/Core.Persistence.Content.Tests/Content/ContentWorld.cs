@@ -20,7 +20,7 @@ internal sealed class ContentWorld : IAsyncDisposable
 {
     private readonly SyntheticCustody custody;
 
-    private ContentWorld(ScratchDatabase database, NpgsqlDataSource dataSource, SyntheticCustody custody, ContentActor actor)
+    internal ContentWorld(ScratchDatabase database, NpgsqlDataSource dataSource, SyntheticCustody custody, ContentActor actor)
     {
         Database = database;
         DataSource = dataSource;

@@ -34,7 +34,7 @@ internal sealed class EmptyingCase : IAsyncDisposable
 
     private int taken;
 
-    private EmptyingCase(ScreenHost host, string ungrantedCurator)
+    internal EmptyingCase(ScreenHost host, string ungrantedCurator)
     {
         Host = host;
         UngrantedCurator = ungrantedCurator;

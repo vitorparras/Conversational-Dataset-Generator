@@ -125,7 +125,7 @@ public sealed class Assignments
         (await ReadingAsync(
             ContentActor.Of(SystemWork.Assignment),
             domainId,
-            (ContentQueries.ReadMaterialProgress, [new("batch", NpgsqlDbType.Bigint, batchId), FunctionOf()]),
+            (ContentQueries.ReadMaterialProgress, [new("id", NpgsqlDbType.Bigint, batchId), FunctionOf()]),
             row => new MaterialProgressCounts(row.GetInt32(0), row.GetInt32(1), row.GetInt32(2), row.IsDBNull(3) ? null : row.GetInt32(3)),
             cancellationToken).ConfigureAwait(false)).SingleOrDefault();
 

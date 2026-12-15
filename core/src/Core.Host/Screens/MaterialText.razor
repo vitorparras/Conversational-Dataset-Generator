@@ -8,6 +8,7 @@
         <h2 id="@HeadingId" tabindex="-1">Bloco @Shown.Block de @Count</h2>
         <ScopeNote Shown="Shown.Scope" />
         <form class="filter" role="search" method="post" action="@Action" data-swap="@RegionId" aria-label="Buscar e ordenar o material">
+            <PageDomain />
             <TextFields Shown="Shown" />
             <Field Id="texto-busca" Name="@SearchKey" Type="search" Caption="Buscar no material" Value="@Shown.Search" Autocomplete="off" />
             <Field Id="texto-ordem" Name="@OrderKey" Caption="Ordem" Options="Orders" Value="@(Shown.ByNewest ? NewestFirst : "")" />
@@ -186,6 +187,7 @@
     // What a form of a block posts: the block, the readings the page saw, and the order, the author and the term asked, so that the block keeps them.
     private RenderFragment Carried(int block) =>
         @<text>
+            <PageDomain />
             <TextFields Shown="Shown" />
             <input type="hidden" name="@BlockKey" value="@block.ToString(CultureInfo.InvariantCulture)" />
             @if (Shown.ByNewest)

@@ -20,13 +20,14 @@ public static partial class ContentQueries
     /// <summary>The clearance of the item, written again at each change of its text; no row when nothing of it can be read.</summary>
     internal const string ReadItemClearance = "SELECT id FROM content.item_cleared WHERE item_id = @id";
 
-    /// <summary>Whether the material of the batch is annotated as a whole, besides item by item: the conversation, and the document in more than one part.</summary>
-    private const string AnnotatedAsAWhole =
-        "(b.declared_form = 'conversation' OR (b.declared_form = 'document' AND (SELECT pg_catalog.count(*) FROM content.item_listing p WHERE p.batch_id = b.id) > 1)) ";
+    /// <summary>The accepted material, when it is annotated as a whole besides item by item: the conversation, and the document in more than one part; no row otherwise.</summary>
+    internal const string ReadWholeMaterial =
+        "SELECT w.id FROM content.ingestion_batch w WHERE w.id = @id AND w.state = 'accepted' AND (w.declared_form = 'conversation' "
+        + "OR (w.declared_form = 'document' AND (SELECT pg_catalog.count(*) FROM content.item_listing p WHERE p.batch_id = w.id) > 1))";
 
     /// <summary>The batch is an accepted material of the domain declared, annotated as a whole, with at least one item assigned to the person declared; no row otherwise.</summary>
     internal const string ReadConversationReached =
-        "SELECT true FROM content.ingestion_batch b WHERE b.id = @id AND b.state = 'accepted' AND " + AnnotatedAsAWhole + "AND EXISTS (SELECT 1 FROM content.assignment a "
+        "SELECT true FROM (" + ReadWholeMaterial + ") b WHERE EXISTS (SELECT 1 FROM content.assignment a "
         + "JOIN content.item_listing l ON l.item_id = a.item_id WHERE l.batch_id = b.id AND a.person_id = public.declared_person() AND " + InForce + ")";
 
     /// <summary>The item, the limits of the span and whether it is stale, of an annotation of a span the actor reaches.</summary>

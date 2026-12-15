@@ -3,8 +3,8 @@
 > Descrição. 2026-11-04.
 > Estado no código: a N1 lista o que cada pessoa tem a anotar (#619); a N2 lê o item (#126) e grava
 > a anotação pelo formulário (#127, #1388), com o rascunho do que ainda não foi gravado (#128), para
-> o item ou o material inteiro, com o escopo da leitura (#129) e os trechos de apoio (#130); as rotas
-> estão em `core/src/Core.Host/Endpoints/`.
+> o item ou o material inteiro, com o escopo da leitura (#129) e os trechos de apoio (#130); as
+> rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de teclado são da
 [0010](../decisoes/0010-tecnologia-da-interface.md); os padrões comuns, da
@@ -112,12 +112,13 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - Com o bloco aberto, cada item mostra uma caixa para o item inteiro e uma por frase; o de uma frase
   só tem uma caixa. Comentário e documento de uma parte só oferecem o item a anotar; sequência
   rotulada não oferece nenhuma.
-- O trecho marcado aparece pela caixa, por um sublinhado e, na lista, por escrito: nunca só pela cor.
-- A lista "Apoio", no formulário, mostra o que o servidor guardou no rascunho, de todos os blocos. Ela
-  não muda sozinha: "Atualizar a lista" busca o que foi guardado, sem recarregar a página.
-- A ordem é a da gravação: trocar de bloco e atualizar a lista só acontecem depois que o envio do
-  rascunho termina. Se ele falha, a região fica como está, com as marcas e o aviso "Sem conexão", e a
-  pessoa tenta de novo.
+- O trecho marcado aparece pela caixa, por um sublinhado e, na lista, por escrito: nunca só pela
+  cor.
+- A lista "Apoio", no formulário, mostra o que o servidor guardou no rascunho, de todos os blocos.
+  Ela não muda sozinha: "Atualizar a lista" busca o que foi guardado, sem recarregar a página.
+- A ordem é a da gravação: trocar de bloco, abrir os critérios e atualizar a lista só acontecem
+  depois que o envio do rascunho termina. Se ele falha, a região fica como está, com as marcas e o
+  aviso "Sem conexão", e a pessoa tenta de novo.
 - "Tirar" retira o trecho, conserva o resto do marcado e recarrega a página, com o foco na lista e o
   bloco fechado. A tecla Enter no formulário continua gravando.
 - Trecho cujo texto mudou desde a marcação fica na lista como "Não resolve", e a gravação é recusada

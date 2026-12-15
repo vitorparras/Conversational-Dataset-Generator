@@ -159,7 +159,7 @@
         "tags": [
           "Anotação"
         ],
-        "summary": "Grava a anotação de um item, de um trecho dele ou de uma conversa, no domínio da sessão, sob a versão da taxonomia em vigor.",
+        "summary": "Grava a anotação de um item, de um trecho dele ou de uma conversa, no domínio da sessão, sob a versão da taxonomia em vigor e com o conjunto por apoio.",
         "operationId": "RecordAnnotation",
         "requestBody": {
           "content": {
@@ -953,6 +953,17 @@
               },
               {
                 "description": "A scope of the reading the sender declares: accepted so that it is not refused, and never read, since the core derives it.",
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "support": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A support the sender declares: accepted in any type so that its refusal names it, since the units are marked only on the screen and the route records the whole.",
                 "$ref": "#/components/schemas/JsonElement"
               }
             ]

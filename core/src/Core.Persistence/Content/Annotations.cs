@@ -1,5 +1,6 @@
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Platform.Text;
 using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
@@ -8,7 +9,7 @@ namespace Core.Persistence.Content;
 
 /// <summary>
 /// Writes the annotations (issue 122): each a row of its own, written once with its event in one serializable transaction, again after a pause while it conflicts with another,
-/// up to three times. The database holds the label to the version it names; an item or an annotation to correct that the domain does not hold is refused, and nothing is written.
+/// up to three times. The database holds the label to the version it names; an item, a conversation or an annotation to correct that the domain does not hold is refused, and nothing is written.
 /// </summary>
 public sealed class Annotations
 {
@@ -36,6 +37,22 @@ public sealed class Annotations
     public async Task<bool> ReachesAsync(long person, int domainId, long itemId, CancellationToken cancellationToken) =>
         await new Reading.MaterialOutlineReader(dataSource).ReadAsync(ContentActor.Person(person), domainId, itemId, cancellationToken).ConfigureAwait(false) is not null;
 
+    /// <summary>Whether the batch is an accepted conversation of the domain, which the person annotates as a whole.</summary>
+    /// <param name="person">The person of the session.</param>
+    /// <param name="domainId">The domain of the session.</param>
+    /// <param name="batchId">The batch of the conversation asked.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<bool> ReachesConversationAsync(long person, int domainId, long batchId, CancellationToken cancellationToken) =>
+        await AskAsync(person, domainId, (ContentQueries.ReadConversationReached, batchId), cancellationToken).ConfigureAwait(false) is true;
+
+    /// <summary>The clearance of the text of the item as it is now, which a span is written with; none when the item holds no text to read.</summary>
+    /// <param name="person">The person of the session.</param>
+    /// <param name="domainId">The domain of the session.</param>
+    /// <param name="itemId">The item asked.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<long?> ClearanceOfAsync(long person, int domainId, long itemId, CancellationToken cancellationToken) =>
+        (long?)await AskAsync(person, domainId, (ContentQueries.ReadItemClearance, itemId), cancellationToken).ConfigureAwait(false);
+
     /// <summary>Writes the annotation with its event, or says why it wrote nothing.</summary>
     /// <param name="row">The annotation, already judged against the version in force.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
@@ -53,12 +70,20 @@ public sealed class Annotations
             var recorded = await CustodyTransaction.AppendAfterAsync(dataSource, async scope =>
             {
                 await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(row.AuthorId), row.DomainId, cancellationToken).ConfigureAwait(false);
-                id = (long)(await ScalarAsync(scope, (ContentQueries.InsertAnnotation, Values(row)), cancellationToken).ConfigureAwait(false))!;
+                if (await ScalarAsync(scope, (ContentQueries.InsertAnnotation, Values(row)), cancellationToken).ConfigureAwait(false) is not long written)
+                {
+                    return null;
+                }
+
+                id = written;
                 return CustodyEvent.AnnotationRecorded(row.AuthorId, id);
             }, cancellationToken).ConfigureAwait(false);
-            return recorded is { Outcome: CustodyOutcome.Appended }
-                ? new AnnotationResult(AnnotationOutcome.Recorded) { Id = id }
-                : new AnnotationResult(AnnotationOutcome.NotRecorded) { Refusal = recorded };
+            return recorded switch
+            {
+                null => new AnnotationResult(AnnotationOutcome.TextChanged),
+                { Outcome: CustodyOutcome.Appended } => new AnnotationResult(AnnotationOutcome.Recorded) { Id = id },
+                _ => new AnnotationResult(AnnotationOutcome.NotRecorded) { Refusal = recorded },
+            };
         }
         catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
         {
@@ -70,12 +95,28 @@ public sealed class Annotations
         }
     }
 
+    private async Task<object?> AskAsync(long person, int domainId, (string Statement, long Id) asked, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(person), domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var command = transaction.CreateCommand(asked.Statement);
+            await using (command.ConfigureAwait(false))
+            {
+                _ = command.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = asked.Id });
+                return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+    }
+
     private static Bound[] Values(AnnotationRow row) =>
     [
         new("domain", NpgsqlDbType.Integer, row.DomainId), new("author", NpgsqlDbType.Bigint, row.AuthorId), new("version", NpgsqlDbType.Text, row.TaxonomyVersion),
         new("item", NpgsqlDbType.Bigint, row.ItemId), new("reason", NpgsqlDbType.Text, row.UndecidedReason), new("categories", NpgsqlDbType.Text, row.Categories),
         new("principal", NpgsqlDbType.Text, row.Principal), new("derived", NpgsqlDbType.Boolean, row.PrincipalDerived), new("axes", NpgsqlDbType.Text, row.AxisValues),
         new("corrects", NpgsqlDbType.Bigint, row.Corrects), new("provenance", NpgsqlDbType.Text, row.Provenance), new("suggestion", NpgsqlDbType.Text, row.SuggestionVersion),
+        new("batch", NpgsqlDbType.Bigint, row.BatchId), new("start", NpgsqlDbType.Integer, row.Span?.Start), new("end", NpgsqlDbType.Integer, row.Span?.End),
+        new("unit", NpgsqlDbType.Text, row.Span is null ? null : OffsetUnit.CodePoint), new("clearance", NpgsqlDbType.Bigint, row.Span?.Clearance),
     ];
 
     /// <summary>
@@ -84,7 +125,7 @@ public sealed class Annotations
     /// </summary>
     private static AnnotationOutcome? RefusalOf(PostgresException failed) => (failed.SqlState, failed.ConstraintName) switch
     {
-        (PostgresErrorCodes.ForeignKeyViolation, "annotation_of_item") => AnnotationOutcome.ItemNotFound,
+        (PostgresErrorCodes.ForeignKeyViolation, "annotation_of_item" or "annotation_of_batch") => AnnotationOutcome.ItemNotFound,
         (PostgresErrorCodes.ForeignKeyViolation, "annotation_corrects") => AnnotationOutcome.CorrectedNotFound,
         (CustodyStatements.ReversalSqlState, "annotation_correction_of_the_same") => AnnotationOutcome.CorrectedNotFound,
         (PostgresErrorCodes.UniqueViolation, "annotation_corrected_once") => AnnotationOutcome.AlreadyCorrected,

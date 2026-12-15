@@ -63,6 +63,12 @@ internal sealed class RerunCase
     /// <summary>The reader of production the rerun opens the item with.</summary>
     public ProtectedContentReader Reader { get; }
 
+    /// <summary>The database as the application reaches it, for what is written beside the rerun.</summary>
+    public NpgsqlDataSource Application => application;
+
+    /// <summary>Opens the texts of the items to a person, as production does.</summary>
+    public MaterialReader Material => new(application, custody.Content);
+
     /// <summary>The queue of another worker, over the same database and the same clock.</summary>
     public SanitizationReruns OtherQueue() => new(application, Clock);
 
@@ -459,10 +465,17 @@ internal sealed class RerunCase
             ("item", item));
     }
 
-    private async Task<long> CuratorAsync()
+    /// <summary>The person who annotates in the domain.</summary>
+    public Task<long> AnnotatorAsync() => PersonAsync("zqx-annotator");
+
+    /// <summary>The person who curates the domain, and empties an item of it.</summary>
+    public Task<long> CuratorAsync() => PersonAsync("zqx-curator");
+
+    private async Task<long> PersonAsync(string name)
     {
         await using var connection = await Sql.OpenAsync(database.OwnerConnectionString);
-        await using var command = new NpgsqlCommand("SELECT id FROM public.person WHERE name = 'zqx-curator'", connection);
+        await using var command = new NpgsqlCommand("SELECT id FROM public.person WHERE name = @name", connection);
+        _ = command.Parameters.AddWithValue("name", name);
         return (long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
     }
 }

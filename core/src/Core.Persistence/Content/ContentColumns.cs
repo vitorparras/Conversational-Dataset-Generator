@@ -60,6 +60,9 @@ public static class ContentColumns
     /// <summary>The table of the annotations, written once each: identifiers of the taxonomy and of the target, never a word of the material.</summary>
     public static string Annotation => "annotation";
 
+    /// <summary>The table of the marks of the annotations of a span whose text changed, written by the database: identifiers and a moment, never a word of the material.</summary>
+    public static string AnnotationStale => "annotation_stale";
+
     /// <summary>The text as it arrived.</summary>
     public static ProtectedColumn RawText => new(ItemText, "raw_text", LabelPurpose.RawText);
 
@@ -297,5 +300,9 @@ public static class ContentColumns
         new(Annotation, "corrects", ClearKind.Identifier),
         new(Annotation, "not_independent", ClearKind.Flag),
         new(Annotation, "recorded_at", ClearKind.Moment),
+        new(AnnotationStale, "id", ClearKind.Identifier),
+        new(AnnotationStale, "domain_id", ClearKind.Domain),
+        new(AnnotationStale, "annotation_id", ClearKind.Identifier),
+        new(AnnotationStale, "marked_at", ClearKind.Moment),
     ];
 }

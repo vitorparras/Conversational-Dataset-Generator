@@ -1,15 +1,21 @@
 namespace Core.Persistence.Content;
 
 /// <summary>
-/// An annotation of an item as the core writes it: the domain, the author and the version come from the session and from the load, never from who annotates. Decided, it has the
+/// An annotation of an item, of a span of it or of a conversation as the core writes it: the domain, the author and the version come from the session and from the load, never from who annotates. Decided, it has the
 /// categories in the order of the version, one per line, its principal and whether a tie derived it, and one value per axis as axis/value per line; undecided, only the reason.
 /// </summary>
 /// <param name="DomainId">The domain of the session.</param>
 /// <param name="AuthorId">The person of the session.</param>
 /// <param name="TaxonomyVersion">The version of the taxonomy in force for the domain.</param>
-/// <param name="ItemId">The item annotated.</param>
-public sealed record AnnotationRow(int DomainId, long AuthorId, string TaxonomyVersion, long ItemId)
+/// <param name="ItemId">The item annotated, whole or by a span; none when the target is a conversation.</param>
+public sealed record AnnotationRow(int DomainId, long AuthorId, string TaxonomyVersion, long? ItemId)
 {
+    /// <summary>The batch of the conversation annotated as a whole; none when the target is an item.</summary>
+    public long? BatchId { get; init; }
+
+    /// <summary>The span of the item annotated; none when the target is the whole item or a conversation.</summary>
+    public AnnotationSpan? Span { get; init; }
+
     /// <summary>The categories, in the order of the version, one per line; none when undecided.</summary>
     public string? Categories { get; init; }
 
@@ -25,7 +31,7 @@ public sealed record AnnotationRow(int DomainId, long AuthorId, string TaxonomyV
     /// <summary>Why the person did not decide, one of the reasons of the version; none when decided.</summary>
     public string? UndecidedReason { get; init; }
 
-    /// <summary>The annotation of the same person on the same item that this one corrects; none when it corrects nothing.</summary>
+    /// <summary>The annotation of the same person on the same target that this one corrects; none when it corrects nothing.</summary>
     public long? Corrects { get; init; }
 
     /// <summary>Where the label came from, as the core derived it: created, accepted or corrected.</summary>

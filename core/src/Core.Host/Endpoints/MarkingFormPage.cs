@@ -7,8 +7,8 @@ namespace Core.Host.Endpoints;
 internal static class MarkingFormPage
 {
     /// <summary>The form the page posted from already has, as it was opened, so that what was read under it counts for it; one opened now when that one is unknown or was recorded.</summary>
-    internal static MarkingForm.View? Reopen(MarkingSources sources, ServedForm target, IFormCollection? form) =>
-        form?[MaterialText.OpeningKey].ToString() is { } opening
+    internal static MarkingForm.View? Reopen(MarkingSources sources, ServedForm target, string? opening) =>
+        opening is not null
         && sources is { Marking: { } desk, Opened: { } forms } && desk.InForce.Of(target.Domain) is { Taxonomy: var taxonomy }
         && forms.Of(opening, target) is { Recorded: false } opened && desk.Forms.Of(opened.Load, target) is { } served
             ? new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Suggestion = served.Suggestion, Read = served.Read }

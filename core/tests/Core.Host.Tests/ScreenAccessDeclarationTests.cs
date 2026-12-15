@@ -83,6 +83,16 @@ public sealed class ScreenAccessDeclarationTests
     }
 
     [Fact]
+    public void CriterionScreenRequiresCurationOnly()
+    {
+        var declared = MappedRoutes.Read().Where(route => route.Pattern == ScreenPaths.Criteria).ToList();
+
+        Assert.Equal(2, declared.Count);
+        Assert.All(declared, route => Assert.Equal([PersonFunctions.Curation], FunctionsOf(route)));
+        Assert.Equal((CriterionScreen.Title, 29), Assert.Single(declared, route => route.Access?.Caption is not null).Access is { } access ? (access.Caption, access.Place) : default);
+    }
+
+    [Fact]
     public async Task EventsScreenRequiresAuditOnly()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

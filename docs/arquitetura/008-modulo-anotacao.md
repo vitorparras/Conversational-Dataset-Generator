@@ -5,7 +5,8 @@
 > julga a anotação de um item, de um trecho ou de uma conversa antes de gravá-la, com a procedência
 > derivada do que o formulário serviu; a tabela `content.annotation` guarda a anotação com o evento
 > na cadeia, a `content.annotation_stale`, a de trecho cujo texto mudou, a `content.assignment`,
-> quem anota cada item, e a `content.annotation_draft`, o marcado e ainda não gravado.
+> quem anota cada item, a `content.annotation_draft`, o marcado e ainda não gravado, e a
+> `content.criterion_decision`, as decisões de critério, com data, autor e a que cada uma substitui.
 > Da sugestão só existe o mecanismo de exercício; a seleção na tela e a independência ainda não
 > existem. Ver a [anotação](../roadmap/007-anotacao.md).
 

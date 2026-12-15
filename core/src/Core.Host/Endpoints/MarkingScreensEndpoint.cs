@@ -11,7 +11,8 @@ namespace Core.Host.Endpoints;
 /// The screen that reads an item to annotate (issue 126), for the annotation of the domain of work: the material of the item in its shape, by blocks of a fixed size (P22), the block,
 /// the search, the order and the author posted by the forms the region swaps (P23, decision 0051), as the stock reads its item. The address shows the outline and opens no text, so
 /// that a page opened again, from the history or a reload, records no reading nobody asked for. Every item whose text a post shows, or searches, is a reading the chain records before
-/// the text is opened. Only an item assigned to the person is reached, already annotated by them or not; the rest of its material comes along as context.
+/// the text is opened. Only an item assigned to the person is reached, already annotated by them or not; the rest of its material comes along as context. The form beside the text
+/// posts here too, and records through the same way as the route of annotation.
 /// </summary>
 internal static class MarkingScreensEndpoint
 {
@@ -57,21 +58,51 @@ internal static class MarkingScreensEndpoint
         var all = outline.Parts.Select(part => part.ItemId).ToList();
         var view = ViewOf(id, outline, form) with { Readings = await desk.ReadingsAsync(reader, domain, all, context.RequestAborted) };
         var target = new ServedForm(reader, domain, id);
-        var shown = new Page(view, MarkingFormPage.Open(sources, target), all);
+        var shown = new Page(view, null, all);
+        if (form is not null && string.Equals(form[MaterialText.ActKey], MarkingForm.RecordAct, StringComparison.Ordinal))
+        {
+            return Answer(context, shown, await MarkingFormPost.RecordAsync(sources, target, form));
+        }
+
+        shown = shown with { Form = MarkingFormPage.Open(sources, target) };
         if (form is null)
         {
             return Shown(context, shown with { Recorded = RecordedOf(context.Request.Query) });
         }
 
         var seen = long.TryParse(form[MaterialText.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
-        if (seen != view.Readings)
+        return seen == view.Readings ? await OpenedAsync(context, desk, target, shown) : Repeated(context, shown);
+    }
+
+    private static RazorComponentResult<ScreenFrame> Repeated(HttpContext context, Page shown)
+    {
+        var page = Shown(context, shown with { View = shown.View with { Repeated = true } });
+        page.StatusCode = StatusCodes.Status409Conflict;
+        return page;
+    }
+
+    // The annotation recorded leads to the same item by its address, which a reload never posts again; one refused gives the form back beside the outline, and opens no text.
+    private static IResult Answer(HttpContext context, Page shown, MarkingFormPost.Posted? posted)
+    {
+        if (posted is null)
         {
-            var page = Shown(context, shown with { View = view with { Repeated = true } });
-            page.StatusCode = StatusCodes.Status409Conflict;
-            return page;
+            return ScreenResult.Unavailable(context);
         }
 
-        return await OpenedAsync(context, desk, target, shown);
+        if (posted.Recorded is { } recorded)
+        {
+            var mark = recorded == MarkingScreen.Outcome.Before ? $"{RecordedMark}={RecordedBefore}" : RecordedMark;
+            return PageRedirect.Of(context, $"{ScreenPaths.MarkingItemOf(shown.View.Target)}?{mark}");
+        }
+
+        if (posted.Refused is not { } refused)
+        {
+            return ScreenResult.NotFound(context);
+        }
+
+        var page = Shown(context, shown with { Form = refused });
+        page.StatusCode = refused.Refused == MarkingForm.Problem.NotRecorded ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status400BadRequest;
+        return page;
     }
 
     // The texts the post asked for, each a reading the chain records before the text is opened.

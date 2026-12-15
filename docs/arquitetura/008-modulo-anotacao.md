@@ -4,9 +4,10 @@
 > Estado no código: `core/src/Core.Annotation` carrega a taxonomia de cada domínio na partida e
 > julga a anotação de um item, de um trecho ou de uma conversa antes de gravá-la, com a procedência
 > derivada do que o formulário serviu; a tabela `content.annotation` guarda a anotação com o evento
-> na cadeia, a `content.annotation_stale`, a de trecho cujo texto mudou, e a `content.assignment`,
-> quem anota cada item. Da sugestão só existe o mecanismo de exercício; a seleção na tela e a
-> independência ainda não existem. Ver a [anotação](../roadmap/007-anotacao.md).
+> na cadeia, a `content.annotation_stale`, a de trecho cujo texto mudou, a `content.assignment`,
+> quem anota cada item, e a `content.annotation_draft`, o marcado e ainda não gravado.
+> Da sugestão só existe o mecanismo de exercício; a seleção na tela e a independência ainda não
+> existem. Ver a [anotação](../roadmap/007-anotacao.md).
 
 A anotação é onde o trabalho humano acontece. O que o software faz aqui é tirar do caminho tudo o
 que não é decidir, e registrar com exatidão o que foi decidido — inclusive como foi decidido.

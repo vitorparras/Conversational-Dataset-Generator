@@ -215,6 +215,24 @@ public sealed class ItemListingTests
         Assert.Equal([$"1: {none} None", $"1: {waiting} Waiting", $"1: {closed} Closed"], filtered);
     }
 
+    // The whole conversation annotated is no decision on its item: it stays in the list of who annotated it, and in the stock as without annotation.
+    [DatabaseFact]
+    public async Task AnnotationOfTheWholeMaterialIsNoDecisionOnItsItem()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (batch, item) = await world.ConversationAsync();
+        _ = await world.AssignAsync(item, world.First);
+
+        var whole = await SeededAnnotations.TryRecordAsync(world.Content.DataSource, SeededAnnotations.Row(1, world.First, null) with { BatchId = batch });
+
+        Assert.Equal(AnnotationOutcome.Recorded, whole.Outcome);
+        Assert.Equal($"{item}", await world.MineAsync(world.First));
+        Assert.Equal(
+            ($"1: {item} None", $"1: {item} None", "0: "),
+            (await StandingsAsync(world, world.Curator, null), await StandingsAsync(world, world.Curator, CollectionAnnotation.None),
+                await StandingsAsync(world, world.Curator, CollectionAnnotation.Closed)));
+    }
+
     [DatabaseFact]
     public async Task CountedPageIsEmptyForWhoDoesNotReachTheDomain()
     {

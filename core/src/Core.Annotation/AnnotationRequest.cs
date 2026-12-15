@@ -5,7 +5,7 @@ namespace Core.Annotation;
 /// <summary>
 /// What who annotates sends of an annotation: the target, which is an item, a span of it or a conversation; the categories and the principal, or the tie, and one value per axis; or
 /// "not decided" with its reason; and the annotation it corrects, when it corrects one; and the load of the form. The domain, the author, the version and the moment are never among
-/// it, and a provenance sent is never used.
+/// it, and a provenance or a scope sent is never used.
 /// </summary>
 public sealed record AnnotationRequest
 {
@@ -41,4 +41,7 @@ public sealed record AnnotationRequest
 
     /// <summary>A provenance the sender declares: accepted in any type so that it is not refused, and never read, since the core derives it.</summary>
     public JsonElement? Provenance { get; init; }
+
+    /// <summary>A scope of the reading the sender declares: accepted so that it is not refused, and never read, since the core derives it.</summary>
+    public JsonElement? Scope { get; init; }
 }

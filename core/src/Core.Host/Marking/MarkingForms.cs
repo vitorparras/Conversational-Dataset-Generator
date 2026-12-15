@@ -18,8 +18,8 @@ internal sealed class MarkingForms
     /// <summary>Keeps what the form served and gives the load that names it.</summary>
     internal string Issue(ServedForm form) => loads.Keep(form, new Served(form, new RecordedMarkings()));
 
-    /// <summary>What the load served, when it is known, unexpired, and was served to the same person for the same target of the same domain; otherwise none.</summary>
-    internal ServedForm? Of(string? load, ServedForm asked) => loads.Of(load, asked)?.Form;
+    /// <summary>What the load served, of the target asked, when it is known, unexpired, and was served to the same person for that target in the same domain; otherwise none.</summary>
+    internal ServedForm? Of(string? load, ServedForm asked) => loads.Of(load, asked) is { Form: var form } ? form with { Item = asked.Item, Batch = asked.Batch } : null;
 
     /// <summary>Records the annotation once for the load, however many times the same one is sent with it; a load no longer known is refused.</summary>
     internal Task<MarkingAnswer> RecordOnceAsync(string? load, ServedForm asked, AnnotationRow row, Func<Task<MarkingAnswer>> record) =>
@@ -43,4 +43,15 @@ internal sealed record ServedForm(long Reader, int Domain, long? Item, long? Bat
 
     /// <summary>The version of the mechanism that suggested; none when nothing was suggested.</summary>
     public string? Version { get; init; }
+
+    /// <summary>The material of the item, when the same form annotates it as a whole too; none when it does not.</summary>
+    public long? Material { get; init; }
+
+    /// <summary>The items read under the form, shared by every copy of what it served.</summary>
+    public ReadItems Read { get; init; } = new();
+
+    /// <summary>Whether the form is of the person and the domain asked, and of the item or of the material asked.</summary>
+    internal bool Serves(ServedForm asked) =>
+        (Reader, Domain) == (asked.Reader, asked.Domain)
+        && ((Item, Batch) == (asked.Item, asked.Batch) || (asked is { Item: null, Batch: { } whole } && whole == Material));
 }

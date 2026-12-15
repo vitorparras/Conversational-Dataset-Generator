@@ -17,18 +17,21 @@ public sealed class AnnotationTableTests
     private const string WrittenOnce = "CE006";
     private const string WithoutEvent = "CE005";
 
+    private const string ScopeColumns = "scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read) ";
+    private const string ScopeValues = "@item, @item, false, 1) ";
+
     private const string Decided =
-        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance) "
-        + "VALUES (1, @author, @version, 'item', @item, 'decided', @categories, @principal, @derived, @axes, 'created') RETURNING id";
+        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance, "
+        + ScopeColumns + "VALUES (1, @author, @version, 'item', @item, 'decided', @categories, @principal, @derived, @axes, 'created', " + ScopeValues + "RETURNING id";
 
     private const string Undecided =
-        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, undecided_reason, provenance) "
-        + "VALUES (1, @author, @version, 'item', @item, 'undecided', @reason, 'created') RETURNING id";
+        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, undecided_reason, provenance, "
+        + ScopeColumns + "VALUES (1, @author, @version, 'item', @item, 'undecided', @reason, 'created', " + ScopeValues + "RETURNING id";
 
     private const string Correcting =
         "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance, "
-        + "corrects, not_independent) VALUES (1, @author, @version, 'item', @item, 'decided', @category, @category, false, @axes, 'created', @corrects, @independent) "
-        + "RETURNING id";
+        + "corrects, not_independent, " + ScopeColumns + "VALUES (1, @author, @version, 'item', @item, 'decided', @category, @category, false, @axes, 'created', @corrects, @independent, "
+        + ScopeValues + "RETURNING id";
 
     private const string EventOfTheLast =
         "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) "
@@ -173,7 +176,14 @@ public sealed class AnnotationTableTests
     }
 
     private static AnnotationRow RowOf(RehearsalVersion names, long author, long item) =>
-        new(1, author, names.Version, item) { Categories = names.First, Principal = names.First, PrincipalDerived = false, AxisValues = names.Axes };
+        new(1, author, names.Version, item)
+        {
+            Categories = names.First,
+            Principal = names.First,
+            PrincipalDerived = false,
+            AxisValues = names.Axes,
+            Scope = SeededAnnotations.ScopeOf(item),
+        };
 
     /// <summary>An item assigned to who annotates in the domain, which an annotation of it asks for.</summary>
     private static async Task<long> ItemAsync(ContentWorld world)

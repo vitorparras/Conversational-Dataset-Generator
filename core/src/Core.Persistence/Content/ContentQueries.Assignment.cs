@@ -51,25 +51,34 @@ public static partial class ContentQueries
     internal const string ReadMyWorkTotals = "SELECT count(*), count(*) FILTER (WHERE w.drafted) FROM (" + ReadMyAssignments + ") w HAVING count(*) > 0";
 
     /// <summary>
-    /// How many people annotated each item of the domain declared, and how many it is assigned to have not: only who still annotates in the domain counts as missing, so a grant that
-    /// expired stops counting at that moment.
+    /// Of each item, how many people annotated it, and how many it is assigned to have not: only who still annotates in the domain counts as missing, so a grant that expired stops
+    /// counting at that moment.
     /// </summary>
-    internal const string ReadProgressOfItems =
-        "SELECT l.item_id, "
-        + "(SELECT pg_catalog.count(DISTINCT n.author_id) FROM content.annotation n WHERE n.item_id = l.item_id AND n.target_kind = 'item')::integer AS made, "
+    internal const string ReadItemsProgress =
+        "SELECT l.item_id, l.batch_id, (SELECT pg_catalog.count(DISTINCT n.author_id) FROM content.annotation n WHERE n.item_id = l.item_id AND n.target_kind = 'item')::integer AS decided, "
         + "(SELECT pg_catalog.count(*) FROM content.assignment a WHERE a.item_id = l.item_id AND " + InForce
         + "AND public.function_in(a.person_id, a.domain_id) IS NOT DISTINCT FROM @annotation "
-        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item'))::integer AS missing "
+        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item'))::integer AS lacking "
         + "FROM content.item_listing l";
 
-    /// <summary>The progress of the one item, as <see cref="ReadProgressOfItems"/> counts it. No row for an item the domain does not hold.</summary>
-    internal const string ReadItemProgress = "SELECT p.made, p.missing FROM (" + ReadProgressOfItems + ") p WHERE p.item_id = @item";
+    /// <summary>How many people annotated the item, and how many it is assigned to have not. No row for an item the domain does not hold.</summary>
+    internal const string ReadItemProgress = "SELECT i.decided, i.lacking FROM (" + ReadItemsProgress + ") i WHERE i.item_id = @item";
 
-    /// <summary>How far the progress <c>p</c> is: none made, closed when nobody is missing, or waiting for another.</summary>
-    private const string Standing = "CASE WHEN p.made = 0 THEN 'none' WHEN p.missing = 0 THEN 'closed' ELSE 'waiting' END";
+    /// <summary>
+    /// The decisions on the items of an accepted material and the ones on it as a whole, apart: the items not emptied, the ones everyone they are assigned to decided, the decisions on
+    /// them, and how many people decided the whole, null for a material not annotated as a whole. No row for a material the domain does not hold.
+    /// </summary>
+    internal const string ReadMaterialProgress =
+        "SELECT pg_catalog.count(i.item_id)::integer, (pg_catalog.count(*) FILTER (WHERE i.decided > 0 AND i.lacking = 0))::integer, coalesce(pg_catalog.sum(i.decided), 0)::integer, "
+        + "CASE WHEN EXISTS (" + ReadWholeMaterial + ") THEN (SELECT pg_catalog.count(DISTINCT n.author_id) FROM content.annotation n WHERE n.batch_id = b.id)::integer END "
+        + "FROM content.ingestion_batch b LEFT JOIN (" + ReadItemsProgress + ") i ON i.batch_id = b.id "
+        + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id) WHERE b.id = @id AND b.state = 'accepted' GROUP BY b.id";
+
+    /// <summary>How far the progress <c>p</c> is: none decided, closed when nobody is lacking, or waiting for another.</summary>
+    private const string Standing = "CASE WHEN p.decided = 0 THEN 'none' WHEN p.lacking = 0 THEN 'closed' ELSE 'waiting' END";
 
     /// <summary>How far the annotation of each of the items given is.</summary>
-    internal const string ReadAnnotationStandings = "SELECT p.item_id, " + Standing + " FROM (" + ReadProgressOfItems + ") p WHERE p.item_id = ANY (@items::bigint[])";
+    internal const string ReadAnnotationStandings = "SELECT p.item_id, " + Standing + " FROM (" + ReadItemsProgress + ") p WHERE p.item_id = ANY (@items::bigint[])";
 
     /// <summary>Every row of the assignments of the domain declared, for the copy of the data.</summary>
     internal const string ReadCopyAssignment = "SELECT pg_catalog.to_jsonb(t)::text FROM content.assignment t ORDER BY id";

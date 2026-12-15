@@ -50,13 +50,26 @@ internal sealed class AssignmentWorld : IAsyncDisposable
     internal Task<long> ItemAsync() =>
         Content.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
 
+    /// <summary>An accepted material of the first domain in the form given, with so many items assigned to nobody.</summary>
+    internal async Task<(long Batch, IReadOnlyList<long> Items)> MaterialAsync(string form, int count)
+    {
+        await Content.Database.RunAsOwnerAsync(SeededBatches.StatementsOfForm(1, form));
+        var batch = (long)(await Content.OwnerInDomainAsync(1, "SELECT max(id) FROM content.ingestion_batch"))!;
+        var items = new List<long>();
+        for (var item = 0; item < count; item++)
+        {
+            var written = await Content.Writer.Inner.AddPseudonymizedItemAsync(1, batch, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
+            items.Add(Assert.NotNull(written.ItemId));
+        }
+
+        return (batch, items);
+    }
+
     /// <summary>An accepted conversation of the first domain, of one item assigned to nobody.</summary>
     internal async Task<(long Batch, long Item)> ConversationAsync()
     {
-        await Content.Database.RunAsOwnerAsync(SeededBatches.StatementsOfForm(1, "conversation"));
-        var batch = (long)(await Content.OwnerInDomainAsync(1, "SELECT max(id) FROM content.ingestion_batch"))!;
-        var written = await Content.Writer.Inner.AddPseudonymizedItemAsync(1, batch, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
-        return (batch, Assert.NotNull(written.ItemId));
+        var (batch, items) = await MaterialAsync("conversation", 1);
+        return (batch, items[0]);
     }
 
     internal Task<AssignmentResult> AssignAsync(long item, long person) => Assignments.AssignAsync(new AssignmentRequest(1, item, person, Curator), Token);

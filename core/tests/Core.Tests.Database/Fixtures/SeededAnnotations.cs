@@ -13,8 +13,9 @@ internal static class SeededAnnotations
     public const string Version = "ensaio-1";
 
     private const string Insert =
-        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance) "
-        + "VALUES (@domain, @author, '" + Version + "', 'item', @item, 'decided', @category, @category, false, 'zqx-eixo/alto', 'created') RETURNING id";
+        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance, "
+        + "scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read) "
+        + "VALUES (@domain, @author, '" + Version + "', 'item', @item, 'decided', @category, @category, false, 'zqx-eixo/alto', 'created', @item, @item, false, 1) RETURNING id";
 
     private const string Event =
         "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) VALUES (@author, 'annotation', @annotation, 'annotation_recorded', 'administrative_act')";
@@ -49,7 +50,17 @@ internal static class SeededAnnotations
 
     /// <summary>An annotation of the item with the category given, to be given another target before it is written.</summary>
     public static AnnotationRow Row(int domainId, long author, long? item, string category = "zqx-cat-a") =>
-        new(domainId, author, Version, item) { Categories = category, Principal = category, PrincipalDerived = false, AxisValues = "zqx-eixo/alto" };
+        new(domainId, author, Version, item)
+        {
+            Categories = category,
+            Principal = category,
+            PrincipalDerived = false,
+            AxisValues = "zqx-eixo/alto",
+            Scope = ScopeOf(item),
+        };
+
+    /// <summary>The scope of who opened the item alone, a block of its own; of the whole material, with one item read, when no item is given.</summary>
+    public static AnnotationScope ScopeOf(long? item) => new(item, item, item is null ? null : false, ItemsRead: 1);
 
     /// <summary>Records the annotation given by the piece of production, which asks for the assignment of its target, and answers what became of it.</summary>
     public static Task<AnnotationResult> TryRecordAsync(NpgsqlDataSource app, AnnotationRow row) =>

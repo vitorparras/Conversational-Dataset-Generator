@@ -54,6 +54,23 @@ public sealed class MarkingFormsTests
     }
 
     [Fact]
+    public void LoadOfAnItemServesTheMaterialItWasServedWithAndNoOther()
+    {
+        var forms = new MarkingForms(clock);
+        var served = new ServedForm(1, 2, 3) { Clearance = 5, Material = 7 };
+        var load = forms.Issue(served);
+
+        var whole = forms.Of(load, new ServedForm(1, 2, null, 7));
+        served.Read.Add([3, 4, 3]);
+
+        Assert.Equal((null, 7L), (whole?.Item, whole?.Batch));
+        Assert.Equal([3, 4], whole!.Read.Snapshot().Order());
+        Assert.Null(forms.Of(load, new ServedForm(1, 2, null, 8)));
+        Assert.Null(forms.Of(load, new ServedForm(9, 2, null, 7)));
+        Assert.Null(forms.Of(load, new ServedForm(1, 2, null)));
+    }
+
+    [Fact]
     public void LoadPastTheLimitDropsTheOldestOfThePersonAlone()
     {
         var forms = new MarkingForms(clock);
@@ -73,7 +90,7 @@ public sealed class MarkingFormsTests
         var load = forms.Issue(Served);
         clock.Advance(TimeSpan.FromHours(8));
 
-        var answer = await forms.RecordOnceAsync(load, Served, new AnnotationRow(2, 1, "zqx-versao", 3), () => throw new InvalidOperationException("The load is expired."));
+        var answer = await forms.RecordOnceAsync(load, Served, new AnnotationRow(2, 1, "zqx-versao", 3) { Scope = new(3, 3, false, 0) }, () => throw new InvalidOperationException("The load is expired."));
 
         Assert.Equal(new MarkingAnswer(AnnotationDefect.LoadRefused, null), answer);
     }

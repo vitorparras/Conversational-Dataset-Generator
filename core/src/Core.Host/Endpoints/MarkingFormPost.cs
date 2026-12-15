@@ -34,17 +34,15 @@ internal static class MarkingFormPost
 
         // A second click aborts the first request of the browser: the recording both share must not be cancelled with it.
         var parts = new MarkingParts(store, assignments, reading, desk.Forms, taxonomy);
-        var answer = await opened.RecordOnceAsync(() => MarkingRecording.RecordAsync(parts, target, AskedOf(form, target, given) with { Load = opened.Load }, CancellationToken.None));
+        var marked = given.Whole ? target with { Item = null, Batch = target.Material } : target;
+        var answer = await opened.RecordOnceAsync(() => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None));
         return ProblemOf(answer) switch
         {
             MarkingForm.Problem.None => new Posted(answer.Result?.Outcome == AnnotationOutcome.Recorded ? MarkingScreen.Outcome.Now : null, null),
             MarkingForm.Problem.Expired => Expired(sources, target, given),
-            var problem => new Posted(null, new MarkingForm.View(target.Item ?? 0, taxonomy, opening)
-            {
-                Suggestion = desk.Forms.Of(opened.Load, target)?.Suggestion,
-                Given = given,
-                Refused = problem
-            }),
+            var problem when desk.Forms.Of(opened.Load, target) is { } served =>
+                new Posted(null, new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Suggestion = served.Suggestion, Read = served.Read, Given = given, Refused = problem }),
+            _ => Expired(sources, target, given),
         };
     }
 
@@ -59,6 +57,7 @@ internal static class MarkingFormPost
         {
             Undecided = form.ContainsKey(MarkingForm.UndecidedField),
             Reason = Sent(form, MarkingForm.ReasonField).FirstOrDefault(),
+            Whole = form[MarkingForm.LevelField] == MarkingForm.WholeLevel,
         };
     }
 
@@ -67,13 +66,14 @@ internal static class MarkingFormPost
         if (given.Undecided)
         {
             // The reason goes even when none was chosen: the core refuses the empty one as it does any the version does not have.
-            return new AnnotationRequest { Item = target.Item, Undecided = given.Reason ?? "" };
+            return new AnnotationRequest { Item = target.Item, Conversation = target.Batch, Undecided = given.Reason ?? "" };
         }
 
         var principals = Sent(form, MarkingForm.PrincipalField);
         return new AnnotationRequest
         {
             Item = target.Item,
+            Conversation = target.Batch,
             Categories = given.Choices,
             Principals = [.. principals.Where(principal => principal != MarkingForm.Tie)],
             Tie = principals.Contains(MarkingForm.Tie, StringComparer.Ordinal),
@@ -95,7 +95,7 @@ internal static class MarkingFormPost
         { Defect: not null } => MarkingForm.Problem.Unfit,
         { Result.Outcome: AnnotationOutcome.Recorded or AnnotationOutcome.ItemNotFound } => MarkingForm.Problem.None,
         { Result.Outcome: AnnotationOutcome.NotRecorded } => MarkingForm.Problem.NotRecorded,
-        _ => throw new InvalidOperationException($"The recording ended in {answer.Result?.Outcome}, which a form of a whole item never asks for."),
+        _ => throw new InvalidOperationException($"The recording ended in {answer.Result?.Outcome}, which a form of the screen never asks for."),
     };
 
     /// <summary>What became of the form posted: recorded now or by an earlier sending, or the form to give back; neither when the item is no longer of the person.</summary>

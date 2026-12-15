@@ -39,7 +39,12 @@ internal static class MarkingRecording
             return Refused(misplaced);
         }
 
-        var row = RowOf(served, parts.InForce.Version, asked, label) with { Span = span };
+        if (await MarkingScope.OfAsync(parts.Reading, served, cancellationToken).ConfigureAwait(false) is not { } scope)
+        {
+            return new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.ItemNotFound));
+        }
+
+        var row = RowOf(served, parts.InForce.Version, label, scope) with { Span = span, Corrects = asked.Corrects };
 
         // The sendings of the same annotation share one recording, which must not be cancelled with the request of the first.
         return await parts.Forms.RecordOnceAsync(
@@ -56,18 +61,18 @@ internal static class MarkingRecording
     };
 
     /// <summary>The row as the database keeps it: the lists one entry per line, in the order the core gave them, and the provenance the load gives the label.</summary>
-    private static AnnotationRow RowOf(ServedForm served, string version, AnnotationRequest asked, AnnotationLabel judged)
+    private static AnnotationRow RowOf(ServedForm served, string version, AnnotationLabel judged, AnnotationScope scope)
     {
         var provenance = ProvenanceRule.Of(served.Suggestion, judged);
         return new(served.Domain, served.Reader, version, served.Item)
         {
             BatchId = served.Batch,
+            Scope = scope,
             Categories = judged.Categories.Count == 0 ? null : string.Join('\n', judged.Categories),
             Principal = judged.Principal,
             PrincipalDerived = judged.PrincipalDerived,
             AxisValues = judged.AxisValues.Count == 0 ? null : string.Join('\n', judged.AxisValues),
             UndecidedReason = judged.UndecidedReason,
-            Corrects = asked.Corrects,
             Provenance = StoredAs(provenance),
             SuggestionVersion = provenance == Provenance.Created ? null : served.Version,
         };

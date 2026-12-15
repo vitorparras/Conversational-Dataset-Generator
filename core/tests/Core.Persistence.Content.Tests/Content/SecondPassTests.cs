@@ -14,8 +14,9 @@ public sealed class SecondPassTests
     private const string Marks = "SELECT pg_catalog.string_agg(not_independent::text, ',' ORDER BY id) FROM content.annotation";
 
     private const string Pass =
-        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance) "
-        + "VALUES (1, @author, '" + SeededAnnotations.Version + "', 'item', @item, 'decided', 'zqx-cat-a', 'zqx-cat-a', false, 'zqx-eixo/alto', 'created')";
+        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance, "
+        + "scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read) "
+        + "VALUES (1, @author, '" + SeededAnnotations.Version + "', 'item', @item, 'decided', 'zqx-cat-a', 'zqx-cat-a', false, 'zqx-eixo/alto', 'created', @item, @item, false, 1)";
 
     private const string ItsEvent =
         "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) "

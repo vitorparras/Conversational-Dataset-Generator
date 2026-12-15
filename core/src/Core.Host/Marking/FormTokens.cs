@@ -46,11 +46,9 @@ internal sealed class FormTokens<T>
     {
         lock (turn)
         {
-            return entries.Find(entry => entry.Token == token) is { } kept && time.GetUtcNow() < kept.Until && TargetOf(kept.Target) == TargetOf(asked) ? kept.Value : null;
+            return entries.Find(entry => entry.Token == token) is { } kept && time.GetUtcNow() < kept.Until && kept.Target.Serves(asked) ? kept.Value : null;
         }
     }
-
-    private static (long Reader, int Domain, long? Item, long? Batch) TargetOf(ServedForm form) => (form.Reader, form.Domain, form.Item, form.Batch);
 
     private sealed record Kept(string Token, ServedForm Target, T Value, DateTimeOffset Until);
 }

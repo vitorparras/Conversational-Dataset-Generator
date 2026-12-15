@@ -1,19 +1,22 @@
 namespace Core.Persistence.Content;
 
 /// <summary>
-/// An annotation of an item, of a span of it or of a conversation as the core writes it: the domain, the author and the version come from the session and from the load, never from who annotates. Decided, it has the
+/// An annotation of an item, of a span of it or of a material as a whole, as the core writes it: the domain, the author and the version come from the session and from the load, never from who annotates. Decided, it has the
 /// categories in the order of the version, one per line, its principal and whether a tie derived it, and one value per axis as axis/value per line; undecided, only the reason.
 /// </summary>
 /// <param name="DomainId">The domain of the session.</param>
 /// <param name="AuthorId">The person of the session.</param>
 /// <param name="TaxonomyVersion">The version of the taxonomy in force for the domain.</param>
-/// <param name="ItemId">The item annotated, whole or by a span; none when the target is a conversation.</param>
+/// <param name="ItemId">The item annotated, whole or by a span; none when the target is the whole material.</param>
 public sealed record AnnotationRow(int DomainId, long AuthorId, string TaxonomyVersion, long? ItemId)
 {
-    /// <summary>The batch of the conversation annotated as a whole; none when the target is an item.</summary>
+    /// <summary>The scope it was made in, as the core derived it from what the person opened.</summary>
+    public required AnnotationScope Scope { get; init; }
+
+    /// <summary>The batch of the material annotated as a whole; none when the target is an item.</summary>
     public long? BatchId { get; init; }
 
-    /// <summary>The span of the item annotated; none when the target is the whole item or a conversation.</summary>
+    /// <summary>The span of the item annotated; none when the target is the whole item or the whole material.</summary>
     public AnnotationSpan? Span { get; init; }
 
     /// <summary>The categories, in the order of the version, one per line; none when undecided.</summary>

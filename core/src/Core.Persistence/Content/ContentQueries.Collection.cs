@@ -31,7 +31,7 @@ public static partial class ContentQueries
     private const string CollectionFiltered =
         "(@item::bigint IS NULL OR c.item_id = @item) AND (@condition::text IS NULL OR c.condition = @condition) AND (@form::text IS NULL OR c.form = @form) "
         + "AND (@origin::text IS NULL OR c.origin_state = @origin) AND (@submitter::bigint IS NULL OR c.opened_by = @submitter) "
-        + "AND (@standing::text IS NULL OR c.item_id IN (SELECT p.item_id FROM (" + ReadProgressOfItems + ") p WHERE " + Standing + " = @standing))";
+        + "AND (@standing::text IS NULL OR c.item_id IN (SELECT p.item_id FROM (" + ReadItemsProgress + ") p WHERE " + Standing + " = @standing))";
 
     /// <summary>The domain the transaction declared, when who it declared reaches it; no row otherwise.</summary>
     internal const string ReadReachedDomain = "SELECT d.id FROM public.declared_domain() AS d (id) WHERE d.id IS NOT NULL";

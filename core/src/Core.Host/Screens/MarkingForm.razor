@@ -1,6 +1,7 @@
 @using Core.Annotation
 @using Core.Annotation.Suggesting
 @using Core.Host.Endpoints
+@using Core.Host.Marking
 
 <section id="@Id" class="anotar__form" aria-labelledby="anotacao-titulo">
     <h2 id="anotacao-titulo" tabindex="-1" autofocus="@Unplaced">Anotação</h2>
@@ -22,6 +23,10 @@
             @if (Shown.Refused != Problem.None)
             {
                 <Notice Kind="Notice.Tone.Error">@Refusal</Notice>
+            }
+            @if (WholeOf is { } form)
+            {
+                <ChoiceGroup Name="@LevelField" Legend="Alvo" Options="LevelsOf(form)" Value="@(Shown.Given.Whole ? WholeLevel : ItemLevel)" Required="true" Inline="true" />
             }
             <div class="anotar__indecisao">
                 <Checkbox Id="@UndecidedField" Caption="Não foi possível decidir" Checked="@Shown.Given.Undecided" />
@@ -115,6 +120,9 @@
 
         /// <summary>When the draft given back here was kept; none when what is marked came from no draft.</summary>
         public DateTimeOffset? ResumedFrom { get; init; }
+
+        /// <summary>What was read under the opening, which the scope shown beside the form comes from.</summary>
+        internal ReadItems Read { get; init; } = new();
     }
 
     /// <summary>What the person marked: the categories, the principal or <see cref="Tie"/>, and the value of each axis.</summary>
@@ -126,6 +134,9 @@
         /// <summary>The reason for not deciding, which counts only with <see cref="Undecided"/>.</summary>
         public string? Reason { get; init; }
 
+        /// <summary>Whether it was marked for the whole material, and not for the item.</summary>
+        public bool Whole { get; init; }
+
         public static Marked Nothing { get; } = new([], null, new Dictionary<string, string>(StringComparer.Ordinal));
     }
 
@@ -135,6 +146,12 @@
     internal const string DimensionsId = "dimensoes";
 
     internal const string OpeningField = "abertura";
+
+    internal const string LevelField = "nivel";
+
+    internal const string ItemLevel = "item";
+
+    internal const string WholeLevel = "material";
 
     internal const string ChoiceField = "categoria";
 
@@ -167,6 +184,10 @@
     [Parameter]
     public View? Shown { get; set; }
 
+    /// <summary>The form of the material, when it is annotated as a whole besides item by item; none when it is not.</summary>
+    [Parameter]
+    public string? WholeOf { get; set; }
+
     /// <summary>The name the value of an axis is sent under.</summary>
     internal static string AxisFieldOf(string axis) => $"eixo-{axis}";
 
@@ -198,6 +219,10 @@
         .. Shown!.InForce.Categories.Select(category => new ChoiceGroup.Option(category.Id, category.Label)),
         new(Tie, "Empate entre as marcadas") { Shortcut = TieKey },
     ];
+
+    private IReadOnlyList<ChoiceGroup.Option> LevelsOf(string form) => form == "conversation"
+        ? [new(ItemLevel, $"Mensagem, item {Shown!.Item}"), new(WholeLevel, "Conversa inteira")]
+        : [new(ItemLevel, $"Seção, item {Shown!.Item}"), new(WholeLevel, "Documento inteiro")];
 
     private DimensionAxis? FirstUnvalued => Shown!.InForce.Axes.FirstOrDefault(Unvalued);
 

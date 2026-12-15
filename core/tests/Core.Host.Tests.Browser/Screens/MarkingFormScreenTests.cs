@@ -61,7 +61,8 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await search.PressSequentiallyAsync("12e");
 
         await Expect(search).ToHaveValueAsync("12e");
-        await Expect(tab.Page.Locator($"#{MarkingForm.Id} input:checked")).ToHaveCountAsync(0);
+        await Expect(tab.Page.Locator($"#{MarkingForm.Id} input:checked:not([name={MarkingForm.LevelField}])")).ToHaveCountAsync(0);
+        await Expect(Levels(tab.Page).First).ToBeCheckedAsync();
     }
 
     [Fact]
@@ -82,6 +83,24 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
 
         await Expect(principal.Locator($"input[value={MarkingForm.Tie}]")).ToBeCheckedAsync();
         await Expect(principal.Locator("input:checked")).ToHaveCountAsync(1);
+    }
+
+    [Fact]
+    public async Task LevelIsChosenByKeyboard()
+    {
+        await using var tab = await OpenAsync();
+        await tab.Page.Locator("#anotacao-titulo").FocusAsync();
+
+        await tab.Page.Keyboard.PressAsync("Tab");
+        await Expect(Levels(tab.Page).First).ToBeFocusedAsync();
+        await Expect(Levels(tab.Page).First).ToBeCheckedAsync();
+        await tab.Page.Keyboard.PressAsync("ArrowDown");
+
+        await Expect(Levels(tab.Page).Last).ToBeFocusedAsync();
+        await Expect(Levels(tab.Page).Last).ToBeCheckedAsync();
+        await Expect(Levels(tab.Page)).ToHaveCountAsync(2);
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "anotacao-material-inteiro");
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "anotacao-material-inteiro");
     }
 
     [Fact]
@@ -153,6 +172,8 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await using var tab = await OpenAsync();
         await tab.Page.Locator("#anotacao-titulo").FocusAsync();
 
+        await tab.Page.Keyboard.PressAsync("Tab");
+        await Expect(Levels(tab.Page).First).ToBeFocusedAsync();
         await tab.Page.Keyboard.PressAsync("Tab");
         await Expect(Option(tab.Page)).ToBeFocusedAsync();
         await tab.Page.Keyboard.PressAsync("Space");
@@ -344,6 +365,8 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         var kept = await page.RunAndWaitForResponseAsync(() => page.Locator(field).CheckAsync(), response => response.Request.Method == "PUT");
         Assert.Equal(204, kept.Status);
     }
+
+    private static ILocator Levels(IPage page) => page.GetByRole(AriaRole.Radiogroup, new() { Name = "Alvo" }).GetByRole(AriaRole.Radio);
 
     private static ILocator Option(IPage page) => page.GetByRole(AriaRole.Checkbox, new() { Name = "Não foi possível decidir" });
 

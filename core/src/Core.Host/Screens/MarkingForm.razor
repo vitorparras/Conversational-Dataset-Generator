@@ -2,6 +2,7 @@
 @using Core.Annotation.Suggesting
 @using Core.Host.Endpoints
 @using Core.Host.Marking
+@using Core.Persistence.Content
 
 <section id="@Id" class="anotar__form" aria-labelledby="anotacao-titulo">
     <h2 id="anotacao-titulo" tabindex="-1" autofocus="@Unplaced">Anotação</h2>
@@ -16,7 +17,7 @@
     }
     else
     {
-        <form method="post" action="@ScreenPaths.MarkingItemOf(Shown.Item)" aria-labelledby="anotacao-titulo" data-wait="anotacao-espera"
+        <form id="@FormId" method="post" action="@ScreenPaths.MarkingItemOf(Shown.Item)" aria-labelledby="anotacao-titulo" data-wait="anotacao-espera"
               data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" novalidate>
             <PageDomain />
             <input type="hidden" name="@OpeningField" value="@Shown.Opening" />
@@ -75,9 +76,10 @@
                         }
                     </section>
                 }
+                <SupportList Shown="Shown" />
             </div>
             <div class="anotar__acoes">
-                <WaitNotice Id="anotacao-espera" Text="Gravando a anotação; a resposta pode levar alguns segundos." Dropped="@Disconnected" />
+                <WaitNotice Id="anotacao-espera" Text="Enviando o que você marcou; a resposta pode levar alguns segundos." Dropped="@Disconnected" />
                 <div class="actions"><Button Id="gravar" Kind="Button.Look.Primary" Name="@MaterialText.ActKey" Value="@RecordAct">Gravar anotação</Button></div>
             </div>
         </form>
@@ -106,6 +108,12 @@
 
         /// <summary>The chain did not take the event, so nothing was written and the same page can be sent again.</summary>
         NotRecorded,
+
+        /// <summary>The text of an item marked as support was written again since it was marked.</summary>
+        SupportChanged,
+
+        /// <summary>The support is of another item, and the annotation of this one alone.</summary>
+        SupportOutside,
     }
 
     /// <summary>The form of one item: the taxonomy in force, the opening the page is sent back with, and what it gives back when it was refused.</summary>
@@ -120,6 +128,12 @@
 
         /// <summary>When the draft given back here was kept; none when what is marked came from no draft.</summary>
         public DateTimeOffset? ResumedFrom { get; init; }
+
+        /// <summary>The marks of the support whose text changed since they were kept.</summary>
+        public IReadOnlyList<AnnotationSupport> Unresolved { get; init; } = [];
+
+        /// <summary>Whether the page comes of removing a mark of the support, whose list then takes the focus.</summary>
+        public bool Removed { get; init; }
 
         /// <summary>What was read under the opening, which the scope shown beside the form comes from.</summary>
         internal ReadItems Read { get; init; } = new();
@@ -137,11 +151,17 @@
         /// <summary>Whether it was marked for the whole material, and not for the item.</summary>
         public bool Whole { get; init; }
 
+        /// <summary>The support as the server keeps it, one piece per line; none when nothing was marked, and the whole is the support.</summary>
+        public string? Support { get; init; }
+
         public static Marked Nothing { get; } = new([], null, new Dictionary<string, string>(StringComparer.Ordinal));
     }
 
     /// <summary>The form of the annotation, beside the region of the text and never inside it, so that a swap of the block keeps what was marked in it.</summary>
     internal const string Id = "anotacao";
+
+    /// <summary>The form itself, which the boxes over the text belong to from outside it.</summary>
+    internal const string FormId = "anotacao-formulario";
 
     internal const string DimensionsId = "dimensoes";
 
@@ -192,13 +212,15 @@
     internal static string AxisFieldOf(string axis) => $"eixo-{axis}";
 
     // A refusal no group answers takes the focus to the title, right above the notice that says it.
-    private bool Unplaced => Shown?.Refused is Problem.Unfit or Problem.Expired or Problem.NotRecorded;
+    private bool Unplaced => Shown?.Refused is Problem.Unfit or Problem.Expired or Problem.NotRecorded or Problem.SupportChanged or Problem.SupportOutside;
 
     private string Refusal => Shown!.Refused switch
     {
         Problem.Expired => "O formulário venceu e este envio não gravou nada. Se você ainda não tinha gravado este item, confira o que está marcado e grave de novo.",
         Problem.NotRecorded => "A anotação não foi gravada. O que você marcou continua aqui; grave de novo em instantes.",
         Problem.Unfit => "Nada foi gravado: o que chegou não cabe na taxonomia em vigor. Confira o que está marcado e grave de novo.",
+        Problem.SupportChanged => $"Nada foi gravado: o texto de um apoio mudou desde que você marcou. Tire da lista o que está como “{SupportList.Unresolved}” e marque de novo.",
+        Problem.SupportOutside => "Nada foi gravado: o apoio marcado em outro item só vale para o material inteiro. Tire-o da lista ou mude o alvo.",
         _ => "Nada foi gravado: corrija o campo apontado.",
     };
 

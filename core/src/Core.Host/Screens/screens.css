@@ -404,10 +404,18 @@ h1 + .lead { margin-top: 0; }
 .anotar__indecisao:not(:has([type="checkbox"]:checked)) > .choices, .anotar__indecisao:has([type="checkbox"]:checked) + .anotar__rotulo { display: none; }
 .anotar__form .choices .field { gap: 0; margin: 0; }
 .anotar__form .more { margin-top: 0; }
-.anotar__form :is(input, summary) { scroll-margin-bottom: 8rem; }
+.anotar__form :is(input, summary, [data-region] .button) { scroll-margin-bottom: 8rem; }
 .choices__option > kbd { margin-left: auto; }
 .choices--inline .choices__option > kbd { margin-left: 0; }
 .anotar__acoes { position: sticky; bottom: 0; padding: var(--space-3) 0; border-top: var(--line) solid var(--edge-soft); background: var(--canvas); }
 .anotar__acoes > .wait { margin: 0; }
 .anotar__acoes > .wait:not(:empty) { margin-bottom: var(--space-2); }
+/* Support: each piece of the text is a box with its words, and the one marked is underlined besides the box, so it reads without colour. */
+.unidades { display: grid; gap: var(--space-1); list-style: none; }
+.unidade { display: flex; gap: var(--space-3); align-items: baseline; cursor: pointer; }
+.unidade > input { flex: none; width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--accent); transform: translateY(0.15em); }
+.unidade:has(input:checked) > span { text-decoration: underline; text-decoration-style: wavy; text-decoration-color: var(--accent); text-underline-offset: var(--underline-offset); }
+.apoio { margin: 0; padding: 0; list-style: none; }
+.apoio > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.apoio .button--quiet { padding-inline: 0; }
 @media (max-width: 60rem) { .anotar { grid-template-columns: minmax(0, 1fr); } }

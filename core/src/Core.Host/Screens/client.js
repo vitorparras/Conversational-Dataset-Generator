@@ -191,8 +191,9 @@
     }
 
     document.addEventListener("change", function (event) {
-        var form = event.target instanceof Element ? event.target.closest("form[data-draft]") : null;
-        if (!form) {
+        // A box over the text belongs to the form from outside it.
+        var form = event.target.form;
+        if (!form || !form.hasAttribute("data-draft")) {
             return;
         }
         draft.waiting = { url: form.getAttribute("data-draft"), body: new URLSearchParams(new FormData(form)) };

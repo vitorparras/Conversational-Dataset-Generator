@@ -21,6 +21,19 @@ internal static class MarkingDraftEndpoint
             ? await drafts.KeepAsync(target.Domain, target.Reader, item, DraftOf(Fitting(given, taxonomy)), cancellationToken)
             : null;
 
+    /// <summary>Keeps what the form sent as the draft, the support with it; what comes after the recording of its own page is of no draft any more, and counts as kept.</summary>
+    internal static async Task<DraftOutcome?> KeepSentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
+    {
+        if (sources.Opened?.Of(form[MarkingForm.OpeningField].ToString(), target) is { Recorded: true })
+        {
+            return DraftOutcome.Kept;
+        }
+
+        return sources.Marking?.InForce.Of(target.Domain) is { Taxonomy: var taxonomy }
+            ? await KeepAsync(sources, target, MarkingFormPost.GivenOf(form, taxonomy) with { Support = await MarkingSupport.SentAsync(sources, target, form, cancellationToken) }, cancellationToken)
+            : null;
+    }
+
     /// <summary>The form with the draft of the person in it, when there is one with something the taxonomy in force still has; as it was otherwise.</summary>
     internal static async Task<MarkingForm.View?> ResumedAsync(MarkingSources sources, ServedForm target, MarkingForm.View? form, CancellationToken cancellationToken)
     {
@@ -30,31 +43,27 @@ internal static class MarkingDraftEndpoint
         }
 
         var marked = Fitting(MarkedOf(draft), form.InForce);
-        return marked is { Choices.Count: 0, Principal: null, Axes.Count: 0, Undecided: false, Reason: null, Whole: false } ? form : form with { Given = marked, ResumedFrom = draft.SavedAt };
+        return marked is { Choices.Count: 0, Principal: null, Axes.Count: 0, Undecided: false, Reason: null, Whole: false, Support: null }
+            ? form
+            : await MarkingSupport.CheckedAsync(sources, target, form with { Given = marked, ResumedFrom = draft.SavedAt }, cancellationToken);
     }
 
-    // The page waits for no answer, so what was kept answers with no body; the sending that arrives after the recording of its own page is of no draft any more.
+    // The page waits for no answer, so what was kept answers with no body.
     private static async Task<IResult> PutAsync(long id, HttpContext context, [AsParameters] MarkingSources sources)
     {
-        if (sources is not { Desk: { } desk, Marking: { } marking, Opened: { } forms })
+        if (sources is not { Desk: { } desk, Marking: { } marking, Opened: not null })
         {
             return ScreenResult.Unavailable(context);
         }
 
         var active = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
         if (id <= 0 || active is not { Id: var domain } || RequestReader.SessionOf(context) is not { } reader || await RequestReader.FormAsync(context) is not { } form
-            || marking.InForce.Of(domain) is not { Taxonomy: var taxonomy })
+            || marking.InForce.Of(domain) is null)
         {
             return ScreenResult.NotFound(context);
         }
 
-        var target = new ServedForm(reader, domain, id);
-        if (forms.Of(form[MarkingForm.OpeningField].ToString(), target) is { Recorded: true })
-        {
-            return Results.NoContent();
-        }
-
-        switch (await KeepAsync(sources, target, MarkingFormPost.GivenOf(form, taxonomy), context.RequestAborted))
+        switch (await KeepSentAsync(sources, new ServedForm(reader, domain, id), form, context.RequestAborted))
         {
             case DraftOutcome.Kept:
                 return Results.NoContent();
@@ -78,11 +87,13 @@ internal static class MarkingDraftEndpoint
             Undecided = given.Undecided,
             Reason = inForce.UndecidedReasons.FirstOrDefault(reason => reason == given.Reason),
             Whole = given.Whole,
+            Support = given.Support,
         };
 
     private static AnnotationDraft DraftOf(MarkingForm.Marked marked) => new()
     {
         Whole = marked.Whole,
+        Support = marked.Support,
         Undecided = marked.Undecided,
         Reason = marked.Reason,
         Categories = Lines(marked.Choices),
@@ -100,6 +111,7 @@ internal static class MarkingDraftEndpoint
             Undecided = draft.Undecided,
             Reason = draft.Reason,
             Whole = draft.Whole,
+            Support = draft.Support,
         };
 
     private static string? Lines(IEnumerable<string> values) => string.Join('\n', values) is { Length: > 0 } lines ? lines : null;

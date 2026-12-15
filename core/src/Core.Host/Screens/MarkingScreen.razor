@@ -11,7 +11,7 @@
     <Notice Kind="@(Recorded == Outcome.Now ? Notice.Tone.Success : Notice.Tone.Info)">@(Recorded == Outcome.Now ? RecordedNow : RecordedBefore)</Notice>
 }
 <div class="anotar">
-    <MaterialText Shown="View" Texts="Texts" Term="@Term" />
+    <MaterialText Shown="View" Texts="Texts" Term="@Term" Form="Form" />
     @if (!TargetEmptied)
     {
         <MarkingForm Shown="Form" WholeOf="@(WholeMaterialRule.Admits(View.Form, View.Total) ? View.Form : null)" />

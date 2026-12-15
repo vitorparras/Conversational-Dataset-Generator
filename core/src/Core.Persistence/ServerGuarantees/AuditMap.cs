@@ -85,6 +85,9 @@ public static class AuditMap
         [CustodyStep.AssignmentRemoved] = "a retirada altera uma linha por item com um evento só por ato e pessoa, então os comandos do log não casam com os eventos",
         [CustodyStep.AssignmentRefused] = "a recusa da atribuição não cria linha nenhuma: grava só o evento na cadeia",
         [CustodyStep.GlossaryExampleRefused] = "a recusa do exemplo não cria linha nenhuma: grava só o evento na cadeia",
+        [CustodyStep.ReportRecorded] = "o relato grava uma linha em tabela que o mapa não compara: a cadeia guarda o evento do relato",
+        [CustodyStep.ReportConfirmed] = "a confirmação do relato altera uma linha em tabela que o mapa não compara: a cadeia guarda o evento da decisão",
+        [CustodyStep.ReportRejected] = "a rejeição do relato altera uma linha em tabela que o mapa não compara: a cadeia guarda o evento da decisão",
         [CustodyStep.MetricsRead] = "a leitura das contagens é um SELECT de agregados em tabelas de conteúdo, sem nenhuma coluna de texto: a cadeia guarda o evento da leitura",
     };
 }

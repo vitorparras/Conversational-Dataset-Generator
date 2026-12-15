@@ -17,4 +17,7 @@ public sealed record AccessEvent(DateTimeOffset At, string? Person, string? Doma
 
     /// <summary>The name of the person a grant is of; only for a grant and its revocation.</summary>
     public string? Grantee { get; init; }
+
+    /// <summary>The item of the text a report is about; only for a report of personal data and its decision.</summary>
+    public long? ReportedItem { get; init; }
 }

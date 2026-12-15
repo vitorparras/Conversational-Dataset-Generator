@@ -4,7 +4,6 @@ using Core.Host.Screens;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 
 namespace Core.Host.Endpoints;
 
@@ -18,22 +17,27 @@ internal static class MarkingScreensEndpoint
 {
     private const int LongestSearch = 200;
 
+    // The annotation recorded comes back as a mark in the address, as the seal does; with this value, an earlier sending of the same page had recorded it.
+    private const string RecordedMark = "gravada";
+
+    private const string RecordedBefore = "antes";
+
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
         _ = endpoints.MapGet(ScreenPaths.MarkingItem, PageAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
         _ = endpoints.MapPost(ScreenPaths.MarkingItem, ReadAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
     }
 
-    private static Task<IResult> PageAsync(long id, HttpContext context, [FromServices] ReadingDesk? desk) => ShowAsync(id, context, desk, form: null);
+    private static Task<IResult> PageAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) => ShowAsync(id, context, sources, form: null);
 
-    private static async Task<IResult> ReadAsync(long id, HttpContext context, [FromServices] ReadingDesk? desk) =>
-        await RequestReader.FormAsync(context) is { } form ? await ShowAsync(id, context, desk, form) : ScreenResult.NotFound(context);
+    private static async Task<IResult> ReadAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) =>
+        await RequestReader.FormAsync(context) is { } form ? await ShowAsync(id, context, sources, form) : ScreenResult.NotFound(context);
 
     // An item not assigned to the person, of another domain or of a batch not accepted answers as an address that does not exist, and reads nothing; telling one from none would tell of what is not theirs.
     // A post whose page saw fewer readings than the chain holds was sent again, by a reload or a resubmission: it answers 409 with the outline and the button, and reads nothing.
-    private static async Task<IResult> ShowAsync(long id, HttpContext context, ReadingDesk? desk, IFormCollection? form)
+    private static async Task<IResult> ShowAsync(long id, HttpContext context, MarkingSources sources, IFormCollection? form)
     {
-        if (desk is null)
+        if (sources.Desk is not { } desk)
         {
             return ScreenResult.Unavailable(context);
         }
@@ -52,19 +56,28 @@ internal static class MarkingScreensEndpoint
 
         var all = outline.Parts.Select(part => part.ItemId).ToList();
         var view = ViewOf(id, outline, form) with { Readings = await desk.ReadingsAsync(reader, domain, all, context.RequestAborted) };
+        var target = new ServedForm(reader, domain, id);
+        var shown = new Page(view, MarkingFormPage.Open(sources, target), all);
         if (form is null)
         {
-            return Shown(context, view, null, null);
+            return Shown(context, shown with { Recorded = RecordedOf(context.Request.Query) });
         }
 
         var seen = long.TryParse(form[MaterialText.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
         if (seen != view.Readings)
         {
-            var page = Shown(context, view with { Repeated = true }, null, null);
+            var page = Shown(context, shown with { View = view with { Repeated = true } });
             page.StatusCode = StatusCodes.Status409Conflict;
             return page;
         }
 
+        return await OpenedAsync(context, desk, target, shown);
+    }
+
+    // The texts the post asked for, each a reading the chain records before the text is opened.
+    private static async Task<IResult> OpenedAsync(HttpContext context, ReadingDesk desk, ServedForm target, Page shown)
+    {
+        var (reader, domain, view) = (target.Reader, target.Domain, shown.View);
         var opened = view.Searched ? view.Parts : MaterialBlocks.In(view.Parts, view.Block);
         var read = await desk.OpenAsync(reader, domain, [.. opened.Where(part => !part.Emptied).Select(part => part.ItemId)], context.RequestAborted);
         return read?.Outcome switch
@@ -72,8 +85,12 @@ internal static class MarkingScreensEndpoint
             null or ContentReadOutcome.NotRecorded or ContentReadOutcome.KeyLossDeclared or ContentReadOutcome.LabelMissing => ScreenResult.Unavailable(context),
             ContentReadOutcome.WithoutGrant => ScreenResult.WithoutGrant(context),
             ContentReadOutcome.NotFound => ScreenResult.NotFound(context),
-            ContentReadOutcome.Read => Shown(
-                context, view with { Readings = await desk.ReadingsAsync(reader, domain, all, context.RequestAborted) }, read.Items.ToDictionary(item => item.RowId), read.Term),
+            ContentReadOutcome.Read => Shown(context, shown with
+            {
+                View = view with { Readings = await desk.ReadingsAsync(reader, domain, shown.Items, context.RequestAborted) },
+                Texts = read.Items.ToDictionary(item => item.RowId),
+                Term = read.Term
+            }),
             _ => throw new ArgumentOutOfRangeException(nameof(context), read.Outcome, "The reading of the block ended in a way the screen does not answer."),
         };
     }
@@ -103,14 +120,36 @@ internal static class MarkingScreensEndpoint
         };
     }
 
-    private static RazorComponentResult<ScreenFrame> Shown(HttpContext context, MaterialText.View view, IReadOnlyDictionary<long, ContentReadResult>? texts, string? term)
+    private static MarkingScreen.Outcome? RecordedOf(IQueryCollection address)
+    {
+        if (!address.TryGetValue(RecordedMark, out var said))
+        {
+            return null;
+        }
+
+        return said == RecordedBefore ? MarkingScreen.Outcome.Before : MarkingScreen.Outcome.Now;
+    }
+
+    private static RazorComponentResult<ScreenFrame> Shown(HttpContext context, Page page)
     {
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(MarkingScreen.View)] = view,
-            [nameof(MarkingScreen.Texts)] = texts,
-            [nameof(MarkingScreen.Term)] = term,
+            [nameof(MarkingScreen.View)] = page.View,
+            [nameof(MarkingScreen.Texts)] = page.Texts,
+            [nameof(MarkingScreen.Term)] = page.Term,
+            [nameof(MarkingScreen.Form)] = page.Form,
+            [nameof(MarkingScreen.Recorded)] = page.Recorded,
         };
         return ScreenResult.Of(context, typeof(MarkingScreen), MarkingScreen.Title, screen);
+    }
+
+    // What one answer shows: the material, the form beside it and every item of the material, and, when a post opened them, the texts and the term they were read under.
+    private sealed record Page(MaterialText.View View, MarkingForm.View? Form, IReadOnlyList<long> Items)
+    {
+        public IReadOnlyDictionary<long, ContentReadResult>? Texts { get; init; }
+
+        public string? Term { get; init; }
+
+        public MarkingScreen.Outcome? Recorded { get; init; }
     }
 }

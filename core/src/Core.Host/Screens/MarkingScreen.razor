@@ -5,11 +5,34 @@
 
 <h1>@Title</h1>
 <p class="status">@Situation</p>
-<MaterialText Shown="View" Texts="Texts" Term="@Term" />
-<MarkingForm />
+@if (Recorded is not null)
+{
+    <Notice Kind="@(Recorded == Outcome.Now ? Notice.Tone.Success : Notice.Tone.Info)">@(Recorded == Outcome.Now ? RecordedNow : RecordedBefore)</Notice>
+}
+<div class="anotar">
+    <MaterialText Shown="View" Texts="Texts" Term="@Term" />
+    @if (!TargetEmptied)
+    {
+        <MarkingForm Shown="Form" />
+    }
+</div>
 
 @code {
+    /// <summary>What became of the annotation the person has just sent.</summary>
+    public enum Outcome
+    {
+        /// <summary>Recorded by the sending that came here.</summary>
+        Now,
+
+        /// <summary>Recorded by an earlier sending of the same page; this one wrote nothing.</summary>
+        Before,
+    }
+
     internal const string Title = "Anotar";
+
+    internal const string RecordedNow = "Anotação gravada.";
+
+    internal const string RecordedBefore = "Esta anotação já estava gravada; o novo envio não gravou outra.";
 
     [Parameter, EditorRequired]
     public MaterialText.View View { get; set; } = null!;
@@ -20,6 +43,17 @@
 
     [Parameter]
     public string? Term { get; set; }
+
+    /// <summary>The form beside the text; none when the domain has no taxonomy loaded.</summary>
+    [Parameter]
+    public MarkingForm.View? Form { get; set; }
+
+    /// <summary>What the address says of the annotation just sent; none when none was.</summary>
+    [Parameter]
+    public Outcome? Recorded { get; set; }
+
+    // An item emptied has no text to annotate: the region says so, and no form is offered.
+    private bool TargetEmptied => View.Parts.Any(part => part.ItemId == View.Target && part.Emptied);
 
     // The line of the situation (pattern 004): the form of the material, its batch, the block and the item to annotate.
     private string Situation =>

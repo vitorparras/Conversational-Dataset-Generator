@@ -1,0 +1,168 @@
+using AngleSharp.Dom;
+using AngleSharp.Html.Dom;
+using Core.Annotation;
+using Core.Annotation.Suggesting;
+using Core.Host.Screens;
+
+namespace Core.Host.Tests.Annotating;
+
+/// <summary>
+/// The form of the annotation as the server renders it, before any route: the categories with their keys and definitions, the principal with the tie, the dimensions apart, the
+/// suggestion as a mark only, and the refusal beside the group it is about, which takes the focus, with everything marked given back.
+/// </summary>
+public sealed class MarkingFormTests
+{
+    private static readonly Taxonomy Synthetic = new(
+        "ensaio-1",
+        [
+            new("zqx-cat-a", "Categoria ZQX A", "Definição zqx a.", ["exemplo zqx um"], [], "1"),
+            new("zqx-cat-a1", "Categoria ZQX A1", "Definição zqx a1.", [], [], "2", "zqx-cat-a"),
+            new("zqx-cat-b", "Categoria ZQX B", "Definição zqx b.", [], ["exemplo zqx dois"], "3"),
+        ],
+        [new("zqx-eixo", ["baixo", "alto"]), new("zqx-outro", ["sim", "nao"])],
+        ["contexto-insuficiente"]);
+
+    private static readonly MarkingForm.Marked AllThree = new(["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b"], "zqx-cat-b", new Dictionary<string, string> { ["zqx-eixo"] = "alto", ["zqx-outro"] = "sim" });
+
+    [Fact]
+    public async Task EachCategoryHasItsBoxItsKeyAndItsDefinition()
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura"));
+
+        Assert.Equal(
+            [("zqx-cat-a", "1"), ("zqx-cat-a1", "2"), ("zqx-cat-b", "3")],
+            Boxes(page).Select(box => (box.Value, box.GetAttribute("aria-keyshortcuts")!)));
+        Assert.All(Boxes(page), box => Assert.Equal(box.GetAttribute("data-shortcut"), box.Closest("label")!.QuerySelector("kbd")!.TextContent));
+        Assert.Equal(
+            ["Definição zqx a.", "Definição zqx a1. Subcategoria de Categoria ZQX A.", "Definição zqx b."],
+            Boxes(page).Select(box => page.GetElementById(box.GetAttribute("aria-describedby")!)!.TextContent));
+        Assert.Equal(2, page.QuerySelectorAll("details").Length);
+        Assert.All(new[] { "exemplo zqx um", "exemplo zqx dois" }, example => Assert.Contains(example, page.Body!.TextContent, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AxesAreSeparateFromCategories()
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura"));
+
+        var dimensions = page.GetElementById(MarkingForm.DimensionsId)!;
+        Assert.Equal(["zqx-eixo", "zqx-outro"], dimensions.QuerySelectorAll("legend").Select(legend => legend.TextContent.Trim()));
+        Assert.Equal(["baixo", "alto"], Radios(page, MarkingForm.AxisFieldOf("zqx-eixo")).Select(radio => radio.Value));
+        Assert.Equal(["sim", "nao"], Radios(page, MarkingForm.AxisFieldOf("zqx-outro")).Select(radio => radio.Value));
+        Assert.All(Boxes(page), box => Assert.Null(box.Closest($"#{MarkingForm.DimensionsId}")));
+        Assert.All(dimensions.QuerySelectorAll("input"), value => Assert.StartsWith("eixo-", value.GetAttribute("name"), StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task EmptyAxisListShowsNoDimensions()
+    {
+        var page = await RenderAsync(new(7, Synthetic with { Axes = [] }, "zqx-abertura"));
+
+        Assert.Null(page.GetElementById(MarkingForm.DimensionsId));
+        Assert.DoesNotContain("Dimensões", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Equal(3, Boxes(page).Count);
+        Assert.NotNull(page.GetElementById("gravar"));
+    }
+
+    [Fact]
+    public async Task TieIsAnOption()
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura"));
+
+        var principals = Radios(page, MarkingForm.PrincipalField);
+        Assert.Equal(["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b", MarkingForm.Tie], principals.Select(radio => radio.Value));
+        Assert.Contains("Empate entre as marcadas", principals[^1].Closest("label")!.TextContent, StringComparison.Ordinal);
+        Assert.Equal(MarkingForm.TieKey, principals[^1].GetAttribute("aria-keyshortcuts"));
+        Assert.All(principals.SkipLast(1), radio => Assert.False(radio.HasAttribute("data-shortcut")));
+    }
+
+    [Fact]
+    public async Task KeyATaxonomyGivesACategoryIsNeverAlsoTheOneOfTheTie()
+    {
+        var taken = Synthetic with { Categories = [Synthetic.Categories[0] with { Key = MarkingForm.TieKey }, Synthetic.Categories[2]] };
+
+        var page = await RenderAsync(new(7, taken, "zqx-abertura"));
+
+        Assert.Equal("zqx-cat-a", Assert.Single(page.QuerySelectorAll<IHtmlInputElement>($"[data-shortcut={MarkingForm.TieKey}]")).Value);
+    }
+
+    [Fact]
+    public async Task SuggestionIsMarkedNeverChecked()
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Suggestion = new Suggestion(["zqx-cat-a", "zqx-cat-b"], "zqx-cat-b") });
+
+        Assert.Equal(
+            ["zqx-cat-a", "zqx-cat-b"],
+            Boxes(page).Where(box => box.Closest("label")!.TextContent.Contains(MarkingForm.Suggested, StringComparison.Ordinal)).Select(box => box.Value));
+        Assert.Empty(page.QuerySelectorAll("input[checked]"));
+    }
+
+    [Fact]
+    public async Task PageCarriesTheOpeningAndNothingOfTheLoad()
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Suggestion = new Suggestion(["zqx-cat-a"], "zqx-cat-a") });
+
+        var hidden = Assert.Single(page.QuerySelectorAll<IHtmlInputElement>("input[type=hidden]"));
+        Assert.Equal((MarkingForm.OpeningField, "zqx-abertura"), (hidden.Name, hidden.Value));
+        Assert.Equal("/anotar/itens/7", page.QuerySelector("form")!.GetAttribute("action"));
+    }
+
+    [Theory]
+    [InlineData(MarkingForm.Problem.NoCategory, "categoria-erro", "Marque pelo menos uma categoria.", "categoria", "zqx-cat-a")]
+    [InlineData(MarkingForm.Problem.PrincipalMissing, "principal-erro", "Escolha a principal, ou o empate entre as marcadas.", "principal", "zqx-cat-a")]
+    [InlineData(MarkingForm.Problem.PrincipalOutside, "principal-erro", "A principal precisa ser uma das categorias marcadas.", "principal", "zqx-cat-a")]
+    [InlineData(MarkingForm.Problem.TieWithOneCategory, "principal-erro", "O empate pede pelo menos duas categorias marcadas.", "principal", "zqx-cat-a")]
+    [InlineData(MarkingForm.Problem.AxisWithoutValue, "eixo-zqx-outro-erro", "Escolha um valor para zqx-outro.", "eixo-zqx-outro", "sim")]
+    public async Task RefusalIsBesideItsGroupWhichTakesTheFocus(MarkingForm.Problem refused, string error, string said, string field, string value)
+    {
+        var given = new MarkingForm.Marked([], null, new Dictionary<string, string> { ["zqx-eixo"] = "alto" });
+
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = given, Refused = refused });
+
+        Assert.Equal(said, page.GetElementById(error)!.TextContent);
+        Assert.Equal(error, page.GetElementById(error)!.Closest("fieldset")!.GetAttribute("aria-describedby"));
+        Assert.Single(page.QuerySelectorAll(".field__error"));
+        var focused = Assert.IsAssignableFrom<IHtmlInputElement>(Assert.Single(page.QuerySelectorAll("[autofocus]")));
+        Assert.Equal((field, value, "true"), (focused.Name, focused.Value, focused.GetAttribute("aria-invalid")));
+        Assert.Contains("Nada foi gravado: corrija o campo apontado.", page.QuerySelector(".notice--error")!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(MarkingForm.Problem.Expired, "O formulário venceu e nada foi gravado.")]
+    [InlineData(MarkingForm.Problem.NotRecorded, "A anotação não foi gravada.")]
+    [InlineData(MarkingForm.Problem.Unfit, "não cabe na taxonomia em vigor")]
+    public async Task RefusalOfNoGroupIsSaidAtTheTopWhichTakesTheFocus(MarkingForm.Problem refused, string said)
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = AllThree, Refused = refused });
+
+        Assert.Contains(said, page.QuerySelector(".notice--error")!.TextContent, StringComparison.Ordinal);
+        Assert.Empty(page.QuerySelectorAll(".field__error"));
+        Assert.Equal("anotacao-titulo", Assert.Single(page.QuerySelectorAll("[autofocus]")).Id);
+    }
+
+    [Fact]
+    public async Task RefusalGivesBackEverythingMarked()
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = AllThree, Refused = MarkingForm.Problem.NotRecorded });
+
+        Assert.Equal(
+            ["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b", "zqx-cat-b", "alto", "sim"],
+            page.QuerySelectorAll<IHtmlInputElement>("input[checked]").Select(marked => marked.Value));
+    }
+
+    [Fact]
+    public async Task DomainWithoutTaxonomyOffersNothingToSend()
+    {
+        var page = await RenderAsync(null);
+
+        Assert.Contains(MarkingForm.NoTaxonomy, page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Empty(page.QuerySelectorAll("form, input, button"));
+    }
+
+    private static List<IHtmlInputElement> Boxes(IHtmlDocument page) => [.. page.QuerySelectorAll<IHtmlInputElement>($"input[type=checkbox][name={MarkingForm.CategoryField}]")];
+
+    private static List<IHtmlInputElement> Radios(IHtmlDocument page, string field) => [.. page.QuerySelectorAll<IHtmlInputElement>($"input[type=radio][name={field}]")];
+
+    private static Task<IHtmlDocument> RenderAsync(MarkingForm.View? shown) =>
+        ScreenPattern.DocumentAsync(typeof(MarkingForm), new Dictionary<string, object?> { [nameof(MarkingForm.Shown)] = shown });
+}

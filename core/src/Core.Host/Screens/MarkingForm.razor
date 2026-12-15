@@ -1,12 +1,173 @@
-<form id="@Id" class="form" aria-labelledby="anotacao-titulo">
-    <h2 id="anotacao-titulo">Anotação</h2>
-    <p class="field__hint">@Pending</p>
-</form>
+@using Core.Annotation
+@using Core.Annotation.Suggesting
+@using Core.Host.Endpoints
+
+<section id="@Id" class="anotar__form" aria-labelledby="anotacao-titulo">
+    <h2 id="anotacao-titulo" tabindex="-1" autofocus="@Unplaced">Anotação</h2>
+    @if (Shown is null)
+    {
+        <Notice Kind="Notice.Tone.Info">@NoTaxonomy</Notice>
+    }
+    else
+    {
+        <form method="post" action="@ScreenPaths.MarkingItemOf(Shown.Item)" aria-labelledby="anotacao-titulo" data-wait="anotacao-espera" novalidate>
+            <PageDomain />
+            <input type="hidden" name="@OpeningField" value="@Shown.Opening" />
+            @if (Shown.Refused != Problem.None)
+            {
+                <Notice Kind="Notice.Tone.Error">@Refusal</Notice>
+            }
+            <p class="field__hint">Todos os campos são obrigatórios.</p>
+            <fieldset class="choices" aria-describedby="@CategoryErrorId">
+                <legend class="field__label">Categorias</legend>
+                @if (CategoryErrorId is not null)
+                {
+                    <p id="@CategoryErrorId" class="field__error" role="alert">Marque pelo menos uma categoria.</p>
+                }
+                @foreach (var category in Shown.Taxonomy.Categories)
+                {
+                    <div class="choices__entry">
+                        <Checkbox Id="@($"{CategoryField}-{category.Id}")" Name="@CategoryField" Value="@category.Id" Caption="@category.Label" Checked="@Shown.Given.Categories.Contains(category.Id)"
+                                  Shortcut="@category.Key" Hint="@HintOf(category)" ErrorOf="@CategoryErrorId" Autofocus="@(CategoryErrorId is not null && category == Shown.Taxonomy.Categories[0])">
+                            @if (Shown.Suggestion?.Categories.Contains(category.Id) is true)
+                            {
+                                <StateMark>@Suggested</StateMark>
+                            }
+                        </Checkbox>
+                        @if (category.Includes.Count + category.Excludes.Count > 0)
+                        {
+                            <details class="more">
+                                <summary>O que inclui e o que não inclui<span class="visually-hidden"> em @category.Label</span></summary>
+                                <FactList><Fact Term="Inclui">@Examples(category.Includes)</Fact><Fact Term="Não inclui">@Examples(category.Excludes)</Fact></FactList>
+                            </details>
+                        }
+                    </div>
+                }
+            </fieldset>
+            <ChoiceGroup Name="@PrincipalField" Legend="Principal" Options="PrincipalOptions()" Value="@Shown.Given.Principal" Error="@PrincipalError" Autofocus="@(PrincipalError is not null)"
+                         Required="true" Inline="true" />
+            @if (Shown.Taxonomy.Axes.Count > 0)
+            {
+                <section id="@DimensionsId" aria-labelledby="dimensoes-titulo">
+                    <h3 id="dimensoes-titulo">Dimensões</h3>
+                    @foreach (var axis in Shown.Taxonomy.Axes)
+                    {
+                        <ChoiceGroup Name="@AxisFieldOf(axis.Id)" Legend="@axis.Id" Options="@([.. axis.Values.Select(value => new ChoiceGroup.Option(value, value))])"
+                                     Value="@Shown.Given.Axes.GetValueOrDefault(axis.Id)" Error="@(Unvalued(axis) ? $"Escolha um valor para {axis.Id}." : null)"
+                                     Autofocus="@(axis == FirstUnvalued)" Required="true" Inline="true" />
+                    }
+                </section>
+            }
+            <div class="anotar__acoes">
+                <WaitNotice Id="anotacao-espera" Text="Gravando a anotação; a resposta pode levar alguns segundos." />
+                <div class="actions"><Button Id="gravar" Kind="Button.Look.Primary" Name="@MaterialText.ActKey" Value="@RecordAct">Gravar anotação</Button></div>
+            </div>
+        </form>
+    }
+</section>
 
 @code {
+    /// <summary>Why the form came back with nothing recorded; each has its place: beside the group it is about, or at the top when it is about none.</summary>
+    public enum Problem
+    {
+        None,
+        NoCategory,
+        PrincipalMissing,
+        PrincipalOutside,
+        TieWithOneCategory,
+        AxisWithoutValue,
+
+        /// <summary>What was sent does not fit the version in force, which no choice of this page gives.</summary>
+        Unfit,
+
+        /// <summary>The opening is not known for this person and this item: expired, lost in a restart, or of another page.</summary>
+        Expired,
+
+        /// <summary>The chain did not take the event, so nothing was written and the same page can be sent again.</summary>
+        NotRecorded,
+    }
+
+    /// <summary>The form of one item: the taxonomy in force, the opening the page is sent back with, and what it gives back when it was refused.</summary>
+    public sealed record View(long Item, Taxonomy Taxonomy, string Opening)
+    {
+        /// <summary>What the load suggested, shown as a mark and never as a choice made; none when nothing was suggested.</summary>
+        public Suggestion? Suggestion { get; init; }
+
+        public Marked Given { get; init; } = Marked.Nothing;
+
+        public Problem Refused { get; init; }
+    }
+
+    /// <summary>What the person marked: the categories, the principal or <see cref="Tie"/>, and the value of each axis.</summary>
+    public sealed record Marked(IReadOnlyList<string> Categories, string? Principal, IReadOnlyDictionary<string, string> Axes)
+    {
+        public static Marked Nothing { get; } = new([], null, new Dictionary<string, string>(StringComparer.Ordinal));
+    }
+
     /// <summary>The form of the annotation, beside the region of the text and never inside it, so that a swap of the block keeps what was marked in it.</summary>
     internal const string Id = "anotacao";
 
-    /// <summary>What the form says until the annotation of the item has its fields (the next slice of the phase).</summary>
-    internal const string Pending = "Os campos da anotação chegam com a próxima fatia; o texto ao lado já pode ser lido.";
+    internal const string DimensionsId = "dimensoes";
+
+    internal const string OpeningField = "abertura";
+
+    internal const string CategoryField = "categoria";
+
+    internal const string PrincipalField = "principal";
+
+    /// <summary>What the button that records sends under <see cref="MaterialText.ActKey"/>, which tells its post from those of the region of the text.</summary>
+    internal const string RecordAct = "gravar";
+
+    /// <summary>The principal that says the marked ones tie: no category has it, since an identifier begins with a letter or a digit.</summary>
+    internal const string Tie = "_empate";
+
+    internal const string TieKey = "e";
+
+    internal const string Suggested = "Sugerida";
+
+    internal const string NoTaxonomy = "Este domínio não tem taxonomia carregada, e por isso nada pode ser anotado aqui.";
+
+    /// <summary>The form; none when the domain has no taxonomy loaded.</summary>
+    [Parameter]
+    public View? Shown { get; set; }
+
+    /// <summary>The name the value of an axis is sent under.</summary>
+    internal static string AxisFieldOf(string axis) => $"eixo-{axis}";
+
+    // A refusal no group answers takes the focus to the title, right above the notice that says it.
+    private bool Unplaced => Shown?.Refused is Problem.Unfit or Problem.Expired or Problem.NotRecorded;
+
+    private string Refusal => Shown!.Refused switch
+    {
+        Problem.Expired => "O formulário venceu e nada foi gravado. Confira o que está marcado e grave de novo.",
+        Problem.NotRecorded => "A anotação não foi gravada. O que você marcou continua aqui; grave de novo em instantes.",
+        Problem.Unfit => "Nada foi gravado: o que chegou não cabe na taxonomia em vigor. Confira o que está marcado e grave de novo.",
+        _ => "Nada foi gravado: corrija o campo apontado.",
+    };
+
+    private string? CategoryErrorId => Shown!.Refused == Problem.NoCategory ? $"{CategoryField}-erro" : null;
+
+    private string? PrincipalError => Shown!.Refused switch
+    {
+        Problem.PrincipalMissing => "Escolha a principal, ou o empate entre as marcadas.",
+        Problem.PrincipalOutside => "A principal precisa ser uma das categorias marcadas.",
+        Problem.TieWithOneCategory => "O empate pede pelo menos duas categorias marcadas.",
+        _ => null,
+    };
+
+    // A taxonomy that gives the key of the tie to a category keeps it: the tie is then chosen without a key.
+    private IReadOnlyList<ChoiceGroup.Option> PrincipalOptions() =>
+    [
+        .. Shown!.Taxonomy.Categories.Select(category => new ChoiceGroup.Option(category.Id, category.Label)),
+        new(Tie, "Empate entre as marcadas") { Shortcut = Shown.Taxonomy.Categories.Any(category => category.Key == TieKey) ? null : TieKey },
+    ];
+
+    private DimensionAxis? FirstUnvalued => Shown!.Taxonomy.Axes.FirstOrDefault(Unvalued);
+
+    private bool Unvalued(DimensionAxis axis) => Shown!.Refused == Problem.AxisWithoutValue && !Shown.Given.Axes.ContainsKey(axis.Id);
+
+    private string HintOf(TaxonomyCategory category) =>
+        Shown!.Taxonomy.Categories.FirstOrDefault(other => other.Id == category.Parent) is { } parent ? $"{category.Definition} Subcategoria de {parent.Label}." : category.Definition;
+
+    private static string Examples(IReadOnlyList<string> examples) => examples.Count == 0 ? "Nenhum exemplo." : string.Join("; ", examples);
 }

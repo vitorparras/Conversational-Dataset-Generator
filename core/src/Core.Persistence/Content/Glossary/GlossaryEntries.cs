@@ -83,7 +83,7 @@ public sealed class GlossaryEntries
             return new GlossaryRecording(allowed);
         }
 
-        return await example.RefusalAsync(domainId, draft.Example!, cancellationToken).ConfigureAwait(false)
+        return await example.RefusalAsync(domainId, personId, draft.Example!, cancellationToken).ConfigureAwait(false)
             ?? new GlossaryRecording(await AsCurationAsync(domainId, personId, Sealed(domainId, personId, draft), cancellationToken).ConfigureAwait(false));
     }
 

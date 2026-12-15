@@ -2,6 +2,7 @@ using System.Text;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -205,6 +206,42 @@ public sealed class GlossaryEntriesTests
         Assert.DoesNotContain("zqx", Encoding.UTF8.GetString(stored), StringComparison.Ordinal);
         Assert.Null(closed);
         Assert.Equal(Second.Distinction, Assert.Single(await ReadAsync(world)).Distinction);
+    }
+
+    [DatabaseFact]
+    public async Task EntryWhoseKeyWasDeclaredLostClosesTheReading()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await RecordedAsync(world, First);
+        Assert.True(KeyLossScope.TryRead("texto-bruto/1/v1", out var scope));
+
+        var declared = await new CustodyChain(world.DataSource).AppendAsync(CustodyEvent.KeyLossDeclared(scope!, KeyLossAttempts.SafekeepingCopy), Token);
+
+        Assert.Equal(CustodyOutcome.Appended, declared.Outcome);
+        Assert.Null(await world.Glossary.ReadAsync(world.Actor, 1, Token));
+    }
+
+    [DatabaseFact]
+    public async Task SpacesAroundEachTextAreNotRecorded()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        await RecordedAsync(world, new GlossaryDraft(" t ", "\ts", "c\n", "  zqx um  ") { CommonMeaning = " comum ", Distinction = " distincao " });
+
+        Assert.Equal(("t", "s", "c", "zqx um", "comum", "distincao"), Texts(Assert.Single(await ReadAsync(world))));
+    }
+
+    [DatabaseFact]
+    public async Task EntryReplacedByTwoAtOnceIsReplacedOnce()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await RecordedAsync(world, First);
+
+        var recordings = await Task.WhenAll(
+            world.Glossary.RecordAsync(1, Curator, Second with { Replaces = 1 }, Token), world.Glossary.RecordAsync(1, Curator, Second with { Replaces = 1 }, Token));
+
+        Assert.Equal([GlossaryOutcome.Recorded, GlossaryOutcome.NotInForce], recordings.Select(recording => recording.Outcome).Order());
+        Assert.Equal(2L, await world.InDomainAsync(1, Count));
     }
 
     [DatabaseFact]

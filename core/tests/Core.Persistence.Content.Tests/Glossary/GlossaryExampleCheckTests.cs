@@ -1,17 +1,19 @@
 using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Glossary;
+using Core.Persistence.Custody;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.Ingestion;
 using Core.Persistence.Tests.Reversal;
+using Npgsql;
 
 namespace Core.Persistence.Tests.Glossary;
 
 /// <summary>
 /// The example of an entry is looked for, whole, in the original and the pseudonymized text of every accepted item of the domain before the entry is written: found, or not looked for in an item
-/// that does not open, the entry is refused; an emptied item or a text that does not exist refuses nothing; each reading is an event of the system.
+/// that does not open, the entry is refused; an emptied item or a text that does not exist refuses nothing; each reading is an event of the system, and the example found is an event of who asked.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class GlossaryExampleCheckTests
@@ -21,6 +23,9 @@ public sealed class GlossaryExampleCheckTests
     private const string Pseudonymized = "outro texto zqx";
     private const string Count = "SELECT count(*) FROM content.glossary_entry";
     private const string Readings = "SELECT string_agg(concat_ws(':', item_id, step, actor_system, actor_person_id), ',' ORDER BY sequence) FROM public.custody_event WHERE step LIKE '%text_read'";
+
+    private const string Refusals =
+        "SELECT string_agg(concat_ws(':', item_kind, item_id, step, reason, actor_system, actor_person_id, reference), ',') FROM public.custody_event WHERE step = 'glossary_example_refused'";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -36,6 +41,83 @@ public sealed class GlossaryExampleCheckTests
         var refused = await RecordAsync(world, example);
 
         Assert.Equal((new GlossaryRecording(GlossaryOutcome.ExampleInTheMaterial), 0L), (refused, await world.InDomainAsync(1, Count)));
+    }
+
+    [DatabaseFact]
+    public async Task ExampleIsFoundWhicheverWayItsAccentIsWritten()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("a raza\u0303o zqx, a ação zqx"), Token);
+
+        var composed = await RecordAsync(world, "razão zqx");
+        var apart = await RecordAsync(world, "ac\u0327a\u0303o zqx");
+
+        Assert.Equal((GlossaryOutcome.ExampleInTheMaterial, GlossaryOutcome.ExampleInTheMaterial), (composed.Outcome, apart.Outcome));
+    }
+
+    [DatabaseFact]
+    public async Task ExampleFoundLeavesInTheChainWhoAskedInWhichDomainAndWhenAndNothingElse()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var start = await world.ScalarAsync("SELECT clock_timestamp()");
+        _ = await ItemAsync(world, 1);
+
+        _ = await RecordAsync(world, "Exemplo zqx inteiro");
+
+        Assert.Equal($"domain:1:glossary_example_refused:administrative_act:f:{Curator}", await world.ScalarAsync(Refusals));
+        Assert.Equal(true, await world.ScalarAsync("SELECT occurred_at BETWEEN @start AND clock_timestamp() FROM public.custody_event WHERE step = 'glossary_example_refused'", ("start", start!)));
+        Assert.Equal(0L, await world.ScalarAsync("SELECT count(*) FROM public.custody_event e WHERE e::text ~* 'zqx-(termo|sentido|contexto)|exemplo zqx'"));
+    }
+
+    [DatabaseTheory]
+    [InlineData("3, false, 'person'")]
+    [InlineData("NULL, true, 'domain'")]
+    public async Task DatabaseTakesTheRefusalOnlyOfAPersonAboutADomain(string actorAndKind)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync(
+            $"INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) VALUES ({actorAndKind}, 1, 'glossary_example_refused', 'administrative_act')"));
+
+        Assert.Equal("custody_event_glossary_shape", refused.ConstraintName);
+    }
+
+    [DatabaseFact]
+    public async Task EntryRecordedOrNotFullyCheckedLeavesNoRefusalOfTheExample()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await ItemAsync(world, 1);
+
+        var recorded = await RecordAsync(world, "ausente zqx");
+        await CorruptAsync(world, item);
+        var closed = await RecordAsync(world, "ausente zqx");
+
+        Assert.Equal((GlossaryOutcome.Recorded, GlossaryOutcome.MaterialNotOpened), (recorded.Outcome, closed.Outcome));
+        Assert.Equal((object)DBNull.Value, await world.ScalarAsync(Refusals) ?? DBNull.Value);
+    }
+
+    [DatabaseFact]
+    public async Task RefusalThatMeetsAnotherWriterOfTheChainIsRecordedOnce()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await ItemAsync(world, 1);
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(world, "glossary_example_refused", 2, "40001");
+
+        Assert.Equal(GlossaryOutcome.ExampleInTheMaterial, (await RecordAsync(world, "outro texto")).Outcome);
+
+        Assert.Equal($"domain:1:glossary_example_refused:administrative_act:f:{Curator}", await world.ScalarAsync(Refusals));
+    }
+
+    [DatabaseFact]
+    public async Task ExampleIsNotSaidToBeInTheMaterialWhenTheChainDoesNotTakeTheRefusal()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await ItemAsync(world, 1);
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(world, "glossary_example_refused", 99, "40001");
+
+        _ = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => RecordAsync(world, "outro texto"));
+
+        Assert.Equal((0L, 3L), (await world.InDomainAsync(1, Count), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
     }
 
     [DatabaseFact]
@@ -128,10 +210,10 @@ public sealed class GlossaryExampleCheckTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var corrupted = await ItemAsync(world, 1);
+        _ = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("somente aqui zqx"), Token);
         await CorruptAsync(world, corrupted);
 
         var refused = await RecordAsync(world, "ausente zqx");
-        _ = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("somente aqui zqx"), Token);
         var found = await RecordAsync(world, "somente aqui");
 
         Assert.Equal(new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, 1), refused);

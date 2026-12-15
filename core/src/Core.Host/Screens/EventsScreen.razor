@@ -202,6 +202,7 @@
         CustodyStep.ReversalRevealed => @<text>Viu a revelação de reversão @Number(row.Item.Id)</text>,
         CustodyStep.DomainGranted => @<text>Concedeu o domínio a @(row.Grantee ?? None)</text>,
         CustodyStep.DomainGrantRevoked => @<text>Revogou o acesso de @(row.Grantee ?? None)</text>,
+        CustodyStep.GlossaryExampleRefused => @<StateMark Kind="StateMark.Tone.Bad">Recusado: Exemplo ocorre no material (Verbete do glossário)</StateMark>,
         _ => @<StateMark Kind="StateMark.Tone.Bad">Recusado: @ReasonOf(row.Reason) (@WhereOf(row))</StateMark>,
     };
 

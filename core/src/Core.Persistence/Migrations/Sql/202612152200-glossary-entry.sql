@@ -86,6 +86,25 @@ GRANT SELECT ON content.glossary_entry TO app;
 GRANT INSERT (domain_id, term, meaning, usage_context, example, common_meaning, distinction, dek_epoch, dek_wrapped, written_by, replaces) ON content.glossary_entry TO app;
 GRANT UPDATE (dek_epoch, dek_wrapped) ON content.glossary_entry TO app;
 
+-- The chain learns the refusal of an example that occurs in the material: by the person who asked, about the domain, with no reference. The list grows from the 202612151000.
+ALTER TABLE public.custody_event
+    DROP CONSTRAINT custody_event_step_listed,
+    ADD CONSTRAINT custody_event_step_listed CHECK (step IN
+        ('person_created', 'person_deactivated', 'person_function_changed', 'person_password_set', 'correction',
+         'raw_text_read', 'sanitized_text_read', 'reversal_entries_read', 'verify_chain', 'item_emptied', 'item_emptying_refused', 'epoch_rotated',
+         'domain_created', 'seal_recorded', 'domain_label_rotated',
+         'sign_in_accepted', 'sign_in_refused', 'credential_recomputed', 'key_loss_declared', 'recovery_tested', 'verify_guarantees',
+         'owner_window_opened', 'owner_window_closed', 'restored', 'restore_rehearsed', 'domain_label_revoked', 'domain_rewrapped',
+         'batch_opened', 'batch_closed', 'password_changed', 'configuration_submitted', 'origin_read', 'configuration_approved', 'configuration_refused',
+         'configuration_in_force', 'person_email_corrected', 'configuration_not_applied', 'occurrences_read', 'batch_sampled', 'batch_reviewed', 'batch_sanitized',
+         'sanitization_rerun', 'item_resanitized', 'batch_pseudonymized',
+         'reversal_requested', 'reversal_request_refused', 'reversal_request_read', 'reversal_authorized', 'reversal_authorization_refused', 'reversal_declined',
+         'reversal_revealed', 'reversal_denied', 'pseudonymized_text_read', 'item_cleared', 'domain_granted', 'domain_grant_revoked', 'password_reset_issued',
+         'access_refused', 'custodian_declared', 'metrics_read', 'annotation_recorded',
+         'assignment_made', 'assignment_removed', 'assignment_refused', 'glossary_example_refused')),
+    ADD CONSTRAINT custody_event_glossary_shape CHECK (
+        step <> 'glossary_example_refused' OR (item_kind = 'domain' AND actor_person_id IS NOT NULL AND reason = 'administrative_act' AND corrects IS NULL));
+
 -- The domain a transaction declared, as the 202612151400 had it, with one more work of the system: the check that looks for the example of an entry in the material.
 CREATE OR REPLACE FUNCTION public.declared_domain() RETURNS integer
 LANGUAGE sql STABLE PARALLEL SAFE

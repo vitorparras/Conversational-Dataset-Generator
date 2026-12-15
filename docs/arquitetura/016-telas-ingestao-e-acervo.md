@@ -31,13 +31,15 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   [0004](../decisoes/0004-taxonomia-configuravel.md)). A decisão de critério é registrada pela
   Curadoria em `/criterios`, e a K3 a mostra na seção Critérios. O verbete, em `/glossario`, e a K3
   o mostra na seção Glossário, com busca por qualquer texto dele; a busca vai por POST, porque o
-  termo pode sair do material.
+  termo pode sair do material. `/glossario` não está no menu: a Curadoria chega por um link nessa
+  seção, que as outras funções não veem.
 - Antes de gravar o verbete, o sistema procura o exemplo inteiro no texto original e no
-  pseudonimizado dos itens aceitos do domínio no momento da gravação, sem diferenciar maiúsculas nem
-  espaços, e registra cada leitura como sua. O item de lote em revisão não é lido, e o verbete não é
-  conferido de novo quando o lote é aceito. O que encontra recusa o verbete sem dizer em que item;
-  item que não abre também recusa, e a tela diz só quantos foram. Trecho alterado ou cortado não é
-  encontrado.
+  pseudonimizado dos itens aceitos do domínio no momento da gravação, sem diferenciar maiúsculas,
+  espaços nem o acento escrito à parte da letra, e registra cada leitura como sua. O item de lote em
+  revisão não é lido, e o verbete não é conferido de novo quando o lote é aceito. O que encontra
+  recusa o verbete sem dizer em que item, e a cadeia guarda quem pediu, em que domínio e quando, sem
+  o exemplo nem o item. Item que não abre também recusa, e a tela diz só quantos foram. Trecho
+  alterado ou cortado não é encontrado.
 - A K1 filtra pelo que o acervo já guarda. A origem filtra pelo que o envio do lote disse, origem
   declarada ou desconhecida, e por quem enviou; o texto da origem é selado e o filtro não o abre.
 - A coluna e o filtro de anotação da K1 (#1319) dizem até onde o item chegou: sem anotação, aguarda

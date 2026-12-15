@@ -208,4 +208,7 @@ public enum CustodyStep
 
     /// <summary>An assignment to a person who does not annotate in the domain was refused: the item is the one asked for and the reference the person.</summary>
     AssignmentRefused,
+
+    /// <summary>An entry of the glossary was refused because its example occurs in the material: the item is the domain, the author who asked, and nothing says which example nor where.</summary>
+    GlossaryExampleRefused,
 }

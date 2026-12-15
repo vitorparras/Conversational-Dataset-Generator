@@ -29,9 +29,9 @@ public sealed partial class AnnotationScopeRouteTests
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (batch, items) = await world.MaterialAsync("conversation", parts: 6);
-        var page = await world.ScreenAsync(items[4]);
+        var page = await world.ScreenAsync(items[4], leaving: Token);
 
-        var sent = await world.ScreenAsync(items[4], Marked(OpeningOf(page), MarkingForm.WholeLevel));
+        var sent = await world.ScreenAsync(items[4], Marked(OpeningOf(page), MarkingForm.WholeLevel), leaving: Token);
 
         Assert.Contains("Conversa inteira", page.Page, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
@@ -50,7 +50,7 @@ public sealed partial class AnnotationScopeRouteTests
         var whole = await ReadingAsync(world, items[1], 2);
         foreach (var (opening, level) in new[] { (none, MarkingForm.ItemLevel), (own, MarkingForm.ItemLevel), (both, MarkingForm.ItemLevel), (whole, MarkingForm.WholeLevel) })
         {
-            Assert.Equal(HttpStatusCode.SeeOther, (await world.ScreenAsync(items[1], Marked(opening, level))).Status);
+            Assert.Equal(HttpStatusCode.SeeOther, (await world.ScreenAsync(items[1], Marked(opening, level), leaving: Token)).Status);
         }
 
         Assert.Equal(
@@ -68,7 +68,7 @@ public sealed partial class AnnotationScopeRouteTests
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("conversation", parts: 6);
-        var first = await world.ScreenAsync(items[1]);
+        var first = await world.ScreenAsync(items[1], leaving: Token);
 
         var block = await OpenBlockAsync(world, items[1], OpeningOf(first), block: 1, readings: 0);
         var next = await OpenBlockAsync(world, items[1], OpeningOf(first), block: 2, readings: 4);
@@ -88,8 +88,8 @@ public sealed partial class AnnotationScopeRouteTests
         var label = world.Taxonomy.Label(world.Taxonomy.First);
 
         var (status, _) = await world.PostWithAsync(items[5], "{\"scope\":{\"first\":1,\"last\":2,\"neighbourRead\":true,\"itemsRead\":6}," + label[1..], form.GetProperty("load").GetString());
-        List<KeyValuePair<string, string>> fields = [.. Marked(OpeningOf(await world.ScreenAsync(items[5])), MarkingForm.ItemLevel), new("escopo", "material"), new(MaterialText.BlockKey, "1")];
-        var sent = await world.ScreenAsync(items[5], fields);
+        List<KeyValuePair<string, string>> fields = [.. Marked(OpeningOf(await world.ScreenAsync(items[5], leaving: Token)), MarkingForm.ItemLevel), new("escopo", "material"), new(MaterialText.BlockKey, "1")];
+        var sent = await world.ScreenAsync(items[5], fields, leaving: Token);
 
         Assert.Equal((HttpStatusCode.Created, HttpStatusCode.SeeOther), (status, sent.Status));
         var derived = $"item|{items[5]}|{items[4]}|{items[5]}|false|0";
@@ -122,7 +122,7 @@ public sealed partial class AnnotationScopeRouteTests
         foreach (var item in items.Take(MaterialBlocks.Size))
         {
             var opening = await ReadingAsync(world, item, 1, 2);
-            Assert.Equal(HttpStatusCode.SeeOther, (await world.ScreenAsync(item, Marked(opening, MarkingForm.ItemLevel))).Status);
+            Assert.Equal(HttpStatusCode.SeeOther, (await world.ScreenAsync(item, Marked(opening, MarkingForm.ItemLevel), leaving: Token)).Status);
         }
 
         Assert.Equal(MaterialAnnotationState.Partial, await StateAsync(world, batch));
@@ -151,9 +151,9 @@ public sealed partial class AnnotationScopeRouteTests
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync(form, parts);
-        var page = await world.ScreenAsync(items[0]);
+        var page = await world.ScreenAsync(items[0], leaving: Token);
 
-        var refused = await world.ScreenAsync(items[0], Marked(OpeningOf(page), MarkingForm.WholeLevel));
+        var refused = await world.ScreenAsync(items[0], Marked(OpeningOf(page), MarkingForm.WholeLevel), leaving: Token);
 
         Assert.DoesNotContain($"name=\"{MarkingForm.LevelField}\"", page.Page, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
@@ -165,10 +165,10 @@ public sealed partial class AnnotationScopeRouteTests
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("document", parts: 2);
-        var fields = Marked(OpeningOf(await world.ScreenAsync(items[0])), MarkingForm.WholeLevel);
+        var fields = Marked(OpeningOf(await world.ScreenAsync(items[0], leaving: Token)), MarkingForm.WholeLevel);
 
         _ = await world.KeepDraftAsync(items[0], fields);
-        var page = (await world.ScreenAsync(items[0])).Page;
+        var page = (await world.ScreenAsync(items[0], leaving: Token)).Page;
 
         Assert.Contains($" value=\"{MarkingForm.WholeLevel}\" checked", page, StringComparison.Ordinal);
         Assert.Contains(MarkingForm.Draft, page, StringComparison.Ordinal);
@@ -177,7 +177,7 @@ public sealed partial class AnnotationScopeRouteTests
     /// <summary>Opens the form of the item and then the blocks given under it, and answers its opening.</summary>
     private static async Task<string> ReadingAsync(MarkingWorld world, long item, params int[] blocks)
     {
-        var page = await world.ScreenAsync(item);
+        var page = await world.ScreenAsync(item, leaving: Token);
         var opening = OpeningOf(page);
         foreach (var block in blocks)
         {
@@ -195,11 +195,11 @@ public sealed partial class AnnotationScopeRouteTests
                 new(MaterialText.OpeningKey, opening),
                 new(MaterialText.BlockKey, block.ToString(CultureInfo.InvariantCulture)),
                 new(MaterialText.SeenKey, readings.ToString(CultureInfo.InvariantCulture)),
-            ]);
+            ], leaving: Token);
 
     private static async Task RecordAsync(MarkingWorld world, long item, string level)
     {
-        var sent = await world.ScreenAsync(item, Marked(OpeningOf(await world.ScreenAsync(item)), level));
+        var sent = await world.ScreenAsync(item, Marked(OpeningOf(await world.ScreenAsync(item, leaving: Token)), level), leaving: Token);
         Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
     }
 

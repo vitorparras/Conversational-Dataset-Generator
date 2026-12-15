@@ -19,6 +19,7 @@ else
         <summary class="filter-box__summary">Filtrar@(Filtered ? " (filtro em uso)" : null)</summary>
         <form class="filter" method="get">
             <Field Id="filtro-condicao" Name="@ConditionKey" Caption="Condição" Options="ConditionChoices" Value="@(ConditionOf(Condition) is null ? string.Empty : Condition)" />
+            <Field Id="filtro-anotacao" Name="@AnnotationKey" Caption="Anotação" Options="CollectionAnnotationTexts.Choices" Value="@(CollectionAnnotationTexts.Of(Annotation) is null ? string.Empty : Annotation)" />
             <Field Id="filtro-forma" Name="@FormKey" Caption="Forma" Options="FormChoices" Value="@(FormOf(Form) is null ? string.Empty : Form)" />
             <Field Id="filtro-lote" Name="@BatchKey" Caption="Lote" InputMode="numeric" Autocomplete="off" Value="@Batch" Error="@BatchError" />
             <Field Id="filtro-origem" Name="@OriginKey" Caption="Origem" Options="OriginChoices" Value="@(OriginOf(Origin) is null ? string.Empty : Origin)" />
@@ -55,6 +56,12 @@ else
                             <td data-header="@Columns[2]" role="cell"><StateMark Kind="ToneOf(row.Condition)">@CaptionOf(row.Condition)</StateMark></td>
                             <td data-header="@Columns[3]" role="cell">@(row.Form is { } form ? BatchDetailTexts.FormNameOf(form) : NoForm)</td>
                             <td data-header="@Columns[4]" role="cell"><Moment At="row.Entrance" /></td>
+                            <td data-header="@Columns[5]" role="cell">
+                                @if (row.Annotation is { } annotation)
+                                {
+                                    <StateMark Kind="CollectionAnnotationTexts.ToneOf(annotation)">@CollectionAnnotationTexts.CaptionOf(annotation)</StateMark>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>
@@ -65,7 +72,8 @@ else
 }
 <details class="more">
     <summary>Como funciona</summary>
-    <p>Os itens dos lotes aceitos no domínio de trabalho escolhido no cabeçalho, do mais novo ao mais antigo, cada um com o lote, a condição, a forma e a entrada.</p>
+    <p>Os itens dos lotes aceitos no domínio de trabalho escolhido no cabeçalho, do mais novo ao mais antigo, cada um com o lote, a condição, a forma, a entrada e o estado da anotação.</p>
+    <p>A anotação diz até onde o item chegou: sem nenhuma, à espera da decisão de mais alguém ou fechado. Ela não diz quem anotou nem o que decidiu.</p>
     <p>A origem filtra pelo que o envio do lote disse: que declarou de onde veio o material ou que a origem é desconhecida. O texto da origem não é aberto pelo filtro.</p>
     <p>Um item de outro domínio não aparece aqui, nem pelo filtro de lote. Nenhum texto do material aparece na lista.</p>
 </details>
@@ -76,6 +84,8 @@ else
 
     /// <summary>The keys of the filter and of the page in the address, which keeps both so that going back and sharing work (decision 0051).</summary>
     internal const string ConditionKey = "condicao";
+
+    internal const string AnnotationKey = "anotacao";
 
     internal const string BatchKey = "lote";
 
@@ -98,7 +108,7 @@ else
 
     private const string NoForm = "Não declarada";
 
-    private static readonly string[] Columns = { "Item", "Lote", "Condição", "Forma", "Entrada" };
+    private static readonly string[] Columns = { "Item", "Lote", "Condição", "Forma", "Entrada", "Anotação" };
 
     private static readonly Field.Option[] ConditionChoices =
     {
@@ -125,6 +135,9 @@ else
     /// <summary>The filter as it is in the address, given back to its fields.</summary>
     [Parameter]
     public string? Condition { get; set; }
+
+    [Parameter]
+    public string? Annotation { get; set; }
 
     [Parameter]
     public string? Batch { get; set; }
@@ -158,7 +171,8 @@ else
 
     /// <summary>Whether a filter is in use, or the batch refused; the box of the filter then opens by itself, and folds otherwise so the list comes first.</summary>
     private bool Filtered =>
-        ConditionOf(Condition) is not null || FormOf(Form) is not null || !string.IsNullOrEmpty(Batch) || OriginOf(Origin) is not null || SubmitterOf(Submitter) is not null;
+        ConditionOf(Condition) is not null || CollectionAnnotationTexts.Of(Annotation) is not null || FormOf(Form) is not null || !string.IsNullOrEmpty(Batch)
+        || OriginOf(Origin) is not null || SubmitterOf(Submitter) is not null;
 
     private IReadOnlyList<Field.Option> SubmitterChoices() => [new(string.Empty, "Todas as pessoas"), .. Submitters];
 
@@ -216,7 +230,15 @@ else
     /// <summary>The address of a page with the filter in force, leaving out what is not filtered.</summary>
     private string Address(int page)
     {
-        var keys = new Dictionary<string, string?>(StringComparer.Ordinal) { [ConditionKey] = Condition, [FormKey] = Form, [BatchKey] = Batch, [OriginKey] = Origin, [SubmitterKey] = Submitter };
+        var keys = new Dictionary<string, string?>(StringComparer.Ordinal)
+        {
+            [ConditionKey] = Condition,
+            [AnnotationKey] = Annotation,
+            [FormKey] = Form,
+            [BatchKey] = Batch,
+            [OriginKey] = Origin,
+            [SubmitterKey] = Submitter,
+        };
         keys[PageKey] = page.ToString(CultureInfo.InvariantCulture);
         return QueryString.Create(keys.Where(pair => !string.IsNullOrEmpty(pair.Value))).ToUriComponent();
     }

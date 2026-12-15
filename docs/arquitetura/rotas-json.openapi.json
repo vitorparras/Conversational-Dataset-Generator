@@ -154,6 +154,107 @@
         }
       }
     },
+    "/annotations": {
+      "post": {
+        "tags": [
+          "Anotação"
+        ],
+        "summary": "Grava a anotação de um item inteiro no domínio da sessão, sob a versão da taxonomia em vigor.",
+        "operationId": "RecordAnnotation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnotationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordedMarking"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/session": {
       "post": {
         "tags": [
@@ -599,6 +700,66 @@
           }
         },
         "additionalProperties": false
+      },
+      "AnnotationRequest": {
+        "required": [
+          "item"
+        ],
+        "type": "object",
+        "properties": {
+          "item": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The categories, in any order: the version gives the order they are written in."
+          },
+          "principals": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The principal, one of the categories; more than one, or one with the tie, is a defect."
+          },
+          "tie": {
+            "type": "boolean",
+            "description": "Whether who annotates declares a tie among the categories, which derives the principal from the order of the version."
+          },
+          "axes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The value of each axis, by the axis."
+          },
+          "undecided": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why who annotates does not decide, one of the reasons of the version; with it, no category, principal, tie or value goes."
+          },
+          "corrects": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "The annotation of the same item, by the same person, this one corrects.",
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false,
+        "description": "What who annotates sends of an annotation: the item, the categories and the principal, or the tie, and one value per axis; or \"not decided\" with its reason; and the annotation\nit corrects, when it corrects one. The domain, the author, the version, the provenance and the moment are never among it."
       },
       "AuditComparisonResult": {
         "enum": [
@@ -1046,6 +1207,41 @@
           "http",
           "fake"
         ]
+      },
+      "RecordedMarking": {
+        "required": [
+          "id",
+          "version",
+          "principal",
+          "principalDerived"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "version": {
+            "type": "string"
+          },
+          "principal": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "principalDerived": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "RecordedVerification": {
         "required": [

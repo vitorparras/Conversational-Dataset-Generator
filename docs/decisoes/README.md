@@ -45,7 +45,7 @@ deliberada e justificada.
 | [0028](0028-guarda-descarte-e-esvaziamento.md) | Guarda, descarte e esvaziamento | Decisão vigente |
 | [0029](0029-identidade-e-sessao.md) | Identidade e sessão | Decisão vigente |
 | [0030](0030-qual-texto-fica-em-claro.md) | Qual texto fica em claro | Decisão vigente |
-| [0031](0031-desempate-da-principal.md) | O desempate da categoria principal | Decisão vigente |
+| [0031](0031-desempate-da-principal.md) | O desempate da categoria principal | Substituída por 0083 quanto à principal derivada quando a ordem muda |
 | [0032](0032-representacao-na-dupla-anotacao.md) | Representação das categorias na dupla anotação | Decisão vigente |
 | [0033](0033-toda-discordancia-pesa-igual.md) | Toda discordância pesa igual | Decisão vigente |
 | [0034](0034-bruto-sem-prazo-proprio.md) | O texto bruto não tem prazo próprio | Decisão vigente |
@@ -97,6 +97,7 @@ deliberada e justificada.
 | [0080](0080-supressao-complementar-do-recorte-pequeno.md) | O recorte pequeno esconde também o que permite recalculá-lo | Decisão vigente |
 | [0081](0081-um-dominio-por-agora.md) | O projeto entrega um domínio, por agora | Decisão vigente |
 | [0082](0082-mutacao-so-do-modulo-inteiro.md) | A mutação muta só o módulo inteiro | Decisão vigente |
+| [0083](0083-principal-derivada-gravada-como-valor.md) | A principal derivada do empate é gravada como valor | Decisão vigente |
 
 ## Formato
 

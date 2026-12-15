@@ -1,7 +1,10 @@
 # 008 — Módulo de anotação
 
 > Descrição. 2026-10-04.
-> Estado no código: o módulo não existe em `core/src`. Ver a [anotação](../roadmap/007-anotacao.md).
+> Estado no código: `core/src/Core.Annotation` carrega a taxonomia de cada domínio na partida e
+> julga a anotação de um item inteiro antes de gravá-la; a tabela `content.annotation` guarda a
+> anotação com o evento na cadeia. Sugestão, trecho e independência ainda não existem. Ver a
+> [anotação](../roadmap/007-anotacao.md).
 
 A anotação é onde o trabalho humano acontece. O que o software faz aqui é tirar do caminho tudo o
 que não é decidir, e registrar com exatidão o que foi decidido — inclusive como foi decidido.
@@ -14,6 +17,14 @@ digitação que vira categoria nova em silêncio faz a medida de concordância m
 Consome o material pseudonimizado e a taxonomia do domínio. Produz anotações: pessoa, alvo,
 categoria, versão da taxonomia, origem, momento. O texto não muda nesta etapa, e anotação gravada
 não é reescrita ([0016](../decisoes/0016-mudanca-de-taxonomia-com-anotacao-existente.md)).
+
+O núcleo grava as categorias na ordem da versão. No empate, a principal é a primeira nessa ordem
+([0031](../decisoes/0031-desempate-da-principal.md)), gravada como valor e marcada como derivada,
+de modo que reordenar a taxonomia depois não a muda
+([0083](../decisoes/0083-principal-derivada-gravada-como-valor.md)). Quem não consegue decidir
+grava só o motivo, da lista fechada da versão. Corrigir é gravar outra anotação que aponta a
+anterior, e a nova não conta como leitura independente. O banco recusa, por gatilho, o rótulo fora
+da versão, a alteração e a remoção, e a gravação sem o seu evento na cadeia.
 
 Fala com a validação, que mede o que foi produzido aqui, com o controle de acesso, que decide quem
 alcança qual domínio, e com a custódia.

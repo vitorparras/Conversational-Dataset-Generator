@@ -57,6 +57,9 @@ public static class ContentColumns
     /// <summary>The table of the versions of the taxonomy of each domain, written once per version: identifiers and digests, never a label or a definition.</summary>
     public static string TaxonomyVersion => "taxonomy_version";
 
+    /// <summary>The table of the annotations, written once each: identifiers of the taxonomy and of the target, never a word of the material.</summary>
+    public static string Annotation => "annotation";
+
     /// <summary>The text as it arrived.</summary>
     public static ProtectedColumn RawText => new(ItemText, "raw_text", LabelPurpose.RawText);
 
@@ -273,5 +276,26 @@ public static class ContentColumns
         new(RevelationTable, DomainColumn, ClearKind.Domain),
         new(RevelationTable, "authorization_id", ClearKind.Identifier),
         new(RevelationTable, "revealed_at", ClearKind.Moment),
+        new(Annotation, "id", ClearKind.Identifier),
+        new(Annotation, "domain_id", ClearKind.Domain),
+        new(Annotation, "author_id", ClearKind.Identifier),
+        new(Annotation, "taxonomy_version", ClearKind.Motive),
+        new(Annotation, "target_kind", ClearKind.Status),
+        new(Annotation, "item_id", ClearKind.Identifier),
+        new(Annotation, "batch_id", ClearKind.Identifier),
+        new(Annotation, "span_start", ClearKind.Epoch),
+        new(Annotation, "span_end", ClearKind.Epoch),
+        new(Annotation, "span_unit", ClearKind.Status),
+        new(Annotation, "outcome", ClearKind.Status),
+        new(Annotation, "undecided_reason", ClearKind.Motive),
+        new(Annotation, "categories", ClearKind.Motive),
+        new(Annotation, "principal", ClearKind.Motive),
+        new(Annotation, "principal_derived", ClearKind.Flag),
+        new(Annotation, "axis_values", ClearKind.Motive),
+        new(Annotation, "provenance", ClearKind.Status),
+        new(Annotation, "suggestion_version", ClearKind.Motive),
+        new(Annotation, "corrects", ClearKind.Identifier),
+        new(Annotation, "not_independent", ClearKind.Flag),
+        new(Annotation, "recorded_at", ClearKind.Moment),
     ];
 }

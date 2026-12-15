@@ -25,7 +25,8 @@ public sealed class TaxonomyVersionTests
 
         var updated = await Assert.ThrowsAsync<PostgresException>(() => world.OwnerInDomainAsync(1, "UPDATE content.taxonomy_version SET version = 'ensaio-2'"));
         var deleted = await Assert.ThrowsAsync<PostgresException>(() => world.OwnerInDomainAsync(1, "DELETE FROM content.taxonomy_version"));
-        var truncated = await Assert.ThrowsAsync<PostgresException>(() => world.ScalarAsync("TRUNCATE content.taxonomy_version"));
+        // With the cascade, the annotations that name a version cannot hold the truncation back before the trigger of the version refuses it.
+        var truncated = await Assert.ThrowsAsync<PostgresException>(() => world.ScalarAsync("TRUNCATE content.taxonomy_version CASCADE"));
         var changed = await versions.RecordAsync([Row(1, "ensaio-1", DigestB)], TestContext.Current.CancellationToken);
 
         Assert.Equal([WrittenOnce, WrittenOnce, WrittenOnce], [updated.SqlState, deleted.SqlState, truncated.SqlState]);

@@ -1,0 +1,44 @@
+namespace Core.Annotation;
+
+/// <summary>What is wrong with an annotation, each named on its own.</summary>
+public enum AnnotationDefect
+{
+    /// <summary>A category the version does not have.</summary>
+    UnknownCategory = 0,
+
+    /// <summary>A category sent twice.</summary>
+    RepeatedCategory = 1,
+
+    /// <summary>No category, and not "not decided".</summary>
+    NoCategory = 2,
+
+    /// <summary>No principal and no tie.</summary>
+    PrincipalMissing = 3,
+
+    /// <summary>More than one principal.</summary>
+    MorePrincipals = 4,
+
+    /// <summary>A principal that is not one of the categories.</summary>
+    PrincipalOutside = 5,
+
+    /// <summary>A principal sent with the tie, which derives it.</summary>
+    PrincipalWithTie = 6,
+
+    /// <summary>A tie with a single category, among which there is nothing to tie.</summary>
+    TieWithOneCategory = 7,
+
+    /// <summary>An axis the version does not have.</summary>
+    UnknownAxis = 8,
+
+    /// <summary>A value its axis does not have.</summary>
+    ValueOutsideAxis = 9,
+
+    /// <summary>An axis of the version with no value.</summary>
+    AxisWithoutValue = 10,
+
+    /// <summary>A reason for not deciding the version does not have.</summary>
+    UnknownReason = 11,
+
+    /// <summary>"Not decided" with a category, a principal, the tie or a value.</summary>
+    UndecidedWithLabels = 12,
+}

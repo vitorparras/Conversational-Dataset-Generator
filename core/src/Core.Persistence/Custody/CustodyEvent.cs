@@ -537,6 +537,10 @@ public sealed record CustodyEvent
         return WithReference(new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Custodian, custodianId), CustodyStep.CustodianDeclared, CustodyReason.AdministrativeAct), role);
     }
 
+    /// <summary>The event of an annotation, by the person who annotated: the item is the annotation, and nothing of what it says goes in the event.</summary>
+    internal static CustodyEvent AnnotationRecorded(long personId, long annotationId) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Annotation, annotationId), CustodyStep.AnnotationRecorded, CustodyReason.AdministrativeAct);
+
     /// <summary>The event of a request of the rerun of the sanitization, by the person who asked; the item is the request and the reference the version it reruns to.</summary>
     internal static CustodyEvent SanitizationRerun(long personId, long rerunId, string version) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.SanitizationRerun, rerunId), CustodyStep.SanitizationRerun, CustodyReason.AdministrativeAct)

@@ -3,7 +3,8 @@
 > Descrição. 2026-10-04.
 > Estado no código: o esquema em `core/src/Core.Persistence/Migrations/Sql` guarda o domínio, a
 > pessoa e a concessão por domínio, o evento de custódia, o lote, o item com o texto e o mapa de
-> reversão; anotação, medição e exportação ainda não existem. Ver o [roadmap](../roadmap/README.md).
+> reversão e a anotação de um item inteiro; medição e exportação ainda não existem. Ver o
+> [roadmap](../roadmap/README.md).
 
 As entidades do sistema e o que as liga, em nível conceitual — sem tabela nem coluna.
 
@@ -21,10 +22,12 @@ resumo é o SHA-256 calculado na entrada. Todo item vem de um lote, e é pelo lo
 arquivo original.
 
 O **item** é a unidade de análise: uma conversa, um comentário, um documento ou uma sequência
-rotulada ([0005](../decisoes/0005-unidades-de-analise.md)).
+rotulada ([0005](../decisoes/0005-unidades-de-analise.md)). Numa conversa, o código guarda cada
+mensagem como um item e a conversa inteira como o lote que os reúne; anotar a conversa é anotar o
+lote.
 
 A **parte** é onde a forma se expressa, e é ela que evita quatro modelos paralelos. Numa conversa,
-cada parte é uma mensagem com autoria e posição na ordem. Num documento não há autoria por parte, e
+cada mensagem tem autoria e posição na ordem. Num documento não há autoria por parte, e
 a divisão é só de leitura. Numa sequência rotulada é o trecho que a anotação recebe, e seus limites
 resolvem sempre para o mesmo texto ou falham à vista — ver [anotação](008-modulo-anotacao.md).
 

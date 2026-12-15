@@ -1,0 +1,85 @@
+using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
+using Npgsql;
+using NpgsqlTypes;
+using static Core.Persistence.Content.Rerun.RerunRows;
+
+namespace Core.Persistence.Content;
+
+/// <summary>
+/// Writes the annotations (issue 122): each a row of its own, written once with its event in one serializable transaction, again after a pause while it conflicts with another,
+/// up to three times. The database holds the label to the version it names; an item or an annotation to correct that the domain does not hold is refused, and nothing is written.
+/// </summary>
+public sealed class Annotations
+{
+    private const int Attempts = 3;
+    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
+    private readonly NpgsqlDataSource dataSource;
+    private readonly RetryPlan plan;
+
+    /// <summary>The annotations over the database, pausing on the clock given between two tries.</summary>
+    /// <param name="dataSource">The source of the connections, with the application's credential.</param>
+    /// <param name="time">The clock on which a write that conflicted pauses before it runs again.</param>
+    public Annotations(NpgsqlDataSource dataSource, TimeProvider time)
+    {
+        ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(time);
+        this.dataSource = dataSource;
+        plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
+    }
+
+    /// <summary>Writes the annotation with its event, or says why it wrote nothing.</summary>
+    /// <param name="row">The annotation, already judged against the version in force.</param>
+    /// <param name="cancellationToken">Cancels the writing.</param>
+    public Task<AnnotationResult> RecordAsync(AnnotationRow row, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return ConflictRetry.RunAsync(() => OnceAsync(row, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
+    }
+
+    private async Task<AnnotationResult> OnceAsync(AnnotationRow row, CancellationToken cancellationToken)
+    {
+        long id = 0;
+        try
+        {
+            var recorded = await CustodyTransaction.AppendAfterAsync(dataSource, async scope =>
+            {
+                await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(row.AuthorId), row.DomainId, cancellationToken).ConfigureAwait(false);
+                id = (long)(await ScalarAsync(scope, (ContentQueries.InsertAnnotation, Values(row)), cancellationToken).ConfigureAwait(false))!;
+                return CustodyEvent.AnnotationRecorded(row.AuthorId, id);
+            }, cancellationToken).ConfigureAwait(false);
+            return recorded is { Outcome: CustodyOutcome.Appended }
+                ? new AnnotationResult(AnnotationOutcome.Recorded) { Id = id }
+                : new AnnotationResult(AnnotationOutcome.NotRecorded) { Refusal = recorded };
+        }
+        catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
+        {
+            return new AnnotationResult(AnnotationOutcome.NotRecorded) { Refusal = CustodyRefusals.ChainBroken() };
+        }
+        catch (PostgresException failed) when (RefusalOf(failed) is { } outcome)
+        {
+            return new AnnotationResult(outcome);
+        }
+    }
+
+    private static Bound[] Values(AnnotationRow row) =>
+    [
+        new("domain", NpgsqlDbType.Integer, row.DomainId), new("author", NpgsqlDbType.Bigint, row.AuthorId), new("version", NpgsqlDbType.Text, row.TaxonomyVersion),
+        new("item", NpgsqlDbType.Bigint, row.ItemId), new("reason", NpgsqlDbType.Text, row.UndecidedReason), new("categories", NpgsqlDbType.Text, row.Categories),
+        new("principal", NpgsqlDbType.Text, row.Principal), new("derived", NpgsqlDbType.Boolean, row.PrincipalDerived), new("axes", NpgsqlDbType.Text, row.AxisValues),
+        new("corrects", NpgsqlDbType.Bigint, row.Corrects),
+    ];
+
+    /// <summary>
+    /// The outcome a refusal by the database names: what the domain does not hold, or a correction another wrote first. A label outside the version is none of these: the core
+    /// judges it before it writes, so the database refusing it is a defect.
+    /// </summary>
+    private static AnnotationOutcome? RefusalOf(PostgresException failed) => (failed.SqlState, failed.ConstraintName) switch
+    {
+        (PostgresErrorCodes.ForeignKeyViolation, "annotation_of_item") => AnnotationOutcome.ItemNotFound,
+        (PostgresErrorCodes.ForeignKeyViolation, "annotation_corrects") => AnnotationOutcome.CorrectedNotFound,
+        (CustodyStatements.ReversalSqlState, "annotation_correction_of_the_same") => AnnotationOutcome.CorrectedNotFound,
+        (PostgresErrorCodes.UniqueViolation, "annotation_corrected_once") => AnnotationOutcome.AlreadyCorrected,
+        _ => null,
+    };
+}

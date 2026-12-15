@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Core.Annotation;
+using Core.Annotation.Suggesting;
 using Core.Host.Endpoints;
+using Core.Host.Marking;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Reversal;
@@ -10,6 +13,8 @@ using Core.Persistence.Custody.Chain;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
+using Core.Platform.Startup;
+using Core.Tests.Support.Annotation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -60,6 +65,7 @@ internal sealed class ReversalCase : IAsyncDisposable
         var second = $"zqx-curadoria-2-{Guid.NewGuid():N}";
         var annotator = $"zqx-anotacao-{Guid.NewGuid():N}";
         long secondId = 0;
+        var kept = new TaxonomiesInForce();
         var gate = new PostGate(request => request.Path.StartsWithSegments(ScreenPaths.ReversalMine) && request.Path.Value?.EndsWith("/revelar", StringComparison.Ordinal) == true);
         var host = await ScreenHost.StartAsync(
             new ScreenParts
@@ -67,7 +73,9 @@ internal sealed class ReversalCase : IAsyncDisposable
                 Services = (services, setup) =>
                     _ = services.AddSingleton<DomainGrants>(provider => new GrantedToTheCuration(provider.GetRequiredService<NpgsqlDataSource>(), [setup.People.Curator, second, annotator]))
                         .AddSingleton(provider => new ServiceCollection().AddSingleton(provider.GetRequiredService<NpgsqlDataSource>())
-                            .AddSingleton<IMasterKeySource>(new SyntheticKey()).BuildServiceProvider()),
+                            .AddSingleton<IMasterKeySource>(new SyntheticKey()).BuildServiceProvider())
+                        .AddSingleton(new MarkingDesk(kept, SuggestionMechanism.Exercise, new MarkingForms(TimeProvider.System)))
+                        .AddSingleton(new OpenedForms(TimeProvider.System)),
                 Screens = routes =>
                 {
                     BatchRoutes.Map(routes);
@@ -87,6 +95,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                     await SeededGrants.GrantAsync(started.Database, secondId, Domain, PersonFunctions.Curation);
                     var annotatorId = await started.AddPersonAsync(annotator, PersonFunctions.Annotation, cancellationToken);
                     await SeededGrants.GrantAsync(started.Database, annotatorId, Domain, PersonFunctions.Annotation);
+                    await LoadTaxonomyAsync(started, kept, cancellationToken);
                 },
             },
             cancellationToken);
@@ -171,6 +180,19 @@ internal sealed class ReversalCase : IAsyncDisposable
     public Task WaitForRevealsAsync(int expected) => gate.WaitForAsync(expected, TestContext.Current.CancellationToken);
 
     public ValueTask DisposeAsync() => Host.DisposeAsync();
+
+    /// <summary>The first synthetic taxonomy, loaded and recorded by the check of the start for the domain of the case, which the file does not name.</summary>
+    private static async Task LoadTaxonomyAsync(ScreenHost host, TaxonomiesInForce kept, CancellationToken cancellationToken)
+    {
+        var check = await new TaxonomyCheck(
+                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(1, TaxonomyCase.Granted)]), TaxonomyFiles.Folder,
+                CodebookParts.RecorderOf(host.Services.GetRequiredService<NpgsqlDataSource>()), kept)
+            .RunAsync(cancellationToken);
+        if (check.Status != CheckStatus.Passed)
+        {
+            throw new InvalidOperationException("The taxonomy of the case was not loaded.");
+        }
+    }
 
     /// <summary>The domain, the labels the key holds, an accepted batch, the version of the steps and the rehearsal of the recovery.</summary>
     private static async Task SeedAsync(ScratchDatabase database)

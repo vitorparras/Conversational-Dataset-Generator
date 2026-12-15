@@ -1,0 +1,107 @@
+using Core.Host.Endpoints;
+using Core.Host.Screens;
+using Core.Host.Tests.Browser.Accessibility;
+using Core.Host.Tests.Browser.Fixtures;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace Core.Host.Tests.Browser.Screens;
+
+/// <summary>
+/// The form of the annotation (issue 127) in a real Chromium, over the host with the real gates and the real route: the key of a category checks its box at once outside a field of text
+/// and only types inside one, the principal is chosen with the arrows, the button that records is in sight without scrolling, and the form passes the accessibility check on both sizes.
+/// </summary>
+[Trait("Category", "Browser")]
+public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostFixture reversal) : IClassFixture<ReversalHostFixture>
+{
+    private const string First = "#categoria-zqx-cat-a";
+
+    private const string Second = "#categoria-zqx-cat-a1";
+
+    private static readonly string[] Messages = ["zqx mensagem um", "zqx mensagem dois", "zqx mensagem tres", "zqx mensagem quatro"];
+
+    [Fact]
+    public async Task CategoryKeyChecksTheBoxOutsideATextField()
+    {
+        await using var tab = await OpenAsync();
+        await Expect(tab.Page.Locator(First)).Not.ToBeCheckedAsync();
+
+        await tab.Page.Keyboard.PressAsync("1");
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        await tab.Page.Keyboard.PressAsync("2");
+
+        await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator("input[name=categoria]:checked")).ToHaveCountAsync(2);
+
+        await tab.Page.Keyboard.PressAsync("1");
+
+        await Expect(tab.Page.Locator(First)).Not.ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task SameKeyInTheSearchChecksNothing()
+    {
+        await using var tab = await OpenAsync();
+        var search = tab.Page.GetByRole(AriaRole.Searchbox, new() { Name = "Buscar no material" });
+
+        await search.PressSequentiallyAsync("12e");
+
+        await Expect(search).ToHaveValueAsync("12e");
+        await Expect(tab.Page.Locator($"#{MarkingForm.Id} input:checked")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task PrincipalIsChosenWithArrows()
+    {
+        await using var tab = await OpenAsync();
+        var principal = tab.Page.GetByRole(AriaRole.Radiogroup, new() { Name = "Principal" });
+
+        await principal.GetByRole(AriaRole.Radio).First.FocusAsync();
+        await tab.Page.Keyboard.PressAsync("Space");
+        await Expect(principal.Locator("input[value=zqx-cat-a]")).ToBeCheckedAsync();
+        await tab.Page.Keyboard.PressAsync("ArrowDown");
+
+        await Expect(principal.Locator("input[value=zqx-cat-a1]")).ToBeCheckedAsync();
+        await Expect(principal.Locator("input[value=zqx-cat-a1]")).ToBeFocusedAsync();
+
+        await tab.Page.Keyboard.PressAsync(MarkingForm.TieKey);
+
+        await Expect(principal.Locator($"input[value={MarkingForm.Tie}]")).ToBeCheckedAsync();
+        await Expect(principal.Locator("input:checked")).ToHaveCountAsync(1);
+    }
+
+    [Fact]
+    public async Task RecordIsVisibleWithoutScrollingAt1366()
+    {
+        await using var tab = await OpenAsync();
+        await tab.Page.SetViewportSizeAsync(1366, 768);
+
+        await Expect(tab.Page.Locator("#gravar")).ToBeInViewportAsync(new() { Ratio = 1 });
+        Assert.Equal(0, await tab.Page.EvaluateAsync<int>("() => Math.round(window.scrollY)"));
+        await ModeCapture.SaveAsync(tab.Page, "1366", "anotacao-formulario");
+
+        await tab.Page.SetViewportSizeAsync(EmptyingPages.PhoneWidth, EmptyingPages.PhoneHeight);
+        await ModeCapture.SaveAsync(tab.Page, "celular", "anotacao-formulario");
+    }
+
+    [Fact]
+    public async Task FormPassesTheAccessibilityCheckAtBothSizes()
+    {
+        await using var tab = await OpenAsync();
+        await Expect(tab.Page.GetByText(MarkingForm.Suggested)).ToHaveCountAsync(1);
+        await tab.Page.Locator(First).CheckAsync();
+        await tab.Page.Locator($"input[name={MarkingForm.PrincipalField}][value=zqx-cat-a]").CheckAsync();
+
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "anotacao-formulario");
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "anotacao-formulario");
+    }
+
+    private async Task<BrowserTab> OpenAsync()
+    {
+        var items = await reversal.Case.ConversationAsync(Messages);
+        var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.MarkingItemOf(items[0]));
+        await Expect(tab.Page.Locator($"#{MarkingForm.Id}")).ToBeVisibleAsync();
+        return tab;
+    }
+}

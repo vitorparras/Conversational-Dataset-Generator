@@ -7,8 +7,8 @@
 > na cadeia, a `content.annotation_support`, os trechos que a apoiam, a `content.annotation_stale`, a
 > de trecho cujo texto mudou, a `content.assignment`, quem anota cada item, e a
 > `content.annotation_draft`, o marcado e ainda não gravado.
-> Da sugestão só existe o mecanismo de exercício; a seleção na tela e a independência ainda não
-> existem. Ver a [anotação](../roadmap/007-anotacao.md).
+> Da sugestão só existe o mecanismo de exercício, e a seleção de um trecho a anotar, na tela, ainda
+> não existe. Ver a [anotação](../roadmap/007-anotacao.md).
 
 A anotação é onde o trabalho humano acontece. O que o software faz aqui é tirar do caminho tudo o
 que não é decidir, e registrar com exatidão o que foi decidido — inclusive como foi decidido.

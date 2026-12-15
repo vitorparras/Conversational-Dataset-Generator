@@ -10,7 +10,7 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 namespace Core.Persistence.Content.Assigning;
 
 /// <summary>
-/// The assignments of the items: what a person has to annotate, and the assignment and the removal a person asks for, each written with its event in one serializable
+/// The assignments of the items: whether a person has one, how far it is, and the assignment and the removal a person asks for, each written with its event in one serializable
 /// transaction, again after a pause while it conflicts with another, up to three times. The assignment by the rule of the domain runs inside the act that causes it.
 /// </summary>
 public sealed class Assignments
@@ -66,20 +66,6 @@ public sealed class Assignments
 
         return null;
     }
-
-    /// <summary>What the person still has to annotate in the domain, a page at a time.</summary>
-    /// <param name="domainId">The domain.</param>
-    /// <param name="personId">The person, who reads their own.</param>
-    /// <param name="after">The last item of the page before; zero for the first.</param>
-    /// <param name="limit">How many items the page holds.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<IReadOnlyList<AssignedItem>> MineAsync(int domainId, long personId, long after, int limit, CancellationToken cancellationToken) =>
-        await ReadingAsync(
-            ContentActor.Person(personId),
-            domainId,
-            (ContentQueries.ReadMyAssignments, [PersonOf(personId), new("after", NpgsqlDbType.Bigint, after), new("limit", NpgsqlDbType.Integer, limit)]),
-            row => new AssignedItem(row.GetInt64(0), row.IsDBNull(1) ? null : row.GetString(1), row.GetFieldValue<DateTimeOffset>(2)),
-            cancellationToken).ConfigureAwait(false);
 
     /// <summary>Whether the item is assigned to the person, already annotated by them or not.</summary>
     /// <param name="domainId">The domain.</param>

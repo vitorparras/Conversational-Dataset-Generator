@@ -136,6 +136,6 @@ public sealed class AssignedItemsTests
 
     private static async Task<string> ListAsync(SubmissionWorld world, long person) => string.Join(
         ',',
-        (await new Assignments(world.DataSource, TimeProvider.System).MineAsync(SubmissionWorld.Domain, person, after: 0, limit: 500, Token))
+        (await new WorkList(world.DataSource, TimeSpan.FromDays(7)).PageAsync(SubmissionWorld.Domain, person, new WorkRequest(null, 1, 100), Token)).Items
             .Select(item => item.ItemId.ToString(CultureInfo.InvariantCulture)));
 }

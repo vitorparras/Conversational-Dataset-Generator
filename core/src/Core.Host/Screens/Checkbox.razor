@@ -1,14 +1,32 @@
 <div class="field">
     <label class="choices__option">
-        <input id="@Id" type="checkbox" name="@Id" value="true" checked="@Checked" aria-invalid="@(ErrorOf is null ? null : "true")" aria-describedby="@ErrorOf" />
+        <input id="@Id" type="checkbox" name="@(Name ?? Id)" value="@Value" checked="@Checked" autofocus="@Autofocus" aria-invalid="@(ErrorOf is null ? null : "true")"
+               aria-describedby="@DescribedBy" data-shortcut="@Shortcut" aria-keyshortcuts="@Shortcut" />
         @Caption
+        @ChildContent
+        @if (Shortcut is not null)
+        {
+            <kbd class="button__key" aria-hidden="true">@Shortcut</kbd>
+        }
     </label>
+    @if (Hint is not null)
+    {
+        <p id="@HintId" class="field__hint">@Hint</p>
+    }
 </div>
 
 @code {
-    /// <summary>The identifier of the box, which is also the name the form sends <c>true</c> under when it is marked.</summary>
+    /// <summary>The identifier of the box, which is also the name the form sends it under unless <see cref="Name"/> says another.</summary>
     [Parameter, EditorRequired]
     public string Id { get; set; } = "";
+
+    /// <summary>The name a group of boxes shares, each sending its own <see cref="Value"/>.</summary>
+    [Parameter]
+    public string? Name { get; set; }
+
+    /// <summary>What the form sends when the box is marked.</summary>
+    [Parameter]
+    public string Value { get; set; } = "true";
 
     [Parameter, EditorRequired]
     public string Caption { get; set; } = "";
@@ -20,4 +38,28 @@
     /// <summary>The identifier of the error the server bound to the field this box answers with, which the box then carries and announces too; none when there is no error.</summary>
     [Parameter]
     public string? ErrorOf { get; set; }
+
+    /// <summary>What helps to decide, below the box and announced with it.</summary>
+    [Parameter]
+    public string? Hint { get; set; }
+
+    /// <summary>The key that marks and unmarks the box with the focus outside a field of text, shown beside the label.</summary>
+    [Parameter]
+    public string? Shortcut { get; set; }
+
+    [Parameter]
+    public bool Autofocus { get; set; }
+
+    /// <summary>A state said beside the caption, as part of the label.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private string HintId => $"{Id}-dica";
+
+    private string? DescribedBy => (Hint, ErrorOf) switch
+    {
+        (null, _) => ErrorOf,
+        (_, null) => HintId,
+        _ => $"{HintId} {ErrorOf}",
+    };
 }

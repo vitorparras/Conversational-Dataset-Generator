@@ -20,7 +20,7 @@ public sealed class MarkingFormTests
             new("zqx-cat-b", "Categoria ZQX B", "Definição zqx b.", [], ["exemplo zqx dois"], "3"),
         ],
         [new("zqx-eixo", ["baixo", "alto"]), new("zqx-outro", ["sim", "nao"])],
-        ["contexto-insuficiente"]);
+        ["contexto-insuficiente", "fora-da-taxonomia"]);
 
     private static readonly MarkingForm.Marked AllThree = new(["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b"], "zqx-cat-b", new Dictionary<string, string> { ["zqx-eixo"] = "alto", ["zqx-outro"] = "sim" });
 
@@ -74,6 +74,43 @@ public sealed class MarkingFormTests
         Assert.Contains("Empate entre as marcadas", principals[^1].Closest("label")!.TextContent, StringComparison.Ordinal);
         Assert.Equal(MarkingForm.TieKey, principals[^1].GetAttribute("aria-keyshortcuts"));
         Assert.All(principals.SkipLast(1), radio => Assert.False(radio.HasAttribute("data-shortcut")));
+    }
+
+    [Fact]
+    public async Task ReasonsForNotDecidingAreThoseOfTheVersionAndNoOther()
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura"));
+
+        Assert.Equal(["contexto-insuficiente", "fora-da-taxonomia"], Radios(page, MarkingForm.ReasonField).Select(radio => radio.Value));
+        Assert.Equal(["contexto-insuficiente", "fora-da-taxonomia"], Radios(page, MarkingForm.ReasonField).Select(radio => radio.Closest("label")!.TextContent.Trim()));
+        Assert.False(Undecided(page).IsChecked);
+    }
+
+    [Fact]
+    public async Task MissingReasonIsBesideItsGroupWhichTakesTheFocus()
+    {
+        var given = AllThree with { Undecided = true };
+
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = given, Refused = MarkingForm.Problem.ReasonMissing });
+
+        var error = Assert.Single(page.QuerySelectorAll(".field__error"));
+        Assert.Equal("Escolha um motivo da lista.", error.TextContent);
+        Assert.Equal(error.Id, error.Closest("fieldset")!.GetAttribute("aria-describedby"));
+        var focused = Assert.IsAssignableFrom<IHtmlInputElement>(Assert.Single(page.QuerySelectorAll("[autofocus]")));
+        Assert.Equal((MarkingForm.ReasonField, "contexto-insuficiente", "true"), (focused.Name, focused.Value, focused.GetAttribute("aria-invalid")));
+        Assert.True(Undecided(page).IsChecked);
+        Assert.Equal(3, Boxes(page).Count(box => box.IsChecked));
+    }
+
+    [Fact]
+    public async Task ReasonChosenIsGivenBack()
+    {
+        var given = MarkingForm.Marked.Nothing with { Undecided = true, Reason = "fora-da-taxonomia" };
+
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = given, Refused = MarkingForm.Problem.NotRecorded });
+
+        Assert.True(Undecided(page).IsChecked);
+        Assert.Equal("fora-da-taxonomia", Assert.Single(Radios(page, MarkingForm.ReasonField), radio => radio.IsChecked).Value);
     }
 
     [Fact]
@@ -150,6 +187,8 @@ public sealed class MarkingFormTests
     }
 
     private static List<IHtmlInputElement> Boxes(IHtmlDocument page) => [.. page.QuerySelectorAll<IHtmlInputElement>($"input[type=checkbox][name={MarkingForm.ChoiceField}]")];
+
+    private static IHtmlInputElement Undecided(IHtmlDocument page) => Assert.IsAssignableFrom<IHtmlInputElement>(page.GetElementById(MarkingForm.UndecidedField));
 
     private static List<IHtmlInputElement> Radios(IHtmlDocument page, string field) => [.. page.QuerySelectorAll<IHtmlInputElement>($"input[type=radio][name={field}]")];
 

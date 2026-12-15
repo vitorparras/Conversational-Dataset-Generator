@@ -17,47 +17,54 @@
             {
                 <Notice Kind="Notice.Tone.Error">@Refusal</Notice>
             }
-            <p class="field__hint">Todos os campos são obrigatórios.</p>
-            <fieldset class="choices" aria-describedby="@ChoiceErrorId">
-                <legend class="field__label">Categorias</legend>
-                @if (ChoiceErrorId is not null)
-                {
-                    <p id="@ChoiceErrorId" class="field__error" role="alert">Marque pelo menos uma categoria.</p>
-                }
-                @foreach (var category in Shown.InForce.Categories)
-                {
-                    <div class="choices__entry">
-                        <Checkbox Id="@($"{ChoiceField}-{category.Id}")" Name="@ChoiceField" Value="@category.Id" Caption="@category.Label" Checked="@Shown.Given.Choices.Contains(category.Id)"
-                                  Shortcut="@category.Key" Hint="@HintOf(category)" ErrorOf="@ChoiceErrorId" Autofocus="@(ChoiceErrorId is not null && category == Shown.InForce.Categories[0])">
-                            @if (Shown.Suggestion?.Categories.Contains(category.Id) is true)
-                            {
-                                <StateMark>@Suggested</StateMark>
-                            }
-                        </Checkbox>
-                        @if (category.Includes.Count + category.Excludes.Count > 0)
-                        {
-                            <details class="more">
-                                <summary>O que inclui e o que não inclui<span class="visually-hidden"> em @category.Label</span></summary>
-                                <FactList><Fact Term="Inclui">@Examples(category.Includes)</Fact><Fact Term="Não inclui">@Examples(category.Excludes)</Fact></FactList>
-                            </details>
-                        }
-                    </div>
-                }
-            </fieldset>
-            <ChoiceGroup Name="@PrincipalField" Legend="Principal" Options="PrincipalOptions()" Value="@Shown.Given.Principal" Error="@PrincipalError" Autofocus="@(PrincipalError is not null)"
-                         Required="true" Inline="true" />
-            @if (Shown.InForce.Axes.Count > 0)
-            {
-                <section id="@DimensionsId" aria-labelledby="dimensoes-titulo">
-                    <h3 id="dimensoes-titulo">Dimensões</h3>
-                    @foreach (var axis in Shown.InForce.Axes)
+            <div class="anotar__indecisao">
+                <Checkbox Id="@UndecidedField" Caption="Não foi possível decidir" Checked="@Shown.Given.Undecided" />
+                <ChoiceGroup Name="@ReasonField" Legend="Motivo" Options="@([.. Shown.InForce.UndecidedReasons.Select(reason => new ChoiceGroup.Option(reason, reason))])" Value="@Shown.Given.Reason"
+                             Error="@ReasonError" Autofocus="@(ReasonError is not null)" Required="true" />
+            </div>
+            <div class="anotar__rotulo">
+                <p class="field__hint">Todos os campos são obrigatórios.</p>
+                <fieldset class="choices" aria-describedby="@ChoiceErrorId">
+                    <legend class="field__label">Categorias</legend>
+                    @if (ChoiceErrorId is not null)
                     {
-                        <ChoiceGroup Name="@AxisFieldOf(axis.Id)" Legend="@axis.Id" Options="@([.. axis.Values.Select(value => new ChoiceGroup.Option(value, value))])"
-                                     Value="@Shown.Given.Axes.GetValueOrDefault(axis.Id)" Error="@(Unvalued(axis) ? $"Escolha um valor para {axis.Id}." : null)"
-                                     Autofocus="@(axis == FirstUnvalued)" Required="true" Inline="true" />
+                        <p id="@ChoiceErrorId" class="field__error" role="alert">Marque pelo menos uma categoria.</p>
                     }
-                </section>
-            }
+                    @foreach (var category in Shown.InForce.Categories)
+                    {
+                        <div class="choices__entry">
+                            <Checkbox Id="@($"{ChoiceField}-{category.Id}")" Name="@ChoiceField" Value="@category.Id" Caption="@category.Label" Checked="@Shown.Given.Choices.Contains(category.Id)"
+                                      Shortcut="@category.Key" Hint="@HintOf(category)" ErrorOf="@ChoiceErrorId" Autofocus="@(ChoiceErrorId is not null && category == Shown.InForce.Categories[0])">
+                                @if (Shown.Suggestion?.Categories.Contains(category.Id) is true)
+                                {
+                                    <StateMark>@Suggested</StateMark>
+                                }
+                            </Checkbox>
+                            @if (category.Includes.Count + category.Excludes.Count > 0)
+                            {
+                                <details class="more">
+                                    <summary>O que inclui e o que não inclui<span class="visually-hidden"> em @category.Label</span></summary>
+                                    <FactList><Fact Term="Inclui">@Examples(category.Includes)</Fact><Fact Term="Não inclui">@Examples(category.Excludes)</Fact></FactList>
+                                </details>
+                            }
+                        </div>
+                    }
+                </fieldset>
+                <ChoiceGroup Name="@PrincipalField" Legend="Principal" Options="PrincipalOptions()" Value="@Shown.Given.Principal" Error="@PrincipalError" Autofocus="@(PrincipalError is not null)"
+                             Required="true" Inline="true" />
+                @if (Shown.InForce.Axes.Count > 0)
+                {
+                    <section id="@DimensionsId" aria-labelledby="dimensoes-titulo">
+                        <h3 id="dimensoes-titulo">Dimensões</h3>
+                        @foreach (var axis in Shown.InForce.Axes)
+                        {
+                            <ChoiceGroup Name="@AxisFieldOf(axis.Id)" Legend="@axis.Id" Options="@([.. axis.Values.Select(value => new ChoiceGroup.Option(value, value))])"
+                                         Value="@Shown.Given.Axes.GetValueOrDefault(axis.Id)" Error="@(Unvalued(axis) ? $"Escolha um valor para {axis.Id}." : null)"
+                                         Autofocus="@(axis == FirstUnvalued)" Required="true" Inline="true" />
+                        }
+                    </section>
+                }
+            </div>
             <div class="anotar__acoes">
                 <WaitNotice Id="anotacao-espera" Text="Gravando a anotação; a resposta pode levar alguns segundos." />
                 <div class="actions"><Button Id="gravar" Kind="Button.Look.Primary" Name="@MaterialText.ActKey" Value="@RecordAct">Gravar anotação</Button></div>
@@ -76,6 +83,9 @@
         PrincipalOutside,
         TieOfOne,
         AxisWithoutValue,
+
+        /// <summary>The person did not decide and gave no reason of the version in force.</summary>
+        ReasonMissing,
 
         /// <summary>What was sent does not fit the version in force, which no choice of this page gives.</summary>
         Unfit,
@@ -101,6 +111,12 @@
     /// <summary>What the person marked: the categories, the principal or <see cref="Tie"/>, and the value of each axis.</summary>
     public sealed record Marked(IReadOnlyList<string> Choices, string? Principal, IReadOnlyDictionary<string, string> Axes)
     {
+        /// <summary>Whether the person said it was not possible to decide; what else is marked is then given back but never recorded.</summary>
+        public bool Undecided { get; init; }
+
+        /// <summary>The reason for not deciding, which counts only with <see cref="Undecided"/>.</summary>
+        public string? Reason { get; init; }
+
         public static Marked Nothing { get; } = new([], null, new Dictionary<string, string>(StringComparer.Ordinal));
     }
 
@@ -114,6 +130,10 @@
     internal const string ChoiceField = "categoria";
 
     internal const string PrincipalField = "principal";
+
+    internal const string UndecidedField = "indecisao";
+
+    internal const string ReasonField = "motivo";
 
     /// <summary>What the button that records sends under <see cref="MaterialText.ActKey"/>, which tells its post from those of the region of the text.</summary>
     internal const string RecordAct = "gravar";
@@ -155,6 +175,8 @@
         Problem.TieOfOne => "O empate pede pelo menos duas categorias marcadas.",
         _ => null,
     };
+
+    private string? ReasonError => Shown!.Refused == Problem.ReasonMissing ? "Escolha um motivo da lista." : null;
 
     private IReadOnlyList<ChoiceGroup.Option> PrincipalOptions() =>
     [

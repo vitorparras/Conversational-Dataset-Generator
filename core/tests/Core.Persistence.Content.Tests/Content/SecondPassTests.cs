@@ -48,11 +48,11 @@ public sealed class SecondPassTests
         await using var first = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Person(author), 1, IsolationLevel.Serializable, Token);
         await ExecuteAsync(first, Pass, ("author", author), ("item", item));
         await ExecuteAsync(first, ItsEvent, ("author", author));
-        var later = SeededAnnotations.RecordAsync(world.DataSource, 1, author, item);
+        var later = SeededAnnotations.TryRecordAsync(world.DataSource, SeededAnnotations.Row(1, author, item));
         await Contention.UntilSomeoneWaitsAsync(world);
         await first.CommitAsync(Token);
-        _ = await later;
 
+        Assert.Equal(AnnotationOutcome.Recorded, (await later).Outcome);
         Assert.Equal("false,true", await MarksAsync(world));
     }
 
@@ -76,8 +76,12 @@ public sealed class SecondPassTests
         return world;
     }
 
-    private static Task<long> ItemAsync(ContentWorld world) =>
-        world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("texto bruto zqx", "texto sanitizado zqx", "texto pseudonimizado zqx"), Token);
+    private static async Task<long> ItemAsync(ContentWorld world)
+    {
+        var item = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("texto bruto zqx", "texto sanitizado zqx", "texto pseudonimizado zqx"), Token);
+        await SeededAssignments.EveryoneAsync(world.Database, 1);
+        return item;
+    }
 
     private static async Task OnSpanAsync(ContentWorld world, long author, long item, (int Start, int End) span)
     {

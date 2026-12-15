@@ -14,6 +14,7 @@ using Core.Persistence.Content.Writing;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using Core.Platform.Keys;
 using Core.Platform.Sessions;
 using Core.Platform.Startup;
 using Core.Tests.Support.Annotation;
@@ -53,6 +54,9 @@ internal sealed class MarkingWorld : IAsyncDisposable
     /// <summary>The mechanism of suggestion in force from the next request on.</summary>
     internal SuggestionMechanism Mechanism { get; set; } = SuggestionMechanism.None;
 
+    /// <summary>The source of the master key the texts are opened with.</summary>
+    internal ReversalScreensWorld.MapKeySource Key { get; } = new();
+
     /// <summary>The loads of the form the host keeps.</summary>
     internal MarkingForms Forms { get; private set; }
 
@@ -63,10 +67,16 @@ internal sealed class MarkingWorld : IAsyncDisposable
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions and the host it is given and lets go of them with itself.")]
     internal static async Task<MarkingWorld> CreateAsync()
     {
-        var submissions = await SubmissionWorld.CreateAsync();
+        var submissions = await SubmissionWorld.CreateAsync(labels: ReversalScreensWorld.Labels);
         var database = submissions.Database;
         var source = submissions.DataSource;
-        await database.RunAsOwnerAsync([.. SeededBatches.Statements(SubmissionWorld.Domain, SubmissionWorld.OtherDomain)]);
+        await database.RunAsOwnerAsync(
+            [
+                .. SeededBatches.Statements(SubmissionWorld.Domain, SubmissionWorld.OtherDomain),
+                $"INSERT INTO public.derivation_label (label) VALUES {string.Join(", ", ReversalScreensWorld.Labels.Select(label => $"('{label}')"))}",
+                $"SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '{SubmissionWorld.Domain}', true)",
+                ItemTexts.VersionRow(SubmissionWorld.Domain),
+            ]);
         var writer = new ContentWriter(source, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person));
         var items = new List<long>();
         foreach (var domain in new[] { SubmissionWorld.Domain, SubmissionWorld.OtherDomain })
@@ -91,6 +101,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System))
+                .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
                 .AddTransient(_ => new MarkingDesk(kept, world.Mechanism, world.Forms)),
             routes =>
             {
@@ -106,10 +117,27 @@ internal sealed class MarkingWorld : IAsyncDisposable
     /// <summary>Loses every load of the form, as a restart of the host does.</summary>
     internal void Restart() => Forms = new MarkingForms(Clock);
 
-    /// <summary>Opens the form of the item given as the person of the session: the status, and the body read as JSON, a problem included.</summary>
-    internal async Task<(HttpStatusCode Status, JsonElement Body)> OpenAsync(long item)
+    /// <summary>A material of the form given in an accepted batch of its own in the domain of the session, of one item with the pseudonymized text given, assigned to who annotates there.</summary>
+    internal async Task<(long Batch, long Item)> MaterialAsync(string form, string text)
     {
-        using var response = await Host.GetAsync("/annotations/form/" + item.ToString(CultureInfo.InvariantCulture), session, encrypted: true, Token);
+        await submissions.Database.RunAsOwnerAsync(SeededBatches.StatementsOfForm(SubmissionWorld.Domain, form));
+        var batch = long.Parse(Assert.Single(await ReadAsync("SELECT max(id)::text FROM content.ingestion_batch")), CultureInfo.InvariantCulture);
+        var written = await new ContentWriter(submissions.DataSource, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person))
+            .AddPseudonymizedItemAsync(SubmissionWorld.Domain, batch, ItemTexts.PseudonymizedItem("zqx-bruto", "zqx-limpo", text), Token);
+        await SeededAssignments.EveryoneAsync(submissions.Database, SubmissionWorld.Domain);
+        return (batch, Assert.NotNull(written.ItemId));
+    }
+
+    /// <summary>Opens the form of the item given as the person of the session: the status, and the body read as JSON, a problem included.</summary>
+    internal Task<(HttpStatusCode Status, JsonElement Body)> OpenAsync(long item) => OpenAtAsync(item.ToString(CultureInfo.InvariantCulture));
+
+    /// <summary>Opens the form of the conversation given.</summary>
+    internal Task<(HttpStatusCode Status, JsonElement Body)> OpenConversationAsync(long conversation) =>
+        OpenAtAsync("conversation/" + conversation.ToString(CultureInfo.InvariantCulture));
+
+    private async Task<(HttpStatusCode Status, JsonElement Body)> OpenAtAsync(string target)
+    {
+        using var response = await Host.GetAsync("/annotations/form/" + target, session, encrypted: true, Token);
         return (response.StatusCode, await BodyAsync(response));
     }
 
@@ -121,9 +149,13 @@ internal sealed class MarkingWorld : IAsyncDisposable
     }
 
     /// <summary>Posts the annotation of the item given with the load given, none to send none, and with the members of the object given after it.</summary>
-    internal async Task<(HttpStatusCode Status, JsonElement Body)> PostWithAsync(long item, string label, string? load)
+    internal Task<(HttpStatusCode Status, JsonElement Body)> PostWithAsync(long item, string label, string? load) =>
+        PostTargetAsync("\"item\":" + item.ToString(CultureInfo.InvariantCulture), label, load);
+
+    /// <summary>Posts the annotation of the target given, written as the members of the request that name it, with the load given and the members of the object given after it.</summary>
+    internal async Task<(HttpStatusCode Status, JsonElement Body)> PostTargetAsync(string target, string label, string? load)
     {
-        var json = "{\"item\":" + item.ToString(CultureInfo.InvariantCulture) + "," + (load is null ? string.Empty : "\"load\":\"" + load + "\",") + label[1..];
+        var json = "{" + target + "," + (load is null ? string.Empty : "\"load\":\"" + load + "\",") + label[1..];
         using var response = await Host.PostAsync(MarkingEndpoint.Route, json, session, Token);
         return (response.StatusCode, await BodyAsync(response));
     }
@@ -134,6 +166,14 @@ internal sealed class MarkingWorld : IAsyncDisposable
         var writer = new ContentWriter(submissions.DataSource, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person));
         var item = ItemTexts.PseudonymizedItem("zqx-bruto-b", null, "zqx-pseudonimizado-b");
         return Assert.NotNull((await writer.AddPseudonymizedItemAsync(SubmissionWorld.Domain, SubmissionWorld.Domain, item, Token)).ItemId);
+    }
+
+    /// <summary>Takes the assignment of the item given from the person of the session, as the service does it.</summary>
+    internal async Task RemoveAssignmentAsync(long item)
+    {
+        var removed = await new Assignments(submissions.DataSource, TimeProvider.System)
+            .RemoveAsync(new AssignmentRequest(SubmissionWorld.Domain, item, SubmissionWorld.Person, SubmissionWorld.Person), Token);
+        Assert.Equal(AssignmentOutcome.Removed, removed.Outcome);
     }
 
     /// <summary>The first column of the rows the statement reads as the owner, inside the domain of the session, as the policy of the table asks.</summary>

@@ -28,7 +28,7 @@ public sealed class RerunDatabase : IAsyncDisposable
             await database.RunAsOwnerAsync(
                 [
                     .. domains.Select(domain => $"INSERT INTO public.domain (name) VALUES ('zqx-domain-{domain}')"),
-                    "INSERT INTO public.person (name, function_name) VALUES ('zqx-curator', 'Curadoria do acervo')",
+                    "INSERT INTO public.person (name, function_name) VALUES ('zqx-curator', 'Curadoria do acervo'), ('zqx-annotator', 'Anotação')",
                     .. SeededGrants.FollowingTheRegistry,
                 ]);
             await SeededBatches.SeedAsync(database, domains);

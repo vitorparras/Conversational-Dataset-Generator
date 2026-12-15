@@ -42,6 +42,24 @@ public enum AnnotationDefect
     /// <summary>"Not decided" with a category, a principal, the tie or a value.</summary>
     UndecidedWithLabels = 12,
 
-    /// <summary>A load of the form unknown, expired, of another person or of another item: what it served cannot be told, so nothing is written.</summary>
+    /// <summary>A load of the form unknown, expired, of another person or of another target: what it served cannot be told, so nothing is written.</summary>
     LoadRefused = 13,
+
+    /// <summary>No target, an item and a conversation together, or a span with no item.</summary>
+    TargetUnclear = 14,
+
+    /// <summary>A span of an item whose form is not annotated by span.</summary>
+    SpanNotAdmitted = 15,
+
+    /// <summary>A limit of the span before the beginning or after the end of the text.</summary>
+    SpanOutside = 16,
+
+    /// <summary>A span that ends where it begins, or before.</summary>
+    SpanInverted = 17,
+
+    /// <summary>A limit of the span between the two halves of one character.</summary>
+    SpanInsidePair = 18,
+
+    /// <summary>The text of the item changed, or stopped being readable, after the form was opened: the limits may point to other words, so nothing is written.</summary>
+    TextChanged = 19,
 }

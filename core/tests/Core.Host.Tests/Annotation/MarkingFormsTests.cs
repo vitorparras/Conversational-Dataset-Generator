@@ -40,6 +40,18 @@ public sealed class MarkingFormsTests
         Assert.Null(forms.Of(load, new ServedForm(reader, domain, item)));
     }
 
+    [Fact]
+    public void LoadOfAnItemIsUnknownForTheConversationOfTheSameNumber()
+    {
+        var forms = new MarkingForms(clock);
+        var ofItem = forms.Issue(Served);
+        var ofConversation = forms.Issue(new ServedForm(1, 2, null, 3));
+
+        Assert.Null(forms.Of(ofItem, new ServedForm(1, 2, null, 3)));
+        Assert.Null(forms.Of(ofConversation, new ServedForm(1, 2, 3)));
+        Assert.NotNull(forms.Of(ofConversation, new ServedForm(1, 2, null, 3)));
+    }
+
     [Theory]
     [InlineData("exercise", "exercicio-1")]
     [InlineData("none", null)]

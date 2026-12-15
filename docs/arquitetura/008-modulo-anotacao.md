@@ -2,10 +2,11 @@
 
 > Descrição. 2026-10-04.
 > Estado no código: `core/src/Core.Annotation` carrega a taxonomia de cada domínio na partida e
-> julga a anotação de um item inteiro antes de gravá-la, com a procedência derivada do que o
-> formulário serviu; a tabela `content.annotation` guarda a anotação com o evento na cadeia, e a
-> `content.assignment`, quem anota cada item. Da sugestão só existe o mecanismo de exercício; trecho
-> ainda não existe. Ver a [anotação](../roadmap/007-anotacao.md).
+> julga a anotação de um item, de um trecho ou de uma conversa antes de gravá-la, com a procedência
+> derivada do que o formulário serviu; a tabela `content.annotation` guarda a anotação com o evento
+> na cadeia, a `content.annotation_stale`, a de trecho cujo texto mudou, e a `content.assignment`,
+> quem anota cada item. Da sugestão só existe o mecanismo de exercício; a seleção na tela e a
+> independência ainda não existem. Ver a [anotação](../roadmap/007-anotacao.md).
 
 A anotação é onde o trabalho humano acontece. O que o software faz aqui é tirar do caminho tudo o
 que não é decidir, e registrar com exatidão o que foi decidido — inclusive como foi decidido.
@@ -43,7 +44,8 @@ ele; só as linhas que a migração criou, para o acervo já aceito, não têm.
 
 A lista de cada pessoa traz o que foi atribuído a ela e ela ainda não anotou; "não foi possível
 decidir" também é decisão e tira o item da lista. Item não atribuído responde como endereço que não
-existe, na tela e na gravação.
+existe, na tela e na gravação. A conversa inteira só responde a quem tem ao menos um item dela
+atribuído; para as demais pessoas, também não existe.
 
 O estado do item sai da contagem e nunca é gravado: não iniciado, sem nenhuma anotação; parcial, com
 alguma e com pessoa atribuída que ainda não anotou, e diz quantas faltam; fechado, sem ninguém
@@ -62,13 +64,13 @@ serviu — "aceita sem alteração" e "corrigida" não se distinguem olhando o r
 não a declara, e nem poderia: seria a superfície cujo viés a classificação existe para medir
 classificando a si mesma.
 
-Ao abrir o formulário de um item, o núcleo guarda em memória, sob uma ficha aleatória que vale oito
-horas, o que serviu à pessoa naquele item: a sugestão do mecanismo em vigor ou nada, e nada vem
-marcado. O mecanismo é escolhido por `Suggestion:Kind` ([060](../operacao/060-configuracao-do-nucleo.md)).
+Ao abrir o formulário de um item ou de uma conversa, o núcleo guarda em memória, sob uma ficha
+aleatória que vale oito horas, o que serviu à pessoa naquele alvo: a sugestão do mecanismo em vigor
+ou nada, e nada vem marcado. O mecanismo é escolhido por `Suggestion:Kind` ([060](../operacao/060-configuracao-do-nucleo.md)).
 A gravação traz a ficha. Igual ao sugerido, o rótulo é aceito; com parte em comum, corrigido; sem
 nada em comum ou sem sugestão, criado. A versão do mecanismo fica só no aceito e no corrigido, então
 trocar o mecanismo não reescreve nada e o que o anterior sugeriu continua identificável. Ficha
-desconhecida, vencida, de outra pessoa ou de outro item recusa a gravação: depois de um reinício a
+desconhecida, vencida, de outra pessoa ou de outro alvo recusa a gravação: depois de um reinício a
 ficha some, e gravar o rótulo como criado mentiria. Nenhum mecanismo lê anotação
 ([requisito 011](../requisitos/011-anotacoes-independentes.md)), e o teste de arquitetura
 `SuggestionMechanismDoesNotReadAnnotations` confere.
@@ -92,6 +94,24 @@ sequência rotulada o alvo é o trecho, e os limites precisam resolver depois pa
 foi anotado, ou falhar de forma visível — nunca para o trecho vizinho
 ([requisito 009](../requisitos/009-anotacao-de-trecho-estavel.md)). Deslocamento é pior que perda:
 os rótulos continuam todos lá, bem formados, apontando para outra coisa.
+
+A conversa inteira é um alvo próprio, com rota e ficha próprias, e nunca se confunde com a mensagem
+de mesmo número. Só a sequência rotulada aceita trecho; nas outras formas a gravação é recusada
+antes de abrir o texto.
+
+O navegador conta unidades de UTF-16, e o núcleo, pontos de código. A conversão acontece só na
+gravação, sobre o texto do item, pela mesma convenção que serve ao reconhecimento
+(`ITextBoundaries`), e o banco guarda os limites já em pontos de código, com a unidade declarada.
+Limite fora do texto, invertido ou que parte um caractere ao meio é recusado, nunca ajustado.
+
+O formulário do item é aberto antes de o texto ser lido, e a ficha guarda qual liberação do texto
+valia ali. Se o texto mudou entre a ficha e a gravação, o trecho é recusado e o formulário precisa
+ser aberto de novo. Depois de gravado, qualquer regravação do texto do item, por reexecução ou por
+esvaziamento, marca por gatilho as anotações de trecho como desatualizadas, e a marca não sai.
+Ninguém as reaponta: quem pede o trecho recebe que está desatualizado, sem texto. A regravação do
+mesmo texto também marca, porque o banco só vê a cifra; trocar apenas a chave do item não marca.
+
+Conferir o trecho na gravação abre o item, e essa abertura é uma leitura registrada.
 
 ## O texto que se lê, e o que isso custa
 

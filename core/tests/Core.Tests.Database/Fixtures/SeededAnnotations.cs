@@ -23,9 +23,16 @@ internal static class SeededAnnotations
     /// <summary>Records, as its author, the annotation of the item with the category given, and answers its identifier.</summary>
     public static async Task<long> RecordAsync(NpgsqlDataSource app, int domainId, long author, long item, string category = "zqx-cat-a")
     {
-        var row = new AnnotationRow(domainId, author, Version, item) { Categories = category, Principal = category, PrincipalDerived = false, AxisValues = "zqx-eixo/alto" };
-        var result = await new Annotations(app, TimeProvider.System).RecordAsync(row, TestContext.Current.CancellationToken);
+        var result = await TryRecordAsync(app, Row(domainId, author, item, category));
         Assert.Equal(AnnotationOutcome.Recorded, result.Outcome);
         return result.Id!.Value;
     }
+
+    /// <summary>An annotation of the item with the category given, to be given another target before it is written.</summary>
+    public static AnnotationRow Row(int domainId, long author, long? item, string category = "zqx-cat-a") =>
+        new(domainId, author, Version, item) { Categories = category, Principal = category, PrincipalDerived = false, AxisValues = "zqx-eixo/alto" };
+
+    /// <summary>Records the annotation given, as production does, and answers what became of it.</summary>
+    public static Task<AnnotationResult> TryRecordAsync(NpgsqlDataSource app, AnnotationRow row) =>
+        new Annotations(app, TimeProvider.System).RecordAsync(row, TestContext.Current.CancellationToken);
 }

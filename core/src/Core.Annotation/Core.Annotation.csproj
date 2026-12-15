@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The domain of the annotation: the taxonomy of each domain, read from its file and checked before the host serves. It reaches no database, no host and no network. -->
+  <!-- The domain of the annotation: the taxonomy of each domain, read from its file and checked before the host serves, and the rules of the label and of its target. It reaches no database, no host and no network. -->
   <ItemGroup>
+    <ProjectReference Include="..\Core.Boundary.Contracts\Core.Boundary.Contracts.csproj" />
     <ProjectReference Include="..\Core.Platform\Core.Platform.csproj" />
   </ItemGroup>
 </Project>

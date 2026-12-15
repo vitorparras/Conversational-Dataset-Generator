@@ -1,12 +1,21 @@
 namespace Core.Annotation;
 
 /// <summary>
-/// What who annotates sends of an annotation: the item, the categories and the principal, or the tie, and one value per axis; or "not decided" with its reason; and the annotation
-/// it corrects, when it corrects one; and the load of the form. The domain, the author, the version and the moment are never among it, and a provenance sent is never used.
+/// What who annotates sends of an annotation: the target, which is an item, a span of it or a conversation; the categories and the principal, or the tie, and one value per axis; or
+/// "not decided" with its reason; and the annotation it corrects, when it corrects one; and the load of the form. The domain, the author, the version and the moment are never among
+/// it, and a provenance sent is never used.
 /// </summary>
-/// <param name="Item">The item annotated, of the domain of the session.</param>
-public sealed record AnnotationRequest(long Item)
+public sealed record AnnotationRequest
 {
+    /// <summary>The item annotated, of the domain of the session; none when the target is a conversation.</summary>
+    public long? Item { get; init; }
+
+    /// <summary>The conversation annotated as a whole, of the domain of the session; none when the target is an item or a span of it.</summary>
+    public long? Conversation { get; init; }
+
+    /// <summary>The span of the item annotated, as the browser selected it; none when the target is the whole item or a conversation.</summary>
+    public SelectedSpan? Span { get; init; }
+
     /// <summary>The categories, in any order: the version gives the order they are written in.</summary>
     public IReadOnlyList<string> Categories { get; init; } = [];
 
@@ -22,7 +31,7 @@ public sealed record AnnotationRequest(long Item)
     /// <summary>Why who annotates does not decide, one of the reasons of the version; with it, no category, principal, tie or value goes.</summary>
     public string? Undecided { get; init; }
 
-    /// <summary>The annotation of the same item, by the same person, this one corrects.</summary>
+    /// <summary>The annotation of the same target, by the same person, this one corrects.</summary>
     public long? Corrects { get; init; }
 
     /// <summary>The load of the form the label was chosen on, which says what was suggested there.</summary>

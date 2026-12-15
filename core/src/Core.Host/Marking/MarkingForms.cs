@@ -8,12 +8,16 @@ namespace Core.Host.Marking;
 /// What each load of the form of annotation served, kept in memory under a random load for a working day: the person, the domain and the item it was served for, the suggestion
 /// shown and the version of its mechanism. A load lost in a restart is unknown, and the label chosen on it is refused rather than written as created by the person.
 /// </summary>
-internal sealed class MarkingForms(TimeProvider time)
+internal sealed class MarkingForms
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromHours(8);
 
     // shortcut: one entry per opening of the form until it expires, with no cap per person; cap it if the memory of the host ever grows from it.
     private readonly ConcurrentDictionary<string, (ServedForm Form, DateTimeOffset Until)> served = new(StringComparer.Ordinal);
+
+    private readonly TimeProvider time;
+
+    internal MarkingForms(TimeProvider time) => this.time = time;
 
     /// <summary>Keeps what the form served and gives the load that names it, after dropping the loads already expired.</summary>
     internal string Issue(ServedForm form)

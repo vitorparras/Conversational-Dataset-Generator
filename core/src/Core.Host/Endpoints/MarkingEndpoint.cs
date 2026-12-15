@@ -65,7 +65,7 @@ internal static class MarkingEndpoint
         var row = RowOf(domain.Id, author, loaded.Taxonomy.Version, asked, label) with
         {
             Provenance = StoredAs(provenance),
-            SuggestionVersion = provenance == Provenance.Created ? null : served.Version,
+            SuggestionVersion = provenance == Provenance.Created ? null : served.Version
         };
         return Answer(await store.RecordAsync(row, context.RequestAborted), row, label);
     }

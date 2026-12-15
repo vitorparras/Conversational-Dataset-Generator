@@ -1,6 +1,7 @@
 using Core.Annotation;
 using Core.Host.Marking;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Mvc;
@@ -35,10 +36,10 @@ internal static class MarkingEndpoint
             .Gated();
 
     private static async Task<IResult> RecordAsync(
-        [FromBody] AnnotationRequest asked, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] ReadingDesk? reading,
-        [FromServices] MarkingDesk desk)
+        [FromBody] AnnotationRequest asked, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] Assignments? assignments,
+        [FromServices] ReadingDesk? reading, [FromServices] MarkingDesk desk)
     {
-        if (listing is null || store is null || reading is null)
+        if (listing is null || store is null || assignments is null || reading is null)
         {
             return Results.Problem("o host serve sem banco declarado e não grava anotação", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
@@ -55,9 +56,14 @@ internal static class MarkingEndpoint
         }
 
         var target = new ServedForm(RequestReader.ReaderOf(context), domain.Id, asked.Item, asked.Conversation);
+        if (!await MarkingTarget.IsMineAsync(store, assignments, target, context.RequestAborted))
+        {
+            return TargetNotFound();
+        }
+
         if (desk.Forms.Of(asked.Load, target) is not { } served)
         {
-            return await MarkingTarget.ReachesAsync(store, target, context.RequestAborted) ? Refused(AnnotationDefect.LoadRefused) : TargetNotFound();
+            return Refused(AnnotationDefect.LoadRefused);
         }
 
         var verdict = AnnotationCheck.Judge(loaded.Taxonomy, asked);
@@ -96,6 +102,7 @@ internal static class MarkingEndpoint
     private static IResult TextNotOpened() =>
         Results.Problem("o texto do item não pôde ser aberto para conferir o trecho; nada foi gravado", statusCode: StatusCodes.Status503ServiceUnavailable);
 
+    // A target not assigned to the person answers as one that does not exist.
     private static IResult TargetNotFound() =>
         Results.Problem("o item ou a conversa não existe no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound);
 

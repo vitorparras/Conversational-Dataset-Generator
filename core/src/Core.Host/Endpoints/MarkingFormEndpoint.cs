@@ -1,5 +1,6 @@
 using Core.Host.Marking;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,8 @@ namespace Core.Host.Endpoints;
 /// <summary>
 /// The routes that open the form of annotation of an item and of a conversation, of the annotation function only: the core keeps what this load served, the suggestion of the
 /// mechanism in force or nothing, and gives the load the label is sent back with. Nothing comes marked. The form of an item is opened before its text is read: a span is measured on
-/// the text as it was when the form opened, and refused if it changed since. An item or a conversation the domain of the session does not reach answers as an address that does not exist.
+/// the text as it was when the form opened, and refused if it changed since. An item not assigned to the person, a conversation with no item assigned to them, or what the domain of
+/// the session does not reach, answers as an address that does not exist.
 /// </summary>
 internal static class MarkingFormEndpoint
 {
@@ -37,16 +39,19 @@ internal static class MarkingFormEndpoint
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .Gated();
 
-    private static Task<IResult> OfItemAsync(long item, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] MarkingDesk desk) =>
-        OpenAsync((item, null), context, listing, store, desk);
+    private static Task<IResult> OfItemAsync(
+        long item, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] Assignments? assignments, [FromServices] MarkingDesk desk) =>
+        OpenAsync((item, null), context, listing, (store, assignments), desk);
 
     private static Task<IResult> OfBatchAsync(
-        [FromRoute(Name = "conversation")] long batch, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] MarkingDesk desk) =>
-        OpenAsync((null, batch), context, listing, store, desk);
+        [FromRoute(Name = "conversation")] long batch, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store,
+        [FromServices] Assignments? assignments, [FromServices] MarkingDesk desk) =>
+        OpenAsync((null, batch), context, listing, (store, assignments), desk);
 
-    private static async Task<IResult> OpenAsync((long? Item, long? Batch) asked, HttpContext context, DomainListing? listing, Annotations? store, MarkingDesk desk)
+    private static async Task<IResult> OpenAsync(
+        (long? Item, long? Batch) asked, HttpContext context, DomainListing? listing, (Annotations? Store, Assignments? Assignments) kept, MarkingDesk desk)
     {
-        if (listing is null || store is null)
+        if (listing is null || kept is not ({ } store, { } assignments))
         {
             return Results.Problem("o host serve sem banco declarado e não abre o formulário de anotação", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
@@ -58,7 +63,8 @@ internal static class MarkingFormEndpoint
         }
 
         var target = new ServedForm(RequestReader.ReaderOf(context), domain.Id, asked.Item, asked.Batch);
-        if (!await MarkingTarget.ReachesAsync(store, target, context.RequestAborted))
+        if (!await MarkingTarget.IsMineAsync(store, assignments, target, context.RequestAborted)
+            || (asked.Item is { } item && !await store.ReachesAsync(target.Reader, target.Domain, item, context.RequestAborted)))
         {
             return NotFound();
         }

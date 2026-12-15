@@ -1,3 +1,4 @@
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Chain.Append;
@@ -166,17 +167,17 @@ public sealed class DomainGrantRegistry
         return attempt.Outcome;
     }
 
-    /// <summary>One transaction: the grant or the revocation, then its event; the refusal of either leaves nothing written.</summary>
+    /// <summary>One transaction: the grant or the revocation, its event, and the assignments it gives or takes; the refusal of any leaves nothing written.</summary>
     private async Task<Attempt> OnceAsync(string statement, DomainGrantTarget target, DomainGrantOutcome done, CancellationToken cancellationToken)
     {
         var refusal = done;
-        var chain = await CustodyTransaction.AppendAfterAsync(
+        var chain = await CustodyTransaction.RunAsync(
             dataSource,
             async scope =>
             {
                 var (outcome, grantId) = await DomainGrantRows.RowAsync(scope, statement, target, done, cancellationToken).ConfigureAwait(false);
                 refusal = outcome;
-                return grantId is { } id ? EventOf(id, target) : null;
+                return grantId is { } id ? await RecordAsync(scope, id, target, cancellationToken).ConfigureAwait(false) : null;
             },
             cancellationToken).ConfigureAwait(false);
         if (chain is null)
@@ -185,6 +186,17 @@ public sealed class DomainGrantRegistry
         }
 
         return new Attempt(chain.Outcome == CustodyOutcome.Appended ? done : DomainGrantOutcome.ChainRefused, chain.Outcome);
+    }
+
+    private static async Task<CustodyResult> RecordAsync(CustodyScope scope, long grantId, DomainGrantTarget target, CancellationToken cancellationToken)
+    {
+        var appended = await CustodyAppend.AppendAsync(scope, EventOf(grantId, target), cancellationToken).ConfigureAwait(false);
+        if (appended.Outcome == CustodyOutcome.Appended && await AssignmentRule.OnGrantAsync(scope, grantId, cancellationToken).ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
+        {
+            return refused;
+        }
+
+        return await CustodyAppend.CommitIfAppendedAsync(scope, appended, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

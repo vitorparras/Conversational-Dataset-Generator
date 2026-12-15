@@ -80,6 +80,26 @@ internal static class DomainGrantStatements
         ORDER BY (g.revoked_at IS NULL AND g.expires_at > now()) DESC, g.expires_at, g.id
         """;
 
+    /// <summary>Every person who holds the function in the domain by a grant in force there.</summary>
+    internal const string HoldersOfFunction = """
+        SELECT DISTINCT g.person_id FROM public.domain_grant g
+        WHERE g.domain_id = @domain AND public.function_in(g.person_id, g.domain_id) = @function
+        ORDER BY g.person_id
+        """;
+
+    // shortcut: every grant that ever ended is looked at in each round, keep the rounds done when they are thousands.
+    /// <summary>The last grant past its end of each person in each domain where they do not annotate any more.</summary>
+    internal const string EndedGrants = """
+        SELECT max(g.id) FROM public.domain_grant g
+        WHERE g.expires_at <= now() AND g.revoked_at IS NULL AND public.function_in(g.person_id, g.domain_id) IS DISTINCT FROM @annotation
+        GROUP BY g.person_id, g.domain_id
+        """;
+
+    /// <summary>Who the grant is of, where, and whether they hold the function there now, by this grant or by another.</summary>
+    internal const string HolderNow = """
+        SELECT g.person_id, g.domain_id, public.function_in(g.person_id, g.domain_id) IS NOT DISTINCT FROM @function FROM public.domain_grant g WHERE g.id = @grant
+        """;
+
     /// <summary>The grant of the person valid in the domain now, and the reference of its term, whether the person is active or not, which the server judges apart; no row without one.</summary>
     internal const string InForce = """
         SELECT g.id, g.term_reference FROM public.domain_grant g

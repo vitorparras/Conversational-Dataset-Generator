@@ -19,6 +19,7 @@ using Core.Ingestion.Reading;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Connection;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Rotation;
 using Core.Persistence.Content.Sealing;
@@ -298,6 +299,9 @@ internal static class CompositionRoot
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new PersonEmails(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new Annotations(source, provider.GetRequiredService<TimeProvider>())
+                : null!)
+            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
+                ? new Assignments(source, provider.GetRequiredService<TimeProvider>())
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>())

@@ -134,6 +134,23 @@ public sealed class AnnotationTargetRouteTests
     }
 
     [DatabaseFact]
+    public async Task ConversationWithNoItemAssignedToMeAnswersAsOneThatDoesNotExist()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (conversation, message) = await world.MaterialAsync("conversation", Text);
+        var (_, form) = await world.OpenConversationAsync(conversation);
+        await world.RemoveAssignmentAsync(message);
+
+        (HttpStatusCode Status, JsonElement Body)[] answers =
+            [await world.OpenConversationAsync(conversation), await world.PostTargetAsync($"\"conversation\":{conversation}", Label, LoadOf(form))];
+        (HttpStatusCode Status, JsonElement Body)[] missing = [await world.OpenConversationAsync(999_999), await world.PostTargetAsync("\"conversation\":999999", Label, load: null)];
+
+        Assert.All(answers, answer => Assert.Equal(HttpStatusCode.NotFound, answer.Status));
+        Assert.Equal(missing.Select(Detail), answers.Select(Detail));
+        Assert.Empty(await world.ReadAsync(Targets));
+    }
+
+    [DatabaseFact]
     public async Task TargetThatIsNotExactlyOneIsRefused()
     {
         await using var world = await MarkingWorld.CreateAsync();
@@ -154,6 +171,8 @@ public sealed class AnnotationTargetRouteTests
     private static string SpanOf(long item, (int Start, int End) span) => $"\"item\":{item},\"span\":{{\"start\":{span.Start},\"end\":{span.End}}}";
 
     private static string? LoadOf(JsonElement form) => form.GetProperty("load").GetString();
+
+    private static string? Detail((HttpStatusCode Status, JsonElement Body) answer) => answer.Body.GetProperty("detail").GetString();
 
     private static (HttpStatusCode Status, string? Defect) Refusal((HttpStatusCode Status, JsonElement Body) answer) =>
         (answer.Status, answer.Body.GetProperty(MarkingEndpoint.Defect).GetString());

@@ -57,7 +57,7 @@ ALTER TABLE content.annotation
         OR (target_kind = 'span' AND item_id IS NOT NULL AND batch_id IS NULL AND num_nonnulls(span_start, span_end, span_unit) = 3
             AND span_unit = 'code-point' AND span_start >= 0 AND span_start < span_end));
 
--- The load of a restore, as the 202612141700 had it, with the marks of the stale annotations among the tables it puts back.
+-- The load of a restore, as the 202612151000 had it, with the marks of the stale annotations among the tables it puts back.
 CREATE OR REPLACE FUNCTION public.restore_load(table_name text, rows jsonb) RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $load$
 DECLARE
     target regclass;
@@ -74,7 +74,7 @@ BEGIN
                               'content.item_text', 'content.item_listing', 'content.item_cleared', 'content.reversal_map', 'content.item_emptied', 'content.replication_occurrence',
                               'content.replication_mark', 'content.marker_in_use', 'content.item_marker', 'content.sanitization_rerun', 'content.sanitization_rerun_item', 'content.date_shift',
                               'content.reversal_request', 'content.reversal_authorization', 'content.reversal_revelation',
-                              'content.taxonomy_version', 'content.annotation', 'content.annotation_stale') THEN
+                              'content.taxonomy_version', 'content.annotation', 'content.annotation_stale', 'content.assignment') THEN
             RAISE EXCEPTION 'the table is not one the load puts back' USING ERRCODE = 'CE005';
         END IF;
 

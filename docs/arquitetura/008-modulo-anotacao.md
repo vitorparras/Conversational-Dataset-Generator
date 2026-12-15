@@ -4,9 +4,9 @@
 > Estado no código: `core/src/Core.Annotation` carrega a taxonomia de cada domínio na partida e
 > julga a anotação de um item, de um trecho ou de uma conversa antes de gravá-la, com a procedência
 > derivada do que o formulário serviu; a tabela `content.annotation` guarda a anotação com o evento
-> na cadeia, e `content.annotation_stale`, a de trecho cujo texto mudou. Da sugestão só existe o
-> mecanismo de exercício; a seleção na tela e a independência ainda não existem. Ver a
-> [anotação](../roadmap/007-anotacao.md).
+> na cadeia, a `content.annotation_stale`, a de trecho cujo texto mudou, e a `content.assignment`,
+> quem anota cada item. Da sugestão só existe o mecanismo de exercício; a seleção na tela e a
+> independência ainda não existem. Ver a [anotação](../roadmap/007-anotacao.md).
 
 A anotação é onde o trabalho humano acontece. O que o software faz aqui é tirar do caminho tudo o
 que não é decidir, e registrar com exatidão o que foi decidido — inclusive como foi decidido.
@@ -30,6 +30,27 @@ da versão, a alteração e a remoção, e a gravação sem o seu evento na cade
 
 Fala com a validação, que mede o que foi produzido aqui, com o controle de acesso, que decide quem
 alcança qual domínio, e com a custódia.
+
+## Quem anota cada item
+
+Todo item aceito do domínio é atribuído a toda pessoa com concessão de Anotação ali. A regra roda no
+aceite do lote e na concessão, dentro da mesma transação, como sistema. A revogação, ou a concessão
+de outra função, remove as atribuições da pessoa. No vencimento o domínio se fecha à pessoa na hora,
+e a rodada diária das concessões remove as atribuições dela. Remover atribuição nunca remove
+anotação. A atribuição e a remoção pedidas por uma pessoa existem no serviço (`Assignments`), ainda
+sem tela; atribuir a quem não anota no domínio é recusado, e a recusa vai para a cadeia. Cada ato
+grava um evento por pessoa, apontando o lote, a concessão ou o item, e o banco recusa a linha sem
+ele; só as linhas que a migração criou, para o acervo já aceito, não têm.
+
+A lista de cada pessoa traz o que foi atribuído a ela e ela ainda não anotou; "não foi possível
+decidir" também é decisão e tira o item da lista. Item não atribuído responde como endereço que não
+existe, na tela e na gravação. A conversa inteira só responde a quem tem ao menos um item dela
+atribuído; para as demais pessoas, também não existe.
+
+O estado do item sai da contagem e nunca é gravado: não iniciado, sem nenhuma anotação; parcial, com
+alguma e com pessoa atribuída que ainda não anotou, e diz quantas faltam; fechado, sem ninguém
+faltando. É para a Curadoria e para a medida; quem anota só vê a própria parte, e o banco não lhe
+mostra a atribuição de outra pessoa.
 
 ## Assistida, e quem determina a origem do rótulo
 

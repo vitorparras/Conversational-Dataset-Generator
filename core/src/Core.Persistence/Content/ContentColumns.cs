@@ -63,6 +63,9 @@ public static class ContentColumns
     /// <summary>The table of the marks of the annotations of a span whose text changed, written by the database: identifiers and a moment, never a word of the material.</summary>
     public static string AnnotationStale => "annotation_stale";
 
+    /// <summary>The table of the assignments, which says who annotates which item: identifiers and moments, never a state nor a word of the material.</summary>
+    public static string Assignment => "assignment";
+
     /// <summary>The text as it arrived.</summary>
     public static ProtectedColumn RawText => new(ItemText, "raw_text", LabelPurpose.RawText);
 
@@ -304,5 +307,13 @@ public static class ContentColumns
         new(AnnotationStale, "domain_id", ClearKind.Domain),
         new(AnnotationStale, "annotation_id", ClearKind.Identifier),
         new(AnnotationStale, "marked_at", ClearKind.Moment),
+        new(Assignment, "id", ClearKind.Identifier),
+        new(Assignment, "domain_id", ClearKind.Domain),
+        new(Assignment, "person_id", ClearKind.Identifier),
+        new(Assignment, "item_id", ClearKind.Identifier),
+        new(Assignment, "made_by", ClearKind.Identifier),
+        new(Assignment, "made_at", ClearKind.Moment),
+        new(Assignment, "removed_by", ClearKind.Identifier),
+        new(Assignment, "removed_at", ClearKind.Moment),
     ];
 }

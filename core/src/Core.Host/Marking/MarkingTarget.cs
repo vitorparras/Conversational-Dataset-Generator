@@ -2,17 +2,18 @@ using Core.Annotation;
 using Core.Boundary.Text;
 using Core.Host.Endpoints;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Reading;
 
 namespace Core.Host.Marking;
 
-/// <summary>What an annotation is of, asked of the database under the grant of the person: whether the target is reached, and where in the text a span falls.</summary>
+/// <summary>What an annotation is of, asked of the database under the grant of the person: whether the target is theirs, and where in the text a span falls.</summary>
 internal static class MarkingTarget
 {
-    /// <summary>Whether the item, or the conversation, is one of the domain of the session.</summary>
-    internal static Task<bool> ReachesAsync(Annotations store, ServedForm target, CancellationToken cancellationToken) => target.Batch is { } batch
+    /// <summary>Whether the item, or at least one item of the conversation, is assigned to the person in the domain of the session.</summary>
+    internal static Task<bool> IsMineAsync(Annotations store, Assignments assignments, ServedForm target, CancellationToken cancellationToken) => target.Batch is { } batch
         ? store.ReachesConversationAsync(target.Reader, target.Domain, batch, cancellationToken)
-        : store.ReachesAsync(target.Reader, target.Domain, target.Item ?? 0, cancellationToken);
+        : assignments.IsMineAsync(target.Domain, target.Reader, target.Item ?? 0, cancellationToken);
 
     /// <summary>
     /// Where the span selected falls in the text the form was opened on, or why it is refused; neither when the text could not be opened. The form of the item is asked before the

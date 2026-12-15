@@ -42,6 +42,7 @@ public sealed record ContentActor
         SystemWork.GuaranteeCheck => "guarantee_check",
         SystemWork.SubmissionCleanUp => "submission_cleanup",
         SystemWork.Taxonomy => "taxonomy",
+        SystemWork.Assignment => "assignment",
         _ => throw new ArgumentOutOfRangeException(nameof(work), work, "The work is not one the database knows."),
     };
 }

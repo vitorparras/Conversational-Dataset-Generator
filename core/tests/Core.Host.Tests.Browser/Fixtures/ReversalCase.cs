@@ -139,6 +139,7 @@ internal sealed class ReversalCase : IAsyncDisposable
             written.Add(added.ItemId ?? throw new InvalidOperationException("The message was not written."));
         }
 
+        await SeededAssignments.EveryoneAsync(Host.Database, 1);
         return written;
     }
 

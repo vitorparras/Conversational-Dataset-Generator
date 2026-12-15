@@ -43,7 +43,7 @@ public sealed class CatalogReadingTests
         var result = await AppStartup.CheckAsync(database, dataSource => new RlsForceCheck(dataSource));
 
         AssertPassedOn("RlsForce", result);
-        Assert.StartsWith("22 tabela(s)", result.Message, StringComparison.Ordinal);
+        Assert.StartsWith("23 tabela(s)", result.Message, StringComparison.Ordinal);
     }
 
     [DatabaseFact]

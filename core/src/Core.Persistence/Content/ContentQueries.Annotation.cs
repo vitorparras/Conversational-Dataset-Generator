@@ -19,9 +19,10 @@ public static partial class ContentQueries
     /// <summary>The clearance of the item, written again at each change of its text; no row when nothing of it can be read.</summary>
     internal const string ReadItemClearance = "SELECT id FROM content.item_cleared WHERE item_id = @id";
 
-    /// <summary>Whether the batch is a conversation of the domain declared, accepted, which is what is annotated as a whole above its messages.</summary>
+    /// <summary>The batch is an accepted conversation of the domain declared, with at least one item assigned to the person declared; no row otherwise.</summary>
     internal const string ReadConversationReached =
-        "SELECT true FROM content.ingestion_batch WHERE id = @id AND state = 'accepted' AND declared_form = 'conversation'";
+        "SELECT true FROM content.ingestion_batch b WHERE b.id = @id AND b.state = 'accepted' AND b.declared_form = 'conversation' AND EXISTS (SELECT 1 FROM content.assignment a "
+        + "JOIN content.item_listing l ON l.item_id = a.item_id WHERE l.batch_id = b.id AND a.person_id = public.declared_person() AND " + InForce + ")";
 
     /// <summary>The item, the limits of the span and whether it is stale, of an annotation of a span the actor reaches.</summary>
     internal const string ReadAnnotatedSpan = "SELECT a.item_id, a.span_start, a.span_end, EXISTS (SELECT 1 FROM content.annotation_stale s WHERE s.annotation_id = a.id) "

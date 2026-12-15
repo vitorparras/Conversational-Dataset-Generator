@@ -439,6 +439,12 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "core.annotation": {
+        "type": "Project",
+        "dependencies": {
+          "Core.Platform": "[0.1.0, )"
+        }
+      },
       "core.ingestion.contracts": {
         "type": "Project",
         "dependencies": {

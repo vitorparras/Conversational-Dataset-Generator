@@ -9,6 +9,7 @@ using Core.Host.Marking;
 using Core.Host.Operators;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
@@ -24,7 +25,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Core.Host.Tests.Annotation;
 
 /// <summary>
-/// The two domains of the submissions with an item each, the taxonomy of the first loaded and recorded by the check of the start from the synthetic files, and the person of the
+/// The two domains of the submissions with an item each, assigned to who annotates there, the taxonomy of the first loaded and recorded by the check of the start from the synthetic files, and the person of the
 /// annotation granted only the first, behind the real gate with the routes of the form and of the recording. The mechanism of suggestion and the loads of the form are read on
 /// each request, so a test changes the mechanism or loses the loads as a restart would.
 /// </summary>
@@ -84,6 +85,8 @@ internal sealed class MarkingWorld : IAsyncDisposable
             items.Add(Assert.NotNull(written.ItemId));
         }
 
+        await SeededAssignments.EveryoneAsync(database, SubmissionWorld.Domain);
+        await SeededAssignments.EveryoneAsync(database, SubmissionWorld.OtherDomain);
         await SeededGrants.RevokeAsync(database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.OtherDomain));
         var kept = new TaxonomiesInForce();
         var check = await new TaxonomyCheck(
@@ -97,8 +100,8 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
-                .AddSingleton(new Annotations(source, TimeProvider.System))
-                .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(ReadingDesk.Of)
+                .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System))
+                .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
                 .AddTransient(_ => new MarkingDesk(kept, world.Mechanism, world.Forms)),
             routes =>
             {
@@ -114,13 +117,14 @@ internal sealed class MarkingWorld : IAsyncDisposable
     /// <summary>Loses every load of the form, as a restart of the host does.</summary>
     internal void Restart() => Forms = new MarkingForms(Clock);
 
-    /// <summary>A material of the form given in an accepted batch of its own in the domain of the session, of one item with the pseudonymized text given.</summary>
+    /// <summary>A material of the form given in an accepted batch of its own in the domain of the session, of one item with the pseudonymized text given, assigned to who annotates there.</summary>
     internal async Task<(long Batch, long Item)> MaterialAsync(string form, string text)
     {
         await submissions.Database.RunAsOwnerAsync(SeededBatches.StatementsOfForm(SubmissionWorld.Domain, form));
         var batch = long.Parse(Assert.Single(await ReadAsync("SELECT max(id)::text FROM content.ingestion_batch")), CultureInfo.InvariantCulture);
         var written = await new ContentWriter(submissions.DataSource, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person))
             .AddPseudonymizedItemAsync(SubmissionWorld.Domain, batch, ItemTexts.PseudonymizedItem("zqx-bruto", "zqx-limpo", text), Token);
+        await SeededAssignments.EveryoneAsync(submissions.Database, SubmissionWorld.Domain);
         return (batch, Assert.NotNull(written.ItemId));
     }
 
@@ -154,6 +158,22 @@ internal sealed class MarkingWorld : IAsyncDisposable
         var json = "{" + target + "," + (load is null ? string.Empty : "\"load\":\"" + load + "\",") + label[1..];
         using var response = await Host.PostAsync(MarkingEndpoint.Route, json, session, Token);
         return (response.StatusCode, await BodyAsync(response));
+    }
+
+    /// <summary>Another accepted item of the domain of the session, written after the assignments, so nobody has it.</summary>
+    internal async Task<long> ItemNotAssignedAsync()
+    {
+        var writer = new ContentWriter(submissions.DataSource, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person));
+        var item = ItemTexts.PseudonymizedItem("zqx-bruto-b", null, "zqx-pseudonimizado-b");
+        return Assert.NotNull((await writer.AddPseudonymizedItemAsync(SubmissionWorld.Domain, SubmissionWorld.Domain, item, Token)).ItemId);
+    }
+
+    /// <summary>Takes the assignment of the item given from the person of the session, as the service does it.</summary>
+    internal async Task RemoveAssignmentAsync(long item)
+    {
+        var removed = await new Assignments(submissions.DataSource, TimeProvider.System)
+            .RemoveAsync(new AssignmentRequest(SubmissionWorld.Domain, item, SubmissionWorld.Person, SubmissionWorld.Person), Token);
+        Assert.Equal(AssignmentOutcome.Removed, removed.Outcome);
     }
 
     /// <summary>The first column of the rows the statement reads as the owner, inside the domain of the session, as the policy of the table asks.</summary>

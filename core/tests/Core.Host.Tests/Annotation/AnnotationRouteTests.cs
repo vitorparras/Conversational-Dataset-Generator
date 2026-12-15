@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Core.Host.Endpoints;
+using Core.Host.Marking;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Tests.Fixtures;
 
@@ -126,6 +127,22 @@ public sealed class AnnotationRouteTests
     }
 
     [DatabaseFact]
+    public async Task ItemNotAssignedToMeAnswersAsOneThatDoesNotExist()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        const string Label = """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""";
+        var loose = await world.ItemNotAssignedAsync();
+        var load = world.Forms.Issue(new ServedForm(SubmissionWorld.Person, SubmissionWorld.Domain, loose));
+
+        (HttpStatusCode Status, JsonElement Body)[] answers = [await world.OpenAsync(loose), await world.PostAsync(loose, Label), await world.PostWithAsync(loose, Label, load)];
+        (HttpStatusCode Status, JsonElement Body)[] missing = [await world.OpenAsync(999_999), await world.PostAsync(999_999, Label), await world.PostAsync(999_999, Label)];
+
+        Assert.All(answers, answer => Assert.Equal(HttpStatusCode.NotFound, answer.Status));
+        Assert.Equal(missing.Select(answer => (answer.Status, Detail(answer.Body))), answers.Select(answer => (answer.Status, Detail(answer.Body))));
+        Assert.Empty(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
     public async Task CorrectionPointsTheOneBeforeOnlyOnce()
     {
         await using var world = await MarkingWorld.CreateAsync();
@@ -155,4 +172,6 @@ public sealed class AnnotationRouteTests
         Assert.Empty(await world.ReadAsync(Rows));
         Assert.Empty(await world.ReadAsync(Events));
     }
+
+    private static string? Detail(JsonElement problem) => problem.GetProperty("detail").GetString();
 }

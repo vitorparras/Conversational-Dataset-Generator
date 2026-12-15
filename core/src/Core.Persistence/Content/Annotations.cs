@@ -37,7 +37,7 @@ public sealed class Annotations
     public async Task<bool> ReachesAsync(long person, int domainId, long itemId, CancellationToken cancellationToken) =>
         await new Reading.MaterialOutlineReader(dataSource).ReadAsync(ContentActor.Person(person), domainId, itemId, cancellationToken).ConfigureAwait(false) is not null;
 
-    /// <summary>Whether the batch is an accepted conversation of the domain, which the person annotates as a whole.</summary>
+    /// <summary>Whether the batch is an accepted conversation of the domain with at least one item assigned to the person, who annotates it as a whole.</summary>
     /// <param name="person">The person of the session.</param>
     /// <param name="domainId">The domain of the session.</param>
     /// <param name="batchId">The batch of the conversation asked.</param>

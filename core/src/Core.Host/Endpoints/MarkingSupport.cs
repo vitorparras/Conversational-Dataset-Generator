@@ -24,9 +24,10 @@ internal static class MarkingSupport
             return offered;
         }
 
-        foreach (var part in MaterialBlocks.In(view.Parts, view.Block).Where(part => !part.Emptied && (target.Material is not null || part.ItemId == target.Item)))
+        var shown = MaterialBlocks.In(view.Parts, view.Block).Where(part => !part.Emptied).Select(part => part.ItemId);
+        foreach (var item in shown.Where(item => target.Material is not null || item == target.Item))
         {
-            offered[part.ItemId] = await store.ClearanceOfAsync(target.Reader, target.Domain, part.ItemId, cancellationToken);
+            offered[item] = await store.ClearanceOfAsync(target.Reader, target.Domain, item, cancellationToken);
         }
 
         return offered;

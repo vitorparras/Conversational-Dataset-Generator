@@ -1,0 +1,57 @@
+using Core.Annotation;
+using Core.Annotation.Suggesting;
+using Core.Host.Marking;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Core.Host.Tests.Annotation;
+
+/// <summary>The loads of the form kept in memory: known until their term, to whom and for what they were served, and in the one desk the root builds with the mechanism chosen.</summary>
+public sealed class MarkingFormsTests
+{
+    private static readonly ServedForm Served = new(1, 2, 3) { Suggestion = new Suggestion(["zqx-cat-a"], "zqx-cat-a"), Version = "zqx-versao" };
+
+    private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
+
+    [Fact]
+    public void LoadIsKnownUntilItsTermAndNeverAfter()
+    {
+        var forms = new MarkingForms(clock);
+        var load = forms.Issue(Served);
+
+        clock.Advance(TimeSpan.FromHours(8) - TimeSpan.FromSeconds(1));
+        var before = forms.Of(load, new ServedForm(1, 2, 3));
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var after = forms.Of(load, new ServedForm(1, 2, 3));
+
+        Assert.Equal(Served, before);
+        Assert.Null(after);
+    }
+
+    [Theory]
+    [InlineData(9, 2, 3)]
+    [InlineData(1, 9, 3)]
+    [InlineData(1, 2, 9)]
+    public void LoadOfAnotherPersonDomainOrItemIsUnknown(long reader, int domain, long item)
+    {
+        var forms = new MarkingForms(clock);
+        var load = forms.Issue(Served);
+
+        Assert.Null(forms.Of(load, new ServedForm(reader, domain, item)));
+    }
+
+    [Theory]
+    [InlineData("exercise", "exercicio-1")]
+    [InlineData("none", null)]
+    public void RootRegistersOneDeskWithTheMechanismOfTheConfiguration(string kind, string? version)
+    {
+        var services = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddSingleton(new TaxonomiesInForce());
+        CompositionRoot.AddMarking(services, new Dictionary<string, string> { ["Suggestion:Kind"] = kind });
+        using var root = services.BuildServiceProvider();
+
+        var desk = root.GetRequiredService<MarkingDesk>();
+
+        Assert.Equal(version, desk.Mechanism.Version);
+        Assert.Same(desk, root.GetRequiredService<MarkingDesk>());
+    }
+}

@@ -283,7 +283,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MarkingForm"
+                  "$ref": "#/components/schemas/OpenedMarking"
                 }
               }
             }
@@ -1179,7 +1179,7 @@
         ],
         "description": "What the installation declares itself to be, shown by the name the configuration takes."
       },
-      "MarkingForm": {
+      "OpenedMarking": {
         "required": [
           "load",
           "suggestion"
@@ -1681,10 +1681,12 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "The categories suggested, in the order of the version."
           },
           "principal": {
-            "type": "string"
+            "type": "string",
+            "description": "The principal suggested, one of the categories."
           }
         },
         "additionalProperties": false,

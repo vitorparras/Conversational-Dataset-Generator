@@ -28,9 +28,17 @@ internal static class SuggestionMechanismRules
             .Select(name => new Violation(file.Path, SourceFile.LineOf(name), $"{name.Identifier.ValueText}: a mechanism of suggestion reads no annotation"));
 
     private static IEnumerable<Violation> Literals(SourceFile file) =>
-        file.Root.DescendantNodes().OfType<LiteralExpressionSyntax>()
-            .Where(literal => literal.IsKind(SyntaxKind.StringLiteralExpression) && literal.Token.ValueText.Contains("annotation", StringComparison.OrdinalIgnoreCase))
-            .Select(literal => new Violation(file.Path, SourceFile.LineOf(literal), "a statement over the annotations: a mechanism of suggestion reads no annotation"));
+        file.Root.DescendantNodes()
+            .Where(node => TextOf(node).Contains("annotation", StringComparison.OrdinalIgnoreCase))
+            .Select(node => new Violation(file.Path, SourceFile.LineOf(node), "a statement over the annotations: a mechanism of suggestion reads no annotation"));
+
+    /// <summary>The text of a literal, or of a piece of an interpolated one; empty for any other node.</summary>
+    private static string TextOf(SyntaxNode node) => node switch
+    {
+        LiteralExpressionSyntax literal when literal.IsKind(SyntaxKind.StringLiteralExpression) => literal.Token.ValueText,
+        InterpolatedStringTextSyntax text => text.TextToken.ValueText,
+        _ => string.Empty,
+    };
 
     /// <summary>A type of the annotation, as AnnotationLabel or Annotations, or the persistence; the namespace of the module, Annotation alone, is neither.</summary>
     private static bool ReadsAnnotations(string name) =>

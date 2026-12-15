@@ -23,6 +23,6 @@ public sealed class SuggestionMechanismTests
 
         var violations = SuggestionMechanismRules.Check([fixture]);
 
-        Assert.Equal([1, 7, 9], violations.Select(violation => violation.Line));
+        Assert.Equal([1, 7, 9, 11], violations.Select(violation => violation.Line));
     }
 }

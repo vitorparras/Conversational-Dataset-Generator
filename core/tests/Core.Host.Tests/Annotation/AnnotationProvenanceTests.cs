@@ -16,9 +16,9 @@ public sealed class AnnotationProvenanceTests
 {
     private const string Provenances = "SELECT concat_ws('|', provenance, coalesce(suggestion_version, '-')) FROM content.annotation ORDER BY id";
 
-    private const string Suggested = """{"categories":["zqx-cat-b"],"principals":["zqx-cat-b"],"axes":{"zqx-eixo":"alto"}}""";
+    private const string Suggested = """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""";
 
-    private const string Own = """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""";
+    private const string Own = """{"categories":["zqx-cat-b"],"principals":["zqx-cat-b"],"axes":{"zqx-eixo":"alto"}}""";
 
     [DatabaseFact]
     public async Task NothingComesPreselected()
@@ -31,7 +31,7 @@ public sealed class AnnotationProvenanceTests
 
         Assert.Equal(HttpStatusCode.OK, opened);
         Assert.Equal(["load", "suggestion"], form.EnumerateObject().Select(member => member.Name));
-        Assert.Equal(["zqx-cat-b"], form.GetProperty("suggestion").GetProperty("categories").EnumerateArray().Select(category => category.GetString()));
+        Assert.Equal(["zqx-cat-a"], form.GetProperty("suggestion").GetProperty("categories").EnumerateArray().Select(category => category.GetString()));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "NoCategory"), (sent, refused.GetProperty(MarkingEndpoint.Defect).GetString()));
         Assert.Empty(await world.ReadAsync(Provenances));
     }
@@ -43,7 +43,7 @@ public sealed class AnnotationProvenanceTests
         world.Mechanism = SuggestionMechanism.Exercise;
 
         var (equal, _) = await world.PostAsync(world.Item, Suggested);
-        var (part, _) = await world.PostAsync(world.Item, """{"categories":["zqx-cat-b","zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""");
+        var (part, _) = await world.PostAsync(world.Item, """{"categories":["zqx-cat-b","zqx-cat-a"],"principals":["zqx-cat-b"],"axes":{"zqx-eixo":"alto"}}""");
         var (nothing, _) = await world.PostAsync(world.Item, Own);
         world.Mechanism = SuggestionMechanism.None;
         var (unserved, _) = await world.PostAsync(world.Item, Suggested);
@@ -75,7 +75,7 @@ public sealed class AnnotationProvenanceTests
 
         Assert.Equal(HttpStatusCode.Created, status);
         Assert.Equal(
-            ["created|-|zqx-cat-a|zqx-cat-a|zqx-eixo/alto"],
+            ["created|-|zqx-cat-b|zqx-cat-b|zqx-eixo/alto"],
             await world.ReadAsync(
                 "SELECT concat_ws('|', provenance, coalesce(suggestion_version, '-'), categories, principal, axis_values) FROM content.annotation ORDER BY id"));
     }
@@ -103,13 +103,10 @@ public sealed class AnnotationProvenanceTests
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (_, form) = await world.OpenAsync(world.Item);
-        var expired = form.GetProperty("load").GetString();
-        world.Clock.Advance(TimeSpan.FromHours(8));
         string?[] loads =
         [
             null,
             "zqx-ficha-desconhecida",
-            expired,
             world.Forms.Issue(new ServedForm(SubmissionWorld.Person + 1, SubmissionWorld.Domain, world.Item)),
             world.Forms.Issue(new ServedForm(SubmissionWorld.Person, SubmissionWorld.OtherDomain, world.Item)),
             world.Forms.Issue(new ServedForm(SubmissionWorld.Person, SubmissionWorld.Domain, world.OtherItem)),
@@ -117,12 +114,19 @@ public sealed class AnnotationProvenanceTests
 
         foreach (var load in loads)
         {
+            await AssertRefusedAsync(load);
+        }
+
+        world.Clock.Advance(TimeSpan.FromHours(8));
+        await AssertRefusedAsync(form.GetProperty("load").GetString());
+        Assert.Empty(await world.ReadAsync(Provenances));
+
+        async Task AssertRefusedAsync(string? load)
+        {
             var (status, body) = await world.PostWithAsync(world.Item, Own, load);
 
             Assert.Equal((HttpStatusCode.UnprocessableEntity, "LoadRefused"), (status, body.GetProperty(MarkingEndpoint.Defect).GetString()));
         }
-
-        Assert.Empty(await world.ReadAsync(Provenances));
     }
 
     [DatabaseFact]

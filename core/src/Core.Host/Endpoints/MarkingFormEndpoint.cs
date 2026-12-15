@@ -21,7 +21,7 @@ internal static class MarkingFormEndpoint
             .WithName("OpenAnnotationForm")
             .WithTags("Anotação")
             .WithSummary("Abre o formulário de anotação de um item: a ficha da carga e a sugestão a mostrar, sem nada marcado.")
-            .Produces<MarkingForm>()
+            .Produces<OpenedMarking>()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
             .Gated();
@@ -35,13 +35,13 @@ internal static class MarkingFormEndpoint
 
         var domain = await ActiveDomain.OfAsync(context, (name, token) => GrantedDomains.IdOfAsync(listing, name, token));
         var person = RequestReader.ReaderOf(context);
-        if (domain is null || desk.Taxonomies.Of(domain.Id) is not { } loaded || !await store.ReachesAsync(person, domain.Id, item, context.RequestAborted))
+        if (domain is null || desk.InForce.Of(domain.Id) is not { } loaded || !await store.ReachesAsync(person, domain.Id, item, context.RequestAborted))
         {
             return Results.Problem("o item não existe no domínio da sessão", statusCode: StatusCodes.Status404NotFound);
         }
 
         var suggestion = desk.Mechanism.Suggest(loaded.Taxonomy);
         var load = desk.Forms.Issue(new ServedForm(person, domain.Id, item) { Suggestion = suggestion, Version = suggestion is null ? null : desk.Mechanism.Version });
-        return Results.Ok(new MarkingForm(load, suggestion));
+        return Results.Ok(new OpenedMarking(load, suggestion));
     }
 }

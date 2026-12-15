@@ -118,6 +118,11 @@ internal static class CompositionRoot
     internal static void AddGrants(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
         _ = services.AddSingleton(provider => GrantDesk.Of(provider, values)).AddHostedService(provider => GrantEndingService.Of(provider, values));
 
+    /// <summary>The desk of the annotation, one for the host, so that a load given by the form is known when its label comes back, with the mechanism the configuration chose.</summary>
+    internal static void AddMarking(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
+        _ = services.AddSingleton(provider => new MarkingDesk(
+            provider.GetRequiredService<TaxonomiesInForce>(), SuggestionConfiguration.MechanismOf(values), new MarkingForms(provider.GetRequiredService<TimeProvider>())));
+
     /// <summary>What the checks need before the host's container exists: redacted logging, the server checks and the language service's supervision, which the host then adopts.</summary>
     private static ServiceProvider StartupServices(ConfigurationLoadResult loaded, FileLoggerProvider? fileLog, DatabaseSettings database)
     {
@@ -228,6 +233,7 @@ internal static class CompositionRoot
         Compose(builder, loaded.View, fileLog);
         AddAnalysis(builder.Services, loaded.Values, analyzeTimeout);
         AddGrants(builder.Services, loaded.Values);
+        AddMarking(builder.Services, loaded.Values);
         _ = builder.Services
             .AddSingleton(PasswordConfiguration.Derivation(loaded.Values))
             .AddSingleton(VerificationConfiguration.Schedule(loaded.Values))
@@ -238,8 +244,6 @@ internal static class CompositionRoot
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))
             .AddSingleton(provider => SampleReviewParts.DeskOf(provider, loaded.Values))
             .AddSingleton(provider => ProgressDesk.Of(provider, loaded.Values))
-            .AddSingleton(provider => new MarkingDesk(
-                provider.GetRequiredService<TaxonomiesInForce>(), SuggestionConfiguration.MechanismOf(loaded.Values), new MarkingForms(provider.GetRequiredService<TimeProvider>())))
             .AddSingleton(_ => new ServerAuditLog(AuditConfiguration.ServerLogDirectory(loaded.Values)))
             .AddSingleton(provider => new ChainAlerts(
                 MailConfiguration.Declaration(loaded.Values),

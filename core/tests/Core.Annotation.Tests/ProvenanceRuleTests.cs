@@ -43,6 +43,14 @@ public sealed class ProvenanceRuleTests
     }
 
     [Fact]
+    public void ACategoryRemovedWithThePrincipalKeptIsCorrected()
+    {
+        var provenance = ProvenanceRule.Of(Served, Decided(["zqx-cat-a"], "zqx-cat-a"));
+
+        Assert.Equal(Provenance.Corrected, provenance);
+    }
+
+    [Fact]
     public void NothingInCommonIsCreated()
     {
         var provenance = ProvenanceRule.Of(Served, Decided(["zqx-cat-a1"], "zqx-cat-a1"));

@@ -32,16 +32,16 @@ internal sealed class MarkingForms(TimeProvider time)
     /// <summary>What the load served, when it is known, unexpired, and was served to the same person for the same item of the same domain; otherwise none.</summary>
     internal ServedForm? Of(string? load, ServedForm asked) =>
         load is not null && served.TryGetValue(load, out var kept) && time.GetUtcNow() < kept.Until
-            && (kept.Form.Person, kept.Form.Domain, kept.Form.Item) == (asked.Person, asked.Domain, asked.Item)
+            && (kept.Form.Reader, kept.Form.Domain, kept.Form.Item) == (asked.Reader, asked.Domain, asked.Item)
             ? kept.Form
             : null;
 }
 
 /// <summary>What one load of the form served.</summary>
-/// <param name="Person">The person of the session it was served to.</param>
+/// <param name="Reader">The person of the session it was served to.</param>
 /// <param name="Domain">The domain of the session.</param>
 /// <param name="Item">The item the form is of.</param>
-internal sealed record ServedForm(long Person, int Domain, long Item)
+internal sealed record ServedForm(long Reader, int Domain, long Item)
 {
     /// <summary>The suggestion shown; none when the mechanism suggested nothing.</summary>
     public Suggestion? Suggestion { get; init; }

@@ -42,7 +42,7 @@ internal static class MarkingEndpoint
         }
 
         var domain = await ActiveDomain.OfAsync(context, (name, token) => GrantedDomains.IdOfAsync(listing, name, token));
-        if (domain is null || desk.Taxonomies.Of(domain.Id) is not { } loaded)
+        if (domain is null || desk.InForce.Of(domain.Id) is not { } loaded)
         {
             return Results.Problem("o domínio da sessão não tem taxonomia carregada; ela é carregada na partida do host", statusCode: StatusCodes.Status404NotFound);
         }
@@ -78,9 +78,9 @@ internal static class MarkingEndpoint
             statusCode: StatusCodes.Status422UnprocessableEntity,
             extensions: new Dictionary<string, object?> { [Defect] = defect.ToString() });
 
-    private static IResult Answer(AnnotationResult result, AnnotationRow row, AnnotationLabel label) => result.Outcome switch
+    private static IResult Answer(AnnotationResult result, AnnotationRow row, AnnotationLabel judged) => result.Outcome switch
     {
-        AnnotationOutcome.Recorded => Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, label.Principal, label.PrincipalDerived)),
+        AnnotationOutcome.Recorded => Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, judged.Principal, judged.PrincipalDerived)),
         AnnotationOutcome.ItemNotFound => Results.Problem("o item não existe no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
         AnnotationOutcome.CorrectedNotFound => Results.Problem(
             "a anotação a corrigir não existe neste item do domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),

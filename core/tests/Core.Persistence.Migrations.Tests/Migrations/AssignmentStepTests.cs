@@ -6,7 +6,7 @@ namespace Core.Persistence.Tests.Migrations;
 
 /// <summary>
 /// The step of the assignments over a database that already holds accepted items and grants: each accepted item goes to who annotates in its domain, and an item of an open batch, an
-/// emptied one, a grant past its end and a grant of another function give nothing.
+/// emptied one, a grant past its end and a grant of another function give nothing. A grant from before the grants said their function counts by the function of the registry.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AssignmentStepTests
@@ -19,10 +19,10 @@ public sealed class AssignmentStepTests
     /// </summary>
     private static readonly string Written =
         "INSERT INTO public.domain (name) VALUES ('zqx-dominio-a'), ('zqx-dominio-b'); "
-        + "INSERT INTO public.person (name, function_name) VALUES ('zqx-a', 'Anotação'), ('zqx-b', 'Curadoria do acervo'), ('zqx-c', 'Anotação'), ('zqx-d', 'Anotação'); "
+        + "INSERT INTO public.person (name, function_name) VALUES ('zqx-a', 'Anotação'), ('zqx-b', 'Curadoria do acervo'), ('zqx-c', 'Anotação'), ('zqx-d', 'Anotação'), ('zqx-e', 'Anotação'); "
         + "INSERT INTO public.domain_grant (person_id, domain_id, granted_at, expires_at, purpose, term_reference, function_name) "
         + "SELECT v.person, v.domain, now() - interval '9 days', now() + v.days * interval '1 day', 'zqx-finalidade: os testes', 'zqx-termo/1', v.held "
-        + "FROM (VALUES (1, 1, 30, 'Anotação'), (2, 1, 30, 'Curadoria do acervo'), (3, 1, -1, 'Anotação'), (4, 2, 30, 'Anotação')) AS v (person, domain, days, held); "
+        + "FROM (VALUES (1, 1, 30, 'Anotação'), (2, 1, 30, 'Curadoria do acervo'), (3, 1, -1, 'Anotação'), (4, 2, 30, 'Anotação'), (5, 1, 30, NULL)) AS v (person, domain, days, held); "
         + "BEGIN; SET LOCAL session_replication_role = replica; ALTER TABLE content.ingestion_batch DISABLE TRIGGER USER; ALTER TABLE content.item_text DISABLE TRIGGER USER; "
         + "INSERT INTO content.ingestion_batch (id, domain_id, opened_by, condition, state, closed_at) OVERRIDING SYSTEM VALUE "
         + "VALUES (41, 1, 1, 'known', 'accepted', now()), (42, 1, 1, 'known', 'open', NULL), (43, 2, 1, 'known', 'accepted', now()); "
@@ -45,7 +45,7 @@ public sealed class AssignmentStepTests
         var result = await database.MigrateAsync(EmbeddedMigrations.Load());
 
         Assert.Equal((MigrationOutcome.Applied, true), (result.Outcome, result.Applied.Contains(Step)));
-        Assert.Equal("1,1,7;2,4,9", await AssignedAsync(database));
+        Assert.Equal("1,1,7;1,5,7;2,4,9", await AssignedAsync(database));
     }
 
     // Read as the superuser, past the row policy of each domain.
@@ -53,7 +53,7 @@ public sealed class AssignmentStepTests
     {
         await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
         await using var command = new NpgsqlCommand(
-            "SELECT string_agg(concat_ws(',', domain_id, person_id, item_id, made_by, removed_at), ';' ORDER BY item_id) FROM content.assignment", connection);
+            "SELECT string_agg(concat_ws(',', domain_id, person_id, item_id, made_by, removed_at), ';' ORDER BY item_id, person_id) FROM content.assignment", connection);
         return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
     }
 }

@@ -9,7 +9,7 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// The assignment of the items (issue 135): two people hold the same item and neither learns of the other, what a person decided leaves their list and nobody else's, how far an item is
+/// The assignment of the items: two people hold the same item and neither learns of the other, what a person decided leaves their list and nobody else's, how far an item is
 /// comes from its decisions, only who annotates in the domain is assigned, and the end of the grant takes the assignments and never an annotation.
 /// </summary>
 [Trait("Category", "Database")]
@@ -100,6 +100,25 @@ public sealed class AssignmentTests
 
         Assert.Equal(($"{waiting}", $"{decided},{waiting}"), (await world.MineAsync(world.First), await world.MineAsync(world.Second)));
         Assert.True(await world.Assignments.IsMineAsync(1, world.First, decided, Token));
+    }
+
+    // The application does not annotate an excerpt yet; the table already takes it, so the superuser makes the annotation of the item one of an excerpt.
+    [DatabaseFact]
+    public async Task AnnotationOfAnExcerptDecidesNoItem()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await world.ItemAsync();
+        _ = await world.AssignAsync(item, world.First);
+        _ = await SeededAnnotations.RecordAsync(world.Content.DataSource, 1, world.First, item);
+        var decided = await world.MineAsync(world.First);
+
+        _ = await world.Content.AsSuperuserAsync(
+            "ALTER TABLE content.annotation DISABLE TRIGGER USER; UPDATE content.annotation SET target_kind = 'span', span_start = 0, span_end = 1, span_unit = 'code_point'; "
+            + "ALTER TABLE content.annotation ENABLE TRIGGER USER");
+
+        var progress = await ProgressAsync(world, item);
+        Assert.Equal((string.Empty, $"{item}"), (decided, await world.MineAsync(world.First)));
+        Assert.Equal((ItemAnnotationState.NotStarted, 0, 1), (progress.State, progress.Made, progress.Missing));
     }
 
     [DatabaseFact]

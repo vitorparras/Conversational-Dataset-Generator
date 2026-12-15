@@ -1,0 +1,34 @@
+@using Core.Annotation
+
+@if (Shown is { } view)
+{
+    <p id="@Id" class="status">@Said(view)</p>
+}
+
+@code {
+    /// <summary>The scope the core would record for the block of the item and for the whole material, which the person reads and never fills.</summary>
+    internal const string Id = "texto-escopo";
+
+    internal const string NeighbourRead = "contexto vizinho consultado";
+
+    internal const string NeighbourUnread = "contexto vizinho não consultado";
+
+    /// <summary>The scope of the item, the number its block has on the screen, and how many items the material holds.</summary>
+    public sealed record View(ReadingScope Scope, int Block, int Total)
+    {
+        /// <summary>Whether the material is annotated as a whole too.</summary>
+        public bool Whole { get; init; }
+    }
+
+    /// <summary>The scope so far; none when there is no form to record from.</summary>
+    [Parameter]
+    public View? Shown { get; set; }
+
+    private static string Said(View view)
+    {
+        var ofTheItem = $"Escopo da anotação: bloco {view.Block}, {(view.Scope.NeighbourRead is true ? NeighbourRead : NeighbourUnread)}, {Items(view)}.";
+        return view.Whole ? $"{ofTheItem} No material inteiro: {Items(view)}." : ofTheItem;
+    }
+
+    private static string Items(View view) => $"{view.Scope.ItemsRead} de {view.Total} {(view.Total == 1 ? "item lido" : "itens lidos")}";
+}

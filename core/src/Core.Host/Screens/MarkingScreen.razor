@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Core.Annotation
 @using Core.Host.Marking
 @using Core.Host.Endpoints
 @using Core.Persistence.Content.Reading
@@ -13,7 +14,7 @@
     <MaterialText Shown="View" Texts="Texts" Term="@Term" />
     @if (!TargetEmptied)
     {
-        <MarkingForm Shown="Form" />
+        <MarkingForm Shown="Form" WholeOf="@(WholeMaterialRule.Admits(View.Form, View.Total) ? View.Form : null)" />
     }
 </div>
 

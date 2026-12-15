@@ -1,0 +1,11 @@
+@using System.Globalization
+
+<PageDomain />
+<input type="hidden" name="@MaterialText.SeenKey" value="@Shown.Readings.ToString(CultureInfo.InvariantCulture)" />
+<input type="hidden" name="@MaterialText.OpeningKey" value="@Shown.Opening" />
+
+@code {
+    /// <summary>The material shown, whose readings and opening every form of the region posts back.</summary>
+    [Parameter, EditorRequired]
+    public MaterialText.View Shown { get; set; } = null!;
+}

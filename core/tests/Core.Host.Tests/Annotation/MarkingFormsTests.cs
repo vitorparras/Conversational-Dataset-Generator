@@ -52,6 +52,23 @@ public sealed class MarkingFormsTests
         Assert.NotNull(forms.Of(ofConversation, new ServedForm(1, 2, null, 3)));
     }
 
+    [Fact]
+    public void LoadOfAnItemServesTheMaterialItWasServedWithAndNoOther()
+    {
+        var forms = new MarkingForms(clock);
+        var served = new ServedForm(1, 2, 3) { Clearance = 5, Material = 7 };
+        var load = forms.Issue(served);
+
+        var whole = forms.Of(load, new ServedForm(1, 2, null, 7));
+        served.Read.Add([3, 4, 3]);
+
+        Assert.Equal((null, 7L), (whole?.Item, whole?.Batch));
+        Assert.Equal([3, 4], whole!.Read.All.Order());
+        Assert.Null(forms.Of(load, new ServedForm(1, 2, null, 8)));
+        Assert.Null(forms.Of(load, new ServedForm(9, 2, null, 7)));
+        Assert.Null(forms.Of(load, new ServedForm(1, 2, null)));
+    }
+
     [Theory]
     [InlineData("exercise", "exercicio-1")]
     [InlineData("none", null)]

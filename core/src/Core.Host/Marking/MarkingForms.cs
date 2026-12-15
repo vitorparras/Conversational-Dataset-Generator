@@ -33,11 +33,11 @@ internal sealed class MarkingForms
         return load;
     }
 
-    /// <summary>What the load served, when it is known, unexpired, and was served to the same person for the same target of the same domain; otherwise none.</summary>
+    /// <summary>What the load served, of the target asked, when it is known, unexpired, and was served to the same person for that target in the same domain; otherwise none.</summary>
     internal ServedForm? Of(string? load, ServedForm asked) =>
         load is not null && served.TryGetValue(load, out var kept) && time.GetUtcNow() < kept.Until
-            && (kept.Form.Reader, kept.Form.Domain, kept.Form.Item, kept.Form.Batch) == (asked.Reader, asked.Domain, asked.Item, asked.Batch)
-            ? kept.Form
+            && (kept.Form.Reader, kept.Form.Domain) == (asked.Reader, asked.Domain) && kept.Form.Serves(asked)
+            ? kept.Form with { Item = asked.Item, Batch = asked.Batch }
             : null;
 }
 
@@ -56,4 +56,14 @@ internal sealed record ServedForm(long Reader, int Domain, long? Item, long? Bat
 
     /// <summary>The version of the mechanism that suggested; none when nothing was suggested.</summary>
     public string? Version { get; init; }
+
+    /// <summary>The material of the item, when the same form annotates it as a whole too; none when it does not.</summary>
+    public long? Material { get; init; }
+
+    /// <summary>The items read under the form, shared by every copy of what it served.</summary>
+    public ReadItems Read { get; init; } = new();
+
+    /// <summary>Whether the form is of the item or of the material asked.</summary>
+    internal bool Serves(ServedForm asked) =>
+        (Item, Batch) == (asked.Item, asked.Batch) || (asked is { Item: null, Batch: { } whole } && whole == Material);
 }

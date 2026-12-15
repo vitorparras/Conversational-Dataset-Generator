@@ -28,16 +28,18 @@ ninguém procura a causa num lugar que deveria ser impossível.
 
 Para provar que a gravação não depende de categoria escrita no código, os mesmos casos rodam sob
 duas taxonomias de ensaio, com identificadores, quantidade de categorias e eixos diferentes. Em
-`core/tests/Core.Host.Tests/Annotation/`, `SecondRehearsalStartsAndIsTheTaxonomyInForce`
-(`TaxonomyStartTests`) falha se a segunda não subir ou não for a que está em vigor, e os casos de
-`AnnotationRouteTests`, `AnnotationProvenanceTests` e `AnnotationTargetRouteTests` falham se a
-gravação depender de um identificador. `EachDefectIsNamed` e
-`LabelOfTheFirstIsRefusedUnderTheSecond` falham se um rótulo fora da taxonomia em vigor for gravado,
-ainda que ele valha em outra. `AnnotationVocabularyTests` falha se um eixo ou um motivo da primeira
-for gravado sob a segunda, ou se algum valor de algum eixo não for aceito sob a taxonomia que o
-declara. Em `core/tests/Core.Persistence.Content.Tests/Content/`, `AnnotationTableTests` falha se o
-banco, sozinho, aceitar sob qualquer das duas um rótulo fora da versão. Em
-`core/tests/Core.Tests.Architecture/Boundaries/TaxonomyIdentifierTests.cs`,
+`core/tests/Core.Annotation.Tests/TaxonomyStartTests.cs`,
+`SecondRehearsalStartsAndIsTheTaxonomyInForce` falha se a segunda não subir ou não for a que está em
+vigor. Em `core/tests/Core.Host.Tests/Annotation/`, os casos de `AnnotationRouteTests`,
+`AnnotationProvenanceTests` e `AnnotationTargetRouteTests` falham se a gravação depender de um
+identificador. `EachDefectIsNamed` e `LabelOfTheFirstIsRefusedUnderTheSecond` falham se um rótulo
+fora da taxonomia em vigor for gravado, ainda que ele valha em outra, e
+`AnnotationKeepsTheVersionItWasMadeUnderWhenAnotherComesIntoForce` falha se uma anotação passar a
+dizer outra versão quando a taxonomia em vigor muda. `AnnotationVocabularyTests` falha se um eixo ou
+um motivo da primeira for gravado sob a segunda, ou se algum valor de algum eixo não for aceito sob
+a taxonomia que o declara. Em `core/tests/Core.Persistence.Content.Tests/Content/`,
+`AnnotationTableTests` falha se o banco, sozinho, aceitar sob qualquer das duas um rótulo fora da
+versão. Em `core/tests/Core.Tests.Architecture/Boundaries/TaxonomyIdentifierTests.cs`,
 `NoTaxonomyIdentifierAppearsInTheCode` falha se um identificador de categoria, de eixo, de motivo ou
 de versão das taxonomias de ensaio aparecer em `core/src`, no texto ou no nome de um arquivo. A
 palavra `cdg-ensaio-1`, que abre a prova da chave e o recibo da recuperação, fica fora da procura:

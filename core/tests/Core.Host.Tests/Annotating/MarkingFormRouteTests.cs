@@ -122,7 +122,7 @@ public sealed partial class MarkingFormRouteTests
     public async Task OpeningOfAnotherItemIsRefused()
     {
         await using var world = await MarkingWorld.CreateAsync();
-        var (_, another) = await world.MaterialAsync("email", "zqx-pseudonimizado-c");
+        var (_, another) = await world.MaterialAsync("document", "zqx-pseudonimizado-c");
         var opening = OpeningOf(await world.ScreenAsync(another));
 
         var refused = await world.ScreenAsync(world.Item, Marked(opening, Three, "zqx-cat-a"));

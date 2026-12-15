@@ -3,6 +3,7 @@ using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Reversal;
 
 namespace Core.Persistence.Tests.Glossary;
 
@@ -118,6 +119,43 @@ public sealed class GlossaryExampleCheckTests
 
         Assert.Equal(new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, 1), refused);
         Assert.Equal(new GlossaryRecording(GlossaryOutcome.ExampleInTheMaterial), found);
+    }
+
+    [DatabaseTheory]
+    [InlineData("raw_text_read", 1)]
+    [InlineData("raw_text_read", 2)]
+    [InlineData("pseudonymized_text_read", 2)]
+    public async Task ConflictWithAnotherWriterOfTheChainIsTriedAgain(string step, int conflicts)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await ItemAsync(world, 1);
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(world, step, conflicts, "40001");
+
+        var recorded = await RecordAsync(world, "ausente zqx");
+
+        Assert.Equal((new GlossaryRecording(GlossaryOutcome.Recorded), conflicts + 1L), (recorded, await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
+    }
+
+    [DatabaseFact]
+    public async Task ConflictThatDoesNotPassCountsTheItemAfterThreeAttempts()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await ItemAsync(world, 1);
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(world, "raw_text_read", 99, "40001");
+
+        var refused = await RecordAsync(world, "ausente zqx");
+
+        Assert.Equal((new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, 1), 3L), (refused, await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
+    }
+
+    [DatabaseFact]
+    public async Task WithheldTextIsCountedAsNotOpened()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var withheld = await ItemAsync(world, 1);
+        Assert.Equal(1, await world.AsSuperuserAsync("DELETE FROM content.item_cleared WHERE item_id = @id", ("id", withheld)));
+
+        Assert.Equal(new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, 1), await RecordAsync(world, "outro texto"));
     }
 
     // The last byte of the raw text is changed outside the application, so the envelope has its label and no longer opens.

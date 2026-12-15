@@ -166,6 +166,23 @@ public sealed class GlossaryEntriesTests
     }
 
     [DatabaseFact]
+    public async Task EntryLeavesTheAnnotationsMadeBeforeItAsTheyWere()
+    {
+        const string Made = "SELECT a::text || '|' || (SELECT count(*) FROM content.annotation_stale) FROM content.annotation a";
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto zqx"), Token);
+        await SeededAnnotations.VersionAsync(world.DataSource, 1);
+        _ = await SeededAnnotations.RecordAsync(world.DataSource, 1, await world.PersonAsync("zqx-active"), item);
+        var before = Assert.IsType<string>(await world.AsSuperuserInDomainAsync(1, Made));
+
+        await RecordedAsync(world, First);
+        await RecordedAsync(world, Second with { Replaces = 1 });
+
+        Assert.EndsWith("|0", before, StringComparison.Ordinal);
+        Assert.Equal(before, await world.AsSuperuserInDomainAsync(1, Made));
+    }
+
+    [DatabaseFact]
     public async Task EntryOfADomainIsNotReadInAnother()
     {
         await using var world = await ContentWorld.CreateAsync();

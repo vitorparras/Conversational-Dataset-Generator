@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
+using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Platform.Keys;
 using Npgsql;
@@ -15,6 +16,9 @@ namespace Core.Persistence.Content.Glossary;
 internal sealed class ExampleCheck
 {
     private static readonly ContentActor Checking = ContentActor.Of(SystemWork.GlossaryCheck);
+
+    // Another writer of the chain is a passing conflict, and not an item that does not open.
+    private static readonly RetryPlan Conflicts = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(200));
 
     private readonly NpgsqlDataSource dataSource;
     private readonly ProtectedContentReader reader;
@@ -48,13 +52,14 @@ internal sealed class ExampleCheck
         return unopened == 0 ? null : new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, unopened);
     }
 
-    // An item emptied since the list was read, withheld or that never had the text holds nothing an example could have come from.
+    // An item emptied since the list was read or that never had the text holds nothing an example could have come from; one withheld has the text, which was not looked in.
     private async Task<(bool Read, string? Text)> TextAsync(ContentRead request, CancellationToken cancellationToken)
     {
         try
         {
-            var read = await reader.ReadAsync(request, cancellationToken).ConfigureAwait(false);
-            return (read.Outcome is ContentReadOutcome.Read or ContentReadOutcome.Emptied or ContentReadOutcome.Empty or ContentReadOutcome.Withheld or ContentReadOutcome.NotFound, read.Text);
+            var read = await ConflictRetry.RunAsync(
+                () => reader.ReadAsync(request, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, Conflicts, cancellationToken).ConfigureAwait(false);
+            return (read.Outcome is ContentReadOutcome.Read or ContentReadOutcome.Emptied or ContentReadOutcome.Empty or ContentReadOutcome.NotFound, read.Text);
         }
         catch (Exception refused) when (refused is EnvelopeRefusedException or CryptographicException)
         {

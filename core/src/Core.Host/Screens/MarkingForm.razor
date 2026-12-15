@@ -4,13 +4,19 @@
 
 <section id="@Id" class="anotar__form" aria-labelledby="anotacao-titulo">
     <h2 id="anotacao-titulo" tabindex="-1" autofocus="@Unplaced">Anotação</h2>
+    @if (Shown?.ResumedFrom is { } savedAt)
+    {
+        <StateMark Kind="StateMark.Tone.Waiting">@Draft</StateMark>
+        <Notice Kind="Notice.Tone.Info">Rascunho retomado de <Moment At="savedAt" />; ainda não foi gravado.</Notice>
+    }
     @if (Shown is null)
     {
         <Notice Kind="Notice.Tone.Info">@NothingInForce</Notice>
     }
     else
     {
-        <form method="post" action="@ScreenPaths.MarkingItemOf(Shown.Item)" aria-labelledby="anotacao-titulo" data-wait="anotacao-espera" novalidate>
+        <form method="post" action="@ScreenPaths.MarkingItemOf(Shown.Item)" aria-labelledby="anotacao-titulo" data-wait="anotacao-espera"
+              data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" novalidate>
             <PageDomain />
             <input type="hidden" name="@OpeningField" value="@Shown.Opening" />
             @if (Shown.Refused != Problem.None)
@@ -106,6 +112,9 @@
         public Marked Given { get; init; } = Marked.Nothing;
 
         public Problem Refused { get; init; }
+
+        /// <summary>When the draft given back here was kept; none when what is marked came from no draft.</summary>
+        public DateTimeOffset? ResumedFrom { get; init; }
     }
 
     /// <summary>What the person marked: the categories, the principal or <see cref="Tie"/>, and the value of each axis.</summary>
@@ -145,6 +154,9 @@
     internal const string TieKey = "e";
 
     internal const string Suggested = "Sugerida";
+
+    /// <summary>What tells the marks given back from a draft from an annotation recorded.</summary>
+    internal const string Draft = "Rascunho, não gravado";
 
     internal const string NothingInForce = "Este domínio não tem taxonomia carregada, e por isso nada pode ser anotado aqui.";
 

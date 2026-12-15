@@ -45,6 +45,7 @@ internal static class ScreenPaths
     internal const string Codebook = "/taxonomia";
     internal const string CollectionItem = "/acervo/itens/{id:long}";
     internal const string MarkingItem = "/anotar/itens/{id:long}";
+    internal const string MarkingDraft = "/anotar/itens/{id:long}/rascunho";
     internal const string Batches = "/lotes";
     internal const string BatchNew = "/lotes/novo";
     internal const string BatchDetail = "/lotes/{id:long}";
@@ -70,6 +71,9 @@ internal static class ScreenPaths
 
     /// <summary>The address of an item to annotate.</summary>
     internal static string MarkingItemOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/anotar/itens/{id}");
+
+    /// <summary>The address the draft of an item to annotate is sent to.</summary>
+    internal static string MarkingDraftOf(long id) => $"{MarkingItemOf(id)}/rascunho";
 
     /// <summary>The address of the detail of a batch.</summary>
     internal static string BatchOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/lotes/{id}");

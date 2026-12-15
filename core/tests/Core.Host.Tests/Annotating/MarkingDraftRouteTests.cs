@@ -1,0 +1,194 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Core.Host.Endpoints;
+using Core.Host.Screens;
+using Core.Host.Tests.Annotation;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Host.Tests.Annotating;
+
+/// <summary>
+/// The draft of the form of annotation sent behind the real gates: what was marked comes back to who marked it, said to be a draft, and to nobody else; what the taxonomy does not have
+/// is not kept; and an item that is not of the person answers as an address that does not exist.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed partial class MarkingDraftRouteTests
+{
+    private const string Rows = "SELECT count(*)::text FROM content.annotation_draft";
+
+    private const string Kept = "SELECT concat_ws('|', undecided, undecided_reason, categories, principal, principal_tied, axis_values) FROM content.annotation_draft";
+
+    private static readonly string[] Two = ["zqx-cat-a", "zqx-cat-b"];
+
+    [DatabaseFact]
+    public async Task DraftComesBackMarkedAndSaysItIsNotRecorded()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var fields = Marked(await OpeningAsync(world), Two, "zqx-cat-b", "alto");
+
+        var status = await world.KeepDraftAsync(world.Item, fields);
+        var page = (await world.ScreenAsync(world.Item)).Page;
+
+        Assert.Equal(HttpStatusCode.NoContent, status);
+        Assert.Equal(["zqx-cat-a", "zqx-cat-b", "zqx-cat-b", "alto"], CheckedIn(page));
+        Assert.Contains(MarkingForm.Draft, page, StringComparison.Ordinal);
+        Assert.Contains("ainda não foi gravado", page, StringComparison.Ordinal);
+        Assert.Equal(["0"], await world.ReadAsync("SELECT count(*)::text FROM content.annotation"));
+    }
+
+    [DatabaseFact]
+    public async Task OptionOfNotDecidingAndItsReasonComeBack()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var reason = world.Taxonomy.Reason;
+        var fields = Marked(await OpeningAsync(world), [], principal: null, axis: null);
+        fields.Add(new(MarkingForm.UndecidedField, "true"));
+        fields.Add(new(MarkingForm.ReasonField, reason));
+
+        _ = await world.KeepDraftAsync(world.Item, fields);
+
+        Assert.Equal(["true", reason], CheckedIn((await world.ScreenAsync(world.Item)).Page));
+    }
+
+    [DatabaseFact]
+    public async Task TieComesBack()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+
+        _ = await world.KeepDraftAsync(world.Item, Marked(await OpeningAsync(world), Two, MarkingForm.Tie, axis: null));
+
+        Assert.Equal(["zqx-cat-a", "zqx-cat-b", MarkingForm.Tie], CheckedIn((await world.ScreenAsync(world.Item)).Page));
+    }
+
+    [DatabaseFact]
+    public async Task DraftOfAnotherIsNotInThePage()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var other = await world.SecondPersonAsync();
+        _ = await world.KeepDraftAsync(world.Item, Marked(await OpeningAsync(world), Two, "zqx-cat-a", "alto"));
+
+        var page = (await world.ScreenAsync(world.Item, person: other)).Page;
+
+        Assert.Contains($"id=\"{MarkingForm.Id}\"", page, StringComparison.Ordinal);
+        Assert.Empty(CheckedIn(page));
+        Assert.DoesNotContain(MarkingForm.Draft, page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task WhatTheTaxonomyDoesNotHaveIsNotKept()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var fields = Marked(await OpeningAsync(world), ["zqx-cat-a", "zqx-plantada"], "zqx-plantada", "zqx-plantada");
+        fields.Add(new(MarkingForm.ReasonField, "zqx-plantada"));
+
+        var status = await world.KeepDraftAsync(world.Item, fields);
+
+        Assert.Equal((HttpStatusCode.NoContent, "f|zqx-cat-a|f"), (status, Assert.Single(await world.ReadAsync(Kept))));
+    }
+
+    [DatabaseFact]
+    public async Task DraftWithEverythingUnmarkedSaysNothingOnThePage()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = await OpeningAsync(world);
+        _ = await world.KeepDraftAsync(world.Item, Marked(opening, Two, "zqx-cat-a", "alto"));
+
+        _ = await world.KeepDraftAsync(world.Item, Marked(opening, [], principal: null, axis: null));
+        var page = (await world.ScreenAsync(world.Item)).Page;
+
+        Assert.Empty(CheckedIn(page));
+        Assert.DoesNotContain(MarkingForm.Draft, page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task ItemOutOfReachAnswersAsAnAddressThatDoesNotExist()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var fields = Marked(await OpeningAsync(world), Two, "zqx-cat-a", "alto");
+        var unassigned = await world.ItemNotAssignedAsync();
+
+        var answers = new List<HttpStatusCode>();
+        foreach (var item in new[] { unassigned, world.OtherItem, 999_999, 0 })
+        {
+            answers.Add(await world.KeepDraftAsync(item, fields));
+        }
+
+        Assert.All(answers, answer => Assert.Equal(HttpStatusCode.NotFound, answer));
+        Assert.Equal(["0"], await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task SendingThatArrivesAfterTheRecordingKeepsNothing()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var fields = Marked(await OpeningAsync(world), Two, "zqx-cat-a", "alto");
+        _ = await world.KeepDraftAsync(world.Item, fields);
+        var recorded = await world.ScreenAsync(world.Item, fields);
+
+        var late = await world.KeepDraftAsync(world.Item, fields);
+
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.NoContent), (recorded.Status, late));
+        Assert.Equal(["0"], await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task FormRefusedStaysAsTheDraft()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+
+        var refused = await world.ScreenAsync(world.Item, Marked(await OpeningAsync(world), Two, principal: null, axis: "alto"));
+        var page = (await world.ScreenAsync(world.Item)).Page;
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Equal(["zqx-cat-a", "zqx-cat-b", "alto"], CheckedIn(page));
+        Assert.Contains(MarkingForm.Draft, page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task DraftOfAnOpeningLostInARestartIsStillKept()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var fields = Marked(await OpeningAsync(world), Two, "zqx-cat-a", "alto");
+        world.Restart();
+
+        var status = await world.KeepDraftAsync(world.Item, fields);
+
+        Assert.Equal(HttpStatusCode.NoContent, status);
+        Assert.Equal(["1"], await world.ReadAsync(Rows));
+    }
+
+    private static List<KeyValuePair<string, string>> Marked(string opening, IEnumerable<string> categories, string? principal, string? axis)
+    {
+        List<KeyValuePair<string, string>> fields = [new(MarkingForm.OpeningField, opening), .. categories.Select(category => new KeyValuePair<string, string>(MarkingForm.ChoiceField, category))];
+        if (principal is not null)
+        {
+            fields.Add(new(MarkingForm.PrincipalField, principal));
+        }
+
+        if (axis is not null)
+        {
+            fields.Add(new(MarkingForm.AxisFieldOf("zqx-eixo"), axis));
+        }
+
+        fields.Add(new(MaterialText.ActKey, MarkingForm.RecordAct));
+        return fields;
+    }
+
+    private static async Task<string> OpeningAsync(MarkingWorld world) => Assert.Single(Opening().Matches((await world.ScreenAsync(world.Item)).Page)).Groups[1].Value;
+
+    /// <summary>The value of every box and option of the form that comes checked, in the order of the page.</summary>
+    private static IEnumerable<string> CheckedIn(string page) =>
+        Choices().Matches(page[page.IndexOf($"id=\"{MarkingForm.Id}\"", StringComparison.Ordinal)..])
+            .Select(choice => choice.Value)
+            .Where(choice => choice.Contains(" checked", StringComparison.Ordinal))
+            .Select(choice => ValueIn().Match(choice).Groups[1].Value);
+
+    [GeneratedRegex("name=\"abertura\" value=\"([0-9a-f]{64})\"")]
+    private static partial Regex Opening();
+
+    [GeneratedRegex("<input[^>]*type=\"(?:checkbox|radio)\"[^>]*>")]
+    private static partial Regex Choices();
+
+    [GeneratedRegex(" value=\"([^\"]*)\"")]
+    private static partial Regex ValueIn();
+}

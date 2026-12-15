@@ -10,6 +10,7 @@ using Core.Host.Operators;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
@@ -31,6 +32,8 @@ namespace Core.Host.Tests.Annotation;
 /// </summary>
 internal sealed class MarkingWorld : IAsyncDisposable
 {
+    private static readonly TimeSpan DraftLifetime = TimeSpan.FromDays(7);
+
     private readonly SubmissionWorld submissions;
 
     private SessionedHost? host;
@@ -109,6 +112,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
+                .AddSingleton(new AnnotationDrafts(source, DraftLifetime))
                 .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
                 .AddTransient(_ => new MarkingDesk(kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened),
@@ -118,6 +122,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 MarkingFormEndpoint.Map(routes);
                 MarkingEndpoint.Map(routes);
                 MarkingScreensEndpoint.Map(routes);
+                MarkingDraftEndpoint.Map(routes);
             },
             Token);
         world.session = world.host.Sessions.Open(SubmissionWorld.Person);
@@ -181,6 +186,15 @@ internal sealed class MarkingWorld : IAsyncDisposable
         request.Content = fields is null ? null : new FormUrlEncodedContent(fields);
         using var response = await Host.SendAsync(request, person is { } other ? Host.Sessions.Open(other) : session, encrypted: true, leaving == default ? Token : leaving);
         return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
+    }
+
+    /// <summary>Sends the fields of the form as the draft of the item given, as the page does in the background, as the person of the session unless another is given.</summary>
+    internal async Task<HttpStatusCode> KeepDraftAsync(long item, IEnumerable<KeyValuePair<string, string>> fields, long? person = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, new Uri(ScreenPaths.MarkingDraftOf(item), UriKind.Relative)) { Content = new FormUrlEncodedContent(fields) };
+        using var response = await Host.SendAsync(request, person is { } other ? Host.Sessions.Open(other) : session, encrypted: true, Token);
+        Assert.Empty(response.StatusCode == HttpStatusCode.NoContent ? await response.Content.ReadAsStringAsync(Token) : string.Empty);
+        return response.StatusCode;
     }
 
     /// <summary>Another person who annotates in the domain of the session, with every item of it assigned.</summary>

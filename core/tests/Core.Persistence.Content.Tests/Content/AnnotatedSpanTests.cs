@@ -93,6 +93,24 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
     }
 
     [DatabaseFact]
+    public async Task SecondChangeOfTheTextMarksTheSpanSinceWrittenAndLeavesTheFirstMarkAsItWas()
+    {
+        const string FirstMark = "SELECT annotation_id || '|' || marked_at FROM content.annotation_stale ORDER BY id LIMIT 1";
+        var rerun = await database.CaseAsync();
+        var (item, author, _) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 6);
+        await ChangeTextAsync(rerun);
+        var mark = await AsPersonAsync(rerun, author, FirstMark);
+        var onTheNewText = SeededAnnotations.Row(rerun.DomainId, author, item) with { Span = new AnnotationSpan(0, 3, await ClearanceAsync(rerun, author, item)) };
+        Assert.Equal(AnnotationOutcome.Recorded, (await SeededAnnotations.TryRecordAsync(rerun.Application, onTheNewText)).Outcome);
+        Assert.Equal("span:0:6:true,span:0:3:false", await AsPersonAsync(rerun, author, Annotations));
+
+        await rerun.EmptyAsync(item);
+
+        Assert.Equal("span:0:6:true,span:0:3:true", await AsPersonAsync(rerun, author, Annotations));
+        Assert.Equal(mark, await AsPersonAsync(rerun, author, FirstMark));
+    }
+
+    [DatabaseFact]
     public async Task SpanMeasuredOnATextSinceChangedIsNotRecorded()
     {
         var rerun = await database.CaseAsync();
@@ -153,6 +171,7 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
     private static async Task<(long Item, long Author, long Annotation)> AnnotatedAsync(RerunCase rerun, string[] marker, int end)
     {
         var item = Assert.NotNull((await rerun.PseudonymizedAsync(PseudonymizedTexts.Holding(marker))).ItemId);
+        await rerun.AssignAsync();
         await SeededAnnotations.VersionAsync(rerun.Application, rerun.DomainId);
         var author = await rerun.AnnotatorAsync();
         var span = new AnnotationSpan(0, end, await ClearanceAsync(rerun, author, item));

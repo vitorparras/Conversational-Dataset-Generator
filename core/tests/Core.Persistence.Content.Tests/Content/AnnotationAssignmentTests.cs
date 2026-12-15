@@ -1,0 +1,75 @@
+using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Persistence.Tests.Content;
+
+/// <summary>
+/// An annotation is written only while its target is assigned to its author, judged in the transaction that writes it: an item, or a conversation by at least one of its items. A removal
+/// that commits while the annotation is being written leaves nothing of the annotation.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed class AnnotationAssignmentTests
+{
+    private const string Written = "SELECT (SELECT count(*) FROM content.annotation) + (SELECT count(*) FROM public.custody_event WHERE step = 'annotation_recorded')";
+
+    [DatabaseFact]
+    public async Task ItemAssignedToAnotherIsNotAnnotated()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await world.ItemAsync();
+        _ = await world.AssignAsync(item, world.Second);
+
+        var refused = await RecordAsync(world, OfItem(world, item));
+        var recorded = await RecordAsync(world, OfItem(world, item) with { AuthorId = world.Second });
+
+        Assert.Equal((AnnotationOutcome.ItemNotFound, AnnotationOutcome.Recorded), (refused.Outcome, recorded.Outcome));
+        Assert.Equal(2L, await world.AsAsync(ContentActor.Of(SystemWork.Assignment), Written));
+    }
+
+    [DatabaseFact]
+    public async Task ConversationWithNoItemOfThePersonIsNotAnnotated()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (batch, item) = await world.ConversationAsync();
+        _ = await world.AssignAsync(item, world.Second);
+
+        var refused = await RecordAsync(world, OfConversation(world, batch));
+        var recorded = await RecordAsync(world, OfConversation(world, batch) with { AuthorId = world.Second });
+
+        Assert.Equal((AnnotationOutcome.ItemNotFound, AnnotationOutcome.Recorded), (refused.Outcome, recorded.Outcome));
+        Assert.Equal(2L, await world.AsAsync(ContentActor.Of(SystemWork.Assignment), Written));
+    }
+
+    [DatabaseFact]
+    public async Task RemovalMetWhileTheItemIsAnnotatedLeavesNoAnnotation()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await world.ItemAsync();
+        var assigned = await world.AssignAsync(item, world.First);
+
+        var met = await world.WhileRemovedAsync(item, world.First, () => RecordAsync(world, OfItem(world, item)));
+
+        Assert.Equal((AssignmentOutcome.Assigned, AnnotationOutcome.ItemNotFound), (assigned.Outcome, met.Outcome));
+        Assert.Equal(0L, await world.AsAsync(ContentActor.Of(SystemWork.Assignment), Written));
+    }
+
+    [DatabaseFact]
+    public async Task RemovalMetWhileTheConversationIsAnnotatedLeavesNoAnnotation()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (batch, item) = await world.ConversationAsync();
+        var assigned = await world.AssignAsync(item, world.First);
+
+        var met = await world.WhileRemovedAsync(item, world.First, () => RecordAsync(world, OfConversation(world, batch)));
+
+        Assert.Equal((AssignmentOutcome.Assigned, AnnotationOutcome.ItemNotFound), (assigned.Outcome, met.Outcome));
+        Assert.Equal(0L, await world.AsAsync(ContentActor.Of(SystemWork.Assignment), Written));
+    }
+
+    private static Task<AnnotationResult> RecordAsync(AssignmentWorld world, AnnotationRow row) => SeededAnnotations.TryRecordAsync(world.Content.DataSource, row);
+
+    private static AnnotationRow OfItem(AssignmentWorld world, long item) => SeededAnnotations.Row(1, world.First, item);
+
+    private static AnnotationRow OfConversation(AssignmentWorld world, long batch) => SeededAnnotations.Row(1, world.First, item: null) with { BatchId = batch };
+}

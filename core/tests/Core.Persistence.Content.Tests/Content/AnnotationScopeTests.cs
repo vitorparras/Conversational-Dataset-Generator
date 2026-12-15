@@ -27,7 +27,7 @@ public sealed class AnnotationScopeTests
         var refused = await RefusalAsync(world, item, "'item'", "NULL, NULL, NULL, NULL");
 
         Assert.Equal($"{PostgresErrorCodes.CheckViolation}:annotation_scope_required", refused);
-        Assert.Equal(1L, await world.Content.AsSuperuserAsync("SELECT count(*) FROM content.annotation WHERE scope_items_read IS NULL"));
+        Assert.Equal(1L, await world.Content.AsSuperuserInDomainAsync(1, "SELECT count(*) FROM content.annotation WHERE scope_items_read IS NULL"));
     }
 
     [DatabaseTheory]
@@ -35,6 +35,7 @@ public sealed class AnnotationScopeTests
     [InlineData("'item'", "{0}, {0}, NULL, 1", "form")]
     [InlineData("'item'", "NULL, NULL, NULL, 1", "form")]
     [InlineData("'item'", "{0}, {0}, false, -1", "form")]
+    [InlineData("'item'", "{0}, {0}, false, NULL", "form")]
     [InlineData("'batch'", "{0}, {0}, false, 1", "form")]
     [InlineData("'item'", "{0}, {0}, true, 0", "neighbour_is_read")]
     public async Task ScopeOfAnotherLevelOrWithoutAPartIsRefused(string kind, string scope, string constraint)

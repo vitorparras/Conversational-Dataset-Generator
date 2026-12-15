@@ -1,7 +1,7 @@
 namespace Core.Annotation;
 
 /// <summary>
-/// The decisions on a material, the ones of its items and the ones of the whole counted apart (requirement 026), so that every item decided never passes for the material decided.
+/// The decisions on a material, the ones of its items and the ones of the whole counted apart, so that every item decided never passes for the material decided.
 /// </summary>
 /// <param name="Items">How many items the material has to annotate.</param>
 /// <param name="ItemsClosed">How many of them everyone they are assigned to decided.</param>

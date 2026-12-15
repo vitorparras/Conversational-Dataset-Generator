@@ -11,7 +11,7 @@ ALTER TABLE content.annotation
     ADD CONSTRAINT annotation_scope_last_item FOREIGN KEY (scope_last_item, domain_id) REFERENCES content.item_text (id, domain_id),
     ADD CONSTRAINT annotation_scope_form CHECK (
         num_nonnulls(scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read) = 0
-        OR (scope_items_read >= 0 AND num_nonnulls(scope_first_item, scope_last_item, scope_neighbour_read) = CASE WHEN target_kind = 'batch' THEN 0 ELSE 3 END)),
+        OR (coalesce(scope_items_read, -1) >= 0 AND num_nonnulls(scope_first_item, scope_last_item, scope_neighbour_read) = CASE WHEN target_kind = 'batch' THEN 0 ELSE 3 END)),
     ADD CONSTRAINT annotation_scope_neighbour_is_read CHECK (NOT scope_neighbour_read OR scope_items_read > 0);
 
 DO $required$

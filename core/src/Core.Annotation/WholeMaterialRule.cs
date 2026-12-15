@@ -1,7 +1,7 @@
 namespace Core.Annotation;
 
 /// <summary>
-/// Which material is annotated as a whole, besides item by item (requirement 026): the conversation, and the document in more than one part, since the one in a single
+/// Which material is annotated as a whole, besides item by item: the conversation, and the document in more than one part, since the one in a single
 /// part is that part. The comment stands alone, and the labeled sequence is annotated by span.
 /// </summary>
 public static class WholeMaterialRule

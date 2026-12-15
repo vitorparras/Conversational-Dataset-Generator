@@ -1,7 +1,7 @@
 namespace Core.Annotation;
 
 /// <summary>
-/// The scope an annotation was made in (requirement 025): the block of the material its item is in, by the first and the last item of it and never by the number of the block, so that
+/// The scope an annotation was made in: the block of the material its item is in, by the first and the last item of it and never by the number of the block, so that
 /// another size of block leaves it as it was; or the whole material. The core derives it from the items whose text it opened for the person, and nobody declares it.
 /// </summary>
 /// <param name="First">The first item of the block, in the order of the material; none when the scope is the whole material.</param>

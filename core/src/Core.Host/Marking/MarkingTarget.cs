@@ -44,6 +44,7 @@ internal static class MarkingTarget
             return (null, null);
         }
 
+        served.Read.Add([item]);
         if (block.Items[0].Text is not { } text)
         {
             return (null, AnnotationDefect.TextChanged);

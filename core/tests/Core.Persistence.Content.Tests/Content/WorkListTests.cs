@@ -70,6 +70,24 @@ public sealed class WorkListTests
     }
 
     [DatabaseFact]
+    public async Task PagesAreCountedOverWhatTheFilterKeeps()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var drafted = await AssignedAsync(world);
+        _ = await AssignedAsync(world);
+        _ = await AssignedAsync(world);
+        _ = await Drafts(world).KeepAsync(1, world.First, drafted, Marked, Token);
+
+        var pages = new List<int>();
+        foreach (var filter in new bool?[] { null, true, false })
+        {
+            pages.Add((await world.Work.PageAsync(1, world.First, new WorkRequest(filter, 1, 1), Token)).PageCount);
+        }
+
+        Assert.Equal([3, 1, 2], pages);
+    }
+
+    [DatabaseFact]
     public async Task DraftPastItsTermMarksNothing()
     {
         await using var world = await AssignmentWorld.CreateAsync();
@@ -96,7 +114,7 @@ public sealed class WorkListTests
     }
 
     [DatabaseFact]
-    public async Task WhoHasNoGrantInTheDomainHasNothingThere()
+    public async Task ItemsOfOneDomainAreNotInTheListOfTheOther()
     {
         await using var world = await AssignmentWorld.CreateAsync();
         _ = await AssignedAsync(world);
@@ -105,6 +123,20 @@ public sealed class WorkListTests
 
         Assert.Equal((new WorkTotals(0, 0), 1, 1), (page.Totals, page.Page, page.PageCount));
         Assert.Empty(page.Items);
+    }
+
+    [DatabaseFact]
+    public async Task WhoLostTheGrantOfTheDomainHasNothingThere()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        _ = await AssignedAsync(world);
+        var before = await PageAsync(world, world.Second, null);
+
+        await SeededGrants.RevokeAsync(world.Content.Database, world.Second, "zqx-domain-a");
+        var after = await PageAsync(world, world.Second, null);
+
+        Assert.Equal((new WorkTotals(1, 0), new WorkTotals(0, 0)), (before.Totals, after.Totals));
+        Assert.Empty(after.Items);
     }
 
     private static AnnotationDrafts Drafts(AssignmentWorld world) => new(world.Content.DataSource, AssignmentWorld.DraftLifetime);

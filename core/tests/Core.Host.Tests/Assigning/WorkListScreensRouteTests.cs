@@ -63,6 +63,7 @@ public sealed partial class WorkListScreensRouteTests
         var all = await PageAsync(host, ScreenPaths.WorkList, world.Annotator);
         var drafted = await PageAsync(host, $"{ScreenPaths.WorkList}?{WorkListScreen.SituationKey}=rascunho", world.Annotator);
         var toDo = await PageAsync(host, $"{ScreenPaths.WorkList}?{WorkListScreen.SituationKey}=a-fazer", world.Annotator);
+        var unknown = await PageAsync(host, $"{ScreenPaths.WorkList}?{WorkListScreen.SituationKey}=zqx", world.Annotator);
         var start = await PageAsync(host, ScreenPaths.Home, world.Annotator);
         var stock = await PageAsync(host, ScreenPaths.Collection, world.Curator);
 
@@ -71,6 +72,8 @@ public sealed partial class WorkListScreensRouteTests
         Assert.Contains("<p class=\"status\">2 itens a fazer, 1 com rascunho</p>", all, StringComparison.Ordinal);
         Assert.Equal(["2"], Items(drafted));
         Assert.Equal(["1"], Items(toDo));
+        Assert.Equal(Items(all), Items(unknown));
+        Assert.DoesNotContain("filtro em uso", unknown, StringComparison.Ordinal);
         Assert.Contains("<p class=\"status\">1 item com rascunho</p>", drafted, StringComparison.Ordinal);
         Assert.Contains("<p class=\"status\">1 item sem rascunho</p>", toDo, StringComparison.Ordinal);
         Assert.Contains("Você tem 2 itens a fazer, 1 com rascunho.", start, StringComparison.Ordinal);
@@ -112,6 +115,20 @@ public sealed partial class WorkListScreensRouteTests
         Assert.Contains(WorkListScreen.Nothing, start, StringComparison.Ordinal);
         Assert.Contains("Nenhum item com esse filtro.", filtered, StringComparison.Ordinal);
         Assert.Contains("Filtrar (filtro em uso)", filtered, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task WithNoDomainGrantedTheListIsEmptyAndSaysWhy()
+    {
+        await using var world = await WorldAsync(items: 1);
+        await AssignAsync(world, 1, world.Annotator);
+        await using var host = await StartAsync(world, new CollectionScreensRouteTests.NoGrants());
+
+        var page = await PageAsync(host, ScreenPaths.WorkList, world.Annotator);
+
+        Assert.Contains("Você não tem concessão em nenhum domínio.", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<form class=\"filter\"", page, StringComparison.Ordinal);
+        Assert.Empty(Items(page));
     }
 
     [DatabaseFact]
@@ -186,13 +203,13 @@ public sealed partial class WorkListScreensRouteTests
         Assert.Equal(AssignmentOutcome.Assigned, assigned.Outcome);
     }
 
-    private static Task<SessionedHost> StartAsync(EmptyingWorld world) =>
+    private static Task<SessionedHost> StartAsync(EmptyingWorld world, DomainGrants? grants = null) =>
         SessionedHost.StartAsync(
             services => services
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(world.Source), new PersonCredentials(world.Source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(),
                     new PersonNotices(world.Source)))
-                .AddSingleton<DomainGrants>(new RegisteredDomainGrants(world.Source))
+                .AddSingleton(grants ?? new RegisteredDomainGrants(world.Source))
                 .AddSingleton(new ItemListing(world.Source))
                 .AddSingleton(new WorkList(world.Source, DraftLifetime))
                 .AddSingleton(new DomainListing(world.Source)),

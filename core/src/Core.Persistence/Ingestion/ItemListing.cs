@@ -47,6 +47,7 @@ public sealed class ItemListing
     /// The totals of the filter and the page asked of it, both read in one transaction that sees the stock as it was at its first reading: an item that comes in or leaves meanwhile
     /// is in both or in neither. A page past the last is the last. Each item of the page comes with how far its annotation is: the curation that reads the list does not reach the
     /// annotations, so once the reader is known to reach the domain the reading goes on as the work of the system that counts them, and takes out only the counts.
+    /// Any grant in the domain passes here: that only the curation reads the page is the gate of the route.
     /// </summary>
     /// <param name="actor">Who reads the list.</param>
     /// <param name="domainId">The domain of work.</param>

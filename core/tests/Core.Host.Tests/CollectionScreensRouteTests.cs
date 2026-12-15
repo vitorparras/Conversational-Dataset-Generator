@@ -324,7 +324,7 @@ public sealed partial class CollectionScreensRouteTests
     private static partial Regex TypedBatch();
 
     /// <summary>A source of grants that grants nothing to anyone.</summary>
-    private sealed class NoGrants : DomainGrants
+    internal sealed class NoGrants : DomainGrants
     {
         internal override Task<IEnumerable<string>> GrantedToAsync(long entered, CancellationToken cancellationToken) => Task.FromResult(None);
     }

@@ -1,0 +1,41 @@
+using System.Globalization;
+using Core.Host.Screens;
+using Core.Persistence.Content.Assigning;
+using Core.Persistence.Domains;
+using Core.Persistence.People;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Core.Host.Endpoints;
+
+/// <summary>
+/// The list of what the one who entered has to annotate in the domain of work, for the annotation alone, with the filter and the page in the address and both cut by the server.
+/// Only the items assigned to them are read, and nothing of the material nor of anybody else. With no domain granted the list is empty and says why.
+/// </summary>
+internal static class WorkListScreensEndpoint
+{
+    private const int Place = 27;
+
+    internal static void Map(IEndpointRouteBuilder endpoints) =>
+        _ = endpoints.MapGet(ScreenPaths.WorkList, ShowAsync).WithMetadata(ScreenAccess.OfFunction(WorkListScreen.Title, Place, PersonFunctions.Annotation));
+
+    private static async Task<IResult> ShowAsync(HttpContext context, [FromServices] WorkList? work, [FromServices] DomainListing? listing)
+    {
+        if (work is null || listing is null)
+        {
+            return ScreenResult.Unavailable(context);
+        }
+
+        var query = context.Request.Query;
+        var situation = query[WorkListScreen.SituationKey].ToString();
+        var asked = int.TryParse(query[WorkListScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 1;
+        var domain = await ActiveDomain.OfAsync(context, (name, token) => GrantedDomains.IdOfAsync(listing, name, token));
+        var request = new WorkRequest(WorkListScreen.DraftedOf(situation), asked, WorkListScreen.Size);
+        var page = domain is null ? null : await work.PageAsync(domain.Id, RequestReader.ReaderOf(context), request, context.RequestAborted);
+        var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [nameof(WorkListScreen.Work)] = page,
+            [nameof(WorkListScreen.Situation)] = situation,
+        };
+        return ScreenResult.Of(context, typeof(WorkListScreen), WorkListScreen.Title, screen);
+    }
+}

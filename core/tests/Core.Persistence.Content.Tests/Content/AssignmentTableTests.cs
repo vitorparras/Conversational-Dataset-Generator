@@ -167,7 +167,7 @@ public sealed class AssignmentTableTests
         };
 
         Assert.Equal([0L, 0L, 1L, 1L, 1L], seen.Cast<long>());
-        Assert.Empty(await world.Assignments.MineAsync(2, world.Second, after: 0, limit: 50, Token));
+        Assert.Equal(new WorkTotals(0, 0), await world.Work.TotalsAsync(2, world.Second, Token));
     }
 
     private static string Text(long id) => id.ToString(CultureInfo.InvariantCulture);

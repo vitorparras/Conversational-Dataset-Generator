@@ -2,7 +2,6 @@ using System.Globalization;
 using Core.Annotation;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
-using Core.Persistence.Content.Emptying;
 using Core.Persistence.Domains;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -135,27 +134,6 @@ public sealed class AssignmentTests
 
         Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
         Assert.Equal((string.Empty, $"{item}"), (await world.MineAsync(world.First), await world.MineAsync(world.Second)));
-    }
-
-    [DatabaseFact]
-    public async Task ListIsReadByPagesAndLeavesTheEmptiedOut()
-    {
-        await using var world = await AssignmentWorld.CreateAsync();
-        var items = new[] { await world.ItemAsync(), await world.ItemAsync(), await world.ItemAsync() };
-        foreach (var item in items)
-        {
-            _ = await world.AssignAsync(item, world.First);
-        }
-
-        var first = await world.Assignments.MineAsync(1, world.First, after: 0, limit: 2, Token);
-        var second = await world.Assignments.MineAsync(1, world.First, after: first[^1].ItemId, limit: 2, Token);
-        var emptied = await world.Content.Emptier.EmptyAsync(
-            new ItemEmptying(ContentActor.Person(world.Curator), 1, items[1], EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
-
-        Assert.Equal(items, first.Concat(second).Select(item => item.ItemId));
-        Assert.Equal((EmptyingOutcome.Emptied, AssignmentOutcome.ItemNotFound), (emptied.Outcome, (await world.AssignAsync(items[1], world.Second)).Outcome));
-        Assert.InRange(first[0].AssignedAt, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(5));
-        Assert.Equal($"{items[0]},{items[2]}", await world.MineAsync(world.First));
     }
 
     [DatabaseFact]

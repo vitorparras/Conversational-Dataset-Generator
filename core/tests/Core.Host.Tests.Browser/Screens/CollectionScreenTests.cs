@@ -28,7 +28,7 @@ public sealed class CollectionScreenTests(BrowserFixture browser, CollectionHost
         var labels = await tab.Page.Locator(Rows).First.Locator(":scope > *").EvaluateAllAsync<string[]>("(cells) => cells.map((cell) => getComputedStyle(cell, '::before').content)");
 
         Assert.Equal(["Item 51", "Item 50", "Item 49"], (await tab.Page.Locator($"{Rows} th[scope=row]").AllInnerTextsAsync()).Take(3));
-        Assert.Equal(["\"Item\"", "\"Lote\"", "\"Condição\"", "\"Forma\"", "\"Entrada\""], labels);
+        Assert.Equal(["\"Item\"", "\"Lote\"", "\"Condição\"", "\"Forma\"", "\"Entrada\"", "\"Anotação\""], labels);
         Assert.Equal("block", await tab.Page.Locator(Rows).First.EvaluateAsync<string>("(row) => getComputedStyle(row).display"));
         Assert.True(overflow <= 0, $"The page is {overflow} px wider than the phone.");
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);

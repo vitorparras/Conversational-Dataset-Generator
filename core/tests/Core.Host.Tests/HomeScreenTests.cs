@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Screens;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Domains;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
@@ -42,17 +43,21 @@ public sealed class HomeScreenTests
         Assert.Matches(new Regex($">{Curated}</th>\\s*<td[^>]*>{Curation}</td>\\s*<td[^>]*>28/02/2027</td>", RegexOptions.None, Patience), page);
         Assert.Contains("<summary>Como funciona</summary>", page, StringComparison.Ordinal);
         Assert.DoesNotContain(Gone, page, StringComparison.Ordinal);
-        Assert.DoesNotContain("chegam numa fase seguinte", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("inicio-itens", page, StringComparison.Ordinal);
         Assert.DoesNotContain("zqx-finalidade", page, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task FunctionWithNoScreenYetSaysTheyComeLaterAndNotHowTheMenuWorks()
+    [Theory]
+    [InlineData(0, 0, "Nenhum item para você agora.")]
+    [InlineData(1, 0, "Você tem 1 item a fazer.")]
+    [InlineData(1, 1, "Você tem 1 item a fazer, 1 com rascunho.")]
+    [InlineData(1200, 2, "Você tem 1.200 itens a fazer, 2 com rascunho.")]
+    public async Task AnnotationIsToldHowManyItemsItHasToDo(long items, long drafted, string said)
     {
-        var page = await RenderAsync(TwoInForceAndTwoGone, Annotated, []);
+        var page = await RenderAsync(TwoInForceAndTwoGone, Annotated, [], new WorkTotals(items, drafted));
 
         Assert.Contains($"Você trabalha em <strong>{Annotated}</strong> como Anotação.", page, StringComparison.Ordinal);
-        Assert.Contains("as telas da anotação chegam numa fase seguinte. Aqui, por ora, só o início.", page, StringComparison.Ordinal);
+        Assert.Contains($"<p id=\"inicio-itens\" class=\"status\">{said}</p>", page, StringComparison.Ordinal);
         Assert.Contains("Seus domínios", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Como funciona", page, StringComparison.Ordinal);
         Assert.DoesNotContain("empty-state", page, StringComparison.Ordinal);
@@ -110,7 +115,7 @@ public sealed class HomeScreenTests
         Assert.DoesNotContain("Você trabalha em", page, StringComparison.Ordinal);
     }
 
-    private static async Task<string> RenderAsync(IReadOnlyList<PersonGrant> grants, string? active, IReadOnlyList<ScreenNav.Entry> menu)
+    private static async Task<string> RenderAsync(IReadOnlyList<PersonGrant> grants, string? active, IReadOnlyList<ScreenNav.Entry> menu, WorkTotals? work = null)
     {
         await using var services = new ServiceCollection().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
@@ -118,7 +123,7 @@ public sealed class HomeScreenTests
         {
             [nameof(ScreenFrame.Title)] = "Início",
             [nameof(ScreenFrame.Screen)] = typeof(HomeScreen),
-            [nameof(ScreenFrame.ScreenParameters)] = new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(HomeScreen.Grants)] = grants },
+            [nameof(ScreenFrame.ScreenParameters)] = new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(HomeScreen.Grants)] = grants, [nameof(HomeScreen.Work)] = work },
             [nameof(ScreenFrame.WithSession)] = true,
             [nameof(ScreenFrame.Menu)] = menu,
             [nameof(ScreenFrame.Granted)] = grants.Where(grant => grant is { RevokedAt: null, Expired: false }).Select(grant => grant.Domain).ToList(),

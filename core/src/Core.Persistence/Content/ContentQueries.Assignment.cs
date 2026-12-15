@@ -34,13 +34,21 @@ public static partial class ContentQueries
     internal const string RemoveAssignments =
         "UPDATE content.assignment a SET removed_by = @by WHERE a.person_id = @person AND (@item::bigint IS NULL OR a.item_id = @item) AND " + InForce;
 
-    /// <summary>What the person still has to annotate, after the item given, by the order of the items: assigned, not emptied and with no annotation of theirs on the item.</summary>
+    /// <summary>What the person still has to annotate: assigned, not emptied and with no annotation of theirs on the item; each with whether a draft of theirs stands on it.</summary>
     internal const string ReadMyAssignments =
-        "SELECT a.item_id, l.accommodated_into, a.made_at FROM content.assignment a JOIN content.item_listing l ON l.item_id = a.item_id "
-        + "WHERE a.person_id = @person AND a.item_id > @after AND " + InForce
-        + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = a.item_id) "
-        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item') "
-        + "ORDER BY a.item_id LIMIT @limit";
+        "SELECT a.item_id, COALESCE(l.accommodated_into, b.declared_form) AS form, a.made_at, EXISTS (SELECT 1 FROM content.annotation_draft d "
+        + "WHERE d.person_id = a.person_id AND d.item_id = a.item_id AND " + DraftStands + ") AS drafted "
+        + "FROM content.assignment a JOIN content.item_listing l ON l.item_id = a.item_id JOIN content.ingestion_batch b ON b.id = l.batch_id "
+        + "WHERE a.person_id = @person AND " + InForce + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = a.item_id) "
+        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item')";
+
+    /// <summary>A page of <see cref="ReadMyAssignments"/>, the longest assigned first; only the items with a draft, or only those without, when one is asked.</summary>
+    internal const string ReadMyWork =
+        "SELECT w.item_id, w.form, w.made_at, w.drafted FROM (" + ReadMyAssignments + ") w WHERE @drafted::boolean IS NULL OR w.drafted = @drafted "
+        + "ORDER BY w.made_at, w.item_id LIMIT @take OFFSET @skip";
+
+    /// <summary>How many items the person still has to annotate, and how many of them hold a draft; no row when there is none.</summary>
+    internal const string ReadMyWorkTotals = "SELECT count(*), count(*) FILTER (WHERE w.drafted) FROM (" + ReadMyAssignments + ") w HAVING count(*) > 0";
 
     /// <summary>
     /// Of each item, how many people annotated it, and how many it is assigned to have not: only who still annotates in the domain counts as missing, so a grant that expired stops
@@ -65,6 +73,12 @@ public static partial class ContentQueries
         + "CASE WHEN EXISTS (" + ReadWholeMaterial + ") THEN (SELECT pg_catalog.count(DISTINCT n.author_id) FROM content.annotation n WHERE n.batch_id = b.id)::integer END "
         + "FROM content.ingestion_batch b LEFT JOIN (" + ReadItemsProgress + ") i ON i.batch_id = b.id "
         + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id) WHERE b.id = @id AND b.state = 'accepted' GROUP BY b.id";
+
+    /// <summary>How far the progress <c>p</c> is: none decided, closed when nobody is lacking, or waiting for another.</summary>
+    private const string Standing = "CASE WHEN p.decided = 0 THEN 'none' WHEN p.lacking = 0 THEN 'closed' ELSE 'waiting' END";
+
+    /// <summary>How far the annotation of each of the items given is.</summary>
+    internal const string ReadAnnotationStandings = "SELECT p.item_id, " + Standing + " FROM (" + ReadItemsProgress + ") p WHERE p.item_id = ANY (@items::bigint[])";
 
     /// <summary>Every row of the assignments of the domain declared, for the copy of the data.</summary>
     internal const string ReadCopyAssignment = "SELECT pg_catalog.to_jsonb(t)::text FROM content.assignment t ORDER BY id";

@@ -84,7 +84,7 @@ internal sealed class ChangeCase : IAsyncDisposable
         string[] arguments =
         [
             "--Recognizer:Kind=fake", "--Passwords:WorkFactor=1", "--Passwords:ResetLinkLifetime=01:00:00", "--Session:IdleTimeout=00:30:00", "--Session:AbsoluteTimeout=08:00:00",
-            "--Passwords:ResetLinkAddress=https://cdg.example", "--Grants:MaximumDays=90", "--Grants:NoticeLead=7",
+            "--Passwords:ResetLinkAddress=https://cdg.example", "--Grants:MaximumDays=90", "--Grants:NoticeLead=7", "--Annotation:DraftLifetime=7.00:00:00",
             "--Ingestion:Conditions=restrita,intermediaria,permissiva", "--Metrics:SmallSliceLimits=zqx-domain-a=5,zqx-domain-b=5", $"--Taxonomy:Folder={TaxonomyFiles.Folder}",
             "--Custody:VerificationInterval=00:05:00", "--Custody:SealSituation=Manual",
             "--Custody:InstallationId=11111111-1111-4111-8111-111111111111",

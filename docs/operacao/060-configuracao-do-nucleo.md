@@ -74,6 +74,11 @@ A segunda é a antecedência com que uma concessão vigente aparece como "Vence 
 que o núcleo, uma vez por dia, avisa quem a concedeu; a concessão feita pelo comando avisa a
 curadoria do domínio. Faltando uma, a partida recusa e a nomeia; a migração não as pede.
 
+`Annotation:DraftLifetime` é obrigatória ao servir, sem valor padrão: por quanto tempo o rascunho de
+uma anotação dura depois da última mudança, em dias.horas:minutos:segundos, maior que zero e de no
+máximo 30 dias. Vencido, o rascunho não volta mais à tela, e o núcleo o apaga na partida e a cada
+hora. O exemplo do repositório usa 7 dias; a migração não pede a chave.
+
 Nas rotas JSON, toda recusa é um problema (tipo application/problem+json, escopo na issue #1116),
 inclusive o 400 de um corpo que não se lê e o 413 de um corpo que não anuncia o tamanho: o motivo
 vem em `detail`, e o que a rota diz além vai em extensão com nome próprio, como `signIn`. Nenhum

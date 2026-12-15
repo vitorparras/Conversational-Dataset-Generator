@@ -24,8 +24,8 @@ public sealed class PendingAnnotationTests
         [
             await pending.GetAsync(ScreenPaths.MarkingItemOf(annotated), ReversalScreensWorld.Annotator),
             await none.GetAsync(ScreenPaths.MarkingItemOf(alone), ReversalScreensWorld.Annotator),
-            await OpenAsync(pending, annotated),
-            await OpenAsync(none, alone),
+            await OpenAsync(pending, annotated, ReversalScreensWorld.Annotator),
+            await OpenAsync(none, alone, ReversalScreensWorld.Annotator),
         ];
 
         Assert.Equal(annotated, alone);
@@ -34,7 +34,7 @@ public sealed class PendingAnnotationTests
         Assert.Equal((served[0].Page, served[2].Page), (served[1].Page, served[3].Page));
     }
 
-    // The same material and the same second annotator in both worlds; only in the first does the second annotator annotate the item.
+    // The same material and the same second annotator in both worlds; only in the first does the second annotator open the item by the screen and annotate it.
     private static async Task<long> ItemAsync(ReversalScreensWorld world, bool annotate)
     {
         var database = world.Submissions.Database;
@@ -45,12 +45,17 @@ public sealed class PendingAnnotationTests
         var item = Assert.Single(await world.MaterialAsync("document", ("zqx secao unica", new ItemStructure(0))));
         if (annotate)
         {
+            world.LetIn(other);
+            var outline = await world.GetAsync(ScreenPaths.MarkingItemOf(item), other);
+            var opened = await OpenAsync(world, item, other);
+            Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (outline.Status, opened.Status));
+            Assert.Contains("zqx secao unica", opened.Page, StringComparison.Ordinal);
             _ = await SeededAnnotations.RecordAsync(world.Submissions.DataSource, SubmissionWorld.Domain, other, item);
         }
 
         return item;
     }
 
-    private static Task<Reply> OpenAsync(ReversalScreensWorld world, long item) =>
-        world.PostAsync(ScreenPaths.MarkingItemOf(item), new Dictionary<string, string> { ["leituras"] = "0" }, ReversalScreensWorld.Annotator);
+    private static Task<Reply> OpenAsync(ReversalScreensWorld world, long item, long person) =>
+        world.PostAsync(ScreenPaths.MarkingItemOf(item), new Dictionary<string, string> { ["leituras"] = "0" }, person);
 }

@@ -16,7 +16,8 @@ public sealed class AccessSeries
 
     private static readonly CustodyStep[] Refusals =
     [
-        CustodyStep.AccessRefused, CustodyStep.ReversalRequestRefused, CustodyStep.ReversalAuthorizationRefused, CustodyStep.ReversalDenied, CustodyStep.ItemEmptyingRefused
+        CustodyStep.AccessRefused, CustodyStep.ReversalRequestRefused, CustodyStep.ReversalAuthorizationRefused, CustodyStep.ReversalDenied, CustodyStep.ItemEmptyingRefused,
+        CustodyStep.AssignmentRefused
     ];
 
     private static readonly CustodyStep[] Accesses =

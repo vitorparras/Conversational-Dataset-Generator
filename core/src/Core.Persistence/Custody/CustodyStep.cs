@@ -199,4 +199,13 @@ public enum CustodyStep
 
     /// <summary>A person recorded an annotation: the item is the annotation, never a category nor a word of the material.</summary>
     AnnotationRecorded,
+
+    /// <summary>Items were assigned to a person: the item is the one assigned, the batch accepted or the grant written, and the reference the person, never a name.</summary>
+    AssignmentMade,
+
+    /// <summary>The assignments of a person were removed: the item is the one unassigned or the grant that ended, and the reference the person.</summary>
+    AssignmentRemoved,
+
+    /// <summary>An assignment to a person who does not annotate in the domain was refused: the item is the one asked for and the reference the person.</summary>
+    AssignmentRefused,
 }

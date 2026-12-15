@@ -10,12 +10,12 @@ internal static class EventsOfTheirOwn
         + "and the access of the clearance to an item, "
         + "the request of a reversal, its refusal, its authorization, the refusal of it, its decline, its revelation and the denial of it, "
         + "the submission of a change of configuration, the decision on it and its being in force and its never being applied, "
-        + "the grant of a domain and its revocation, the reset of a password by a link, the refusal of a route, the declaration of a custodian, the reading of counts and the recording of an annotation have an event of their own; "
+        + "the grant of a domain and its revocation, the reset of a password by a link, the refusal of a route, the declaration of a custodian, the reading of counts, the recording of an annotation and the assignment of items, its removal and its refusal have an event of their own; "
         + "use Correction, Verification, Emptied, EmptyingRefused, EpochRotated, DomainCreated, DomainLabelRotated, DomainLabelRevoked, DomainRewrapped, SealRecorded, SignInAccepted, "
         + "SignInRefused, KeyLossDeclared, RecoveryRehearsed, GuaranteesVerified, OwnerWindowOpened, OwnerWindowClosed, Restored, RestoreRehearsed, BatchOpened, BatchAccepted, "
         + "BatchRejected, BatchSampled, BatchReviewed, BatchSanitized, BatchPseudonymized, SanitizationRerun, ItemResanitized, ItemCleared, "
         + "ReversalRequested, ReversalRequestRefused, ReversalRequestRefusedByScope, ReversalAuthorized, ReversalAuthorizationRefused, ReversalDeclined, ReversalRevealed, ReversalDenied, "
-        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead or AnnotationRecorded.";
+        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead, AnnotationRecorded, AssignmentMade, AssignmentRemoved or AssignmentRefused.";
 
     // A property over one-byte constants: the span points at the assembly data, so nothing allocates, and no static initializer outlives a mutant.
     private static ReadOnlySpan<byte> Steps =>
@@ -32,6 +32,7 @@ internal static class EventsOfTheirOwn
         (byte)CustodyStep.ReversalAuthorizationRefused, (byte)CustodyStep.ReversalDeclined, (byte)CustodyStep.ReversalRevealed, (byte)CustodyStep.ReversalDenied,
         (byte)CustodyStep.DomainGranted, (byte)CustodyStep.DomainGrantRevoked, (byte)CustodyStep.PasswordResetIssued, (byte)CustodyStep.AccessRefused,
         (byte)CustodyStep.CustodianDeclared, (byte)CustodyStep.MetricsRead, (byte)CustodyStep.AnnotationRecorded,
+        (byte)CustodyStep.AssignmentMade, (byte)CustodyStep.AssignmentRemoved, (byte)CustodyStep.AssignmentRefused,
     ];
 
     /// <summary>Whether the step has a factory of its own.</summary>

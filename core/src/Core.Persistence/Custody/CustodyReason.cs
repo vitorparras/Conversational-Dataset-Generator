@@ -96,4 +96,7 @@ public enum CustodyReason
 
     /// <summary>Counts of a domain were read, and no text of it.</summary>
     CountsRead,
+
+    /// <summary>The person an item would be assigned to holds no grant to annotate in the domain.</summary>
+    AssigneeWithoutGrant,
 }

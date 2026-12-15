@@ -541,6 +541,21 @@ public sealed record CustodyEvent
     internal static CustodyEvent AnnotationRecorded(long personId, long annotationId) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Annotation, annotationId), CustodyStep.AnnotationRecorded, CustodyReason.AdministrativeAct);
 
+    /// <summary>The event of the assignment of items to a person, one for the whole act: by the system when the rule assigns, by the person who assigned otherwise.</summary>
+    /// <param name="author">Who assigned.</param>
+    /// <param name="about">The item assigned, or the batch or the grant whose items the rule assigned.</param>
+    /// <param name="personId">The person who annotates them.</param>
+    internal static CustodyEvent AssignmentMade(CustodyAuthor author, CustodyItem about, long personId) =>
+        new(author, about, CustodyStep.AssignmentMade, CustodyReason.AdministrativeAct) { Reference = PersonReference(personId) };
+
+    /// <summary>The event of the removal of the assignments of a person, one for the whole act, as <see cref="AssignmentMade"/>.</summary>
+    internal static CustodyEvent AssignmentRemoved(CustodyAuthor author, CustodyItem about, long personId) =>
+        new(author, about, CustodyStep.AssignmentRemoved, CustodyReason.AdministrativeAct) { Reference = PersonReference(personId) };
+
+    /// <summary>The event of an assignment refused because the person it was for does not annotate in the domain, by the person who asked for it.</summary>
+    internal static CustodyEvent AssignmentRefused(CustodyAuthor author, long itemId, long personId) =>
+        new(author, new CustodyItem(CustodyItemKind.ItemText, itemId), CustodyStep.AssignmentRefused, CustodyReason.AssigneeWithoutGrant) { Reference = PersonReference(personId) };
+
     /// <summary>The event of a request of the rerun of the sanitization, by the person who asked; the item is the request and the reference the version it reruns to.</summary>
     internal static CustodyEvent SanitizationRerun(long personId, long rerunId, string version) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.SanitizationRerun, rerunId), CustodyStep.SanitizationRerun, CustodyReason.AdministrativeAct)
@@ -621,6 +636,8 @@ public sealed record CustodyEvent
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.DomainRewrapped, CustodyReason.AdministrativeAct);
     }
+
+    private static string PersonReference(long personId) => string.Create(CultureInfo.InvariantCulture, $"pessoa/{personId}");
 
     /// <summary>A segment of a template as the chain keeps it: a key by its name alone, without braces, constraint nor default.</summary>
     private static string KeyName(string segment) => segment.StartsWith('{') ? segment.Trim('{', '}', '*').Split(':', '=', '?')[0] : segment;

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Browser.Accessibility;
@@ -263,6 +264,56 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
 
         Assert.Equal(204, kept.Status);
         await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task RecordingWithTheConnectionDownLosesNoMark()
+    {
+        await using var tab = await OpenAsync();
+        var reason = tab.Page.Locator($"input[name={MarkingForm.ReasonField}] >> nth=0");
+        await tab.DisconnectAsync();
+        await Option(tab.Page).CheckAsync();
+        await reason.CheckAsync();
+        await tab.Page.Locator("#gravar").ClickAsync();
+
+        await Expect(tab.Page.GetByText(MarkingForm.Disconnected)).ToBeVisibleAsync();
+        await Expect(reason).ToBeCheckedAsync();
+        var kept = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.Context.SetOfflineAsync(false), response => response.Request.Method == "PUT");
+        _ = await tab.Page.ReloadAsync();
+
+        Assert.Equal(204, kept.Status);
+        await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToBeVisibleAsync();
+        await Expect(reason).ToBeCheckedAsync();
+        await tab.Page.Locator("#gravar").ClickAsync();
+        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task FormLeavesOnlyAfterItsLastChangeArrived()
+    {
+        await using var tab = await OpenAsync();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sent = new ConcurrentQueue<string>();
+        tab.Page.Request += (_, request) =>
+        {
+            if (request.Method != "GET")
+            {
+                sent.Enqueue(request.Method);
+            }
+        };
+        await tab.Page.RouteAsync("**/rascunho", async route =>
+        {
+            await held.Task;
+            await route.ContinueAsync();
+        });
+        await Option(tab.Page).CheckAsync();
+        await tab.Page.Locator($"input[name={MarkingForm.ReasonField}] >> nth=0").CheckAsync();
+        await tab.Page.Locator("#gravar").ClickAsync();
+
+        held.SetResult();
+
+        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
+        Assert.Equal(["PUT", "PUT", "POST"], sent);
     }
 
     [Fact]

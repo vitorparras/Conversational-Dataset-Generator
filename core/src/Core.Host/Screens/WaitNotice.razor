@@ -1,4 +1,4 @@
-<p id="@Id" class="wait" role="status" data-wait-text="@Text"></p>
+<p id="@Id" class="wait" role="status" data-wait-text="@Text" data-wait-dropped="@Dropped"></p>
 
 @code {
     /// <summary>The identifier the form names in <c>data-wait</c>: the client layer fills this live region while the form is on its way, and it stays empty without script.</summary>
@@ -8,4 +8,8 @@
     /// <summary>What the wait is and how long it may take.</summary>
     [Parameter, EditorRequired]
     public string Text { get; set; } = "";
+
+    /// <summary>What the region says in the place of the wait when the connection did not let the form leave, for a form that keeps a draft; none otherwise.</summary>
+    [Parameter]
+    public string? Dropped { get; set; }
 }

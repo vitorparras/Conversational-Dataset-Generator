@@ -24,8 +24,9 @@ nada:**
 
 O envio do rascunho leva o formulário como está, um de cada vez, e o último estado é sempre o último
 a ir. O que a conexão derrubou vai de novo na próxima mudança, quando ela volta ou quando a página
-fecha; gravar a anotação cancela o envio. A camada não lê o que o servidor respondeu, não o mostra e
-não guarda nada depois que a página fecha. O servidor confere
+fecha. O formulário só sai para gravar depois que o último envio chegou; se a conexão o derruba, a
+página fica como está, com o aviso que a marcação traz. A camada não lê o que o servidor respondeu,
+não o mostra e não guarda nada depois que a página fecha. O servidor confere
 sessão, função, domínio e atribuição, guarda só identificador que a taxonomia em vigor tem e devolve
 o rascunho na página seguinte.
 
@@ -46,9 +47,9 @@ O resto da 0010 e da 0052 continua valendo, inclusive a proibição de regra de 
 Toda mudança no formulário da anotação vira um pedido e uma escrita no banco. Sem script, o rascunho
 não é guardado até o envio: o formulário funciona, e o recusado continua voltando com as marcas.
 
-O que piora: o envio falha em silêncio. Com a sessão vencida ou o servidor fora do ar, a tela
-continua igual. O que o servidor recusou só vai de novo na próxima mudança, e o que foi marcado
-desde o último envio aceito se perde se a página fechar antes de outro envio ser aceito.
+O que piora: fora da gravação, o envio falha em silêncio. Com a sessão vencida ou o servidor fora
+do ar, a tela continua igual. O que o servidor recusou só vai de novo na próxima mudança, e o que foi
+marcado desde o último envio aceito se perde se a página fechar antes de outro envio ser aceito.
 
 ## O que reabre esta decisão
 

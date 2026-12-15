@@ -136,15 +136,31 @@
     });
 
     // A form that declares where its draft is kept sends what it has there, in the background, at each change: one sending at a time, the last change always the last to go.
-    // Nothing on the page waits for the answer. What the connection dropped waits for the next change, for the connection to be back or for the page to close, and a form on its way to
-    // the server makes the draft it carries of no use.
-    var draft = { waiting: null, sending: null };
+    // Nothing on the page waits for the answer. What the connection dropped waits for the next change, for the connection to be back or for the page to close. The form itself
+    // leaves only after its last change arrived: leaving with the connection down would take the page away, and with it what was marked since.
+    var draft = { waiting: null, sending: null, held: null };
 
-    function dropDraft() {
-        if (draft.sending) {
-            draft.sending.abort();
+    function release(form) {
+        form.removeAttribute("aria-busy");
+        var slot = document.getElementById(form.getAttribute("data-wait"));
+        if (slot) {
+            slot.textContent = "";
         }
-        draft.sending = null;
+        return slot;
+    }
+
+    function answerHeld(dropped) {
+        var held = draft.held;
+        if (!held) {
+            return;
+        }
+        draft.held = null;
+        var slot = release(held.form);
+        if (!dropped) {
+            held.form.requestSubmit(held.submitter);
+        } else if (slot) {
+            slot.textContent = slot.getAttribute("data-wait-dropped");
+        }
     }
 
     function sendDraft() {
@@ -160,9 +176,12 @@
             draft.sending = null;
             if (draft.waiting) {
                 sendDraft();
-            } else if (dropped) {
+                return;
+            }
+            if (dropped) {
                 draft.waiting = next;
             }
+            answerHeld(dropped);
         };
         draft.waiting = null;
         draft.sending = sending;
@@ -183,17 +202,24 @@
     window.addEventListener("online", sendDraft);
 
     window.addEventListener("pagehide", function () {
+        draft.held = null;
         if (draft.waiting) {
-            dropDraft();
+            if (draft.sending) {
+                draft.sending.abort();
+            }
+            draft.sending = null;
             sendDraft();
         }
     });
 
     document.addEventListener("submit", function (event) {
-        if (event.target instanceof HTMLFormElement && event.target.hasAttribute("data-draft")) {
-            draft.waiting = null;
-            dropDraft();
+        var form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-draft") || event.defaultPrevented || !(draft.sending || draft.waiting)) {
+            return;
         }
+        event.preventDefault();
+        draft.held = { form: form, submitter: event.submitter };
+        sendDraft();
     });
 
     // A page brought back from the history of the browser is no longer waiting for anything.
@@ -201,13 +227,7 @@
         if (!event.persisted) {
             return;
         }
-        document.querySelectorAll("form[data-wait][aria-busy]").forEach(function (form) {
-            form.removeAttribute("aria-busy");
-            var slot = document.getElementById(form.getAttribute("data-wait"));
-            if (slot) {
-                slot.textContent = "";
-            }
-        });
+        document.querySelectorAll("form[data-wait][aria-busy]").forEach(release);
     });
 
     document.addEventListener("submit", function (event) {

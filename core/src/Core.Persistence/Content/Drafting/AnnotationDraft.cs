@@ -24,6 +24,9 @@ public sealed record AnnotationDraft
     /// <summary>The value of each axis chosen, as axis/value, one per line; none when none was chosen.</summary>
     public string? AxisValues { get; init; }
 
+    /// <summary>The spans marked as the support, one per line, as <see cref="AnnotationSupport"/> writes them; none when none was marked.</summary>
+    public string? Support { get; init; }
+
     /// <summary>When the last change was kept, by the database; none before it is.</summary>
     public DateTimeOffset? SavedAt { get; init; }
 }

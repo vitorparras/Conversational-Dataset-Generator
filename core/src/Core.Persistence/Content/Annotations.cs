@@ -10,7 +10,7 @@ namespace Core.Persistence.Content;
 /// <summary>
 /// Writes the annotations (issue 122): each a row of its own, written once with its event in one serializable transaction, again after a pause while it conflicts with another,
 /// up to three times. The database holds the label to the version it names; a target not assigned to the author at the moment of the writing, or an annotation to correct that the domain
-/// does not hold, is refused, and nothing is written.
+/// does not hold, is refused, and nothing is written. The spans of the support go with the annotation, in the same transaction, all or none.
 /// </summary>
 public sealed class Annotations
 {
@@ -70,7 +70,7 @@ public sealed class Annotations
                     return null;
                 }
 
-                if (await ScalarAsync(scope, (ContentQueries.InsertAnnotation, Values(row)), cancellationToken).ConfigureAwait(false) is not long written)
+                if (await WrittenAsync(scope, row, cancellationToken).ConfigureAwait(false) is not { } written)
                 {
                     return null;
                 }
@@ -104,6 +104,26 @@ public sealed class Annotations
         return await ScalarAsync(scope, asked, cancellationToken).ConfigureAwait(false) is not null;
     }
 
+    /// <summary>The annotation and each span of its support; none when a text changed since it was shown, and then nothing of them is kept.</summary>
+    private static async Task<long?> WrittenAsync(CustodyScope scope, AnnotationRow row, CancellationToken cancellationToken)
+    {
+        if (await ScalarAsync(scope, (ContentQueries.InsertAnnotation, Values(row)), cancellationToken).ConfigureAwait(false) is not long written)
+        {
+            return null;
+        }
+
+        foreach (var span in AnnotationSupport.Of(row.Support))
+        {
+            var kept = await ScalarAsync(scope, (ContentQueries.InsertAnnotationSupport, Values(row.DomainId, written, span)), cancellationToken).ConfigureAwait(false);
+            if (kept is null)
+            {
+                return null;
+            }
+        }
+
+        return written;
+    }
+
     private async Task<object?> AskAsync(long person, int domainId, (string Statement, long Id) asked, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(person), domainId, cancellationToken).ConfigureAwait(false);
@@ -127,7 +147,14 @@ public sealed class Annotations
         new("batch", NpgsqlDbType.Bigint, row.BatchId), new("start", NpgsqlDbType.Integer, row.Span?.Start), new("end", NpgsqlDbType.Integer, row.Span?.End),
         new("unit", NpgsqlDbType.Text, row.Span is null ? null : OffsetUnit.CodePoint), new("clearance", NpgsqlDbType.Bigint, row.Span?.Clearance),
         new("first", NpgsqlDbType.Bigint, row.Scope.FirstItem), new("last", NpgsqlDbType.Bigint, row.Scope.LastItem), new("neighbour", NpgsqlDbType.Boolean, row.Scope.NeighbourRead),
-        new("read", NpgsqlDbType.Integer, row.Scope.ItemsRead),
+        new("read", NpgsqlDbType.Integer, row.Scope.ItemsRead), new("whole", NpgsqlDbType.Boolean, row.Support is null),
+    ];
+
+    private static Bound[] Values(int domainId, long annotation, AnnotationSupport span) =>
+    [
+        new("domain", NpgsqlDbType.Integer, domainId), new("annotation", NpgsqlDbType.Bigint, annotation), new("item", NpgsqlDbType.Bigint, span.ItemId),
+        new("start", NpgsqlDbType.Integer, span.Start), new("end", NpgsqlDbType.Integer, span.End), new("unit", NpgsqlDbType.Text, OffsetUnit.CodePoint),
+        new("clearance", NpgsqlDbType.Bigint, span.Clearance),
     ];
 
     /// <summary>

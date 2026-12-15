@@ -19,7 +19,7 @@ public sealed class RestoreLoader
     /// The tables in the order they come back: the keys and their revocations, the people, their grants and the custodians, sign-in attempts and changes of configuration, the chain, then the content
     /// (the batches first, the versions of the sanitization before the texts, the list, clearances and maps after texts, emptied after both), the markers (each held before the items that hold it), the rerun
     /// (each request before its items), the shift of the dates, the reversal (each request before its authorizations, each authorization before its revelation), the versions of the taxonomy, and the annotations
-    /// after the versions they name (each correction after what it corrects, by the order of the identifiers), then the marks of the stale ones.
+    /// after the versions they name (each correction after what it corrects, by the order of the identifiers), then the marks of the stale ones and the spans of their support.
     /// </summary>
     private static readonly IEnumerable<string> Tables = Enumerable.Repeat("public.domain", 1).Append("public.derivation_label").Append("public.derivation_label_revocation")
         .Append("public.person").Append("public.person_credential").Append("public.person_change").Append("public.domain_grant").Append("public.custodian")
@@ -29,7 +29,7 @@ public sealed class RestoreLoader
         .Append("content.replication_occurrence").Append("content.replication_mark")
         .Append("content.marker_in_use").Append("content.item_marker").Append("content.sanitization_rerun").Append("content.sanitization_rerun_item")
         .Append("content.date_shift").Append("content.reversal_request").Append("content.reversal_authorization").Append("content.reversal_revelation")
-        .Append("content.taxonomy_version").Append("content.annotation").Append("content.annotation_stale").Append("content.assignment");
+        .Append("content.taxonomy_version").Append("content.annotation").Append("content.annotation_stale").Append("content.annotation_support").Append("content.assignment");
 
     private readonly NpgsqlDataSource dataSource;
     private readonly GuaranteeVerifier guarantees;

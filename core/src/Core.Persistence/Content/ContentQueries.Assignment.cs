@@ -35,41 +35,41 @@ public static partial class ContentQueries
         "UPDATE content.assignment a SET removed_by = @by WHERE a.person_id = @person AND (@item::bigint IS NULL OR a.item_id = @item) AND " + InForce;
 
     /// <summary>What the person still has to annotate: assigned, not emptied and with no annotation of theirs on the item; each with whether a draft of theirs stands on it.</summary>
-    private const string MyWork =
+    internal const string ReadMyAssignments =
         "SELECT a.item_id, COALESCE(l.accommodated_into, b.declared_form) AS form, a.made_at, EXISTS (SELECT 1 FROM content.annotation_draft d "
         + "WHERE d.person_id = a.person_id AND d.item_id = a.item_id AND " + DraftStands + ") AS drafted "
         + "FROM content.assignment a JOIN content.item_listing l ON l.item_id = a.item_id JOIN content.ingestion_batch b ON b.id = l.batch_id "
-        + "WHERE a.person_id = @person AND " + InForce + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = a.item_id) AND " + NotYetAnnotated;
+        + "WHERE a.person_id = @person AND " + InForce + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = a.item_id) "
+        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item')";
 
-    /// <summary>The assignment has no annotation of its person on the item.</summary>
-    private const string NotYetAnnotated =
-        "NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item')";
-
-    /// <summary>A page of what the person still has to annotate, the longest assigned first; only the items with a draft, or only those without, when one is asked.</summary>
+    /// <summary>A page of <see cref="ReadMyAssignments"/>, the longest assigned first; only the items with a draft, or only those without, when one is asked.</summary>
     internal const string ReadMyWork =
-        "SELECT w.item_id, w.form, w.made_at, w.drafted FROM (" + MyWork + ") w WHERE @drafted::boolean IS NULL OR w.drafted = @drafted "
+        "SELECT w.item_id, w.form, w.made_at, w.drafted FROM (" + ReadMyAssignments + ") w WHERE @drafted::boolean IS NULL OR w.drafted = @drafted "
         + "ORDER BY w.made_at, w.item_id LIMIT @take OFFSET @skip";
 
     /// <summary>How many items the person still has to annotate, and how many of them hold a draft; no row when there is none.</summary>
-    internal const string ReadMyWorkTotals = "SELECT count(*), count(*) FILTER (WHERE w.drafted) FROM (" + MyWork + ") w HAVING count(*) > 0";
+    internal const string ReadMyWorkTotals = "SELECT count(*), count(*) FILTER (WHERE w.drafted) FROM (" + ReadMyAssignments + ") w HAVING count(*) > 0";
 
-    /// <summary>How many people annotated the item <c>c</c>.</summary>
-    private const string AnnotationsMade =
-        "(SELECT pg_catalog.count(DISTINCT n.author_id) FROM content.annotation n WHERE n.item_id = c.item_id AND n.target_kind = 'item')::integer";
+    /// <summary>
+    /// How many people annotated each item of the domain declared, and how many it is assigned to have not: only who still annotates in the domain counts as missing, so a grant that
+    /// expired stops counting at that moment.
+    /// </summary>
+    internal const string ReadProgressOfItems =
+        "SELECT l.item_id, "
+        + "(SELECT pg_catalog.count(DISTINCT n.author_id) FROM content.annotation n WHERE n.item_id = l.item_id AND n.target_kind = 'item')::integer AS made, "
+        + "(SELECT pg_catalog.count(*) FROM content.assignment a WHERE a.item_id = l.item_id AND " + InForce
+        + "AND public.function_in(a.person_id, a.domain_id) IS NOT DISTINCT FROM @annotation "
+        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item'))::integer AS missing "
+        + "FROM content.item_listing l";
 
-    /// <summary>How many people the item <c>c</c> is assigned to have not annotated it: only who still annotates in the domain, so a grant that expired stops counting at that moment.</summary>
-    private const string AnnotationsMissing =
-        "(SELECT pg_catalog.count(*) FROM content.assignment a WHERE a.item_id = c.item_id AND " + InForce
-        + "AND public.function_in(a.person_id, a.domain_id) IS NOT DISTINCT FROM @annotation AND " + NotYetAnnotated + ")::integer";
+    /// <summary>The progress of the one item, as <see cref="ReadProgressOfItems"/> counts it. No row for an item the domain does not hold.</summary>
+    internal const string ReadItemProgress = "SELECT p.made, p.missing FROM (" + ReadProgressOfItems + ") p WHERE p.item_id = @item";
 
-    /// <summary>How many people annotated the item, and how many it is assigned to have not. No row for an item the domain does not hold.</summary>
-    internal const string ReadItemProgress = "SELECT " + AnnotationsMade + ", " + AnnotationsMissing + " FROM content.item_listing c WHERE c.item_id = @item";
-
-    /// <summary>How far the annotation of the item <c>c</c> is: none made, closed when nobody is missing, or waiting for another.</summary>
-    private const string AnnotationStanding = "CASE WHEN " + AnnotationsMade + " = 0 THEN 'none' WHEN " + AnnotationsMissing + " = 0 THEN 'closed' ELSE 'waiting' END";
+    /// <summary>How far the progress <c>p</c> is: none made, closed when nobody is missing, or waiting for another.</summary>
+    private const string Standing = "CASE WHEN p.made = 0 THEN 'none' WHEN p.missing = 0 THEN 'closed' ELSE 'waiting' END";
 
     /// <summary>How far the annotation of each of the items given is.</summary>
-    internal const string ReadAnnotationStandings = "SELECT c.item_id, " + AnnotationStanding + " FROM content.item_listing c WHERE c.item_id = ANY (@items::bigint[])";
+    internal const string ReadAnnotationStandings = "SELECT p.item_id, " + Standing + " FROM (" + ReadProgressOfItems + ") p WHERE p.item_id = ANY (@items::bigint[])";
 
     /// <summary>Every row of the assignments of the domain declared, for the copy of the data.</summary>
     internal const string ReadCopyAssignment = "SELECT pg_catalog.to_jsonb(t)::text FROM content.assignment t ORDER BY id";

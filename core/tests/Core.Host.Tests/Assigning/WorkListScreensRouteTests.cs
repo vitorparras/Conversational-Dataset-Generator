@@ -155,7 +155,7 @@ public sealed partial class WorkListScreensRouteTests
         Assert.All(new[] { none, waiting, closed }, page => Assert.Contains("<p class=\"status\">1 item em 1 lote</p>", page, StringComparison.Ordinal));
         Assert.Equal(Items(all), Items(unknown));
 
-        Task<string> FilteredAsync(string state) => PageAsync(host, $"{ScreenPaths.Collection}?{CollectionScreen.AnnotationKey}={state}", world.Curator);
+        Task<string> FilteredAsync(string state) => PageAsync(host, $"{ScreenPaths.Collection}?{CollectionScreen.MarkingKey}={state}", world.Curator);
     }
 
     [Fact]

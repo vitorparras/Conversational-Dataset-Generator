@@ -19,7 +19,7 @@ else
         <summary class="filter-box__summary">Filtrar@(Filtered ? " (filtro em uso)" : null)</summary>
         <form class="filter" method="get">
             <Field Id="filtro-condicao" Name="@ConditionKey" Caption="Condição" Options="ConditionChoices" Value="@(ConditionOf(Condition) is null ? string.Empty : Condition)" />
-            <Field Id="filtro-anotacao" Name="@AnnotationKey" Caption="Anotação" Options="CollectionAnnotationTexts.Choices" Value="@(CollectionAnnotationTexts.Of(Annotation) is null ? string.Empty : Annotation)" />
+            <Field Id="filtro-anotacao" Name="@MarkingKey" Caption="Anotação" Options="CollectionMarkingTexts.Choices" Value="@(CollectionMarkingTexts.Of(Marking) is null ? string.Empty : Marking)" />
             <Field Id="filtro-forma" Name="@FormKey" Caption="Forma" Options="FormChoices" Value="@(FormOf(Form) is null ? string.Empty : Form)" />
             <Field Id="filtro-lote" Name="@BatchKey" Caption="Lote" InputMode="numeric" Autocomplete="off" Value="@Batch" Error="@BatchError" />
             <Field Id="filtro-origem" Name="@OriginKey" Caption="Origem" Options="OriginChoices" Value="@(OriginOf(Origin) is null ? string.Empty : Origin)" />
@@ -59,7 +59,7 @@ else
                             <td data-header="@Columns[5]" role="cell">
                                 @if (row.Annotation is { } annotation)
                                 {
-                                    <StateMark Kind="CollectionAnnotationTexts.ToneOf(annotation)">@CollectionAnnotationTexts.CaptionOf(annotation)</StateMark>
+                                    <StateMark Kind="CollectionMarkingTexts.ToneOf(annotation)">@CollectionMarkingTexts.CaptionOf(annotation)</StateMark>
                                 }
                             </td>
                         </tr>
@@ -85,7 +85,7 @@ else
     /// <summary>The keys of the filter and of the page in the address, which keeps both so that going back and sharing work (decision 0051).</summary>
     internal const string ConditionKey = "condicao";
 
-    internal const string AnnotationKey = "anotacao";
+    internal const string MarkingKey = "anotacao";
 
     internal const string BatchKey = "lote";
 
@@ -137,7 +137,7 @@ else
     public string? Condition { get; set; }
 
     [Parameter]
-    public string? Annotation { get; set; }
+    public string? Marking { get; set; }
 
     [Parameter]
     public string? Batch { get; set; }
@@ -171,7 +171,7 @@ else
 
     /// <summary>Whether a filter is in use, or the batch refused; the box of the filter then opens by itself, and folds otherwise so the list comes first.</summary>
     private bool Filtered =>
-        ConditionOf(Condition) is not null || CollectionAnnotationTexts.Of(Annotation) is not null || FormOf(Form) is not null || !string.IsNullOrEmpty(Batch)
+        ConditionOf(Condition) is not null || CollectionMarkingTexts.Of(Marking) is not null || FormOf(Form) is not null || !string.IsNullOrEmpty(Batch)
         || OriginOf(Origin) is not null || SubmitterOf(Submitter) is not null;
 
     private IReadOnlyList<Field.Option> SubmitterChoices() => [new(string.Empty, "Todas as pessoas"), .. Submitters];
@@ -233,7 +233,7 @@ else
         var keys = new Dictionary<string, string?>(StringComparer.Ordinal)
         {
             [ConditionKey] = Condition,
-            [AnnotationKey] = Annotation,
+            [MarkingKey] = Marking,
             [FormKey] = Form,
             [BatchKey] = Batch,
             [OriginKey] = Origin,

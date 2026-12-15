@@ -3,7 +3,7 @@ using Core.Persistence.Ingestion;
 namespace Core.Host.Screens;
 
 /// <summary>How the screen of the stock says how far an item is in its annotation, and the choices of its filter: never who annotated, nor how many, nor what was decided.</summary>
-internal static class CollectionAnnotationTexts
+internal static class CollectionMarkingTexts
 {
     private const string NoneKey = "sem-anotacao";
     private const string WaitingKey = "aguarda-outra";
@@ -24,14 +24,14 @@ internal static class CollectionAnnotationTexts
         _ => null,
     };
 
-    internal static string CaptionOf(CollectionAnnotation annotation) => annotation switch
+    internal static string CaptionOf(CollectionAnnotation marking) => marking switch
     {
         CollectionAnnotation.Closed => "Fechado",
         CollectionAnnotation.Waiting => "Aguarda outra decisão",
         _ => "Sem anotação",
     };
 
-    internal static StateMark.Tone ToneOf(CollectionAnnotation annotation) => annotation switch
+    internal static StateMark.Tone ToneOf(CollectionAnnotation marking) => marking switch
     {
         CollectionAnnotation.Closed => StateMark.Tone.Good,
         CollectionAnnotation.Waiting => StateMark.Tone.Waiting,

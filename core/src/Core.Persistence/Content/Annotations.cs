@@ -37,10 +37,10 @@ public sealed class Annotations
     public async Task<bool> ReachesAsync(long person, int domainId, long itemId, CancellationToken cancellationToken) =>
         await new Reading.MaterialOutlineReader(dataSource).ReadAsync(ContentActor.Person(person), domainId, itemId, cancellationToken).ConfigureAwait(false) is not null;
 
-    /// <summary>Whether the batch is an accepted conversation of the domain with at least one item assigned to the person, who annotates it as a whole.</summary>
+    /// <summary>Whether the batch is an accepted material of the domain, annotated as a whole, with at least one item assigned to the person, who annotates it as a whole.</summary>
     /// <param name="person">The person of the session.</param>
     /// <param name="domainId">The domain of the session.</param>
-    /// <param name="batchId">The batch of the conversation asked.</param>
+    /// <param name="batchId">The batch of the material asked.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
     public async Task<bool> ReachesConversationAsync(long person, int domainId, long batchId, CancellationToken cancellationToken) =>
         await AskAsync(person, domainId, (ContentQueries.ReadConversationReached, batchId), cancellationToken).ConfigureAwait(false) is true;
@@ -117,6 +117,8 @@ public sealed class Annotations
         new("corrects", NpgsqlDbType.Bigint, row.Corrects), new("provenance", NpgsqlDbType.Text, row.Provenance), new("suggestion", NpgsqlDbType.Text, row.SuggestionVersion),
         new("batch", NpgsqlDbType.Bigint, row.BatchId), new("start", NpgsqlDbType.Integer, row.Span?.Start), new("end", NpgsqlDbType.Integer, row.Span?.End),
         new("unit", NpgsqlDbType.Text, row.Span is null ? null : OffsetUnit.CodePoint), new("clearance", NpgsqlDbType.Bigint, row.Span?.Clearance),
+        new("first", NpgsqlDbType.Bigint, row.Scope.FirstItem), new("last", NpgsqlDbType.Bigint, row.Scope.LastItem), new("neighbour", NpgsqlDbType.Boolean, row.Scope.NeighbourRead),
+        new("read", NpgsqlDbType.Integer, row.Scope.ItemsRead),
     ];
 
     /// <summary>

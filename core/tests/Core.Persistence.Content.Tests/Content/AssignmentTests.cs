@@ -130,7 +130,7 @@ public sealed class AssignmentTests
         _ = await world.AssignAsync(item, world.First);
         _ = await world.AssignAsync(item, world.Second);
 
-        var undecided = new AnnotationRow(1, world.First, SeededAnnotations.Version, item) { UndecidedReason = "contexto-insuficiente" };
+        var undecided = new AnnotationRow(1, world.First, SeededAnnotations.Version, item) { UndecidedReason = "contexto-insuficiente", Scope = SeededAnnotations.ScopeOf(item) };
         var recorded = await new Annotations(world.Content.DataSource, TimeProvider.System).RecordAsync(undecided, Token);
 
         Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);

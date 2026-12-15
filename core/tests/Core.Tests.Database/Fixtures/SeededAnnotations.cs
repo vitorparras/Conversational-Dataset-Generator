@@ -30,7 +30,17 @@ internal static class SeededAnnotations
 
     /// <summary>An annotation of the item with the category given, to be given another target before it is written.</summary>
     public static AnnotationRow Row(int domainId, long author, long? item, string category = "zqx-cat-a") =>
-        new(domainId, author, Version, item) { Categories = category, Principal = category, PrincipalDerived = false, AxisValues = "zqx-eixo/alto" };
+        new(domainId, author, Version, item)
+        {
+            Categories = category,
+            Principal = category,
+            PrincipalDerived = false,
+            AxisValues = "zqx-eixo/alto",
+            Scope = ScopeOf(item),
+        };
+
+    /// <summary>The scope of who opened the item alone, a block of its own; of the whole material, with one item read, when no item is given.</summary>
+    public static AnnotationScope ScopeOf(long? item) => new(item, item, item is null ? null : false, ItemsRead: 1);
 
     /// <summary>Records the annotation given, as production does, and answers what became of it.</summary>
     public static Task<AnnotationResult> TryRecordAsync(NpgsqlDataSource app, AnnotationRow row) =>

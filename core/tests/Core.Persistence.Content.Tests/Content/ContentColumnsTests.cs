@@ -250,6 +250,10 @@ public sealed class ContentColumnsTests
                 new ClearColumn("annotation", "corrects", ClearKind.Identifier),
                 new ClearColumn("annotation", "not_independent", ClearKind.Flag),
                 new ClearColumn("annotation", "recorded_at", ClearKind.Moment),
+                new ClearColumn("annotation", "scope_first_item", ClearKind.Identifier),
+                new ClearColumn("annotation", "scope_last_item", ClearKind.Identifier),
+                new ClearColumn("annotation", "scope_neighbour_read", ClearKind.Flag),
+                new ClearColumn("annotation", "scope_items_read", ClearKind.Epoch),
                 new ClearColumn("annotation_stale", "id", ClearKind.Identifier),
                 new ClearColumn("annotation_stale", "domain_id", ClearKind.Domain),
                 new ClearColumn("annotation_stale", "annotation_id", ClearKind.Identifier),
@@ -273,6 +277,7 @@ public sealed class ContentColumnsTests
                 new ClearColumn("annotation_draft", "principal_tied", ClearKind.Flag),
                 new ClearColumn("annotation_draft", "axis_values", ClearKind.Motive),
                 new ClearColumn("annotation_draft", "saved_at", ClearKind.Moment),
+                new ClearColumn("annotation_draft", "whole", ClearKind.Flag),
             ],
             ContentColumns.Clear);
 

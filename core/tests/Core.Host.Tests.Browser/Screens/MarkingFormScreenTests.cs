@@ -203,6 +203,74 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         Assert.StartsWith("in sight", await tab.Page.EvaluateAsync<string?>(FocusInSight), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task MarksSurviveOpeningAnotherRegionAndReloading()
+    {
+        await using var tab = await OpenAsync();
+        var address = tab.Page.Url;
+        await CheckAsync(tab.Page, First);
+        await CheckAsync(tab.Page, $"input[name={MarkingForm.PrincipalField}][value=zqx-cat-a]");
+
+        await tab.Page.GetByRole(AriaRole.Searchbox, new() { Name = "Buscar no material" }).FillAsync("zqx");
+        await tab.Page.Keyboard.PressAsync("Enter");
+        await Expect(tab.Page.Locator(".sample__text").First).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        _ = await tab.Page.GotoAsync("/");
+        _ = await tab.Page.GotoAsync(address);
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        _ = await tab.Page.ReloadAsync();
+
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator($"input[name={MarkingForm.PrincipalField}][value=zqx-cat-a]")).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator(Second)).Not.ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task MarksSurviveAClosedBrowser()
+    {
+        string address;
+        await using (var closed = await OpenAsync())
+        {
+            address = new Uri(closed.Page.Url).AbsolutePath;
+            await CheckAsync(closed.Page, First);
+            await CheckAsync(closed.Page, Second);
+        }
+
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, address);
+
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task ResumedDraftSaysItWasNotRecorded()
+    {
+        await using var tab = await OpenAsync();
+        await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToHaveCountAsync(0);
+        await CheckAsync(tab.Page, "#" + MarkingForm.UndecidedField);
+        await CheckAsync(tab.Page, $"input[name={MarkingForm.ReasonField}] >> nth=0");
+
+        _ = await tab.Page.ReloadAsync();
+
+        await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText("ainda não foi gravado")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToHaveCountAsync(0);
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "anotacao-rascunho");
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "anotacao-rascunho");
+
+        await tab.Page.Locator("#gravar").ClickAsync();
+
+        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToHaveCountAsync(0);
+    }
+
+    /// <summary>Checks the field given and waits for the server to have kept the draft it sends.</summary>
+    private static async Task CheckAsync(IPage page, string field)
+    {
+        var kept = await page.RunAndWaitForResponseAsync(() => page.Locator(field).CheckAsync(), response => response.Request.Method == "PUT");
+        Assert.Equal(204, kept.Status);
+    }
+
     private static ILocator Option(IPage page) => page.GetByRole(AriaRole.Checkbox, new() { Name = "Não foi possível decidir" });
 
     /// <summary>The reasons the page shows; those it hides have no role to be found by.</summary>

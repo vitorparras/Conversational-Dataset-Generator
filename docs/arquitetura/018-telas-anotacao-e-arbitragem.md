@@ -1,8 +1,8 @@
 # 018 — Telas de anotação e arbitragem
 
 > Descrição. 2026-11-04.
-> Estado no código: a N2 lê o item (#126), ainda sem o formulário; as rotas estão em
-> `core/src/Core.Host/Endpoints/`.
+> Estado no código: a N2 lê o item (#126) e grava a anotação pelo formulário (#127); as rotas
+> estão em `core/src/Core.Host/Endpoints/`.
 
 Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de teclado são da
 [0010](../decisoes/0010-tecnologia-da-interface.md); os padrões comuns, da
@@ -36,6 +36,25 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - O texto é cifrado ([0030](../decisoes/0030-qual-texto-fica-em-claro.md)). Cada item aberto, pelo
   bloco ou pela busca, é uma leitura registrada, e o bloco abre tudo ou nada. Só o botão da busca
   abre o material inteiro; o bloco postado com o termo abre só o bloco e marca os achados dele.
+
+## O formulário da N2 (#127)
+
+- Cada categoria da taxonomia é uma caixa, com a definição e a tecla dela à vista. A tecla marca na
+  hora e não dispara em campo de texto
+  ([0010](../decisoes/0010-tecnologia-da-interface.md)).
+- A principal é um grupo de botões de rádio, com "Empate entre as marcadas" por último. A tecla do
+  empate é "E", e o empate fica sem tecla quando uma categoria da taxonomia já a usa.
+- As dimensões ficam numa área separada, com um grupo por eixo declarado. Domínio sem eixo não
+  mostra a área.
+- A sugestão é uma marca ao lado da categoria e nunca vem marcada.
+- Envio incompleto devolve o mesmo formulário com o que foi marcado, o erro no grupo a que ele se
+  refere e o foco nesse grupo. Quem decide o que falta é o núcleo, o mesmo da rota JSON.
+- A página leva só um número de abertura. A ficha do formulário fica no servidor, e a abertura vale
+  por oito horas, só para a pessoa e o item que a abriram. Reenviar a mesma página não grava a
+  segunda anotação, e a tela diz que a primeira já estava gravada.
+- A N2 lê e grava na mesma tela, exceção declarada à regra de um propósito por tela
+  ([0058](../decisoes/0058-padrao-de-usabilidade-e-visual.md)): quem anota precisa do texto
+  à vista enquanto marca.
 
 ## Observações
 

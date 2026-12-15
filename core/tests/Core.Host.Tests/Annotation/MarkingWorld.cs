@@ -17,6 +17,7 @@ using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
 using Core.Platform.Sessions;
 using Core.Platform.Startup;
+using Core.Tests.Support.Annotation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

@@ -4,6 +4,7 @@ using Core.Host.Endpoints;
 using Core.Host.Marking;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Annotation;
 
 namespace Core.Host.Tests.Annotation;
 

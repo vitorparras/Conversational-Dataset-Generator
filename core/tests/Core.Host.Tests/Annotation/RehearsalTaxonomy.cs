@@ -34,6 +34,17 @@ internal sealed class RehearsalTaxonomy
 
     internal string Reason => taxonomy.UndecidedReasons[^1];
 
+    internal IReadOnlyList<string> Reasons => taxonomy.UndecidedReasons;
+
+    /// <summary>Each value of each axis, the other axes at their last one: the member of the request that gives it and what the column of the axes keeps of it.</summary>
+    internal IEnumerable<(string Axes, string AxisValues)> EachAxisValue =>
+        from axis in taxonomy.Axes
+        from value in axis.Values
+        let given = taxonomy.Axes.Select(one => (one.Id, Value: one == axis ? value : one.Values[^1])).ToList()
+        select (
+            "\"axes\":{" + string.Join(',', given.Select(one => $"\"{one.Id}\":\"{one.Value}\"")) + "}",
+            string.Join(',', given.Select(one => one.Id + "/" + one.Value)));
+
     /// <summary>The member of the request that gives every axis its last value.</summary>
     internal string Axes => "\"axes\":{" + string.Join(',', taxonomy.Axes.Select(axis => $"\"{axis.Id}\":\"{axis.Values[^1]}\"")) + "}";
 

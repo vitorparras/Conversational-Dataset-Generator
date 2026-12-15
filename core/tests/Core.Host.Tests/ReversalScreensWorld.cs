@@ -256,6 +256,9 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     internal Task<string> LastTermShownAsync() =>
         ScalarAsync("SELECT to_char(valid_until AT TIME ZONE 'UTC', 'DD/MM/YYYY') FROM content.reversal_authorization ORDER BY id DESC LIMIT 1");
 
+    /// <summary>From now on the gate lets the person given into the first domain, as it does the annotator of the world.</summary>
+    internal void LetIn(long person) => ((GrantedTo)Host.Services.GetRequiredService<DomainGrants>()).Add(SubmissionWorld.Domain, person);
+
     /// <summary>From now on the key reads as unreadable, as a file damaged after the start would.</summary>
     internal void LoseTheKey() => key.Lost = true;
 
@@ -303,8 +306,10 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
         }
     }
 
-    private sealed class GrantedTo(params (int Domain, long[] People)[] grants) : DomainGrants
+    private sealed class GrantedTo(params (int Domain, List<long> People)[] grants) : DomainGrants
     {
+        internal void Add(int domain, long person) => grants.Single(grant => grant.Domain == domain).People.Add(person);
+
         internal override Task<IEnumerable<string>> GrantedToAsync(long entered, CancellationToken cancellationToken) =>
             Task.FromResult<IEnumerable<string>>([.. grants.Where(grant => grant.People.Contains(entered)).Select(grant => SubmissionWorld.NameOf(grant.Domain))]);
     }

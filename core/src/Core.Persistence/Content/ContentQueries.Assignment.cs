@@ -3,22 +3,20 @@ namespace Core.Persistence.Content;
 /// <summary>The statements of the assignments: who annotates which item, identifiers and moments, never a word of the material.</summary>
 public static partial class ContentQueries
 {
-    // An item that can be assigned: of an accepted batch and not emptied.
-    private const string AcceptedItem =
-        "FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id AND b.state = 'accepted' "
-        + "WHERE NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = l.item_id) ";
-
     private const string InForce = "a.removed_at IS NULL ";
 
     /// <summary>The accepted items of the domain declared, or of the one batch or the one item given, that the person does not have yet.</summary>
     internal const string ReadAssignableItems =
-        "SELECT l.item_id " + AcceptedItem
+        "SELECT l.item_id FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id AND b.state = 'accepted' "
+        + "WHERE NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = l.item_id) "
         + "AND (@batch::bigint IS NULL OR l.batch_id = @batch) AND (@item::bigint IS NULL OR l.item_id = @item) "
         + "AND NOT EXISTS (SELECT 1 FROM content.assignment a WHERE a.item_id = l.item_id AND a.person_id = @person AND " + InForce + ") ORDER BY l.item_id";
 
     /// <summary>Whether the person annotates in the domain, for an accepted item; no row for any other item.</summary>
     internal const string ReadAssigneeOfItem =
-        "SELECT public.function_in(@person, l.domain_id) IS NOT DISTINCT FROM @annotation " + AcceptedItem + "AND l.item_id = @item";
+        "SELECT public.function_in(@person, l.domain_id) IS NOT DISTINCT FROM @annotation "
+        + "FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id AND b.state = 'accepted' "
+        + "WHERE NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = l.item_id) AND l.item_id = @item";
 
     /// <summary>Assigns the items to the person, made by the person given or by the rule, with none.</summary>
     internal const string InsertAssignments =

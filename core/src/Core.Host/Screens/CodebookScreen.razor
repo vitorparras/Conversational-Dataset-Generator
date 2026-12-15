@@ -6,23 +6,23 @@
 {
     <EmptyState Title="Nenhuma taxonomia para mostrar."><p>Você não tem concessão em nenhum domínio. Quem administra o sistema é quem concede.</p></EmptyState>
 }
-else if (Taxonomy is null)
+else if (Codebook is null)
 {
     <EmptyState Title="Este domínio ainda não tem taxonomia carregada."><p>A taxonomia do domínio é carregada do seu arquivo quando o sistema é iniciado.</p></EmptyState>
 }
 else
 {
-    <p class="status">Versão @Taxonomy.Version@(Since is { } since ? $", vigente desde {since.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}" : null)</p>
+    <p class="status">Versão @Codebook.Version@(Since is { } since ? $", vigente desde {since.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} (UTC)" : null)</p>
 
     <Panel Id="categorias" Title="Categorias" Boxed="false">
         <FactList>
-            @foreach (var category in Taxonomy.Categories)
+            @foreach (var category in Codebook.Categories)
             {
                 <Fact Term="@category.Label">
                     <p>@category.Definition</p>
                     @if (category.Parent is { } parent)
                     {
-                        <span class="facts__note">Subcategoria de @LabelOf(parent)</span>
+                        <span class="facts__note">Subcategoria de @ParentNameOf(parent)</span>
                     }
                     @if (category.Includes.Count + category.Excludes.Count > 0)
                     {
@@ -34,14 +34,14 @@ else
     </Panel>
 
     <Panel Id="dimensoes" Title="Dimensões" Boxed="false">
-        @if (Taxonomy.Axes.Count == 0)
+        @if (Codebook.Axes.Count == 0)
         {
             <p>Este domínio não tem dimensões.</p>
         }
         else
         {
             <FactList>
-                @foreach (var axis in Taxonomy.Axes)
+                @foreach (var axis in Codebook.Axes)
                 {
                     <Fact Term="@axis.Id">@string.Join(", ", axis.Values)</Fact>
                 }
@@ -65,13 +65,13 @@ else
 
     /// <summary>The taxonomy the start loaded for the domain; none when the domain was created after the start.</summary>
     [Parameter]
-    public Taxonomy? Taxonomy { get; set; }
+    public Taxonomy? Codebook { get; set; }
 
     /// <summary>When the start first wrote the version, which is since when it is in force; none when it is not known.</summary>
     [Parameter]
     public DateTimeOffset? Since { get; set; }
 
-    private string LabelOf(string id) => Taxonomy!.Categories.First(category => category.Id == id).Label;
+    private string ParentNameOf(string id) => Codebook!.Categories.First(entry => entry.Id == id).Label;
 
     private static RenderFragment Examples(IReadOnlyList<string> examples) =>
         @<text>@if (examples.Count == 0)

@@ -28,7 +28,7 @@ internal static class TaxonomyCase
             .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
             .AddSingleton(provider => new TaxonomyVersions(provider.GetRequiredService<NpgsqlDataSource>()))
             .AddSingleton(new TaxonomiesInForce()),
-        Screens = TaxonomyScreensEndpoint.Map,
+        Screens = CodebookScreensEndpoint.Map,
         Prepare = database => database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Granted}')"),
         Finish = async host =>
         {

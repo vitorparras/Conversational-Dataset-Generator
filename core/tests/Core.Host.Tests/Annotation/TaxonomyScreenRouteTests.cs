@@ -40,11 +40,11 @@ public sealed class TaxonomyScreenRouteTests
         await using var world = await WorldAsync(PersonFunctions.Annotation, Loaded);
         var after = DateTimeOffset.UtcNow;
 
-        var (status, page) = await AnswerOfAsync(world, ScreenPaths.Taxonomy);
+        var (status, page) = await AnswerOfAsync(world, ScreenPaths.Codebook);
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains($"<h1>Taxonomia de {Loaded}</h1>", page, StringComparison.Ordinal);
-        Assert.Contains(new[] { before, after }.Select(day => $"<p class=\"status\">Versão ensaio-1, vigente desde {day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}</p>"), shown => page.Contains(shown, StringComparison.Ordinal));
+        Assert.Contains(new[] { before, after }.Select(day => $"<p class=\"status\">Versão ensaio-1, vigente desde {day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} (UTC)</p>"), shown => page.Contains(shown, StringComparison.Ordinal));
         Assert.Contains("<dt>Categoria ZQX A</dt>", page, StringComparison.Ordinal);
         Assert.Contains("Definição sintética de ensaio, sem trecho de material real.", page, StringComparison.Ordinal);
         Assert.Contains("<dt>Subcategoria ZQX A1</dt>", page, StringComparison.Ordinal);
@@ -67,7 +67,7 @@ public sealed class TaxonomyScreenRouteTests
     {
         await using var world = await WorldAsync(function, Loaded);
 
-        var (status, page) = await AnswerOfAsync(world, ScreenPaths.Taxonomy);
+        var (status, page) = await AnswerOfAsync(world, ScreenPaths.Codebook);
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains("<dt>Categoria ZQX A</dt>", page, StringComparison.Ordinal);
@@ -80,11 +80,11 @@ public sealed class TaxonomyScreenRouteTests
         await using var audit = await WorldAsync(PersonFunctions.Audit, granted: null);
 
         var missing = await AnswerOfAsync(administration, Missing);
-        var administering = await AnswerOfAsync(administration, ScreenPaths.Taxonomy);
-        var auditing = await AnswerOfAsync(audit, ScreenPaths.Taxonomy);
+        var administering = await AnswerOfAsync(administration, ScreenPaths.Codebook);
+        var auditing = await AnswerOfAsync(audit, ScreenPaths.Codebook);
 
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (missing.Status, administering.Status, auditing.Status));
-        Assert.Equal(missing.Page.Replace(Missing, string.Empty, StringComparison.Ordinal), administering.Page.Replace(ScreenPaths.Taxonomy, string.Empty, StringComparison.Ordinal));
+        Assert.Equal(missing.Page.Replace(Missing, string.Empty, StringComparison.Ordinal), administering.Page.Replace(ScreenPaths.Codebook, string.Empty, StringComparison.Ordinal));
         Assert.Equal(administering.Page, auditing.Page);
     }
 
@@ -93,7 +93,7 @@ public sealed class TaxonomyScreenRouteTests
     {
         await using var world = await WorldAsync("Arbitragem", granted: null);
 
-        var (status, page) = await AnswerOfAsync(world, ScreenPaths.Taxonomy);
+        var (status, page) = await AnswerOfAsync(world, ScreenPaths.Codebook);
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains("<h1>Taxonomia</h1>", page, StringComparison.Ordinal);
@@ -104,9 +104,9 @@ public sealed class TaxonomyScreenRouteTests
     [Fact]
     public async Task WithNoDatabaseDeclaredTheHostSaysItCannot()
     {
-        await using var host = await SessionedHost.StartAsync(services => services.AddSingleton(new TaxonomiesInForce()), TaxonomyScreensEndpoint.Map, Token);
+        await using var host = await SessionedHost.StartAsync(services => services.AddSingleton(new TaxonomiesInForce()), CodebookScreensEndpoint.Map, Token);
 
-        using var shown = await host.GetAsync(ScreenPaths.Taxonomy, host.Sessions.Open(7), encrypted: true, Token);
+        using var shown = await host.GetAsync(ScreenPaths.Codebook, host.Sessions.Open(7), encrypted: true, Token);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, shown.StatusCode);
     }
@@ -154,7 +154,7 @@ public sealed class TaxonomyScreenRouteTests
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
-                TaxonomyScreensEndpoint.Map(routes);
+                CodebookScreensEndpoint.Map(routes);
             },
             Token);
         return new World(database, source, host, host.Sessions.Open(person));

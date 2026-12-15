@@ -23,10 +23,10 @@ public sealed class TaxonomyScreenTests
     [Fact]
     public async Task TaxonomyScreenOffersNoEdit()
     {
-        var page = await RenderAsync("zqx-dominio-a", Synthetic, new DateTimeOffset(2026, 12, 1, 23, 30, 0, TimeSpan.Zero));
+        var page = await RenderAsync("zqx-dominio-a", Synthetic, new DateTimeOffset(2026, 12, 1, 22, 30, 0, TimeSpan.FromHours(-3)));
 
         Assert.Contains("<dt>Categoria ZQX A</dt>", page, StringComparison.Ordinal);
-        Assert.Contains("vigente desde 01/12/2026", page, StringComparison.Ordinal);
+        Assert.Contains("vigente desde 02/12/2026 (UTC)", page, StringComparison.Ordinal);
         Assert.All(new[] { "<form", "<input", "<textarea", "<select", "<button", "<a ", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
     }
 
@@ -56,11 +56,11 @@ public sealed class TaxonomyScreenTests
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
         var given = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(TaxonomyScreen.Domain)] = domain,
-            [nameof(TaxonomyScreen.Taxonomy)] = taxonomy,
-            [nameof(TaxonomyScreen.Since)] = since,
+            [nameof(CodebookScreen.Domain)] = domain,
+            [nameof(CodebookScreen.Codebook)] = taxonomy,
+            [nameof(CodebookScreen.Since)] = since,
         };
-        var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<TaxonomyScreen>(ParameterView.FromDictionary(given))).ToHtmlString());
+        var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<CodebookScreen>(ParameterView.FromDictionary(given))).ToHtmlString());
         return WebUtility.HtmlDecode(html);
     }
 }

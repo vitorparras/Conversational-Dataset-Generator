@@ -47,7 +47,7 @@ public sealed class TaxonomyScreenTests(BrowserFixture browser, TaxonomyHostFixt
         var first = tab.Page.Locator("[aria-labelledby=categorias-titulo] .facts__item").First;
 
         var overflow = await tab.Page.EvaluateAsync<int>(Overflow);
-        var termBottom = await first.Locator("dt").EvaluateAsync<double>("(term) => term.getBoundingClientRect().bottom");
+        var termBottom = await first.Locator(":scope > dt").EvaluateAsync<double>("(term) => term.getBoundingClientRect().bottom");
         var definitionTop = await first.Locator(":scope > dd").EvaluateAsync<double>("(definition) => definition.getBoundingClientRect().top");
 
         Assert.True(definitionTop >= termBottom, $"The definition starts at {definitionTop} px, beside the term that ends at {termBottom} px.");

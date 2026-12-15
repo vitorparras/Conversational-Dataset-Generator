@@ -8,6 +8,7 @@
 - Fase: 7
 - Motivo: Lê a taxonomia de cada domínio do seu arquivo e recusa a partida com qualquer defeito,
   em todos os domínios ou em nenhum (decisão 0004), e julga cada anotação contra a versão em vigor
-  antes de gravá-la, com o desempate da principal (decisões 0031 e 0083); anotação gravada não se
-  desfaz, então rótulo errado aceito aqui fica para sempre. O julgamento é testado pelo
+  antes de gravá-la, com o desempate da principal (decisões 0031 e 0083), e deriva a procedência
+  do rótulo do que foi sugerido; anotação gravada não se desfaz, então rótulo ou procedência
+  errados aceitos aqui ficam para sempre. O julgamento é testado pelo
   `Core.Annotation.Tests`; a leitura da taxonomia na partida, pelo `Core.Host.Tests`.

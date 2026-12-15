@@ -260,6 +260,12 @@ ocorrência; qualquer outro texto fica sem análise, como serviço inalcançáve
 sobem o host com `fake`; o ensaio contra o serviço real tem `Category=RealService` e é saltado
 com aviso quando o `uv` não resolve o ambiente do serviço.
 
+`Suggestion:Kind` escolhe o mecanismo de sugestão da anotação, e só aceita `none` (padrão) ou
+`exercise`, escritos assim. Com `none`, o formulário não sugere nada e todo rótulo é criado pela
+pessoa. Com `exercise`, sugere a primeira categoria da taxonomia em vigor como única e principal,
+na versão `exercicio-1`: um mecanismo de exercício, deliberadamente simples. Trocar o valor não
+reescreve anotação gravada ([008](../arquitetura/008-modulo-anotacao.md)).
+
 A chave opcional `Host:LogFile` grava o registro também no arquivo que ela nomeia, em caminho
 absoluto ou relativo à pasta do executável, com as linhas e a redação do console. Sem ela, o
 registro vai só ao console; com ela, um arquivo que não abre para escrita impede a inicialização.

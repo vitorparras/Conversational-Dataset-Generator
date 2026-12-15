@@ -1,8 +1,10 @@
 using Core.Annotation;
 using Core.Host.Marking;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Core.Host.Endpoints;
@@ -34,9 +36,10 @@ internal static class MarkingEndpoint
             .Gated();
 
     private static async Task<IResult> RecordAsync(
-        [FromBody] AnnotationRequest asked, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] MarkingDesk desk)
+        [FromBody] AnnotationRequest asked, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] Assignments? assignments,
+        [FromServices] MarkingDesk desk)
     {
-        if (listing is null || store is null)
+        if (listing is null || store is null || assignments is null)
         {
             return Results.Problem("o host serve sem banco declarado e não grava anotação", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
@@ -48,11 +51,16 @@ internal static class MarkingEndpoint
         }
 
         var author = RequestReader.ReaderOf(context);
+        if (!await assignments.IsMineAsync(domain.Id, author, asked.Item, context.RequestAborted))
+        {
+            return ItemNotFound();
+        }
+
         if (desk.Forms.Of(asked.Load, new ServedForm(author, domain.Id, asked.Item)) is not { } served)
         {
             return await store.ReachesAsync(author, domain.Id, asked.Item, context.RequestAborted)
                 ? Refused(AnnotationDefect.LoadRefused)
-                : Results.Problem("o item não existe no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound);
+                : ItemNotFound();
         }
 
         var verdict = AnnotationCheck.Judge(loaded.Taxonomy, asked);
@@ -70,6 +78,9 @@ internal static class MarkingEndpoint
         return Answer(await store.RecordAsync(row, context.RequestAborted), row, label);
     }
 
+    // An item not assigned to the person answers as one that does not exist.
+    private static ProblemHttpResult ItemNotFound() => TypedResults.Problem("o item não existe no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound);
+
     private static IResult Refused(AnnotationDefect? defect) =>
         Results.Problem(
             defect == AnnotationDefect.LoadRefused
@@ -81,7 +92,7 @@ internal static class MarkingEndpoint
     private static IResult Answer(AnnotationResult result, AnnotationRow row, AnnotationLabel judged) => result.Outcome switch
     {
         AnnotationOutcome.Recorded => Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, judged.Principal, judged.PrincipalDerived)),
-        AnnotationOutcome.ItemNotFound => Results.Problem("o item não existe no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
+        AnnotationOutcome.ItemNotFound => ItemNotFound(),
         AnnotationOutcome.CorrectedNotFound => Results.Problem(
             "a anotação a corrigir não existe neste item do domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
         AnnotationOutcome.AlreadyCorrected => Results.Problem("a anotação a corrigir já foi corrigida; nada foi gravado", statusCode: StatusCodes.Status409Conflict),

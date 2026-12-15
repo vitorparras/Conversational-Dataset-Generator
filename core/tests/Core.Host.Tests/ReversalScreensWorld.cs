@@ -149,7 +149,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
 
     /// <summary>
     /// A material of the domain in an accepted batch of its own, of the form given: its items written in the order given, each with its pseudonymized text and the structure it
-    /// declares, the marker of its author an entry of its map, as the ingestion writes them.
+    /// declares, the marker of its author an entry of its map, as the ingestion writes them, and assigned to who annotates in the domain.
     /// </summary>
     internal async Task<IReadOnlyList<long>> MaterialAsync(string form, params (string Text, ItemStructure? Structure)[] items)
     {
@@ -172,6 +172,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
             written.Add(Assert.NotNull((await writer.AddPseudonymizedItemAsync(SubmissionWorld.Domain, batch, item, Token)).ItemId));
         }
 
+        await SeededAssignments.EveryoneAsync(Submissions.Database, SubmissionWorld.Domain);
         return written;
     }
 

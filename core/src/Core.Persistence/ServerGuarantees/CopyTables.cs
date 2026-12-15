@@ -75,6 +75,7 @@ internal static class CopyTables
             new Table("content.reversal_revelation", ContentQueries.ReadCopyReversalRevelation, InDomain: true),
             new Table("content.taxonomy_version", ContentQueries.ReadCopyTaxonomyVersion, InDomain: true),
             new Table("content.annotation", ContentQueries.ReadCopyAnnotation, InDomain: true),
+            new Table("content.assignment", ContentQueries.ReadCopyAssignment, InDomain: true),
         };
         return tables;
     }

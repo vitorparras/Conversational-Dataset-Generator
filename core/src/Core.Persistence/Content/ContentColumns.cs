@@ -60,6 +60,9 @@ public static class ContentColumns
     /// <summary>The table of the annotations, written once each: identifiers of the taxonomy and of the target, never a word of the material.</summary>
     public static string Annotation => "annotation";
 
+    /// <summary>The table of the assignments, which says who annotates which item: identifiers and moments, never a state nor a word of the material.</summary>
+    public static string Assignment => "assignment";
+
     /// <summary>The text as it arrived.</summary>
     public static ProtectedColumn RawText => new(ItemText, "raw_text", LabelPurpose.RawText);
 
@@ -297,5 +300,13 @@ public static class ContentColumns
         new(Annotation, "corrects", ClearKind.Identifier),
         new(Annotation, "not_independent", ClearKind.Flag),
         new(Annotation, "recorded_at", ClearKind.Moment),
+        new(Assignment, "id", ClearKind.Identifier),
+        new(Assignment, "domain_id", ClearKind.Domain),
+        new(Assignment, "person_id", ClearKind.Identifier),
+        new(Assignment, "item_id", ClearKind.Identifier),
+        new(Assignment, "made_by", ClearKind.Identifier),
+        new(Assignment, "made_at", ClearKind.Moment),
+        new(Assignment, "removed_by", ClearKind.Identifier),
+        new(Assignment, "removed_at", ClearKind.Moment),
     ];
 }

@@ -1,0 +1,56 @@
+namespace Core.Persistence.Content;
+
+/// <summary>The statements of the assignments (issue 135): who annotates which item, identifiers and moments, never a word of the material.</summary>
+public static partial class ContentQueries
+{
+    // An item that can be assigned: of an accepted batch and not emptied.
+    private const string AcceptedItem =
+        "FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id AND b.state = 'accepted' "
+        + "WHERE NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = l.item_id) ";
+
+    private const string InForce = "a.removed_at IS NULL ";
+
+    /// <summary>The accepted items of the domain declared, or of the one batch or the one item given, that the person does not have yet.</summary>
+    internal const string ReadAssignableItems =
+        "SELECT l.item_id " + AcceptedItem
+        + "AND (@batch::bigint IS NULL OR l.batch_id = @batch) AND (@item::bigint IS NULL OR l.item_id = @item) "
+        + "AND NOT EXISTS (SELECT 1 FROM content.assignment a WHERE a.item_id = l.item_id AND a.person_id = @person AND " + InForce + ") ORDER BY l.item_id";
+
+    /// <summary>Whether the person annotates in the domain, for an accepted item; no row for any other item.</summary>
+    internal const string ReadAssigneeOfItem =
+        "SELECT public.function_in(@person, l.domain_id) IS NOT DISTINCT FROM @annotation " + AcceptedItem + "AND l.item_id = @item";
+
+    /// <summary>Assigns the items to the person, made by the person given or by the rule, with none.</summary>
+    internal const string InsertAssignments =
+        "INSERT INTO content.assignment (domain_id, person_id, item_id, made_by) SELECT @domain, @person, i.item_id, @by FROM pg_catalog.unnest(@items::bigint[]) AS i (item_id)";
+
+    /// <summary>The assignments in force of the person in the domain declared, of the one item given when one is.</summary>
+    internal const string ReadAssignmentsInForce =
+        "SELECT a.item_id FROM content.assignment a WHERE a.person_id = @person AND (@item::bigint IS NULL OR a.item_id = @item) AND " + InForce + "ORDER BY a.item_id LIMIT 1";
+
+    /// <summary>Removes the assignments in force of the person in the domain declared, of the one item given when one is; the database puts the moment.</summary>
+    internal const string RemoveAssignments =
+        "UPDATE content.assignment a SET removed_by = @by WHERE a.person_id = @person AND (@item::bigint IS NULL OR a.item_id = @item) AND " + InForce;
+
+    /// <summary>What the person still has to annotate, after the item given, by the order of the items: assigned, not emptied and with no annotation of theirs on the item.</summary>
+    internal const string ReadMyAssignments =
+        "SELECT a.item_id, l.accommodated_into, a.made_at FROM content.assignment a JOIN content.item_listing l ON l.item_id = a.item_id "
+        + "WHERE a.person_id = @person AND a.item_id > @after AND " + InForce
+        + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = a.item_id) "
+        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item') "
+        + "ORDER BY a.item_id LIMIT @limit";
+
+    /// <summary>
+    /// How many people annotated the item, and how many it is assigned to have not: only who still annotates in the domain counts as missing, so a grant that expired stops
+    /// counting at that moment. No row for an item the domain does not hold.
+    /// </summary>
+    internal const string ReadItemProgress =
+        "SELECT (SELECT pg_catalog.count(DISTINCT n.author_id) FROM content.annotation n WHERE n.item_id = l.item_id AND n.target_kind = 'item')::integer, "
+        + "(SELECT pg_catalog.count(*) FROM content.assignment a WHERE a.item_id = l.item_id AND " + InForce
+        + "AND public.function_in(a.person_id, a.domain_id) IS NOT DISTINCT FROM @annotation "
+        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item'))::integer "
+        + "FROM content.item_listing l WHERE l.item_id = @item";
+
+    /// <summary>Every row of the assignments of the domain declared, for the copy of the data.</summary>
+    internal const string ReadCopyAssignment = "SELECT pg_catalog.to_jsonb(t)::text FROM content.assignment t ORDER BY id";
+}

@@ -9,7 +9,8 @@ namespace Core.Persistence.Content;
 
 /// <summary>
 /// Writes the annotations (issue 122): each a row of its own, written once with its event in one serializable transaction, again after a pause while it conflicts with another,
-/// up to three times. The database holds the label to the version it names; an item, a conversation or an annotation to correct that the domain does not hold is refused, and nothing is written.
+/// up to three times. The database holds the label to the version it names; a target not assigned to the author at the moment of the writing, or an annotation to correct that the domain
+/// does not hold, is refused, and nothing is written.
 /// </summary>
 public sealed class Annotations
 {
@@ -28,14 +29,6 @@ public sealed class Annotations
         this.dataSource = dataSource;
         plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
     }
-
-    /// <summary>Whether the person reaches the item in the domain, as an accepted item of it, without reading a word of its material.</summary>
-    /// <param name="person">The person of the session.</param>
-    /// <param name="domainId">The domain of the session.</param>
-    /// <param name="itemId">The item asked.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<bool> ReachesAsync(long person, int domainId, long itemId, CancellationToken cancellationToken) =>
-        await new Reading.MaterialOutlineReader(dataSource).ReadAsync(ContentActor.Person(person), domainId, itemId, cancellationToken).ConfigureAwait(false) is not null;
 
     /// <summary>Whether the batch is an accepted conversation of the domain with at least one item assigned to the person, who annotates it as a whole.</summary>
     /// <param name="person">The person of the session.</param>
@@ -65,11 +58,18 @@ public sealed class Annotations
     private async Task<AnnotationResult> OnceAsync(AnnotationRow row, CancellationToken cancellationToken)
     {
         long id = 0;
+        var unwritten = AnnotationOutcome.TextChanged;
         try
         {
             var recorded = await CustodyTransaction.AppendAfterAsync(dataSource, async scope =>
             {
                 await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(row.AuthorId), row.DomainId, cancellationToken).ConfigureAwait(false);
+                if (!await IsAssignedAsync(scope, row, cancellationToken).ConfigureAwait(false))
+                {
+                    unwritten = AnnotationOutcome.ItemNotFound;
+                    return null;
+                }
+
                 if (await ScalarAsync(scope, (ContentQueries.InsertAnnotation, Values(row)), cancellationToken).ConfigureAwait(false) is not long written)
                 {
                     return null;
@@ -80,7 +80,7 @@ public sealed class Annotations
             }, cancellationToken).ConfigureAwait(false);
             return recorded switch
             {
-                null => new AnnotationResult(AnnotationOutcome.TextChanged),
+                null => new AnnotationResult(unwritten),
                 { Outcome: CustodyOutcome.Appended } => new AnnotationResult(AnnotationOutcome.Recorded) { Id = id },
                 _ => new AnnotationResult(AnnotationOutcome.NotRecorded) { Refusal = recorded },
             };
@@ -93,6 +93,15 @@ public sealed class Annotations
         {
             return new AnnotationResult(outcome);
         }
+    }
+
+    /// <summary>Whether the target is assigned to the author, read in the transaction that writes: a removal committed meanwhile is seen, or makes the writing run again.</summary>
+    private static async Task<bool> IsAssignedAsync(CustodyScope scope, AnnotationRow row, CancellationToken cancellationToken)
+    {
+        (string Statement, Bound[] Values) asked = row.BatchId is { } batch
+            ? (ContentQueries.ReadConversationReached, [new("id", NpgsqlDbType.Bigint, batch)])
+            : (ContentQueries.ReadAssignmentsInForce, [new("person", NpgsqlDbType.Bigint, row.AuthorId), new("item", NpgsqlDbType.Bigint, row.ItemId)]);
+        return await ScalarAsync(scope, asked, cancellationToken).ConfigureAwait(false) is not null;
     }
 
     private async Task<object?> AskAsync(long person, int domainId, (string Statement, long Id) asked, CancellationToken cancellationToken)
@@ -120,12 +129,11 @@ public sealed class Annotations
     ];
 
     /// <summary>
-    /// The outcome a refusal by the database names: what the domain does not hold, or a correction another wrote first. A label outside the version is none of these: the core
+    /// The outcome a refusal by the database names: an annotation to correct the domain does not hold, or a correction another wrote first. A label outside the version is none of these: the core
     /// judges it before it writes, so the database refusing it is a defect.
     /// </summary>
     private static AnnotationOutcome? RefusalOf(PostgresException failed) => (failed.SqlState, failed.ConstraintName) switch
     {
-        (PostgresErrorCodes.ForeignKeyViolation, "annotation_of_item" or "annotation_of_batch") => AnnotationOutcome.ItemNotFound,
         (PostgresErrorCodes.ForeignKeyViolation, "annotation_corrects") => AnnotationOutcome.CorrectedNotFound,
         (CustodyStatements.ReversalSqlState, "annotation_correction_of_the_same") => AnnotationOutcome.CorrectedNotFound,
         (PostgresErrorCodes.UniqueViolation, "annotation_corrected_once") => AnnotationOutcome.AlreadyCorrected,

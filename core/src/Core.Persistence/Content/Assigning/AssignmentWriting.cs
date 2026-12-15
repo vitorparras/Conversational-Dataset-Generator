@@ -12,7 +12,7 @@ namespace Core.Persistence.Content.Assigning;
 /// </summary>
 internal static class AssignmentWriting
 {
-    private const NpgsqlDbType IdentifierArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Bigint);
+    internal const NpgsqlDbType IdentifierArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Bigint);
 
     /// <summary>Assigns what the act reaches and the person does not have yet; the answer of the chain, or null when there was nothing to assign.</summary>
     internal static async Task<CustodyResult?> MakeAsync(CustodyScope scope, AssignmentAct act, CancellationToken cancellationToken)

@@ -92,6 +92,9 @@ internal sealed class FidelityWorld : IAsyncDisposable
     public Task MakeCuratorAsync() =>
         database.RunAsOwnerAsync(["UPDATE public.person SET function_name = '" + PersonFunctions.Curation + "' WHERE name = 'zqx-active'", .. SeededGrants.FollowingTheRegistry]);
 
+    /// <summary>Assigns every accepted item of the domain to who annotates in it.</summary>
+    public Task AssignAsync(int domainId) => SeededAssignments.EveryoneAsync(database, domainId);
+
     /// <summary>The store of passwords, writing as the application's role and deriving with the work factor given.</summary>
     public PersonCredentials Credentials(int workFactor) => new(DataSource, new PasswordDerivation(workFactor));
 

@@ -4,12 +4,20 @@ using Npgsql;
 namespace Core.Persistence.Tests.Fixtures;
 
 /// <summary>
-/// The annotations behind the tests of their reach: a version of the taxonomy for the domain and an annotation of an item, written by the pieces of production, as the author would.
+/// The annotations behind the tests of their reach: a version of the taxonomy for the domain, and an annotation of an item, written with its event as the application would and whoever
+/// has the item, since an annotation stays after its assignment ends.
 /// </summary>
 internal static class SeededAnnotations
 {
     /// <summary>The name of the version every annotation of these worlds labels with.</summary>
     public const string Version = "ensaio-1";
+
+    private const string Insert =
+        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance) "
+        + "VALUES (@domain, @author, '" + Version + "', 'item', @item, 'decided', @category, @category, false, 'zqx-eixo/alto', 'created') RETURNING id";
+
+    private const string Event =
+        "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) VALUES (@author, 'annotation', @annotation, 'annotation_recorded', 'administrative_act')";
 
     /// <summary>Records the version of the taxonomy in the domain, which an annotation needs before it is written.</summary>
     public static async Task VersionAsync(NpgsqlDataSource app, int domainId)
@@ -23,16 +31,27 @@ internal static class SeededAnnotations
     /// <summary>Records, as its author, the annotation of the item with the category given, and answers its identifier.</summary>
     public static async Task<long> RecordAsync(NpgsqlDataSource app, int domainId, long author, long item, string category = "zqx-cat-a")
     {
-        var result = await TryRecordAsync(app, Row(domainId, author, item, category));
-        Assert.Equal(AnnotationOutcome.Recorded, result.Outcome);
-        return result.Id!.Value;
+        var token = TestContext.Current.CancellationToken;
+        await using var transaction = await ContentTransaction.BeginAsync(app, ContentActor.Person(author), domainId, token);
+        await using var insert = transaction.CreateCommand(Insert);
+        _ = insert.Parameters.AddWithValue("domain", domainId);
+        _ = insert.Parameters.AddWithValue("author", author);
+        _ = insert.Parameters.AddWithValue("item", item);
+        _ = insert.Parameters.AddWithValue("category", category);
+        var annotation = (long)(await insert.ExecuteScalarAsync(token))!;
+        await using var recorded = transaction.CreateCommand(Event);
+        _ = recorded.Parameters.AddWithValue("author", author);
+        _ = recorded.Parameters.AddWithValue("annotation", annotation);
+        _ = await recorded.ExecuteNonQueryAsync(token);
+        await transaction.CommitAsync(token);
+        return annotation;
     }
 
     /// <summary>An annotation of the item with the category given, to be given another target before it is written.</summary>
     public static AnnotationRow Row(int domainId, long author, long? item, string category = "zqx-cat-a") =>
         new(domainId, author, Version, item) { Categories = category, Principal = category, PrincipalDerived = false, AxisValues = "zqx-eixo/alto" };
 
-    /// <summary>Records the annotation given, as production does, and answers what became of it.</summary>
+    /// <summary>Records the annotation given by the piece of production, which asks for the assignment of its target, and answers what became of it.</summary>
     public static Task<AnnotationResult> TryRecordAsync(NpgsqlDataSource app, AnnotationRow row) =>
         new Annotations(app, TimeProvider.System).RecordAsync(row, TestContext.Current.CancellationToken);
 }

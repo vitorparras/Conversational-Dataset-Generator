@@ -2,6 +2,7 @@ using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Domains;
+using Core.Persistence.People;
 using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -121,7 +122,7 @@ internal static class EntryPageEndpoint
     private static async Task<WorkTotals?> ToDoAsync(HttpContext context, IReadOnlyList<PersonGrant> grants, WorkList work, DomainListing listing)
     {
         var domain = await ActiveDomain.OfAsync(context, (name, token) => GrantedDomains.IdOfAsync(listing, name, token)).ConfigureAwait(false);
-        return domain is not null && grants.Any(grant => grant is { RevokedAt: null, Expired: false, Function: PersonFunctions.Annotation } && grant.Domain == domain.Name)
+        return domain is not null && grants.Any(grant => grant is { RevokedAt: null, Expired: false } && grant.Function == PersonFunctions.Annotation && grant.Domain == domain.Name)
             ? await work.TotalsAsync(domain.Id, RequestReader.ReaderOf(context), context.RequestAborted).ConfigureAwait(false)
             : null;
     }

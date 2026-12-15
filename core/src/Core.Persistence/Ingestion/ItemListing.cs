@@ -118,18 +118,18 @@ public sealed class ItemListing
         _ => "held",
     };
 
-    internal static CollectionCondition ConditionOf(string code) => code switch
-    {
-        "emptied" => CollectionCondition.Emptied,
-        "reversal" => CollectionCondition.Reversal,
-        _ => CollectionCondition.Held,
-    };
-
     private static string CodeOf(CollectionAnnotation annotation) => annotation switch
     {
         CollectionAnnotation.Closed => "closed",
         CollectionAnnotation.Waiting => "waiting",
         _ => "none",
+    };
+
+    internal static CollectionCondition ConditionOf(string code) => code switch
+    {
+        "emptied" => CollectionCondition.Emptied,
+        "reversal" => CollectionCondition.Reversal,
+        _ => CollectionCondition.Held,
     };
 
     private static CollectionAnnotation AnnotationOf(string code) => code switch

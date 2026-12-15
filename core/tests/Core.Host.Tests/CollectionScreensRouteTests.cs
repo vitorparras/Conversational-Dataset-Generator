@@ -281,7 +281,7 @@ public sealed partial class CollectionScreensRouteTests
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(world.Source), new PersonCredentials(world.Source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(world.Source)))
                 .AddSingleton(grants ?? new RegisteredDomainGrants(world.Source))
-                .AddSingleton(new ItemListing(world.Source))
+                .AddSingleton(new ItemListing(world.Source)).AddSingleton(new PersonRegistry(world.Source))
                 .AddSingleton(new DomainListing(world.Source)),
             routes =>
             {

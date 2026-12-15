@@ -90,7 +90,7 @@ public sealed class AnnotationDrafts
         new("domain", NpgsqlDbType.Integer, domainId), .. TargetOf(personId, itemId),
         new("undecided", NpgsqlDbType.Boolean, draft.Undecided), new("reason", NpgsqlDbType.Text, draft.Reason), new("categories", NpgsqlDbType.Text, draft.Categories),
         new("principal", NpgsqlDbType.Text, draft.Principal), new("tied", NpgsqlDbType.Boolean, draft.PrincipalTied), new("axes", NpgsqlDbType.Text, draft.AxisValues),
-        new("whole", NpgsqlDbType.Boolean, draft.Whole),
+        new("whole", NpgsqlDbType.Boolean, draft.Whole), new("support", NpgsqlDbType.Text, draft.Support),
     ];
 
     private static AnnotationDraft Read(NpgsqlDataReader row)
@@ -106,6 +106,7 @@ public sealed class AnnotationDrafts
             AxisValues = Text(5),
             Whole = row.GetBoolean(6),
             SavedAt = row.GetFieldValue<DateTimeOffset>(7),
+            Support = Text(8),
         };
     }
 

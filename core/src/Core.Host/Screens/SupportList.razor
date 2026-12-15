@@ -1,0 +1,63 @@
+@using System.Globalization
+@using Core.Annotation
+@using Core.Host.Endpoints
+@using Core.Persistence.Content
+
+<Region Id="@RegionId" Focus="@($"#{HeadingId}")">
+    <section aria-labelledby="@HeadingId">
+        <h3 id="@HeadingId" tabindex="-1" autofocus="@Shown.Removed">Apoio</h3>
+        @if (Marks.Count == 0)
+        {
+            <p>@Whole</p>
+        }
+        else
+        {
+            @* The Enter key presses the first button of the form, which would be one that removes. *@
+            <button type="submit" name="@MaterialText.ActKey" value="@MarkingForm.RecordAct" class="visually-hidden" tabindex="-1" aria-hidden="true"></button>
+            <ul class="apoio">
+                @foreach (var mark in Marks)
+                {
+                    <li>
+                        <span>@PlaceOf(mark)</span>
+                        @if (Shown.Unresolved.Contains(mark))
+                        {
+                            <StateMark Kind="StateMark.Tone.Bad">@Unresolved</StateMark>
+                        }
+                        <Button Kind="Button.Look.Quiet" Name="@RemoveField" Value="@NameOf(mark)">Tirar <span class="visually-hidden">@PlaceOf(mark)</span></Button>
+                    </li>
+                }
+            </ul>
+        }
+        <Button Kind="Button.Look.Quiet" Href="@ScreenPaths.MarkingItemOf(Shown.Item)" Swap="@RegionId">Atualizar a lista</Button>
+    </section>
+</Region>
+
+@code {
+    internal const string RegionId = "apoio";
+
+    internal const string HeadingId = "apoio-titulo";
+
+    /// <summary>The name every box over the text shares, each sending the name of its piece.</summary>
+    internal const string Field = "apoio";
+
+    /// <summary>The items whose pieces the page shows: of these, a piece that comes unmarked leaves the support.</summary>
+    internal const string SeenField = "apoio-visto";
+
+    internal const string RemoveField = "tirar";
+
+    internal const string Whole = "O conjunto (nenhuma frase marcada)";
+
+    internal const string Unresolved = "Não resolve";
+
+    /// <summary>The form the list is of, with the support the server kept.</summary>
+    [Parameter, EditorRequired]
+    public MarkingForm.View Shown { get; set; } = null!;
+
+    /// <summary>The name a piece is sent under: its item and its number, and never its limits.</summary>
+    internal static string NameOf(AnnotationSupport mark) => string.Create(CultureInfo.InvariantCulture, $"{mark.ItemId}:{mark.Unit}");
+
+    private IReadOnlyList<AnnotationSupport> Marks => AnnotationSupport.Of(Shown.Given.Support);
+
+    private static string PlaceOf(AnnotationSupport mark) =>
+        string.Create(CultureInfo.InvariantCulture, $"item {mark.ItemId}, {(mark.Unit == SupportUnit.Whole ? "inteiro" : $"frase {mark.Unit}")}");
+}

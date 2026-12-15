@@ -16,7 +16,7 @@ public sealed class AnnotationDraftsTests
     private const string Count = "SELECT count(*) FROM content.annotation_draft";
 
     private static readonly AnnotationDraft Decided =
-        new() { Categories = "zqx-cat-a\nzqx-cat-b", Principal = "zqx-cat-b", AxisValues = "zqx-eixo/alto" };
+        new() { Categories = "zqx-cat-a\nzqx-cat-b", Principal = "zqx-cat-b", AxisValues = "zqx-eixo/alto", Support = "7:1:0:6:3\n7:2:7:10:3" };
 
     private static readonly AnnotationDraft NotDecided = new() { Undecided = true, Reason = "contexto-insuficiente", Categories = "zqx-cat-a", PrincipalTied = true };
 
@@ -200,6 +200,7 @@ public sealed class AnnotationDraftsTests
     [InlineData("categories", "'uma frase'", "categories_form")]
     [InlineData("principal", "'uma frase'", "principal_form")]
     [InlineData("axis_values", "'sem-valor'", "axis_values_form")]
+    [InlineData("support", "'uma frase'", "support_form")]
     public async Task DraftHoldsNoFreeText(string column, string value, string constraint)
     {
         await using var world = await AssignmentWorld.CreateAsync();

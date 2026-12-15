@@ -82,11 +82,24 @@
     // When nothing reached back from the server, only a request that changes nothing is sent again, as a plain load: going back loads its address again;
     // an answer that could not be read or put in place is not sent again either, and the region only stops waiting.
     // A request that changes nothing puts its address in the history once its region is swapped in, and only then; going back adds nothing.
+    // A region changes only after the draft on its way arrived: the draft takes the boxes the page shows, so changing them first would lose the last mark.
     function request(url, init, id, back) {
         var plain = init.method === "GET";
         var region = document.getElementById(id);
         if (region) {
             region.setAttribute("aria-busy", "true");
+        }
+        var form = document.querySelector("form[data-draft]");
+        if (form && (draft.sending || draft.waiting)) {
+            // A form already waiting to leave takes the page with it, so it keeps its place.
+            if (!draft.held || draft.held.swap) {
+                draft.held = { form: form, swap: function () { request(url, init, id, back); }, back: back };
+            }
+            sendDraft();
+            return;
+        }
+        if (form && form.getAttribute("aria-busy") !== "true") {
+            release(form);
         }
         // The request asks for a page, as the browser would, so that the server answers a refusal or a failure with a page and never with a blank.
         init.credentials = "same-origin";
@@ -149,6 +162,8 @@
         return slot;
     }
 
+    // What waited for the draft, the form or a swap, goes once the sending ended. With the connection down the page stays as it is, with what was marked and the notice;
+    // only going back loads its address again, as any swap that failed does.
     function answerHeld(dropped) {
         var held = draft.held;
         if (!held) {
@@ -156,10 +171,21 @@
         }
         draft.held = null;
         var slot = release(held.form);
+        // Of two swaps asked meanwhile only the last one goes, and it marks its own region again.
+        document.querySelectorAll("[data-region][aria-busy]").forEach(function (region) { region.removeAttribute("aria-busy"); });
         if (!dropped) {
-            held.form.requestSubmit(held.submitter);
-        } else if (slot) {
+            if (held.swap) {
+                held.swap();
+            } else {
+                held.form.requestSubmit(held.submitter);
+            }
+            return;
+        }
+        if (slot) {
             slot.textContent = slot.getAttribute("data-wait-dropped");
+        }
+        if (held.back) {
+            location.reload();
         }
     }
 
@@ -191,8 +217,9 @@
     }
 
     document.addEventListener("change", function (event) {
-        var form = event.target instanceof Element ? event.target.closest("form[data-draft]") : null;
-        if (!form) {
+        // A box over the text belongs to the form from outside it.
+        var form = event.target.form;
+        if (!form || !form.hasAttribute("data-draft")) {
             return;
         }
         draft.waiting = { url: form.getAttribute("data-draft"), body: new URLSearchParams(new FormData(form)) };

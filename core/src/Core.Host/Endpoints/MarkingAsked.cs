@@ -1,0 +1,37 @@
+using System.Globalization;
+using Core.Host.Marking;
+using Core.Host.Screens;
+using Core.Persistence.Content.Reading;
+
+namespace Core.Host.Endpoints;
+
+/// <summary>What a post of the screen of annotation asks to see of the material.</summary>
+internal static class MarkingAsked
+{
+    private const int LongestSearch = 200;
+
+    /// <summary>What the post asks, kept only when it holds: a block past the last, an author the material does not hold or a blank search is as if not asked. The address asks nothing.</summary>
+    // Only the button of the search opens the whole material; the term a block posts only marks the findings of that block.
+    internal static MaterialText.View ViewOf(long id, MaterialOutline outline, IFormCollection? form)
+    {
+        string Asked(string key) => form?[key].ToString() ?? string.Empty;
+        var authors = MaterialBlocks.AuthorsOf(outline.Parts);
+        var author = authors.FirstOrDefault(marker => string.Equals(marker, Asked(MaterialText.AuthorKey), StringComparison.Ordinal));
+        var newestFirst = string.Equals(Asked(MaterialText.OrderKey), MaterialText.NewestFirst, StringComparison.Ordinal);
+        var parts = MaterialBlocks.Ordered(outline.Parts, newestFirst, author);
+        var asked = int.TryParse(Asked(MaterialText.BlockKey), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0;
+        var block = asked >= 1 && asked <= MaterialBlocks.CountOf(parts.Count) ? asked : MaterialBlocks.BlockOf(parts, id);
+        var search = Asked(MaterialText.SearchKey).Trim();
+        var term = search.Length == 0 ? null : search[..Math.Min(search.Length, LongestSearch)];
+        return new MaterialText.View(id, outline.Parts.FirstOrDefault(part => part.ItemId == id)?.Form, parts, block)
+        {
+            BatchId = outline.BatchId,
+            Total = outline.Parts.Count,
+            Authors = authors,
+            Author = author,
+            ByNewest = newestFirst,
+            Search = term,
+            Searched = term is not null && string.Equals(Asked(MaterialText.ActKey), MaterialText.SearchAct, StringComparison.Ordinal),
+        };
+    }
+}

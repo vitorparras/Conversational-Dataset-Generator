@@ -151,7 +151,8 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal Task<(long Batch, IReadOnlyList<long> Items)> MaterialAsync(string form, int parts) =>
         MaterialAsync(form, [.. Enumerable.Range(1, parts).Select(part => string.Create(CultureInfo.InvariantCulture, $"zqx-parte-{part}"))]);
 
-    private async Task<(long Batch, IReadOnlyList<long> Items)> MaterialAsync(string form, IReadOnlyList<string> texts)
+    /// <summary>A material as the one above, of an item for each of the texts given.</summary>
+    internal async Task<(long Batch, IReadOnlyList<long> Items)> MaterialAsync(string form, IReadOnlyList<string> texts)
     {
         await submissions.Database.RunAsOwnerAsync(SeededBatches.StatementsOfForm(SubmissionWorld.Domain, form));
         var batch = long.Parse(Assert.Single(await ReadAsync("SELECT max(id)::text FROM content.ingestion_batch")), CultureInfo.InvariantCulture);

@@ -26,7 +26,7 @@ internal static class MarkingEndpoint
         _ = endpoints.MapPost(Route, RecordAsync).WithMetadata(Access)
             .WithName("RecordAnnotation")
             .WithTags("Anotação")
-            .WithSummary("Grava a anotação de um item, de um trecho dele ou de uma conversa, no domínio da sessão, sob a versão da taxonomia em vigor.")
+            .WithSummary("Grava a anotação de um item, de um trecho dele ou de uma conversa, no domínio da sessão, sob a versão da taxonomia em vigor e com o conjunto por apoio.")
             .Produces<RecordedMarking>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -48,6 +48,11 @@ internal static class MarkingEndpoint
         if (domain is null || desk.InForce.Of(domain.Id) is not { } loaded)
         {
             return Results.Problem("o domínio da sessão não tem taxonomia carregada; ela é carregada na partida do host", statusCode: StatusCodes.Status404NotFound);
+        }
+
+        if (asked.Support is not null)
+        {
+            return Refused(AnnotationDefect.SupportNotAdmitted);
         }
 
         var target = new ServedForm(RequestReader.ReaderOf(context), domain.Id, asked.Item, asked.Conversation);
@@ -73,6 +78,7 @@ internal static class MarkingEndpoint
         AnnotationDefect.SpanNotAdmitted => "a forma deste item não admite anotação de trecho; nada foi gravado",
         AnnotationDefect.SpanOutside or AnnotationDefect.SpanInverted or AnnotationDefect.SpanInsidePair =>
             "os limites do trecho não marcam um pedaço inteiro do texto; selecione de novo, nada foi gravado",
+        AnnotationDefect.SupportNotAdmitted => "o apoio se marca só na tela de anotação; tire o campo support e a anotação grava o conjunto por apoio, nada foi gravado",
         AnnotationDefect.TextChanged => "o texto do item mudou depois que o formulário foi aberto; abra o formulário de novo, nada foi gravado",
         _ => "a anotação não cabe na taxonomia em vigor; nada foi gravado",
     };

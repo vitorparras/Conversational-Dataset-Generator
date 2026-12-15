@@ -100,7 +100,7 @@ RETURN (
                    WHERE g.person_id = CASE WHEN declared.actor ~ '^person:[1-9][0-9]{0,17}$' THEN substr(declared.actor, 8)::bigint END
                        AND g.domain_id = declared.domain_id AND g.revoked_at IS NULL AND g.expires_at > now()));
 
--- The load of a restore, as the 202612152000 had it, with the entries of the glossary among the tables it puts back.
+-- The load of a restore, as the 202612152100 had it, with the entries of the glossary among the tables it puts back.
 CREATE OR REPLACE FUNCTION public.restore_load(table_name text, rows jsonb) RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $load$
 DECLARE
     target regclass;
@@ -117,7 +117,7 @@ BEGIN
                               'content.item_text', 'content.item_listing', 'content.item_cleared', 'content.reversal_map', 'content.item_emptied', 'content.replication_occurrence',
                               'content.replication_mark', 'content.marker_in_use', 'content.item_marker', 'content.sanitization_rerun', 'content.sanitization_rerun_item', 'content.date_shift',
                               'content.reversal_request', 'content.reversal_authorization', 'content.reversal_revelation',
-                              'content.taxonomy_version', 'content.annotation', 'content.annotation_stale', 'content.assignment', 'content.criterion_decision',
+                              'content.taxonomy_version', 'content.annotation', 'content.annotation_stale', 'content.annotation_support', 'content.assignment', 'content.criterion_decision',
                               'content.glossary_entry') THEN
             RAISE EXCEPTION 'the table is not one the load puts back' USING ERRCODE = 'CE005';
         END IF;

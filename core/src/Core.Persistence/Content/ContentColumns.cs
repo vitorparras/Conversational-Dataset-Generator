@@ -63,6 +63,9 @@ public static class ContentColumns
     /// <summary>The table of the marks of the annotations of a span whose text changed, written by the database: identifiers and a moment, never a word of the material.</summary>
     public static string AnnotationStale => "annotation_stale";
 
+    /// <summary>The table of the spans that supported an annotation: identifiers and limits, never a word of the material.</summary>
+    public static string AnnotationSupport => "annotation_support";
+
     /// <summary>The table of the assignments, which says who annotates which item: identifiers and moments, never a state nor a word of the material.</summary>
     public static string Assignment => "assignment";
 
@@ -353,10 +356,19 @@ public static class ContentColumns
         new(Annotation, "scope_last_item", ClearKind.Identifier),
         new(Annotation, "scope_neighbour_read", ClearKind.Flag),
         new(Annotation, "scope_items_read", ClearKind.Epoch),
+        new(Annotation, "support_whole", ClearKind.Flag),
         new(AnnotationStale, "id", ClearKind.Identifier),
         new(AnnotationStale, "domain_id", ClearKind.Domain),
         new(AnnotationStale, "annotation_id", ClearKind.Identifier),
         new(AnnotationStale, "marked_at", ClearKind.Moment),
+        new(AnnotationSupport, "id", ClearKind.Identifier),
+        new(AnnotationSupport, "domain_id", ClearKind.Domain),
+        new(AnnotationSupport, "annotation_id", ClearKind.Identifier),
+        new(AnnotationSupport, "item_id", ClearKind.Identifier),
+        new(AnnotationSupport, "span_start", ClearKind.Epoch),
+        new(AnnotationSupport, "span_end", ClearKind.Epoch),
+        new(AnnotationSupport, "span_unit", ClearKind.Status),
+        new(AnnotationSupport, "stale_at", ClearKind.Moment),
         new(Assignment, "id", ClearKind.Identifier),
         new(Assignment, "domain_id", ClearKind.Domain),
         new(Assignment, "person_id", ClearKind.Identifier),
@@ -377,6 +389,7 @@ public static class ContentColumns
         new(AnnotationDraft, "axis_values", ClearKind.Motive),
         new(AnnotationDraft, "saved_at", ClearKind.Moment),
         new(AnnotationDraft, "whole", ClearKind.Flag),
+        new(AnnotationDraft, "support", ClearKind.Motive),
         new(Criterion, IdColumn, ClearKind.Identifier),
         new(Criterion, DomainColumn, ClearKind.Domain),
         new(Criterion, EpochColumn, ClearKind.Epoch),

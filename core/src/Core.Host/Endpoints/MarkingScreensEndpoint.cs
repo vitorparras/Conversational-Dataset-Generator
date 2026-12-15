@@ -2,6 +2,7 @@ using System.Globalization;
 using Core.Annotation;
 using Core.Host.Marking;
 using Core.Host.Screens;
+using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -17,8 +18,6 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal static class MarkingScreensEndpoint
 {
-    private const int LongestSearch = 200;
-
     // The annotation recorded comes back as a mark in the address, as the seal does; with this value, an earlier sending of the same page had recorded it.
     private const string RecordedMark = "gravada";
 
@@ -83,14 +82,14 @@ internal static class MarkingScreensEndpoint
     {
         var (desk, asked, outline) = reached;
         var all = outline.Parts.Select(part => part.ItemId).ToList();
-        var view = ViewOf(asked.Item ?? 0, outline, form) with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, all, cancellationToken) };
+        var view = MarkingAsked.ViewOf(asked.Item ?? 0, outline, form) with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, all, cancellationToken) };
         return (asked with { Material = WholeMaterialRule.Admits(view.Form, view.Total) ? view.BatchId : null }, new Page(view, null, all));
     }
 
-    // The form the page already has, named by what it posts or by the address a region is swapped by, with the draft kept of it.
+    // The form the page already has, named by what either of its forms posts or by the address a region is swapped by, with the draft kept of it.
     private static Task<MarkingForm.View?> FormOfAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection? form)
     {
-        string? opening = form is null ? context.Request.Query[MaterialText.OpeningKey] : form[MaterialText.OpeningKey];
+        var opening = form is null ? context.Request.Query[MaterialText.OpeningKey].FirstOrDefault() : form[MaterialText.OpeningKey].Concat(form[MarkingForm.OpeningField]).FirstOrDefault();
         return MarkingDraftEndpoint.ResumedAsync(sources, target, MarkingFormPage.Reopen(sources, target, opening), context.RequestAborted);
     }
 
@@ -100,25 +99,39 @@ internal static class MarkingScreensEndpoint
         var (target, shown) = await ClosedAsync(reached, form, context.RequestAborted);
         if (form is not null && string.Equals(form[MaterialText.ActKey], MarkingForm.RecordAct, StringComparison.Ordinal))
         {
-            var posted = await MarkingFormPost.RecordAsync(sources, target, form);
-            if (posted?.Refused is { } refused)
-            {
-                // The page stops sending the draft when the form is sent, so what was refused is kept here, as it was marked.
-                _ = await MarkingDraftEndpoint.KeepAsync(sources, target, refused.Given, context.RequestAborted);
-            }
-
-            return Answer(context, shown, posted);
+            return Answer(context, shown, await PostedAsync(context, sources, target, form));
         }
 
-        shown = shown with { Form = await FormOfAsync(context, sources, target, form) };
-        if (form is null)
+        // A piece of the support removed from its list shows the page again, as a load of it: what was marked is kept first, under the same opening, and no text is opened.
+        var removed = form?.ContainsKey(SupportList.RemoveField) is true;
+        if (removed && await MarkingDraftEndpoint.KeepSentAsync(sources, target, form!, context.RequestAborted) != DraftOutcome.Kept)
+        {
+            return ScreenResult.Unavailable(context);
+        }
+
+        var resumed = await FormOfAsync(context, sources, target, form);
+        shown = shown with { Form = resumed is null ? null : resumed with { Removed = removed } };
+        if (form is null || removed)
         {
             return Shown(context, shown with { Recorded = RecordedOf(context.Request.Query) });
         }
 
         var seen = long.TryParse(form[MaterialText.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
-        return seen == shown.View.Readings ? await OpenedAsync(context, reached.Desk, target, shown) : Repeated(context, shown);
+        return seen == shown.View.Readings ? await OpenedAsync(context, sources, target, shown) : Repeated(context, shown);
     });
+
+    // The page stops sending the draft when the form is sent, so what was refused is kept here, as it was marked.
+    private static async Task<MarkingFormPost.Posted?> PostedAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection form)
+    {
+        var posted = await MarkingFormPost.RecordAsync(sources, target, form);
+        if (posted?.Refused is not { } refused)
+        {
+            return posted;
+        }
+
+        _ = await MarkingDraftEndpoint.KeepAsync(sources, target, refused.Given, context.RequestAborted);
+        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused, context.RequestAborted) };
+    }
 
     private static RazorComponentResult<ScreenFrame> Repeated(HttpContext context, Page shown)
     {
@@ -152,12 +165,19 @@ internal static class MarkingScreensEndpoint
     }
 
     // The texts the post asked for, each a reading the chain records before the text is opened.
-    private static async Task<IResult> OpenedAsync(HttpContext context, ReadingDesk desk, ServedForm target, Page shown)
+    // The clearances are read before the texts: one written meanwhile is then refused at the recording, and never recorded with limits of other words.
+    private static async Task<IResult> OpenedAsync(HttpContext context, MarkingSources sources, ServedForm target, Page shown)
     {
-        var (reader, domain, view) = (target.Reader, target.Domain, shown.View);
+        var (reader, domain, view, desk) = (target.Reader, target.Domain, shown.View, sources.Desk!);
+        var offered = await MarkingSupport.OfferedAsync(sources, target, view, context.RequestAborted);
         var opened = view.Searched ? view.Parts : MaterialBlocks.In(view.Parts, view.Block);
         var read = await desk.OpenAsync(reader, domain, [.. opened.Where(part => !part.Emptied).Select(part => part.ItemId)], context.RequestAborted);
         shown.Form?.Read.Add(read?.Items.Where(item => item.Text is not null).Select(item => item.RowId) ?? []);
+        if (shown.Form is { } form && read is not null)
+        {
+            MarkingSupport.Show(form.Read, offered, read.Items.ToDictionary(item => item.RowId));
+        }
+
         return read?.Outcome switch
         {
             null or ContentReadOutcome.NotRecorded or ContentReadOutcome.KeyLossDeclared or ContentReadOutcome.LabelMissing => ScreenResult.Unavailable(context),
@@ -170,31 +190,6 @@ internal static class MarkingScreensEndpoint
                 Term = read.Term
             }),
             _ => throw new ArgumentOutOfRangeException(nameof(context), read.Outcome, "The reading of the block ended in a way the screen does not answer."),
-        };
-    }
-
-    // What the post asks, kept only when it holds: a block past the last, an author the material does not hold or a blank search is as if not asked. The address asks nothing.
-    // Only the button of the search opens the whole material; the term a block posts only marks the findings of that block.
-    private static MaterialText.View ViewOf(long id, MaterialOutline outline, IFormCollection? form)
-    {
-        string Asked(string key) => form?[key].ToString() ?? string.Empty;
-        var authors = MaterialBlocks.AuthorsOf(outline.Parts);
-        var author = authors.FirstOrDefault(marker => string.Equals(marker, Asked(MaterialText.AuthorKey), StringComparison.Ordinal));
-        var newestFirst = string.Equals(Asked(MaterialText.OrderKey), MaterialText.NewestFirst, StringComparison.Ordinal);
-        var parts = MaterialBlocks.Ordered(outline.Parts, newestFirst, author);
-        var asked = int.TryParse(Asked(MaterialText.BlockKey), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0;
-        var block = asked >= 1 && asked <= MaterialBlocks.CountOf(parts.Count) ? asked : MaterialBlocks.BlockOf(parts, id);
-        var search = Asked(MaterialText.SearchKey).Trim();
-        var term = search.Length == 0 ? null : search[..Math.Min(search.Length, LongestSearch)];
-        return new MaterialText.View(id, outline.Parts.FirstOrDefault(part => part.ItemId == id)?.Form, parts, block)
-        {
-            BatchId = outline.BatchId,
-            Total = outline.Parts.Count,
-            Authors = authors,
-            Author = author,
-            ByNewest = newestFirst,
-            Search = term,
-            Searched = term is not null && string.Equals(Asked(MaterialText.ActKey), MaterialText.SearchAct, StringComparison.Ordinal),
         };
     }
 

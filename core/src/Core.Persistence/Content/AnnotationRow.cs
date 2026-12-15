@@ -34,6 +34,9 @@ public sealed record AnnotationRow(int DomainId, long AuthorId, string TaxonomyV
     /// <summary>Why the person did not decide, one of the reasons of the version; none when decided.</summary>
     public string? UndecidedReason { get; init; }
 
+    /// <summary>The spans that supported it, one per line, as <see cref="AnnotationSupport"/> writes them; none when the support is the whole it is of.</summary>
+    public string? Support { get; init; }
+
     /// <summary>The annotation of the same person on the same target that this one corrects; none when it corrects nothing.</summary>
     public long? Corrects { get; init; }
 

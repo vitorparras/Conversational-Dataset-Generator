@@ -4,7 +4,7 @@ using NpgsqlTypes;
 namespace Core.Persistence.Content.Reading;
 
 /// <summary>
-/// Resolves an annotation of a span to the words annotated or to a refusal, never to the words beside them (requirement 009). A stale annotation opens no text; otherwise the text
+/// Resolves an annotation of a span, or a span of the support of an annotation, to the words marked or to a refusal, never to the words beside them (requirement 009). A stale annotation opens no text; otherwise the text
 /// is opened as any reading of a person, recorded in the chain, and the mark is asked again after it, so that a text changed in between gives no words either.
 /// </summary>
 public sealed class AnnotatedSpanReader
@@ -32,10 +32,21 @@ public sealed class AnnotatedSpanReader
     /// <param name="domainId">The domain the person works in, from the session.</param>
     /// <param name="annotationId">The annotation of a span.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<AnnotatedSpanRead> ReadAsync(ContentActor actor, int domainId, long annotationId, CancellationToken cancellationToken)
+    public Task<AnnotatedSpanRead> ReadAsync(ContentActor actor, int domainId, long annotationId, CancellationToken cancellationToken) =>
+        ResolvedAsync(actor, domainId, (ContentQueries.ReadAnnotatedSpan, annotationId), cancellationToken);
+
+    /// <summary>The words a span of the support points to, or why there are none.</summary>
+    /// <param name="actor">The person who reads.</param>
+    /// <param name="domainId">The domain the person works in, from the session.</param>
+    /// <param name="supportId">The span of the support.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public Task<AnnotatedSpanRead> ReadSupportAsync(ContentActor actor, int domainId, long supportId, CancellationToken cancellationToken) =>
+        ResolvedAsync(actor, domainId, (ContentQueries.ReadSupportSpan, supportId), cancellationToken);
+
+    private async Task<AnnotatedSpanRead> ResolvedAsync(ContentActor actor, int domainId, (string Statement, long Id) asked, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        if (await TargetAsync(actor, domainId, annotationId, cancellationToken).ConfigureAwait(false) is not { } target)
+        if (await TargetAsync(actor, domainId, asked, cancellationToken).ConfigureAwait(false) is not { } target)
         {
             return new AnnotatedSpanRead(AnnotatedSpanOutcome.NotFound);
         }
@@ -46,7 +57,7 @@ public sealed class AnnotatedSpanReader
         }
 
         var block = await material.OpenAsync(actor, domainId, [target.ItemId], cancellationToken).ConfigureAwait(false);
-        if (await TargetAsync(actor, domainId, annotationId, cancellationToken).ConfigureAwait(false) is not { Stale: false })
+        if (await TargetAsync(actor, domainId, asked, cancellationToken).ConfigureAwait(false) is not { Stale: false })
         {
             return new AnnotatedSpanRead(AnnotatedSpanOutcome.Stale);
         }
@@ -57,13 +68,13 @@ public sealed class AnnotatedSpanReader
             : new AnnotatedSpanRead(AnnotatedSpanOutcome.NotOpened) { Item = opened?.Outcome ?? block.Outcome };
     }
 
-    private async Task<Target?> TargetAsync(ContentActor actor, int domainId, long annotationId, CancellationToken cancellationToken)
+    private async Task<Target?> TargetAsync(ContentActor actor, int domainId, (string Statement, long Id) asked, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using var transactionScope = transaction.ConfigureAwait(false);
-        var command = transaction.CreateCommand(ContentQueries.ReadAnnotatedSpan);
+        var command = transaction.CreateCommand(asked.Statement);
         await using var commandScope = command.ConfigureAwait(false);
-        _ = command.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = annotationId });
+        _ = command.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = asked.Id });
         var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         await using var readerScope = reader.ConfigureAwait(false);
         return await reader.ReadAsync(cancellationToken).ConfigureAwait(false)

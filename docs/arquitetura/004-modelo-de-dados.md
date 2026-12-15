@@ -3,8 +3,8 @@
 > Descrição. 2026-10-04.
 > Estado no código: o esquema em `core/src/Core.Persistence/Migrations/Sql` guarda o domínio, a
 > pessoa e a concessão por domínio, o evento de custódia, o lote, o item com o texto e o mapa de
-> reversão e a anotação de um item inteiro; medição e exportação ainda não existem. Ver o
-> [roadmap](../roadmap/README.md).
+> reversão e a anotação de um item, de um trecho ou de uma conversa; medição e exportação ainda não
+> existem. Ver o [roadmap](../roadmap/README.md).
 
 As entidades do sistema e o que as liga, em nível conceitual — sem tabela nem coluna.
 
@@ -29,7 +29,9 @@ lote.
 A **parte** é onde a forma se expressa, e é ela que evita quatro modelos paralelos. Numa conversa,
 cada mensagem tem autoria e posição na ordem. Num documento não há autoria por parte, e
 a divisão é só de leitura. Numa sequência rotulada é o trecho que a anotação recebe, e seus limites
-resolvem sempre para o mesmo texto ou falham à vista — ver [anotação](008-modulo-anotacao.md).
+resolvem sempre para o mesmo texto ou falham à vista — ver [anotação](008-modulo-anotacao.md). O
+trecho é o que a pessoa marca sobre o texto que lê: os que o material já traz são conferidos na
+entrada e não são guardados, porque contam posições de um texto que a limpeza muda.
 
 O **participante** é quem fala, já pseudonimizado: um rótulo estável dentro da conversa, que não a
 atravessa ([0057](../decisoes/0057-escopo-do-marcador-e-a-conversa.md)). A ligação com a pessoa real

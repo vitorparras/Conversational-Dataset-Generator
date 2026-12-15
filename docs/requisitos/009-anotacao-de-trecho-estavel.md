@@ -26,6 +26,19 @@ defesa é tornar o deslocamento detectável no momento em que o trecho é recupe
 - Dado texto com caracteres fora do alfabeto latino básico, quando os limites são calculados, então
   a mesma convenção de contagem vale na gravação, na exibição e na exportação.
 
+A prova está em três lugares. `BrowserIndexRecordedAndResolvedIsTheSameSelection`, em
+`core/tests/Core.Tests.Properties/Annotation/SpanRoundTripTests.cs`, falha se a seleção do
+navegador, gravada e resolvida, não devolver o mesmo texto em qualquer escrita, ou se for aceita a
+que parte um caractere ao meio. Em
+`core/tests/Core.Persistence.Content.Tests/Content/AnnotatedSpanTests.cs`,
+`ChangedTextMarksTheSpanStale` e `RerunMakesTheSpanStaleAndReturnsNoText` falham se o texto que muda
+não deixar a anotação desatualizada ou se ainda vier texto dela, e
+`EmptiedItemFailsInSightAndKeepsTheAnnotation`, se o item esvaziado não falhar à vista ou levar a
+anotação junto. Em `core/tests/Core.Host.Tests/Annotation/AnnotationTargetRouteTests.cs`,
+`BoundsOutsideInvertedOrInsideAPairAreRefused` e `SpanInAFormThatDoesNotAdmitItIsRefused` falham se
+a rota gravar limite inválido ou trecho em forma que não o admite, e
+`ConversationIsATargetDistinctFromTheMessage`, se a conversa se confundir com a mensagem.
+
 ## O que não exige
 
 Não exige que trechos anotados não se sobreponham entre si: sobreposição pode ser legítima e é

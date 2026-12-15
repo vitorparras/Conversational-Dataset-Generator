@@ -33,7 +33,7 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   declarada ou desconhecida, e por quem enviou; o texto da origem é selado e o filtro não o abre.
 - A coluna e o filtro de anotação da K1 (#1319) dizem até onde o item chegou: sem anotação, aguarda
   outra decisão ou fechado. A regra é uma só para os dois, e a tela não diz quem anotou, quantas
-  pessoas nem o quê. O filtro por divergência chega com a #1365, da fase 8, que define a divergência.
+  pessoas nem o quê. O filtro por divergência chega com a #1365, da fase 8, que a define.
 - Glossário e critérios já aparecem dentro da anotação (#132, #133); a K3 é a leitura avulsa.
 - A I1 diz, antes de aceitar o arquivo, se a porta está bloqueada por falta de ensaio.
 - Acessibilidade das listas e dos formulários: #591.

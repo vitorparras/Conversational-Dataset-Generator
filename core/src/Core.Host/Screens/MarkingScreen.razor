@@ -11,7 +11,14 @@
     <Notice Kind="@(Recorded == Outcome.Now ? Notice.Tone.Success : Notice.Tone.Info)">@(Recorded == Outcome.Now ? RecordedNow : RecordedBefore)</Notice>
 }
 <div class="anotar">
-    <MaterialText Shown="View" Texts="Texts" Term="@Term" Form="Form" />
+    @if (Criteria is not null)
+    {
+        <CriteriaRegion Shown="Criteria" Item="View.Target" Opening="@View.Opening" />
+    }
+    else
+    {
+        <MaterialText Shown="View" Texts="Texts" Term="@Term" Form="Form" />
+    }
     @if (!TargetEmptied)
     {
         <MarkingForm Shown="Form" WholeOf="@(WholeMaterialRule.Admits(View.Form, View.Total) ? View.Form : null)" />
@@ -44,6 +51,10 @@
 
     [Parameter]
     public string? Term { get; set; }
+
+    /// <summary>The decisions of criterion, consulted in the place of the text; none when the text is shown.</summary>
+    [Parameter]
+    public CriteriaList.View? Criteria { get; set; }
 
     /// <summary>The form beside the text; none when the domain has no taxonomy loaded.</summary>
     [Parameter]

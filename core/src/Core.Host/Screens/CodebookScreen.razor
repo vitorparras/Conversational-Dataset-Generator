@@ -1,5 +1,6 @@
 @using System.Globalization
 @using Core.Annotation
+@using Core.Host.Endpoints
 
 <h1>@(Domain is null ? Title : $"{Title} de {Domain}")</h1>
 @if (Domain is null)
@@ -49,10 +50,17 @@ else
         }
     </Panel>
 }
+@if (Domain is not null)
+{
+    <Panel Id="criterios" Title="Critérios" Boxed="false">
+        <CriteriaList Shown="Criteria" Action="@ScreenPaths.Codebook" />
+    </Panel>
+}
 <details class="more">
     <summary>Como funciona</summary>
     <p>A taxonomia do domínio de trabalho escolhido no cabeçalho, na versão carregada do seu arquivo quando o sistema foi iniciado.</p>
     <p>Esta tela só lê. A taxonomia muda pelo arquivo versionado do domínio, que declara uma versão nova a cada mudança.</p>
+    <p>Um critério diz como aplicar o que a taxonomia escreve, e vale a partir do momento em que a Curadoria do acervo o registra. Um critério não muda: outro o substitui.</p>
 </details>
 
 @code {
@@ -70,6 +78,10 @@ else
     /// <summary>When the start first wrote the version, which is since when it is in force; none when it is not known.</summary>
     [Parameter]
     public DateTimeOffset? Since { get; set; }
+
+    /// <summary>The decisions of criterion of the domain.</summary>
+    [Parameter, EditorRequired]
+    public CriteriaList.View Criteria { get; set; } = null!;
 
     private string ParentNameOf(string id) => Codebook!.Categories.First(entry => entry.Id == id).Label;
 

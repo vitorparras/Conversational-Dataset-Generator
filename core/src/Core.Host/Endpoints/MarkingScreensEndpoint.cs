@@ -29,6 +29,7 @@ internal static class MarkingScreensEndpoint
     {
         _ = endpoints.MapGet(ScreenPaths.MarkingItem, PageAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
         _ = endpoints.MapPost(ScreenPaths.MarkingItem, ReadAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
+        _ = endpoints.MapGet(ScreenPaths.MarkingCriteria, CriteriaAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
     }
 
     private static Task<IResult> PageAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) => ShowAsync(id, context, sources, form: null);
@@ -37,8 +38,7 @@ internal static class MarkingScreensEndpoint
         await RequestReader.FormAsync(context) is { } form ? await ShowAsync(id, context, sources, form) : ScreenResult.NotFound(context);
 
     // An item not assigned to the person, of another domain or of a batch not accepted answers as an address that does not exist, and reads nothing; telling one from none would tell of what is not theirs.
-    // A post whose page saw fewer readings than the chain holds was sent again, by a reload or a resubmission: it answers 409 with the outline and the button, and reads nothing.
-    private static async Task<IResult> ShowAsync(long id, HttpContext context, MarkingSources sources, IFormCollection? form)
+    private static async Task<IResult> ReachingAsync(long id, HttpContext context, MarkingSources sources, Func<Reached, Task<IResult>> step)
     {
         if (sources.Desk is not { } desk)
         {
@@ -57,28 +57,51 @@ internal static class MarkingScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
+        return await step(new Reached(desk, new ServedForm(reader, domain, id), outline));
+    }
+
+    // The decisions of criterion in force now, in the place of the text of the item, which this address never opens; the form beside them is the one the page already has.
+    private static Task<IResult> CriteriaAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) => ReachingAsync(id, context, sources, async reached =>
+    {
+        var (target, shown) = await ClosedAsync(reached, form: null, context.RequestAborted);
+        var read = sources.Criteria is { } desk ? await desk.ReadAsync(target.Reader, target.Domain, context.RequestAborted) : null;
+        var criteria = new CriteriaList.View(read, context.Request.Query.ContainsKey(CriteriaList.ReplacedKey)) { At = sources.Criteria?.Time.GetUtcNow() ?? default };
+        return Shown(context, shown with { Form = await FormOfAsync(context, sources, target, form: null), Criteria = criteria });
+    });
+
+    // The page of the item with no text opened, and whom and what the form of the page is for.
+    private static async Task<(ServedForm Target, Page Shown)> ClosedAsync(Reached reached, IFormCollection? form, CancellationToken cancellationToken)
+    {
+        var (desk, asked, outline) = reached;
         var all = outline.Parts.Select(part => part.ItemId).ToList();
-        var view = ViewOf(id, outline, form) with { Readings = await desk.ReadingsAsync(reader, domain, all, context.RequestAborted) };
-        var target = new ServedForm(reader, domain, id) { Material = WholeMaterialRule.Admits(view.Form, view.Total) ? view.BatchId : null };
-        var shown = new Page(view, null, all) { Target = target };
+        var view = ViewOf(asked.Item ?? 0, outline, form) with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, all, cancellationToken) };
+        return (asked with { Material = WholeMaterialRule.Admits(view.Form, view.Total) ? view.BatchId : null }, new Page(view, null, all));
+    }
+
+    // The form the page already has, named by what either of its forms posts or by the address a region is swapped by, with the draft kept of it.
+    private static Task<MarkingForm.View?> FormOfAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection? form)
+    {
+        var opening = form is null ? context.Request.Query[MaterialText.OpeningKey].FirstOrDefault() : form[MaterialText.OpeningKey].Concat(form[MarkingForm.OpeningField]).FirstOrDefault();
+        return MarkingDraftEndpoint.ResumedAsync(sources, target, MarkingFormPage.Reopen(sources, target, opening), context.RequestAborted);
+    }
+
+    // A post whose page saw fewer readings than the chain holds was sent again, by a reload or a resubmission: it answers 409 with the outline and the button, and reads nothing.
+    private static Task<IResult> ShowAsync(long id, HttpContext context, MarkingSources sources, IFormCollection? form) => ReachingAsync(id, context, sources, async reached =>
+    {
+        var (target, shown) = await ClosedAsync(reached, form, context.RequestAborted);
         if (form is not null && string.Equals(form[MaterialText.ActKey], MarkingForm.RecordAct, StringComparison.Ordinal))
         {
             return Answer(context, shown, await PostedAsync(context, sources, target, form));
         }
 
-        return await ServedAsync(context, sources, shown, form);
-    }
-
-    private static async Task<IResult> ServedAsync(HttpContext context, MarkingSources sources, Page shown, IFormCollection? form)
-    {
         // A piece of the support removed from its list shows the page again, as a load of it: what was marked is kept first, under the same opening, and no text is opened.
         var removed = form?.ContainsKey(SupportList.RemoveField) is true;
-        if (removed && await MarkingDraftEndpoint.KeepSentAsync(sources, shown.Target, form!, context.RequestAborted) != DraftOutcome.Kept)
+        if (removed && await MarkingDraftEndpoint.KeepSentAsync(sources, target, form!, context.RequestAborted) != DraftOutcome.Kept)
         {
             return ScreenResult.Unavailable(context);
         }
 
-        var resumed = await MarkingDraftEndpoint.ResumedAsync(sources, shown.Target, MarkingFormPage.Reopen(sources, shown.Target, form), context.RequestAborted);
+        var resumed = await FormOfAsync(context, sources, target, form);
         shown = shown with { Form = resumed is null ? null : resumed with { Removed = removed } };
         if (form is null || removed)
         {
@@ -86,8 +109,8 @@ internal static class MarkingScreensEndpoint
         }
 
         var seen = long.TryParse(form[MaterialText.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
-        return seen == shown.View.Readings ? await OpenedAsync(context, sources, shown) : Repeated(context, shown);
-    }
+        return seen == shown.View.Readings ? await OpenedAsync(context, sources, target, shown) : Repeated(context, shown);
+    });
 
     // The page stops sending the draft when the form is sent, so what was refused is kept here, as it was marked.
     private static async Task<MarkingFormPost.Posted?> PostedAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection form)
@@ -135,10 +158,10 @@ internal static class MarkingScreensEndpoint
 
     // The texts the post asked for, each a reading the chain records before the text is opened.
     // The clearances are read before the texts: one written meanwhile is then refused at the recording, and never recorded with limits of other words.
-    private static async Task<IResult> OpenedAsync(HttpContext context, MarkingSources sources, Page shown)
+    private static async Task<IResult> OpenedAsync(HttpContext context, MarkingSources sources, ServedForm target, Page shown)
     {
-        var (reader, domain, view, desk) = (shown.Target.Reader, shown.Target.Domain, shown.View, sources.Desk!);
-        var offered = await MarkingSupport.OfferedAsync(sources, shown.Target, view, context.RequestAborted);
+        var (reader, domain, view, desk) = (target.Reader, target.Domain, shown.View, sources.Desk!);
+        var offered = await MarkingSupport.OfferedAsync(sources, target, view, context.RequestAborted);
         var opened = view.Searched ? view.Parts : MaterialBlocks.In(view.Parts, view.Block);
         var read = await desk.OpenAsync(reader, domain, [.. opened.Where(part => !part.Emptied).Select(part => part.ItemId)], context.RequestAborted);
         shown.Form?.Read.Add(read?.Items.Where(item => item.Text is not null).Select(item => item.RowId) ?? []);
@@ -206,6 +229,7 @@ internal static class MarkingScreensEndpoint
             [nameof(MarkingScreen.Term)] = page.Term,
             [nameof(MarkingScreen.Form)] = page.Form,
             [nameof(MarkingScreen.Recorded)] = page.Recorded,
+            [nameof(MarkingScreen.Criteria)] = page.Criteria,
         };
         return ScreenResult.Of(context, typeof(MarkingScreen), MarkingScreen.Title, screen);
     }
@@ -217,15 +241,18 @@ internal static class MarkingScreensEndpoint
         Whole = WholeMaterialRule.Admits(page.View.Form, page.View.Total),
     };
 
-    // What one answer shows: whose form it is of, the material, the form beside it and every item of the material, and, when a post opened them, the texts and the term they were read under.
+    // The item the person reached, assigned to them, and the outline of its material.
+    private sealed record Reached(ReadingDesk Desk, ServedForm Asked, MaterialOutline Outline);
+
+    // What one answer shows: the material, the form beside it and every item of the material, and, when a post opened them, the texts and the term they were read under.
     private sealed record Page(MaterialText.View View, MarkingForm.View? Form, IReadOnlyList<long> Items)
     {
-        public required ServedForm Target { get; init; }
-
         public IReadOnlyDictionary<long, ContentReadResult>? Texts { get; init; }
 
         public string? Term { get; init; }
 
         public MarkingScreen.Outcome? Recorded { get; init; }
+
+        public CriteriaList.View? Criteria { get; init; }
     }
 }

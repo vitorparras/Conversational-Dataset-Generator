@@ -212,6 +212,14 @@ internal sealed class MarkingWorld : IAsyncDisposable
         return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
     }
 
+    /// <summary>The decisions of criterion consulted beside the form of the item given, as the person of the session, with the query of the address.</summary>
+    internal async Task<string> CriteriaAsync(long item, string query)
+    {
+        using var response = await Host.GetAsync($"{ScreenPaths.MarkingCriteriaOf(item)}?{query}", session, encrypted: true, Token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token));
+    }
+
     /// <summary>Sends the fields of the form as the draft of the item given, as the page does in the background, as the person of the session unless another is given.</summary>
     internal async Task<HttpStatusCode> KeepDraftAsync(long item, IEnumerable<KeyValuePair<string, string>> fields, long? person = null)
     {

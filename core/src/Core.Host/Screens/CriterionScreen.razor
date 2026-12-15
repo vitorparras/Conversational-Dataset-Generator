@@ -1,0 +1,91 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Criteria
+
+<h1>@Title</h1>
+@if (Recorded)
+{
+    <Notice Kind="Notice.Tone.Success">Decisão registrada; vale a partir de agora. Ela está na <a href="@ScreenPaths.Codebook">Taxonomia</a>, na seção Critérios.</Notice>
+}
+<form class="form" method="post" action="@ScreenPaths.Criteria" data-wait="criterio-espera" novalidate>
+    <PageDomain />
+    @if (Refused == Problem.NotRecorded)
+    {
+        <Notice Kind="Notice.Tone.Error">a decisão não pôde ser gravada, e nada foi registrado; tente de novo em instantes.</Notice>
+    }
+    <p class="field__hint">Escreva sem dado pessoal: quem anota lê este texto.</p>
+    <Field Id="@QuestionField" Caption="Pergunta" Rows="2" Value="@Draft.Question" Required="true" Error="@MissingIn(Draft.Question, "Diga a pergunta que a decisão responde.")"
+           Autofocus="@(FirstRefused is null or QuestionField)" />
+    <Field Id="@DecisionField" Caption="Decisão" Rows="3" Value="@Draft.Decision" Required="true" Error="@MissingIn(Draft.Decision, "Diga o que foi decidido.")"
+           Autofocus="@(FirstRefused is DecisionField)" />
+    <Field Id="@ReasonField" Caption="Razão" Rows="3" Value="@Draft.Reason" Required="true" Error="@MissingIn(Draft.Reason, "Diga por que foi decidido assim.")"
+           Autofocus="@(FirstRefused is ReasonField)" />
+    <Field Id="@ReplacesField" Caption="Substitui (opcional)" Options="ReplacedOptions()" Value="@Draft.Replaces?.ToString(CultureInfo.InvariantCulture)"
+           Error="@(Refused == Problem.NotInForce ? "Esta decisão já não está em vigor; escolha outra ou nenhuma." : null)" Autofocus="@(FirstRefused is ReplacesField)" />
+    <WaitNotice Id="criterio-espera" Text="Registrando a decisão; a resposta pode levar alguns segundos." />
+    <div class="actions">
+        <Button Id="registrar" Kind="Button.Look.Primary">Registrar decisão</Button>
+    </div>
+</form>
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>A decisão vale a partir do momento em que é registrada, e nunca muda. Para corrigir uma, registre outra que a substitui: a anterior continua consultável, com a data em que deixou de valer.</p>
+</details>
+
+@code {
+    /// <summary>Why the form came back with nothing recorded.</summary>
+    public enum Problem
+    {
+        None,
+
+        /// <summary>The question, the decision or the reason is missing.</summary>
+        Incomplete,
+
+        /// <summary>The decision to be replaced is not in force any more.</summary>
+        NotInForce,
+
+        /// <summary>The key could not be read or the chain is broken; the same form can be sent again.</summary>
+        NotRecorded,
+    }
+
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Registrar critério";
+
+    internal const string QuestionField = "pergunta";
+    internal const string DecisionField = "decisao";
+    internal const string ReasonField = "razao";
+    internal const string ReplacesField = "substitui";
+
+    private const int LongestCaption = 80;
+
+    /// <summary>The decision as typed, given back when the server refuses it.</summary>
+    [Parameter, EditorRequired]
+    public CriterionDraft Draft { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Problem Refused { get; set; }
+
+    /// <summary>The decisions in force, which are the ones another can replace.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CriterionDecision> InForce { get; set; } = null!;
+
+    /// <summary>Whether the address says a decision has just been recorded.</summary>
+    [Parameter]
+    public bool Recorded { get; set; }
+
+    private string? FirstRefused => Refused switch
+    {
+        Problem.NotInForce => ReplacesField,
+        Problem.Incomplete when string.IsNullOrWhiteSpace(Draft.Question) => QuestionField,
+        Problem.Incomplete when string.IsNullOrWhiteSpace(Draft.Decision) => DecisionField,
+        Problem.Incomplete => ReasonField,
+        _ => null,
+    };
+
+    private string? MissingIn(string? typed, string said) => Refused == Problem.Incomplete && string.IsNullOrWhiteSpace(typed) ? said : null;
+
+    private IReadOnlyList<Field.Option> ReplacedOptions() =>
+        [new("", "Nenhuma"), .. InForce.Select(decision => new Field.Option(decision.Id.ToString(CultureInfo.InvariantCulture), $"{CriteriaList.NameOf(decision.Id)} · {Shortened(decision.Question)}"))];
+
+    private static string Shortened(string question) => question.Length <= LongestCaption ? question : $"{question[..LongestCaption]}…";
+}

@@ -317,6 +317,25 @@ public sealed partial class MarkingFormRouteTests
         Assert.Contains(MarkingScreen.RecordedBefore, again.Page, StringComparison.Ordinal);
     }
 
+    [DatabaseFact]
+    public async Task ConsultingCriteriaAndComingBackKeepsTheOpeningOfTheForm()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+        Assert.Equal(HttpStatusCode.NoContent, await world.KeepDraftAsync(world.Item, Marked(opening, ["zqx-cat-a"], "zqx-cat-a")));
+        var kept = $"{MaterialText.OpeningKey}={opening}";
+
+        var consulted = await world.CriteriaAsync(world.Item, kept);
+        var back = await world.ScreenAsync(world.Item, mark: kept);
+        var unknown = await world.ScreenAsync(world.Item, mark: $"{MaterialText.OpeningKey}={new string('0', 64)}");
+
+        Assert.Contains($"href=\"{ScreenPaths.MarkingItemOf(world.Item)}?{kept}\" data-swap=\"texto\"", consulted, StringComparison.Ordinal);
+        Assert.Equal((opening, opening), (OpeningOf(new Reply(HttpStatusCode.OK, null, consulted)), OpeningOf(back)));
+        Assert.Equal(["zqx-cat-a", "zqx-cat-a", "alto"], CheckedIn(back.Page));
+        Assert.DoesNotContain(new string('0', 64), unknown.Page, StringComparison.Ordinal);
+        Assert.NotEqual(opening, OpeningOf(unknown));
+    }
+
     private static List<KeyValuePair<string, string>> Marked(string opening, IEnumerable<string> categories, string? principal, string? axis = "alto")
     {
         List<KeyValuePair<string, string>> fields = [new(MaterialText.ActKey, MarkingForm.RecordAct), new(MarkingForm.OpeningField, opening)];

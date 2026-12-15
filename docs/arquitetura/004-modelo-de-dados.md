@@ -49,6 +49,10 @@ A **atribuição** liga uma pessoa a um item que ela anota: quem atribuiu, quand
 removida. O estado do item não é entidade nem campo; sai da contagem de atribuições e anotações —
 ver [anotação](008-modulo-anotacao.md).
 
+A **decisão de critério** é de um domínio: a pergunta que surgiu ao anotar, o que se decidiu, a
+razão, quem decidiu e o instante em que o banco a gravou, que é quando passa a valer. Não muda nem
+se apaga; para trocá-la, grava-se outra que aponta a anterior.
+
 A **medição** é um número com contexto: qual métrica, sobre qual recorte, em que momento, com quais
 anotações dentro. Guardá-la, em vez de recalcular quando perguntarem, é o que permite dizer que a
 qualidade mudou, e o contexto é o que leva quem recebe ao mesmo número.

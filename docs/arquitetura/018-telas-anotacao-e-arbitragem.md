@@ -47,6 +47,9 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - A tela tem três peças: a página, a região do texto (`texto`) e o formulário ao lado, fora da
   região. O endereço mostra o contorno do bloco e não abre texto. Bloco, busca, ordem e autoria vão
   por POST, como no acervo, e a região é trocada. O POST reenviado responde 409 e não lê nada.
+- O botão "Critérios", tecla "C", troca a região pelas decisões de critério em vigor agora
+  (`/anotar/itens/{id}/criterios`), sem abrir texto nem recriar o formulário. "Mostrar substituídas"
+  traz as demais, e "Voltar ao texto" devolve o contorno do bloco.
 - O material vem em blocos de 4 itens, com "Bloco 2 de 5" no título da região. A estrutura sai da
   ingestão: posição, resposta, momento e o marcador do autor da mensagem ou do comentário, nunca o
   nome ([dado pessoal](../privacidade/001-dado-pessoal.md)). Item ingerido antes diz que a estrutura

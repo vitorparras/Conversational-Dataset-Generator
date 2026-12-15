@@ -12,9 +12,12 @@ internal static class SealedValueRefusal
 {
     /// <summary>The refusal for the value, or none when it can be opened.</summary>
     internal static async Task<ContentReadResult?> OfAsync(
-        NpgsqlDataSource dataSource, ProtectedContent protectedContent, byte[] envelope, ContentKey key, CancellationToken cancellationToken)
+        NpgsqlDataSource dataSource, ProtectedContent protectedContent, byte[] envelope, ContentKey key, CancellationToken cancellationToken) =>
+        Of(await DeclaredKeyLoss.ScopesAsync(dataSource, cancellationToken).ConfigureAwait(false), protectedContent, envelope, key);
+
+    /// <summary>The refusal for the value, given the losses already read, for a reader of many values at once.</summary>
+    internal static ContentReadResult? Of(IReadOnlySet<string> lost, ProtectedContent protectedContent, byte[] envelope, ContentKey key)
     {
-        var lost = await DeclaredKeyLoss.ScopesAsync(dataSource, cancellationToken).ConfigureAwait(false);
         var carried = ProtectedContent.LabelsCarried(envelope, key);
         var scope = lost.Contains(KeyLossScope.MasterText) ? KeyLossScope.MasterText : carried.FirstOrDefault(lost.Contains);
         if (scope is not null)

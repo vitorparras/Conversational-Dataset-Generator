@@ -58,9 +58,7 @@ internal static class MarkingEndpoint
 
         if (desk.Forms.Of(asked.Load, new ServedForm(author, domain.Id, asked.Item)) is not { } served)
         {
-            return await store.ReachesAsync(author, domain.Id, asked.Item, context.RequestAborted)
-                ? Refused(AnnotationDefect.LoadRefused)
-                : ItemNotFound();
+            return Refused(AnnotationDefect.LoadRefused);
         }
 
         var verdict = AnnotationCheck.Judge(loaded.Taxonomy, asked);

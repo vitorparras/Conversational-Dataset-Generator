@@ -113,6 +113,29 @@ public sealed class WorkListTests
         Assert.Equal((new WorkTotals(0, 0), new WorkTotals(1, 0)), (removed, await world.Work.TotalsAsync(1, world.First, Token)));
     }
 
+    // The draft of the whole is kept on the item it was marked from, which is where it is taken up again: the mark is there alone, and decides nothing.
+    [DatabaseFact]
+    public async Task DraftOfTheWholeMaterialMarksTheItemThatHoldsItAndDecidesNothing()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (batch, items) = await world.MaterialAsync("conversation", 2);
+        foreach (var item in items)
+        {
+            _ = await world.AssignAsync(item, world.First);
+        }
+
+        _ = await Drafts(world).KeepAsync(1, world.First, items[0], Marked with { Whole = true }, Token);
+        var kept = (await PageAsync(world, world.First, null), await world.Assignments.ProgressAsync(1, items[0], Token));
+        var recorded = await SeededAnnotations.TryRecordAsync(world.Content.DataSource, SeededAnnotations.Row(1, world.First, item: null) with { BatchId = batch });
+        var after = (await PageAsync(world, world.First, null), await world.Assignments.ProgressAsync(1, items[0], Token));
+
+        Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
+        Assert.Equal([(items[0], true), (items[1], false)], kept.Item1.Items.Select(item => (item.ItemId, item.Drafted)));
+        Assert.Equal([(items[0], false), (items[1], false)], after.Item1.Items.Select(item => (item.ItemId, item.Drafted)));
+        Assert.Equal((new WorkTotals(2, 1), new WorkTotals(2, 0)), (kept.Item1.Totals, after.Item1.Totals));
+        Assert.All([kept.Item2, after.Item2], progress => Assert.Equal(new ItemProgressCounts(0, 1), progress));
+    }
+
     [DatabaseFact]
     public async Task ItemsOfOneDomainAreNotInTheListOfTheOther()
     {

@@ -32,6 +32,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   ficam no endereço.
 - O item com rascunho dentro do prazo diz "Rascunho" e continua contado entre os itens a fazer. No
   acervo, ele segue sem anotação.
+- O rascunho do material inteiro marca só o item em que foi guardado, porque abri-lo retoma esse
+  rascunho. A anotação do material inteiro não tira nenhum item da lista, nem conta no acervo.
 - Nada na página fala de outra pessoa: nem nome, nem quantas decisões o item tem, nem se ele foi
   reapresentado. O item que outra pessoa já decidiu dá a mesma página, byte a byte
   (`ItemDecidedByTheOtherLooksTheSameAsAnItemOnlyMine`).

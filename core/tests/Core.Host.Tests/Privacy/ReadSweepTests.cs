@@ -46,8 +46,10 @@ public sealed partial class ReadSweepTests
         ["/anotar/itens/{id:long}"] = HttpStatusCode.NotFound,
     };
 
-    /// <summary>What a page would carry of an annotation: the category and the value of the axis it labels with.</summary>
-    private static readonly string[] AnnotationLabels = ["zqx-cat-b", "zqx-eixo"];
+    /// <summary>
+    /// What a page would carry of the annotation swept: its category and its axis, of a version of their own, since the taxonomy of the domain shows its labels to whoever annotates.
+    /// </summary>
+    private static readonly string[] AnnotationLabels = ["zqx-varrida", "zqx-giro"];
 
     [DatabaseFact]
     public async Task NoReadWithoutReversalReturnsASeededValue()
@@ -257,8 +259,20 @@ public sealed partial class ReadSweepTests
         await database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação')");
         var other = long.Parse(Assert.Single(await database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-anotadora-b'")), System.Globalization.CultureInfo.InvariantCulture);
         await SeededGrants.GrantAsync(database, other, SubmissionWorld.NameOf(SubmissionWorld.Domain), PersonFunctions.Annotation);
-        await SeededAnnotations.VersionAsync(world.Submissions.DataSource, SubmissionWorld.Domain);
-        _ = await SeededAnnotations.RecordAsync(world.Submissions.DataSource, SubmissionWorld.Domain, other, world.Item, "zqx-cat-b");
+        var source = world.Submissions.DataSource;
+        Assert.Null(await new TaxonomyVersions(source).RecordAsync(
+            [new TaxonomyVersionRow(SubmissionWorld.Domain, "zqx-varredura-1", new string('b', 64), AnnotationLabels[0], $"{AnnotationLabels[1]}/sim", "zqx-motivo")],
+            TestContext.Current.CancellationToken));
+        var recorded = await SeededAnnotations.TryRecordAsync(
+            source,
+            new AnnotationRow(SubmissionWorld.Domain, other, "zqx-varredura-1", world.Item)
+            {
+                Categories = AnnotationLabels[0],
+                Principal = AnnotationLabels[0],
+                PrincipalDerived = false,
+                AxisValues = $"{AnnotationLabels[1]}/sim",
+            });
+        Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
     }
 
     private static Reply Answer(IEnumerable<(string Name, Reply Reply)> read, string name) => read.Single(answer => answer.Name == name).Reply;

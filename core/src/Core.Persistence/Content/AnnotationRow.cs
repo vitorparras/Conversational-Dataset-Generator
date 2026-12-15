@@ -27,4 +27,10 @@ public sealed record AnnotationRow(int DomainId, long AuthorId, string TaxonomyV
 
     /// <summary>The annotation of the same person on the same item that this one corrects; none when it corrects nothing.</summary>
     public long? Corrects { get; init; }
+
+    /// <summary>Where the label came from, as the core derived it: created, accepted or corrected.</summary>
+    public string Provenance { get; init; } = "created";
+
+    /// <summary>The version of the mechanism whose suggestion the label took; none when the person created it.</summary>
+    public string? SuggestionVersion { get; init; }
 }

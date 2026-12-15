@@ -1,4 +1,5 @@
 using Core.Annotation;
+using Core.Annotation.Suggesting;
 using Core.Boundary.Contracts;
 using Core.Boundary.Fake;
 using Core.Boundary.Http;
@@ -6,6 +7,7 @@ using Core.Boundary.Text;
 using Core.Host.Analysis;
 using Core.Host.Domains;
 using Core.Host.Endpoints;
+using Core.Host.Marking;
 using Core.Host.Migration;
 using Core.Host.Operators;
 using Core.Host.Review;
@@ -115,6 +117,11 @@ internal static class CompositionRoot
     /// <summary>The grants of the screens and the daily warning of the ones that end soon, both under the limits of the configuration.</summary>
     internal static void AddGrants(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
         _ = services.AddSingleton(provider => GrantDesk.Of(provider, values)).AddHostedService(provider => GrantEndingService.Of(provider, values));
+
+    /// <summary>The desk of the annotation, one for the host, so that a load given by the form is known when its label comes back, with the mechanism the configuration chose.</summary>
+    internal static void AddMarking(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
+        _ = services.AddSingleton(provider => new MarkingDesk(
+            provider.GetRequiredService<TaxonomiesInForce>(), SuggestionConfiguration.MechanismOf(values), new MarkingForms(provider.GetRequiredService<TimeProvider>())));
 
     /// <summary>What the checks need before the host's container exists: redacted logging, the server checks and the language service's supervision, which the host then adopts.</summary>
     private static ServiceProvider StartupServices(ConfigurationLoadResult loaded, FileLoggerProvider? fileLog, DatabaseSettings database)
@@ -226,6 +233,7 @@ internal static class CompositionRoot
         Compose(builder, loaded.View, fileLog);
         AddAnalysis(builder.Services, loaded.Values, analyzeTimeout);
         AddGrants(builder.Services, loaded.Values);
+        AddMarking(builder.Services, loaded.Values);
         _ = builder.Services
             .AddSingleton(PasswordConfiguration.Derivation(loaded.Values))
             .AddSingleton(VerificationConfiguration.Schedule(loaded.Values))

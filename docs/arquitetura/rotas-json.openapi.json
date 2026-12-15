@@ -255,6 +255,82 @@
         }
       }
     },
+    "/annotations/form/{item}": {
+      "get": {
+        "tags": [
+          "Anotação"
+        ],
+        "summary": "Abre o formulário de anotação de um item: a ficha da carga e a sugestão a mostrar, sem nada marcado.",
+        "operationId": "OpenAnnotationForm",
+        "parameters": [
+          {
+            "name": "item",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedMarking"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/session": {
       "post": {
         "tags": [
@@ -756,10 +832,24 @@
             ],
             "description": "The annotation of the same item, by the same person, this one corrects.",
             "format": "int64"
+          },
+          "load": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The load of the form the label was chosen on, which says what was suggested there."
+          },
+          "provenance": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "A provenance the sender declares: accepted so that it is not refused, and never read, since the core derives it."
           }
         },
         "additionalProperties": false,
-        "description": "What who annotates sends of an annotation: the item, the categories and the principal, or the tie, and one value per axis; or \"not decided\" with its reason; and the annotation\nit corrects, when it corrects one. The domain, the author, the version, the provenance and the moment are never among it."
+        "description": "What who annotates sends of an annotation: the item, the categories and the principal, or the tie, and one value per axis; or \"not decided\" with its reason; and the annotation\nit corrects, when it corrects one; and the load of the form. The domain, the author, the version and the moment are never among it, and a provenance sent is never used."
       },
       "AuditComparisonResult": {
         "enum": [
@@ -1088,6 +1178,29 @@
           "demonstracao"
         ],
         "description": "What the installation declares itself to be, shown by the name the configuration takes."
+      },
+      "OpenedMarking": {
+        "required": [
+          "load",
+          "suggestion"
+        ],
+        "type": "object",
+        "properties": {
+          "load": {
+            "type": "string"
+          },
+          "suggestion": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Suggestion"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "OperatorMade": {
         "required": [
@@ -1556,6 +1669,28 @@
           }
         },
         "additionalProperties": false
+      },
+      "Suggestion": {
+        "required": [
+          "categories",
+          "principal"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The categories suggested, in the order of the version."
+          },
+          "principal": {
+            "type": "string",
+            "description": "The principal suggested, one of the categories."
+          }
+        },
+        "additionalProperties": false,
+        "description": "What a mechanism suggests for an item: the categories and the principal among them. It is shown, never marked."
       },
       "Taxonomy": {
         "required": [

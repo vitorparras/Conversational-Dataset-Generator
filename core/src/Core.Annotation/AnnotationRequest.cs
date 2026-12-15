@@ -2,7 +2,7 @@ namespace Core.Annotation;
 
 /// <summary>
 /// What who annotates sends of an annotation: the item, the categories and the principal, or the tie, and one value per axis; or "not decided" with its reason; and the annotation
-/// it corrects, when it corrects one. The domain, the author, the version, the provenance and the moment are never among it.
+/// it corrects, when it corrects one; and the load of the form. The domain, the author, the version and the moment are never among it, and a provenance sent is never used.
 /// </summary>
 /// <param name="Item">The item annotated, of the domain of the session.</param>
 public sealed record AnnotationRequest(long Item)
@@ -24,4 +24,10 @@ public sealed record AnnotationRequest(long Item)
 
     /// <summary>The annotation of the same item, by the same person, this one corrects.</summary>
     public long? Corrects { get; init; }
+
+    /// <summary>The load of the form the label was chosen on, which says what was suggested there.</summary>
+    public string? Load { get; init; }
+
+    /// <summary>A provenance the sender declares: accepted so that it is not refused, and never read, since the core derives it.</summary>
+    public string? Provenance { get; init; }
 }

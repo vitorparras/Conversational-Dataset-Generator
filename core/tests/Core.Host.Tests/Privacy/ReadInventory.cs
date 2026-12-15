@@ -48,6 +48,7 @@ internal static class ReadInventory
         ["/avisos"] = "The notices of the installation to the person.",
         ["/dominios"] = "The domains, by name.",
         ["/taxonomia"] = "The taxonomy of the domain of work and since when its version is in force: labels and definitions from its file, never a word of the material.",
+        ["/annotations/form/{item}"] = "The load of the form and the suggestion, made from the taxonomy alone: random characters and identifiers, never a word of the material.",
         ["/taxonomy"] = "The taxonomy of the domain of the session, as its file declares it: identifiers, labels and definitions, never a word of the material.",
         ["/concessoes"] = "The grants of the domain, by person, function and last day; the purpose and the term only on the renewal.",
         ["/concessoes/nova"] = "The form that grants access to the domain.",

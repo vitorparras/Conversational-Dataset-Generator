@@ -41,4 +41,7 @@ public enum AnnotationDefect
 
     /// <summary>"Not decided" with a category, a principal, the tie or a value.</summary>
     UndecidedWithLabels = 12,
+
+    /// <summary>A load of the form unknown, expired, of another person or of another item: what it served cannot be told, so nothing is written.</summary>
+    LoadRefused = 13,
 }

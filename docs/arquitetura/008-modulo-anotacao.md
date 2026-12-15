@@ -2,8 +2,9 @@
 
 > Descrição. 2026-10-04.
 > Estado no código: `core/src/Core.Annotation` carrega a taxonomia de cada domínio na partida e
-> julga a anotação de um item inteiro antes de gravá-la; a tabela `content.annotation` guarda a
-> anotação com o evento na cadeia. Sugestão, trecho e independência ainda não existem. Ver a
+> julga a anotação de um item inteiro antes de gravá-la, com a procedência derivada do que o
+> formulário serviu; a tabela `content.annotation` guarda a anotação com o evento na cadeia. Da
+> sugestão só existe o mecanismo de exercício; trecho e independência ainda não existem. Ver a
 > [anotação](../roadmap/007-anotacao.md).
 
 A anotação é onde o trabalho humano acontece. O que o software faz aqui é tirar do caminho tudo o
@@ -40,6 +41,17 @@ Essa origem é derivada no núcleo, confrontando o que foi submetido com a suges
 serviu — "aceita sem alteração" e "corrigida" não se distinguem olhando o rótulo final. Quem anota
 não a declara, e nem poderia: seria a superfície cujo viés a classificação existe para medir
 classificando a si mesma.
+
+Ao abrir o formulário de um item, o núcleo guarda em memória, sob uma ficha aleatória que vale oito
+horas, o que serviu à pessoa naquele item: a sugestão do mecanismo em vigor ou nada, e nada vem
+marcado. O mecanismo é escolhido por `Suggestion:Kind` ([060](../operacao/060-configuracao-do-nucleo.md)).
+A gravação traz a ficha. Igual ao sugerido, o rótulo é aceito; com parte em comum, corrigido; sem
+nada em comum ou sem sugestão, criado. A versão do mecanismo fica só no aceito e no corrigido, então
+trocar o mecanismo não reescreve nada e o que o anterior sugeriu continua identificável. Ficha
+desconhecida, vencida, de outra pessoa ou de outro item recusa a gravação: depois de um reinício a
+ficha some, e gravar o rótulo como criado mentiria. Nenhum mecanismo lê anotação
+([requisito 011](../requisitos/011-anotacoes-independentes.md)), e o teste de arquitetura
+`SuggestionMechanismDoesNotReadAnnotations` confere.
 
 ## Independentes até fecharem
 

@@ -28,6 +28,14 @@ public sealed class Annotations
         plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
     }
 
+    /// <summary>Whether the person reaches the item in the domain, as an accepted item of it, without reading a word of its material.</summary>
+    /// <param name="person">The person of the session.</param>
+    /// <param name="domainId">The domain of the session.</param>
+    /// <param name="itemId">The item asked.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<bool> ReachesAsync(long person, int domainId, long itemId, CancellationToken cancellationToken) =>
+        await new Reading.MaterialOutlineReader(dataSource).ReadAsync(ContentActor.Person(person), domainId, itemId, cancellationToken).ConfigureAwait(false) is not null;
+
     /// <summary>Writes the annotation with its event, or says why it wrote nothing.</summary>
     /// <param name="row">The annotation, already judged against the version in force.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
@@ -67,7 +75,7 @@ public sealed class Annotations
         new("domain", NpgsqlDbType.Integer, row.DomainId), new("author", NpgsqlDbType.Bigint, row.AuthorId), new("version", NpgsqlDbType.Text, row.TaxonomyVersion),
         new("item", NpgsqlDbType.Bigint, row.ItemId), new("reason", NpgsqlDbType.Text, row.UndecidedReason), new("categories", NpgsqlDbType.Text, row.Categories),
         new("principal", NpgsqlDbType.Text, row.Principal), new("derived", NpgsqlDbType.Boolean, row.PrincipalDerived), new("axes", NpgsqlDbType.Text, row.AxisValues),
-        new("corrects", NpgsqlDbType.Bigint, row.Corrects),
+        new("corrects", NpgsqlDbType.Bigint, row.Corrects), new("provenance", NpgsqlDbType.Text, row.Provenance), new("suggestion", NpgsqlDbType.Text, row.SuggestionVersion),
     ];
 
     /// <summary>

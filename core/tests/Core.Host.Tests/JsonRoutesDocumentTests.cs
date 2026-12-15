@@ -36,6 +36,7 @@ public sealed class JsonRoutesDocumentTests
         "POST custody/verification",
         "GET taxonomy",
         "POST annotations",
+        "GET annotations/form/{item}",
     ];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

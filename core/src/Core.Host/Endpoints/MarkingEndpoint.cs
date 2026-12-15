@@ -1,4 +1,5 @@
 using Core.Annotation;
+using Core.Host.Marking;
 using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
@@ -9,6 +10,7 @@ namespace Core.Host.Endpoints;
 /// <summary>
 /// The route that records the annotation of a whole item (issue 122), of the annotation function only. The domain, the author and the version of the taxonomy come from the session
 /// and the start, never from the request; the core judges the label against the version in force and names the defect, and the database holds the same rules for any other way.
+/// The label comes with the load of its form, and the core derives its provenance from what that load served; a load it does not know refuses the label.
 /// </summary>
 internal static class MarkingEndpoint
 {
@@ -32,7 +34,7 @@ internal static class MarkingEndpoint
             .Gated();
 
     private static async Task<IResult> RecordAsync(
-        [FromBody] AnnotationRequest asked, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] TaxonomiesInForce kept)
+        [FromBody] AnnotationRequest asked, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] MarkingDesk desk)
     {
         if (listing is null || store is null)
         {
@@ -40,33 +42,60 @@ internal static class MarkingEndpoint
         }
 
         var domain = await ActiveDomain.OfAsync(context, (name, token) => GrantedDomains.IdOfAsync(listing, name, token));
-        if (domain is null || kept.Of(domain.Id) is not { } loaded)
+        if (domain is null || desk.InForce.Of(domain.Id) is not { } loaded)
         {
             return Results.Problem("o domínio da sessão não tem taxonomia carregada; ela é carregada na partida do host", statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var author = RequestReader.ReaderOf(context);
+        if (desk.Forms.Of(asked.Load, new ServedForm(author, domain.Id, asked.Item)) is not { } served)
+        {
+            return await store.ReachesAsync(author, domain.Id, asked.Item, context.RequestAborted)
+                ? Refused(AnnotationDefect.LoadRefused)
+                : Results.Problem("o item não existe no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound);
         }
 
         var verdict = AnnotationCheck.Judge(loaded.Taxonomy, asked);
         if (verdict.Label is not { } label)
         {
-            return Results.Problem(
-                "a anotação não cabe na taxonomia em vigor; nada foi gravado", statusCode: StatusCodes.Status422UnprocessableEntity,
-                extensions: new Dictionary<string, object?> { [Defect] = verdict.Defect.ToString() });
+            return Refused(verdict.Defect);
         }
 
-        var row = RowOf(domain.Id, RequestReader.ReaderOf(context), loaded.Taxonomy.Version, asked, label);
-        var result = await store.RecordAsync(row, context.RequestAborted);
-        return result.Outcome switch
+        var provenance = ProvenanceRule.Of(served.Suggestion, label);
+        var row = RowOf(domain.Id, author, loaded.Taxonomy.Version, asked, label) with
         {
-            AnnotationOutcome.Recorded => Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, label.Principal, label.PrincipalDerived)),
-            AnnotationOutcome.ItemNotFound => Results.Problem("o item não existe no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
-            AnnotationOutcome.CorrectedNotFound => Results.Problem(
-                "a anotação a corrigir não existe neste item do domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
-            AnnotationOutcome.AlreadyCorrected => Results.Problem("a anotação a corrigir já foi corrigida; nada foi gravado", statusCode: StatusCodes.Status409Conflict),
-            AnnotationOutcome.NotRecorded => Results.Problem(
-                "a cadeia de custódia não aceitou o evento da gravação; nada foi gravado, e a gravação pode ser repetida", statusCode: StatusCodes.Status503ServiceUnavailable),
-            _ => throw new InvalidOperationException($"Annotation outcome {result.Outcome} has no answer."),
+            Provenance = StoredAs(provenance),
+            SuggestionVersion = provenance == Provenance.Created ? null : served.Version
         };
+        return Answer(await store.RecordAsync(row, context.RequestAborted), row, label);
     }
+
+    private static IResult Refused(AnnotationDefect? defect) =>
+        Results.Problem(
+            defect == AnnotationDefect.LoadRefused
+                ? "a ficha do formulário não vale para esta pessoa e este item, ou venceu; abra o formulário de novo, nada foi gravado"
+                : "a anotação não cabe na taxonomia em vigor; nada foi gravado",
+            statusCode: StatusCodes.Status422UnprocessableEntity,
+            extensions: new Dictionary<string, object?> { [Defect] = defect.ToString() });
+
+    private static IResult Answer(AnnotationResult result, AnnotationRow row, AnnotationLabel judged) => result.Outcome switch
+    {
+        AnnotationOutcome.Recorded => Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, judged.Principal, judged.PrincipalDerived)),
+        AnnotationOutcome.ItemNotFound => Results.Problem("o item não existe no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
+        AnnotationOutcome.CorrectedNotFound => Results.Problem(
+            "a anotação a corrigir não existe neste item do domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
+        AnnotationOutcome.AlreadyCorrected => Results.Problem("a anotação a corrigir já foi corrigida; nada foi gravado", statusCode: StatusCodes.Status409Conflict),
+        AnnotationOutcome.NotRecorded => Results.Problem(
+            "a cadeia de custódia não aceitou o evento da gravação; nada foi gravado, e a gravação pode ser repetida", statusCode: StatusCodes.Status503ServiceUnavailable),
+        _ => throw new InvalidOperationException($"Annotation outcome {result.Outcome} has no answer."),
+    };
+
+    private static string StoredAs(Provenance provenance) => provenance switch
+    {
+        Provenance.Accepted => "accepted",
+        Provenance.Corrected => "corrected",
+        _ => "created",
+    };
 
     /// <summary>The row as the database keeps it: the lists one entry per line, in the order the core gave them.</summary>
     private static AnnotationRow RowOf(int domain, long author, string version, AnnotationRequest asked, AnnotationLabel judged) =>

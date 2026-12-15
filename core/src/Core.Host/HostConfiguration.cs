@@ -1,4 +1,5 @@
 using Core.Annotation;
+using Core.Annotation.Suggesting;
 using Core.Host.Settings;
 using Core.Host.Supervision;
 using Core.Ingestion;
@@ -79,6 +80,7 @@ internal static class HostConfiguration
                 AuditSection(migrating, comparing),
                 LanguageServiceConfiguration.Section,
                 RecognizerConfiguration.Section,
+                SuggestionConfiguration.Section,
                 ChangeDeadlineConfiguration.Section,
                 DatabaseConfiguration.Section
             ]);

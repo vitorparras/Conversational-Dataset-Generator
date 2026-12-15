@@ -37,17 +37,18 @@ internal sealed class MarkingWorld : IAsyncDisposable
 
     private string session = string.Empty;
 
-    private MarkingWorld(SubmissionWorld submissions, RehearsalTaxonomy taxonomy, (long Own, long Other) items)
+    private readonly TaxonomiesInForce kept = new();
+
+    private MarkingWorld(SubmissionWorld submissions, (long Own, long Other) items)
     {
         this.submissions = submissions;
-        Taxonomy = taxonomy;
         (Item, OtherItem) = items;
         Forms = new MarkingForms(Clock);
         Opened = new OpenedForms(Clock);
     }
 
-    /// <summary>The rehearsal taxonomy the start loaded.</summary>
-    internal RehearsalTaxonomy Taxonomy { get; }
+    /// <summary>The rehearsal taxonomy the last start loaded.</summary>
+    internal RehearsalTaxonomy Taxonomy { get; private set; } = null!;
 
     internal long Item { get; }
 
@@ -75,7 +76,6 @@ internal sealed class MarkingWorld : IAsyncDisposable
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions and the host it is given and lets go of them with itself.")]
     internal static async Task<MarkingWorld> CreateAsync(string rehearsal = RehearsalFolders.First)
     {
-        var taxonomy = new RehearsalTaxonomy(rehearsal);
         var submissions = await SubmissionWorld.CreateAsync(labels: ReversalScreensWorld.Labels);
         var database = submissions.Database;
         var source = submissions.DataSource;
@@ -97,13 +97,8 @@ internal sealed class MarkingWorld : IAsyncDisposable
         await SeededAssignments.EveryoneAsync(database, SubmissionWorld.Domain);
         await SeededAssignments.EveryoneAsync(database, SubmissionWorld.OtherDomain);
         await SeededGrants.RevokeAsync(database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.OtherDomain));
-        var kept = new TaxonomiesInForce();
-        var check = await new TaxonomyCheck(
-                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), taxonomy.Folder,
-                CodebookParts.RecorderOf(source), kept)
-            .RunAsync(Token);
-        Assert.Equal(CheckStatus.Passed, check.Status);
-        var world = new MarkingWorld(submissions, taxonomy, (items[0], items[1]));
+        var world = new MarkingWorld(submissions, (items[0], items[1]));
+        await world.BringIntoForceAsync(rehearsal);
         world.host = await SessionedHost.StartAsync(
             services => services
                 .AddSingleton(provider => new OperatorAdministration(
@@ -111,7 +106,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
-                .AddTransient(_ => new MarkingDesk(kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened),
+                .AddTransient(_ => new MarkingDesk(world.kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened),
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
@@ -122,6 +117,17 @@ internal sealed class MarkingWorld : IAsyncDisposable
             Token);
         world.session = world.host.Sessions.Open(SubmissionWorld.Person);
         return world;
+    }
+
+    /// <summary>Loads and records the rehearsal taxonomy of the folder given, as the check of a start does, after which it is the one in force.</summary>
+    internal async Task BringIntoForceAsync(string rehearsal)
+    {
+        Taxonomy = new RehearsalTaxonomy(rehearsal);
+        var check = await new TaxonomyCheck(
+                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), Taxonomy.Folder,
+                CodebookParts.RecorderOf(submissions.DataSource), kept)
+            .RunAsync(Token);
+        Assert.Equal(CheckStatus.Passed, check.Status);
     }
 
     /// <summary>Loses every load and every opening of the form, as a restart of the host does.</summary>
@@ -162,11 +168,11 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal Task<(HttpStatusCode Status, JsonElement Body)> PostWithAsync(long item, string label, string? load) =>
         PostTargetAsync("\"item\":" + item.ToString(CultureInfo.InvariantCulture), label, load);
 
-    /// <summary>Posts the annotation of the target given, written as the members of the request that name it, with the load given and the members of the object given after it.</summary>
-    internal async Task<(HttpStatusCode Status, JsonElement Body)> PostTargetAsync(string target, string label, string? load)
+    /// <summary>Posts the annotation of the target given, written as the members of the request that name it, with the load given and the members of the object given after it, as the person of the session unless another is given.</summary>
+    internal async Task<(HttpStatusCode Status, JsonElement Body)> PostTargetAsync(string target, string label, string? load, long? person = null)
     {
         var json = "{" + target + "," + (load is null ? string.Empty : "\"load\":\"" + load + "\",") + label[1..];
-        using var response = await Host.PostAsync(MarkingEndpoint.Route, json, session, Token);
+        using var response = await Host.PostAsync(MarkingEndpoint.Route, json, person is { } other ? Host.Sessions.Open(other) : session, Token);
         return (response.StatusCode, await BodyAsync(response));
     }
 
@@ -183,12 +189,12 @@ internal sealed class MarkingWorld : IAsyncDisposable
         return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
     }
 
-    /// <summary>Another person who annotates in the domain of the session, with every item of it assigned.</summary>
-    internal async Task<long> SecondPersonAsync()
+    /// <summary>Another person of the function given in the domain of the session, who has every item of it when the function is the one of annotating.</summary>
+    internal async Task<long> SecondPersonAsync(string function = "Anotação")
     {
-        await submissions.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-active-2', 'Anotação')");
+        await submissions.Database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) VALUES ('zqx-active-2', '{function}')");
         var person = long.Parse(Assert.Single(await ReadAsync("SELECT max(id)::text FROM public.person")), CultureInfo.InvariantCulture);
-        await SeededGrants.GrantAsync(submissions.Database, person, SubmissionWorld.NameOf(SubmissionWorld.Domain), "Anotação");
+        await SeededGrants.GrantAsync(submissions.Database, person, SubmissionWorld.NameOf(SubmissionWorld.Domain), function);
         await SeededAssignments.EveryoneAsync(submissions.Database, SubmissionWorld.Domain);
         return person;
     }

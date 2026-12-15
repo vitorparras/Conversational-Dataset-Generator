@@ -102,6 +102,23 @@ public sealed class AnnotationRouteTests
         Assert.Equal([names.Version], await world.ReadAsync("SELECT taxonomy_version FROM content.annotation"));
     }
 
+    [DatabaseFact]
+    public async Task AnnotationKeepsTheVersionItWasMadeUnderWhenAnotherComesIntoForce()
+    {
+        await using var world = await MarkingWorld.CreateAsync(RehearsalFolders.First);
+        var first = world.Taxonomy;
+        _ = await world.PostAsync(world.Item, first.Label(first.First));
+        await world.BringIntoForceAsync(RehearsalFolders.Second);
+        var second = world.Taxonomy;
+
+        var (status, body) = await world.PostAsync(world.Item, second.Label(second.First));
+
+        Assert.NotEqual(first.Version, second.Version);
+        Assert.Equal((HttpStatusCode.Created, second.Version), (status, body.GetProperty("version").GetString()));
+        Assert.Equal(
+            [$"{first.Version}:{first.First}", $"{second.Version}:{second.First}"], await world.ReadAsync("SELECT taxonomy_version || ':' || principal FROM content.annotation ORDER BY id"));
+    }
+
     [DatabaseTheory]
     [ClassData(typeof(RehearsalFolders))]
     public async Task UndecidableWithMotiveIsRecorded(string rehearsal)

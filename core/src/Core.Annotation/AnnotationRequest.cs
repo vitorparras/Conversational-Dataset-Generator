@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Core.Annotation;
 
 /// <summary>
@@ -37,6 +39,6 @@ public sealed record AnnotationRequest
     /// <summary>The load of the form the label was chosen on, which says what was suggested there.</summary>
     public string? Load { get; init; }
 
-    /// <summary>A provenance the sender declares: accepted so that it is not refused, and never read, since the core derives it.</summary>
-    public string? Provenance { get; init; }
+    /// <summary>A provenance the sender declares: accepted in any type so that it is not refused, and never read, since the core derives it.</summary>
+    public JsonElement? Provenance { get; init; }
 }

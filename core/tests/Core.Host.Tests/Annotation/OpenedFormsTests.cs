@@ -41,6 +41,19 @@ public sealed class OpenedFormsTests
     }
 
     [Fact]
+    public void OpeningPastTheLimitDropsTheOldestOfThePersonAlone()
+    {
+        var forms = new OpenedForms(clock);
+        var another = new ServedForm(9, 2, 3);
+        var ofAnother = forms.Open(another, "zqx-ficha");
+
+        string[] openings = [.. Enumerable.Range(0, 101).Select(_ => forms.Open(Target, "zqx-ficha"))];
+
+        Assert.Equal([openings[0]], openings.Where(opening => forms.Of(opening, Target) is null));
+        Assert.NotNull(forms.Of(ofAnother, another));
+    }
+
+    [Fact]
     public void OpeningNeverTellsTheLoad()
     {
         var forms = new OpenedForms(clock);

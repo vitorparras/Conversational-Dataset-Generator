@@ -1,8 +1,9 @@
 # 018 — Telas de anotação e arbitragem
 
 > Descrição. 2026-11-04.
-> Estado no código: a N2 lê o item (#126) e grava a anotação pelo formulário (#127, #1388), com
-> o rascunho do que ainda não foi gravado (#128); as rotas estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: a N1 lista o que cada pessoa tem a anotar (#619); a N2 lê o item (#126) e grava
+> a anotação pelo formulário (#127, #1388), com o rascunho do que ainda não foi gravado (#128); as
+> rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de teclado são da
 [0010](../decisoes/0010-tecnologia-da-interface.md); os padrões comuns, da
@@ -10,7 +11,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 
 | ID | Tela | Função | Mostra | Faz | Fase | Issue |
 |---|---|---|---|---|---|---|
-| N1 | Lista de trabalho | Anotação | Itens atribuídos, estado, rascunhos marcados; rótulo estável no lugar do nome | Abre o item | 7 | #619 (dado em #135) |
+| N1 | Lista de trabalho | Anotação | Itens atribuídos a quem entrou, com forma, atribuição e situação; rascunhos marcados | Filtra; abre o item | 7 | #619 (dado em #135) |
 | N2 | Anotar | Anotação | Texto pseudonimizado, categorias, principal, dimensões, apoio, rascunho, glossário, critérios | Grava a anotação; relata dado pessoal | 7 | #126–#133 |
 | B1 | Fila de arbitragem | Arbitragem | Divergências abertas do domínio | Abre | 8 | #620 (regra #149) |
 | B2 | Arbitrar | Arbitragem | As duas anotações lado a lado, marcações de apoio, sem saber de quem | Resolve; os originais ficam | 8 | #150 |
@@ -20,6 +21,20 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - #126 ler o item, com busca e ordenação; #127 várias categorias e a principal pelo teclado.
 - #128 rascunho preservado; #129 material inteiro e escopo da leitura.
 - #130 marcação de apoio; #131 relato de dado pessoal; #132 glossário; #133 decisões de critério.
+
+## A lista de trabalho, N1 (#619)
+
+- `/lista`, só da Anotação do domínio de trabalho; outra função recebe o endereço que não existe.
+  Sem domínio concedido, a lista vem vazia e diz por quê.
+- Só os itens atribuídos a quem entrou e ainda não gravados por essa pessoa, o atribuído há mais
+  tempo no alto, 50 por página, cortados no servidor. O filtro (todos, a fazer, rascunho) e a página
+  ficam no endereço.
+- O item com rascunho dentro do prazo diz "Rascunho" e continua contado entre os itens a fazer. No
+  acervo, ele segue sem anotação.
+- Nada na página fala de outra pessoa: nem nome, nem quantas decisões o item tem, nem se ele foi
+  reapresentado. O item que outra pessoa já decidiu dá a mesma página, byte a byte
+  (`ItemDecidedByTheOtherLooksTheSameAsAnItemOnlyMine`).
+- O início diz à Anotação quantos itens ela tem a fazer e leva à lista.
 
 ## A leitura do item na N2 (#126)
 

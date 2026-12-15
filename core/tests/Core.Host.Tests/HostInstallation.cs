@@ -27,6 +27,9 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
     /// <summary>Whether the arguments the host receives also give the two limits of a grant, which the serving mode cannot start without.</summary>
     public bool DeclaresGrantLimits { get; init; } = true;
 
+    /// <summary>Whether the arguments the host receives also give how long the draft of an annotation lasts, which the serving mode cannot start without.</summary>
+    public bool DeclaresDraftLifetime { get; init; } = true;
+
     /// <summary>Whether the arguments the host receives also give the conditions of origin the installation knows, which the serving mode cannot start without.</summary>
     public bool DeclaresIngestionConditions { get; init; } = true;
 
@@ -82,6 +85,11 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
             if (DeclaresGrantLimits)
             {
                 arguments.AddRange(GrantLimitsArguments);
+            }
+
+            if (DeclaresDraftLifetime)
+            {
+                arguments.Add(DraftLifetimeArgument);
             }
 
             if (DeclaresIngestionConditions)
@@ -154,6 +162,9 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
 
     /// <summary>The limits of a grant a test wants: a term of three months, and a week of notice before it ends.</summary>
     public static IReadOnlyList<string> GrantLimitsArguments => ["--Grants:MaximumDays=90", "--Grants:NoticeLead=7"];
+
+    /// <summary>How long a draft lasts for a test that does not wait for one to pass.</summary>
+    public static string DraftLifetimeArgument => "--Annotation:DraftLifetime=7.00:00:00";
 
     /// <summary>The conditions of origin a test that does not ingest wants: three synthetic names, the most restrictive first.</summary>
     public static string IngestionConditionsArgument => "--Ingestion:Conditions=restrita,intermediaria,permissiva";

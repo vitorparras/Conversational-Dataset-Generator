@@ -61,10 +61,17 @@ internal static class MarkingScreensEndpoint
         var shown = new Page(view, null, all);
         if (form is not null && string.Equals(form[MaterialText.ActKey], MarkingForm.RecordAct, StringComparison.Ordinal))
         {
-            return Answer(context, shown, await MarkingFormPost.RecordAsync(sources, target, form));
+            var posted = await MarkingFormPost.RecordAsync(sources, target, form);
+            if (posted?.Refused is { } refused)
+            {
+                // The page stops sending the draft when the form is sent, so what was refused is kept here, as it was marked.
+                _ = await MarkingDraftEndpoint.KeepAsync(sources, target, refused.Given, context.RequestAborted);
+            }
+
+            return Answer(context, shown, posted);
         }
 
-        shown = shown with { Form = MarkingFormPage.Open(sources, target) };
+        shown = shown with { Form = await MarkingDraftEndpoint.ResumedAsync(sources, target, MarkingFormPage.Open(sources, target), context.RequestAborted) };
         if (form is null)
         {
             return Shown(context, shown with { Recorded = RecordedOf(context.Request.Query) });

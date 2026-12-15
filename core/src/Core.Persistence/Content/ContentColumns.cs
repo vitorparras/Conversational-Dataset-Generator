@@ -66,6 +66,9 @@ public static class ContentColumns
     /// <summary>The table of the assignments, which says who annotates which item: identifiers and moments, never a state nor a word of the material.</summary>
     public static string Assignment => "assignment";
 
+    /// <summary>The table of the drafts, what a person marked and has not recorded: identifiers of the taxonomy and of the target, never a word of the material.</summary>
+    public static string AnnotationDraft => "annotation_draft";
+
     /// <summary>The text as it arrived.</summary>
     public static ProtectedColumn RawText => new(ItemText, "raw_text", LabelPurpose.RawText);
 
@@ -315,5 +318,16 @@ public static class ContentColumns
         new(Assignment, "made_at", ClearKind.Moment),
         new(Assignment, "removed_by", ClearKind.Identifier),
         new(Assignment, "removed_at", ClearKind.Moment),
+        new(AnnotationDraft, "id", ClearKind.Identifier),
+        new(AnnotationDraft, "domain_id", ClearKind.Domain),
+        new(AnnotationDraft, "person_id", ClearKind.Identifier),
+        new(AnnotationDraft, "item_id", ClearKind.Identifier),
+        new(AnnotationDraft, "undecided", ClearKind.Flag),
+        new(AnnotationDraft, "undecided_reason", ClearKind.Motive),
+        new(AnnotationDraft, "categories", ClearKind.Motive),
+        new(AnnotationDraft, "principal", ClearKind.Motive),
+        new(AnnotationDraft, "principal_tied", ClearKind.Flag),
+        new(AnnotationDraft, "axis_values", ClearKind.Motive),
+        new(AnnotationDraft, "saved_at", ClearKind.Moment),
     ];
 }

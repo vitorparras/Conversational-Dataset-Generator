@@ -228,6 +228,11 @@ class OfflineStartTests(unittest.TestCase):
 
         self.assertIn("CDG_Grants__MaximumDays=90 CDG_Grants__NoticeLead=7", script)
 
+    def test_the_script_gives_the_host_how_long_a_draft_lasts(self) -> None:
+        script = START_SCRIPT.read_text(encoding="utf-8")
+
+        self.assertIn("CDG_Annotation__DraftLifetime=7.00:00:00", script)
+
     def test_the_script_gives_the_host_the_limits_of_the_small_slice(self) -> None:
         script = START_SCRIPT.read_text(encoding="utf-8")
 

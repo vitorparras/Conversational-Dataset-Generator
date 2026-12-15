@@ -262,6 +262,17 @@ public sealed class ContentColumnsTests
                 new ClearColumn("assignment", "made_at", ClearKind.Moment),
                 new ClearColumn("assignment", "removed_by", ClearKind.Identifier),
                 new ClearColumn("assignment", "removed_at", ClearKind.Moment),
+                new ClearColumn("annotation_draft", "id", ClearKind.Identifier),
+                new ClearColumn("annotation_draft", "domain_id", ClearKind.Domain),
+                new ClearColumn("annotation_draft", "person_id", ClearKind.Identifier),
+                new ClearColumn("annotation_draft", "item_id", ClearKind.Identifier),
+                new ClearColumn("annotation_draft", "undecided", ClearKind.Flag),
+                new ClearColumn("annotation_draft", "undecided_reason", ClearKind.Motive),
+                new ClearColumn("annotation_draft", "categories", ClearKind.Motive),
+                new ClearColumn("annotation_draft", "principal", ClearKind.Motive),
+                new ClearColumn("annotation_draft", "principal_tied", ClearKind.Flag),
+                new ClearColumn("annotation_draft", "axis_values", ClearKind.Motive),
+                new ClearColumn("annotation_draft", "saved_at", ClearKind.Moment),
             ],
             ContentColumns.Clear);
 

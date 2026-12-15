@@ -84,6 +84,7 @@ public sealed class SessionRoutesInventoryTests
                 "POST /reversao/pedir",
                 "POST /saida",
                 "POST /sanitizacao/reexecutar",
+                "PUT /anotar/itens/{id:long}/rascunho",
             ],
             gated);
     }

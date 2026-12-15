@@ -13,7 +13,7 @@ namespace Core.Persistence.Tests.Content;
 [Trait("Category", "Database")]
 public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
 {
-    // The annotations with their limits, then the ones marked stale, read as the owner.
+    // The annotations with their limits, then the ones marked stale, read as the person who wrote them.
     private const string Annotations =
         "SELECT pg_catalog.string_agg(a.target_kind || ':' || coalesce(a.span_start::text, '-') || ':' || coalesce(a.span_end::text, '-') || ':' "
         + "|| (EXISTS (SELECT 1 FROM content.annotation_stale s WHERE s.annotation_id = a.id))::text, ',' ORDER BY a.id) FROM content.annotation a";
@@ -32,11 +32,23 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
     {
         var rerun = await database.CaseAsync();
         var marker = PseudonymizedTexts.Draw(1);
-        var (_, author, annotation) = await AnnotatedAsync(rerun, marker, marker[0].Length);
+        var (item, author, annotation) = await AnnotatedAsync(rerun, marker, marker[0].Length);
 
         var read = await ReadAsync(rerun, author, annotation);
 
-        Assert.Equal((AnnotatedSpanOutcome.Read, marker[0]), (read.Outcome, read.Text));
+        Assert.Equal((AnnotatedSpanOutcome.Read, marker[0], "1"), (read.Outcome, read.Text, await rerun.PseudonymizedReadingsOfAsync(item)));
+    }
+
+    [DatabaseFact]
+    public async Task TextChangedWhileItIsReadGivesNoText()
+    {
+        var rerun = await database.CaseAsync();
+        var (item, author, annotation) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 6);
+        await rerun.MarkedStaleWhileReadAsync(item);
+
+        var read = await ReadAsync(rerun, author, annotation);
+
+        Assert.Equal((new AnnotatedSpanRead(AnnotatedSpanOutcome.Stale), "1"), (read, await rerun.PseudonymizedReadingsOfAsync(item)));
     }
 
     [DatabaseFact]
@@ -57,12 +69,13 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
     public async Task RerunMakesTheSpanStaleAndReturnsNoText()
     {
         var rerun = await database.CaseAsync();
-        var (_, author, annotation) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 6);
+        var (item, author, annotation) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 6);
         await ChangeTextAsync(rerun);
 
         var read = await ReadAsync(rerun, author, annotation);
 
-        Assert.Equal(new AnnotatedSpanRead(AnnotatedSpanOutcome.Stale), read);
+        // The mark alone answers: the new text is not opened, so no reading of it is recorded.
+        Assert.Equal((new AnnotatedSpanRead(AnnotatedSpanOutcome.Stale), "0"), (read, await rerun.PseudonymizedReadingsOfAsync(item)));
     }
 
     [DatabaseFact]
@@ -70,11 +83,13 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
     {
         var rerun = await database.CaseAsync();
         var (item, author, annotation) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 6);
+        _ = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 5);
 
         await rerun.EmptyAsync(item);
 
+        // Only the annotation of the item emptied is stale: the one of the other message still resolves.
         Assert.Equal(new AnnotatedSpanRead(AnnotatedSpanOutcome.Stale), await ReadAsync(rerun, author, annotation));
-        Assert.Equal("span:0:6:true", await AsPersonAsync(rerun, author, Annotations));
+        Assert.Equal("span:0:6:true,span:0:5:false", await AsPersonAsync(rerun, author, Annotations));
     }
 
     [DatabaseFact]

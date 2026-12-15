@@ -3,7 +3,7 @@ using Core.Boundary.Text;
 namespace Core.Annotation.Tests;
 
 /// <summary>
-/// The judgment of the target and of the span (#123): the limits of the browser written in code points, each limit out of its place refused naming what is wrong, and the span
+/// The judgment of the target and of the span: the limits of the browser written in code points, each limit out of its place refused naming what is wrong, and the span
 /// admitted only in the labeled sequence. The text of the tests holds an emoji, which is two indexes of the browser and one code point.
 /// </summary>
 public sealed class SpanRuleTests

@@ -347,6 +347,17 @@ internal sealed class RerunCase
         + "FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @item AND step = 'sanitized_text_read'",
         item);
 
+    /// <summary>Marks the annotations of the item stale while its pseudonymized text is being read, as a change of the text that commits between the two would.</summary>
+    public Task MarkedStaleWhileReadAsync(long item) => database.ExecuteAsSuperuserAsync(
+        "CREATE FUNCTION public.zqx_stale_while_read() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + "BEGIN INSERT INTO content.annotation_stale (domain_id, annotation_id) SELECT domain_id, id FROM content.annotation WHERE item_id = NEW.item_id; RETURN NEW; END $f$; "
+        + "CREATE TRIGGER zqx_stale_while_read BEFORE INSERT ON public.custody_event FOR EACH ROW "
+        + $"WHEN (NEW.step = 'pseudonymized_text_read' AND NEW.item_id = {item}) EXECUTE FUNCTION public.zqx_stale_while_read()");
+
+    /// <summary>How many readings of the pseudonymized text of the item the chain holds, read as the owner.</summary>
+    public Task<string> PseudonymizedReadingsOfAsync(long item) => OwnerTextAsync(
+        "SELECT count(*)::text FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @item AND step = 'pseudonymized_text_read'", item);
+
     /// <summary>The events of the readings of the raw text of the item, each as step, reason and whether the system read it, read as the owner.</summary>
     public Task<string> RawReadingsOfAsync(long item) => OwnerTextAsync(
         "SELECT coalesce(string_agg(step || ',' || reason || ',' || actor_system, ';' ORDER BY sequence), '') "

@@ -43,9 +43,9 @@ serviu — "aceita sem alteração" e "corrigida" não se distinguem olhando o r
 não a declara, e nem poderia: seria a superfície cujo viés a classificação existe para medir
 classificando a si mesma.
 
-Ao abrir o formulário de um item ou de uma conversa, o núcleo guarda em memória, sob uma ficha aleatória que vale oito
-horas, o que serviu à pessoa naquele alvo: a sugestão do mecanismo em vigor ou nada, e nada vem
-marcado. O mecanismo é escolhido por `Suggestion:Kind` ([060](../operacao/060-configuracao-do-nucleo.md)).
+Ao abrir o formulário de um item ou de uma conversa, o núcleo guarda em memória, sob uma ficha
+aleatória que vale oito horas, o que serviu à pessoa naquele alvo: a sugestão do mecanismo em vigor
+ou nada, e nada vem marcado. O mecanismo é escolhido por `Suggestion:Kind` ([060](../operacao/060-configuracao-do-nucleo.md)).
 A gravação traz a ficha. Igual ao sugerido, o rótulo é aceito; com parte em comum, corrigido; sem
 nada em comum ou sem sugestão, criado. A versão do mecanismo fica só no aceito e no corrigido, então
 trocar o mecanismo não reescreve nada e o que o anterior sugeriu continua identificável. Ficha

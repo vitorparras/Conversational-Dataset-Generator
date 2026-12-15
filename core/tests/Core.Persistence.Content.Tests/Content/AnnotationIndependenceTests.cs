@@ -13,15 +13,26 @@ namespace Core.Persistence.Tests.Content;
 public sealed class AnnotationIndependenceTests
 {
     private const string People =
-        "INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação'), ('zqx-arbitra', 'Arbitragem'), ('zqx-arbitra-b', 'Arbitragem')";
+        "INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação'), ('zqx-arbitra', 'Arbitragem')";
 
     private const string Reached = "SELECT id FROM content.annotation ORDER BY id";
+
+    // The annotations, then who the transaction acts for and the probe token once the reading is over: the reading gives back the actor it was declared with, and no token.
+    private const string ReachedThenActor =
+        "SELECT id FROM content.annotation ORDER BY id; SELECT current_setting('app.actor', true) || '|' || coalesce(current_setting('app.event_domain_probe', true), '')";
 
     private const string Marks = "SELECT id || ':' || not_independent FROM content.annotation ORDER BY id";
 
     private const string SecondGrant =
         "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
         + "SELECT id, 1, now() + interval '60 days', 'zqx-finalidade: a segunda', 'zqx-termo/2', function_name FROM public.person WHERE name = @name";
+
+    // Only the superuser can, setting aside for the one statement the trigger that lets a grant only be revoked.
+    private const string ExpireTheOther =
+        "ALTER TABLE public.domain_grant DISABLE TRIGGER domain_grant_only_revoked; "
+        + "UPDATE public.domain_grant g SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 day' FROM public.person p "
+        + "WHERE p.id = g.person_id AND p.name = 'zqx-anotadora-b' AND g.domain_id = 1; "
+        + "ALTER TABLE public.domain_grant ENABLE ALWAYS TRIGGER domain_grant_only_revoked";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -44,15 +55,17 @@ public sealed class AnnotationIndependenceTests
     public async Task ArbitrationReachesBothAfterClosing()
     {
         await using var world = await WorldAsync();
-        var (first, other, arbiter) = (await world.PersonAsync("zqx-active"), await world.PersonAsync("zqx-anotadora-b"), await world.PersonAsync("zqx-arbitra"));
+        var (first, other, arbiter, curator) =
+            (await world.PersonAsync("zqx-active"), await world.PersonAsync("zqx-anotadora-b"), await world.PersonAsync("zqx-arbitra"), await world.PersonAsync("zqx-curator"));
         var (closed, twice) = (await ItemAsync(world), await ItemAsync(world, "outro texto zqx"));
         var both = $"{await SeededAnnotations.RecordAsync(world.DataSource, 1, first, closed)},{await SeededAnnotations.RecordAsync(world.DataSource, 1, other, closed, "zqx-cat-b")}";
         _ = await SeededAnnotations.RecordAsync(world.DataSource, 1, first, twice);
         _ = await SeededAnnotations.RecordAsync(world.DataSource, 1, first, twice, "zqx-cat-b");
 
-        var byArbiter = await ReadAsync(world, arbiter, Reached);
+        var byArbiter = await ReadAsync(world, arbiter, ReachedThenActor);
+        var byCurator = await ReadAsync(world, curator, Reached);
 
-        Assert.Equal(both, byArbiter);
+        Assert.Equal(($"{both},person:{arbiter}|", string.Empty), (byArbiter, byCurator));
     }
 
     [DatabaseFact]
@@ -110,13 +123,15 @@ public sealed class AnnotationIndependenceTests
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.ScalarAsync(SecondGrant, ("name", "zqx-active")));
         await world.Database.RunAsOwnerAsync("UPDATE public.domain_grant g SET revoked_at = now() FROM public.person p WHERE p.id = g.person_id AND p.name = 'zqx-curator' AND g.domain_id = 1");
         _ = await world.ScalarAsync(SecondGrant, ("name", "zqx-curator"));
+        _ = await world.AsSuperuserAsync(ExpireTheOther);
+        _ = await world.ScalarAsync(SecondGrant, ("name", "zqx-anotadora-b"));
 
         Assert.Equal((PostgresErrorCodes.ExclusionViolation, "domain_grant_one_in_force"), (refused.SqlState, refused.ConstraintName));
         Assert.Equal(
-            "zqx-active:1,zqx-curator:1",
+            "zqx-active:1,zqx-anotadora-b:1,zqx-curator:1",
             await world.ScalarAsync(
                 "SELECT string_agg(p.name || ':' || g.n, ',' ORDER BY p.name) FROM public.person p JOIN (SELECT person_id, count(*) AS n FROM public.domain_grant "
-                + "WHERE domain_id = 1 AND revoked_at IS NULL AND expires_at > now() GROUP BY person_id) g ON g.person_id = p.id WHERE p.name IN ('zqx-active', 'zqx-curator')"));
+                + "WHERE domain_id = 1 AND revoked_at IS NULL AND expires_at > now() GROUP BY person_id) g ON g.person_id = p.id WHERE p.name IN ('zqx-active', 'zqx-anotadora-b', 'zqx-curator')"));
     }
 
     [DatabaseFact]
@@ -154,10 +169,14 @@ public sealed class AnnotationIndependenceTests
 
         var values = new List<string>();
         await using var reader = await command.ExecuteReaderAsync(Token);
-        while (await reader.ReadAsync(Token))
+        do
         {
-            values.Add(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!);
+            while (await reader.ReadAsync(Token))
+            {
+                values.Add(Convert.ToString(reader.GetValue(0), CultureInfo.InvariantCulture)!);
+            }
         }
+        while (await reader.NextResultAsync(Token));
 
         return string.Join(',', values);
     }

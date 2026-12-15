@@ -118,7 +118,7 @@ public sealed class GlossaryExampleCheckTests
         _ = await ItemAsync(world, 1);
         using var without = SyntheticCustody.Holding(["mapa-reversao/1/v1"]);
 
-        var refused = await new GlossaryEntries(world.DataSource, without.Content).RecordAsync(1, Curator, new GlossaryDraft("t", "s", "c", "ausente zqx"), Token);
+        var refused = await world.GlossaryWith(without).RecordAsync(1, Curator, new GlossaryDraft("t", "s", "c", "ausente zqx"), Token);
 
         Assert.Equal((new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, 2), 0L), (refused, await world.InDomainAsync(1, Count)));
     }

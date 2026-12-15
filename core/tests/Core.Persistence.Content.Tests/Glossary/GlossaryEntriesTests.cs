@@ -200,7 +200,7 @@ public sealed class GlossaryEntriesTests
 
         var stored = (byte[])(await world.InDomainAsync(
             1, "SELECT term || meaning || usage_context || example || common_meaning || distinction || dek_wrapped FROM content.glossary_entry"))!;
-        var closed = await new GlossaryEntries(world.DataSource, withoutTheLabel.Content).ReadAsync(world.Actor, 1, Token);
+        var closed = await world.GlossaryWith(withoutTheLabel).ReadAsync(world.Actor, 1, Token);
 
         Assert.DoesNotContain("zqx", Encoding.UTF8.GetString(stored), StringComparison.Ordinal);
         Assert.Null(closed);

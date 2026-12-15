@@ -62,8 +62,15 @@ internal static class CriteriaScreensEndpoint
         };
 
     /// <summary>The number of what is replaced, as the form sent it, or none; what is not a number names nothing recorded, and is refused as not in force.</summary>
-    internal static long? ReplacedIn(string? typed) =>
-        string.IsNullOrEmpty(typed) ? null : long.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out var replaced) ? replaced : 0;
+    internal static long? ReplacedIn(string? typed)
+    {
+        if (string.IsNullOrEmpty(typed))
+        {
+            return null;
+        }
+
+        return long.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out var replaced) ? replaced : 0;
+    }
 
     private static RazorComponentResult<ScreenFrame> Asking(
         HttpContext context, IReadOnlyList<CriterionDecision> decisions, CriterionDraft draft, CriterionScreen.Problem problem)

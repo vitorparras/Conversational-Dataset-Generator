@@ -27,15 +27,18 @@ public sealed class GlossaryEntries
 
     private readonly NpgsqlDataSource dataSource;
     private readonly ProtectedContent protectedContent;
+    private readonly ExampleCheck example;
 
     /// <summary>The glossary over the database, sealed and opened through the protected content.</summary>
     /// <param name="dataSource">The source of the connections, with the application's credential.</param>
     /// <param name="protectedContent">Seals and opens the texts with the key of their row.</param>
-    public GlossaryEntries(NpgsqlDataSource dataSource, ProtectedContent protectedContent)
+    /// <param name="example">Looks for the example of an entry in the material before it is written.</param>
+    public GlossaryEntries(NpgsqlDataSource dataSource, ProtectedContent protectedContent, ExampleCheck example)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(protectedContent);
-        (this.dataSource, this.protectedContent) = (dataSource, protectedContent);
+        ArgumentNullException.ThrowIfNull(example);
+        (this.dataSource, this.protectedContent, this.example) = (dataSource, protectedContent, example);
     }
 
     /// <summary>Records the entry of the person in the domain, in force from now on, once its example was looked for in the material, or says why not.</summary>
@@ -80,7 +83,7 @@ public sealed class GlossaryEntries
             return new GlossaryRecording(allowed);
         }
 
-        return await new ExampleCheck(dataSource, protectedContent).RefusalAsync(domainId, draft.Example!, cancellationToken).ConfigureAwait(false)
+        return await example.RefusalAsync(domainId, draft.Example!, cancellationToken).ConfigureAwait(false)
             ?? new GlossaryRecording(await AsCurationAsync(domainId, personId, Sealed(domainId, personId, draft), cancellationToken).ConfigureAwait(false));
     }
 

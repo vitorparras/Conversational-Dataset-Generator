@@ -75,7 +75,7 @@ internal sealed class ContentWorld : IAsyncDisposable
     public CriterionDecisions Criteria => new(DataSource, custody.Content);
 
     /// <summary>The glossary, sealed with the custody of the world.</summary>
-    public GlossaryEntries Glossary => new(DataSource, custody.Content);
+    public GlossaryEntries Glossary => GlossaryWith(custody);
 
     /// <summary>The reader of the requests to reverse a marker, over the reader of the world and the clock of the system.</summary>
     public ReversalRequestReader ReversalRequestReader => new(DataSource, Reader);
@@ -95,6 +95,9 @@ internal sealed class ContentWorld : IAsyncDisposable
 
     /// <summary>A reader of the world's database that opens content with the custody given instead of the world's own.</summary>
     public ProtectedContentReader ReaderWith(SyntheticCustody other) => new(DataSource, other.Content, new CustodyChain(DataSource));
+
+    /// <summary>The glossary of the world's database, sealed and opened with the custody given instead of the world's own.</summary>
+    public GlossaryEntries GlossaryWith(SyntheticCustody other) => new(DataSource, other.Content, new ExampleCheck(DataSource, ReaderWith(other)));
 
     /// <param name="seeded">Whether the world holds a batch accepted for each domain, which the tests that are not about batches write into; a world of the batches holds none.</param>
     public static async Task<ContentWorld> CreateAsync(bool seeded = true)

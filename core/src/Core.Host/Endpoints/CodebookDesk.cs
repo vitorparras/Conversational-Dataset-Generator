@@ -1,6 +1,7 @@
 using Core.Persistence.Content;
 using Core.Persistence.Content.Criteria;
 using Core.Persistence.Content.Glossary;
+using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Domains;
 using Core.Platform.Keys;
@@ -39,13 +40,13 @@ internal sealed class CodebookDesk
     internal Task<IReadOnlyList<CriterionDecision>?> ReadCriteriaAsync(long reader, int domainId, CancellationToken cancellationToken) =>
         OverTheKeyAsync<IReadOnlyList<CriterionDecision>>(content => CompositionRoot.CriteriaOf(source, content).ReadAsync(ContentActor.Person(reader), domainId, at: null, cancellationToken), cancellationToken);
 
-    /// <summary>Records the decision of the person and says what became of it; none when the key cannot be read or the chain is broken, and then nothing was recorded.</summary>
-    internal Task<CriterionOutcome?> RecordAsync(int domainId, long author, CriterionDraft draft, CancellationToken cancellationToken) => OverTheChainAsync<CriterionOutcome?>(
-        async content => await CompositionRoot.CriteriaOf(source, content).RecordAsync(domainId, author, draft, cancellationToken).ConfigureAwait(false), cancellationToken);
-
     /// <summary>Every entry of the glossary of the domain, the newest first; none when the key, or one of the entries, cannot be opened.</summary>
     internal Task<IReadOnlyList<GlossaryEntry>?> ReadGlossaryAsync(long reader, int domainId, CancellationToken cancellationToken) =>
         OverTheKeyAsync<IReadOnlyList<GlossaryEntry>>(content => CompositionRoot.GlossaryOf(source, content).ReadAsync(ContentActor.Person(reader), domainId, cancellationToken), cancellationToken);
+
+    /// <summary>Records the decision of the person and says what became of it; none when the key cannot be read or the chain is broken, and then nothing was recorded.</summary>
+    internal Task<CriterionOutcome?> RecordAsync(int domainId, long author, CriterionDraft draft, CancellationToken cancellationToken) => OverTheChainAsync<CriterionOutcome?>(
+        async content => await CompositionRoot.CriteriaOf(source, content).RecordAsync(domainId, author, draft, cancellationToken).ConfigureAwait(false), cancellationToken);
 
     /// <summary>Records the entry of the person and says what became of it; none when the key cannot be read or the chain is broken, and then nothing was recorded.</summary>
     internal Task<GlossaryRecording?> RecordAsync(int domainId, long author, GlossaryDraft draft, CancellationToken cancellationToken) => OverTheChainAsync<GlossaryRecording>(

@@ -65,7 +65,7 @@ public sealed class GlossaryRotationTests
 
     private static async Task AssertReadsAsync(ContentWorld world, SyntheticCustody custody)
     {
-        var all = await new GlossaryEntries(world.DataSource, custody.Content).ReadAsync(world.Actor, 1, Token);
+        var all = await world.GlossaryWith(custody).ReadAsync(world.Actor, 1, Token);
         Assert.NotNull(all);
         var read = Assert.Single(all);
         Assert.Equal((Draft.Term, Draft.Meaning, Draft.Context, Draft.Example), (read.Term, read.Meaning, read.Context, read.Example));

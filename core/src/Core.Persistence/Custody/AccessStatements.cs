@@ -15,12 +15,12 @@ internal static class AccessStatements
             ORDER BY e.sequence DESC
             LIMIT @take OFFSET @skip)
         SELECT page.occurred_at, actor.name, d.name, page.step, page.reason, page.item_kind, page.item_id,
-               CASE WHEN page.step = 'access_refused' THEN page.reference END, term.term_reference, grantee.name
+               CASE WHEN page.step = 'access_refused' THEN page.reference END, granted.term_reference, grantee.name
         FROM page
         CROSS JOIN LATERAL (SELECT public.event_domain(page.item_kind, page.item_id) AS id) of_item
         LEFT JOIN public.domain d ON d.id = of_item.id
         LEFT JOIN public.person actor ON actor.id = page.actor_person_id
-        LEFT JOIN public.domain_grant term ON term.id = CASE WHEN page.reference ~ '^concessao/[1-9][0-9]{0,17}$' THEN substr(page.reference, 11)::bigint END
+        LEFT JOIN public.domain_grant granted ON granted.id = CASE WHEN page.reference ~ '^concessao/[1-9][0-9]{0,17}$' THEN substr(page.reference, 11)::bigint END
         LEFT JOIN public.domain_grant g ON page.item_kind = 'domain_grant' AND g.id = page.item_id
         LEFT JOIN public.person grantee ON grantee.id = g.person_id
         ORDER BY page.sequence DESC

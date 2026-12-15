@@ -13,7 +13,7 @@ namespace Core.Persistence.Content.Glossary;
 /// The work of the system that looks for the example of an entry, whole, in the original and in the pseudonymized text of every item of the domain accepted by then, each reading recorded in the chain as
 /// the system's before the text is opened. Case and spacing tell no two texts apart; an example changed or cut from the material is not found.
 /// </summary>
-internal sealed class ExampleCheck
+public sealed class ExampleCheck
 {
     private static readonly ContentActor Checking = ContentActor.Of(SystemWork.GlossaryCheck);
 
@@ -23,8 +23,15 @@ internal sealed class ExampleCheck
     private readonly NpgsqlDataSource dataSource;
     private readonly ProtectedContentReader reader;
 
-    internal ExampleCheck(NpgsqlDataSource dataSource, ProtectedContent protectedContent) =>
-        (this.dataSource, reader) = (dataSource, new ProtectedContentReader(dataSource, protectedContent, new CustodyChain(dataSource)));
+    /// <summary>The check over the database, opening the texts through the reading that records itself.</summary>
+    /// <param name="dataSource">The source of the connections, with the application's credential.</param>
+    /// <param name="reader">Records each reading and opens the text.</param>
+    public ExampleCheck(NpgsqlDataSource dataSource, ProtectedContentReader reader)
+    {
+        ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(reader);
+        (this.dataSource, this.reader) = (dataSource, reader);
+    }
 
     /// <summary>The refusal of the example: it occurs in the material, or how many items could not be opened to say; none when every text was read and none holds it.</summary>
     // shortcut: one event and one opening per text, so whoever writes waits longer the more items the domain has; make it a queued work when that wait passes what a page may take.

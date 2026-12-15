@@ -74,7 +74,7 @@ public sealed class AnnotatedSpanLimitsTests
         await changing.CommitAsync(Token);
 
         Assert.Equal(AnnotationOutcome.TextChanged, (await recording).Outcome);
-        Assert.Equal(DBNull.Value, await world.AsSuperuserInDomainAsync(1, Stale));
+        Assert.Null(await world.AsSuperuserInDomainAsync(1, Stale));
     }
 
     [DatabaseFact]

@@ -26,10 +26,9 @@ public static partial class ContentQueries
     internal const string ReadAssignmentsInForce =
         "SELECT a.item_id FROM content.assignment a WHERE a.person_id = @person AND (@item::bigint IS NULL OR a.item_id = @item) AND " + InForce + "ORDER BY a.item_id LIMIT 1";
 
-    /// <summary>Whether every one of the items given is assigned to the person, in force, in the domain declared.</summary>
-    internal const string ReadWhetherAllAreAssigned =
-        "SELECT NOT EXISTS (SELECT 1 FROM pg_catalog.unnest(@items::bigint[]) AS i (item_id) "
-        + "WHERE NOT EXISTS (SELECT 1 FROM content.assignment a WHERE a.person_id = @person AND a.item_id = i.item_id AND " + InForce + "))";
+    /// <summary>The items, among the ones given, assigned to the person, in force, in the domain declared.</summary>
+    internal const string ReadAssignedAmong =
+        "SELECT a.item_id FROM content.assignment a WHERE a.person_id = @person AND a.item_id = ANY (@items::bigint[]) AND " + InForce;
 
     /// <summary>Removes the assignments in force of the person in the domain declared, of the one item given when one is; the database puts the moment.</summary>
     internal const string RemoveAssignments =

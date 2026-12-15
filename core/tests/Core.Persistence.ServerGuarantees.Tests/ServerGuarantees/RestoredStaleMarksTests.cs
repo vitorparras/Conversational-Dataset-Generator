@@ -44,6 +44,7 @@ public sealed class RestoredStaleMarksTests
             items.Add(item);
         }
 
+        await world.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         await world.AssignAsync(1);
         var annotations = new Annotations(world.DataSource, TimeProvider.System);
         foreach (var item in items)

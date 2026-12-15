@@ -100,8 +100,9 @@ public sealed class Assignments
     {
         ArgumentNullException.ThrowIfNull(items);
         Bound[] values = [PersonOf(personId), new("items", AssignmentWriting.IdentifierArray, items.ToArray())];
-        return (await ReadingAsync(
-            ContentActor.Person(personId), domainId, (ContentQueries.ReadWhetherAllAreAssigned, values), row => row.GetBoolean(0), cancellationToken).ConfigureAwait(false)).Single();
+        var mine = await ReadingAsync(
+            ContentActor.Person(personId), domainId, (ContentQueries.ReadAssignedAmong, values), row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
+        return !items.Except(mine).Any();
     }
 
     /// <summary>How far the item is, for who curates the domain; never for who annotates, who sees only their own part. Null for an item the domain does not hold.</summary>

@@ -32,6 +32,7 @@ descartado, e o descarte não deixa conteúdo para trás.
 
 ## O que não exige
 
-Não exige que o rascunho atravesse computadores: ele pertence a quem o começou, naquela sessão.
+Não exige que o rascunho passe de uma pessoa a outra: ele pertence a quem o começou e volta para ela
+em qualquer computador em que ela entre.
 
 Não exige preservar rascunho de item que saiu da fila daquela pessoa.

@@ -38,12 +38,15 @@ public sealed class AnnotationDrafts
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
+            var scope = transaction.AsCustodyScope();
             try
             {
-                if (await ScalarAsync(transaction.AsCustodyScope(), (ContentQueries.InsertDraft, Values(personId, itemId, draft)), cancellationToken).ConfigureAwait(false) is null)
+                if (await ScalarAsync(scope, (ContentQueries.ReadAssignmentsInForce, TargetOf(personId, itemId)), cancellationToken).ConfigureAwait(false) is null)
                 {
                     return DraftOutcome.NotAssigned;
                 }
+
+                _ = await ScalarAsync(scope, (ContentQueries.InsertDraft, Values(domainId, personId, itemId, draft)), cancellationToken).ConfigureAwait(false);
             }
             catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
             {
@@ -82,9 +85,9 @@ public sealed class AnnotationDrafts
 
     private static Bound[] TargetOf(long personId, long itemId) => [new("person", NpgsqlDbType.Bigint, personId), new("item", NpgsqlDbType.Bigint, itemId)];
 
-    private static Bound[] Values(long personId, long itemId, AnnotationDraft draft) =>
+    private static Bound[] Values(int domainId, long personId, long itemId, AnnotationDraft draft) =>
     [
-        .. TargetOf(personId, itemId),
+        new("domain", NpgsqlDbType.Integer, domainId), .. TargetOf(personId, itemId),
         new("undecided", NpgsqlDbType.Boolean, draft.Undecided), new("reason", NpgsqlDbType.Text, draft.Reason), new("categories", NpgsqlDbType.Text, draft.Categories),
         new("principal", NpgsqlDbType.Text, draft.Principal), new("tied", NpgsqlDbType.Boolean, draft.PrincipalTied), new("axes", NpgsqlDbType.Text, draft.AxisValues),
     ];

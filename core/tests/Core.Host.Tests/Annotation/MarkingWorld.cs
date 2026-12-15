@@ -22,6 +22,7 @@ using Core.Tests.Support.Annotation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Npgsql;
 
 namespace Core.Host.Tests.Annotation;
 
@@ -195,6 +196,15 @@ internal sealed class MarkingWorld : IAsyncDisposable
         using var response = await Host.SendAsync(request, person is { } other ? Host.Sessions.Open(other) : session, encrypted: true, Token);
         Assert.Empty(response.StatusCode == HttpStatusCode.NoContent ? await response.Content.ReadAsStringAsync(Token) : string.Empty);
         return response.StatusCode;
+    }
+
+    /// <summary>The value the statement reads of the drafts past the policy of their table, which hides them from the owner too.</summary>
+    [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "The statements are constants of the tests, never input.")]
+    internal async Task<string?> ReadDraftsAsync(string statement)
+    {
+        await using var connection = await Sql.OpenAsync(submissions.Database.SuperuserConnectionString);
+        await using var command = new NpgsqlCommand(statement, connection);
+        return (string?)await command.ExecuteScalarAsync(Token);
     }
 
     /// <summary>Another person who annotates in the domain of the session, with every item of it assigned.</summary>

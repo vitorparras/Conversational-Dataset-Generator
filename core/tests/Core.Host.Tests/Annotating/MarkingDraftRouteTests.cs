@@ -83,7 +83,7 @@ public sealed partial class MarkingDraftRouteTests
 
         var status = await world.KeepDraftAsync(world.Item, fields);
 
-        Assert.Equal((HttpStatusCode.NoContent, "f|zqx-cat-a|f"), (status, Assert.Single(await world.ReadAsync(Kept))));
+        Assert.Equal((HttpStatusCode.NoContent, "f|zqx-cat-a|f"), (status, await world.ReadDraftsAsync(Kept)));
     }
 
     [DatabaseFact]
@@ -114,7 +114,7 @@ public sealed partial class MarkingDraftRouteTests
         }
 
         Assert.All(answers, answer => Assert.Equal(HttpStatusCode.NotFound, answer));
-        Assert.Equal(["0"], await world.ReadAsync(Rows));
+        Assert.Equal("0", await world.ReadDraftsAsync(Rows));
     }
 
     [DatabaseFact]
@@ -128,7 +128,7 @@ public sealed partial class MarkingDraftRouteTests
         var late = await world.KeepDraftAsync(world.Item, fields);
 
         Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.NoContent), (recorded.Status, late));
-        Assert.Equal(["0"], await world.ReadAsync(Rows));
+        Assert.Equal("0", await world.ReadDraftsAsync(Rows));
     }
 
     [DatabaseFact]
@@ -154,7 +154,7 @@ public sealed partial class MarkingDraftRouteTests
         var status = await world.KeepDraftAsync(world.Item, fields);
 
         Assert.Equal(HttpStatusCode.NoContent, status);
-        Assert.Equal(["1"], await world.ReadAsync(Rows));
+        Assert.Equal("1", await world.ReadDraftsAsync(Rows));
     }
 
     private static List<KeyValuePair<string, string>> Marked(string opening, IEnumerable<string> categories, string? principal, string? axis)

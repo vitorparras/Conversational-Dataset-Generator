@@ -1,0 +1,95 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Criteria
+
+@if (Shown.Decisions is null)
+{
+    <Notice Kind="Notice.Tone.Error">@Unread</Notice>
+}
+else
+{
+    var listed = Listed(Shown.Decisions, Shown.WithReplaced);
+    <form class="filter" method="get" action="@Action" data-swap="@Swap">
+        @if (Opening is not null)
+        {
+            <input type="hidden" name="@MaterialText.OpeningKey" value="@Opening" />
+        }
+        <Checkbox Id="@ReplacedKey" Caption="Mostrar substituídas" Checked="@Shown.WithReplaced" />
+        <div class="actions"><Button Id="criterios-mostrar" Kind="Button.Look.Secondary">Mostrar</Button></div>
+    </form>
+    @if (listed.Count == 0)
+    {
+        <EmptyState Title="Nenhuma decisão de critério registrada."><p>Quem registra é a Curadoria do acervo deste domínio.</p></EmptyState>
+    }
+    else
+    {
+        <ul class="paged-list">
+            @foreach (var decision in listed)
+            {
+                <li id="@AnchorOf(decision.Id)">
+                    <h3>@NameOf(decision.Id)</h3>
+                    <p class="status">
+                        <span>Em vigor desde <Moment At="decision.DecidedAt" /></span>
+                        @if (decision.ReplacedBy is { } next)
+                        {
+                            <StateMark Kind="StateMark.Tone.Waiting">Substituída</StateMark>
+                            <span>em <Moment At="next.DecidedAt" /> pela <a href="#@AnchorOf(next.Id)">@NameOf(next.Id)</a></span>
+                        }
+                    </p>
+                    <FactList>
+                        <Fact Term="Pergunta">@decision.Question</Fact>
+                        <Fact Term="Decisão">@decision.Decision</Fact>
+                        <Fact Term="Razão">@decision.Reason</Fact>
+                    </FactList>
+                    @if (decision.Replaces is { } previous)
+                    {
+                        <p class="field__hint">Substitui a @(Shown.WithReplaced ? LinkTo(previous.Id) : Named(previous.Id)), de <Moment At="previous.DecidedAt" />.</p>
+                    }
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    /// <summary>What a person consulting the decisions sees of them.</summary>
+    /// <param name="Decisions">Every decision of the domain, the newest first; none when they could not be opened.</param>
+    /// <param name="WithReplaced">Whether the ones replaced are listed too.</param>
+    public sealed record View(IReadOnlyList<CriterionDecision>? Decisions, bool WithReplaced)
+    {
+        /// <summary>The moment the decisions were read.</summary>
+        public DateTimeOffset At { get; init; }
+    }
+
+    /// <summary>The mark, in the address, that lists the decisions replaced too.</summary>
+    internal const string ReplacedKey = "substituidas";
+
+    internal const string Unread = "as decisões de critério não puderam ser lidas agora; tente de novo em instantes.";
+
+    [Parameter, EditorRequired]
+    public View Shown { get; set; } = null!;
+
+    /// <summary>The address the filter asks, which is the one of the page the list is in.</summary>
+    [Parameter, EditorRequired]
+    public string Action { get; set; } = "";
+
+    /// <summary>The region the filter swaps instead of loading the page.</summary>
+    [Parameter]
+    public string? Swap { get; set; }
+
+    /// <summary>The opening of the form beside the list, sent back by the filter so that the form stays the same; none where there is no form.</summary>
+    [Parameter]
+    public string? Opening { get; set; }
+
+    private static List<CriterionDecision> Listed(IReadOnlyList<CriterionDecision> every, bool withReplaced) =>
+        [.. every.Where(decision => withReplaced || decision.ReplacedBy is null)];
+
+    /// <summary>How every screen names a decision.</summary>
+    internal static string NameOf(long id) => string.Create(CultureInfo.InvariantCulture, $"Decisão {id:D4}");
+
+    private static string AnchorOf(long id) => string.Create(CultureInfo.InvariantCulture, $"decisao-{id}");
+
+    private static RenderFragment Named(long id) => @<text>@NameOf(id)</text>;
+
+    private static RenderFragment LinkTo(long id) => @<a href="#@AnchorOf(id)">@NameOf(id)</a>;
+}

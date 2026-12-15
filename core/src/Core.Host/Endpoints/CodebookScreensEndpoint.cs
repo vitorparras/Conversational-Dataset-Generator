@@ -8,19 +8,23 @@ using Microsoft.AspNetCore.Mvc;
 namespace Core.Host.Endpoints;
 
 /// <summary>
-/// The screen of the taxonomy (K3 of #613), for the four functions that hold a domain: the taxonomy the start loaded for the domain of work, its version and since when it is in force.
-/// It only reads: the taxonomy changes by its versioned file. It reads no material, so it records no reading. With no domain granted it is empty and says why.
+/// The screen of the taxonomy (K3 of #613), for the four functions that hold a domain: the taxonomy the start loaded for the domain of work, its version and since when it is in force, and the decisions of criterion.
+/// It only reads: the taxonomy changes by its versioned file, and the curation records a decision of criterion on a page of its own. It reads no material, so it records no reading. With no domain granted it is empty and says why.
 /// </summary>
 internal static class CodebookScreensEndpoint
 {
     private const int Place = 28;
 
-    internal static void Map(IEndpointRouteBuilder endpoints) =>
+    internal static void Map(IEndpointRouteBuilder endpoints)
+    {
         _ = endpoints.MapGet(ScreenPaths.Codebook, ShowAsync)
             .WithMetadata(ScreenAccess.OfFunction(CodebookScreen.Title, Place, [.. PersonFunctions.Accepted.Where(PersonFunctions.HoldsADomain)]));
+        CriteriaScreensEndpoint.Map(endpoints);
+    }
 
-    private static async Task<IResult> ShowAsync(HttpContext context, [FromServices] DomainListing? listing, [FromServices] TaxonomyVersions? versions, [FromServices] TaxonomiesInForce kept)
+    private static async Task<IResult> ShowAsync(HttpContext context, [AsParameters] Sources sources)
     {
+        var (listing, versions, kept, criteria) = sources;
         if (listing is null || versions is null)
         {
             return ScreenResult.Unavailable(context);
@@ -31,12 +35,18 @@ internal static class CodebookScreensEndpoint
         var since = domain is not null && loaded is not null
             ? await versions.LoadedAtAsync(ContentActor.Person(RequestReader.ReaderOf(context)), domain.Id, loaded.Taxonomy.Version, context.RequestAborted)
             : null;
+        var decisions = domain is not null && criteria is not null ? await criteria.ReadAsync(RequestReader.ReaderOf(context), domain.Id, context.RequestAborted) : null;
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(CodebookScreen.Domain)] = domain?.Name,
             [nameof(CodebookScreen.Codebook)] = loaded?.Taxonomy,
             [nameof(CodebookScreen.Since)] = since,
+            [nameof(CodebookScreen.Criteria)] = new CriteriaList.View(decisions, context.Request.Query.ContainsKey(CriteriaList.ReplacedKey)),
         };
         return ScreenResult.Of(context, typeof(CodebookScreen), CodebookScreen.Title, screen);
     }
+
+    // What the screen reads; a host without the desk of the decisions shows the taxonomy and says that they could not be read.
+    internal sealed record Sources(
+        [FromServices] DomainListing? Listing, [FromServices] TaxonomyVersions? Versions, [FromServices] TaxonomiesInForce Kept, [FromServices] CriteriaDesk? Criteria);
 }

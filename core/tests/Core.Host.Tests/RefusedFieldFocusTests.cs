@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Core.Host.Screens;
+using Core.Persistence.Content.Criteria;
 
 namespace Core.Host.Tests;
 
@@ -34,6 +35,25 @@ public sealed class RefusedFieldFocusTests
         Assert.Contains("aria-invalid=\"true\"", input, StringComparison.Ordinal);
         Assert.Contains("aria-describedby=\"senha-nova-erro\"", input, StringComparison.Ordinal);
         Assert.Matches(new Regex("id=\"senha-nova-erro\"[^>]*>[^<]*pelo menos 15 caracteres", RegexOptions.None, TimeSpan.FromSeconds(1)), page);
+    }
+
+    [Theory]
+    [InlineData(CriterionScreen.Problem.None, null, null, CriterionScreen.QuestionField)]
+    [InlineData(CriterionScreen.Problem.Incomplete, null, null, CriterionScreen.QuestionField)]
+    [InlineData(CriterionScreen.Problem.Incomplete, "zqx-pergunta", null, CriterionScreen.DecisionField)]
+    [InlineData(CriterionScreen.Problem.Incomplete, "zqx-pergunta", "zqx-decisao", CriterionScreen.ReasonField)]
+    [InlineData(CriterionScreen.Problem.NotInForce, "zqx-pergunta", "zqx-decisao", CriterionScreen.ReplacesField)]
+    [InlineData(CriterionScreen.Problem.NotRecorded, "zqx-pergunta", "zqx-decisao", CriterionScreen.QuestionField)]
+    public async Task TheDecisionOfCriterionGivesTheFocusToTheFieldRefused(CriterionScreen.Problem refused, string? question, string? decision, string field)
+    {
+        var page = await ScreenPattern.RenderAsync(typeof(CriterionScreen), new Dictionary<string, object?>
+        {
+            [nameof(CriterionScreen.Draft)] = new CriterionDraft(question, decision, null),
+            [nameof(CriterionScreen.Refused)] = refused,
+            [nameof(CriterionScreen.InForce)] = Array.Empty<CriterionDecision>(),
+        });
+
+        Assert.Contains($"id=\"{field}\"", Assert.Single(Focusing.Matches(page)).Value, StringComparison.Ordinal);
     }
 
     [Theory]

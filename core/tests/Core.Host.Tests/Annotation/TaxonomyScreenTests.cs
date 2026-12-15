@@ -1,6 +1,7 @@
 using System.Net;
 using Core.Annotation;
 using Core.Host.Screens;
+using Core.Persistence.Content.Criteria;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,7 +28,42 @@ public sealed class TaxonomyScreenTests
 
         Assert.Contains("<dt>Categoria ZQX A</dt>", page, StringComparison.Ordinal);
         Assert.Contains("vigente desde 02/12/2026 (UTC)", page, StringComparison.Ordinal);
-        Assert.All(new[] { "<form", "<input", "<textarea", "<select", "<button", "<a ", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
+        Assert.All(
+            new[] { "method=\"post\"", "data-draft", "<textarea", "<select", "<a ", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
+        Assert.StartsWith(" class=\"filter\" method=\"get\" action=\"/taxonomia\"", Assert.Single(page.Split("<form")[1..]), StringComparison.Ordinal);
+        Assert.Contains($" name=\"{CriteriaList.ReplacedKey}\"", Assert.Single(page.Split("<input")[1..]), StringComparison.Ordinal);
+        Assert.Contains(">Mostrar</button>", Assert.Single(page.Split("<button")[1..]), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public async Task ReplacedDecisionIsListedOnlyWhenAskedAndIsMarked(bool withReplaced, int listed)
+    {
+        var (before, now) = (new DateTimeOffset(2026, 12, 1, 22, 30, 0, TimeSpan.FromHours(-3)), new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+        IReadOnlyList<CriterionDecision> decisions =
+        [
+            new(7, now, "zqx-pergunta-7", "zqx-decisao-7", "zqx-razao-7") { Replaces = new(4, before) },
+            new(4, before, "zqx-pergunta-4", "zqx-decisao-4", "zqx-razao-4") { ReplacedBy = new(7, now) },
+        ];
+
+        var page = await RenderAsync("zqx-dominio-a", taxonomy: null, since: null, new CriteriaList.View(decisions, withReplaced));
+
+        Assert.Equal(listed, page.Split("<li id=\"decisao-").Length - 1);
+        Assert.Contains("zqx-razao-7", page, StringComparison.Ordinal);
+        Assert.Equal(withReplaced, page.Contains("zqx-razao-4", StringComparison.Ordinal));
+        Assert.Equal(withReplaced, page.Contains("<a href=\"#decisao-7\">Decisão 0007</a>", StringComparison.Ordinal));
+        Assert.Equal(withReplaced, page.Contains("<a href=\"#decisao-4\">Decisão 0004</a>", StringComparison.Ordinal));
+        Assert.Matches("Substitui a (<a [^>]+>)?Decisão 0004(</a>)?, de <time [^>]+>02/12/2026", page);
+    }
+
+    [Fact]
+    public async Task DecisionsThatCannotBeReadAreNotSaidToBeNone()
+    {
+        var page = await RenderAsync("zqx-dominio-a", Synthetic, since: null, new CriteriaList.View(null, WithReplaced: false));
+
+        Assert.Contains(CriteriaList.Unread, page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Nenhuma decisão de critério registrada.", page, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -50,7 +86,7 @@ public sealed class TaxonomyScreenTests
         Assert.DoesNotContain("zqx-eixo", page, StringComparison.Ordinal);
     }
 
-    private static async Task<string> RenderAsync(string domain, Taxonomy? taxonomy, DateTimeOffset? since)
+    private static async Task<string> RenderAsync(string domain, Taxonomy? taxonomy, DateTimeOffset? since, CriteriaList.View? criteria = null)
     {
         await using var services = new ServiceCollection().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
@@ -59,6 +95,7 @@ public sealed class TaxonomyScreenTests
             [nameof(CodebookScreen.Domain)] = domain,
             [nameof(CodebookScreen.Codebook)] = taxonomy,
             [nameof(CodebookScreen.Since)] = since,
+            [nameof(CodebookScreen.Criteria)] = criteria ?? new CriteriaList.View([], WithReplaced: false),
         };
         var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<CodebookScreen>(ParameterView.FromDictionary(given))).ToHtmlString());
         return WebUtility.HtmlDecode(html);

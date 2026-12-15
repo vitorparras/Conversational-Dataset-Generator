@@ -35,7 +35,7 @@ public sealed class SessionRoutesInventoryTests
         [
             "DELETE /session", "GET /", "GET /acervo", "GET /acervo/itens/{id:long}", "GET /andamento", "GET /annotations/form/conversation/{conversation}", "GET /annotations/form/{item}", "GET /anotar/itens/{id:long}", "GET /audit/server", "GET /auditoria/eventos", "GET /auditoria/servidor", "GET /avisos", "GET /concessoes", "GET /concessoes/nova",
             "GET /concessoes/{id:long}/renovar", "GET /concessoes/{id:long}/revogar", "GET /configuracao",
-            "GET /configuracao/alteracoes",
+            "GET /configuracao/alteracoes", "GET /criterios",
             "GET /custodia", "GET /custodia/selo", "GET /custodia/verificar", "GET /custody/verification", "GET /dominios", "GET /estado-do-sistema", "GET /esvaziamento",
             "GET /esvaziamento/confirmar", "GET /lotes", "GET /lotes/novo",
             "GET /lotes/{id:long}", "GET /lotes/{id:long}/revisao", "GET /lotes/{id:long}/revisao/itens/{place:int}/achado",
@@ -59,6 +59,7 @@ public sealed class SessionRoutesInventoryTests
                 "POST /concessoes/{id:long}/revogar",
                 "POST /configuracao/alteracoes",
                 "POST /configuracao/alteracoes/decisao",
+                "POST /criterios",
                 "POST /custodia/selo/confirmar",
                 "POST /custodia/selo/emitir",
                 "POST /custodia/verificar",

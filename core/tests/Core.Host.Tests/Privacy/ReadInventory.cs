@@ -46,6 +46,7 @@ internal static class ReadInventory
         ["/pessoas/{id}/email"] = "The address of a person.",
         ["/pessoas/{id}/reposicao"] = "The confirmation that resets the password of a person, by name.",
         ["/avisos"] = "The notices of the installation to the person.",
+        ["/criterios"] = "The form that records a decision of criterion, with the questions of the ones in force, typed by the curation and never a word of the material.",
         ["/dominios"] = "The domains, by name.",
         ["/taxonomia"] = "The taxonomy of the domain of work and since when its version is in force: labels and definitions from its file, never a word of the material.",
         ["/annotations/form/{item}"] = "The load of the form and the suggestion, made from the taxonomy alone: random characters and identifiers, never a word of the material.",

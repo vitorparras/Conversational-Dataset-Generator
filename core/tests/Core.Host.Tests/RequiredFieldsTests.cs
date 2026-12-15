@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Core.Host.Screens;
 using Core.Ingestion.Contracts.Reversal;
+using Core.Persistence.Content.Criteria;
 using Core.Persistence.Settings;
 
 namespace Core.Host.Tests;
@@ -59,10 +60,17 @@ public sealed class RequiredFieldsTests
         Assert.DoesNotContain("(obrigatório)", page, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task AFormThatMixesRequiredAndOptionalFieldsMarksOnlyTheOptionalOne()
+    public static TheoryData<Type, Dictionary<string, object?>> Mixed => new()
     {
-        var page = await ScreenPattern.RenderAsync(typeof(OperatorFormScreen), new Dictionary<string, object?>());
+        { typeof(OperatorFormScreen), new() },
+        { typeof(CriterionScreen), new() { ["Draft"] = new CriterionDraft(null, null, null), ["Refused"] = CriterionScreen.Problem.None, ["InForce"] = Array.Empty<CriterionDecision>() } },
+    };
+
+    [Theory]
+    [MemberData(nameof(Mixed))]
+    public async Task AFormThatMixesRequiredAndOptionalFieldsMarksOnlyTheOptionalOne(Type screen, IDictionary<string, object?> given)
+    {
+        var page = await ScreenPattern.RenderAsync(screen, given);
 
         Assert.DoesNotContain(Phrase, page, StringComparison.Ordinal);
         Assert.Equal(1, Count(page, "(opcional)"));

@@ -96,6 +96,7 @@ internal static class CompositionRoot
             .AddSingleton(configuration)
             .AddSingleton(ItemEmptyingServices.GrantsOf)
             .AddSingleton(ItemEmptyingServices.DeskOf)
+            .AddSingleton(CriteriaDesk.Of)
             .AddSingleton(RerunDesk.Of)
             .AddSingleton(ReversalDesk.Of)
             .AddSingleton(ItemDesk.Of)

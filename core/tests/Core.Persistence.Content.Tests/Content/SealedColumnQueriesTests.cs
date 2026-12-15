@@ -18,6 +18,13 @@ public sealed class SealedColumnQueriesTests
         Assert.Empty(uses);
     }
 
+    // A column is named by its whole name: the state of the origin and a parameter called origin are not the sealed origin, and a query that reads the origin itself is found.
+    [Theory]
+    [InlineData("SELECT b.origin_state FROM content.ingestion_batch b WHERE b.origin_state = @origin", "")]
+    [InlineData("SELECT o.origin FROM content.batch_origin o", "origin")]
+    [InlineData("SELECT origin, raw_text FROM content.batch_origin, content.item_text", "raw_text,origin")]
+    public void ASealedColumnIsNamedOnlyByItsWholeName(string statement, string named) => Assert.Equal(named, string.Join(',', SealedColumnUse.Named(statement, Sealed)));
+
     [Fact]
     public void TheSealedColumnsAreTheOnesTheContentMarks() =>
         Assert.Equal(["raw_text", "sanitized_text", "occurrences", "sanitization_trail", "dek_wrapped", "entries", "origin", "shift", "pseudonymized_text", "justification"], Sealed);

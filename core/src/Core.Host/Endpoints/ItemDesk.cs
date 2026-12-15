@@ -65,8 +65,11 @@ internal sealed class ItemDesk
         return new ItemFacts(entry, origin?.SubmittedAt, sender, record, read);
     }
 
-    /// <summary>The pseudonymized text of the item, read by whoever asks; none when the key cannot be read, and then nothing was read.</summary>
-    internal async Task<ContentReadResult?> TextAsync(long reader, int domainId, long itemId, CancellationToken cancellationToken)
+    /// <summary>
+    /// The pseudonymized text of the item, read by whoever asks from a page that saw the count of readings given, which is taken again under the lock of the person and the item, so
+    /// that an opening sent again reads nothing; none when the key cannot be read, and then nothing was read.
+    /// </summary>
+    internal async Task<ContentReadResult?> TextAsync(long reader, int domainId, long itemId, long seen, CancellationToken cancellationToken)
     {
         if (startup.GetService<IMasterKeySource>() is not { } keys)
         {
@@ -80,9 +83,8 @@ internal sealed class ItemDesk
         }
 
         var content = CompositionRoot.ContentOf(reading, await RegisteredLabels.ReadAsync(source, cancellationToken).ConfigureAwait(false));
-        return await CompositionRoot.ReadingOf(source, content)
-            .ReadAsync(new ContentRead(ContentActor.Person(reader), ContentColumns.PseudonymizedText, domainId, itemId), cancellationToken)
-            .ConfigureAwait(false);
+        var read = await CompositionRoot.MaterialReaderOf(source, content).OpenOnceAsync(ContentActor.Person(reader), domainId, itemId, seen, cancellationToken).ConfigureAwait(false);
+        return read.Items is [var item] ? item with { Term = read.Term } : new ContentReadResult { Outcome = read.Outcome, Refusal = read.Refusal };
     }
 
     /// <summary>

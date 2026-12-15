@@ -46,7 +46,7 @@ public sealed class ItemListingTests
 
         Assert.Single(page);
         Assert.DoesNotContain("content.item_text", ContentQueries.ReadCollection, StringComparison.Ordinal);
-        Assert.Empty(sealedColumns.Where(column => ContentQueries.ReadCollection.Contains(column, StringComparison.Ordinal)));
+        Assert.Empty(SealedColumnUse.Named(ContentQueries.ReadCollection, sealedColumns));
         Assert.Equal(["Id", "Batch", "Entrance", "Form", "Condition"], typeof(CollectionEntry).GetProperties().Select(property => property.Name));
         Assert.Equal(0L, await world.ScalarAsync(ReadingEvents));
     }

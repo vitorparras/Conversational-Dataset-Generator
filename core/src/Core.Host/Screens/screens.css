@@ -84,6 +84,9 @@ code { font-family: var(--font-mono); }
    button of the menu, so the header keeps one line and covers nothing, and opened it stops following the page, so it never hides what takes the focus. */
 .header__menu { display: contents; }
 .header .header__toggle { display: none; }
+/* The domain of work in words: alone when there is one, and with two or more only on a phone while the menu that holds the selector is folded. */
+.header__domain { margin: 0; overflow-wrap: anywhere; }
+.header__domain--picked { display: none; }
 .header__demo { flex-basis: 100%; margin: 0; padding: var(--space-1) var(--space-3); color: var(--pending); background: var(--pending-surface); border: var(--line) dashed currentColor; font-weight: var(--weight-strong); }
 @media (max-width: 40rem) {
     /* On a phone the header scrolls away with the page, so that it never covers the rows a finger is reading. */
@@ -91,6 +94,8 @@ code { font-family: var(--font-mono); }
     .header__name { flex: 1 1 0; min-width: 0; font-size: var(--text-sm); }
     .scripted .header .header__toggle { display: inline-flex; }
     .scripted .header:not([data-open]) .header__menu { display: none; }
+    .scripted .header:not([data-open]) .header__domain--picked { display: block; }
+    .header__domain { order: 1; flex-basis: 100%; font-size: var(--text-sm); }
     .header__menu { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); flex-basis: 100%; }
     .header__menu > .nav__link, .header__notices { margin-left: calc(-1 * var(--space-3)); }
     .nav__list { flex-direction: column; }

@@ -85,6 +85,47 @@ public sealed class DomainPickerScreenTests(BrowserFixture browser, DomainWorkHo
         Assert.All(gaps, gap => Assert.InRange(gap, -1, 1));
     }
 
+    // On a phone the selector folds with the menu, and the domain of work is still said in words beside the name, within the width of the screen and with the contrast of AA.
+    [Fact]
+    public async Task ActiveDomainIsVisibleWithTheMenuClosedAtThePhoneSize()
+    {
+        await using var tab = await SignedInAsync(work.Host.Annotator);
+        await tab.Page.SetViewportSizeAsync(320, 640);
+        _ = await tab.Page.ReloadAsync();
+        var said = tab.Page.Locator("#cabecalho-dominio");
+
+        await Expect(tab.Page.Locator("#cabecalho-abrir")).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(tab.Page.Locator("#dominio")).ToBeHiddenAsync();
+        await Expect(said).ToBeVisibleAsync();
+        await Expect(said).ToHaveTextAsync($"Domínio: {DomainWorkCase.Annotated}");
+        Assert.True(await tab.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
+        await RealBackgroundContrast.AssertAaAsync(tab.Page);
+
+        await tab.Page.Locator("#cabecalho-abrir").ClickAsync();
+
+        await Expect(tab.Page.Locator("#dominio")).ToBeVisibleAsync();
+        await Expect(said).ToBeHiddenAsync();
+    }
+
+    // With one domain there is nothing to choose: the domain is said in words, on a desk and on a phone with the menu folded, and no selector appears.
+    [Fact]
+    public async Task SingleDomainIsShownAsText()
+    {
+        await using var tab = await SignedInAsync(work.Host.Curator);
+        var said = tab.Page.Locator("p#cabecalho-dominio");
+
+        await Expect(said).ToHaveTextAsync($"Domínio: {DomainWorkCase.Curated}");
+        await Expect(said).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator("#dominio")).ToHaveCountAsync(0);
+
+        await tab.Page.SetViewportSizeAsync(320, 640);
+        _ = await tab.Page.ReloadAsync();
+
+        await Expect(tab.Page.Locator("#cabecalho-abrir")).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(said).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator("#dominio")).ToHaveCountAsync(0);
+    }
+
     private static ILocator Changed(BrowserTab tab) => tab.Page.GetByRole(AriaRole.Status).Filter(new() { HasText = ScreenFrame.ChosenCaption });
 
     [Theory]

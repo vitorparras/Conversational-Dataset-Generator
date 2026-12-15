@@ -238,13 +238,17 @@ public sealed partial class ProgressScreensRouteTests
     private static string WithoutAddress(byte[] page) => AddressOfTheSelector().Replace(System.Text.Encoding.UTF8.GetString(page), string.Empty);
 
     /// <summary>The page without the address of the selector and without which of its domains is marked chosen, which is the one the person asked for.</summary>
-    private static string WithoutChoice(byte[] page) => Chosen().Replace(WithoutAddress(page), string.Empty);
+    // The choice is the domain asked, marked in the selector and said in words in the header; both are among the domains the gate believes granted, never another.
+    private static string WithoutChoice(byte[] page) => SaidDomain().Replace(Chosen().Replace(WithoutAddress(page), string.Empty), string.Empty);
 
     [GeneratedRegex("action=\"[^\"]*\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex AddressOfTheSelector();
 
     [GeneratedRegex(" selected(=\"[^\"]*\")?", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Chosen();
+
+    [GeneratedRegex("<p id=\"cabecalho-dominio\"[^>]*>.*?</p>", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex SaidDomain();
 
     [GeneratedRegex("role=\"rowheader\">(?<name>[^<]+)</th>\\s*<td data-header=\"[^\"]*\" role=\"cell\">(?<value>.*?)</td>", RegexOptions.Singleline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Row();

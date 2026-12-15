@@ -14,6 +14,9 @@ namespace Core.Persistence.Content.Reading;
 /// </summary>
 public sealed class MaterialReader
 {
+    /// <summary>The lock of the person and the item an opening from a page takes, so that two openings of one pair run in turn and those of any other pair never wait on it.</summary>
+    internal const string PairLock = "SELECT pg_advisory_xact_lock(hashtext('item_reading:' || @person), hashtext(@item::text))";
+
     private readonly NpgsqlDataSource dataSource;
     private readonly ProtectedContent protectedContent;
 
@@ -33,17 +36,46 @@ public sealed class MaterialReader
     /// <param name="domainId">The domain the person works in, from the session.</param>
     /// <param name="items">The items of the block, in the order they are shown.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<BlockRead> OpenAsync(ContentActor actor, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken)
+    public Task<BlockRead> OpenAsync(ContentActor actor, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(items);
+        return OpeningAsync(actor, domainId, items, seen: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Opens the pseudonymized text of the item from a page that saw the count of readings given (issue 1330): under the lock of the person and the item the count is taken again, and
+    /// a count that is not the one seen is an opening sent again, which reads and records nothing; otherwise the reading is recorded in the same transaction.
+    /// </summary>
+    /// <param name="actor">The person who reads; the system reads no item.</param>
+    /// <param name="domainId">The domain the person works in, from the session.</param>
+    /// <param name="item">The item whose text is opened.</param>
+    /// <param name="seen">How many readings of the item by the person the page saw.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public Task<BlockRead> OpenOnceAsync(ContentActor actor, int domainId, long item, long seen, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(item);
+        return OpeningAsync(actor, domainId, [item], seen, cancellationToken);
+    }
+
+    private async Task<BlockRead> OpeningAsync(ContentActor actor, int domainId, IReadOnlyList<long> items, long? seen, CancellationToken cancellationToken)
+    {
         var person = actor.Author.PersonId ?? throw new ArgumentException("Only a person reads a block, under a grant.", nameof(actor));
-        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, IsolationLevel.Serializable, cancellationToken).ConfigureAwait(false);
+
+        // Read committed when the count is taken again: once the lock is let go, the count sees the reading the opening that held it committed.
+        var isolation = seen is null ? IsolationLevel.Serializable : IsolationLevel.ReadCommitted;
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, isolation, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             if (await DomainGrantRegistry.InForceWithTermAsync(transaction.CreateCommand, person, domainId, cancellationToken).ConfigureAwait(false) is not { } grant)
             {
                 return new BlockRead { Outcome = ContentReadOutcome.WithoutGrant };
+            }
+
+            if (seen is { } counted && await CountedUnderLockAsync(transaction, person, items[0], cancellationToken).ConfigureAwait(false) != counted)
+            {
+                return new BlockRead { Outcome = ContentReadOutcome.Repeated };
             }
 
             try
@@ -54,6 +86,25 @@ public sealed class MaterialReader
             {
                 return new BlockRead { Outcome = ContentReadOutcome.NotRecorded, Refusal = CustodyRefusals.Conflict() };
             }
+        }
+    }
+
+    private static async Task<long> CountedUnderLockAsync(ContentTransaction transaction, long person, long item, CancellationToken cancellationToken)
+    {
+        var locking = transaction.CreateCommand(PairLock);
+        await using (locking.ConfigureAwait(false))
+        {
+            _ = locking.Parameters.Add(new NpgsqlParameter("person", NpgsqlDbType.Bigint) { Value = person });
+            _ = locking.Parameters.Add(new NpgsqlParameter("item", NpgsqlDbType.Bigint) { Value = item });
+            _ = await locking.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        var counting = transaction.CreateCommand(ContentQueries.ReadItemReadings);
+        await using (counting.ConfigureAwait(false))
+        {
+            _ = counting.Parameters.Add(new NpgsqlParameter("id", NpgsqlDbType.Bigint) { Value = item });
+            _ = counting.Parameters.Add(new NpgsqlParameter("person", NpgsqlDbType.Bigint) { Value = person });
+            return (long?)await counting.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) ?? 0;
         }
     }
 

@@ -15,6 +15,12 @@ public sealed record CollectionFilter
     /// <summary>Only the items of this form, by its code (decision 0005); null for any.</summary>
     public string? Form { get; init; }
 
+    /// <summary>Only the items of batches whose origin is in this state, by its code, declared or unknown (<see cref="OriginDeclaration"/>); null for any.</summary>
+    public string? Origin { get; init; }
+
+    /// <summary>Only the items of batches this person submitted; null for any.</summary>
+    public long? SubmittedBy { get; init; }
+
     /// <summary>How many items of the newest to leave out.</summary>
     public int Skip { get; init; }
 

@@ -29,4 +29,7 @@ public enum ContentReadOutcome
 
     /// <summary>The person who reads holds no grant valid in the domain; nothing was read, and nothing is recorded.</summary>
     WithoutGrant,
+
+    /// <summary>The page that asked saw fewer readings than the chain holds, so the opening was sent again; nothing was read, and nothing is recorded.</summary>
+    Repeated,
 }

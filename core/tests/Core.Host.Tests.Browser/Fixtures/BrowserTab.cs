@@ -6,11 +6,12 @@ namespace Core.Host.Tests.Browser.Fixtures;
 /// <summary>
 /// One page of a context of its own, so that no test sees the cookies or the storage of another; closed with the object, which then fails the test when the console of
 /// the page logged an error or a script failed (a refusal of the policy of content among them). The line of the browser for an answer whose status was not a success is
-/// not one: it reports the status the test asked the host for.
+/// not one: it reports the status the test asked the host for. Nor is the line for a request with no connection, which only a test that takes the connection away sees.
 /// </summary>
 internal sealed class BrowserTab : IAsyncDisposable
 {
     private const string StatusShown = "Failed to load resource: the server responded with a status of";
+    private const string DisconnectedShown = "Failed to load resource: net::ERR_INTERNET_DISCONNECTED";
 
     private readonly IBrowserContext context;
     private readonly ConcurrentQueue<string> errors = new();
@@ -21,7 +22,7 @@ internal sealed class BrowserTab : IAsyncDisposable
         Page = page;
         page.Console += (_, message) =>
         {
-            if (message.Type == "error" && !message.Text.StartsWith(StatusShown, StringComparison.Ordinal))
+            if (message.Type == "error" && !message.Text.StartsWith(StatusShown, StringComparison.Ordinal) && message.Text != DisconnectedShown)
             {
                 errors.Enqueue(message.Text);
             }

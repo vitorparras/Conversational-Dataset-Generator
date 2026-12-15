@@ -4,6 +4,7 @@ using Core.Ingestion.Contracts.Dating;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Criteria;
+using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Ingestion;
@@ -81,10 +82,34 @@ internal static class OpaqueStorage
     /// <summary>The column of the key of the decision, wrapped.</summary>
     public const string CriterionKey = "content.criterion_decision.dek_wrapped";
 
-    private static readonly string[] Seedable =
-        [RawText, SanitizedText, SanitizationTrail, Occurrences, PseudonymizedText, Entries, Origin, RequestText, CriterionQuestion, CriterionDecision, CriterionReason];
+    /// <summary>The column of the term an entry of the glossary explains.</summary>
+    public const string GlossaryTerm = "content.glossary_entry.term";
 
-    private static readonly string[] KeyColumns = [ItemKey, MapKey, OriginKey, DateShiftKey, RequestKey, CriterionKey];
+    /// <summary>The column of what the term means in the domain.</summary>
+    public const string GlossaryMeaning = "content.glossary_entry.meaning";
+
+    /// <summary>The column of the context the term appears in.</summary>
+    public const string GlossaryContext = "content.glossary_entry.usage_context";
+
+    /// <summary>The column of the example of an entry.</summary>
+    public const string GlossaryExample = "content.glossary_entry.example";
+
+    /// <summary>The column of what the term means in common use.</summary>
+    public const string GlossaryCommonMeaning = "content.glossary_entry.common_meaning";
+
+    /// <summary>The column of what tells the two meanings apart.</summary>
+    public const string GlossaryDistinction = "content.glossary_entry.distinction";
+
+    /// <summary>The column of the key of the entry, wrapped.</summary>
+    public const string GlossaryKey = "content.glossary_entry.dek_wrapped";
+
+    private static readonly string[] Seedable =
+    [
+        RawText, SanitizedText, SanitizationTrail, Occurrences, PseudonymizedText, Entries, Origin, RequestText, CriterionQuestion, CriterionDecision, CriterionReason,
+        GlossaryTerm, GlossaryMeaning, GlossaryContext, GlossaryExample, GlossaryCommonMeaning, GlossaryDistinction,
+    ];
+
+    private static readonly string[] KeyColumns = [ItemKey, MapKey, OriginKey, DateShiftKey, RequestKey, CriterionKey, GlossaryKey];
 
     /// <summary>
     /// The columns whose value is drawn, not chosen, so no text of the seeding can be searched for in them: a few digits would be found by chance anywhere in a copy. They are
@@ -150,6 +175,12 @@ internal static class OpaqueStorage
         Assert.Equal(
             CriterionOutcome.Recorded,
             await world.Criteria.RecordAsync(1, 3, new(texts[CriterionQuestion], texts[CriterionDecision], texts[CriterionReason]), TestContext.Current.CancellationToken));
+        var entry = new GlossaryDraft(texts[GlossaryTerm], texts[GlossaryMeaning], texts[GlossaryContext], texts[GlossaryExample])
+        {
+            CommonMeaning = texts[GlossaryCommonMeaning],
+            Distinction = texts[GlossaryDistinction],
+        };
+        Assert.Equal(GlossaryOutcome.Recorded, (await world.Glossary.RecordAsync(1, 3, entry, TestContext.Current.CancellationToken)).Outcome);
         Assert.Equal(DateShiftOutcome.Kept, (await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken)).Outcome);
         await AssertEveryMarkedColumnHoldsSomethingAsync(world, marked);
         return new Material(texts, marker) { Keys = await KeysInClearAsync(world), SeededFrom = seededFrom };

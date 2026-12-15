@@ -1,5 +1,6 @@
 @using Core.Host.Domains
 @using Core.Host.Endpoints
+@using Core.Persistence.Content.Assigning
 @using Core.Persistence.Domains
 <h1>Início</h1>
 
@@ -11,9 +12,9 @@
 @if (Working is { } working)
 {
     <p id="inicio-dominio" class="status">Você trabalha em <strong>@working.Domain</strong> como @working.Function.</p>
-    @if (Frame.Menu.Count == 0)
+    @if (Work is { } work)
     {
-        <Notice>as telas da @working.Function.ToLowerInvariant() chegam numa fase seguinte. Aqui, por ora, só o início.</Notice>
+        <p id="inicio-itens" class="status">@(work.Items == 0 ? WorkListScreen.Nothing : $"Você tem {WorkListScreen.Counted(work)}.")</p>
     }
 }
 
@@ -74,6 +75,10 @@ else if (Frame.Menu.Count == 0)
     /// <summary>The grants of the one who entered, in force or not, never another person's; the start shows only those in force.</summary>
     [Parameter]
     public IReadOnlyList<PersonGrant> Grants { get; set; } = Array.Empty<PersonGrant>();
+
+    /// <summary>What the one who annotates in the domain of work still has to do there; none for another function.</summary>
+    [Parameter]
+    public WorkTotals? Work { get; set; }
 
     /// <summary>The grant of the domain of work, which the start names first; none when the frame names no domain in force, and then the start names none.</summary>
     private PersonGrant? Working => InForce.FirstOrDefault(grant => grant.Domain == Frame.Active);

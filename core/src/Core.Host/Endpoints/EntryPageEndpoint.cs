@@ -1,5 +1,6 @@
 using Core.Host.Operators;
 using Core.Host.Screens;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Domains;
 using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -102,7 +103,8 @@ internal static class EntryPageEndpoint
     }
 
     /// <summary>The start, with the grants of the one who entered; with no source of grants, or no session, none.</summary>
-    private static async Task<RazorComponentResult<ScreenFrame>> StartAsync(HttpContext context, [FromServices] DomainGrants? source)
+    private static async Task<RazorComponentResult<ScreenFrame>> StartAsync(
+        HttpContext context, [FromServices] DomainGrants? source, [FromServices] WorkList? work, [FromServices] DomainListing? listing)
     {
         var grants = RequestReader.SessionOf(context) is { } person && source is not null
             ? await source.OwnAsync(person, context.RequestAborted).ConfigureAwait(false)
@@ -110,7 +112,17 @@ internal static class EntryPageEndpoint
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(HomeScreen.Grants)] = grants,
+            [nameof(HomeScreen.Work)] = work is not null && listing is not null ? await ToDoAsync(context, grants, work, listing).ConfigureAwait(false) : null,
         };
         return ScreenResult.Of(context, typeof(HomeScreen), "Início", screen);
+    }
+
+    // Only for who annotates in the domain of work: to any other function the start says nothing of items to do.
+    private static async Task<WorkTotals?> ToDoAsync(HttpContext context, IReadOnlyList<PersonGrant> grants, WorkList work, DomainListing listing)
+    {
+        var domain = await ActiveDomain.OfAsync(context, (name, token) => GrantedDomains.IdOfAsync(listing, name, token)).ConfigureAwait(false);
+        return domain is not null && grants.Any(grant => grant is { RevokedAt: null, Expired: false, Function: PersonFunctions.Annotation } && grant.Domain == domain.Name)
+            ? await work.TotalsAsync(domain.Id, RequestReader.ReaderOf(context), context.RequestAborted).ConfigureAwait(false)
+            : null;
     }
 }

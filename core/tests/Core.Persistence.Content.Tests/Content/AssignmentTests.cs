@@ -5,6 +5,7 @@ using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Domains;
 using Core.Persistence.Tests.Fixtures;
+using Npgsql;
 
 namespace Core.Persistence.Tests.Content;
 
@@ -205,21 +206,28 @@ public sealed class AssignmentTests
     {
         await using var world = await AssignmentWorld.CreateAsync();
         var items = new[] { await world.ItemAsync(), await world.ItemAsync() };
-        await world.Content.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-nova', 'Anotação'), ('zqx-nova-arbitra', 'Arbitragem')");
-        var (annotator, arbiter) = (await world.Content.PersonAsync("zqx-nova"), await world.Content.PersonAsync("zqx-nova-arbitra"));
-        var until = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30));
-        var registry = new DomainGrantRegistry(world.Content.DataSource);
+        await world.Content.Database.RunAsOwnerAsync(
+            "INSERT INTO public.person (name, function_name) VALUES ('zqx-nova', 'Anotação'), ('zqx-nova-b', 'Anotação'), ('zqx-nova-arbitra', 'Arbitragem')");
+        var (byCommand, byCurator) = (await world.Content.PersonAsync("zqx-nova"), await world.Content.PersonAsync("zqx-nova-b"));
+        await using var owner = NpgsqlDataSource.Create(world.Content.Database.OwnerConnectionString);
+        var screen = new DomainGrantRegistry(world.Content.DataSource);
 
         var outcomes = new[]
         {
-            await registry.GrantAsync("zqx-nova", "zqx-domain-a", new DomainGrantTerms(until, "zqx-finalidade: os testes", "zqx-termo/1", "Anotação"), Token),
-            await registry.GrantAsync("zqx-nova-arbitra", "zqx-domain-a", new DomainGrantTerms(until, "zqx-finalidade: os testes", "zqx-termo/1", "Arbitragem"), Token),
+            await new DomainGrantRegistry(owner).GrantAsync("zqx-nova", "zqx-domain-a", Terms("Anotação"), Token),
+            await screen.GrantAsync(world.Curator, "zqx-nova-b", "zqx-domain-a", Terms("Anotação"), Token),
+            await screen.GrantAsync(world.Curator, "zqx-nova-arbitra", "zqx-domain-a", Terms("Arbitragem"), Token),
         };
 
-        Assert.Equal([DomainGrantOutcome.Granted, DomainGrantOutcome.Granted], outcomes);
-        Assert.Equal((string.Join(',', items), string.Empty), (await world.MineAsync(annotator), await world.MineAsync(arbiter)));
-        var written = Assert.Single(await world.EventsAsync()).Split('|');
-        Assert.Equal(("domain_grant", "assignment_made", $"pessoa/{annotator}", "system"), (written[0], written[2], written[4], written[5]));
+        Assert.All(outcomes, outcome => Assert.Equal(DomainGrantOutcome.Granted, outcome));
+        var all = string.Join(',', items);
+        Assert.Equal((all, all), (await world.MineAsync(byCommand), await world.MineAsync(byCurator)));
+        Assert.Equal(string.Empty, await world.MineAsync(await world.Content.PersonAsync("zqx-nova-arbitra")));
+        var written = (await world.EventsAsync()).Select(line => line.Split('|')).Select(part => (part[0], part[2], part[4], part[5]));
+        Assert.Equal([("domain_grant", "assignment_made", $"pessoa/{byCommand}", "system"), ("domain_grant", "assignment_made", $"pessoa/{byCurator}", "system")], written);
+
+        static DomainGrantTerms Terms(string function) =>
+            new(DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30)), "zqx-finalidade: os testes", "zqx-termo/1", function);
     }
 
     [DatabaseFact]

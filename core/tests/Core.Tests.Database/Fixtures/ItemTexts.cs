@@ -81,6 +81,22 @@ public static class ItemTexts
             Map = [new NewMapEntry(Marker(), "original sintetico zqx", false, OccurrenceDestination.Pseudonymize)],
         };
 
+    /// <summary>
+    /// The statements that write so many items of one sealed byte, each with its map, in the batch seeded for the domain, as the owner and in one transaction: a pseudonymized text is
+    /// held only with a map written in the same transaction.
+    /// </summary>
+    /// <param name="domain">The domain, whose batch holds the same number.</param>
+    /// <param name="count">How many items.</param>
+    public static string[] Rows(int domain, int count) =>
+    [
+        $"SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '{domain}', true)",
+        VersionRow(domain),
+        "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, sanitization_trail, "
+        + $"sanitization_counts) SELECT {domain}, {domain}, '\x01', '\x02', '\x05', 1, '\x03', '{Version}', '\x04', '{{0}}' FROM generate_series(1, {count})",
+        "INSERT INTO content.reversal_map (domain_id, batch_id, item_id, entries, dek_epoch, dek_wrapped) "
+        + $"SELECT domain_id, batch_id, id, '\x06', 1, '\x07' FROM content.item_text WHERE domain_id = {domain}",
+    ];
+
     /// <summary>A marker of a person drawn at random, so that tests sharing the database do not draw the same one.</summary>
     public static string Marker() => $"PESSOA_{RandomNumberGenerator.GetInt32(100_000_000):D8}";
 

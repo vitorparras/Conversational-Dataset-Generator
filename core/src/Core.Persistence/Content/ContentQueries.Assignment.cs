@@ -77,9 +77,6 @@ public static partial class ContentQueries
     /// <summary>How far the progress <c>p</c> is: none decided, closed when nobody is lacking, or waiting for another.</summary>
     private const string Standing = "CASE WHEN p.decided = 0 THEN 'none' WHEN p.lacking = 0 THEN 'closed' ELSE 'waiting' END";
 
-    /// <summary>How far the annotation of each of the items given is.</summary>
-    internal const string ReadAnnotationStandings = "SELECT p.item_id, " + Standing + " FROM (" + ReadItemsProgress + ") p WHERE p.item_id = ANY (@items::bigint[])";
-
     /// <summary>Every row of the assignments of the domain declared, for the copy of the data.</summary>
     internal const string ReadCopyAssignment = "SELECT pg_catalog.to_jsonb(t)::text FROM content.assignment t ORDER BY id";
 }

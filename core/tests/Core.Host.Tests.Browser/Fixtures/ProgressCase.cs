@@ -30,7 +30,7 @@ internal static class ProgressCase
         Prepare = async database =>
         {
             await database.RunAsOwnerAsync([$"INSERT INTO public.domain (name) VALUES ('{Granted}')", .. SeededBatches.Statements(1)]);
-            await database.RunAsOwnerAsync(CollectionCase.ItemsOf(1, CollectionCase.Items));
+            await database.RunAsOwnerAsync(ItemTexts.Rows(1, CollectionCase.Items));
         },
         Finish = async host =>
         {

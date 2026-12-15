@@ -15,7 +15,7 @@ internal static class MarkingFormEndpoint
 {
     internal const string Route = "/annotations/form/{item}";
 
-    internal const string ConversationRoute = "/annotations/form/conversation/{conversation}";
+    internal const string BatchRoute = "/annotations/form/conversation/{conversation}";
 
     private static readonly ScreenAccess Access = ScreenAccess.Unlisted(PersonFunctions.Annotation);
 
@@ -23,7 +23,7 @@ internal static class MarkingFormEndpoint
     {
         Declare(endpoints.MapGet(Route, OfItemAsync), "OpenAnnotationForm", "Abre o formulário de anotação de um item: a ficha da carga e a sugestão a mostrar, sem nada marcado.");
         Declare(
-            endpoints.MapGet(ConversationRoute, OfConversationAsync), "OpenConversationAnnotationForm",
+            endpoints.MapGet(BatchRoute, OfBatchAsync), "OpenConversationAnnotationForm",
             "Abre o formulário de anotação de uma conversa inteira: a ficha da carga e a sugestão a mostrar, sem nada marcado.");
     }
 
@@ -40,11 +40,11 @@ internal static class MarkingFormEndpoint
     private static Task<IResult> OfItemAsync(long item, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] MarkingDesk desk) =>
         OpenAsync((item, null), context, listing, store, desk);
 
-    private static Task<IResult> OfConversationAsync(
-        long conversation, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] MarkingDesk desk) =>
-        OpenAsync((null, conversation), context, listing, store, desk);
+    private static Task<IResult> OfBatchAsync(
+        [FromRoute(Name = "conversation")] long batch, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] MarkingDesk desk) =>
+        OpenAsync((null, batch), context, listing, store, desk);
 
-    private static async Task<IResult> OpenAsync((long? Item, long? Conversation) asked, HttpContext context, DomainListing? listing, Annotations? store, MarkingDesk desk)
+    private static async Task<IResult> OpenAsync((long? Item, long? Batch) asked, HttpContext context, DomainListing? listing, Annotations? store, MarkingDesk desk)
     {
         if (listing is null || store is null)
         {
@@ -57,7 +57,7 @@ internal static class MarkingFormEndpoint
             return NotFound();
         }
 
-        var target = new ServedForm(RequestReader.ReaderOf(context), domain.Id, asked.Item, asked.Conversation);
+        var target = new ServedForm(RequestReader.ReaderOf(context), domain.Id, asked.Item, asked.Batch);
         if (!await MarkingTarget.ReachesAsync(store, target, context.RequestAborted))
         {
             return NotFound();

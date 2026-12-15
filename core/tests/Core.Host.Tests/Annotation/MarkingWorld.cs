@@ -73,6 +73,8 @@ internal sealed class MarkingWorld : IAsyncDisposable
             [
                 .. SeededBatches.Statements(SubmissionWorld.Domain, SubmissionWorld.OtherDomain),
                 $"INSERT INTO public.derivation_label (label) VALUES {string.Join(", ", ReversalScreensWorld.Labels.Select(label => $"('{label}')"))}",
+                $"SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '{SubmissionWorld.Domain}', true)",
+                ItemTexts.VersionRow(SubmissionWorld.Domain),
             ]);
         var writer = new ContentWriter(source, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person));
         var items = new List<long>();
@@ -118,7 +120,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
         await submissions.Database.RunAsOwnerAsync(SeededBatches.StatementsOfForm(SubmissionWorld.Domain, form));
         var batch = long.Parse(Assert.Single(await ReadAsync("SELECT max(id)::text FROM content.ingestion_batch")), CultureInfo.InvariantCulture);
         var written = await new ContentWriter(submissions.DataSource, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person))
-            .AddPseudonymizedItemAsync(SubmissionWorld.Domain, batch, ItemTexts.PseudonymizedItem("zqx-bruto", null, text), Token);
+            .AddPseudonymizedItemAsync(SubmissionWorld.Domain, batch, ItemTexts.PseudonymizedItem("zqx-bruto", "zqx-limpo", text), Token);
         return (batch, Assert.NotNull(written.ItemId));
     }
 

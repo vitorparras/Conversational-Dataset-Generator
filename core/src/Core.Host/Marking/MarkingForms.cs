@@ -36,7 +36,7 @@ internal sealed class MarkingForms
     /// <summary>What the load served, when it is known, unexpired, and was served to the same person for the same target of the same domain; otherwise none.</summary>
     internal ServedForm? Of(string? load, ServedForm asked) =>
         load is not null && served.TryGetValue(load, out var kept) && time.GetUtcNow() < kept.Until
-            && (kept.Form.Reader, kept.Form.Domain, kept.Form.Item, kept.Form.Conversation) == (asked.Reader, asked.Domain, asked.Item, asked.Conversation)
+            && (kept.Form.Reader, kept.Form.Domain, kept.Form.Item, kept.Form.Batch) == (asked.Reader, asked.Domain, asked.Item, asked.Batch)
             ? kept.Form
             : null;
 }
@@ -45,8 +45,8 @@ internal sealed class MarkingForms
 /// <param name="Reader">The person of the session it was served to.</param>
 /// <param name="Domain">The domain of the session.</param>
 /// <param name="Item">The item the form is of; none when it is of a conversation.</param>
-/// <param name="Conversation">The conversation the form is of; none when it is of an item.</param>
-internal sealed record ServedForm(long Reader, int Domain, long? Item, long? Conversation = null)
+/// <param name="Batch">The conversation the form is of, which is a batch; none when it is of an item.</param>
+internal sealed record ServedForm(long Reader, int Domain, long? Item, long? Batch = null)
 {
     /// <summary>The clearance of the text of the item when the form was opened, which a span is written with; none when there was no text to read.</summary>
     public long? Clearance { get; init; }

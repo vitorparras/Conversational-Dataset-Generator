@@ -21,7 +21,7 @@ public static partial class ContentQueries
 
     /// <summary>Whether the batch is a conversation of the domain declared, accepted, which is what is annotated as a whole above its messages.</summary>
     internal const string ReadConversationReached =
-        "SELECT EXISTS (SELECT 1 FROM content.ingestion_batch WHERE id = @id AND state = 'accepted' AND declared_form = 'conversation')";
+        "SELECT true FROM content.ingestion_batch WHERE id = @id AND state = 'accepted' AND declared_form = 'conversation'";
 
     /// <summary>The item, the limits of the span and whether it is stale, of an annotation of a span the actor reaches.</summary>
     internal const string ReadAnnotatedSpan = "SELECT a.item_id, a.span_start, a.span_end, EXISTS (SELECT 1 FROM content.annotation_stale s WHERE s.annotation_id = a.id) "

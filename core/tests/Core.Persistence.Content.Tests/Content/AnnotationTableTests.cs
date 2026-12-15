@@ -94,7 +94,7 @@ public sealed class AnnotationTableTests
 
         var changedByOwner = await Assert.ThrowsAsync<PostgresException>(() => world.OwnerInDomainAsync(1, Change));
         var removedByOwner = await Assert.ThrowsAsync<PostgresException>(() => world.OwnerInDomainAsync(1, Remove));
-        var truncatedByOwner = await Assert.ThrowsAsync<PostgresException>(() => world.ScalarAsync("TRUNCATE content.annotation"));
+        var truncatedByOwner = await Assert.ThrowsAsync<PostgresException>(() => world.ScalarAsync("TRUNCATE content.annotation CASCADE"));
         var changedByApplication = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAsync(1, Change));
         var removedByApplication = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAsync(1, Remove));
 

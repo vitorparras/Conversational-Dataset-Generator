@@ -125,7 +125,7 @@ internal static class MarkingEndpoint
         var provenance = ProvenanceRule.Of(served.Suggestion, judged);
         return new(served.Domain, served.Reader, version, served.Item)
         {
-            BatchId = served.Conversation,
+            BatchId = served.Batch,
             Categories = judged.Categories.Count == 0 ? null : string.Join('\n', judged.Categories),
             Principal = judged.Principal,
             PrincipalDerived = judged.PrincipalDerived,

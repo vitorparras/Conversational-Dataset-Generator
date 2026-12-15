@@ -10,8 +10,8 @@ namespace Core.Host.Marking;
 internal static class MarkingTarget
 {
     /// <summary>Whether the item, or the conversation, is one of the domain of the session.</summary>
-    internal static Task<bool> ReachesAsync(Annotations store, ServedForm target, CancellationToken cancellationToken) => target.Conversation is { } conversation
-        ? store.ReachesConversationAsync(target.Reader, target.Domain, conversation, cancellationToken)
+    internal static Task<bool> ReachesAsync(Annotations store, ServedForm target, CancellationToken cancellationToken) => target.Batch is { } batch
+        ? store.ReachesConversationAsync(target.Reader, target.Domain, batch, cancellationToken)
         : store.ReachesAsync(target.Reader, target.Domain, target.Item ?? 0, cancellationToken);
 
     /// <summary>

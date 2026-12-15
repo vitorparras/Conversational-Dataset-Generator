@@ -10,5 +10,5 @@ namespace Core.Host.Marking;
 /// <param name="Assignments">Says whether the item is assigned to the person.</param>
 /// <param name="Reading">Opens the text a span is measured on, the reading recorded.</param>
 /// <param name="Forms">What each load of the form served.</param>
-/// <param name="Taxonomy">The version in force in the domain of the session.</param>
-internal sealed record MarkingParts(Annotations Store, Assignments Assignments, ReadingDesk Reading, MarkingForms Forms, Taxonomy Taxonomy);
+/// <param name="InForce">The version in force in the domain of the session.</param>
+internal sealed record MarkingParts(Annotations Store, Assignments Assignments, ReadingDesk Reading, MarkingForms Forms, Taxonomy InForce);

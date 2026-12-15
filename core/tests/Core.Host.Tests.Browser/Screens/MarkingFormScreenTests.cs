@@ -8,8 +8,8 @@ using static Microsoft.Playwright.Assertions;
 namespace Core.Host.Tests.Browser.Screens;
 
 /// <summary>
-/// The form of the annotation (issue 127) in a real Chromium, over the host with the real gates and the real route: the key of a category checks its box at once outside a field of text
-/// and only types inside one, the principal is chosen with the arrows, the button that records is in sight without scrolling, and the form passes the accessibility check on both sizes.
+/// The form of the annotation in a real Chromium, over the host with the real gates and the real route: the key of a category checks its box at once outside a field of text
+/// and only types inside one, the principal is chosen with the arrows, the button that records is in sight without scrolling, a refusal takes the focus to the group it is about, and the form passes the accessibility check on both sizes.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostFixture reversal) : IClassFixture<ReversalHostFixture>
@@ -95,6 +95,20 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
 
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "anotacao-formulario");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "anotacao-formulario");
+    }
+
+    [Fact]
+    public async Task RefusalTakesTheFocusToThePrincipalAndKeepsWhatWasMarked()
+    {
+        await using var tab = await OpenAsync();
+        await tab.Page.Locator(First).CheckAsync();
+
+        await tab.Page.Locator("#gravar").ClickAsync();
+
+        await Expect(tab.Page.GetByText("Escolha a principal, ou o empate entre as marcadas.")).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator($"input[name={MarkingForm.PrincipalField}][value=zqx-cat-a]")).ToBeFocusedAsync();
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "anotacao-formulario-recusado");
     }
 
     private async Task<BrowserTab> OpenAsync()

@@ -6,7 +6,7 @@
     <h2 id="anotacao-titulo" tabindex="-1" autofocus="@Unplaced">Anotação</h2>
     @if (Shown is null)
     {
-        <Notice Kind="Notice.Tone.Info">@NoTaxonomy</Notice>
+        <Notice Kind="Notice.Tone.Info">@NothingInForce</Notice>
     }
     else
     {
@@ -18,17 +18,17 @@
                 <Notice Kind="Notice.Tone.Error">@Refusal</Notice>
             }
             <p class="field__hint">Todos os campos são obrigatórios.</p>
-            <fieldset class="choices" aria-describedby="@CategoryErrorId">
+            <fieldset class="choices" aria-describedby="@ChoiceErrorId">
                 <legend class="field__label">Categorias</legend>
-                @if (CategoryErrorId is not null)
+                @if (ChoiceErrorId is not null)
                 {
-                    <p id="@CategoryErrorId" class="field__error" role="alert">Marque pelo menos uma categoria.</p>
+                    <p id="@ChoiceErrorId" class="field__error" role="alert">Marque pelo menos uma categoria.</p>
                 }
-                @foreach (var category in Shown.Taxonomy.Categories)
+                @foreach (var category in Shown.InForce.Categories)
                 {
                     <div class="choices__entry">
-                        <Checkbox Id="@($"{CategoryField}-{category.Id}")" Name="@CategoryField" Value="@category.Id" Caption="@category.Label" Checked="@Shown.Given.Categories.Contains(category.Id)"
-                                  Shortcut="@category.Key" Hint="@HintOf(category)" ErrorOf="@CategoryErrorId" Autofocus="@(CategoryErrorId is not null && category == Shown.Taxonomy.Categories[0])">
+                        <Checkbox Id="@($"{ChoiceField}-{category.Id}")" Name="@ChoiceField" Value="@category.Id" Caption="@category.Label" Checked="@Shown.Given.Choices.Contains(category.Id)"
+                                  Shortcut="@category.Key" Hint="@HintOf(category)" ErrorOf="@ChoiceErrorId" Autofocus="@(ChoiceErrorId is not null && category == Shown.InForce.Categories[0])">
                             @if (Shown.Suggestion?.Categories.Contains(category.Id) is true)
                             {
                                 <StateMark>@Suggested</StateMark>
@@ -46,11 +46,11 @@
             </fieldset>
             <ChoiceGroup Name="@PrincipalField" Legend="Principal" Options="PrincipalOptions()" Value="@Shown.Given.Principal" Error="@PrincipalError" Autofocus="@(PrincipalError is not null)"
                          Required="true" Inline="true" />
-            @if (Shown.Taxonomy.Axes.Count > 0)
+            @if (Shown.InForce.Axes.Count > 0)
             {
                 <section id="@DimensionsId" aria-labelledby="dimensoes-titulo">
                     <h3 id="dimensoes-titulo">Dimensões</h3>
-                    @foreach (var axis in Shown.Taxonomy.Axes)
+                    @foreach (var axis in Shown.InForce.Axes)
                     {
                         <ChoiceGroup Name="@AxisFieldOf(axis.Id)" Legend="@axis.Id" Options="@([.. axis.Values.Select(value => new ChoiceGroup.Option(value, value))])"
                                      Value="@Shown.Given.Axes.GetValueOrDefault(axis.Id)" Error="@(Unvalued(axis) ? $"Escolha um valor para {axis.Id}." : null)"
@@ -71,10 +71,10 @@
     public enum Problem
     {
         None,
-        NoCategory,
+        NothingMarked,
         PrincipalMissing,
         PrincipalOutside,
-        TieWithOneCategory,
+        TieOfOne,
         AxisWithoutValue,
 
         /// <summary>What was sent does not fit the version in force, which no choice of this page gives.</summary>
@@ -88,7 +88,7 @@
     }
 
     /// <summary>The form of one item: the taxonomy in force, the opening the page is sent back with, and what it gives back when it was refused.</summary>
-    public sealed record View(long Item, Taxonomy Taxonomy, string Opening)
+    public sealed record View(long Item, Taxonomy InForce, string Opening)
     {
         /// <summary>What the load suggested, shown as a mark and never as a choice made; none when nothing was suggested.</summary>
         public Suggestion? Suggestion { get; init; }
@@ -99,7 +99,7 @@
     }
 
     /// <summary>What the person marked: the categories, the principal or <see cref="Tie"/>, and the value of each axis.</summary>
-    public sealed record Marked(IReadOnlyList<string> Categories, string? Principal, IReadOnlyDictionary<string, string> Axes)
+    public sealed record Marked(IReadOnlyList<string> Choices, string? Principal, IReadOnlyDictionary<string, string> Axes)
     {
         public static Marked Nothing { get; } = new([], null, new Dictionary<string, string>(StringComparer.Ordinal));
     }
@@ -111,7 +111,7 @@
 
     internal const string OpeningField = "abertura";
 
-    internal const string CategoryField = "categoria";
+    internal const string ChoiceField = "categoria";
 
     internal const string PrincipalField = "principal";
 
@@ -121,11 +121,12 @@
     /// <summary>The principal that says the marked ones tie: no category has it, since an identifier begins with a letter or a digit.</summary>
     internal const string Tie = "_empate";
 
+    /// <summary>The key of the tie, which the core reserves: no taxonomy loads giving it to a category.</summary>
     internal const string TieKey = "e";
 
     internal const string Suggested = "Sugerida";
 
-    internal const string NoTaxonomy = "Este domínio não tem taxonomia carregada, e por isso nada pode ser anotado aqui.";
+    internal const string NothingInForce = "Este domínio não tem taxonomia carregada, e por isso nada pode ser anotado aqui.";
 
     /// <summary>The form; none when the domain has no taxonomy loaded.</summary>
     [Parameter]
@@ -139,35 +140,34 @@
 
     private string Refusal => Shown!.Refused switch
     {
-        Problem.Expired => "O formulário venceu e nada foi gravado. Confira o que está marcado e grave de novo.",
+        Problem.Expired => "O formulário venceu e este envio não gravou nada. Se você ainda não tinha gravado este item, confira o que está marcado e grave de novo.",
         Problem.NotRecorded => "A anotação não foi gravada. O que você marcou continua aqui; grave de novo em instantes.",
         Problem.Unfit => "Nada foi gravado: o que chegou não cabe na taxonomia em vigor. Confira o que está marcado e grave de novo.",
         _ => "Nada foi gravado: corrija o campo apontado.",
     };
 
-    private string? CategoryErrorId => Shown!.Refused == Problem.NoCategory ? $"{CategoryField}-erro" : null;
+    private string? ChoiceErrorId => Shown!.Refused == Problem.NothingMarked ? $"{ChoiceField}-erro" : null;
 
     private string? PrincipalError => Shown!.Refused switch
     {
         Problem.PrincipalMissing => "Escolha a principal, ou o empate entre as marcadas.",
         Problem.PrincipalOutside => "A principal precisa ser uma das categorias marcadas.",
-        Problem.TieWithOneCategory => "O empate pede pelo menos duas categorias marcadas.",
+        Problem.TieOfOne => "O empate pede pelo menos duas categorias marcadas.",
         _ => null,
     };
 
-    // A taxonomy that gives the key of the tie to a category keeps it: the tie is then chosen without a key.
     private IReadOnlyList<ChoiceGroup.Option> PrincipalOptions() =>
     [
-        .. Shown!.Taxonomy.Categories.Select(category => new ChoiceGroup.Option(category.Id, category.Label)),
-        new(Tie, "Empate entre as marcadas") { Shortcut = Shown.Taxonomy.Categories.Any(category => category.Key == TieKey) ? null : TieKey },
+        .. Shown!.InForce.Categories.Select(category => new ChoiceGroup.Option(category.Id, category.Label)),
+        new(Tie, "Empate entre as marcadas") { Shortcut = TieKey },
     ];
 
-    private DimensionAxis? FirstUnvalued => Shown!.Taxonomy.Axes.FirstOrDefault(Unvalued);
+    private DimensionAxis? FirstUnvalued => Shown!.InForce.Axes.FirstOrDefault(Unvalued);
 
     private bool Unvalued(DimensionAxis axis) => Shown!.Refused == Problem.AxisWithoutValue && !Shown.Given.Axes.ContainsKey(axis.Id);
 
-    private string HintOf(TaxonomyCategory category) =>
-        Shown!.Taxonomy.Categories.FirstOrDefault(other => other.Id == category.Parent) is { } parent ? $"{category.Definition} Subcategoria de {parent.Label}." : category.Definition;
+    private string HintOf(TaxonomyCategory choice) =>
+        Shown!.InForce.Categories.FirstOrDefault(other => other.Id == choice.Parent) is { } parent ? $"{choice.Definition} Subcategoria de {parent.Label}." : choice.Definition;
 
     private static string Examples(IReadOnlyList<string> examples) => examples.Count == 0 ? "Nenhum exemplo." : string.Join("; ", examples);
 }

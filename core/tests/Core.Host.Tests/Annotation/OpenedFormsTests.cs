@@ -53,7 +53,7 @@ public sealed class OpenedFormsTests
     [Fact]
     public async Task TwoSendingsAtOnceAndOneAfterRecordOnce()
     {
-        var opened = new OpenedForm(Target, "zqx-ficha");
+        var opened = new OpenedForm("zqx-ficha");
         var written = 0;
         var held = new TaskCompletionSource<MarkingAnswer>();
         Task<MarkingAnswer> RecordAsync()
@@ -75,7 +75,7 @@ public sealed class OpenedFormsTests
     [Fact]
     public async Task WhatWroteNothingOrFailedCanBeSentAgain()
     {
-        var opened = new OpenedForm(Target, "zqx-ficha");
+        var opened = new OpenedForm("zqx-ficha");
 
         _ = await opened.RecordOnceAsync(() => Task.FromResult(new MarkingAnswer(AnnotationDefect.PrincipalMissing, null)));
         _ = await opened.RecordOnceAsync(() => Task.FromResult(new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.NotRecorded))));

@@ -165,13 +165,16 @@ internal sealed class MarkingWorld : IAsyncDisposable
         return (response.StatusCode, await BodyAsync(response));
     }
 
-    /// <summary>The screen of the item given as the browser asks it, as the person of the session unless another is given, with the mark of its query; with fields, the form posted, a field as often as it comes.</summary>
-    internal async Task<Reply> ScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null, string mark = "")
+    /// <summary>The submissions the world is built on, whose chain a test holds.</summary>
+    internal SubmissionWorld Submissions => submissions;
+
+    /// <summary>The screen of the item given as the browser asks it, as the person of the session unless another is given, with the mark of its query; with fields, the form posted, a field as often as it comes, until the browser leaves.</summary>
+    internal async Task<Reply> ScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null, string mark = "", CancellationToken leaving = default)
     {
         using var request = new HttpRequestMessage(fields is null ? HttpMethod.Get : HttpMethod.Post, new Uri($"{ScreenPaths.MarkingItemOf(item)}?{mark}", UriKind.Relative));
         request.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);
         request.Content = fields is null ? null : new FormUrlEncodedContent(fields);
-        using var response = await Host.SendAsync(request, person is { } other ? Host.Sessions.Open(other) : session, encrypted: true, Token);
+        using var response = await Host.SendAsync(request, person is { } other ? Host.Sessions.Open(other) : session, encrypted: true, leaving == default ? Token : leaving);
         return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
     }
 

@@ -27,7 +27,7 @@ internal static class MarkingRecording
             return Refused(AnnotationDefect.LoadRefused);
         }
 
-        var verdict = AnnotationCheck.Judge(parts.Taxonomy, asked);
+        var verdict = AnnotationCheck.Judge(parts.InForce, asked);
         if (verdict.Label is not { } label)
         {
             return Refused(verdict.Defect);
@@ -39,7 +39,7 @@ internal static class MarkingRecording
             return Refused(misplaced);
         }
 
-        var row = RowOf(served, parts.Taxonomy.Version, asked, label) with { Span = span };
+        var row = RowOf(served, parts.InForce.Version, asked, label) with { Span = span };
         return new MarkingAnswer(null, await parts.Store.RecordAsync(row, cancellationToken).ConfigureAwait(false)) { Row = row };
     }
 

@@ -43,7 +43,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   hora e não dispara em campo de texto
   ([0010](../decisoes/0010-tecnologia-da-interface.md)).
 - A principal é um grupo de botões de rádio, com "Empate entre as marcadas" por último. A tecla do
-  empate é "E", e o empate fica sem tecla quando uma categoria da taxonomia já a usa.
+  empate é "E", que nenhuma categoria da taxonomia pode usar.
 - As dimensões ficam numa área separada, com um grupo por eixo declarado. Domínio sem eixo não
   mostra a área.
 - A sugestão é uma marca ao lado da categoria e nunca vem marcada.

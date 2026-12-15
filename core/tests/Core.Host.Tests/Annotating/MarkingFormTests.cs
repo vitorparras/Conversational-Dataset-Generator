@@ -77,16 +77,6 @@ public sealed class MarkingFormTests
     }
 
     [Fact]
-    public async Task KeyATaxonomyGivesACategoryIsNeverAlsoTheOneOfTheTie()
-    {
-        var taken = Synthetic with { Categories = [Synthetic.Categories[0] with { Key = MarkingForm.TieKey }, Synthetic.Categories[2]] };
-
-        var page = await RenderAsync(new(7, taken, "zqx-abertura"));
-
-        Assert.Equal("zqx-cat-a", Assert.Single(page.QuerySelectorAll<IHtmlInputElement>($"[data-shortcut={MarkingForm.TieKey}]")).Value);
-    }
-
-    [Fact]
     public async Task SuggestionIsMarkedNeverChecked()
     {
         var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Suggestion = new Suggestion(["zqx-cat-a", "zqx-cat-b"], "zqx-cat-b") });
@@ -108,10 +98,10 @@ public sealed class MarkingFormTests
     }
 
     [Theory]
-    [InlineData(MarkingForm.Problem.NoCategory, "categoria-erro", "Marque pelo menos uma categoria.", "categoria", "zqx-cat-a")]
+    [InlineData(MarkingForm.Problem.NothingMarked, "categoria-erro", "Marque pelo menos uma categoria.", "categoria", "zqx-cat-a")]
     [InlineData(MarkingForm.Problem.PrincipalMissing, "principal-erro", "Escolha a principal, ou o empate entre as marcadas.", "principal", "zqx-cat-a")]
     [InlineData(MarkingForm.Problem.PrincipalOutside, "principal-erro", "A principal precisa ser uma das categorias marcadas.", "principal", "zqx-cat-a")]
-    [InlineData(MarkingForm.Problem.TieWithOneCategory, "principal-erro", "O empate pede pelo menos duas categorias marcadas.", "principal", "zqx-cat-a")]
+    [InlineData(MarkingForm.Problem.TieOfOne, "principal-erro", "O empate pede pelo menos duas categorias marcadas.", "principal", "zqx-cat-a")]
     [InlineData(MarkingForm.Problem.AxisWithoutValue, "eixo-zqx-outro-erro", "Escolha um valor para zqx-outro.", "eixo-zqx-outro", "sim")]
     public async Task RefusalIsBesideItsGroupWhichTakesTheFocus(MarkingForm.Problem refused, string error, string said, string field, string value)
     {
@@ -128,7 +118,7 @@ public sealed class MarkingFormTests
     }
 
     [Theory]
-    [InlineData(MarkingForm.Problem.Expired, "O formulário venceu e nada foi gravado.")]
+    [InlineData(MarkingForm.Problem.Expired, "O formulário venceu e este envio não gravou nada.")]
     [InlineData(MarkingForm.Problem.NotRecorded, "A anotação não foi gravada.")]
     [InlineData(MarkingForm.Problem.Unfit, "não cabe na taxonomia em vigor")]
     public async Task RefusalOfNoGroupIsSaidAtTheTopWhichTakesTheFocus(MarkingForm.Problem refused, string said)
@@ -155,11 +145,11 @@ public sealed class MarkingFormTests
     {
         var page = await RenderAsync(null);
 
-        Assert.Contains(MarkingForm.NoTaxonomy, page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Contains(MarkingForm.NothingInForce, page.Body!.TextContent, StringComparison.Ordinal);
         Assert.Empty(page.QuerySelectorAll("form, input, button"));
     }
 
-    private static List<IHtmlInputElement> Boxes(IHtmlDocument page) => [.. page.QuerySelectorAll<IHtmlInputElement>($"input[type=checkbox][name={MarkingForm.CategoryField}]")];
+    private static List<IHtmlInputElement> Boxes(IHtmlDocument page) => [.. page.QuerySelectorAll<IHtmlInputElement>($"input[type=checkbox][name={MarkingForm.ChoiceField}]")];
 
     private static List<IHtmlInputElement> Radios(IHtmlDocument page, string field) => [.. page.QuerySelectorAll<IHtmlInputElement>($"input[type=radio][name={field}]")];
 

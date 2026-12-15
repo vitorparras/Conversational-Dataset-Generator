@@ -9,14 +9,7 @@ internal sealed class OpenedForm
 
     private Task<MarkingAnswer>? recording;
 
-    internal OpenedForm(ServedForm target, string load)
-    {
-        Target = target;
-        Load = load;
-    }
-
-    /// <summary>The person, the domain and the item it was shown for.</summary>
-    internal ServedForm Target { get; }
+    internal OpenedForm(string load) => Load = load;
 
     /// <summary>The load of the form, which never leaves the server.</summary>
     internal string Load { get; }

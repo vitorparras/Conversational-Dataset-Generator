@@ -51,10 +51,10 @@ internal static class MarkingFormPost
     private static Posted Expired(MarkingSources sources, ServedForm target, MarkingForm.Marked given) =>
         new(null, MarkingFormPage.Open(sources, target) is { } opened ? opened with { Given = given, Refused = MarkingForm.Problem.Expired } : null);
 
-    private static MarkingForm.Marked GivenOf(IFormCollection form, Taxonomy taxonomy)
+    private static MarkingForm.Marked GivenOf(IFormCollection form, Taxonomy inForce)
     {
-        var axes = taxonomy.Axes.Select(axis => (axis.Id, Value: form[MarkingForm.AxisFieldOf(axis.Id)].ToString())).Where(axis => axis.Value.Length > 0);
-        return new MarkingForm.Marked(Sent(form, MarkingForm.CategoryField), Sent(form, MarkingForm.PrincipalField).FirstOrDefault(), axes.ToDictionary(axis => axis.Id, axis => axis.Value, StringComparer.Ordinal));
+        var axes = inForce.Axes.Select(axis => (axis.Id, Value: form[MarkingForm.AxisFieldOf(axis.Id)].ToString())).Where(axis => axis.Value.Length > 0);
+        return new MarkingForm.Marked(Sent(form, MarkingForm.ChoiceField), Sent(form, MarkingForm.PrincipalField).FirstOrDefault(), axes.ToDictionary(axis => axis.Id, axis => axis.Value, StringComparer.Ordinal));
     }
 
     private static AnnotationRequest AskedOf(IFormCollection form, ServedForm target, MarkingForm.Marked given)
@@ -63,7 +63,7 @@ internal static class MarkingFormPost
         return new AnnotationRequest
         {
             Item = target.Item,
-            Categories = given.Categories,
+            Categories = given.Choices,
             Principals = [.. principals.Where(principal => principal != MarkingForm.Tie)],
             Tie = principals.Contains(MarkingForm.Tie, StringComparer.Ordinal),
             Axes = given.Axes,
@@ -74,10 +74,10 @@ internal static class MarkingFormPost
 
     private static MarkingForm.Problem ProblemOf(MarkingAnswer answer) => answer switch
     {
-        { Defect: AnnotationDefect.NoCategory } => MarkingForm.Problem.NoCategory,
+        { Defect: AnnotationDefect.NoCategory } => MarkingForm.Problem.NothingMarked,
         { Defect: AnnotationDefect.PrincipalMissing } => MarkingForm.Problem.PrincipalMissing,
         { Defect: AnnotationDefect.PrincipalOutside } => MarkingForm.Problem.PrincipalOutside,
-        { Defect: AnnotationDefect.TieWithOneCategory } => MarkingForm.Problem.TieWithOneCategory,
+        { Defect: AnnotationDefect.TieWithOneCategory } => MarkingForm.Problem.TieOfOne,
         { Defect: AnnotationDefect.AxisWithoutValue } => MarkingForm.Problem.AxisWithoutValue,
         { Defect: AnnotationDefect.LoadRefused } => MarkingForm.Problem.Expired,
         { Defect: not null } => MarkingForm.Problem.Unfit,

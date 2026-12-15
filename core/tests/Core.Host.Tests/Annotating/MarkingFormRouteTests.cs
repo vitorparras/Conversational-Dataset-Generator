@@ -4,6 +4,7 @@ using Core.Annotation.Suggesting;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Annotation;
+using Core.Host.Tests.Submissions;
 using Core.Persistence.Tests.Fixtures;
 using Core.Tests.Support.Annotation;
 
@@ -21,7 +22,7 @@ public sealed partial class MarkingFormRouteTests
 
     private const string MissingPrincipal = "Escolha a principal, ou o empate entre as marcadas.";
 
-    private const string Expired = "O formulário venceu e nada foi gravado.";
+    private const string Expired = "O formulário venceu e este envio não gravou nada.";
 
     private static readonly string[] Three = ["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b"];
 
@@ -92,6 +93,28 @@ public sealed partial class MarkingFormRouteTests
 
         Assert.All(together, reply => Assert.Equal(HttpStatusCode.SeeOther, reply.Status));
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.MarkingItemOf(world.Item) + "?gravada=antes"), (after.Status, after.Location));
+        Assert.Single(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task SendingTheBrowserAbandonsIsStillRecorded()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var sent = Marked(OpeningOf(await world.ScreenAsync(world.Item)), Three, "zqx-cat-b");
+        using var leaving = new CancellationTokenSource();
+
+        var abandoned = await SubmissionContention.WhilePendingAsync(
+            world.Submissions, () => Record.ExceptionAsync(() => world.ScreenAsync(world.Item, sent, leaving: leaving.Token)).AsTask(), leaving.Cancel);
+
+        Assert.IsAssignableFrom<OperationCanceledException>(abandoned);
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while ((await world.ReadAsync(Rows)).Count == 0)
+        {
+            Assert.True(DateTimeOffset.UtcNow < deadline, "The sending the browser abandoned was never recorded.");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(HttpStatusCode.SeeOther, (await world.ScreenAsync(world.Item, sent)).Status);
         Assert.Single(await world.ReadAsync(Rows));
     }
 
@@ -242,7 +265,7 @@ public sealed partial class MarkingFormRouteTests
     private static List<KeyValuePair<string, string>> Marked(string opening, IEnumerable<string> categories, string? principal, string? axis = "alto")
     {
         List<KeyValuePair<string, string>> fields = [new(MaterialText.ActKey, MarkingForm.RecordAct), new(MarkingForm.OpeningField, opening)];
-        fields.AddRange(categories.Select(category => new KeyValuePair<string, string>(MarkingForm.CategoryField, category)));
+        fields.AddRange(categories.Select(category => new KeyValuePair<string, string>(MarkingForm.ChoiceField, category)));
         if (principal is not null)
         {
             fields.Add(new(MarkingForm.PrincipalField, principal));

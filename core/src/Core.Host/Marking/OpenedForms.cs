@@ -12,7 +12,7 @@ internal sealed class OpenedForms
     private static readonly TimeSpan Lifetime = TimeSpan.FromHours(8);
 
     // shortcut: one entry per page shown until it expires, with no cap per person; cap it if the memory of the host ever grows from it.
-    private readonly ConcurrentDictionary<string, (OpenedForm Form, DateTimeOffset Until)> opened = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, (ServedForm Target, OpenedForm Form, DateTimeOffset Until)> opened = new(StringComparer.Ordinal);
 
     private readonly TimeProvider time;
 
@@ -28,14 +28,14 @@ internal sealed class OpenedForms
         }
 
         var opening = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-        opened[opening] = (new OpenedForm(target, load), now + Lifetime);
+        opened[opening] = (target, new OpenedForm(load), now + Lifetime);
         return opening;
     }
 
     /// <summary>The form opened, when it is known, unexpired, and was shown to the same person for the same item of the same domain; otherwise none.</summary>
     internal OpenedForm? Of(string? opening, ServedForm asked) =>
         opening is not null && opened.TryGetValue(opening, out var kept) && time.GetUtcNow() < kept.Until
-            && (kept.Form.Target.Reader, kept.Form.Target.Domain, kept.Form.Target.Item) == (asked.Reader, asked.Domain, asked.Item)
+            && (kept.Target.Reader, kept.Target.Domain, kept.Target.Item) == (asked.Reader, asked.Domain, asked.Item)
             ? kept.Form
             : null;
 }

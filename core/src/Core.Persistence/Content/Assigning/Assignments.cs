@@ -1,6 +1,7 @@
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Chain.Append;
+using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Npgsql;
 using NpgsqlTypes;
@@ -9,7 +10,7 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 namespace Core.Persistence.Content.Assigning;
 
 /// <summary>
-/// The assignments of the items (issue 135): what a person has to annotate, and the assignment and the removal a person asks for, each written with its event in one serializable
+/// The assignments of the items: what a person has to annotate, and the assignment and the removal a person asks for, each written with its event in one serializable
 /// transaction, again after a pause while it conflicts with another, up to three times. The assignment by the rule of the domain runs inside the act that causes it.
 /// </summary>
 public sealed class Assignments
@@ -39,6 +40,32 @@ public sealed class Assignments
     /// <param name="request">The item, the person and who asks.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
     public Task<AssignmentResult> RemoveAsync(AssignmentRequest request, CancellationToken cancellationToken) => WritingAsync(request, RemoveInAsync, cancellationToken);
+
+    /// <summary>Removes, by the rule, the assignments that grants past their end left; the refusal that stopped it, for the caller to try again, or null. Nothing depends on the moment
+    /// it runs: the end of the grant closes the domain to the person by itself.</summary>
+    /// <param name="cancellationToken">Cancels the writing.</param>
+    public async Task<CustodyOutcome?> RemoveExpiredAsync(CancellationToken cancellationToken)
+    {
+        List<long> ended = [];
+        _ = await CustodyTransaction.RunAsync(
+            dataSource,
+            async scope =>
+            {
+                ended = await RowsAsync(scope, DomainGrantStatements.EndedGrants, [FunctionOf()], row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
+                return null;
+            },
+            cancellationToken).ConfigureAwait(false);
+        foreach (var grant in ended)
+        {
+            if (await CustodyTransaction.RunAsync(dataSource, scope => AssignmentRule.OnEndedGrantAsync(scope, grant, cancellationToken), cancellationToken).ConfigureAwait(false)
+                is { Outcome: not CustodyOutcome.Appended } refused)
+            {
+                return refused.Outcome;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>What the person still has to annotate in the domain, a page at a time.</summary>
     /// <param name="domainId">The domain.</param>

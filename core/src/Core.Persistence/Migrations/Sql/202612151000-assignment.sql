@@ -1,4 +1,4 @@
--- The assignment (issue 135): which person annotates which item, made by the rule of the domain or by a person, and its removal, written once. The annotation never leaves with it.
+-- The assignment: which person annotates which item, made by the rule of the domain or by a person, and its removal, written once. The annotation never leaves with it.
 -- The table holds identifiers and moments only, and no state: how far an item is comes from counting its assignments and its annotations.
 SELECT public.create_content_table('assignment',
     $columns$person_id bigint NOT NULL REFERENCES public.person (id),

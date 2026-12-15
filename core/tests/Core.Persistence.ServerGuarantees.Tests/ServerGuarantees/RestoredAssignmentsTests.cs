@@ -25,7 +25,7 @@ public sealed class RestoredAssignmentsTests
         Assert.Equal(source, (string?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, Rows));
     }
 
-    // One assignment removed and one in force, of the one person who annotates in the world, who asks for both.
+    // One assignment removed and one in force, of the one person who annotates in the world, who asks for both and whose grant ends before the copy.
     private static async Task AssignedAsync(FidelityWorld world)
     {
         var token = TestContext.Current.CancellationToken;
@@ -42,5 +42,7 @@ public sealed class RestoredAssignmentsTests
                 Assert.Equal(AssignmentOutcome.Removed, (await assignments.RemoveAsync(request, token)).Outcome);
             }
         }
+
+        await world.RunAsOwnerAsync("UPDATE public.domain_grant SET revoked_at = now() WHERE revoked_at IS NULL");
     }
 }

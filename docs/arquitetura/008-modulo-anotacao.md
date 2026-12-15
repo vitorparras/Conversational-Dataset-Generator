@@ -34,11 +34,12 @@ alcança qual domínio, e com a custódia.
 
 Todo item aceito do domínio é atribuído a toda pessoa com concessão de Anotação ali. A regra roda no
 aceite do lote e na concessão, dentro da mesma transação, como sistema. A revogação, ou a concessão
-de outra função, remove as atribuições da pessoa; a expiração as deixa sem efeito na hora. Remover
-atribuição nunca remove anotação. A atribuição e a remoção pedidas por uma pessoa existem no
-serviço (`Assignments`), ainda sem tela; atribuir a quem não anota no domínio é recusado, e a recusa
-vai para a cadeia. Cada ato grava um evento por pessoa, apontando o lote, a concessão ou o item, e o
-banco recusa a linha sem ele.
+de outra função, remove as atribuições da pessoa. No vencimento o domínio se fecha à pessoa na hora,
+e a rodada diária das concessões remove as atribuições dela. Remover atribuição nunca remove
+anotação. A atribuição e a remoção pedidas por uma pessoa existem no serviço (`Assignments`), ainda
+sem tela; atribuir a quem não anota no domínio é recusado, e a recusa vai para a cadeia. Cada ato
+grava um evento por pessoa, apontando o lote, a concessão ou o item, e o banco recusa a linha sem
+ele; só as linhas que a migração criou, para o acervo já aceito, não têm.
 
 A lista de cada pessoa traz o que foi atribuído a ela e ela ainda não anotou; "não foi possível
 decidir" também é decisão e tira o item da lista. Item não atribuído responde como endereço que não

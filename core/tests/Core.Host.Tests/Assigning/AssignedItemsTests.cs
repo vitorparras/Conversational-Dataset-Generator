@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using Core.Host.Domains;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Screens;
@@ -8,6 +9,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Tests.Fixtures;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Core.Host.Tests.Assigning;
 
@@ -91,6 +93,30 @@ public sealed class AssignedItemsTests
         Assert.Equal(Without(missing.Page, 999_999), Without(page.Page, item));
         Assert.DoesNotContain("zqx secao unica", opened.Page, StringComparison.Ordinal);
         Assert.Equal("0", await world.ScalarAsync("SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'"));
+    }
+
+    [DatabaseFact]
+    public async Task GrantPastItsEndLosesItsItemsInTheDailyRound()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        _ = await MaterialAsync(world);
+        await world.Submissions.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE public.domain_grant DISABLE TRIGGER domain_grant_only_revoked; UPDATE public.domain_grant SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 day' "
+            + $"WHERE person_id = {ReversalScreensWorld.Annotator}; ALTER TABLE public.domain_grant ENABLE ALWAYS TRIGGER domain_grant_only_revoked");
+        const string InForce = "SELECT count(*)::text FROM content.assignment WHERE removed_at IS NULL";
+        var before = await world.ScalarAsync(InForce);
+
+        using var service = new GrantEndingService(world.Submissions.DataSource, 7, TimeProvider.System, NullLogger<GrantEndingService>.Instance);
+        await service.StartAsync(Token);
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        patience.CancelAfter(TimeSpan.FromSeconds(20));
+        while (await world.ScalarAsync(InForce) != "0")
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(100), patience.Token);
+        }
+
+        await service.StopAsync(Token);
+        Assert.Equal(("1", "1"), (before, await world.ScalarAsync("SELECT count(*)::text FROM public.custody_event WHERE step = 'assignment_removed' AND item_kind = 'domain_grant'")));
     }
 
     private static string Without(string page, long item) => page.Replace(ScreenPaths.MarkingItemOf(item), "/zqx", StringComparison.Ordinal);

@@ -69,10 +69,19 @@ public sealed class AssignmentTests
         var item = await world.ItemAsync();
 
         var refused = await world.AssignAsync(item, world.Arbiter);
+        await world.Content.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-sem-concessao', 'Anotação')");
+        var ungranted = await world.Content.PersonAsync("zqx-sem-concessao");
+        var without = await world.AssignAsync(item, ungranted);
         var nowhere = await world.AssignAsync(item + 100, world.First);
 
-        Assert.Equal((AssignmentOutcome.WithoutGrant, AssignmentOutcome.ItemNotFound), (refused.Outcome, nowhere.Outcome));
-        Assert.Equal([$"item_text|{item}|assignment_refused|assignee_without_grant|pessoa/{world.Arbiter}|{world.Curator}"], await world.EventsAsync());
+        Assert.Equal(
+            (AssignmentOutcome.WithoutGrant, AssignmentOutcome.WithoutGrant, AssignmentOutcome.ItemNotFound), (refused.Outcome, without.Outcome, nowhere.Outcome));
+        Assert.Equal(
+            [
+                $"item_text|{item}|assignment_refused|assignee_without_grant|pessoa/{world.Arbiter}|{world.Curator}",
+                $"item_text|{item}|assignment_refused|assignee_without_grant|pessoa/{ungranted}|{world.Curator}",
+            ],
+            await world.EventsAsync());
         Assert.Equal(0L, await world.AsAsync(ContentActor.Person(world.Curator), "SELECT count(*) FROM content.assignment"));
     }
 
@@ -124,7 +133,7 @@ public sealed class AssignmentTests
             new ItemEmptying(ContentActor.Person(world.Curator), 1, items[1], EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
 
         Assert.Equal(items, first.Concat(second).Select(item => item.ItemId));
-        Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
+        Assert.Equal((EmptyingOutcome.Emptied, AssignmentOutcome.ItemNotFound), (emptied.Outcome, (await world.AssignAsync(items[1], world.Second)).Outcome));
         Assert.InRange(first[0].AssignedAt, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(5));
         Assert.Equal($"{items[0]},{items[2]}", await world.MineAsync(world.First));
     }
@@ -195,7 +204,7 @@ public sealed class AssignmentTests
     }
 
     [DatabaseFact]
-    public async Task ExpiredGrantStopsCountingAsMissing()
+    public async Task ExpiredGrantLosesItsAssignments()
     {
         await using var world = await AssignmentWorld.CreateAsync();
         var item = await world.ItemAsync();
@@ -207,8 +216,16 @@ public sealed class AssignmentTests
             "ALTER TABLE public.domain_grant DISABLE TRIGGER domain_grant_only_revoked; UPDATE public.domain_grant SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 day' "
             + $"WHERE person_id = {world.Second.ToString(CultureInfo.InvariantCulture)} AND domain_id = 1; ALTER TABLE public.domain_grant ENABLE ALWAYS TRIGGER domain_grant_only_revoked");
 
-        var left = await ProgressAsync(world, item);
+        var (left, mine, reached) = (await ProgressAsync(world, item), await world.MineAsync(world.Second), await world.Assignments.IsMineAsync(1, world.Second, item, Token));
+        var rounds = new[] { await world.Assignments.RemoveExpiredAsync(Token), await world.Assignments.RemoveExpiredAsync(Token) };
+
         Assert.Equal((ItemAnnotationState.Closed, 1, 0), (left.State, left.Made, left.Missing));
+        Assert.Equal((string.Empty, false), (mine, reached));
+        Assert.Equal([null, null], rounds);
+        var removal = Assert.Single(await world.EventsAsync(), line => line.Contains("assignment_removed", StringComparison.Ordinal)).Split('|');
+        Assert.Equal(("domain_grant", $"pessoa/{world.Second}", "system"), (removal[0], removal[4], removal[5]));
+        const string InForce = "SELECT string_agg(person_id::text, ',') FROM content.assignment WHERE removed_at IS NULL";
+        Assert.Equal($"{world.First}", await world.AsAsync(ContentActor.Of(SystemWork.Assignment), InForce));
     }
 
     private static async Task<ItemAnnotationProgress> ProgressAsync(AssignmentWorld world, long item)

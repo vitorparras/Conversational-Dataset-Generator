@@ -54,11 +54,55 @@ public sealed class AssignmentTableTests
             await world.RefusalAsync(curator, Assign(world, item, world.First), Event(world, item, world.First, "assignment_removed")),
             await world.RefusalAsync(ContentActor.Person(world.Second), Assign(world, item, world.First), Event(world, item, world.First)),
             await world.RefusalAsync(ContentActor.Of(SystemWork.Assignment), Assign(world, item, world.First), Event(world, item, world.First)),
+            await world.RefusalAsync(curator, Assign(world, item, world.First), BySystem(item, world.First)),
+            await world.RefusalAsync(curator, Assign(world, item, world.First).Replace($", {Text(world.Curator)})", ", NULL)", StringComparison.Ordinal), Event(world, item, world.First)),
+            await world.RefusalAsync(curator, $"{Assign(world, item, world.First)}, (1, {Text(world.First)}, {Text(other)}, {Text(world.Curator)})", Event(world, item, world.First)),
         ];
         _ = await world.AsAsync(curator, Assign(world, item, world.First), Event(world, item, world.First));
 
         Assert.All(refusals, refusal => Assert.Equal(WithoutEvent, refusal));
         Assert.Equal(1L, await CountAsync(world));
+    }
+
+    [DatabaseFact]
+    public async Task EventOfAnotherActDoesNotServe()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await world.ItemAsync();
+        var curator = ContentActor.Person(world.Curator);
+        var assign = Assign(world, item, world.First);
+        var (ofAnother, elsewhere, right) = (await GrantAsync(world, world.Second, 1), await GrantAsync(world, world.First, 2), await GrantAsync(world, world.First, 1));
+        _ = await world.AsAsync(curator, Event(world, item, world.First));
+
+        string[] refusals =
+        [
+            await world.RefusalAsync(curator, assign),
+            await world.RefusalAsync(curator, assign, Event(world, ofAnother, world.First, kind: "domain_grant")),
+            await world.RefusalAsync(curator, assign, Event(world, elsewhere, world.First, kind: "domain_grant")),
+            await world.RefusalAsync(curator, assign, Event(world, 999, world.First, kind: "ingestion_batch")),
+        ];
+        _ = await world.AsAsync(curator, assign, Event(world, right, world.First, kind: "domain_grant"));
+        var twice = await world.RefusalAsync(curator, assign, Event(world, item, world.First));
+
+        Assert.All(refusals, refusal => Assert.Equal(WithoutEvent, refusal));
+        Assert.Equal(("23505:assignment_in_force", 1L), (twice, await CountAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task FunctionInTheDomainIsTheOneOfTheGrantInForceOfAnActivePerson()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var gone = await world.Content.PersonAsync("zqx-gone");
+        var own = await FunctionAsync(world, world.First);
+        await world.Content.Database.RunAsOwnerAsync(
+            $"UPDATE public.person SET function_name = 'Arbitragem' WHERE id = {Text(world.First)}", $"UPDATE public.person SET function_name = 'Auditoria' WHERE id = {Text(world.Second)}");
+
+        var held = new[] { await FunctionAsync(world, world.First), await FunctionAsync(world, world.Second), await FunctionAsync(world, gone) };
+        await SeededGrants.RevokeAsync(world.Content.Database, world.First, "zqx-domain-a");
+
+        Assert.Equal("Anotação", own);
+        Assert.Equal(["Anotação", null, null], held);
+        Assert.Null(await FunctionAsync(world, world.First));
     }
 
     [DatabaseFact]
@@ -91,7 +135,7 @@ public sealed class AssignmentTableTests
         string[] statements =
         [
             $"UPDATE content.assignment SET person_id = {Text(world.Second)}", "UPDATE content.assignment SET made_at = now() - interval '1 day'", "DELETE FROM content.assignment",
-            "TRUNCATE content.assignment",
+            "TRUNCATE content.assignment", "UPDATE content.assignment SET item_id = item_id + 1", "UPDATE content.assignment SET domain_id = 2", "UPDATE content.assignment SET made_by = NULL",
         ];
 
         var byOwner = new List<string>();
@@ -131,9 +175,20 @@ public sealed class AssignmentTableTests
     private static string Assign(AssignmentWorld world, long item, long person) =>
         $"INSERT INTO content.assignment (domain_id, person_id, item_id, made_by) VALUES (1, {Text(person)}, {Text(item)}, {Text(world.Curator)})";
 
-    private static string Event(AssignmentWorld world, long item, long person, string step = "assignment_made") =>
+    private static string Event(AssignmentWorld world, long item, long person, string step = "assignment_made", string kind = "item_text") =>
         "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason, reference) "
-        + $"VALUES ({Text(world.Curator)}, 'item_text', {Text(item)}, '{step}', 'administrative_act', 'pessoa/{Text(person)}')";
+        + $"VALUES ({Text(world.Curator)}, '{kind}', {Text(item)}, '{step}', 'administrative_act', 'pessoa/{Text(person)}')";
+
+    private static string BySystem(long item, long person) =>
+        "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason, reference) "
+        + $"VALUES (true, 'item_text', {Text(item)}, 'assignment_made', 'administrative_act', 'pessoa/{Text(person)}')";
+
+    private static async Task<long> GrantAsync(AssignmentWorld world, long person, int domain) => long.Parse(
+        Assert.Single(await world.Content.Database.FirstColumnAsOwnerAsync($"SELECT id::text FROM public.domain_grant WHERE person_id = {Text(person)} AND domain_id = {Text(domain)}")),
+        CultureInfo.InvariantCulture);
+
+    private static async Task<string?> FunctionAsync(AssignmentWorld world, long person) =>
+        await world.AsAsync(ContentActor.Of(SystemWork.Assignment), $"SELECT public.function_in({Text(person)}, 1)") as string;
 
     private static async Task<long> CountAsync(AssignmentWorld world) =>
         (long)(await world.AsAsync(ContentActor.Of(SystemWork.Assignment), "SELECT count(*) FROM content.assignment"))!;

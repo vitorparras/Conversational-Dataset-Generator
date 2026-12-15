@@ -87,6 +87,14 @@ internal static class DomainGrantStatements
         ORDER BY g.person_id
         """;
 
+    // shortcut: every grant that ever ended is looked at in each round, keep the rounds done when they are thousands.
+    /// <summary>The last grant past its end of each person in each domain where they do not annotate any more.</summary>
+    internal const string EndedGrants = """
+        SELECT max(g.id) FROM public.domain_grant g
+        WHERE g.expires_at <= now() AND g.revoked_at IS NULL AND public.function_in(g.person_id, g.domain_id) IS DISTINCT FROM @annotation
+        GROUP BY g.person_id, g.domain_id
+        """;
+
     /// <summary>Who the grant is of, where, and whether they hold the function there now, by this grant or by another.</summary>
     internal const string HolderNow = """
         SELECT g.person_id, g.domain_id, public.function_in(g.person_id, g.domain_id) IS NOT DISTINCT FROM @function FROM public.domain_grant g WHERE g.id = @grant

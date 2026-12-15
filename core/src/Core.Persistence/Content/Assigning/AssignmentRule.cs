@@ -1,5 +1,6 @@
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Chain.Append;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using NpgsqlTypes;
@@ -38,7 +39,7 @@ internal static class AssignmentRule
 
     /// <summary>
     /// Brings the assignments of the person to the grant just written or revoked: who annotates in the domain now gets every accepted item they do not have, and who does not loses
-    /// the ones in force, those an expired grant left included.
+    /// the ones in force. The answer of the chain, or null when there was nothing to write.
     /// </summary>
     internal static async Task<CustodyResult?> OnGrantAsync(CustodyScope scope, long grantId, CancellationToken cancellationToken)
     {
@@ -50,11 +51,16 @@ internal static class AssignmentRule
             cancellationToken).ConfigureAwait(false))[0];
         await DeclareAsync(scope, domain, cancellationToken).ConfigureAwait(false);
         var act = new AssignmentAct(CustodyAuthor.System, new CustodyItem(CustodyItemKind.DomainGrant, grantId), domain, person);
-        var written = annotates
+        return annotates
             ? await AssignmentWriting.MakeAsync(scope, act, cancellationToken).ConfigureAwait(false)
             : await AssignmentWriting.RemoveAsync(scope, act, cancellationToken).ConfigureAwait(false);
-        return written is { Outcome: not CustodyOutcome.Appended } ? written : null;
     }
+
+    /// <summary>Does the same, in a transaction of its own, for a grant past its end.</summary>
+    internal static async Task<CustodyResult?> OnEndedGrantAsync(CustodyScope scope, long grantId, CancellationToken cancellationToken) =>
+        await OnGrantAsync(scope, grantId, cancellationToken).ConfigureAwait(false) is { } written
+            ? await CustodyAppend.CommitIfAppendedAsync(scope, written, cancellationToken).ConfigureAwait(false)
+            : null;
 
     private static Task DeclareAsync(CustodyScope scope, int domainId, CancellationToken cancellationToken) =>
         ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Of(SystemWork.Assignment), domainId, cancellationToken);

@@ -191,7 +191,7 @@ public sealed class DomainGrantRegistry
     private static async Task<CustodyResult> RecordAsync(CustodyScope scope, long grantId, DomainGrantTarget target, CancellationToken cancellationToken)
     {
         var appended = await CustodyAppend.AppendAsync(scope, EventOf(grantId, target), cancellationToken).ConfigureAwait(false);
-        if (appended.Outcome == CustodyOutcome.Appended && await AssignmentRule.OnGrantAsync(scope, grantId, cancellationToken).ConfigureAwait(false) is { } refused)
+        if (appended.Outcome == CustodyOutcome.Appended && await AssignmentRule.OnGrantAsync(scope, grantId, cancellationToken).ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
         {
             return refused;
         }

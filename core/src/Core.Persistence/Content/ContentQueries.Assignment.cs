@@ -1,6 +1,6 @@
 namespace Core.Persistence.Content;
 
-/// <summary>The statements of the assignments (issue 135): who annotates which item, identifiers and moments, never a word of the material.</summary>
+/// <summary>The statements of the assignments: who annotates which item, identifiers and moments, never a word of the material.</summary>
 public static partial class ContentQueries
 {
     // An item that can be assigned: of an accepted batch and not emptied.

@@ -6,17 +6,21 @@ namespace Core.Host.Marking;
 /// What the forms handed out keep in memory, each entry named by a random token, for a working day: the entry is known only to the person and for the target it was kept for, and a person
 /// has a bounded number of them, so that the memory of the host does not grow with how often a form is opened.
 /// </summary>
-internal sealed class FormTokens<T>(TimeProvider time)
+internal sealed class FormTokens<T>
     where T : class
 {
     /// <summary>How many entries a person keeps; one more drops the oldest, which then answers as an expired one.</summary>
-    internal const int PerPerson = 100;
+    private const int Limit = 100;
 
     private static TimeSpan Lifetime => TimeSpan.FromHours(8);
 
     private readonly Lock turn = new();
 
     private readonly List<Kept> entries = [];
+
+    private readonly TimeProvider time;
+
+    internal FormTokens(TimeProvider time) => this.time = time;
 
     /// <summary>Keeps the value for the person and the target and gives the token that names it, after dropping what expired and the oldest of a person at the limit.</summary>
     internal string Keep(ServedForm target, T value)
@@ -26,7 +30,7 @@ internal sealed class FormTokens<T>(TimeProvider time)
         {
             var now = time.GetUtcNow();
             _ = entries.RemoveAll(entry => entry.Until <= now);
-            if (entries.Count(entry => entry.Target.Reader == target.Reader) >= PerPerson)
+            if (entries.Count(entry => entry.Target.Reader == target.Reader) >= Limit)
             {
                 entries.RemoveAt(entries.FindIndex(entry => entry.Target.Reader == target.Reader));
             }

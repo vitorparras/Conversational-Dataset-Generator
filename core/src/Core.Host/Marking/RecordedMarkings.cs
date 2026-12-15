@@ -6,7 +6,7 @@ namespace Core.Host.Marking;
 /// The annotations one load of the form recorded: the same annotation sent again, even at once, shares the answer of the first; another content is another annotation, and what wrote
 /// nothing is forgotten and can be sent again.
 /// </summary>
-internal sealed class RecordedLabels
+internal sealed class RecordedMarkings
 {
     private readonly Lock turn = new();
 

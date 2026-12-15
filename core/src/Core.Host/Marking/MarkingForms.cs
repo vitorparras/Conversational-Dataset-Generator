@@ -16,16 +16,16 @@ internal sealed class MarkingForms
     internal MarkingForms(TimeProvider time) => loads = new FormTokens<Served>(time);
 
     /// <summary>Keeps what the form served and gives the load that names it.</summary>
-    internal string Issue(ServedForm form) => loads.Keep(form, new Served(form, new RecordedLabels()));
+    internal string Issue(ServedForm form) => loads.Keep(form, new Served(form, new RecordedMarkings()));
 
     /// <summary>What the load served, when it is known, unexpired, and was served to the same person for the same target of the same domain; otherwise none.</summary>
     internal ServedForm? Of(string? load, ServedForm asked) => loads.Of(load, asked)?.Form;
 
     /// <summary>Records the annotation once for the load, however many times the same one is sent with it; a load no longer known is refused.</summary>
     internal Task<MarkingAnswer> RecordOnceAsync(string? load, ServedForm asked, AnnotationRow row, Func<Task<MarkingAnswer>> record) =>
-        loads.Of(load, asked) is { } served ? served.Labels.RecordOnceAsync(row, record) : Task.FromResult(new MarkingAnswer(AnnotationDefect.LoadRefused, null));
+        loads.Of(load, asked) is { } served ? served.Markings.RecordOnceAsync(row, record) : Task.FromResult(new MarkingAnswer(AnnotationDefect.LoadRefused, null));
 
-    private sealed record Served(ServedForm Form, RecordedLabels Labels);
+    private sealed record Served(ServedForm Form, RecordedMarkings Markings);
 }
 
 /// <summary>What one load of the form served.</summary>

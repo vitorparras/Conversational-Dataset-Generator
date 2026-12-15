@@ -713,8 +713,8 @@
               "integer",
               "string"
             ],
-            "format": "int64",
-            "description": "The item annotated, of the domain of the session."
+            "description": "The item annotated, of the domain of the session.",
+            "format": "int64"
           },
           "categories": {
             "type": "array",
@@ -755,8 +755,8 @@
               "integer",
               "string"
             ],
-            "format": "int64",
-            "description": "The annotation of the same item, by the same person, this one corrects."
+            "description": "The annotation of the same item, by the same person, this one corrects.",
+            "format": "int64"
           }
         },
         "additionalProperties": false,

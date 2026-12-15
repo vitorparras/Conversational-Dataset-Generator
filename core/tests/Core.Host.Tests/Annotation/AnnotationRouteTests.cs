@@ -30,7 +30,7 @@ public sealed class AnnotationRouteTests
 
     private const string Rows =
         "SELECT concat_ws('|', domain_id, author_id, taxonomy_version, outcome, coalesce(replace(categories, E'\\n', ','), '-'), coalesce(principal, '-'), "
-        + "coalesce(principal_derived::text, '-'), coalesce(replace(axis_values, E'\\n', ','), '-'), coalesce(undecided_reason, '-'), provenance, not_independent) "
+        + "coalesce(principal_derived::text, '-'), coalesce(replace(axis_values, E'\\n', ','), '-'), coalesce(undecided_reason, '-'), provenance, not_independent::text) "
         + "FROM content.annotation ORDER BY id";
 
     private const string Events = "SELECT concat_ws('|', step, actor_person_id, item_id) FROM public.custody_event WHERE item_kind = 'annotation' ORDER BY sequence";
@@ -155,7 +155,7 @@ public sealed class AnnotationRouteTests
         Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Conflict, HttpStatusCode.NotFound), (corrected, again, nowhere));
         Assert.Equal(
             ["-|false", $"{id}|true"],
-            await world.ReadAsync("SELECT concat_ws('|', coalesce(corrects::text, '-'), not_independent) FROM content.annotation ORDER BY id"));
+            await world.ReadAsync("SELECT concat_ws('|', coalesce(corrects::text, '-'), not_independent::text) FROM content.annotation ORDER BY id"));
     }
 
     [DatabaseFact]

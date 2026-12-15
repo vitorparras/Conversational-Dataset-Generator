@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Core.Annotation;
 using Core.Host.Tests.Privacy;
 using Core.Platform.Startup;
+using Core.Tests.Support.Annotation;
 
 namespace Core.Host.Tests.Annotation;
 

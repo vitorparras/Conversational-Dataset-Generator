@@ -50,7 +50,8 @@ internal static class SourceTree
     private static bool IsFixtureOrOwn(string path) =>
         Parts(path).Skip(1).First() is "fixtures" or "Core.Tests.Architecture";
 
-    private static IEnumerable<string> EnumerateSources(string directory, string pattern) =>
+    /// <summary>The files under the directory that match the pattern, but the build output.</summary>
+    public static IEnumerable<string> EnumerateSources(string directory, string pattern) =>
         Directory.EnumerateFiles(directory, pattern, SearchOption.AllDirectories)
             .Where(path => !IsBuildOutput(path))
             .OrderBy(path => path, StringComparer.Ordinal);

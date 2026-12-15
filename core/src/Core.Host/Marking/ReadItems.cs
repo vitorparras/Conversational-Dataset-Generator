@@ -8,7 +8,7 @@ internal sealed class ReadItems
     private readonly ConcurrentDictionary<long, bool> items = new();
 
     /// <summary>The items read so far, each once.</summary>
-    internal IReadOnlyCollection<long> All => [.. items.Keys];
+    internal IReadOnlyCollection<long> Snapshot() => [.. items.Keys];
 
     internal void Add(IEnumerable<long> read)
     {

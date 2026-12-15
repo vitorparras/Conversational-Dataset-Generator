@@ -63,7 +63,7 @@ public sealed class MarkingFormsTests
         served.Read.Add([3, 4, 3]);
 
         Assert.Equal((null, 7L), (whole?.Item, whole?.Batch));
-        Assert.Equal([3, 4], whole!.Read.All.Order());
+        Assert.Equal([3, 4], whole!.Read.Snapshot().Order());
         Assert.Null(forms.Of(load, new ServedForm(1, 2, null, 8)));
         Assert.Null(forms.Of(load, new ServedForm(9, 2, null, 7)));
         Assert.Null(forms.Of(load, new ServedForm(1, 2, null)));

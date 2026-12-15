@@ -12,7 +12,7 @@ internal static class MarkingScope
     {
         if (served.Item is not { } item)
         {
-            return Stored(ReadingScope.OfWhole(served.Read.All));
+            return Stored(ReadingScope.OfWhole(served.Read.Snapshot()));
         }
 
         var outline = await desk.OutlineAsync(served.Reader, served.Domain, item, cancellationToken).ConfigureAwait(false);
@@ -20,7 +20,7 @@ internal static class MarkingScope
     }
 
     /// <summary>The scope of an annotation of the item, among the items of its material in their order.</summary>
-    internal static ReadingScope OfBlock(IReadOnlyList<long> material, long item, ReadItems read) => ReadingScope.OfBlock(material, item, read.All, MaterialBlocks.Size);
+    internal static ReadingScope OfBlock(IReadOnlyList<long> material, long item, ReadItems read) => ReadingScope.OfBlock(material, item, read.Snapshot(), MaterialBlocks.Size);
 
     private static AnnotationScope Stored(ReadingScope scope) => new(scope.First, scope.Last, scope.NeighbourRead, scope.ItemsRead);
 }

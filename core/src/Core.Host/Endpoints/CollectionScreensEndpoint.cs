@@ -36,6 +36,7 @@ internal static class CollectionScreensEndpoint
 
         var query = context.Request.Query;
         var (condition, form, batch) = (query[CollectionScreen.ConditionKey].ToString(), query[CollectionScreen.FormKey].ToString(), query[CollectionScreen.BatchKey].ToString());
+        var annotation = query[CollectionScreen.MarkingKey].ToString();
         var batchId = long.TryParse(batch, NumberStyles.None, CultureInfo.InvariantCulture, out var typed) && typed > 0 ? typed : (long?)null;
         var (origin, submitter) = (query[CollectionScreen.OriginKey].ToString(), query[CollectionScreen.SubmitterKey].ToString());
         var asked = int.TryParse(query[CollectionScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 1;
@@ -44,6 +45,7 @@ internal static class CollectionScreensEndpoint
         {
             Batch = batchId,
             Condition = CollectionScreen.ConditionOf(condition),
+            Annotation = CollectionMarkingTexts.Of(annotation),
             Form = CollectionScreen.FormOf(form),
             Origin = CollectionScreen.OriginOf(origin),
             SubmittedBy = CollectionScreen.SubmitterOf(submitter),
@@ -60,6 +62,7 @@ internal static class CollectionScreensEndpoint
             [nameof(CollectionScreen.Domain)] = domain?.Name,
             [nameof(CollectionScreen.Rows)] = rows,
             [nameof(CollectionScreen.Condition)] = condition,
+            [nameof(CollectionScreen.Marking)] = annotation,
             [nameof(CollectionScreen.Form)] = form,
             [nameof(CollectionScreen.Batch)] = batch,
             [nameof(CollectionScreen.Origin)] = origin,

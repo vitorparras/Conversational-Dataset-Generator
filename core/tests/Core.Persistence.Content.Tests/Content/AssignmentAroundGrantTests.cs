@@ -123,8 +123,9 @@ public sealed class AssignmentAroundGrantTests
             }
 
             await Task.WhenAll(acts).WaitAsync(TimeSpan.FromSeconds(30), Token);
-            var mine = await new Assignments(world.DataSource, TimeProvider.System).MineAsync(IngestionWorld.Domain, await world.PersonAsync("zqx-nova"), after: 0, limit: 50, Token);
-            return mine.Select(item => item.ItemId);
+            var work = new WorkList(world.DataSource, TimeSpan.FromDays(7));
+            var mine = await work.PageAsync(IngestionWorld.Domain, await world.PersonAsync("zqx-nova"), new WorkRequest(null, 1, 50), Token);
+            return mine.Items.Select(item => item.ItemId);
         }
 
         public async ValueTask DisposeAsync()

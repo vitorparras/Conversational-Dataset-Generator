@@ -121,7 +121,7 @@ internal static class CompositionRoot
     internal static void AddGrants(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
         _ = services.AddSingleton(provider => GrantDesk.Of(provider, values)).AddHostedService(provider => GrantEndingService.Of(provider, values));
 
-    /// <summary>The desk of the annotation, with the mechanism the configuration chose, the openings of its form, one of each for the host, so that what the form gave is known when it comes back, and the drafts with their discard.</summary>
+    /// <summary>The desk of the annotation, with the mechanism the configuration chose, the openings of its form, one of each for the host, so that what the form gave is known when it comes back, the drafts with their discard and the list of what is still to annotate.</summary>
     internal static void AddMarking(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
         _ = services
             .AddSingleton(provider => new MarkingDesk(
@@ -129,6 +129,8 @@ internal static class CompositionRoot
             .AddSingleton(provider => new OpenedForms(provider.GetRequiredService<TimeProvider>()))
             .AddSingleton(provider =>
                 provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new AnnotationDrafts(source, DraftConfiguration.Lifetime(values)) : null!)
+            .AddSingleton(provider =>
+                provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new WorkList(source, DraftConfiguration.Lifetime(values)) : null!)
             .AddHostedService(provider => new DraftDiscardService(
                 provider.GetService<AnnotationDrafts>(), provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILoggerFactory>()));
 

@@ -10,16 +10,21 @@ namespace Core.Persistence.Tests.Content;
 /// <summary>The content world with a second person who annotates and one who arbitrates, and the assignments asked for by the curator.</summary>
 internal sealed class AssignmentWorld : IAsyncDisposable
 {
+    internal static readonly TimeSpan DraftLifetime = TimeSpan.FromDays(7);
+
     private AssignmentWorld(ContentWorld content, (long First, long Second, long Arbiter, long Curator) people)
     {
         Content = content;
         (First, Second, Arbiter, Curator) = people;
         Assignments = new Assignments(content.DataSource, TimeProvider.System);
+        Work = new WorkList(content.DataSource, DraftLifetime);
     }
 
     internal ContentWorld Content { get; }
 
     internal Assignments Assignments { get; }
+
+    internal WorkList Work { get; }
 
     internal long First { get; }
 
@@ -73,7 +78,7 @@ internal sealed class AssignmentWorld : IAsyncDisposable
 
     /// <summary>The items the person still has to annotate, in order.</summary>
     internal async Task<string> MineAsync(long person) =>
-        string.Join(',', (await Assignments.MineAsync(1, person, after: 0, limit: 50, Token)).Select(item => item.ItemId.ToString(CultureInfo.InvariantCulture)));
+        string.Join(',', (await Work.PageAsync(1, person, new WorkRequest(null, 1, 50), Token)).Items.Select(item => item.ItemId.ToString(CultureInfo.InvariantCulture)));
 
     /// <summary>The events of the assignment the chain holds, in order: what they are about, the step, the reason, the person assigned and who acted.</summary>
     internal Task<IReadOnlyList<string>> EventsAsync() => Content.Database.FirstColumnAsOwnerAsync(

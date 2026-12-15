@@ -713,7 +713,6 @@
               "integer",
               "string"
             ],
-            "description": "The item annotated, of the domain of the session.",
             "format": "int64"
           },
           "categories": {

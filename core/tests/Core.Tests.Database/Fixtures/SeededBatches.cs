@@ -20,7 +20,14 @@ internal static class SeededBatches
 
     /// <summary>The statements that <see cref="SeedAsync" /> runs as the owner, for a world that runs its own.</summary>
     /// <param name="domains">The domains, as in <see cref="SeedAsync" />.</param>
-    public static string[] Statements(params int[] domains)
+    public static string[] Statements(params int[] domains) => Accepted(null, domains);
+
+    /// <summary>The statements that add to the domain another batch accepted, of a material of the form given.</summary>
+    /// <param name="domain">The domain.</param>
+    /// <param name="form">The form the batch declares.</param>
+    public static string[] StatementsOfForm(int domain, string form) => Accepted(form, domain);
+
+    private static string[] Accepted(string? form, params int[] domains)
     {
         string[] before =
         [
@@ -39,7 +46,7 @@ internal static class SeededBatches
         var seeds = domains.SelectMany(domain => new[]
         {
             $"SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '{domain}', false)",
-            $"INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition, closed_at) SELECT {domain}, 'accepted', min(id), 'restrita', now() FROM public.person",
+            $"INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition, closed_at, declared_form) SELECT {domain}, 'accepted', min(id), 'restrita', now(), {(form is null ? "NULL" : $"'{form}'")} FROM public.person",
         });
         return [.. before, .. seeds, .. after];
     }

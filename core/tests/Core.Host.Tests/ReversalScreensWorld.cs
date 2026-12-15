@@ -45,7 +45,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
         + "SELECT id, CASE name WHEN 'zqx-curadora-b' THEN 2 ELSE 1 END, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', function_name "
         + "FROM public.person WHERE active AND name LIKE 'zqx-curadora%'";
 
-    private static readonly string[] Labels = ["texto-bruto/1/v1", "texto-bruto/2/v1", "mapa-reversao/1/v1", "mapa-reversao/2/v1"];
+    internal static readonly string[] Labels = ["texto-bruto/1/v1", "texto-bruto/2/v1", "mapa-reversao/1/v1", "mapa-reversao/2/v1"];
 
     private readonly MapKeySource key;
 
@@ -153,15 +153,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     /// </summary>
     internal async Task<IReadOnlyList<long>> MaterialAsync(string form, params (string Text, ItemStructure? Structure)[] items)
     {
-        await Submissions.Database.RunAsOwnerAsync(
-            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_is_born_open",
-            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
-            $"SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '{SubmissionWorld.Domain}', false)",
-            "INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition, closed_at, declared_form) "
-            + $"SELECT {SubmissionWorld.Domain}, 'accepted', min(id), 'restrita', now(), '{form}' FROM public.person",
-            "SELECT set_config('app.domain', '', false)",
-            "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_is_born_open",
-            "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
+        await Submissions.Database.RunAsOwnerAsync(SeededBatches.StatementsOfForm(SubmissionWorld.Domain, form));
         var batch = Parsed(await ScalarAsync("SELECT max(id)::text FROM content.ingestion_batch"));
         var writer = new ContentWriter(Submissions.DataSource, Submissions.Content).As(ContentActor.Person(Curator));
         var written = new List<long>();

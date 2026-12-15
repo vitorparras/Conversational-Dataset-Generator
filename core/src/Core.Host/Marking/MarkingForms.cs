@@ -1,0 +1,51 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using Core.Annotation.Suggesting;
+
+namespace Core.Host.Marking;
+
+/// <summary>
+/// What each load of the form of annotation served, kept in memory under a random load for a working day: the person, the domain and the item it was served for, the suggestion
+/// shown and the version of its mechanism. A load lost in a restart is unknown, and the label chosen on it is refused rather than written as created by the person.
+/// </summary>
+internal sealed class MarkingForms(TimeProvider time)
+{
+    private static readonly TimeSpan Lifetime = TimeSpan.FromHours(8);
+
+    // shortcut: one entry per opening of the form until it expires, with no cap per person; cap it if the memory of the host ever grows from it.
+    private readonly ConcurrentDictionary<string, (ServedForm Form, DateTimeOffset Until)> served = new(StringComparer.Ordinal);
+
+    /// <summary>Keeps what the form served and gives the load that names it, after dropping the loads already expired.</summary>
+    internal string Issue(ServedForm form)
+    {
+        var now = time.GetUtcNow();
+        foreach (var expired in served.Where(entry => entry.Value.Until <= now))
+        {
+            _ = served.TryRemove(expired);
+        }
+
+        var load = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        served[load] = (form, now + Lifetime);
+        return load;
+    }
+
+    /// <summary>What the load served, when it is known, unexpired, and was served to the same person for the same item of the same domain; otherwise none.</summary>
+    internal ServedForm? Of(string? load, ServedForm asked) =>
+        load is not null && served.TryGetValue(load, out var kept) && time.GetUtcNow() < kept.Until
+            && (kept.Form.Person, kept.Form.Domain, kept.Form.Item) == (asked.Person, asked.Domain, asked.Item)
+            ? kept.Form
+            : null;
+}
+
+/// <summary>What one load of the form served.</summary>
+/// <param name="Person">The person of the session it was served to.</param>
+/// <param name="Domain">The domain of the session.</param>
+/// <param name="Item">The item the form is of.</param>
+internal sealed record ServedForm(long Person, int Domain, long Item)
+{
+    /// <summary>The suggestion shown; none when the mechanism suggested nothing.</summary>
+    public Suggestion? Suggestion { get; init; }
+
+    /// <summary>The version of the mechanism that suggested; none when nothing was suggested.</summary>
+    public string? Version { get; init; }
+}

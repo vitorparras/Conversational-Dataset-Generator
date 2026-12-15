@@ -1,0 +1,147 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Net;
+using System.Text.Json;
+using Core.Annotation;
+using Core.Annotation.Suggesting;
+using Core.Host.Endpoints;
+using Core.Host.Marking;
+using Core.Host.Operators;
+using Core.Host.Tests.Submissions;
+using Core.Persistence.Content;
+using Core.Persistence.Content.Writing;
+using Core.Persistence.Domains;
+using Core.Persistence.People;
+using Core.Persistence.Tests.Fixtures;
+using Core.Platform.Sessions;
+using Core.Platform.Startup;
+using Core.Tests.Support.Annotation;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Core.Host.Tests.Annotation;
+
+/// <summary>
+/// The two domains of the submissions with an item each, the taxonomy of the first loaded and recorded by the check of the start from the synthetic files, and the person of the
+/// annotation granted only the first, behind the real gate with the routes of the form and of the recording. The mechanism of suggestion and the loads of the form are read on
+/// each request, so a test changes the mechanism or loses the loads as a restart would.
+/// </summary>
+internal sealed class MarkingWorld : IAsyncDisposable
+{
+    private readonly SubmissionWorld submissions;
+
+    private SessionedHost? host;
+
+    private string session = string.Empty;
+
+    private MarkingWorld(SubmissionWorld submissions, (long Own, long Other) items)
+    {
+        this.submissions = submissions;
+        (Item, OtherItem) = items;
+        Forms = new MarkingForms(Clock);
+    }
+
+    internal long Item { get; }
+
+    internal long OtherItem { get; }
+
+    /// <summary>The clock the loads of the form are kept by.</summary>
+    internal FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
+
+    /// <summary>The mechanism of suggestion in force from the next request on.</summary>
+    internal SuggestionMechanism Mechanism { get; set; } = SuggestionMechanism.None;
+
+    /// <summary>The loads of the form the host keeps.</summary>
+    internal MarkingForms Forms { get; private set; }
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private SessionedHost Host => host ?? throw new InvalidOperationException("The world serves only once its host started.");
+
+    [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions and the host it is given and lets go of them with itself.")]
+    internal static async Task<MarkingWorld> CreateAsync()
+    {
+        var submissions = await SubmissionWorld.CreateAsync();
+        var database = submissions.Database;
+        var source = submissions.DataSource;
+        await database.RunAsOwnerAsync([.. SeededBatches.Statements(SubmissionWorld.Domain, SubmissionWorld.OtherDomain)]);
+        var writer = new ContentWriter(source, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person));
+        var items = new List<long>();
+        foreach (var domain in new[] { SubmissionWorld.Domain, SubmissionWorld.OtherDomain })
+        {
+            var written = await writer.AddPseudonymizedItemAsync(domain, domain, ItemTexts.PseudonymizedItem("zqx-bruto", null, "zqx-pseudonimizado"), Token);
+            items.Add(Assert.NotNull(written.ItemId));
+        }
+
+        await SeededGrants.RevokeAsync(database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.OtherDomain));
+        var kept = new TaxonomiesInForce();
+        var check = await new TaxonomyCheck(
+                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), TaxonomyFiles.Folder,
+                CodebookParts.RecorderOf(source), kept)
+            .RunAsync(Token);
+        Assert.Equal(CheckStatus.Passed, check.Status);
+        var world = new MarkingWorld(submissions, (items[0], items[1]));
+        world.host = await SessionedHost.StartAsync(
+            services => services
+                .AddSingleton(provider => new OperatorAdministration(
+                    new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
+                .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
+                .AddSingleton(new Annotations(source, TimeProvider.System))
+                .AddTransient(_ => new MarkingDesk(kept, world.Mechanism, world.Forms)),
+            routes =>
+            {
+                ScreenGate.Use((IApplicationBuilder)routes);
+                MarkingFormEndpoint.Map(routes);
+                MarkingEndpoint.Map(routes);
+            },
+            Token);
+        world.session = world.host.Sessions.Open(SubmissionWorld.Person);
+        return world;
+    }
+
+    /// <summary>Loses every load of the form, as a restart of the host does.</summary>
+    internal void Restart() => Forms = new MarkingForms(Clock);
+
+    /// <summary>Opens the form of the item given as the person of the session: the status, and the body read as JSON, a problem included.</summary>
+    internal async Task<(HttpStatusCode Status, JsonElement Body)> OpenAsync(long item)
+    {
+        using var response = await Host.GetAsync("/annotations/form/" + item.ToString(CultureInfo.InvariantCulture), session, encrypted: true, Token);
+        return (response.StatusCode, await BodyAsync(response));
+    }
+
+    /// <summary>Opens the form of the item given and posts the annotation with its load, when the form gave one, and with the members of the object given after it.</summary>
+    internal async Task<(HttpStatusCode Status, JsonElement Body)> PostAsync(long item, string label)
+    {
+        var (status, form) = await OpenAsync(item);
+        return await PostWithAsync(item, label, status == HttpStatusCode.OK ? form.GetProperty("load").GetString() : null);
+    }
+
+    /// <summary>Posts the annotation of the item given with the load given, none to send none, and with the members of the object given after it.</summary>
+    internal async Task<(HttpStatusCode Status, JsonElement Body)> PostWithAsync(long item, string label, string? load)
+    {
+        var json = "{\"item\":" + item.ToString(CultureInfo.InvariantCulture) + "," + (load is null ? string.Empty : "\"load\":\"" + load + "\",") + label[1..];
+        using var response = await Host.PostAsync(MarkingEndpoint.Route, json, session, Token);
+        return (response.StatusCode, await BodyAsync(response));
+    }
+
+    /// <summary>The first column of the rows the statement reads as the owner, inside the domain of the session, as the policy of the table asks.</summary>
+    internal Task<IReadOnlyList<string>> ReadAsync(string statement) => submissions.StoredAsync(statement);
+
+    public async ValueTask DisposeAsync()
+    {
+        if (host is not null)
+        {
+            await host.DisposeAsync();
+        }
+
+        await submissions.DisposeAsync();
+    }
+
+    private static async Task<JsonElement> BodyAsync(HttpResponseMessage response)
+    {
+        var text = await response.Content.ReadAsStringAsync(Token);
+        using var body = JsonDocument.Parse(text.Length == 0 ? "{}" : text);
+        return body.RootElement.Clone();
+    }
+}

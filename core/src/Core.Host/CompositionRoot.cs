@@ -1,4 +1,5 @@
 using Core.Annotation;
+using Core.Annotation.Suggesting;
 using Core.Boundary.Contracts;
 using Core.Boundary.Fake;
 using Core.Boundary.Http;
@@ -6,6 +7,7 @@ using Core.Boundary.Text;
 using Core.Host.Analysis;
 using Core.Host.Domains;
 using Core.Host.Endpoints;
+using Core.Host.Marking;
 using Core.Host.Migration;
 using Core.Host.Operators;
 using Core.Host.Review;
@@ -236,6 +238,8 @@ internal static class CompositionRoot
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))
             .AddSingleton(provider => SampleReviewParts.DeskOf(provider, loaded.Values))
             .AddSingleton(provider => ProgressDesk.Of(provider, loaded.Values))
+            .AddSingleton(provider => new MarkingDesk(
+                provider.GetRequiredService<TaxonomiesInForce>(), SuggestionConfiguration.MechanismOf(loaded.Values), new MarkingForms(provider.GetRequiredService<TimeProvider>())))
             .AddSingleton(_ => new ServerAuditLog(AuditConfiguration.ServerLogDirectory(loaded.Values)))
             .AddSingleton(provider => new ChainAlerts(
                 MailConfiguration.Declaration(loaded.Values),

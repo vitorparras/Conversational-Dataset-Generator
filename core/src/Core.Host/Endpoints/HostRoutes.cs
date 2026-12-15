@@ -18,6 +18,7 @@ internal static class HostRoutes
         AnalysisEndpoint.Map(app);
         CodebookEndpoint.Map(app);
         MarkingEndpoint.Map(app);
+        MarkingFormEndpoint.Map(app);
         SessionEndpoint.Map(app);
         EntryRoutes.Map(app);
         SystemScreensEndpoint.Map(app, recognizer);

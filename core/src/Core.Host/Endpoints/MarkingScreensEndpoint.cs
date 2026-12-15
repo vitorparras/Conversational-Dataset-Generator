@@ -12,7 +12,7 @@ namespace Core.Host.Endpoints;
 /// The screen that reads an item to annotate (issue 126), for the annotation of the domain of work: the material of the item in its shape, by blocks of a fixed size (P22), the block,
 /// the search, the order and the author posted by the forms the region swaps (P23, decision 0051), as the stock reads its item. The address shows the outline and opens no text, so
 /// that a page opened again, from the history or a reload, records no reading nobody asked for. Every item whose text a post shows, or searches, is a reading the chain records before
-/// the text is opened. Until the assignment of items, any accepted item of the domain is reached.
+/// the text is opened. Only an item assigned to the person is reached, already annotated by them or not; the rest of its material comes along as context.
 /// </summary>
 internal static class MarkingScreensEndpoint
 {
@@ -29,7 +29,7 @@ internal static class MarkingScreensEndpoint
     private static async Task<IResult> ReadAsync(long id, HttpContext context, [FromServices] ReadingDesk? desk) =>
         await RequestReader.FormAsync(context) is { } form ? await ShowAsync(id, context, desk, form) : ScreenResult.NotFound(context);
 
-    // An item of another domain or of a batch not accepted answers as an address that does not exist, and reads nothing; telling one from none would read the other domains.
+    // An item not assigned to the person, of another domain or of a batch not accepted answers as an address that does not exist, and reads nothing; telling one from none would tell of what is not theirs.
     // A post whose page saw fewer readings than the chain holds was sent again, by a reload or a resubmission: it answers 409 with the outline and the button, and reads nothing.
     private static async Task<IResult> ShowAsync(long id, HttpContext context, ReadingDesk? desk, IFormCollection? form)
     {

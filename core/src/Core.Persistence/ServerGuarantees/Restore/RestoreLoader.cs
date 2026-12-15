@@ -29,7 +29,7 @@ public sealed class RestoreLoader
         .Append("content.replication_occurrence").Append("content.replication_mark")
         .Append("content.marker_in_use").Append("content.item_marker").Append("content.sanitization_rerun").Append("content.sanitization_rerun_item")
         .Append("content.date_shift").Append("content.reversal_request").Append("content.reversal_authorization").Append("content.reversal_revelation")
-        .Append("content.taxonomy_version").Append("content.annotation");
+        .Append("content.taxonomy_version").Append("content.annotation").Append("content.assignment");
 
     private readonly NpgsqlDataSource dataSource;
     private readonly GuaranteeVerifier guarantees;

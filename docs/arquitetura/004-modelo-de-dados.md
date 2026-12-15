@@ -43,6 +43,10 @@ somam ([0004](../decisoes/0004-taxonomia-configuravel.md)) — e a origem do ró
 corrigida, ou criada pela pessoa. Duas anotações do mesmo alvo que discordam produzem uma
 divergência, que pode ter resolução: outra anotação, com autoria própria, não um apagamento.
 
+A **atribuição** liga uma pessoa a um item que ela anota: quem atribuiu, quando, e quando foi
+removida. O estado do item não é entidade nem campo; sai da contagem de atribuições e anotações —
+ver [anotação](008-modulo-anotacao.md).
+
 A **medição** é um número com contexto: qual métrica, sobre qual recorte, em que momento, com quais
 anotações dentro. Guardá-la, em vez de recalcular quando perguntarem, é o que permite dizer que a
 qualidade mudou, e o contexto é o que leva quem recebe ao mesmo número.

@@ -26,4 +26,7 @@ public enum SystemWork
 
     /// <summary>The load of the taxonomies at the start, which writes the version of each domain it has not seen.</summary>
     Taxonomy,
+
+    /// <summary>The assignment by the rule of the domain, when a batch is accepted or a grant is written, and the counting of how far an item is.</summary>
+    Assignment,
 }

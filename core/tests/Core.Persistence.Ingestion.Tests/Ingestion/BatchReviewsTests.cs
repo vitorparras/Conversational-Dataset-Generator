@@ -103,9 +103,11 @@ public sealed class BatchReviewsTests
         Assert.Equal((BatchReviewOutcome.Reviewed, BatchOutcome.Accepted), (reviewed.Outcome, accepted.Outcome));
         Assert.Equal(drawn.Sample, read!.Sample);
         Assert.Equal((BatchState.Accepted, IngestionWorld.Person, null, true), (read.State, read.ReviewerId, read.Finding, read.ReviewedAt is not null));
-        // The items carry the pseudonymized text the acceptance asks for (issue 946), so the acceptance records the pseudonymization of the batch before it closes it.
+        // The items carry the pseudonymized text the acceptance asks for (issue 946), so the acceptance records the pseudonymization of the batch before it closes it, and the
+        // assignment of its items to who annotates in the domain after.
         Assert.Equal(
-            $"batch_opened:administrative_act:-,{TheDraw},batch_reviewed:review_clean:-,batch_pseudonymized:administrative_act:-,batch_closed:batch_accepted:-",
+            $"batch_opened:administrative_act:-,{TheDraw},batch_reviewed:review_clean:-,batch_pseudonymized:administrative_act:-,batch_closed:batch_accepted:-,"
+            + "assignment_made:administrative_act:pessoa/1",
             await world.ScalarAsync(IngestionWorld.Events));
     }
 

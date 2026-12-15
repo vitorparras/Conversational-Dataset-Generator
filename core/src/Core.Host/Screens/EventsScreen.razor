@@ -213,6 +213,7 @@
         CustodyStep.ReversalAuthorizationRefused => "Autorização de reversão",
         CustodyStep.ReversalDenied => "Revelação de reversão",
         CustodyStep.ItemEmptyingRefused => "Esvaziamento do item",
+        CustodyStep.AssignmentRefused => "Atribuição de item",
         _ => None,
     };
 
@@ -221,6 +222,7 @@
         CustodyReason.RouteNotReached or CustodyReason.ReversalFunction or CustodyReason.AuthorWithoutFunction => "Fora da função",
         CustodyReason.NoAccessDeclared => "Rota sem acesso declarado",
         CustodyReason.ReversalScope => "Fora do alcance",
+        CustodyReason.AssigneeWithoutGrant => "Pessoa sem concessão para anotar",
         CustodyReason.ReversalSelf => "Pedido próprio",
         CustodyReason.ReversalExpired => "Autorização vencida",
         CustodyReason.ReversalUsed => "Autorização já usada",

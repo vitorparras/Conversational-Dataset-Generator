@@ -1,4 +1,5 @@
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Domains;
 using Core.Platform.Keys;
@@ -15,26 +16,30 @@ internal sealed class ReadingDesk
     private readonly IServiceProvider startup;
     private readonly NpgsqlDataSource source;
     private readonly DomainListing domains;
+    private readonly Assignments assignments;
 
-    private ReadingDesk(IServiceProvider startup, NpgsqlDataSource source)
+    private ReadingDesk(IServiceProvider startup, NpgsqlDataSource source, TimeProvider time)
     {
         this.startup = startup;
         this.source = source;
         domains = new DomainListing(source);
+        assignments = new Assignments(source, time);
     }
 
     internal static ReadingDesk Of(IServiceProvider provider)
     {
         var startup = provider.GetRequiredService<ServiceProvider>();
-        return startup.GetService<NpgsqlDataSource>() is { } source ? new ReadingDesk(startup, source) : null!;
+        return startup.GetService<NpgsqlDataSource>() is { } source ? new ReadingDesk(startup, source, provider.GetRequiredService<TimeProvider>()) : null!;
     }
 
     /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>
     internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 
-    /// <summary>The outline of the material of the item; none when the domain holds no accepted item of that identifier.</summary>
-    internal Task<MaterialOutline?> OutlineAsync(long reader, int domainId, long itemId, CancellationToken cancellationToken) =>
-        new MaterialOutlineReader(source).ReadAsync(ContentActor.Person(reader), domainId, itemId, cancellationToken);
+    /// <summary>The outline of the material of the item; none when the item is not assigned to the person or the domain holds no accepted item of that identifier.</summary>
+    internal async Task<MaterialOutline?> OutlineAsync(long reader, int domainId, long itemId, CancellationToken cancellationToken) =>
+        await assignments.IsMineAsync(domainId, reader, itemId, cancellationToken).ConfigureAwait(false)
+            ? await new MaterialOutlineReader(source).ReadAsync(ContentActor.Person(reader), domainId, itemId, cancellationToken).ConfigureAwait(false)
+            : null;
 
     /// <summary>How many times the person opened the texts of the items given, which a page posts back so that a post sent again reads nothing.</summary>
     internal Task<long> ReadingsAsync(long reader, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken) =>

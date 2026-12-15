@@ -17,7 +17,6 @@ using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
 using Core.Platform.Sessions;
 using Core.Platform.Startup;
-using Core.Tests.Support.Annotation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -25,7 +24,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Core.Host.Tests.Annotation;
 
 /// <summary>
-/// The two domains of the submissions with an item each, assigned to who annotates there, the taxonomy of the first loaded and recorded by the check of the start from the synthetic files, and the person of the
+/// The two domains of the submissions with an item each, assigned to who annotates there, the taxonomy of the first loaded and recorded by the check of the start from the folder of the rehearsal given, and the person of the
 /// annotation granted only the first, behind the real gate with the routes of the form and of the recording. The mechanism of suggestion and the loads of the form are read on
 /// each request, so a test changes the mechanism or loses the loads as a restart would.
 /// </summary>
@@ -37,13 +36,17 @@ internal sealed class MarkingWorld : IAsyncDisposable
 
     private string session = string.Empty;
 
-    private MarkingWorld(SubmissionWorld submissions, (long Own, long Other) items)
+    private MarkingWorld(SubmissionWorld submissions, RehearsalTaxonomy taxonomy, (long Own, long Other) items)
     {
         this.submissions = submissions;
+        Taxonomy = taxonomy;
         (Item, OtherItem) = items;
         Forms = new MarkingForms(Clock);
         Opened = new OpenedForms(Clock);
     }
+
+    /// <summary>The rehearsal taxonomy the start loaded.</summary>
+    internal RehearsalTaxonomy Taxonomy { get; }
 
     internal long Item { get; }
 
@@ -69,8 +72,9 @@ internal sealed class MarkingWorld : IAsyncDisposable
     private SessionedHost Host => host ?? throw new InvalidOperationException("The world serves only once its host started.");
 
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions and the host it is given and lets go of them with itself.")]
-    internal static async Task<MarkingWorld> CreateAsync(string? taxonomies = null)
+    internal static async Task<MarkingWorld> CreateAsync(string rehearsal = RehearsalFolders.First)
     {
+        var taxonomy = new RehearsalTaxonomy(rehearsal);
         var submissions = await SubmissionWorld.CreateAsync(labels: ReversalScreensWorld.Labels);
         var database = submissions.Database;
         var source = submissions.DataSource;
@@ -94,11 +98,11 @@ internal sealed class MarkingWorld : IAsyncDisposable
         await SeededGrants.RevokeAsync(database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.OtherDomain));
         var kept = new TaxonomiesInForce();
         var check = await new TaxonomyCheck(
-                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), taxonomies ?? TaxonomyFiles.Folder,
+                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), taxonomy.Folder,
                 CodebookParts.RecorderOf(source), kept)
             .RunAsync(Token);
         Assert.Equal(CheckStatus.Passed, check.Status);
-        var world = new MarkingWorld(submissions, (items[0], items[1]));
+        var world = new MarkingWorld(submissions, taxonomy, (items[0], items[1]));
         world.host = await SessionedHost.StartAsync(
             services => services
                 .AddSingleton(provider => new OperatorAdministration(

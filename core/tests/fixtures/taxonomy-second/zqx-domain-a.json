@@ -1,0 +1,55 @@
+{
+  "version": "zqx-segunda-1",
+  "categories": [
+    {
+      "id": "zqx-tipo-n",
+      "label": "Tipo ZQX N",
+      "definition": "Definição sintética de ensaio da segunda taxonomia.",
+      "includes": [],
+      "excludes": [],
+      "parent": null,
+      "key": "1"
+    },
+    {
+      "id": "zqx-tipo-m",
+      "label": "Tipo ZQX M",
+      "definition": "Definição sintética de ensaio, com uma subcategoria.",
+      "includes": ["exemplo sintético zqx três"],
+      "excludes": [],
+      "parent": null,
+      "key": "2"
+    },
+    {
+      "id": "zqx-tipo-m1",
+      "label": "Subtipo ZQX M1",
+      "definition": "Subcategoria sintética de ensaio, filha de zqx-tipo-m.",
+      "includes": [],
+      "excludes": ["exemplo sintético zqx quatro"],
+      "parent": "zqx-tipo-m",
+      "key": "3"
+    },
+    {
+      "id": "zqx-tipo-k",
+      "label": "Tipo ZQX K",
+      "definition": "Mais uma definição sintética de ensaio.",
+      "includes": [],
+      "excludes": [],
+      "parent": null,
+      "key": "4"
+    },
+    {
+      "id": "zqx-tipo-j",
+      "label": "Tipo ZQX J",
+      "definition": "Última definição sintética de ensaio.",
+      "includes": [],
+      "excludes": [],
+      "parent": null,
+      "key": "5"
+    }
+  ],
+  "axes": [
+    { "id": "zqx-escala", "values": ["um", "dois", "tres"] },
+    { "id": "zqx-tom", "values": ["frio", "quente"] }
+  ],
+  "undecided_reasons": ["zqx-ilegivel", "zqx-outro-caso", "zqx-sem-contexto"]
+}

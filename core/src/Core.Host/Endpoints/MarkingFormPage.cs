@@ -16,6 +16,6 @@ internal static class MarkingFormPage
 
         var suggestion = desk.Mechanism.Suggest(taxonomy);
         var load = desk.Forms.Issue(target with { Suggestion = suggestion, Version = suggestion is null ? null : desk.Mechanism.Version });
-        return new MarkingForm.View(target.Item, taxonomy, forms.Open(target, load)) { Suggestion = suggestion };
+        return new MarkingForm.View(target.Item ?? 0, taxonomy, forms.Open(target, load)) { Suggestion = suggestion };
     }
 }

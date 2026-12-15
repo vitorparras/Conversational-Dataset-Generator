@@ -3,7 +3,11 @@ using Core.Persistence.Content;
 
 namespace Core.Host.Marking;
 
-/// <summary>What came of a label sent to be recorded: the defect that refused it before anything was written, or what the writing answered.</summary>
-/// <param name="Defect">What is wrong with the label; none when it was judged good.</param>
-/// <param name="Result">What the writing answered; none when the label was refused.</param>
-internal sealed record MarkingAnswer(AnnotationDefect? Defect, AnnotationResult? Result);
+/// <summary>What became of a label sent: a defect the core named, or what the database answered; neither when the text a span falls in could not be opened.</summary>
+/// <param name="Defect">What was wrong with the label, of which nothing was written.</param>
+/// <param name="Result">What the database answered to the row.</param>
+internal sealed record MarkingAnswer(AnnotationDefect? Defect, AnnotationResult? Result)
+{
+    /// <summary>The row sent to the database; none when it was not asked.</summary>
+    public AnnotationRow? Row { get; init; }
+}

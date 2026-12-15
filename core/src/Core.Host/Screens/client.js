@@ -187,13 +187,14 @@
         request(location.href, { method: "GET" }, id, true);
     });
 
+    // The key of a control the page is not showing does nothing: what it would change is out of sight.
     document.addEventListener("keydown", function (event) {
         if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.repeat || typing(event.target)) {
             return;
         }
         var matches = document.querySelectorAll("[data-shortcut]");
         for (var i = 0; i < matches.length; i++) {
-            if (matches[i].getAttribute("data-shortcut") === event.key && !matches[i].disabled) {
+            if (matches[i].getAttribute("data-shortcut") === event.key && !matches[i].disabled && matches[i].getClientRects().length > 0) {
                 event.preventDefault();
                 matches[i].click();
                 return;

@@ -9,7 +9,7 @@ namespace Core.Host.Tests.Browser.Screens;
 
 /// <summary>
 /// The form of the annotation in a real Chromium, over the host with the real gates and the real route: the key of a category checks its box at once outside a field of text
-/// and only types inside one, the principal is chosen with the arrows, the button that records is in sight without scrolling, a refusal takes the focus to the group it is about, and the form passes the accessibility check on both sizes.
+/// and only types inside one, the principal is chosen with the arrows, the button that records is in sight without scrolling, a refusal takes the focus to the group it is about, who does not decide gives a reason in place of the label, and the form passes the accessibility check on both sizes.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostFixture reversal) : IClassFixture<ReversalHostFixture>
@@ -124,6 +124,64 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
     }
 
     [Fact]
+    public async Task ReasonsTakeThePlaceOfTheLabelWhileTheOptionIsMarked()
+    {
+        await using var tab = await OpenAsync();
+        await tab.Page.Locator(First).CheckAsync();
+        await Expect(Reasons(tab.Page)).ToHaveCountAsync(0);
+
+        await Option(tab.Page).CheckAsync();
+
+        await Expect(Reasons(tab.Page)).ToHaveCountAsync(2);
+        await Expect(tab.Page.Locator(First)).ToBeHiddenAsync();
+        await Expect(tab.Page.Locator($"#{MarkingForm.DimensionsId}")).ToBeHiddenAsync();
+        await tab.Page.Keyboard.PressAsync("2");
+        await tab.Page.Keyboard.PressAsync(MarkingForm.TieKey);
+
+        await Option(tab.Page).UncheckAsync();
+
+        await Expect(Reasons(tab.Page)).ToHaveCountAsync(0);
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator(Second)).Not.ToBeCheckedAsync();
+        await Expect(tab.Page.Locator($"input[name={MarkingForm.PrincipalField}]:checked")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task NotDecidingIsRecordedWithTheKeyboardAlone()
+    {
+        await using var tab = await OpenAsync();
+        await tab.Page.Locator("#anotacao-titulo").FocusAsync();
+
+        await tab.Page.Keyboard.PressAsync("Tab");
+        await Expect(Option(tab.Page)).ToBeFocusedAsync();
+        await tab.Page.Keyboard.PressAsync("Space");
+        await tab.Page.Keyboard.PressAsync("Tab");
+        await Expect(Reasons(tab.Page).First).ToBeFocusedAsync();
+        await tab.Page.Keyboard.PressAsync("ArrowDown");
+        await Expect(Reasons(tab.Page).Last).ToBeCheckedAsync();
+        await tab.Page.Keyboard.PressAsync("Tab");
+        await Expect(tab.Page.Locator("#gravar")).ToBeFocusedAsync();
+        await tab.Page.Keyboard.PressAsync("Enter");
+
+        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task MissingReasonTakesTheFocusAndPassesTheAccessibilityCheckAtBothSizes()
+    {
+        await using var tab = await OpenAsync();
+        await Option(tab.Page).CheckAsync();
+
+        await tab.Page.Locator("#gravar").ClickAsync();
+
+        await Expect(tab.Page.GetByText("Escolha um motivo da lista.")).ToBeVisibleAsync();
+        await Expect(Option(tab.Page)).ToBeCheckedAsync();
+        await Expect(Reasons(tab.Page).First).ToBeFocusedAsync();
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "anotacao-sem-motivo");
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "anotacao-sem-motivo");
+    }
+
+    [Fact]
     public async Task BarNeverCoversWhatHasTheFocusOnThePhone()
     {
         await using var tab = await OpenAsync();
@@ -144,6 +202,11 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await Expect(tab.Page.Locator($"input[name={MarkingForm.PrincipalField}][value=zqx-cat-a]")).ToBeFocusedAsync();
         Assert.StartsWith("in sight", await tab.Page.EvaluateAsync<string?>(FocusInSight), StringComparison.Ordinal);
     }
+
+    private static ILocator Option(IPage page) => page.GetByRole(AriaRole.Checkbox, new() { Name = "Não foi possível decidir" });
+
+    /// <summary>The reasons the page shows; those it hides have no role to be found by.</summary>
+    private static ILocator Reasons(IPage page) => page.GetByRole(AriaRole.Radiogroup, new() { Name = "Motivo" }).GetByRole(AriaRole.Radio);
 
     /// <summary>What takes the focus in the form from where it is, with the key given, until the focus leaves the fields.</summary>
     private static async Task<List<string>> FocusedAsync(IPage page, string key)

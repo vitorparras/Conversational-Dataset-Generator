@@ -20,6 +20,9 @@ public sealed partial class MarkingFormRouteTests
     private const string Rows =
         "SELECT concat_ws('|', replace(categories, E'\\n', ','), coalesce(principal, '-'), coalesce(replace(axis_values, E'\\n', ','), '-'), provenance) FROM content.annotation ORDER BY id";
 
+    private const string Undecided =
+        "SELECT concat_ws('|', undecided_reason, coalesce(categories, '-'), coalesce(principal, '-'), coalesce(axis_values, '-'), provenance) FROM content.annotation ORDER BY id";
+
     private const string MissingPrincipal = "Escolha a principal, ou o empate entre as marcadas.";
 
     private const string Expired = "O formulário venceu e este envio não gravou nada.";
@@ -80,6 +83,58 @@ public sealed partial class MarkingFormRouteTests
         }
 
         Assert.Empty(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task NotDecidedIsRecordedWithItsReasonAndNothingElse()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+
+        var sent = await world.ScreenAsync(world.Item, NotDecided(Marked(OpeningOf(await world.ScreenAsync(world.Item)), [], principal: null, axis: null), "fora-da-taxonomia"));
+
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.MarkingItemOf(world.Item) + "?gravada"), (sent.Status, sent.Location));
+        Assert.Equal(["fora-da-taxonomia|-|-|-|created"], await world.ReadAsync(Undecided));
+    }
+
+    [DatabaseFact]
+    public async Task NotDecidedLeavesOutEverythingMarked()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+
+        var sent = await world.ScreenAsync(world.Item, NotDecided(Marked(OpeningOf(await world.ScreenAsync(world.Item)), Three, "zqx-cat-b"), "contexto-insuficiente"));
+
+        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        Assert.Equal(["contexto-insuficiente|-|-|-|created"], await world.ReadAsync(Undecided));
+    }
+
+    [DatabaseTheory]
+    [InlineData(null)]
+    [InlineData("zqx-motivo-inventado")]
+    public async Task NotDecidedWithoutAReasonOfTheListReturnsTheForm(string? reason)
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+
+        var refused = await world.ScreenAsync(world.Item, NotDecided(Marked(opening, ["zqx-cat-a"], "zqx-cat-a"), reason));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Contains("Escolha um motivo da lista.", refused.Page, StringComparison.Ordinal);
+        Assert.Equal(["true", "zqx-cat-a", "zqx-cat-a", "alto"], CheckedIn(refused.Page));
+        Assert.Equal(opening, OpeningOf(refused));
+        Assert.Empty(await world.ReadAsync(Undecided));
+    }
+
+    [DatabaseFact]
+    public async Task ReasonLeftBehindByTheOptionUnmarkedIsNotRecorded()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        List<KeyValuePair<string, string>> fields = [.. Marked(OpeningOf(await world.ScreenAsync(world.Item)), ["zqx-cat-a"], "zqx-cat-a"), new(MarkingForm.ReasonField, "contexto-insuficiente")];
+
+        var sent = await world.ScreenAsync(world.Item, fields);
+
+        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        Assert.Equal(["zqx-cat-a|zqx-cat-a|zqx-eixo/alto|created"], await world.ReadAsync(Rows));
+        Assert.Equal(["0"], await world.ReadAsync("SELECT count(undecided_reason)::text FROM content.annotation"));
     }
 
     [DatabaseFact]
@@ -274,6 +329,18 @@ public sealed partial class MarkingFormRouteTests
         if (axis is not null)
         {
             fields.Add(new(MarkingForm.AxisFieldOf("zqx-eixo"), axis));
+        }
+
+        return fields;
+    }
+
+    /// <summary>The fields given with the option of not deciding marked, and the reason when there is one.</summary>
+    private static List<KeyValuePair<string, string>> NotDecided(List<KeyValuePair<string, string>> fields, string? reason)
+    {
+        fields.Add(new(MarkingForm.UndecidedField, "true"));
+        if (reason is not null)
+        {
+            fields.Add(new(MarkingForm.ReasonField, reason));
         }
 
         return fields;

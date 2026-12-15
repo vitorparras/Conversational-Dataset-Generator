@@ -399,7 +399,9 @@ h1 + .lead { margin-top: 0; }
 .anotar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem); gap: var(--space-5) var(--space-6); align-items: start; }
 .anotar__form h2 { margin-bottom: var(--space-4); }
 .anotar__form .notice { margin-bottom: var(--space-4); }
-.anotar__form form > .field__hint { margin-bottom: var(--space-4); }
+.anotar__rotulo > .field__hint { margin-bottom: var(--space-4); }
+/* Not decided: the reasons show only with the option marked, and what it leaves out of the annotation shows only without it. */
+.anotar__indecisao:not(:has([type="checkbox"]:checked)) > .choices, .anotar__indecisao:has([type="checkbox"]:checked) + .anotar__rotulo { display: none; }
 .anotar__form .choices .field { gap: 0; margin: 0; }
 .anotar__form .more { margin-top: 0; }
 .anotar__form :is(input, summary) { scroll-margin-bottom: 8rem; }

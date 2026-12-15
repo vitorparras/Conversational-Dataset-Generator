@@ -1,8 +1,8 @@
 # 018 — Telas de anotação e arbitragem
 
 > Descrição. 2026-11-04.
-> Estado no código: a N2 lê o item (#126) e grava a anotação pelo formulário (#127); as rotas
-> estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: a N2 lê o item (#126) e grava a anotação pelo formulário (#127, #1388); as
+> rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de teclado são da
 [0010](../decisoes/0010-tecnologia-da-interface.md); os padrões comuns, da
@@ -46,6 +46,10 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   empate é "E", que nenhuma categoria da taxonomia pode usar.
 - As dimensões ficam numa área separada, com um grupo por eixo declarado. Domínio sem eixo não
   mostra a área.
+- "Não foi possível decidir" é uma caixa no alto do formulário (#1388). Marcada, ela mostra a lista
+  de motivos da taxonomia no lugar de categorias, principal e dimensões, e só o motivo é gravado. O
+  que já estava marcado reaparece se a caixa for desmarcada. A tecla de um controle escondido não
+  faz nada.
 - A sugestão é uma marca ao lado da categoria e nunca vem marcada.
 - Envio incompleto devolve o mesmo formulário com o que foi marcado, o erro no grupo a que ele se
   refere e o foco nesse grupo. Quem decide o que falta é o núcleo, o mesmo da rota JSON.

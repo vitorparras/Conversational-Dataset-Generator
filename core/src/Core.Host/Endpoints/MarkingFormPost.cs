@@ -54,11 +54,21 @@ internal static class MarkingFormPost
     private static MarkingForm.Marked GivenOf(IFormCollection form, Taxonomy inForce)
     {
         var axes = inForce.Axes.Select(axis => (axis.Id, Value: form[MarkingForm.AxisFieldOf(axis.Id)].ToString())).Where(axis => axis.Value.Length > 0);
-        return new MarkingForm.Marked(Sent(form, MarkingForm.ChoiceField), Sent(form, MarkingForm.PrincipalField).FirstOrDefault(), axes.ToDictionary(axis => axis.Id, axis => axis.Value, StringComparer.Ordinal));
+        return new MarkingForm.Marked(Sent(form, MarkingForm.ChoiceField), Sent(form, MarkingForm.PrincipalField).FirstOrDefault(), axes.ToDictionary(axis => axis.Id, axis => axis.Value, StringComparer.Ordinal))
+        {
+            Undecided = form.ContainsKey(MarkingForm.UndecidedField),
+            Reason = Sent(form, MarkingForm.ReasonField).FirstOrDefault(),
+        };
     }
 
     private static AnnotationRequest AskedOf(IFormCollection form, ServedForm target, MarkingForm.Marked given)
     {
+        if (given.Undecided)
+        {
+            // The reason goes even when none was chosen: the core refuses the empty one as it does any the version does not have.
+            return new AnnotationRequest { Item = target.Item, Undecided = given.Reason ?? "" };
+        }
+
         var principals = Sent(form, MarkingForm.PrincipalField);
         return new AnnotationRequest
         {
@@ -79,6 +89,7 @@ internal static class MarkingFormPost
         { Defect: AnnotationDefect.PrincipalOutside } => MarkingForm.Problem.PrincipalOutside,
         { Defect: AnnotationDefect.TieWithOneCategory } => MarkingForm.Problem.TieOfOne,
         { Defect: AnnotationDefect.AxisWithoutValue } => MarkingForm.Problem.AxisWithoutValue,
+        { Defect: AnnotationDefect.UnknownReason } => MarkingForm.Problem.ReasonMissing,
         { Defect: AnnotationDefect.LoadRefused } => MarkingForm.Problem.Expired,
         { Defect: not null } => MarkingForm.Problem.Unfit,
         { Result.Outcome: AnnotationOutcome.Recorded or AnnotationOutcome.ItemNotFound } => MarkingForm.Problem.None,

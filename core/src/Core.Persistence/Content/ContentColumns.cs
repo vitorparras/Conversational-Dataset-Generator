@@ -117,6 +117,21 @@ public static class ContentColumns
     /// <summary>The key of the text of a request, in the column every wrapped key has.</summary>
     public static ProtectedColumn ReversalRequestKey => new(ReversalRequest, ItemKey.Name, LabelPurpose.ReversalMap);
 
+    /// <summary>The table of the decisions of criterion of a domain, one row for each decision, never changed.</summary>
+    public static string Criterion => "criterion_decision";
+
+    /// <summary>The question a decision of criterion answers, typed by who decided.</summary>
+    public static ProtectedColumn CriterionQuestion => new(Criterion, "question", LabelPurpose.RawText);
+
+    /// <summary>What was decided, sealed with the key of the decision.</summary>
+    public static ProtectedColumn CriterionDecision => new(Criterion, "decision", LabelPurpose.RawText);
+
+    /// <summary>Why it was decided, sealed with the key of the decision.</summary>
+    public static ProtectedColumn CriterionReason => new(Criterion, "reason", LabelPurpose.RawText);
+
+    /// <summary>The key of the texts of a decision, in the column every wrapped key has.</summary>
+    public static ProtectedColumn CriterionKey => new(Criterion, ItemKey.Name, LabelPurpose.RawText);
+
     /// <summary>The table of the markers held in the installation, one row for each marker drawn.</summary>
     public static string MarkerInUse => "marker_in_use";
 
@@ -125,7 +140,10 @@ public static class ContentColumns
 
     /// <summary>The columns stored sealed.</summary>
     public static IReadOnlyList<ProtectedColumn> Protected =>
-        [RawText, SanitizedText, Occurrences, SanitizationTrail, ItemKey, Entries, MapKey, Origin, OriginKey, DateShift, DateShiftKey, PseudonymizedText, ReversalRequestText, ReversalRequestKey];
+        [
+            RawText, SanitizedText, Occurrences, SanitizationTrail, ItemKey, Entries, MapKey, Origin, OriginKey, DateShift, DateShiftKey, PseudonymizedText, ReversalRequestText, ReversalRequestKey,
+            CriterionQuestion, CriterionDecision, CriterionReason, CriterionKey,
+        ];
 
     /// <summary>The columns stored in clear: identifiers, the domain, dates, words and numbers the tables check, and the markers, which keep nothing of an original.</summary>
     public static IReadOnlyList<ClearColumn> Clear =>
@@ -334,5 +352,11 @@ public static class ContentColumns
         new(AnnotationDraft, "axis_values", ClearKind.Motive),
         new(AnnotationDraft, "saved_at", ClearKind.Moment),
         new(AnnotationDraft, "whole", ClearKind.Flag),
+        new(Criterion, IdColumn, ClearKind.Identifier),
+        new(Criterion, DomainColumn, ClearKind.Domain),
+        new(Criterion, EpochColumn, ClearKind.Epoch),
+        new(Criterion, "decided_by", ClearKind.Identifier),
+        new(Criterion, "decided_at", ClearKind.Moment),
+        new(Criterion, "replaces", ClearKind.Identifier),
     ];
 }

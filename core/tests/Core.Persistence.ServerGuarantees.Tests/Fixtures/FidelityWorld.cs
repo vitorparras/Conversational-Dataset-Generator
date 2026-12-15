@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Criteria;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
@@ -50,6 +51,9 @@ internal sealed class FidelityWorld : IAsyncDisposable
     public ProtectedContentReader Reader { get; }
 
     public PersonRegistry Registry { get; }
+
+    /// <summary>The decisions of criterion, sealed with the custody of the world.</summary>
+    public CriterionDecisions Criteria => new(DataSource, custody.Content);
 
     /// <param name="seeded">Whether the two domains and the two people are put in; a database that never held anything is the one a restore loads into.</param>
     public static async Task<FidelityWorld> CreateAsync(bool seeded = true)

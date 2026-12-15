@@ -3,6 +3,7 @@ using System.Text;
 using Core.Ingestion.Contracts.Dating;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Criteria;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Ingestion;
@@ -68,9 +69,22 @@ internal static class OpaqueStorage
     /// <summary>The column of the key of the request, wrapped.</summary>
     public const string RequestKey = "content.reversal_request.dek_wrapped";
 
-    private static readonly string[] Seedable = [RawText, SanitizedText, SanitizationTrail, Occurrences, PseudonymizedText, Entries, Origin, RequestText];
+    /// <summary>The column of the question a decision of criterion answers.</summary>
+    public const string CriterionQuestion = "content.criterion_decision.question";
 
-    private static readonly string[] KeyColumns = [ItemKey, MapKey, OriginKey, DateShiftKey, RequestKey];
+    /// <summary>The column of what was decided.</summary>
+    public const string CriterionDecision = "content.criterion_decision.decision";
+
+    /// <summary>The column of why it was decided.</summary>
+    public const string CriterionReason = "content.criterion_decision.reason";
+
+    /// <summary>The column of the key of the decision, wrapped.</summary>
+    public const string CriterionKey = "content.criterion_decision.dek_wrapped";
+
+    private static readonly string[] Seedable =
+        [RawText, SanitizedText, SanitizationTrail, Occurrences, PseudonymizedText, Entries, Origin, RequestText, CriterionQuestion, CriterionDecision, CriterionReason];
+
+    private static readonly string[] KeyColumns = [ItemKey, MapKey, OriginKey, DateShiftKey, RequestKey, CriterionKey];
 
     /// <summary>
     /// The columns whose value is drawn, not chosen, so no text of the seeding can be searched for in them: a few digits would be found by chance anywhere in a copy. They are
@@ -133,6 +147,9 @@ internal static class OpaqueStorage
         var item = await world.Writer.AddPseudonymizedItemAsync(1, written, TestContext.Current.CancellationToken);
         await AskForTheReversalAsync(world, (item, marker), texts[RequestText]);
         await OpenWithOriginAsync(world, texts[Origin]);
+        Assert.Equal(
+            CriterionOutcome.Recorded,
+            await world.Criteria.RecordAsync(1, 3, new(texts[CriterionQuestion], texts[CriterionDecision], texts[CriterionReason]), TestContext.Current.CancellationToken));
         Assert.Equal(DateShiftOutcome.Kept, (await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken)).Outcome);
         await AssertEveryMarkedColumnHoldsSomethingAsync(world, marked);
         return new Material(texts, marker) { Keys = await KeysInClearAsync(world), SeededFrom = seededFrom };

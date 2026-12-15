@@ -117,8 +117,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - A lista "Apoio", no formulário, mostra o que o servidor guardou no rascunho, de todos os blocos.
   Ela não muda sozinha: "Atualizar a lista" busca o que foi guardado, sem recarregar a página.
 - A ordem é a da gravação: trocar de bloco, abrir os critérios e atualizar a lista só acontecem
-  depois que o envio do rascunho termina. Se ele falha, a região fica como está, com as marcas e o
-  aviso "Sem conexão", e a pessoa tenta de novo.
+  depois que o envio do rascunho termina; de dois pedidos seguidos, vale o último. Se o envio
+  falha, a região fica como está, com as marcas e o aviso "Sem conexão", e a pessoa tenta de novo.
 - "Tirar" retira o trecho, conserva o resto do marcado e recarrega a página, com o foco na lista e o
   bloco fechado. A tecla Enter no formulário continua gravando.
 - Trecho cujo texto mudou desde a marcação fica na lista como "Não resolve", e a gravação é recusada

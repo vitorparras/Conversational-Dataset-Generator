@@ -171,6 +171,8 @@
         }
         draft.held = null;
         var slot = release(held.form);
+        // Of two swaps asked meanwhile only the last one goes, and it marks its own region again.
+        document.querySelectorAll("[data-region][aria-busy]").forEach(function (region) { region.removeAttribute("aria-busy"); });
         if (!dropped) {
             if (held.swap) {
                 held.swap();
@@ -179,7 +181,6 @@
             }
             return;
         }
-        document.querySelectorAll("[data-region][aria-busy]").forEach(function (region) { region.removeAttribute("aria-busy"); });
         if (slot) {
             slot.textContent = slot.getAttribute("data-wait-dropped");
         }

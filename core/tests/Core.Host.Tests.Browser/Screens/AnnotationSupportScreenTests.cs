@@ -103,6 +103,28 @@ public sealed class AnnotationSupportScreenTests(BrowserFixture browser, Reversa
     }
 
     [Fact]
+    public async Task OfTwoRegionsAskedMeanwhileTheLastChangesAndNoneStaysWaiting()
+    {
+        var (tab, item) = await OpenBlockAsync();
+        await using var opened = tab;
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await tab.Page.RouteAsync("**/rascunho", async route =>
+        {
+            await held.Task;
+            await route.ContinueAsync();
+        });
+        await Box(tab.Page, item, sentence: 1).CheckAsync();
+        await tab.Page.Locator("#criterios").ClickAsync();
+        await RefreshAsync(tab.Page);
+
+        held.SetResult();
+
+        await Expect(Rows(tab.Page)).ToContainTextAsync([$"item {item}, frase 1"]);
+        await Expect(tab.Page.Locator("[data-region][aria-busy]")).ToHaveCountAsync(0);
+        await Expect(Box(tab.Page, item, sentence: 1)).ToBeCheckedAsync();
+    }
+
+    [Fact]
     public async Task RegionStaysWithItsMarksWhenTheConnectionIsDown()
     {
         var (tab, item) = await OpenBlockAsync();

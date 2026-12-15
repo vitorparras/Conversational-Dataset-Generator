@@ -247,7 +247,13 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
     {
         await using var tab = await OpenAsync();
         var dropped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        tab.Page.RequestFailed += (_, _) => dropped.TrySetResult();
+        tab.Page.RequestFailed += (_, request) =>
+        {
+            if (request.Method == "PUT")
+            {
+                _ = dropped.TrySetResult();
+            }
+        };
         await tab.Page.Context.SetOfflineAsync(true);
         await tab.Page.Locator(First).CheckAsync();
         await dropped.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);

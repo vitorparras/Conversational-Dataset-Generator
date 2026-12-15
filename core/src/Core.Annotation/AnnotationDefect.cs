@@ -62,4 +62,7 @@ public enum AnnotationDefect
 
     /// <summary>The text of the item changed, or stopped being readable, after the form was opened: the limits may point to other words, so nothing is written.</summary>
     TextChanged = 19,
+
+    /// <summary>Support sent where no unit of the text is offered to be marked: the annotation is recorded there with the whole as its support.</summary>
+    SupportNotAdmitted = 20,
 }

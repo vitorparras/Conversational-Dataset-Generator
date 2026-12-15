@@ -44,6 +44,7 @@ internal static class ScreenPaths
     internal const string Progress = "/andamento";
     internal const string Codebook = "/taxonomia";
     internal const string CollectionItem = "/acervo/itens/{id:long}";
+    internal const string WorkList = "/lista";
     internal const string MarkingItem = "/anotar/itens/{id:long}";
     internal const string MarkingDraft = "/anotar/itens/{id:long}/rascunho";
     internal const string Batches = "/lotes";

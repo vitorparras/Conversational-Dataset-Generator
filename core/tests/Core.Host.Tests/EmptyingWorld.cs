@@ -51,6 +51,8 @@ internal sealed class EmptyingWorld : IAsyncDisposable
 
     internal NpgsqlDataSource Source { get; }
 
+    internal ScratchDatabase Database => database;
+
     internal ItemEmptyingDesk Desk { get; }
 
     internal long Curator { get; }

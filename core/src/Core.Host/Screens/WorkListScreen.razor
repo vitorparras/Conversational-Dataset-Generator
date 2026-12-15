@@ -1,0 +1,141 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Assigning
+
+<h1>@Title</h1>
+@if (Work is null)
+{
+    <Panel Id="itens" Title="Itens a fazer" Boxed="false">
+        <EmptyState Title="Nenhum item para mostrar."><p>Você não tem concessão em nenhum domínio. Quem administra o sistema é quem concede.</p></EmptyState>
+    </Panel>
+}
+else
+{
+    @if (Work.Totals.Items > 0)
+    {
+        <p class="status">@(DraftedOf(Situation) is { } drafted ? CountedOnly(Work.Totals, drafted) : Counted(Work.Totals))</p>
+        <details id="filtro" class="panel filter-box" open="@Filtered">
+            <summary class="filter-box__summary">Filtrar@(Filtered ? " (filtro em uso)" : null)</summary>
+            <form class="filter" method="get">
+                <Field Id="filtro-situacao" Name="@SituationKey" Caption="Situação" Options="SituationChoices" Value="@(Filtered ? Situation : string.Empty)" />
+                <div class="actions">
+                    <Button Id="filtrar" Kind="Button.Look.Secondary">Filtrar</Button>
+                    <Button Href="?" Kind="Button.Look.Quiet">Limpar filtro</Button>
+                </div>
+            </form>
+        </details>
+    }
+
+    <Panel Id="itens" Title="Itens a fazer" Boxed="false">
+        @if (Work.Totals.Items == 0)
+        {
+            <EmptyState Title="@Nothing"><p>Os itens chegam quando um lote do domínio é aceito.</p></EmptyState>
+        }
+        else if (Work.Items.Count == 0)
+        {
+            <EmptyState Title="Nenhum item com esse filtro."><p>Mude ou limpe o filtro para ver os outros.</p></EmptyState>
+        }
+        else
+        {
+            @if (Work.PageCount > 1)
+            {
+                <a class="skip-link" href="#paginas">Ir para as páginas</a>
+            }
+            <DataTable Id="itens-tabela" Caption="@Caption" Headers="Columns" Stacks="true">
+                <tbody role="rowgroup">
+                    @foreach (var item in Work.Items)
+                    {
+                        <tr role="row">
+                            <th data-header="@Columns[0]" scope="row" role="rowheader"><a href="@ScreenPaths.MarkingItemOf(item.ItemId)">Item&nbsp;@item.ItemId.ToString(CultureInfo.InvariantCulture)</a></th>
+                            <td data-header="@Columns[1]" role="cell">@(item.Form is { } form ? BatchDetailTexts.FormNameOf(form) : NoForm)</td>
+                            <td data-header="@Columns[2]" role="cell"><Moment At="item.AssignedAt" /></td>
+                            <td data-header="@Columns[3]" role="cell">
+                                <StateMark Kind="@(item.Drafted ? StateMark.Tone.Waiting : StateMark.Tone.Plain)">@(item.Drafted ? Draft : ToDo)</StateMark>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </DataTable>
+        }
+        <div id="paginas"><Pager Caption="itens" Page="Work.Page" PageCount="Work.PageCount" PageSize="Size" Address="Address" /></div>
+    </Panel>
+}
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>Só os itens atribuídos a você. O que você já gravou sai da lista. Rascunho não conta como anotação.</p>
+</details>
+
+@code {
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Lista de trabalho";
+
+    /// <summary>The keys of the filter and of the page in the address, which keeps both so that going back works.</summary>
+    internal const string SituationKey = "situacao";
+
+    internal const string PageKey = "pagina";
+
+    /// <summary>How many items a page holds.</summary>
+    internal const int Size = 50;
+
+    /// <summary>What an item says when the person kept a draft of it, and when they did not.</summary>
+    internal const string Draft = "Rascunho";
+
+    internal const string ToDo = "A fazer";
+
+    /// <summary>What the list and the start say to whom has nothing to annotate.</summary>
+    internal const string Nothing = "Nenhum item para você agora.";
+
+    private const string ToDoKey = "a-fazer";
+    private const string DraftKey = "rascunho";
+    private const string NoForm = "Não declarada";
+
+    private static readonly string[] Columns = { "Item", "Forma", "Atribuído em", "Situação" };
+
+    private static readonly Field.Option[] SituationChoices = { new("", "Todos"), new(ToDoKey, ToDo), new(DraftKey, Draft) };
+
+    private static readonly NumberFormatInfo Format = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
+
+    /// <summary>The page of the items and the totals without the filter; none when the one who entered holds no domain, and the list is then empty and says why.</summary>
+    [Parameter]
+    public WorkPage? Work { get; set; }
+
+    /// <summary>The filter as it is in the address, given back to its field.</summary>
+    [Parameter]
+    public string? Situation { get; set; }
+
+    private bool Filtered => DraftedOf(Situation) is not null;
+
+    private string Caption => DraftedOf(Situation) switch
+    {
+        true => "Itens com rascunho, o atribuído há mais tempo no alto.",
+        false => "Itens sem rascunho, o atribuído há mais tempo no alto.",
+        _ => "Um item por linha, o atribuído há mais tempo no alto.",
+    };
+
+    /// <summary>Whether the address asks for the items with a draft or for the ones without; none for all, or for a value the screen does not offer.</summary>
+    internal static bool? DraftedOf(string? key) => key switch
+    {
+        ToDoKey => false,
+        DraftKey => true,
+        _ => null,
+    };
+
+    /// <summary>How much there is to do, and in how much of it a draft was kept, as the list and the start say it.</summary>
+    internal static string Counted(WorkTotals totals)
+    {
+        var items = $"{ItemsOf(totals.Items)} a fazer";
+        return totals.Drafted == 0 ? items : $"{items}, {totals.Drafted.ToString("N0", Format)} com rascunho";
+    }
+
+    private static string CountedOnly(WorkTotals totals, bool drafted) =>
+        drafted ? $"{ItemsOf(totals.Drafted)} com rascunho" : $"{ItemsOf(totals.Items - totals.Drafted)} sem rascunho";
+
+    private static string ItemsOf(long count) => count == 1 ? "1 item" : $"{count.ToString("N0", Format)} itens";
+
+    /// <summary>The address of a page with the filter in force, leaving out what is not filtered.</summary>
+    private string Address(int page)
+    {
+        var keys = new Dictionary<string, string?>(StringComparer.Ordinal) { [SituationKey] = Situation, [PageKey] = page.ToString(CultureInfo.InvariantCulture) };
+        return QueryString.Create(keys.Where(pair => !string.IsNullOrEmpty(pair.Value))).ToUriComponent();
+    }
+}

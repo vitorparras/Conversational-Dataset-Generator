@@ -20,6 +20,7 @@ using Core.Ingestion.Sanitizing;
 using Core.Persistence.Connection;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Rotation;
 using Core.Persistence.Content.Sealing;
@@ -119,12 +120,16 @@ internal static class CompositionRoot
     internal static void AddGrants(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
         _ = services.AddSingleton(provider => GrantDesk.Of(provider, values)).AddHostedService(provider => GrantEndingService.Of(provider, values));
 
-    /// <summary>The desk of the annotation, with the mechanism the configuration chose, and the openings of its form, one of each for the host, so that what the form gave is known when it comes back.</summary>
+    /// <summary>The desk of the annotation, with the mechanism the configuration chose, the openings of its form, one of each for the host, so that what the form gave is known when it comes back, and the drafts with their discard.</summary>
     internal static void AddMarking(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
         _ = services
             .AddSingleton(provider => new MarkingDesk(
                 provider.GetRequiredService<TaxonomiesInForce>(), SuggestionConfiguration.MechanismOf(values), new MarkingForms(provider.GetRequiredService<TimeProvider>())))
-            .AddSingleton(provider => new OpenedForms(provider.GetRequiredService<TimeProvider>()));
+            .AddSingleton(provider => new OpenedForms(provider.GetRequiredService<TimeProvider>()))
+            .AddSingleton(provider =>
+                provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new AnnotationDrafts(source, DraftConfiguration.Lifetime(values)) : null!)
+            .AddHostedService(provider => new DraftDiscardService(
+                provider.GetService<AnnotationDrafts>(), provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<DraftDiscardService>>()));
 
     /// <summary>What the checks need before the host's container exists: redacted logging, the server checks and the language service's supervision, which the host then adopts.</summary>
     private static ServiceProvider StartupServices(ConfigurationLoadResult loaded, FileLoggerProvider? fileLog, DatabaseSettings database)

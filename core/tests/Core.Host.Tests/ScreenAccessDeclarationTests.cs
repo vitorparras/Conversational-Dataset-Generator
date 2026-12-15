@@ -100,7 +100,7 @@ public sealed class ScreenAccessDeclarationTests
 
         Assert.Equal(2, declared.Count);
         Assert.All(declared, route => Assert.Equal([PersonFunctions.Curation], FunctionsOf(route)));
-        Assert.Equal((GlossaryEntryScreen.Title, 30), Assert.Single(declared, route => route.Access?.Caption is not null).Access is { } access ? (access.Caption, access.Place) : default);
+        Assert.All(declared, route => Assert.Null(route.Access?.Caption));
     }
 
     [Fact]

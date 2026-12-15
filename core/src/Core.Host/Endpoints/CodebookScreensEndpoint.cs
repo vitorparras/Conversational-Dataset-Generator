@@ -46,6 +46,7 @@ internal static class CodebookScreensEndpoint
             [nameof(CodebookScreen.Since)] = since,
             [nameof(CodebookScreen.Criteria)] = new CriteriaList.View(decisions, context.Request.Query.ContainsKey(CriteriaList.ReplacedKey)),
             [nameof(CodebookScreen.Glossary)] = domain is null ? null : await GlossaryScreensEndpoint.ConsultedAsync(context, desk, domain.Id),
+            [nameof(CodebookScreen.RecordsEntries)] = GlossaryScreensEndpoint.IsReachedBy(context),
         };
         return ScreenResult.Of(context, typeof(CodebookScreen), CodebookScreen.Title, screen);
     }

@@ -51,9 +51,18 @@ public sealed class GlossaryScreenTests(BrowserFixture browser, ReversalHostFixt
     }
 
     [Fact]
-    public async Task EntryFormPassesTheAccessibilityCheck()
+    public async Task EntryFormIsReachedFromTheTaxonomyByTheKeyboardAndPassesTheAccessibilityCheck()
     {
-        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Glossary);
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Codebook);
+        var link = tab.Page.GetByRole(AriaRole.Link, new() { Name = GlossaryEntryScreen.Title });
+        for (var presses = 0; presses < 60 && !await link.EvaluateAsync<bool>("link => link === document.activeElement"); presses++)
+        {
+            await tab.Page.Keyboard.PressAsync("Tab");
+        }
+
+        await Expect(link).ToBeFocusedAsync();
+        await tab.Page.Keyboard.PressAsync("Enter");
+        await Expect(FieldOf(tab.Page, GlossaryEntryScreen.TermField)).ToBeVisibleAsync();
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "verbete-formulario");
 
         await FieldOf(tab.Page, GlossaryEntryScreen.TermField).FillAsync("zqx-termo-incompleto");

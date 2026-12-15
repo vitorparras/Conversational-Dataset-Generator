@@ -58,6 +58,10 @@ else
     @if (Glossary is not null)
     {
         <Panel Id="glossario" Title="Glossário" Boxed="false">
+            @if (RecordsEntries)
+            {
+                <div class="actions"><Button Id="registrar-verbete" Href="@ScreenPaths.Glossary" Kind="Button.Look.Secondary">@GlossaryEntryScreen.Title</Button></div>
+            }
             <GlossaryList Shown="Glossary" Action="@ScreenPaths.Codebook" />
         </Panel>
     }
@@ -93,6 +97,10 @@ else
     /// <summary>The glossary of the domain; none with no domain of work.</summary>
     [Parameter]
     public GlossaryList.View? Glossary { get; set; }
+
+    /// <summary>Whether who reads records entries, and then the section leads to the form.</summary>
+    [Parameter]
+    public bool RecordsEntries { get; set; }
 
     private string ParentNameOf(string id) => Codebook!.Categories.First(entry => entry.Id == id).Label;
 

@@ -229,6 +229,31 @@ public sealed class GlossaryRouteTests
     }
 
     [DatabaseFact]
+    public async Task SearchLongerThanTheFieldTakesIsCut()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var search = new Dictionary<string, string>(StringComparer.Ordinal) { [GlossaryList.TermKey] = new string('z', 201) };
+
+        var searched = await world.PostAsync(ScreenPaths.Codebook, search, ReversalScreensWorld.Annotator);
+
+        Assert.Contains($"Nenhum verbete com “{new string('z', 200)}”.", searched.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task TaxonomyLeadsOnlyTheCurationToTheFormThatRecordsAnEntry()
+    {
+        const string Link = "href=\"/glossario\">Registrar verbete</a>";
+        await using var world = await ReversalScreensWorld.StartAsync();
+
+        var curation = await world.GetAsync(ScreenPaths.Codebook);
+        var annotator = await world.GetAsync(ScreenPaths.Codebook, ReversalScreensWorld.Annotator);
+        var searched = await world.PostAsync(ScreenPaths.Codebook, new Dictionary<string, string>(StringComparer.Ordinal) { [GlossaryList.TermKey] = "zqx" });
+
+        Assert.All([curation, searched], page => Assert.Single(page.Page.Split(Link)[1..]));
+        Assert.DoesNotContain(Link, annotator.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task ConsultingTheGlossaryOpensNoItemText()
     {
         await using var world = await ReversalScreensWorld.StartAsync();

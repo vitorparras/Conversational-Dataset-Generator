@@ -45,6 +45,16 @@ public sealed class GlossaryListTests
         Assert.Contains("action=\"/zqx?substituidos=true#glossario\"", every, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task SearchAndFilterBothSendBackTheOpeningOfTheForm()
+    {
+        var page = await ScreenPattern.RenderAsync(
+            typeof(GlossaryList), new Dictionary<string, object?>(Given(new GlossaryList.View(Entries, WithReplaced: false, Term: null)), StringComparer.Ordinal) { [nameof(GlossaryList.Opening)] = "zqx-abertura" });
+
+        Assert.Equal(2, page.Split("<form ").Length - 1);
+        Assert.All(page.Split("<form ")[1..], form => Assert.Contains($"name=\"{MaterialText.OpeningKey}\" value=\"zqx-abertura\"", form, StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("ZQX-ALFA")]
     [InlineData("zqx-dominio-7")]

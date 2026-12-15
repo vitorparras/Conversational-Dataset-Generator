@@ -15,15 +15,19 @@ internal static class GlossaryScreensEndpoint
     // The mark in the address of an entry just recorded, so that a reload never posts it again.
     private const string RecordedMark = "registrado";
 
-    private const int Place = 30;
-
     private const int LongestSearch = 200;
+
+    // Out of the menu: the taxonomy leads the curation here, from the section that lists the entries.
+    private static readonly ScreenAccess Access = ScreenAccess.Unlisted(PersonFunctions.Curation);
 
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
-        _ = endpoints.MapGet(ScreenPaths.Glossary, FormAsync).WithMetadata(ScreenAccess.Of(GlossaryEntryScreen.Title, Place, PersonFunctions.Curation));
-        _ = endpoints.MapPost(ScreenPaths.Glossary, RecordAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
+        _ = endpoints.MapGet(ScreenPaths.Glossary, FormAsync).WithMetadata(Access);
+        _ = endpoints.MapPost(ScreenPaths.Glossary, RecordAsync).WithMetadata(Access);
     }
+
+    /// <summary>Whether the person of the request reaches the form that records an entry.</summary>
+    internal static bool IsReachedBy(HttpContext context) => context.Features.Get<ScreenReach>() is { } reach && reach.Reaches(Access);
 
     /// <summary>The glossary of the domain as the request asks it: the mark of the address lists the entries replaced too, and the term searched comes only in a form posted.</summary>
     internal static async Task<GlossaryList.View> ConsultedAsync(HttpContext context, CodebookDesk? desk, int domainId)

@@ -40,8 +40,8 @@ banco, sozinho, aceitar sob qualquer das duas um rótulo fora da versão. Em
 `core/tests/Core.Tests.Architecture/Boundaries/TaxonomyIdentifierTests.cs`,
 `NoTaxonomyIdentifierAppearsInTheCode` falha se um identificador de categoria, de eixo, de motivo ou
 de versão das taxonomias de ensaio aparecer em `core/src`, no texto ou no nome de um arquivo. A
-palavra `cdg-ensaio-1`, que abre a prova da chave e o recibo da recuperação, fica fora da procura: ela
-contém a versão de ensaio por acaso.
+palavra `cdg-ensaio-1`, que abre a prova da chave e o recibo da recuperação, fica fora da procura:
+ela contém a versão de ensaio por acaso.
 
 ## O que não exige
 

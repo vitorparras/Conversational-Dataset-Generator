@@ -47,7 +47,7 @@ public sealed class ItemListingTests
         Assert.Single(page);
         Assert.DoesNotContain("content.item_text", ContentQueries.ReadCollection, StringComparison.Ordinal);
         Assert.Empty(SealedColumnUse.Named(ContentQueries.ReadCollection, sealedColumns));
-        Assert.Equal(["Id", "Batch", "Entrance", "Form", "Condition"], typeof(CollectionEntry).GetProperties().Select(property => property.Name));
+        Assert.Equal(["Id", "Batch", "Entrance", "Form", "Condition", "Annotation"], typeof(CollectionEntry).GetProperties().Select(property => property.Name));
         Assert.Equal(0L, await world.ScalarAsync(ReadingEvents));
     }
 
@@ -187,6 +187,58 @@ public sealed class ItemListingTests
     [Fact]
     public void CollectionWithoutADataSourceIsRefused() =>
         Assert.Throws<ArgumentNullException>(() => new ItemListing(null!));
+
+    // The curation reads no annotation of anyone, and reads how far each item is: none made, somebody missing, and nobody missing.
+    [DatabaseFact]
+    public async Task CountedPageTellsHowFarEachItemIsAndFiltersByIt()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (none, waiting, closed) = (await world.ItemAsync(), await world.ItemAsync(), await world.ItemAsync());
+        foreach (var item in new[] { none, waiting, closed })
+        {
+            _ = await world.AssignAsync(item, world.First);
+            _ = await world.AssignAsync(item, world.Second);
+        }
+
+        _ = await SeededAnnotations.RecordAsync(world.Content.DataSource, 1, world.First, waiting);
+        _ = await SeededAnnotations.RecordAsync(world.Content.DataSource, 1, world.First, closed);
+        _ = await SeededAnnotations.RecordAsync(world.Content.DataSource, 1, world.Second, closed);
+
+        var all = await StandingsAsync(world, world.Curator, null);
+        var filtered = new[]
+        {
+            await StandingsAsync(world, world.Curator, CollectionAnnotation.None), await StandingsAsync(world, world.Curator, CollectionAnnotation.Waiting),
+            await StandingsAsync(world, world.Curator, CollectionAnnotation.Closed),
+        };
+
+        Assert.Equal($"3: {closed} Closed, {waiting} Waiting, {none} None", all);
+        Assert.Equal([$"1: {none} None", $"1: {waiting} Waiting", $"1: {closed} Closed"], filtered);
+    }
+
+    [DatabaseFact]
+    public async Task CountedPageIsEmptyForWhoDoesNotReachTheDomain()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        _ = await world.ItemAsync();
+
+        Assert.Equal(("0: ", "0: "), (await StandingsAsync(world, long.MaxValue / 1000, null), await StandingsAsync(world, long.MaxValue / 1000, CollectionAnnotation.None)));
+    }
+
+    [Fact]
+    public async Task PageNotCountedDoesNotFilterByTheAnnotation()
+    {
+        await using var source = Npgsql.NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+
+        _ = await Assert.ThrowsAsync<ArgumentException>(
+            () => new ItemListing(source).PageAsync(ContentActor.Person(1), 1, new CollectionFilter { Annotation = CollectionAnnotation.None }, Token));
+    }
+
+    private static async Task<string> StandingsAsync(AssignmentWorld world, long reader, CollectionAnnotation? annotation)
+    {
+        var page = await new ItemListing(world.Content.DataSource).CountedPageAsync(
+            ContentActor.Person(reader), 1, new CollectionFilter { Annotation = annotation }, 1, _ => 1, Token);
+        return $"{page.Totals.Items}: {string.Join(", ", page.Rows.Select(row => $"{row.Id} {row.Annotation}"))}";
+    }
 
     private static Task<long> ItemAsync(ContentWorld world, int domainId) =>
         world.Writer.AddPseudonymizedItemAsync(domainId, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);

@@ -16,7 +16,10 @@ public static partial class ContentQueries
         + "FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id AND b.domain_id = l.domain_id "
         + "WHERE b.state = 'accepted' AND (@batch::bigint IS NULL OR l.batch_id = @batch)";
 
-    /// <summary>A page of <see cref="ReadAcceptedItems"/>, the newest first, filtered by item, by condition, by form, by the state of the origin and by who submitted when any is given.</summary>
+    /// <summary>
+    /// A page of <see cref="ReadAcceptedItems"/>, the newest first, filtered by item, by condition, by form, by the state of the origin, by who submitted and by how far the
+    /// annotation is when any is given.
+    /// </summary>
     internal const string ReadCollection =
         "SELECT c.item_id, c.batch_id, c.recorded_at, c.form, c.condition FROM (" + ReadAcceptedItems + ") c WHERE " + CollectionFiltered
         + " ORDER BY c.recorded_at DESC, c.item_id DESC LIMIT @take OFFSET @skip";
@@ -27,7 +30,11 @@ public static partial class ContentQueries
 
     private const string CollectionFiltered =
         "(@item::bigint IS NULL OR c.item_id = @item) AND (@condition::text IS NULL OR c.condition = @condition) AND (@form::text IS NULL OR c.form = @form) "
-        + "AND (@origin::text IS NULL OR c.origin_state = @origin) AND (@submitter::bigint IS NULL OR c.opened_by = @submitter)";
+        + "AND (@origin::text IS NULL OR c.origin_state = @origin) AND (@submitter::bigint IS NULL OR c.opened_by = @submitter) "
+        + "AND (@standing::text IS NULL OR " + AnnotationStanding + " = @standing)";
+
+    /// <summary>The domain the transaction declared, when who it declared reaches it; no row otherwise.</summary>
+    internal const string ReadReachedDomain = "SELECT d.id FROM public.declared_domain() AS d (id) WHERE d.id IS NOT NULL";
 
     /// <summary>How many of <see cref="ReadAcceptedItems"/> of each batch hold each condition, as the list of the stock names it.</summary>
     internal const string ReadConditionCounts = "SELECT c.batch_id, c.condition, count(*) FROM (" + ReadAcceptedItems + ") c GROUP BY 1, 2";

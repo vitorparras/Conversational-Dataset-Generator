@@ -52,6 +52,27 @@ public sealed class TaxonomyVersions
         }
     }
 
+    /// <summary>When the start first wrote the version of the domain, which is since when it is in force; null when it never wrote it, or the actor does not see the domain.</summary>
+    /// <param name="actor">Who reads; a person sees the domain only while holding a grant in force in it.</param>
+    /// <param name="domainId">The identifier of the domain.</param>
+    /// <param name="version">The version the file declares.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<DateTimeOffset?> LoadedAtAsync(ContentActor actor, int domainId, string version, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var read = transaction.CreateCommand(ContentQueries.ReadTaxonomyVersionLoadedAt);
+            await using (read.ConfigureAwait(false))
+            {
+                _ = read.Parameters.AddWithValue("domain", domainId);
+                _ = read.Parameters.AddWithValue("version", version);
+                return await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is DateTime loaded ? new DateTimeOffset(loaded) : null;
+            }
+        }
+    }
+
     private static async Task<string?> WriteAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
     {
         await transaction.ChangeDomainAsync(row.DomainId, cancellationToken).ConfigureAwait(false);

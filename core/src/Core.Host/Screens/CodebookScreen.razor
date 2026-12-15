@@ -1,0 +1,88 @@
+@using System.Globalization
+@using Core.Annotation
+
+<h1>@(Domain is null ? Title : $"{Title} de {Domain}")</h1>
+@if (Domain is null)
+{
+    <EmptyState Title="Nenhuma taxonomia para mostrar."><p>Você não tem concessão em nenhum domínio. Quem administra o sistema é quem concede.</p></EmptyState>
+}
+else if (Codebook is null)
+{
+    <EmptyState Title="Este domínio ainda não tem taxonomia carregada."><p>A taxonomia do domínio é carregada do seu arquivo quando o sistema é iniciado.</p></EmptyState>
+}
+else
+{
+    <p class="status">Versão @Codebook.Version@(Since is { } since ? $", vigente desde {since.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} (UTC)" : null)</p>
+
+    <Panel Id="categorias" Title="Categorias" Boxed="false">
+        <FactList>
+            @foreach (var category in Codebook.Categories)
+            {
+                <Fact Term="@category.Label">
+                    <p>@category.Definition</p>
+                    @if (category.Parent is { } parent)
+                    {
+                        <span class="facts__note">Subcategoria de @ParentNameOf(parent)</span>
+                    }
+                    @if (category.Includes.Count + category.Excludes.Count > 0)
+                    {
+                        <details class="more"><summary>O que inclui e o que não inclui</summary><FactList><Fact Term="Inclui">@Examples(category.Includes)</Fact><Fact Term="Não inclui">@Examples(category.Excludes)</Fact></FactList></details>
+                    }
+                </Fact>
+            }
+        </FactList>
+    </Panel>
+
+    <Panel Id="dimensoes" Title="Dimensões" Boxed="false">
+        @if (Codebook.Axes.Count == 0)
+        {
+            <p>Este domínio não tem dimensões.</p>
+        }
+        else
+        {
+            <FactList>
+                @foreach (var axis in Codebook.Axes)
+                {
+                    <Fact Term="@axis.Id">@string.Join(", ", axis.Values)</Fact>
+                }
+            </FactList>
+        }
+    </Panel>
+}
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>A taxonomia do domínio de trabalho escolhido no cabeçalho, na versão carregada do seu arquivo quando o sistema foi iniciado.</p>
+    <p>Esta tela só lê. A taxonomia muda pelo arquivo versionado do domínio, que declara uma versão nova a cada mudança.</p>
+</details>
+
+@code {
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Taxonomia";
+
+    /// <summary>The domain of work; none when the person holds no grant.</summary>
+    [Parameter]
+    public string? Domain { get; set; }
+
+    /// <summary>The taxonomy the start loaded for the domain; none when the domain was created after the start.</summary>
+    [Parameter]
+    public Taxonomy? Codebook { get; set; }
+
+    /// <summary>When the start first wrote the version, which is since when it is in force; none when it is not known.</summary>
+    [Parameter]
+    public DateTimeOffset? Since { get; set; }
+
+    private string ParentNameOf(string id) => Codebook!.Categories.First(entry => entry.Id == id).Label;
+
+    private static RenderFragment Examples(IReadOnlyList<string> examples) =>
+        @<text>@if (examples.Count == 0)
+        {
+            <span>Nenhum exemplo.</span>
+        }
+        else
+        {
+            <ul>@foreach (var example in examples)
+                {
+                    <li>@example</li>
+                }</ul>
+        }</text>;
+}

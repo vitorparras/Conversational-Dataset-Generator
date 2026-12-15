@@ -74,6 +74,15 @@ public sealed class ScreenAccessDeclarationTests
     }
 
     [Fact]
+    public void TaxonomyScreenIsForTheFourFunctionsWithADomainAtPlace28()
+    {
+        var declared = Assert.Single(MappedRoutes.Read(), route => route.Pattern == ScreenPaths.Codebook);
+
+        Assert.Equal([PersonFunctions.Annotation, "Arbitragem", "Avaliação", PersonFunctions.Curation], FunctionsOf(declared));
+        Assert.Equal((CodebookScreen.Title, 28), (declared.Access?.Caption, declared.Access?.Place ?? 0));
+    }
+
+    [Fact]
     public async Task EventsScreenRequiresAuditOnly()
     {
         var cancellationToken = TestContext.Current.CancellationToken;

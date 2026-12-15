@@ -63,6 +63,25 @@ public sealed class TaxonomyVersionTests
         Assert.Equal((0L, 1L), ((long)(await world.InDomainAsync(1, Count))!, (long)(await world.InDomainAsync(2, Count))!));
     }
 
+    // The screen of the taxonomy says since when the version is in force: the moment the start first wrote it, read by a person granted the domain, and nothing for a version or a
+    // domain that has none.
+    [DatabaseFact]
+    public async Task LoadedAtIsTheMomentTheVersionWasFirstWritten()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var versions = new TaxonomyVersions(world.DataSource);
+        Assert.Null(await versions.RecordAsync([Row(1, "ensaio-1", DigestA)], TestContext.Current.CancellationToken));
+        var written = new DateTimeOffset((DateTime)(await world.InDomainAsync(1, "SELECT loaded_at FROM content.taxonomy_version"))!);
+        var reader = ContentActor.Person(await world.PersonAsync("zqx-active"));
+
+        var loaded = await versions.LoadedAtAsync(reader, 1, "ensaio-1", TestContext.Current.CancellationToken);
+        var otherVersion = await versions.LoadedAtAsync(reader, 1, "ensaio-2", TestContext.Current.CancellationToken);
+        var otherDomain = await versions.LoadedAtAsync(reader, 2, "ensaio-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(written, loaded);
+        Assert.Equal((null, null), (otherVersion, otherDomain));
+    }
+
     private static TaxonomyVersionRow Row(int domain, string version, string digest) =>
         new(domain, version, digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente");
 

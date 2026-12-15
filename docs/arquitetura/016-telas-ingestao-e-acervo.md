@@ -15,7 +15,7 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
 | I4 | Revisão por amostra | Curadoria | A amostra sorteada, sem escolha de quem revisa, no texto pseudonimizado; o item sem ele ou retido aparece como tal | Registra achado; aprova ou reprova o lote | 3 | #610 (regra #83) |
 | K1 | Acervo do domínio | Curadoria | Itens com lote, condição, forma e entrada, sem texto; total de itens e de lotes; filtro por condição, forma, lote, origem e quem enviou; vazio sem concessão | Filtra; abrir o item é a K2 | 6 | #611 (regra #111) |
 | K2 | Item | Curadoria | Lote, condição, forma, entrada e origem, sem texto; o texto pseudonimizado só a pedido; esvaziado com data e motivo | Lê e registra o acesso | 6 | #612 (regra #117) |
-| K3 | Taxonomia, glossário, critérios | Curadoria, anotação | Categorias, dimensões, glossário, decisões de critério com vigência | Só leitura | 7 | #613 |
+| K3 | Taxonomia, glossário, critérios | Anotação, arbitragem, curadoria, avaliação | Categorias, dimensões, glossário, decisões de critério com vigência | Só leitura | 7 | #613 |
 
 ## Observações
 

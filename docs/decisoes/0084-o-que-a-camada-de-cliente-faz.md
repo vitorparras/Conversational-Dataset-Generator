@@ -23,7 +23,9 @@ nada:**
 - **envia em segundo plano, a cada mudança, o formulário que declara onde o rascunho é guardado.**
 
 O envio do rascunho leva o formulário como está, um de cada vez, e o último estado é sempre o último
-a ir. A camada não lê a resposta, não a mostra e não guarda nada no navegador. O servidor confere
+a ir. O que a conexão derrubou vai de novo na próxima mudança, quando ela volta ou quando a página
+fecha; gravar a anotação cancela o envio. A camada não lê o que o servidor respondeu, não o mostra e
+não guarda nada depois que a página fecha. O servidor confere
 sessão, função, domínio e atribuição, guarda só identificador que a taxonomia em vigor tem e devolve
 o rascunho na página seguinte.
 
@@ -45,7 +47,8 @@ Toda mudança no formulário da anotação vira um pedido e uma escrita no banco
 não é guardado até o envio: o formulário funciona, e o recusado continua voltando com as marcas.
 
 O que piora: o envio falha em silêncio. Com a sessão vencida ou o servidor fora do ar, a tela
-continua igual, e o que foi marcado desde o último envio aceito se perde se a página fechar.
+continua igual, e o que foi marcado desde o último envio aceito se perde se a página fechar antes de
+o servidor voltar a responder.
 
 ## O que reabre esta decisão
 

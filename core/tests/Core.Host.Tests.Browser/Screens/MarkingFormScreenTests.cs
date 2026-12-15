@@ -243,6 +243,23 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
     }
 
     [Fact]
+    public async Task MarkMadeWithTheConnectionDownIsSentWhenItIsBack()
+    {
+        await using var tab = await OpenAsync();
+        var dropped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        tab.Page.RequestFailed += (_, _) => dropped.TrySetResult();
+        await tab.Page.Context.SetOfflineAsync(true);
+        await tab.Page.Locator(First).CheckAsync();
+        await dropped.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        var kept = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.Context.SetOfflineAsync(false), response => response.Request.Method == "PUT");
+        _ = await tab.Page.ReloadAsync();
+
+        Assert.Equal(204, kept.Status);
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+    }
+
+    [Fact]
     public async Task ResumedDraftSaysItWasNotRecorded()
     {
         await using var tab = await OpenAsync();

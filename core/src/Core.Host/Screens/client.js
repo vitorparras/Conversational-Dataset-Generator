@@ -136,7 +136,8 @@
     });
 
     // A form that declares where its draft is kept sends what it has there, in the background, at each change: one sending at a time, the last change always the last to go.
-    // Nothing on the page waits for the answer. A page that closes sends what was still waiting, and a form on its way to the server makes the draft it carries of no use.
+    // Nothing on the page waits for the answer. What the connection dropped waits for the next change, for the connection to be back or for the page to close, and a form on its way to
+    // the server makes the draft it carries of no use.
     var draft = { waiting: null, sending: null };
 
     function dropDraft() {
@@ -152,15 +153,22 @@
         }
         var next = draft.waiting;
         var sending = new AbortController();
-        var settle = function () {
-            if (draft.sending === sending) {
-                draft.sending = null;
+        var settle = function (dropped) {
+            if (draft.sending !== sending) {
+                return;
+            }
+            draft.sending = null;
+            if (draft.waiting) {
                 sendDraft();
+            } else if (dropped) {
+                draft.waiting = next;
             }
         };
         draft.waiting = null;
         draft.sending = sending;
-        fetch(next.url, { method: "PUT", body: next.body, credentials: "same-origin", keepalive: true, signal: sending.signal }).then(settle, settle);
+        fetch(next.url, { method: "PUT", body: next.body, credentials: "same-origin", keepalive: true, signal: sending.signal }).then(
+            function () { settle(false); },
+            function () { settle(true); });
     }
 
     document.addEventListener("change", function (event) {
@@ -171,6 +179,8 @@
         draft.waiting = { url: form.getAttribute("data-draft"), body: new URLSearchParams(new FormData(form)) };
         sendDraft();
     });
+
+    window.addEventListener("online", sendDraft);
 
     window.addEventListener("pagehide", function () {
         if (draft.waiting) {

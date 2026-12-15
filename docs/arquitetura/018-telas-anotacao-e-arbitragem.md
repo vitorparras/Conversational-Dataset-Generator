@@ -2,7 +2,8 @@
 
 > Descrição. 2026-11-04.
 > Estado no código: a N2 lê o item (#126) e grava a anotação pelo formulário (#127, #1388), com
-> o rascunho do que ainda não foi gravado (#128); as rotas estão em `core/src/Core.Host/Endpoints/`.
+> o rascunho do que ainda não foi gravado (#128), para o item ou o material inteiro, com o escopo da
+> leitura (#129); as rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de teclado são da
 [0010](../decisoes/0010-tecnologia-da-interface.md); os padrões comuns, da
@@ -73,6 +74,17 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - O prazo é `Annotation:DraftLifetime` ([060](../operacao/060-configuracao-do-nucleo.md)). Vencido, o
   rascunho não volta mais e é apagado. O de item que saiu da fila da pessoa também não volta, nem se
   o item for atribuído a ela de novo.
+
+## O material inteiro e o escopo na N2 (#129)
+
+- Na conversa, e no documento com mais de uma parte, o formulário começa por "Alvo": a mensagem ou a
+  seção aberta, que vem marcada, ou o material inteiro. A escolha não pede bloco. Comentário e
+  sequência rotulada não têm essa escolha, e a gravação deles no nível do material é recusada.
+- O escopo é um texto no alto da região, nunca um campo: o bloco do item, se o contexto vizinho foi
+  consultado e quantos itens foram lidos. Ele acompanha cada bloco ou busca que a pessoa abre.
+- Os itens lidos são os que o servidor abriu nesta abertura do formulário. Trocar de bloco ou buscar
+  conserva a conta; abrir o endereço de novo começa outra, do zero.
+- O rascunho guarda o nível marcado.
 
 ## Observações
 

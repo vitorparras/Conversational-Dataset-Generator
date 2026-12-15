@@ -215,10 +215,29 @@ public sealed class TaxonomyStartTests : IDisposable
         Assert.Null(inForce.Of(3));
     }
 
+    [Fact]
+    public async Task SecondRehearsalStartsAndIsTheTaxonomyInForce()
+    {
+        var (_, before, _) = await RunAsync(DomainA);
+        var first = before.Of(1)!.Taxonomy;
+        Write(DomainA, Rehearsal(DomainA, RehearsalFolders.Second));
+
+        var (result, inForce, _) = await RunAsync(DomainA);
+
+        Assert.Equal(CheckStatus.Passed, result.Status);
+        var second = inForce.Of(1)!.Taxonomy;
+        Assert.Equal("zqx-segunda-1", second.Version);
+        Assert.Equal(["zqx-tipo-n", "zqx-tipo-m", "zqx-tipo-m1", "zqx-tipo-k", "zqx-tipo-j"], second.Categories.Select(category => category.Id));
+        Assert.Equal(["zqx-escala", "zqx-tom"], second.Axes.Select(axis => axis.Id));
+        Assert.NotEqual(first.Categories.Count, second.Categories.Count);
+        Assert.Empty(first.Categories.Select(category => category.Id).Intersect(second.Categories.Select(category => category.Id)));
+        Assert.Empty(first.Axes.Select(axis => axis.Id).Intersect(second.Axes.Select(axis => axis.Id)));
+    }
+
     public void Dispose() => Directory.Delete(folder, recursive: true);
 
-    private static string Rehearsal(string domain) =>
-        File.ReadAllText(Path.Combine(RepositoryFiles.Root(), "core", "tests", "fixtures", "taxonomy", domain + ".json"));
+    private static string Rehearsal(string domain, string folder = RehearsalFolders.First) =>
+        File.ReadAllText(Path.Combine(RepositoryFiles.Root(), "core", "tests", "fixtures", folder, domain + ".json"));
 
     private void Write(string domain, string content) => File.WriteAllText(Path.Combine(folder, domain + ".json"), content);
 

@@ -9,13 +9,12 @@ namespace Core.Host.Tests.Annotation;
 
 /// <summary>
 /// What an annotation is of, through the route: a span measured on the text of the item and kept in code points, refused when it does not mark whole characters of it, when the form
-/// of the item is not annotated by span or when the text changed since the form; and a conversation, which is never taken for the message of the same number.
+/// of the item is not annotated by span or when the text changed since the form; and a conversation, which is never taken for the message of the same number. Every case runs under
+/// each rehearsal taxonomy.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AnnotationTargetRouteTests
 {
-    private const string Label = """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""";
-
     // Ten indexes of the browser and nine code points: the face takes the indexes 4 and 5.
     private const string Text = "zqx \U0001F600 fim";
 
@@ -25,10 +24,11 @@ public sealed class AnnotationTargetRouteTests
 
     private const string Readings = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
 
-    [DatabaseFact]
-    public async Task SpanIsRecordedInCodePointsWithItsReading()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task SpanIsRecordedInCodePointsWithItsReading(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
         var (_, item) = await world.MaterialAsync("labeled_sequence", Text);
 
         var (status, _) = await PostSpanAsync(world, item, (4, 10));
@@ -38,10 +38,11 @@ public sealed class AnnotationTargetRouteTests
         Assert.Equal(["1"], await world.ReadAsync(Readings));
     }
 
-    [DatabaseFact]
-    public async Task BoundsOutsideInvertedOrInsideAPairAreRefused()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task BoundsOutsideInvertedOrInsideAPairAreRefused(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
         var (_, item) = await world.MaterialAsync("labeled_sequence", Text);
         ((int Start, int End) Span, string Defect)[] cases =
         [
@@ -61,10 +62,11 @@ public sealed class AnnotationTargetRouteTests
         Assert.Empty(await world.ReadAsync(Targets));
     }
 
-    [DatabaseFact]
-    public async Task SpanInAFormThatDoesNotAdmitItIsRefused()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task SpanInAFormThatDoesNotAdmitItIsRefused(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
         var (_, message) = await world.MaterialAsync("conversation", Text);
 
         foreach (var item in new[] { message, world.Item })
@@ -77,26 +79,28 @@ public sealed class AnnotationTargetRouteTests
         Assert.Empty(await world.ReadAsync(Targets));
     }
 
-    [DatabaseFact]
-    public async Task SpanOfATextChangedSinceTheFormIsRefused()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task SpanOfATextChangedSinceTheFormIsRefused(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
         var (_, item) = await world.MaterialAsync("labeled_sequence", Text);
         var before = world.Forms.Issue(new ServedForm(SubmissionWorld.Person, SubmissionWorld.Domain, item) { Clearance = long.MaxValue });
         var without = world.Forms.Issue(new ServedForm(SubmissionWorld.Person, SubmissionWorld.Domain, item));
 
         foreach (var load in new[] { before, without })
         {
-            Assert.Equal((HttpStatusCode.UnprocessableEntity, "TextChanged"), Refusal(await world.PostTargetAsync(SpanOf(item, (0, 3)), Label, load)));
+            Assert.Equal((HttpStatusCode.UnprocessableEntity, "TextChanged"), Refusal(await world.PostTargetAsync(SpanOf(item, (0, 3)), LabelOf(world), load)));
         }
 
         Assert.Empty(await world.ReadAsync(Targets));
     }
 
-    [DatabaseFact]
-    public async Task SpanIsNotRecordedWhenTheTextCannotBeOpened()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task SpanIsNotRecordedWhenTheTextCannotBeOpened(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
         var (_, item) = await world.MaterialAsync("labeled_sequence", Text);
         world.Key.Lost = true;
 
@@ -106,69 +110,75 @@ public sealed class AnnotationTargetRouteTests
         Assert.Empty(await world.ReadAsync(Targets));
     }
 
-    [DatabaseFact]
-    public async Task ConversationIsATargetDistinctFromTheMessage()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task ConversationIsATargetDistinctFromTheMessage(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
         var (conversation, message) = await world.MaterialAsync("conversation", Text);
         var (_, form) = await world.OpenConversationAsync(conversation);
 
-        var (status, _) = await world.PostTargetAsync($"\"conversation\":{conversation}", Label, LoadOf(form));
-        var (ofMessage, _) = await world.PostAsync(message, Label);
+        var (status, _) = await world.PostTargetAsync($"\"conversation\":{conversation}", LabelOf(world), LoadOf(form));
+        var (ofMessage, _) = await world.PostAsync(message, LabelOf(world));
 
         Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Created), (status, ofMessage));
         Assert.Equal([$"batch|-|{conversation}|-|-|-", $"item|{message}|-|-|-|-"], await world.ReadAsync(Targets));
         Assert.Equal(["false", "false"], await world.ReadAsync("SELECT not_independent::text FROM content.annotation ORDER BY id"));
     }
 
-    [DatabaseFact]
-    public async Task BatchThatIsNoConversationIsNotFound()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task BatchThatIsNoConversationIsNotFound(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
         var (sequence, _) = await world.MaterialAsync("labeled_sequence", Text);
 
         var (opened, _) = await world.OpenConversationAsync(sequence);
-        var (posted, _) = await world.PostTargetAsync($"\"conversation\":{sequence}", Label, load: null);
+        var (posted, _) = await world.PostTargetAsync($"\"conversation\":{sequence}", LabelOf(world), load: null);
 
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (opened, posted));
     }
 
-    [DatabaseFact]
-    public async Task ConversationWithNoItemAssignedToMeAnswersAsOneThatDoesNotExist()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task ConversationWithNoItemAssignedToMeAnswersAsOneThatDoesNotExist(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
         var (conversation, message) = await world.MaterialAsync("conversation", Text);
         var (_, form) = await world.OpenConversationAsync(conversation);
         await world.RemoveAssignmentAsync(message);
 
         (HttpStatusCode Status, JsonElement Body)[] answers =
-            [await world.OpenConversationAsync(conversation), await world.PostTargetAsync($"\"conversation\":{conversation}", Label, LoadOf(form))];
-        (HttpStatusCode Status, JsonElement Body)[] missing = [await world.OpenConversationAsync(999_999), await world.PostTargetAsync("\"conversation\":999999", Label, load: null)];
+            [await world.OpenConversationAsync(conversation), await world.PostTargetAsync($"\"conversation\":{conversation}", LabelOf(world), LoadOf(form))];
+        (HttpStatusCode Status, JsonElement Body)[] missing = [await world.OpenConversationAsync(999_999), await world.PostTargetAsync("\"conversation\":999999", LabelOf(world), load: null)];
 
         Assert.All(answers, answer => Assert.Equal(HttpStatusCode.NotFound, answer.Status));
         Assert.Equal(missing.Select(Detail), answers.Select(Detail));
         Assert.Empty(await world.ReadAsync(Targets));
     }
 
-    [DatabaseFact]
-    public async Task TargetThatIsNotExactlyOneIsRefused()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task TargetThatIsNotExactlyOneIsRefused(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
         string[] targets = ["\"item\":null", "\"item\":1,\"conversation\":1", "\"conversation\":1,\"span\":{\"start\":0,\"end\":3}"];
 
         foreach (var target in targets)
         {
-            Assert.Equal((HttpStatusCode.UnprocessableEntity, "TargetUnclear"), Refusal(await world.PostTargetAsync(target, Label, load: null)));
+            Assert.Equal((HttpStatusCode.UnprocessableEntity, "TargetUnclear"), Refusal(await world.PostTargetAsync(target, LabelOf(world), load: null)));
         }
     }
 
     private static async Task<(HttpStatusCode Status, JsonElement Body)> PostSpanAsync(MarkingWorld world, long item, (int Start, int End) span)
     {
         var (_, form) = await world.OpenAsync(item);
-        return await world.PostTargetAsync(SpanOf(item, span), Label, LoadOf(form));
+        return await world.PostTargetAsync(SpanOf(item, span), LabelOf(world), LoadOf(form));
     }
 
     private static string SpanOf(long item, (int Start, int End) span) => $"\"item\":{item},\"span\":{{\"start\":{span.Start},\"end\":{span.End}}}";
+
+    private static string LabelOf(MarkingWorld world) => world.Taxonomy.Label(world.Taxonomy.First);
 
     private static string? LoadOf(JsonElement form) => form.GetProperty("load").GetString();
 

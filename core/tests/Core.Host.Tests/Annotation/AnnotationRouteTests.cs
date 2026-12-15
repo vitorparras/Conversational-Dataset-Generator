@@ -10,13 +10,11 @@ namespace Core.Host.Tests.Annotation;
 
 /// <summary>
 /// The recording of the annotation of a whole item behind the real gate (issue 122): the person of the annotation function, in the domain of its session, records the label the core
-/// judged against the version the start loaded, with its event in the chain; a defect is named and nothing is written.
+/// judged against the version the start loaded, with its event in the chain; a defect is named and nothing is written. Every case runs under each rehearsal taxonomy.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AnnotationRouteTests
 {
-    private const string Version = "ensaio-1";
-
     private const string Rows =
         "SELECT concat_ws('|', domain_id, author_id, taxonomy_version, outcome, coalesce(replace(categories, E'\\n', ','), '-'), coalesce(principal, '-'), "
         + "coalesce(principal_derived::text, '-'), coalesce(replace(axis_values, E'\\n', ','), '-'), coalesce(undecided_reason, '-'), provenance, not_independent::text) "
@@ -24,36 +22,40 @@ public sealed class AnnotationRouteTests
 
     private const string Events = "SELECT concat_ws('|', step, actor_person_id, item_id) FROM public.custody_event WHERE item_kind = 'annotation' ORDER BY sequence";
 
-    [DatabaseFact]
-    public async Task TwoCategoriesWithAPrincipalAreRecorded()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task TwoCategoriesWithAPrincipalAreRecorded(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
+        var names = world.Taxonomy;
 
-        var (status, body) = await world.PostAsync(world.Item, """{"categories":["zqx-cat-b","zqx-cat-a"],"principals":["zqx-cat-b"],"axes":{"zqx-eixo":"alto"}}""");
+        var (status, body) = await world.PostAsync(world.Item, names.Label(names.Last, names.First));
 
         Assert.Equal(HttpStatusCode.Created, status);
         var id = body.GetProperty("id").GetInt64();
-        Assert.Equal(("zqx-cat-b", false), (body.GetProperty("principal").GetString(), body.GetProperty("principalDerived").GetBoolean()));
-        Assert.Equal([$"1|{SubmissionWorld.Person}|{Version}|decided|zqx-cat-a,zqx-cat-b|zqx-cat-b|false|zqx-eixo/alto|-|created|false"], await world.ReadAsync(Rows));
+        Assert.Equal((names.Last, false), (body.GetProperty("principal").GetString(), body.GetProperty("principalDerived").GetBoolean()));
+        Assert.Equal([$"1|{SubmissionWorld.Person}|{names.Version}|decided|{names.First},{names.Last}|{names.Last}|false|{names.AxisValues}|-|created|false"], await world.ReadAsync(Rows));
         Assert.Equal([$"annotation_recorded|{SubmissionWorld.Person}|{id}"], await world.ReadAsync(Events));
     }
 
-    [DatabaseFact]
-    public async Task EachDefectIsNamed()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task EachDefectIsNamed(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
+        var names = world.Taxonomy;
         (string Label, string Defect)[] cases =
         [
-            ("""{"categories":["zqx-cat-z"],"principals":["zqx-cat-z"],"axes":{"zqx-eixo":"alto"}}""", "UnknownCategory"),
-            ("""{"categories":["zqx-cat-a","zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""", "RepeatedCategory"),
-            ("""{"categories":[],"axes":{"zqx-eixo":"alto"}}""", "NoCategory"),
-            ("""{"categories":["zqx-cat-a","zqx-cat-b"],"axes":{"zqx-eixo":"alto"}}""", "PrincipalMissing"),
-            ("""{"categories":["zqx-cat-a","zqx-cat-b"],"principals":["zqx-cat-a","zqx-cat-b"],"axes":{"zqx-eixo":"alto"}}""", "MorePrincipals"),
-            ("""{"categories":["zqx-cat-a"],"principals":["zqx-cat-b"],"axes":{"zqx-eixo":"alto"}}""", "PrincipalOutside"),
-            ("""{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-outro":"alto"}}""", "UnknownAxis"),
-            ("""{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"medio"}}""", "ValueOutsideAxis"),
-            ("""{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"]}""", "AxisWithoutValue"),
-            ("""{"categories":["zqx-cat-a"],"undecided":"fora-da-taxonomia"}""", "UndecidedWithLabels"),
+            (names.Label("zqx-desconhecida"), "UnknownCategory"),
+            ($$"""{"categories":["{{names.First}}","{{names.First}}"],"principals":["{{names.First}}"],{{names.Axes}}}""", "RepeatedCategory"),
+            ($$"""{"categories":[],{{names.Axes}}}""", "NoCategory"),
+            ($$"""{"categories":["{{names.First}}","{{names.Last}}"],{{names.Axes}}}""", "PrincipalMissing"),
+            ($$"""{"categories":["{{names.First}}","{{names.Last}}"],"principals":["{{names.First}}","{{names.Last}}"],{{names.Axes}}}""", "MorePrincipals"),
+            ($$"""{"categories":["{{names.First}}"],"principals":["{{names.Last}}"],{{names.Axes}}}""", "PrincipalOutside"),
+            ($$"""{"categories":["{{names.First}}"],"principals":["{{names.First}}"],"axes":{"zqx-outro":"alto"} }""", "UnknownAxis"),
+            ($$"""{"categories":["{{names.First}}"],"principals":["{{names.First}}"],"axes":{"{{names.Axis}}":"medio"} }""", "ValueOutsideAxis"),
+            ($$"""{"categories":["{{names.First}}"],"principals":["{{names.First}}"]}""", "AxisWithoutValue"),
+            ($$"""{"categories":["{{names.First}}"],"undecided":"{{names.Reason}}"}""", "UndecidedWithLabels"),
         ];
 
         foreach (var (label, defect) in cases)
@@ -68,32 +70,56 @@ public sealed class AnnotationRouteTests
     }
 
     [DatabaseFact]
-    public async Task AnnotationSaysItsTaxonomyVersion()
+    public async Task LabelOfTheFirstIsRefusedUnderTheSecond()
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var first = await MarkingWorld.CreateAsync(RehearsalFolders.First);
+        await using var second = await MarkingWorld.CreateAsync(RehearsalFolders.Second);
 
-        var (status, body) = await world.PostAsync(world.Item, """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"baixo"}}""");
+        foreach (var label in first.Taxonomy.Categories.Select(category => first.Taxonomy.Label(category)))
+        {
+            var (recorded, _) = await first.PostAsync(first.Item, label);
+            var (refused, body) = await second.PostAsync(second.Item, label);
 
-        Assert.Equal((HttpStatusCode.Created, Version), (status, body.GetProperty("version").GetString()));
-        Assert.Equal([Version], await world.ReadAsync("SELECT taxonomy_version FROM content.annotation"));
+            Assert.Equal(HttpStatusCode.Created, recorded);
+            Assert.Equal((HttpStatusCode.UnprocessableEntity, "UnknownCategory"), (refused, body.GetProperty(MarkingEndpoint.Defect).GetString()));
+        }
+
+        Assert.Empty(await second.ReadAsync(Rows));
+        Assert.Empty(await second.ReadAsync(Events));
     }
 
-    [DatabaseFact]
-    public async Task UndecidableWithMotiveIsRecorded()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task AnnotationSaysItsTaxonomyVersion(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
+        var names = world.Taxonomy;
 
-        var (status, body) = await world.PostAsync(world.Item, """{"undecided":"fora-da-taxonomia"}""");
+        var (status, body) = await world.PostAsync(world.Item, names.Label(names.First));
+
+        Assert.Equal((HttpStatusCode.Created, names.Version), (status, body.GetProperty("version").GetString()));
+        Assert.Equal([names.Version], await world.ReadAsync("SELECT taxonomy_version FROM content.annotation"));
+    }
+
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task UndecidableWithMotiveIsRecorded(string rehearsal)
+    {
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
+        var names = world.Taxonomy;
+
+        var (status, body) = await world.PostAsync(world.Item, $$"""{"undecided":"{{names.Reason}}"}""");
 
         Assert.Equal(HttpStatusCode.Created, status);
         Assert.Equal(JsonValueKind.Null, body.GetProperty("principal").ValueKind);
-        Assert.Equal([$"1|{SubmissionWorld.Person}|{Version}|undecided|-|-|-|-|fora-da-taxonomia|created|false"], await world.ReadAsync(Rows));
+        Assert.Equal([$"1|{SubmissionWorld.Person}|{names.Version}|undecided|-|-|-|-|{names.Reason}|created|false"], await world.ReadAsync(Rows));
     }
 
-    [DatabaseFact]
-    public async Task MotiveOutsideTheListIsRefused()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task MotiveOutsideTheListIsRefused(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
 
         var (status, body) = await world.PostAsync(world.Item, """{"undecided":"zqx-motivo-inventado"}""");
 
@@ -101,59 +127,67 @@ public sealed class AnnotationRouteTests
         Assert.Empty(await world.ReadAsync(Rows));
     }
 
-    [DatabaseFact]
-    public async Task TieRecordsTheDerivedPrincipal()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task TieRecordsTheDerivedPrincipal(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
+        var names = world.Taxonomy;
 
-        var (status, body) = await world.PostAsync(world.Item, """{"categories":["zqx-cat-b","zqx-cat-a1"],"tie":true,"axes":{"zqx-eixo":"alto"}}""");
+        var (status, body) = await world.PostAsync(world.Item, $$"""{"categories":["{{names.Last}}","{{names.Child}}"],"tie":true,{{names.Axes}}}""");
 
         Assert.Equal(HttpStatusCode.Created, status);
-        Assert.Equal(("zqx-cat-a1", true), (body.GetProperty("principal").GetString(), body.GetProperty("principalDerived").GetBoolean()));
-        Assert.Equal([$"1|{SubmissionWorld.Person}|{Version}|decided|zqx-cat-a1,zqx-cat-b|zqx-cat-a1|true|zqx-eixo/alto|-|created|false"], await world.ReadAsync(Rows));
+        Assert.Equal((names.Child, true), (body.GetProperty("principal").GetString(), body.GetProperty("principalDerived").GetBoolean()));
+        Assert.Equal([$"1|{SubmissionWorld.Person}|{names.Version}|decided|{names.Child},{names.Last}|{names.Child}|true|{names.AxisValues}|-|created|false"], await world.ReadAsync(Rows));
     }
 
-    [DatabaseFact]
-    public async Task DomainAuthorAndVersionComeFromTheSession()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task DomainAuthorAndVersionComeFromTheSession(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
-        const string Label = """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""";
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
+        var names = world.Taxonomy;
+        var label = names.Label(names.First);
 
-        var (sent, _) = await world.PostAsync(world.Item, Label[..^1] + ""","domain":2,"author":999,"version":"zqx-outra"}""");
-        var (status, _) = await world.PostAsync(world.Item, Label);
+        var (sent, _) = await world.PostAsync(world.Item, label[..^1] + ""","domain":2,"author":999,"version":"zqx-outra"}""");
+        var (status, _) = await world.PostAsync(world.Item, label);
 
         Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.Created), (sent, status));
-        Assert.Equal([$"1|{SubmissionWorld.Person}|{Version}"], await world.ReadAsync("SELECT concat_ws('|', domain_id, author_id, taxonomy_version) FROM content.annotation"));
+        Assert.Equal([$"1|{SubmissionWorld.Person}|{names.Version}"], await world.ReadAsync("SELECT concat_ws('|', domain_id, author_id, taxonomy_version) FROM content.annotation"));
     }
 
-    [DatabaseFact]
-    public async Task ItemNotAssignedToMeAnswersAsOneThatDoesNotExist()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task ItemNotAssignedToMeAnswersAsOneThatDoesNotExist(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
-        const string Label = """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""";
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
+        var names = world.Taxonomy;
+        var label = names.Label(names.First);
         var loose = await world.ItemNotAssignedAsync();
         var load = world.Forms.Issue(new ServedForm(SubmissionWorld.Person, SubmissionWorld.Domain, loose));
 
-        (HttpStatusCode Status, JsonElement Body)[] answers = [await world.OpenAsync(loose), await world.PostAsync(loose, Label), await world.PostWithAsync(loose, Label, load)];
-        (HttpStatusCode Status, JsonElement Body)[] missing = [await world.OpenAsync(999_999), await world.PostAsync(999_999, Label), await world.PostAsync(999_999, Label)];
+        (HttpStatusCode Status, JsonElement Body)[] answers = [await world.OpenAsync(loose), await world.PostAsync(loose, label), await world.PostWithAsync(loose, label, load)];
+        (HttpStatusCode Status, JsonElement Body)[] missing = [await world.OpenAsync(999_999), await world.PostAsync(999_999, label), await world.PostAsync(999_999, label)];
 
         Assert.All(answers, answer => Assert.Equal(HttpStatusCode.NotFound, answer.Status));
         Assert.Equal(missing.Select(answer => (answer.Status, Detail(answer.Body))), answers.Select(answer => (answer.Status, Detail(answer.Body))));
         Assert.Empty(await world.ReadAsync(Rows));
     }
 
-    [DatabaseFact]
-    public async Task CorrectionPointsTheOneBeforeOnlyOnce()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task CorrectionPointsTheOneBeforeOnlyOnce(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
-        const string Label = """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""";
-        var (_, first) = await world.PostAsync(world.Item, Label);
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
+        var names = world.Taxonomy;
+        var label = names.Label(names.First);
+        var (_, first) = await world.PostAsync(world.Item, label);
         var id = first.GetProperty("id").GetInt64();
-        var corrects = Label[..^1] + ",\"corrects\":" + id.ToString(CultureInfo.InvariantCulture) + "}";
+        var corrects = label[..^1] + ",\"corrects\":" + id.ToString(CultureInfo.InvariantCulture) + "}";
 
         var (corrected, _) = await world.PostAsync(world.Item, corrects);
         var (again, _) = await world.PostAsync(world.Item, corrects);
-        var (nowhere, _) = await world.PostAsync(world.Item, Label[..^1] + ",\"corrects\":999999}");
+        var (nowhere, _) = await world.PostAsync(world.Item, label[..^1] + ",\"corrects\":999999}");
 
         Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Conflict, HttpStatusCode.NotFound), (corrected, again, nowhere));
         Assert.Equal(
@@ -161,12 +195,14 @@ public sealed class AnnotationRouteTests
             await world.ReadAsync("SELECT concat_ws('|', coalesce(corrects::text, '-'), not_independent::text) FROM content.annotation ORDER BY id"));
     }
 
-    [DatabaseFact]
-    public async Task ItemOfAnotherDomainIsAnAddressThatDoesNotExist()
+    [DatabaseTheory]
+    [ClassData(typeof(RehearsalFolders))]
+    public async Task ItemOfAnotherDomainIsAnAddressThatDoesNotExist(string rehearsal)
     {
-        await using var world = await MarkingWorld.CreateAsync();
+        await using var world = await MarkingWorld.CreateAsync(rehearsal);
+        var names = world.Taxonomy;
 
-        var (status, _) = await world.PostAsync(world.OtherItem, """{"categories":["zqx-cat-a"],"principals":["zqx-cat-a"],"axes":{"zqx-eixo":"alto"}}""");
+        var (status, _) = await world.PostAsync(world.OtherItem, names.Label(names.First));
 
         Assert.Equal(HttpStatusCode.NotFound, status);
         Assert.Empty(await world.ReadAsync(Rows));

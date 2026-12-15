@@ -195,6 +195,12 @@
           "System.Text.Encodings.Web": "11.0.1"
         }
       },
+      "core.boundary.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Core.Platform": "[0.1.0, )"
+        }
+      },
       "core.platform": {
         "type": "Project",
         "dependencies": {

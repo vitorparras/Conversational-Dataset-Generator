@@ -7,6 +7,15 @@ namespace Core.Annotation;
 /// </summary>
 public static class AnnotationCheck
 {
+    /// <summary>What is wrong with the target: exactly one of an item and a conversation, and a span only of an item; none when it is right.</summary>
+    /// <param name="request">What who annotates sent.</param>
+    public static AnnotationDefect? TargetDefect(AnnotationRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var one = request.Item is null != request.Conversation is null;
+        return one && (request.Span is null || request.Item is not null) ? null : AnnotationDefect.TargetUnclear;
+    }
+
     /// <summary>The label to write, or the first defect found.</summary>
     /// <param name="version">The taxonomy in force for the domain of the session.</param>
     /// <param name="request">What who annotates sent.</param>

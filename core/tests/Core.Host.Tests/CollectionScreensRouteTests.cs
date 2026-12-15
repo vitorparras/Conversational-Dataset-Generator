@@ -256,7 +256,7 @@ public sealed partial class CollectionScreensRouteTests
         Assert.Equal(HttpStatusCode.ServiceUnavailable, listed.StatusCode);
     }
 
-    // A batch, accepted in the first domain unless told otherwise, as a submission opens one, with its receipt and the state of its origin, seeded by the owner outside the system as the batch of the world is.
+    // A batch, accepted in the first domain unless told otherwise, as a submission opens one, with its receipt of a digest its own (one accepted digest per domain) and the state of its origin, seeded by the owner outside the system as the batch of the world is.
     private static async Task<long> SubmittedBatchAsync(EmptyingWorld world, string origin, long person, int domain = 1, string state = "accepted")
     {
         await world.RunAsOwnerAsync(
@@ -264,7 +264,7 @@ public sealed partial class CollectionScreensRouteTests
             "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
             $"SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '{domain}', true)",
             "INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition, closed_at, submission, received_bytes, received_digest, origin_state) "
-            + $"SELECT {domain}, '{state}', {person}, 'restrita', CASE WHEN '{state}' = 'open' THEN NULL ELSE now() END, md5(random()::text), 1, encode(sha256('zqx'::bytea), 'hex'), '{origin}'",
+            + $"SELECT {domain}, '{state}', {person}, 'restrita', CASE WHEN '{state}' = 'open' THEN NULL ELSE now() END, md5(random()::text), 1, encode(sha256(random()::text::bytea), 'hex'), '{origin}'",
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_is_born_open",
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
         // The owner reads the batches through the row policy, which hides them with no domain declared; the sequence says which was the last.

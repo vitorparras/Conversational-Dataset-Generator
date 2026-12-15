@@ -94,6 +94,10 @@
             sendDraft();
             return;
         }
+        if (draft.notice) {
+            draft.notice.textContent = "";
+            draft.notice = null;
+        }
         // The request asks for a page, as the browser would, so that the server answers a refusal or a failure with a page and never with a blank.
         init.credentials = "same-origin";
         init.headers = { Accept: "text/html" };
@@ -144,7 +148,8 @@
     // A form that declares where its draft is kept sends what it has there, in the background, at each change: one sending at a time, the last change always the last to go.
     // Nothing on the page waits for the answer. What the connection dropped waits for the next change, for the connection to be back or for the page to close. The form itself
     // leaves only after its last change arrived: leaving with the connection down would take the page away, and with it what was marked since.
-    var draft = { waiting: null, sending: null, held: null, swap: null };
+    var draft = { waiting: null, sending: null, held: null, swap: null, notice: null };
+    var DRAFT_LIMIT = 30000;
 
     function release(form) {
         form.removeAttribute("aria-busy");
@@ -155,37 +160,33 @@
         return slot;
     }
 
-    function answerHeld(dropped) {
+    // What waited for the draft goes once it arrived. With the connection down the page stays as it is, with what was marked and the notice of the form;
+    // only going back loads its address again, as any swap that failed does.
+    function answerHeld(form, dropped) {
         var held = draft.held;
-        if (!held) {
+        var swap = draft.swap;
+        if (!held && !swap) {
             return;
         }
         draft.held = null;
-        var slot = release(held.form);
-        if (!dropped) {
-            held.form.requestSubmit(held.submitter);
-        } else if (slot) {
-            slot.textContent = slot.getAttribute("data-wait-dropped");
-        }
-    }
-
-    // With the connection down the region stays as it is, with what was marked in it; going back loads its address again, as any swap that failed does.
-    function answerSwap(dropped) {
-        var swap = draft.swap;
-        if (!swap) {
-            return;
-        }
         draft.swap = null;
-        if (!dropped) {
+        var slot = release(form);
+        if (dropped) {
+            var region = swap && document.getElementById(swap.id);
+            if (region) {
+                region.removeAttribute("aria-busy");
+            }
+            if (slot) {
+                slot.textContent = slot.getAttribute("data-wait-dropped");
+                draft.notice = slot;
+            }
+            if (swap && swap.back) {
+                location.reload();
+            }
+        } else if (held) {
+            held.form.requestSubmit(held.submitter);
+        } else {
             request(swap.url, swap.init, swap.id, swap.back);
-            return;
-        }
-        var region = document.getElementById(swap.id);
-        if (region) {
-            region.removeAttribute("aria-busy");
-        }
-        if (swap.back) {
-            location.reload();
         }
     }
 
@@ -195,10 +196,13 @@
         }
         var next = draft.waiting;
         var sending = new AbortController();
+        // A server that never answers counts as the connection down, so that nothing waits for it for ever.
+        var limit = setTimeout(function () { sending.abort(); }, DRAFT_LIMIT);
         var settle = function (dropped) {
             if (draft.sending !== sending) {
                 return;
             }
+            clearTimeout(limit);
             draft.sending = null;
             if (draft.waiting) {
                 sendDraft();
@@ -207,8 +211,7 @@
             if (dropped) {
                 draft.waiting = next;
             }
-            answerHeld(dropped);
-            answerSwap(dropped);
+            answerHeld(next.form, dropped);
         };
         draft.waiting = null;
         draft.sending = sending;
@@ -223,7 +226,7 @@
         if (!form || !form.hasAttribute("data-draft")) {
             return;
         }
-        draft.waiting = { url: form.getAttribute("data-draft"), body: new URLSearchParams(new FormData(form)) };
+        draft.waiting = { form: form, url: form.getAttribute("data-draft"), body: new URLSearchParams(new FormData(form)) };
         sendDraft();
     });
 

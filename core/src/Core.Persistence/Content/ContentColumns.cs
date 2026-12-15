@@ -306,6 +306,10 @@ public static class ContentColumns
         new(Annotation, "corrects", ClearKind.Identifier),
         new(Annotation, "not_independent", ClearKind.Flag),
         new(Annotation, "recorded_at", ClearKind.Moment),
+        new(Annotation, "scope_first_item", ClearKind.Identifier),
+        new(Annotation, "scope_last_item", ClearKind.Identifier),
+        new(Annotation, "scope_neighbour_read", ClearKind.Flag),
+        new(Annotation, "scope_items_read", ClearKind.Epoch),
         new(AnnotationStale, "id", ClearKind.Identifier),
         new(AnnotationStale, "domain_id", ClearKind.Domain),
         new(AnnotationStale, "annotation_id", ClearKind.Identifier),
@@ -329,5 +333,6 @@ public static class ContentColumns
         new(AnnotationDraft, "principal_tied", ClearKind.Flag),
         new(AnnotationDraft, "axis_values", ClearKind.Motive),
         new(AnnotationDraft, "saved_at", ClearKind.Moment),
+        new(AnnotationDraft, "whole", ClearKind.Flag),
     ];
 }

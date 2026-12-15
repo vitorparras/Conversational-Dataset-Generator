@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Annotation;
 using Core.Host.Marking;
 using Core.Host.Screens;
 using Core.Persistence.Content.Reading;
@@ -57,7 +58,7 @@ internal static class MarkingScreensEndpoint
 
         var all = outline.Parts.Select(part => part.ItemId).ToList();
         var view = ViewOf(id, outline, form) with { Readings = await desk.ReadingsAsync(reader, domain, all, context.RequestAborted) };
-        var target = new ServedForm(reader, domain, id);
+        var target = new ServedForm(reader, domain, id) { Material = WholeMaterialRule.Admits(view.Form, view.Total) ? view.BatchId : null };
         var shown = new Page(view, null, all);
         if (form is not null && string.Equals(form[MaterialText.ActKey], MarkingForm.RecordAct, StringComparison.Ordinal))
         {
@@ -71,7 +72,7 @@ internal static class MarkingScreensEndpoint
             return Answer(context, shown, posted);
         }
 
-        shown = shown with { Form = await MarkingDraftEndpoint.ResumedAsync(sources, target, MarkingFormPage.Open(sources, target), context.RequestAborted) };
+        shown = shown with { Form = await MarkingDraftEndpoint.ResumedAsync(sources, target, MarkingFormPage.Reopen(sources, target, form), context.RequestAborted) };
         if (form is null)
         {
             return Shown(context, shown with { Recorded = RecordedOf(context.Request.Query) });
@@ -118,6 +119,7 @@ internal static class MarkingScreensEndpoint
         var (reader, domain, view) = (target.Reader, target.Domain, shown.View);
         var opened = view.Searched ? view.Parts : MaterialBlocks.In(view.Parts, view.Block);
         var read = await desk.OpenAsync(reader, domain, [.. opened.Where(part => !part.Emptied).Select(part => part.ItemId)], context.RequestAborted);
+        shown.Form?.Read.Add(read?.Items.Where(item => item.Text is not null).Select(item => item.RowId) ?? []);
         return read?.Outcome switch
         {
             null or ContentReadOutcome.NotRecorded or ContentReadOutcome.KeyLossDeclared or ContentReadOutcome.LabelMissing => ScreenResult.Unavailable(context),
@@ -172,7 +174,7 @@ internal static class MarkingScreensEndpoint
     {
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(MarkingScreen.View)] = page.View,
+            [nameof(MarkingScreen.View)] = page.View with { Opening = page.Form?.Opening, Scope = ScopeOf(page) },
             [nameof(MarkingScreen.Texts)] = page.Texts,
             [nameof(MarkingScreen.Term)] = page.Term,
             [nameof(MarkingScreen.Form)] = page.Form,
@@ -180,6 +182,13 @@ internal static class MarkingScreensEndpoint
         };
         return ScreenResult.Of(context, typeof(MarkingScreen), MarkingScreen.Title, screen);
     }
+
+    // What an annotation recorded from the page as it is shown would say of its scope; none with no form to record from.
+    private static ScopeNote.View? ScopeOf(Page page) => page.Form is not { } form ? null : new ScopeNote.View(
+        MarkingScope.OfBlock(page.Items, page.View.Target, form.Read), (page.Items.ToList().IndexOf(page.View.Target) / MaterialBlocks.Size) + 1, page.View.Total)
+    {
+        Whole = WholeMaterialRule.Admits(page.View.Form, page.View.Total),
+    };
 
     // What one answer shows: the material, the form beside it and every item of the material, and, when a post opened them, the texts and the term they were read under.
     private sealed record Page(MaterialText.View View, MarkingForm.View? Form, IReadOnlyList<long> Items)

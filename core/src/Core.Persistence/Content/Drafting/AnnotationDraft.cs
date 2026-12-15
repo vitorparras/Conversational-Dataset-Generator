@@ -3,6 +3,9 @@ namespace Core.Persistence.Content.Drafting;
 /// <summary>What a person marked on an item and has not recorded: the identifiers of the taxonomy as the annotation writes them, complete or not, since the core judges only what is recorded.</summary>
 public sealed record AnnotationDraft
 {
+    /// <summary>Whether it was marked for the whole material the item is of, and not for the item.</summary>
+    public bool Whole { get; init; }
+
     /// <summary>Whether the person said it was not possible to decide; what else was marked stays with it.</summary>
     public bool Undecided { get; init; }
 

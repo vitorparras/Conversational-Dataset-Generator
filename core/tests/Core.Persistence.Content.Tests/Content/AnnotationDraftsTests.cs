@@ -156,6 +156,34 @@ public sealed class AnnotationDraftsTests
     }
 
     [DatabaseFact]
+    public async Task RecordingTheWholeRemovesItsDraftsAndNoneOfAnItem()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (batch, items) = await world.MaterialAsync("conversation", 3);
+        var elsewhere = await AssignedAsync(world);
+        foreach (var item in items)
+        {
+            _ = await world.AssignAsync(item, world.First);
+            _ = await world.AssignAsync(item, world.Second);
+        }
+
+        var (ofWhole, drafts) = (Decided with { Whole = true }, Lasting(world));
+        _ = await drafts.KeepAsync(1, world.First, items[0], ofWhole, Token);
+        _ = await drafts.KeepAsync(1, world.First, items[1], Decided, Token);
+        _ = await drafts.KeepAsync(1, world.First, items[2], Decided, Token);
+        _ = await drafts.KeepAsync(1, world.First, items[2], ofWhole, Token);
+        _ = await drafts.KeepAsync(1, world.First, elsewhere, ofWhole, Token);
+        _ = await drafts.KeepAsync(1, world.Second, items[0], ofWhole, Token);
+
+        var recorded = await SeededAnnotations.TryRecordAsync(
+            world.Content.DataSource, SeededAnnotations.Row(1, world.First, item: null) with { BatchId = batch });
+
+        Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
+        Assert.Equal((null, Decided, null), (await ReadAsync(drafts, world.First, items[0]), await ReadAsync(drafts, world.First, items[1]), await ReadAsync(drafts, world.First, items[2])));
+        Assert.Equal((ofWhole, ofWhole), (await ReadAsync(drafts, world.First, elsewhere), await ReadAsync(drafts, world.Second, items[0])));
+    }
+
+    [DatabaseFact]
     public async Task BrokenChainKeepsNoDraft()
     {
         await using var world = await AssignmentWorld.CreateAsync();

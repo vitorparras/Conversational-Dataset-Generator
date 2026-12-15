@@ -30,7 +30,7 @@ internal static class MarkingDraftEndpoint
         }
 
         var marked = Fitting(MarkedOf(draft), form.InForce);
-        return marked is { Choices.Count: 0, Principal: null, Axes.Count: 0, Undecided: false, Reason: null } ? form : form with { Given = marked, ResumedFrom = draft.SavedAt };
+        return marked is { Choices.Count: 0, Principal: null, Axes.Count: 0, Undecided: false, Reason: null, Whole: false } ? form : form with { Given = marked, ResumedFrom = draft.SavedAt };
     }
 
     // The page waits for no answer, so what was kept answers with no body; the sending that arrives after the recording of its own page is of no draft any more.
@@ -77,10 +77,12 @@ internal static class MarkingDraftEndpoint
         {
             Undecided = given.Undecided,
             Reason = inForce.UndecidedReasons.FirstOrDefault(reason => reason == given.Reason),
+            Whole = given.Whole,
         };
 
     private static AnnotationDraft DraftOf(MarkingForm.Marked marked) => new()
     {
+        Whole = marked.Whole,
         Undecided = marked.Undecided,
         Reason = marked.Reason,
         Categories = Lines(marked.Choices),
@@ -97,6 +99,7 @@ internal static class MarkingDraftEndpoint
         {
             Undecided = draft.Undecided,
             Reason = draft.Reason,
+            Whole = draft.Whole,
         };
 
     private static string? Lines(IEnumerable<string> values) => string.Join('\n', values) is { Length: > 0 } lines ? lines : null;

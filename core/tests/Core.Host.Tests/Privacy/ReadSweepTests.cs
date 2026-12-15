@@ -272,6 +272,7 @@ public sealed partial class ReadSweepTests
                 Principal = AnnotationLabels[0],
                 PrincipalDerived = false,
                 AxisValues = $"{AnnotationLabels[1]}/sim",
+                Scope = SeededAnnotations.ScopeOf(world.Item),
             });
         Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
     }

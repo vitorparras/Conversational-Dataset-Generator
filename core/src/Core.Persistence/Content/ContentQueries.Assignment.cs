@@ -43,15 +43,28 @@ public static partial class ContentQueries
         + "ORDER BY a.item_id LIMIT @limit";
 
     /// <summary>
-    /// How many people annotated the item, and how many it is assigned to have not: only who still annotates in the domain counts as missing, so a grant that expired stops
-    /// counting at that moment. No row for an item the domain does not hold.
+    /// Of each item, how many people annotated it, and how many it is assigned to have not: only who still annotates in the domain counts as missing, so a grant that expired stops
+    /// counting at that moment.
     /// </summary>
-    internal const string ReadItemProgress =
-        "SELECT (SELECT pg_catalog.count(DISTINCT n.author_id) FROM content.annotation n WHERE n.item_id = l.item_id AND n.target_kind = 'item')::integer, "
+    internal const string ReadItemsProgress =
+        "SELECT l.item_id, l.batch_id, (SELECT pg_catalog.count(DISTINCT n.author_id) FROM content.annotation n WHERE n.item_id = l.item_id AND n.target_kind = 'item')::integer AS decided, "
         + "(SELECT pg_catalog.count(*) FROM content.assignment a WHERE a.item_id = l.item_id AND " + InForce
         + "AND public.function_in(a.person_id, a.domain_id) IS NOT DISTINCT FROM @annotation "
-        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item'))::integer "
-        + "FROM content.item_listing l WHERE l.item_id = @item";
+        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item'))::integer AS lacking "
+        + "FROM content.item_listing l";
+
+    /// <summary>How many people annotated the item, and how many it is assigned to have not. No row for an item the domain does not hold.</summary>
+    internal const string ReadItemProgress = "SELECT i.decided, i.lacking FROM (" + ReadItemsProgress + ") i WHERE i.item_id = @item";
+
+    /// <summary>
+    /// The decisions on the items of an accepted material and the ones on it as a whole, apart: the items not emptied, the ones everyone they are assigned to decided, the decisions on
+    /// them, and how many people decided the whole, null for a material not annotated as a whole. No row for a material the domain does not hold.
+    /// </summary>
+    internal const string ReadMaterialProgress =
+        "SELECT pg_catalog.count(i.item_id)::integer, (pg_catalog.count(*) FILTER (WHERE i.decided > 0 AND i.lacking = 0))::integer, coalesce(pg_catalog.sum(i.decided), 0)::integer, "
+        + "CASE WHEN EXISTS (" + ReadWholeMaterial + ") THEN (SELECT pg_catalog.count(DISTINCT n.author_id) FROM content.annotation n WHERE n.batch_id = b.id)::integer END "
+        + "FROM content.ingestion_batch b LEFT JOIN (" + ReadItemsProgress + ") i ON i.batch_id = b.id "
+        + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id) WHERE b.id = @id AND b.state = 'accepted' GROUP BY b.id";
 
     /// <summary>Every row of the assignments of the domain declared, for the copy of the data.</summary>
     internal const string ReadCopyAssignment = "SELECT pg_catalog.to_jsonb(t)::text FROM content.assignment t ORDER BY id";

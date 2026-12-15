@@ -26,7 +26,7 @@ internal static class MarkingFormEndpoint
         Declare(endpoints.MapGet(Route, OfItemAsync), "OpenAnnotationForm", "Abre o formulário de anotação de um item: a ficha da carga e a sugestão a mostrar, sem nada marcado.");
         Declare(
             endpoints.MapGet(BatchRoute, OfBatchAsync), "OpenConversationAnnotationForm",
-            "Abre o formulário de anotação de uma conversa inteira: a ficha da carga e a sugestão a mostrar, sem nada marcado.");
+            "Abre o formulário de anotação do material inteiro, conversa ou documento com mais de uma parte: a ficha da carga e a sugestão a mostrar, sem nada marcado.");
     }
 
     private static void Declare(RouteHandlerBuilder route, string name, string summary) =>

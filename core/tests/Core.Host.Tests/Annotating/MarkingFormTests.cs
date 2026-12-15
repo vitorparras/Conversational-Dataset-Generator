@@ -177,6 +177,20 @@ public sealed class MarkingFormTests
             page.QuerySelectorAll<IHtmlInputElement>("input[checked]").Select(marked => marked.Value));
     }
 
+    [Theory]
+    [InlineData("conversation", false, MarkingForm.ItemLevel, "Mensagem, item 7", "Conversa inteira")]
+    [InlineData("document", true, MarkingForm.WholeLevel, "Seção, item 7", "Documento inteiro")]
+    public async Task LevelIsOneChoiceWithTheItemMarkedUnlessTheWholeWas(string form, bool whole, string marked, string item, string material)
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = MarkingForm.Marked.Nothing with { Whole = whole } }, form);
+
+        var levels = Radios(page, MarkingForm.LevelField);
+        Assert.Equal([MarkingForm.ItemLevel, MarkingForm.WholeLevel], levels.Select(level => level.Value));
+        Assert.Equal([item, material], levels.Select(level => level.Closest("label")!.TextContent.Trim()));
+        Assert.Equal(marked, Assert.Single(levels, level => level.IsChecked).Value);
+        Assert.Empty(Radios(await RenderAsync(new(7, Synthetic, "zqx-abertura")), MarkingForm.LevelField));
+    }
+
     [Fact]
     public async Task DomainWithoutTaxonomyOffersNothingToSend()
     {
@@ -192,6 +206,6 @@ public sealed class MarkingFormTests
 
     private static List<IHtmlInputElement> Radios(IHtmlDocument page, string field) => [.. page.QuerySelectorAll<IHtmlInputElement>($"input[type=radio][name={field}]")];
 
-    private static Task<IHtmlDocument> RenderAsync(MarkingForm.View? shown) =>
-        ScreenPattern.DocumentAsync(typeof(MarkingForm), new Dictionary<string, object?> { [nameof(MarkingForm.Shown)] = shown });
+    private static Task<IHtmlDocument> RenderAsync(MarkingForm.View? shown, string? wholeOf = null) =>
+        ScreenPattern.DocumentAsync(typeof(MarkingForm), new Dictionary<string, object?> { [nameof(MarkingForm.Shown)] = shown, [nameof(MarkingForm.WholeOf)] = wholeOf });
 }

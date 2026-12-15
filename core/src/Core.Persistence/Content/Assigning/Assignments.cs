@@ -117,6 +117,18 @@ public sealed class Assignments
             row => new ItemProgressCounts(row.GetInt32(0), row.GetInt32(1)),
             cancellationToken).ConfigureAwait(false)).SingleOrDefault();
 
+    /// <summary>The decisions on the items of a material and the ones on it as a whole, counted apart; none for a material the domain does not hold.</summary>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="batchId">The batch of the material.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<MaterialProgressCounts?> MaterialProgressAsync(int domainId, long batchId, CancellationToken cancellationToken) =>
+        (await ReadingAsync(
+            ContentActor.Of(SystemWork.Assignment),
+            domainId,
+            (ContentQueries.ReadMaterialProgress, [new("id", NpgsqlDbType.Bigint, batchId), FunctionOf()]),
+            row => new MaterialProgressCounts(row.GetInt32(0), row.GetInt32(1), row.GetInt32(2), row.IsDBNull(3) ? null : row.GetInt32(3)),
+            cancellationToken).ConfigureAwait(false)).SingleOrDefault();
+
     private Task<AssignmentResult> WritingAsync(
         AssignmentRequest request, Func<CustodyScope, AssignmentRequest, CancellationToken, Task<AssignmentResult>> write, CancellationToken cancellationToken)
     {

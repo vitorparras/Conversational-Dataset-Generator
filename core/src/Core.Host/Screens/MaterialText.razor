@@ -6,9 +6,10 @@
 <Region Id="@RegionId" Focus="@($"#{HeadingId}")">
     <section aria-labelledby="@HeadingId">
         <h2 id="@HeadingId" tabindex="-1">Bloco @Shown.Block de @Count</h2>
+        <ScopeNote Shown="Shown.Scope" />
         <form class="filter" role="search" method="post" action="@Action" data-swap="@RegionId" aria-label="Buscar e ordenar o material">
             <PageDomain />
-            <input type="hidden" name="@SeenKey" value="@Seen" />
+            <TextFields Shown="Shown" />
             <Field Id="texto-busca" Name="@SearchKey" Type="search" Caption="Buscar no material" Value="@Shown.Search" Autocomplete="off" />
             <Field Id="texto-ordem" Name="@OrderKey" Caption="Ordem" Options="Orders" Value="@(Shown.ByNewest ? NewestFirst : "")" />
             @if (Shown.Authors.Count > 0)
@@ -107,6 +108,9 @@
     /// <summary>The readings the page saw, posted back: a post that saw fewer than the chain holds was sent again and reads nothing.</summary>
     internal const string SeenKey = "leituras";
 
+    /// <summary>The opening of the form beside the region, posted back so that what is read counts for the annotation recorded from it.</summary>
+    internal const string OpeningKey = "ficha";
+
     /// <summary>The button that posts it, and the one that opens the whole material to search it; the term a block posts only marks that block.</summary>
     internal const string ActKey = "acao";
 
@@ -155,6 +159,10 @@
 
         /// <summary>Whether the post was sent again, and so read nothing.</summary>
         public bool Repeated { get; init; }
+
+        public string? Opening { get; init; }
+
+        public ScopeNote.View? Scope { get; init; }
     }
 
     [Parameter, EditorRequired]
@@ -176,13 +184,11 @@
 
     private string Action => ScreenPaths.MarkingItemOf(Shown.Target);
 
-    private string Seen => Shown.Readings.ToString(CultureInfo.InvariantCulture);
-
     // What a form of a block posts: the block, the readings the page saw, and the order, the author and the term asked, so that the block keeps them.
     private RenderFragment Carried(int block) =>
         @<text>
             <PageDomain />
-            <input type="hidden" name="@SeenKey" value="@Seen" />
+            <TextFields Shown="Shown" />
             <input type="hidden" name="@BlockKey" value="@block.ToString(CultureInfo.InvariantCulture)" />
             @if (Shown.ByNewest)
             {

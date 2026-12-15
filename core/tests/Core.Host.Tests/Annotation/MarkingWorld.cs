@@ -142,12 +142,28 @@ internal sealed class MarkingWorld : IAsyncDisposable
     /// <summary>A material of the form given in an accepted batch of its own in the domain of the session, of one item with the pseudonymized text given, assigned to who annotates there.</summary>
     internal async Task<(long Batch, long Item)> MaterialAsync(string form, string text)
     {
+        var (batch, items) = await MaterialAsync(form, [text]);
+        return (batch, items[0]);
+    }
+
+    /// <summary>A material as the one above, of as many items as asked.</summary>
+    internal Task<(long Batch, IReadOnlyList<long> Items)> MaterialAsync(string form, int parts) =>
+        MaterialAsync(form, [.. Enumerable.Range(1, parts).Select(part => string.Create(CultureInfo.InvariantCulture, $"zqx-parte-{part}"))]);
+
+    private async Task<(long Batch, IReadOnlyList<long> Items)> MaterialAsync(string form, IReadOnlyList<string> texts)
+    {
         await submissions.Database.RunAsOwnerAsync(SeededBatches.StatementsOfForm(SubmissionWorld.Domain, form));
         var batch = long.Parse(Assert.Single(await ReadAsync("SELECT max(id)::text FROM content.ingestion_batch")), CultureInfo.InvariantCulture);
-        var written = await new ContentWriter(submissions.DataSource, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person))
-            .AddPseudonymizedItemAsync(SubmissionWorld.Domain, batch, ItemTexts.PseudonymizedItem("zqx-bruto", "zqx-limpo", text), Token);
+        var writer = new ContentWriter(submissions.DataSource, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person));
+        var items = new List<long>();
+        foreach (var text in texts)
+        {
+            var written = await writer.AddPseudonymizedItemAsync(SubmissionWorld.Domain, batch, ItemTexts.PseudonymizedItem("zqx-bruto", "zqx-limpo", text), Token);
+            items.Add(Assert.NotNull(written.ItemId));
+        }
+
         await SeededAssignments.EveryoneAsync(submissions.Database, SubmissionWorld.Domain);
-        return (batch, Assert.NotNull(written.ItemId));
+        return (batch, items);
     }
 
     /// <summary>Opens the form of the item given as the person of the session: the status, and the body read as JSON, a problem included.</summary>

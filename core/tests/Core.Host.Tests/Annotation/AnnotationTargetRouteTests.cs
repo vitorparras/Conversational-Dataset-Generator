@@ -23,6 +23,8 @@ public sealed class AnnotationTargetRouteTests
         "SELECT concat_ws('|', target_kind, coalesce(item_id::text, '-'), coalesce(batch_id::text, '-'), coalesce(span_start::text, '-'), coalesce(span_end::text, '-'), "
         + "coalesce(span_unit, '-')) FROM content.annotation ORDER BY id";
 
+    private const string Scope = "SELECT concat_ws('|', scope_first_item, scope_last_item, scope_neighbour_read::text, scope_items_read) FROM content.annotation";
+
     private const string Readings = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
 
     [DatabaseTheory]
@@ -36,6 +38,7 @@ public sealed class AnnotationTargetRouteTests
 
         Assert.Equal(HttpStatusCode.Created, status);
         Assert.Equal([$"span|{item}|-|4|9|code-point"], await world.ReadAsync(Targets));
+        Assert.Equal([$"{item}|{item}|false|1"], await world.ReadAsync(Scope));
         Assert.Equal(["1"], await world.ReadAsync(Readings));
     }
 

@@ -56,6 +56,12 @@ alguma e com pessoa atribuída que ainda não anotou, e diz quantas faltam; fech
 faltando. É para a Curadoria e para a medida; quem anota só vê a própria parte, e o banco não lhe
 mostra a atribuição de outra pessoa.
 
+O material tem o próprio estado, também contado: as decisões dos itens e as do conjunto saem em
+contagens separadas. Com todos os itens fechados e o conjunto sem decisão, o material fica no estado
+"conjunto em aberto", que não é concluído e também não é pendência de ninguém, porque decidir o
+conjunto não é obrigatório ([requisito 026](../requisitos/026-material-inteiro-anotavel.md)). Esse
+estado existe no serviço, ainda sem tela.
+
 ## Assistida, e quem determina a origem do rótulo
 
 A anotação é assistida, e assistência acelera e enviesa pelo mesmo mecanismo: diante de uma sugestão
@@ -105,9 +111,10 @@ foi anotado, ou falhar de forma visível — nunca para o trecho vizinho
 ([requisito 009](../requisitos/009-anotacao-de-trecho-estavel.md)). Deslocamento é pior que perda:
 os rótulos continuam todos lá, bem formados, apontando para outra coisa.
 
-A conversa inteira é um alvo próprio, com rota e ficha próprias, e nunca se confunde com a mensagem
-de mesmo número. Só a sequência rotulada aceita trecho; nas outras formas a gravação é recusada
-antes de abrir o texto.
+O material inteiro é um alvo próprio, na conversa e no documento com mais de uma parte, e nunca se
+confunde com a mensagem de mesmo número. O material tem a sua rota de ficha; na tela, a ficha aberta
+para o item grava também o material dele, e nenhum outro. Só a sequência rotulada aceita trecho; nas
+outras formas a gravação é recusada antes de abrir o texto.
 
 O navegador conta unidades de UTF-16, e o núcleo, pontos de código. A conversão acontece só na
 gravação, sobre o texto do item, pela mesma convenção que serve ao reconhecimento
@@ -122,6 +129,20 @@ Ninguém as reaponta: quem pede o trecho recebe que está desatualizado, sem tex
 mesmo texto também marca, porque o banco só vê a cifra; trocar apenas a chave do item não marca.
 
 Conferir o trecho na gravação abre o item, e essa abertura é uma leitura registrada.
+
+## O escopo da leitura
+
+Toda anotação grava em que escopo foi feita
+([requisito 025](../requisitos/025-bloco-e-recorte-de-leitura.md)): o bloco do item ou o conjunto, se
+algum item fora do bloco foi lido e quantos itens do material foram lidos. O núcleo deriva tudo dos
+itens que abriu para a pessoa sob aquela ficha; o escopo enviado pelo cliente é ignorado. Quem grava
+sem abrir bloco grava o bloco do item, sem contexto vizinho e com zero itens lidos; no trecho, a
+conferência já lê o item. A mesma anotação reenviada com a mesma ficha fica com o escopo do primeiro
+envio, ainda que a pessoa tenha lido mais itens depois.
+
+O bloco é gravado pelo primeiro e pelo último item, e não pelo número, para que outro tamanho de
+bloco não mude o que já foi gravado. As colunas são obrigatórias desde a migração que as criou, e as
+anotações anteriores a ela ficam sem escopo, porque ninguém o registrou.
 
 ## O texto que se lê, e o que isso custa
 

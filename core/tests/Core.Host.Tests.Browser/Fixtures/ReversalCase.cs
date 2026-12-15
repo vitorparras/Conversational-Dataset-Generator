@@ -86,6 +86,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                     BatchRoutes.Map(routes);
                     MarkingScreensEndpoint.Map(routes);
                     MarkingDraftEndpoint.Map(routes);
+                    CodebookScreensEndpoint.Map(routes);
                 },
                 Pipeline = (started, parts) =>
                 {

@@ -1,0 +1,32 @@
+@using Core.Host.Endpoints
+
+<Region Id="@MaterialText.RegionId" Focus="@($"#{HeadingId}")">
+    <section aria-labelledby="@HeadingId">
+        <h2 id="@HeadingId" tabindex="-1">Decisões de critério</h2>
+        <p class="status">
+            @if (Shown.Decisions is { } decisions)
+            {
+                <span>Em vigor em <Moment At="Shown.At" /> · @Counted(decisions.Count(decision => decision.ReplacedBy is null))</span>
+            }
+            <a href="@MaterialText.Keeping(Opening, ScreenPaths.MarkingItemOf(Item))" data-swap="@MaterialText.RegionId">Voltar ao texto</a>
+        </p>
+        <CriteriaList Shown="Shown" Action="@ScreenPaths.MarkingCriteriaOf(Item)" Swap="@MaterialText.RegionId" Opening="@Opening" />
+    </section>
+</Region>
+
+@code {
+    private const string HeadingId = "criterios-titulo";
+
+    [Parameter, EditorRequired]
+    public CriteriaList.View Shown { get; set; } = null!;
+
+    /// <summary>The item being annotated, whose text the way back shows.</summary>
+    [Parameter, EditorRequired]
+    public long Item { get; set; }
+
+    /// <summary>The opening of the form beside the region, which the way back keeps so that what is read after still counts for it.</summary>
+    [Parameter]
+    public string? Opening { get; set; }
+
+    private static string Counted(int count) => count == 1 ? "1 decisão" : $"{count} decisões";
+}

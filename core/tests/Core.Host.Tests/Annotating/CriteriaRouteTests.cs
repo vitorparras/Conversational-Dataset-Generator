@@ -1,6 +1,7 @@
 using System.Net;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
+using Core.Persistence.Content.Writing;
 using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Host.Tests.Annotating;
@@ -14,6 +15,7 @@ public sealed class CriteriaRouteTests
 {
     private const string Missing = "/zqx-nao-existe-1330";
     private const string Count = "SELECT count(*)::text FROM content.criterion_decision";
+    private const string Readings = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
     private const string DayOfTheFirst = "SELECT to_char(decided_at AT TIME ZONE 'UTC', 'DD/MM/YYYY') FROM content.criterion_decision ORDER BY id LIMIT 1";
 
     [DatabaseFact]
@@ -115,6 +117,59 @@ public sealed class CriteriaRouteTests
         Assert.Contains("Substituída", every.Page, StringComparison.Ordinal);
         Assert.Contains("<a href=\"#decisao-2\">Decisão 0002</a>", every.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("method=\"post\" action=\"/criterios\"", every.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task ConsultingCriteriaOpensNoItemText()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var items = await world.MaterialAsync("document", ("zqx secao unica", new ItemStructure(0)));
+        var address = ScreenPaths.MarkingCriteriaOf(items[0]);
+        await RecordAsync(world, Typed(1));
+        await RecordAsync(world, Typed(2, replaces: "1"));
+
+        var inForce = await world.GetAsync(address, ReversalScreensWorld.Annotator);
+        var every = await world.GetAsync($"{address}?{CriteriaList.ReplacedKey}=true", ReversalScreensWorld.Annotator);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (inForce.Status, every.Status));
+        Assert.Contains("Em vigor em <time", inForce.Page, StringComparison.Ordinal);
+        Assert.Contains("· 1 decisão", inForce.Page, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{ScreenPaths.MarkingItemOf(items[0])}\" data-swap=\"texto\">Voltar ao texto</a>", inForce.Page, StringComparison.Ordinal);
+        Assert.Contains("zqx-decisao-2", inForce.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx-decisao-1", inForce.Page, StringComparison.Ordinal);
+        Assert.Contains("zqx-decisao-1", every.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx secao unica", inForce.Page + every.Page, StringComparison.Ordinal);
+        Assert.Equal("0", await world.ScalarAsync(Readings));
+    }
+
+    [DatabaseFact]
+    public async Task CriteriaOfAnItemNotAssignedAreAnAddressThatDoesNotExist()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var items = await world.MaterialAsync("document", ("zqx secao unica", new ItemStructure(0)));
+        var outOfTheStock = await world.ItemOfAnOpenBatchAsync();
+        await RecordAsync(world, Typed(1));
+
+        var curating = await world.GetAsync(ScreenPaths.MarkingCriteriaOf(items[0]));
+        var notAssigned = await world.GetAsync(ScreenPaths.MarkingCriteriaOf(outOfTheStock), ReversalScreensWorld.Annotator);
+
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (curating.Status, notAssigned.Status));
+        Assert.DoesNotContain("zqx-decisao-1", curating.Page + notAssigned.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task WithTheKeyLostTheConsultationSaysSoBesideTheForm()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var items = await world.MaterialAsync("document", ("zqx secao unica", new ItemStructure(0)));
+        world.LoseTheKey();
+
+        var shown = await world.GetAsync(ScreenPaths.MarkingCriteriaOf(items[0]), ReversalScreensWorld.Annotator);
+        var taxonomy = await world.GetAsync(ScreenPaths.Codebook, ReversalScreensWorld.Annotator);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (shown.Status, taxonomy.Status));
+        Assert.All([shown, taxonomy], page => Assert.Contains(CriteriaList.Unread, page.Page, StringComparison.Ordinal));
+        Assert.Contains("Voltar ao texto", shown.Page, StringComparison.Ordinal);
     }
 
     private static async Task RecordAsync(ReversalScreensWorld world, Dictionary<string, string> typed) =>

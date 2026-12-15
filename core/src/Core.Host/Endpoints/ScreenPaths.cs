@@ -42,6 +42,7 @@ internal static class ScreenPaths
     internal const string EmptyingConfirm = "/esvaziamento/confirmar";
     internal const string Collection = "/acervo";
     internal const string Progress = "/andamento";
+    internal const string Taxonomy = "/taxonomia";
     internal const string CollectionItem = "/acervo/itens/{id:long}";
     internal const string MarkingItem = "/anotar/itens/{id:long}";
     internal const string Batches = "/lotes";

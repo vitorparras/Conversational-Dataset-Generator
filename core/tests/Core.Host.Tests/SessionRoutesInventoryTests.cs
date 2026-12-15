@@ -44,7 +44,7 @@ public sealed class SessionRoutesInventoryTests
             "GET /minha-conta/sessoes/encerrar", "GET /minha-conta/sessoes/encerrar-outras", "GET /pessoas", "GET /pessoas/nova", "GET /pessoas/{id}/email", "GET /pessoas/{id}/reposicao",
             "GET /reversao/autorizar", "GET /reversao/autorizar/{id:long}", "GET /reversao/meus-pedidos", "GET /reversao/meus-pedidos/{id:long}",
             "GET /reversao/meus-pedidos/{id:long}/revelar", "GET /reversao/pedir",
-            "GET /sanitizacao", "GET /sanitizacao/reexecucoes/{id:long}", "GET /sanitizacao/reexecutar", "GET /session", "GET /taxonomy",
+            "GET /sanitizacao", "GET /sanitizacao/reexecucoes/{id:long}", "GET /sanitizacao/reexecutar", "GET /session", "GET /taxonomia", "GET /taxonomy",
         ];
         Assert.Equal(
             [

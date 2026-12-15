@@ -129,7 +129,7 @@ internal static class CompositionRoot
             .AddSingleton(provider =>
                 provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new AnnotationDrafts(source, DraftConfiguration.Lifetime(values)) : null!)
             .AddHostedService(provider => new DraftDiscardService(
-                provider.GetService<AnnotationDrafts>(), provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<DraftDiscardService>>()));
+                provider.GetService<AnnotationDrafts>(), provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILoggerFactory>()));
 
     /// <summary>What the checks need before the host's container exists: redacted logging, the server checks and the language service's supervision, which the host then adopts.</summary>
     private static ServiceProvider StartupServices(ConfigurationLoadResult loaded, FileLoggerProvider? fileLog, DatabaseSettings database)

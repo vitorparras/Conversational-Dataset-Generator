@@ -6,10 +6,21 @@ namespace Core.Host.Marking;
 /// Removes the drafts of the annotation past their term, at the start and then at every <see cref="Interval"/>; a draft past its term is not given back meanwhile. A round that fails is
 /// told in the log by the type of its failure, the next one tries again, and the server stays up. With no database there are no drafts, and the service then does nothing.
 /// </summary>
-internal sealed class DraftDiscardService(AnnotationDrafts? drafts, TimeProvider clock, ILogger<DraftDiscardService> logger) : BackgroundService
+internal sealed class DraftDiscardService : BackgroundService
 {
     /// <summary>How long a draft past its term may still be stored.</summary>
     internal static readonly TimeSpan Interval = TimeSpan.FromHours(1);
+
+    private readonly AnnotationDrafts? drafts;
+    private readonly TimeProvider clock;
+    private readonly ILoggerFactory loggers;
+
+    internal DraftDiscardService(AnnotationDrafts? drafts, TimeProvider clock, ILoggerFactory loggers)
+    {
+        this.drafts = drafts;
+        this.clock = clock;
+        this.loggers = loggers;
+    }
 
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -42,7 +53,7 @@ internal sealed class DraftDiscardService(AnnotationDrafts? drafts, TimeProvider
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
-            logger.DraftsNotDiscarded(failure.GetType().FullName ?? failure.GetType().Name);
+            loggers.CreateLogger<DraftDiscardService>().DraftsNotDiscarded(failure.GetType().FullName ?? failure.GetType().Name);
         }
     }
 }

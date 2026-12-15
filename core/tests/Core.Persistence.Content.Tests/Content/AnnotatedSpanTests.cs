@@ -102,6 +102,20 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
     }
 
     [DatabaseFact]
+    public async Task SupportOfATextRewrittenIsStale()
+    {
+        var rerun = await database.CaseAsync();
+        var (item, author, _) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 6);
+        await SupportedAsync(rerun, author, item, 5);
+
+        await ChangeTextAsync(rerun);
+
+        Assert.Equal(
+            "0:5:true",
+            await AsPersonAsync(rerun, author, "SELECT string_agg(concat_ws(':', span_start, span_end, (stale_at IS NOT NULL)::text), ',') FROM content.annotation_support"));
+    }
+
+    [DatabaseFact]
     public async Task EmptiedItemFailsInSightAndKeepsTheAnnotation()
     {
         var rerun = await database.CaseAsync();

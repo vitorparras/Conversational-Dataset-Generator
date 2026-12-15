@@ -82,11 +82,17 @@
     // When nothing reached back from the server, only a request that changes nothing is sent again, as a plain load: going back loads its address again;
     // an answer that could not be read or put in place is not sent again either, and the region only stops waiting.
     // A request that changes nothing puts its address in the history once its region is swapped in, and only then; going back adds nothing.
+    // A region changes only after the draft on its way arrived: the draft takes the boxes the page shows, so changing them first would lose the last mark.
     function request(url, init, id, back) {
         var plain = init.method === "GET";
         var region = document.getElementById(id);
         if (region) {
             region.setAttribute("aria-busy", "true");
+        }
+        if (draft.sending || draft.waiting) {
+            draft.swap = { url: url, init: init, id: id, back: back };
+            sendDraft();
+            return;
         }
         // The request asks for a page, as the browser would, so that the server answers a refusal or a failure with a page and never with a blank.
         init.credentials = "same-origin";
@@ -138,7 +144,7 @@
     // A form that declares where its draft is kept sends what it has there, in the background, at each change: one sending at a time, the last change always the last to go.
     // Nothing on the page waits for the answer. What the connection dropped waits for the next change, for the connection to be back or for the page to close. The form itself
     // leaves only after its last change arrived: leaving with the connection down would take the page away, and with it what was marked since.
-    var draft = { waiting: null, sending: null, held: null };
+    var draft = { waiting: null, sending: null, held: null, swap: null };
 
     function release(form) {
         form.removeAttribute("aria-busy");
@@ -163,6 +169,26 @@
         }
     }
 
+    // With the connection down the region stays as it is, with what was marked in it; going back loads its address again, as any swap that failed does.
+    function answerSwap(dropped) {
+        var swap = draft.swap;
+        if (!swap) {
+            return;
+        }
+        draft.swap = null;
+        if (!dropped) {
+            request(swap.url, swap.init, swap.id, swap.back);
+            return;
+        }
+        var region = document.getElementById(swap.id);
+        if (region) {
+            region.removeAttribute("aria-busy");
+        }
+        if (swap.back) {
+            location.reload();
+        }
+    }
+
     function sendDraft() {
         if (draft.sending || !draft.waiting) {
             return;
@@ -182,6 +208,7 @@
                 draft.waiting = next;
             }
             answerHeld(dropped);
+            answerSwap(dropped);
         };
         draft.waiting = null;
         draft.sending = sending;
@@ -204,6 +231,7 @@
 
     window.addEventListener("pagehide", function () {
         draft.held = null;
+        draft.swap = null;
         if (draft.waiting) {
             if (draft.sending) {
                 draft.sending.abort();

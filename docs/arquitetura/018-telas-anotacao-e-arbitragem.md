@@ -112,6 +112,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - O trecho marcado aparece pela caixa, por um sublinhado e, na lista, por escrito: nunca só pela cor.
 - A lista "Apoio", no formulário, mostra o que o servidor guardou no rascunho, de todos os blocos. Ela
   não muda sozinha: "Atualizar a lista" busca o que foi guardado, sem recarregar a página.
+- Trocar de bloco e atualizar a lista esperam o rascunho a caminho chegar ao servidor. Sem conexão, a
+  região fica como está, com as marcas.
 - "Tirar" retira o trecho, conserva o resto do marcado e recarrega a página, com o foco na lista e o
   bloco fechado. A tecla Enter no formulário continua gravando.
 - Trecho cujo texto mudou desde a marcação fica na lista como "Não resolve", e a gravação é recusada

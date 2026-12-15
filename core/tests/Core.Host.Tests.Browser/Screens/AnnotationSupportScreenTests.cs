@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
@@ -10,7 +11,7 @@ namespace Core.Host.Tests.Browser.Screens;
 
 /// <summary>
 /// The support of the annotation in a real Chromium: a piece of the text is marked and removed with the keyboard alone, what is marked reads without colour, and the Enter key in the form
-/// still records with a piece in the list.
+/// still records with a piece in the list. A region changes only after the mark on its way arrived.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class AnnotationSupportScreenTests(BrowserFixture browser, ReversalHostFixture reversal) : IClassFixture<ReversalHostFixture>
@@ -75,6 +76,46 @@ public sealed class AnnotationSupportScreenTests(BrowserFixture browser, Reversa
         await tab.Page.Keyboard.PressAsync("Enter");
 
         await Expect(tab.Page.GetByText("Escolha a principal, ou o empate entre as marcadas.")).ToBeVisibleAsync();
+        await Expect(Rows(tab.Page)).ToContainTextAsync([$"item {item}, frase 1"]);
+    }
+
+    [Fact]
+    public async Task RegionChangesOnlyAfterTheMarkOnItsWayArrived()
+    {
+        var (tab, item) = await OpenBlockAsync();
+        await using var opened = tab;
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var sent = new ConcurrentQueue<string>();
+        tab.Page.Request += (_, request) => sent.Enqueue(request.Method);
+        await tab.Page.RouteAsync("**/rascunho", async route =>
+        {
+            await held.Task;
+            await route.ContinueAsync();
+        });
+        await Box(tab.Page, item, sentence: 1).CheckAsync();
+        await Box(tab.Page, item, sentence: 2).CheckAsync();
+        await RefreshAsync(tab.Page);
+
+        held.SetResult();
+
+        await Expect(Rows(tab.Page)).ToContainTextAsync([$"item {item}, frase 1", $"item {item}, frase 2"]);
+        Assert.Equal(["PUT", "PUT", "GET"], sent);
+    }
+
+    [Fact]
+    public async Task RegionStaysWithItsMarksWhenTheConnectionIsDown()
+    {
+        var (tab, item) = await OpenBlockAsync();
+        await using var opened = tab;
+        await tab.DisconnectAsync();
+        await Box(tab.Page, item, sentence: 1).CheckAsync();
+        await RefreshAsync(tab.Page);
+        await Expect(tab.Page.Locator($"#{SupportList.RegionId}")).Not.ToHaveAttributeAsync("aria-busy", "true");
+        await Expect(Box(tab.Page, item, sentence: 1)).ToBeCheckedAsync();
+
+        _ = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.Context.SetOfflineAsync(false), response => response.Request.Method == "PUT");
+        await RefreshAsync(tab.Page);
+
         await Expect(Rows(tab.Page)).ToContainTextAsync([$"item {item}, frase 1"]);
     }
 

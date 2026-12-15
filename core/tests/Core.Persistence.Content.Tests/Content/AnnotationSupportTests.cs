@@ -18,6 +18,10 @@ public sealed class AnnotationSupportTests
     private const string Spans =
         "SELECT coalesce(string_agg(concat_ws(':', s.annotation_id, s.item_id, s.span_start, s.span_end, s.span_unit), ',' ORDER BY s.id), '') FROM content.annotation_support s";
 
+    private const string Labelled =
+        "SELECT string_agg(concat_ws(':', a.id, a.principal, s.span_start, s.span_end), ',' ORDER BY s.id) "
+        + "FROM content.annotation_support s JOIN content.annotation a ON a.id = s.annotation_id";
+
     private const string Wholes = "SELECT coalesce(string_agg(a.support_whole::text, ',' ORDER BY a.id), '') FROM content.annotation a";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -63,6 +67,7 @@ public sealed class AnnotationSupportTests
         var bySecond = await world.AsAsync(ContentActor.Person(world.Second), Spans);
 
         Assert.Equal(($"{first}:{item}:0:6:code-point,{second}:{item}:7:10:code-point", $"{second}:{item}:7:10:code-point"), ((string?)byArbiter, (string?)bySecond));
+        Assert.Equal($"{first}:zqx-cat-a:0:6,{second}:zqx-cat-a:7:10", await world.AsAsync(ContentActor.Person(world.Arbiter), Labelled));
     }
 
     [DatabaseFact]

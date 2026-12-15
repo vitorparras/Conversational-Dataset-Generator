@@ -26,6 +26,16 @@ a independência é garantia do sistema, e não regra de conduta.
 - Dado o encerramento das anotações de um item, quando a comparação acontece, então as anotações
   passam a ser mutuamente visíveis a quem arbitra, conforme [012](012-divergencia-arbitrada.md).
 
+A prova está em testes de banco e do servidor. `AnnotationIndependenceTests`, em
+`core/tests/Core.Persistence.Content.Tests/Content/AnnotationIndependenceTests.cs`, consulta sem
+filtro como cada pessoa e falha se uma alcançar a anotação de outra antes de duas pessoas anotarem o
+item, se quem arbitra não alcançar as duas depois, ou se a segunda passagem da mesma pessoa não for
+gravada como não independente pelo banco. `PendingAnnotationTests`, em
+`core/tests/Core.Host.Tests/Privacy/PendingAnnotationTests.cs`, falha se o item servido a quem anota
+mudar um byte por ter anotação pendente de outra pessoa, e `ReadSweepFindsNoAnnotationOfAnother`, em
+`core/tests/Core.Host.Tests/Privacy/ReadSweepTests.cs`, se alguma leitura do servidor trouxer o
+rótulo dela.
+
 ## O que não exige
 
 Não exige que todos os itens tenham mais de uma anotação: quanta cobertura dupla existe é escolha de

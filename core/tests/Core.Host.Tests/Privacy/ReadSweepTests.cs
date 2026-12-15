@@ -46,6 +46,9 @@ public sealed partial class ReadSweepTests
         ["/anotar/itens/{id:long}"] = HttpStatusCode.NotFound,
     };
 
+    /// <summary>What a page would carry of an annotation: the category and the value of the axis it labels with.</summary>
+    private static readonly string[] AnnotationLabels = ["zqx-cat-b", "zqx-eixo"];
+
     [DatabaseFact]
     public async Task NoReadWithoutReversalReturnsASeededValue()
     {
@@ -157,6 +160,32 @@ public sealed partial class ReadSweepTests
         Assert.Equal(0, ReadSweepWorld.Marker().Count(progress.Page));
     }
 
+    [DatabaseFact]
+    public async Task ReadSweepFindsNoAnnotationOfAnother()
+    {
+        await using var world = await ReadSweepWorld.StartAsync(planted: MarkingScreensEndpoint.Map);
+        await AnnotatedByAnotherAsync(world);
+        var marking = ScreenPaths.MarkingItemOf(world.Item);
+        string[] addresses = [.. ReadInventory.Swept.SelectMany(world.AddressesOf).Union([marking])];
+
+        var read = new List<(string Name, Reply Reply)>();
+        foreach (var person in new[] { world.Curator, SubmissionWorld.Person })
+        {
+            foreach (var (address, browser) in addresses.SelectMany(address => new[] { (address, true), (address, false) }))
+            {
+                read.Add(($"GET {address} ({(browser ? "page" : "interface")}, {person})", await world.ReadAsync(address, browser, person)));
+            }
+        }
+
+        var seen = SeenOnThePage().Match(Answer(read, $"GET {marking} (page, {SubmissionWorld.Person})").Page).Groups[1].Value;
+        var opened = await world.PostAsAsync(SubmissionWorld.Person, marking, [(MaterialText.SeenKey, seen)]);
+        read.Add(($"POST {marking} (page, {SubmissionWorld.Person})", opened));
+
+        Assert.Equal(HttpStatusCode.OK, opened.Status);
+        Assert.NotEmpty(ReadSweepWorld.Marker().Matches(opened.Page));
+        Assert.Empty(from answer in read from label in AnnotationLabels where (answer.Reply.Page + answer.Reply.Location).Contains(label, StringComparison.Ordinal) select $"{answer.Name}: {label}");
+    }
+
     [Fact]
     public void ContentReadOutsideTheInventoryFailsTheCheck()
     {
@@ -220,6 +249,17 @@ public sealed partial class ReadSweepTests
 
     [GeneratedRegex($"name=\"{ItemScreen.SeenKey}\" value=\"([0-9]+)\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex SeenOnThePage();
+
+    // A second annotator of the domain annotates the item of the world, which the annotator of the submissions reads; the label is the only trace of the annotation in a page.
+    private static async Task AnnotatedByAnotherAsync(ReadSweepWorld world)
+    {
+        var database = world.Submissions.Database;
+        await database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação')");
+        var other = long.Parse(Assert.Single(await database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-anotadora-b'")), System.Globalization.CultureInfo.InvariantCulture);
+        await SeededGrants.GrantAsync(database, other, SubmissionWorld.NameOf(SubmissionWorld.Domain), PersonFunctions.Annotation);
+        await SeededAnnotations.VersionAsync(world.Submissions.DataSource, SubmissionWorld.Domain);
+        _ = await SeededAnnotations.RecordAsync(world.Submissions.DataSource, SubmissionWorld.Domain, other, world.Item, "zqx-cat-b");
+    }
 
     private static Reply Answer(IEnumerable<(string Name, Reply Reply)> read, string name) => read.Single(answer => answer.Name == name).Reply;
 

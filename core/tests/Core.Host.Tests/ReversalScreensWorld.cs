@@ -39,11 +39,11 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     /// <summary>The original every item of the world stands its marker for, sealed in its map and shown only by a revelation.</summary>
     internal const string Original = "zqx-original-sintetico-48291307";
 
-    /// <summary>The grants the gate of the world reads, written as the database holds them: the third of the curation curates in the other domain alone.</summary>
+    /// <summary>The grants of the curation the gate of the world reads, written as the database holds them, the third curating in the other domain alone; the annotator holds the grant the registry gave.</summary>
     private const string Grants =
         "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
         + "SELECT id, CASE name WHEN 'zqx-curadora-b' THEN 2 ELSE 1 END, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', function_name "
-        + "FROM public.person WHERE active AND function_name IN ('Anotação', 'Curadoria do acervo')";
+        + "FROM public.person WHERE active AND name LIKE 'zqx-curadora%'";
 
     private static readonly string[] Labels = ["texto-bruto/1/v1", "texto-bruto/2/v1", "mapa-reversao/1/v1", "mapa-reversao/2/v1"];
 

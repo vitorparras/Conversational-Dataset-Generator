@@ -48,8 +48,8 @@ Toda mudança no formulário da anotação vira um pedido e uma escrita no banco
 não é guardado até o envio: o formulário funciona, e o recusado continua voltando com as marcas.
 
 O que piora: fora da gravação, o envio falha em silêncio. Com a sessão vencida ou o servidor fora
-do ar, a tela continua igual. O que o servidor recusou só vai de novo na próxima mudança, e o que foi
-marcado desde o último envio aceito se perde se a página fechar antes de outro envio ser aceito.
+do ar, a tela continua igual. O que o servidor recusou só vai de novo na próxima mudança, e o que
+foi marcado desde o último envio aceito se perde se a página fechar antes de outro envio ser aceito.
 
 ## O que reabre esta decisão
 

@@ -185,8 +185,14 @@ public sealed class AnnotationTableTests
             Scope = SeededAnnotations.ScopeOf(item),
         };
 
-    private static Task<long> ItemAsync(ContentWorld world) =>
-        world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("texto bruto zqx", "texto sanitizado zqx", "texto pseudonimizado zqx"), TestContext.Current.CancellationToken);
+    /// <summary>An item assigned to who annotates in the domain, which an annotation of it asks for.</summary>
+    private static async Task<long> ItemAsync(ContentWorld world)
+    {
+        var item = await world.Writer.AddPseudonymizedItemAsync(
+            1, ItemTexts.PseudonymizedItem("texto bruto zqx", "texto sanitizado zqx", "texto pseudonimizado zqx"), TestContext.Current.CancellationToken);
+        await SeededAssignments.EveryoneAsync(world.Database, 1);
+        return item;
+    }
 
     private static async Task<long> RecordAsync(ContentWorld world, AnnotationRow row)
     {

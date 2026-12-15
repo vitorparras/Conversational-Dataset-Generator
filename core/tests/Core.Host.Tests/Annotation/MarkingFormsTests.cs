@@ -1,6 +1,7 @@
 using Core.Annotation;
 using Core.Annotation.Suggesting;
 using Core.Host.Marking;
+using Core.Persistence.Content;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
@@ -67,6 +68,31 @@ public sealed class MarkingFormsTests
         Assert.Null(forms.Of(load, new ServedForm(1, 2, null, 8)));
         Assert.Null(forms.Of(load, new ServedForm(9, 2, null, 7)));
         Assert.Null(forms.Of(load, new ServedForm(1, 2, null)));
+    }
+
+    [Fact]
+    public void LoadPastTheLimitDropsTheOldestOfThePersonAlone()
+    {
+        var forms = new MarkingForms(clock);
+        var another = new ServedForm(9, 2, 3);
+        var ofAnother = forms.Issue(another);
+
+        string[] loads = [.. Enumerable.Range(0, 101).Select(_ => forms.Issue(Served))];
+
+        Assert.Equal([loads[0]], loads.Where(load => forms.Of(load, Served) is null));
+        Assert.NotNull(forms.Of(ofAnother, another));
+    }
+
+    [Fact]
+    public async Task LoadNoLongerKnownRecordsNothing()
+    {
+        var forms = new MarkingForms(clock);
+        var load = forms.Issue(Served);
+        clock.Advance(TimeSpan.FromHours(8));
+
+        var answer = await forms.RecordOnceAsync(load, Served, new AnnotationRow(2, 1, "zqx-versao", 3) { Scope = new(3, 3, false, 0) }, () => throw new InvalidOperationException("The load is expired."));
+
+        Assert.Equal(new MarkingAnswer(AnnotationDefect.LoadRefused, null), answer);
     }
 
     [Theory]

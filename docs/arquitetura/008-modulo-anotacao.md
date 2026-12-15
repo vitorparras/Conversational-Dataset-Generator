@@ -37,16 +37,19 @@ alcança qual domínio, e com a custódia.
 Todo item aceito do domínio é atribuído a toda pessoa com concessão de Anotação ali. A regra roda no
 aceite do lote e na concessão, dentro da mesma transação, como sistema. A revogação, ou a concessão
 de outra função, remove as atribuições da pessoa. No vencimento o domínio se fecha à pessoa na hora,
-e a rodada diária das concessões remove as atribuições dela. Remover atribuição nunca remove
-anotação. A atribuição e a remoção pedidas por uma pessoa existem no serviço (`Assignments`), ainda
-sem tela; atribuir a quem não anota no domínio é recusado, e a recusa vai para a cadeia. Cada ato
-grava um evento por pessoa, apontando o lote, a concessão ou o item, e o banco recusa a linha sem
-ele; só as linhas que a migração criou, para o acervo já aceito, não têm.
+e a rodada diária das concessões remove as atribuições dela, mesmo quando o aviso de vencimento
+falha. A renovação as mantém. Remover atribuição nunca remove anotação. A atribuição e a remoção
+pedidas por uma pessoa existem no serviço (`Assignments`), ainda sem tela; atribuir a quem não anota
+no domínio é recusado, e a recusa vai para a cadeia. Cada ato grava um evento por pessoa, apontando
+o lote, a concessão ou o item, e o banco recusa a linha sem ele; só as linhas que a migração criou,
+para o acervo já aceito, não têm.
 
 A lista de cada pessoa traz o que foi atribuído a ela e ela ainda não anotou; "não foi possível
 decidir" também é decisão e tira o item da lista. Item não atribuído responde como endereço que não
-existe, na tela e na gravação. A conversa inteira só responde a quem tem ao menos um item dela
-atribuído; para as demais pessoas, também não existe.
+existe, na tela e na gravação. A gravação confere a atribuição na mesma transação em que escreve: se
+ela for removida enquanto a pessoa envia, nada é gravado. A tela do item só abre quando todos os
+itens do bloco que ela mostraria estão atribuídos à pessoa. A conversa inteira só responde a quem
+tem ao menos um item dela atribuído; para as demais pessoas, também não existe.
 
 O estado do item sai da contagem e nunca é gravado: não iniciado, sem nenhuma anotação; parcial, com
 alguma e com pessoa atribuída que ainda não anotou, e diz quantas faltam; fechado, sem ninguém
@@ -73,12 +76,18 @@ classificando a si mesma.
 
 Ao abrir o formulário de um item ou de uma conversa, o núcleo guarda em memória, sob uma ficha
 aleatória que vale oito horas, o que serviu à pessoa naquele alvo: a sugestão do mecanismo em vigor
-ou nada, e nada vem marcado. O mecanismo é escolhido por `Suggestion:Kind` ([060](../operacao/060-configuracao-do-nucleo.md)).
-A gravação traz a ficha. Igual ao sugerido, o rótulo é aceito; com parte em comum, corrigido; sem
-nada em comum ou sem sugestão, criado. A versão do mecanismo fica só no aceito e no corrigido, então
-trocar o mecanismo não reescreve nada e o que o anterior sugeriu continua identificável. Ficha
-desconhecida, vencida, de outra pessoa ou de outro alvo recusa a gravação: depois de um reinício a
-ficha some, e gravar o rótulo como criado mentiria. Nenhum mecanismo lê anotação
+ou nada, e nada vem marcado. O mecanismo é escolhido por `Suggestion:Kind`
+([060](../operacao/060-configuracao-do-nucleo.md)). A gravação traz a ficha. Igual ao sugerido, o
+rótulo é aceito; com parte em comum, corrigido; sem nada em comum ou sem sugestão, criado. A versão
+do mecanismo fica só no aceito e no corrigido, então trocar o mecanismo não reescreve nada e o que o
+anterior sugeriu continua identificável. Ficha desconhecida, vencida, de outra pessoa ou de outro
+alvo recusa a gravação: depois de um reinício a ficha some, e gravar o rótulo como criado mentiria.
+Cada pessoa tem até 100 fichas e 100 aberturas do formulário: a seguinte faz a mais antiga valer
+como vencida.
+
+A mesma ficha com o mesmo conteúdo grava uma anotação só, inclusive em envios ao mesmo tempo, e
+todos recebem a resposta do primeiro. Ficha nova ou conteúdo diferente é outra anotação. O campo
+`provenance` no envio é aceito em qualquer tipo e nunca lido. Nenhum mecanismo lê anotação
 ([requisito 011](../requisitos/011-anotacoes-independentes.md)), e o teste de arquitetura
 `SuggestionMechanismDoesNotReadAnnotations` confere.
 
@@ -127,7 +136,8 @@ Toda anotação grava em que escopo foi feita
 ([requisito 025](../requisitos/025-bloco-e-recorte-de-leitura.md)): o bloco do item ou o conjunto, se
 algum item fora do bloco foi lido e quantos itens do material foram lidos. O núcleo deriva tudo dos
 itens que abriu para a pessoa sob aquela ficha; o escopo enviado pelo cliente é ignorado. Quem grava
-sem abrir bloco grava o bloco do item, sem contexto vizinho e com zero itens lidos.
+sem abrir bloco grava o bloco do item, sem contexto vizinho e com zero itens lidos. A mesma anotação reenviada com a mesma ficha fica com o
+escopo do primeiro envio, ainda que a pessoa tenha lido mais itens depois.
 
 O bloco é gravado pelo primeiro e pelo último item, e não pelo número, para que outro tamanho de bloco
 não mude o que já foi gravado. As colunas são obrigatórias desde a migração que as criou, e as

@@ -5,7 +5,7 @@ namespace Core.Host.Marking;
 
 /// <summary>
 /// The one way an annotation is recorded, which the route and the screen call: the target has to be of the person, the load has to be known for that target, the core judges the label
-/// against the version in force, and the provenance comes from what the load served.
+/// against the version in force, the provenance comes from what the load served, and the same annotation sent again with its load answers as the first.
 /// </summary>
 internal static class MarkingRecording
 {
@@ -45,7 +45,10 @@ internal static class MarkingRecording
         }
 
         var row = RowOf(served, parts.InForce.Version, label, scope) with { Span = span, Corrects = asked.Corrects };
-        return new MarkingAnswer(null, await parts.Store.RecordAsync(row, cancellationToken).ConfigureAwait(false)) { Row = row };
+
+        // The sendings of the same annotation share one recording, which must not be cancelled with the request of the first.
+        return await parts.Forms.RecordOnceAsync(
+            asked.Load, target, row, async () => new MarkingAnswer(null, await parts.Store.RecordAsync(row, CancellationToken.None)) { Row = row }).ConfigureAwait(false);
     }
 
     private static MarkingAnswer Refused(AnnotationDefect? defect) => new(defect, null);

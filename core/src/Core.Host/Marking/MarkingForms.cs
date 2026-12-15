@@ -1,44 +1,31 @@
-using System.Collections.Concurrent;
-using System.Security.Cryptography;
+using Core.Annotation;
 using Core.Annotation.Suggesting;
+using Core.Persistence.Content;
 
 namespace Core.Host.Marking;
 
 /// <summary>
-/// What each load of the form of annotation served, kept in memory under a random load for a working day: the person, the domain and the item or conversation it was served for, the suggestion
-/// shown and the version of its mechanism. A load lost in a restart is unknown, and the label chosen on it is refused rather than written as created by the person.
+/// What each load of the form of annotation served, kept in memory under a random load for a working day, up to a limit per person: the person, the domain and the item or conversation it
+/// was served for, the suggestion shown and the version of its mechanism, and what was recorded from it. A load lost in a restart is unknown, and the label chosen on it is refused rather
+/// than written as created by the person.
 /// </summary>
 internal sealed class MarkingForms
 {
-    private static readonly TimeSpan Lifetime = TimeSpan.FromHours(8);
+    private readonly FormTokens<Served> loads;
 
-    // shortcut: one entry per opening of the form until it expires, with no cap per person; cap it if the memory of the host ever grows from it.
-    private readonly ConcurrentDictionary<string, (ServedForm Form, DateTimeOffset Until)> served = new(StringComparer.Ordinal);
+    internal MarkingForms(TimeProvider time) => loads = new FormTokens<Served>(time);
 
-    private readonly TimeProvider time;
-
-    internal MarkingForms(TimeProvider time) => this.time = time;
-
-    /// <summary>Keeps what the form served and gives the load that names it, after dropping the loads already expired.</summary>
-    internal string Issue(ServedForm form)
-    {
-        var now = time.GetUtcNow();
-        foreach (var expired in served.Where(entry => entry.Value.Until <= now))
-        {
-            _ = served.TryRemove(expired);
-        }
-
-        var load = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-        served[load] = (form, now + Lifetime);
-        return load;
-    }
+    /// <summary>Keeps what the form served and gives the load that names it.</summary>
+    internal string Issue(ServedForm form) => loads.Keep(form, new Served(form, new RecordedMarkings()));
 
     /// <summary>What the load served, of the target asked, when it is known, unexpired, and was served to the same person for that target in the same domain; otherwise none.</summary>
-    internal ServedForm? Of(string? load, ServedForm asked) =>
-        load is not null && served.TryGetValue(load, out var kept) && time.GetUtcNow() < kept.Until
-            && (kept.Form.Reader, kept.Form.Domain) == (asked.Reader, asked.Domain) && kept.Form.Serves(asked)
-            ? kept.Form with { Item = asked.Item, Batch = asked.Batch }
-            : null;
+    internal ServedForm? Of(string? load, ServedForm asked) => loads.Of(load, asked) is { Form: var form } ? form with { Item = asked.Item, Batch = asked.Batch } : null;
+
+    /// <summary>Records the annotation once for the load, however many times the same one is sent with it; a load no longer known is refused.</summary>
+    internal Task<MarkingAnswer> RecordOnceAsync(string? load, ServedForm asked, AnnotationRow row, Func<Task<MarkingAnswer>> record) =>
+        loads.Of(load, asked) is { } served ? served.Markings.RecordOnceAsync(row, record) : Task.FromResult(new MarkingAnswer(AnnotationDefect.LoadRefused, null));
+
+    private sealed record Served(ServedForm Form, RecordedMarkings Markings);
 }
 
 /// <summary>What one load of the form served.</summary>
@@ -63,7 +50,8 @@ internal sealed record ServedForm(long Reader, int Domain, long? Item, long? Bat
     /// <summary>The items read under the form, shared by every copy of what it served.</summary>
     public ReadItems Read { get; init; } = new();
 
-    /// <summary>Whether the form is of the item or of the material asked.</summary>
+    /// <summary>Whether the form is of the person and the domain asked, and of the item or of the material asked.</summary>
     internal bool Serves(ServedForm asked) =>
-        (Item, Batch) == (asked.Item, asked.Batch) || (asked is { Item: null, Batch: { } whole } && whole == Material);
+        (Reader, Domain) == (asked.Reader, asked.Domain)
+        && ((Item, Batch) == (asked.Item, asked.Batch) || (asked is { Item: null, Batch: { } whole } && whole == Material));
 }

@@ -60,6 +60,13 @@ internal sealed class AssignmentWorld : IAsyncDisposable
         return (batch, items);
     }
 
+    /// <summary>An accepted conversation of the first domain, of one item assigned to nobody.</summary>
+    internal async Task<(long Batch, long Item)> ConversationAsync()
+    {
+        var (batch, items) = await MaterialAsync("conversation", 1);
+        return (batch, items[0]);
+    }
+
     internal Task<AssignmentResult> AssignAsync(long item, long person) => Assignments.AssignAsync(new AssignmentRequest(1, item, person, Curator), Token);
 
     internal Task<AssignmentResult> RemoveAsync(long item, long person) => Assignments.RemoveAsync(new AssignmentRequest(1, item, person, Curator), Token);
@@ -88,6 +95,26 @@ internal sealed class AssignmentWorld : IAsyncDisposable
         var value = await command.ExecuteScalarAsync(Token);
         await transaction.CommitAsync(Token);
         return value;
+    }
+
+    /// <summary>
+    /// Starts the writing while the curator has taken the item from the person and not committed it yet, commits once the writing waits for it, and answers what the writing answered.
+    /// </summary>
+    internal async Task<T> WhileRemovedAsync<T>(long item, long person, Func<Task<T>> write)
+    {
+        await using var removing = await ContentTransaction.BeginAsync(Content.DataSource, ContentActor.Person(Curator), 1, Token);
+        await using var removal = removing.CreateCommand(
+            "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason, reference) "
+            + "VALUES (@curator, 'item_text', @item, 'assignment_removed', 'administrative_act', 'pessoa/' || @person); "
+            + "UPDATE content.assignment SET removed_by = @curator WHERE item_id = @item AND person_id = @person");
+        _ = removal.Parameters.AddWithValue("curator", Curator);
+        _ = removal.Parameters.AddWithValue("item", item);
+        _ = removal.Parameters.AddWithValue("person", person);
+        _ = await removal.ExecuteNonQueryAsync(Token);
+        var writing = write();
+        await Contention.UntilSomeoneWaitsAsync(Content);
+        await removing.CommitAsync(Token);
+        return await writing.WaitAsync(TimeSpan.FromSeconds(30), Token);
     }
 
     /// <summary>The state and the constraint of the refusal of the statement by the database.</summary>

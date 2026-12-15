@@ -26,6 +26,10 @@ public static partial class ContentQueries
     internal const string ReadAssignmentsInForce =
         "SELECT a.item_id FROM content.assignment a WHERE a.person_id = @person AND (@item::bigint IS NULL OR a.item_id = @item) AND " + InForce + "ORDER BY a.item_id LIMIT 1";
 
+    /// <summary>The items, among the ones given, assigned to the person, in force, in the domain declared.</summary>
+    internal const string ReadAssignedAmong =
+        "SELECT a.item_id FROM content.assignment a WHERE a.person_id = @person AND a.item_id = ANY (@items::bigint[]) AND " + InForce;
+
     /// <summary>Removes the assignments in force of the person in the domain declared, of the one item given when one is; the database puts the moment.</summary>
     internal const string RemoveAssignments =
         "UPDATE content.assignment a SET removed_by = @by WHERE a.person_id = @person AND (@item::bigint IS NULL OR a.item_id = @item) AND " + InForce;

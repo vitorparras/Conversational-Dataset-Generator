@@ -29,4 +29,7 @@ public enum SystemWork
 
     /// <summary>The assignment by the rule of the domain, when a batch is accepted or a grant is written, and the counting of how far an item is.</summary>
     Assignment,
+
+    /// <summary>The discard of the drafts of the annotation past their term, the one work that reaches a draft, which it only removes.</summary>
+    DraftDiscard,
 }

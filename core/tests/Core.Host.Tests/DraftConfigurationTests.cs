@@ -18,6 +18,10 @@ public sealed class DraftConfigurationTests
         Assert.Contains("não tem valor padrão", exit.Error, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void DraftLastsWhatTheConfigurationDeclares() =>
+        Assert.Equal(TimeSpan.FromDays(7), DraftConfiguration.Lifetime(new Dictionary<string, string> { [DraftConfiguration.LifetimePath] = "7.00:00:00" }));
+
     [Theory]
     [InlineData("00:00:01", true)]
     [InlineData("7.00:00:00", true)]

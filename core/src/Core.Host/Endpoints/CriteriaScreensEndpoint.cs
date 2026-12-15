@@ -24,12 +24,12 @@ internal static class CriteriaScreensEndpoint
         _ = endpoints.MapPost(ScreenPaths.Criteria, RecordAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
     }
 
-    private static Task<IResult> FormAsync(HttpContext context, [FromServices] CriteriaDesk? desk) => ActingAsync(context, desk, async acting =>
-        await acting.ReadAsync(context.RequestAborted) is { } decisions
+    private static Task<IResult> FormAsync(HttpContext context, [FromServices] CodebookDesk? desk) => ActingAsync(context, desk, async acting =>
+        await acting.Desk.ReadCriteriaAsync(acting.Author, acting.Domain.Id, context.RequestAborted) is { } decisions
             ? Asking(context, decisions, new CriterionDraft(null, null, null), CriterionScreen.Problem.None)
             : ScreenResult.Unavailable(context));
 
-    private static Task<IResult> RecordAsync(HttpContext context, [FromServices] CriteriaDesk? desk) => ActingAsync(context, desk, async acting =>
+    private static Task<IResult> RecordAsync(HttpContext context, [FromServices] CodebookDesk? desk) => ActingAsync(context, desk, async acting =>
     {
         var draft = DraftOf(await RequestReader.FormAsync(context) ?? FormCollection.Empty);
         var outcome = await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft, context.RequestAborted);
@@ -44,7 +44,7 @@ internal static class CriteriaScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var decisions = await acting.ReadAsync(context.RequestAborted);
+        var decisions = await acting.Desk.ReadCriteriaAsync(acting.Author, acting.Domain.Id, context.RequestAborted);
         return Asking(context, decisions ?? [], draft, decisions is null ? CriterionScreen.Problem.NotRecorded : ProblemOf(outcome));
     });
 
@@ -58,11 +58,12 @@ internal static class CriteriaScreensEndpoint
     private static CriterionDraft DraftOf(IFormCollection form) =>
         new(form[CriterionScreen.QuestionField], form[CriterionScreen.DecisionField], form[CriterionScreen.ReasonField])
         {
-            Replaces = form[CriterionScreen.ReplacesField].ToString() is { Length: > 0 } typed ? NumberIn(typed) : null,
+            Replaces = ReplacedIn(form[CriterionScreen.ReplacesField]),
         };
 
-    // What is not the number of a decision names none of them, and is refused as a decision not in force.
-    private static long NumberIn(string typed) => long.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out var replaced) ? replaced : 0;
+    /// <summary>The number of what is replaced, as the form sent it, or none; what is not a number names nothing recorded, and is refused as not in force.</summary>
+    internal static long? ReplacedIn(string? typed) =>
+        string.IsNullOrEmpty(typed) ? null : long.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out var replaced) ? replaced : 0;
 
     private static RazorComponentResult<ScreenFrame> Asking(
         HttpContext context, IReadOnlyList<CriterionDecision> decisions, CriterionDraft draft, CriterionScreen.Problem problem)
@@ -78,7 +79,8 @@ internal static class CriteriaScreensEndpoint
         return page;
     }
 
-    private static async Task<IResult> ActingAsync(HttpContext context, CriteriaDesk? desk, Func<Acting, Task<IResult>> step)
+    /// <summary>The step, with who records and where; without a database, a session or a domain of work, the answer that says so.</summary>
+    internal static async Task<IResult> ActingAsync(HttpContext context, CodebookDesk? desk, Func<Acting, Task<IResult>> step)
     {
         if (desk is null)
         {
@@ -90,8 +92,6 @@ internal static class CriteriaScreensEndpoint
             : ScreenResult.NotFound(context);
     }
 
-    private sealed record Acting(CriteriaDesk Desk, ActiveDomain Domain, long Author)
-    {
-        internal Task<IReadOnlyList<CriterionDecision>?> ReadAsync(CancellationToken cancellationToken) => Desk.ReadAsync(Author, Domain.Id, cancellationToken);
-    }
+    /// <summary>The person of the curation who records, and the domain and the desk it is recorded with.</summary>
+    internal sealed record Acting(CodebookDesk Desk, ActiveDomain Domain, long Author);
 }

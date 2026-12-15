@@ -1,0 +1,37 @@
+@using Core.Host.Endpoints
+
+<form class="filter" method="get" action="@Action" data-swap="@Swap">
+    @if (Opening is not null)
+    {
+        <input type="hidden" name="@MaterialText.OpeningKey" value="@Opening" />
+    }
+    <Checkbox Id="@Key" Caption="@Caption" Checked="@Checked" />
+    <div class="actions"><Button Id="@ButtonId" Kind="Button.Look.Secondary">Mostrar</Button></div>
+</form>
+
+@code {
+    /// <summary>The mark, in the address, that lists what was replaced too.</summary>
+    [Parameter, EditorRequired]
+    public string Key { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Caption { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string ButtonId { get; set; } = "";
+
+    [Parameter]
+    public bool Checked { get; set; }
+
+    /// <summary>The address the filter asks, which is the one of the page the list is in.</summary>
+    [Parameter, EditorRequired]
+    public string Action { get; set; } = "";
+
+    /// <summary>The region the filter swaps instead of loading the page.</summary>
+    [Parameter]
+    public string? Swap { get; set; }
+
+    /// <summary>The opening of the form beside the list, sent back so that the form stays the same; none where there is no form.</summary>
+    [Parameter]
+    public string? Opening { get; set; }
+}

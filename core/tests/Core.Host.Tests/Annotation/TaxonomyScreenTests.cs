@@ -35,6 +35,18 @@ public sealed class TaxonomyScreenTests
         Assert.Contains(">Mostrar</button>", Assert.Single(page.Split("<button")[1..]), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task GlossaryOfTheTaxonomyOnlySearchesAndFilters()
+    {
+        var page = await RenderAsync("zqx-dominio-a", Synthetic, since: null, glossary: new GlossaryList.View([], WithReplaced: false, Term: null));
+
+        var forms = page.Split("<form")[1..];
+        Assert.Equal(3, forms.Length);
+        Assert.StartsWith(" class=\"filter\" role=\"search\" method=\"post\" action=\"/taxonomia#glossario\"", Assert.Single(forms, form => form.Contains("method=\"post\"", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Equal(["buscar", "mostrar", "mostrar"], page.Split("<button")[1..].Select(button => button.Contains(">Buscar</button>", StringComparison.Ordinal) ? "buscar" : button.Contains(">Mostrar</button>", StringComparison.Ordinal) ? "mostrar" : "outro").Order(StringComparer.Ordinal));
+        Assert.All(new[] { "data-draft", "<textarea", "<select", "<a ", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(false, 1)]
     [InlineData(true, 2)]
@@ -86,7 +98,7 @@ public sealed class TaxonomyScreenTests
         Assert.DoesNotContain("zqx-eixo", page, StringComparison.Ordinal);
     }
 
-    private static async Task<string> RenderAsync(string domain, Taxonomy? taxonomy, DateTimeOffset? since, CriteriaList.View? criteria = null)
+    private static async Task<string> RenderAsync(string domain, Taxonomy? taxonomy, DateTimeOffset? since, CriteriaList.View? criteria = null, GlossaryList.View? glossary = null)
     {
         await using var services = new ServiceCollection().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
@@ -96,6 +108,7 @@ public sealed class TaxonomyScreenTests
             [nameof(CodebookScreen.Codebook)] = taxonomy,
             [nameof(CodebookScreen.Since)] = since,
             [nameof(CodebookScreen.Criteria)] = criteria ?? new CriteriaList.View([], WithReplaced: false),
+            [nameof(CodebookScreen.Glossary)] = glossary,
         };
         var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<CodebookScreen>(ParameterView.FromDictionary(given))).ToHtmlString());
         return WebUtility.HtmlDecode(html);

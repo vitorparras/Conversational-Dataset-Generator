@@ -2,13 +2,14 @@ using System.Text.RegularExpressions;
 using Core.Host.Screens;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content.Criteria;
+using Core.Persistence.Content.Glossary;
 using Core.Persistence.Settings;
 
 namespace Core.Host.Tests;
 
 /// <summary>
 /// How a form tells which fields are required (issue 867, CA-2): no label says "(obrigatório)"; a form whose fields are all required, with more than one, says "Todos os campos são obrigatórios."
-/// once; a form that mixes required and optional fields marks only the optional one; a form of one field says nothing; and a required field is still announced as required.
+/// once; a form that mixes required and optional fields marks only the optional ones; a form of one field says nothing; and a required field is still announced as required.
 /// </summary>
 public sealed class RequiredFieldsTests
 {
@@ -60,20 +61,21 @@ public sealed class RequiredFieldsTests
         Assert.DoesNotContain("(obrigatório)", page, StringComparison.Ordinal);
     }
 
-    public static TheoryData<Type, Dictionary<string, object?>> Mixed => new()
+    public static TheoryData<Type, Dictionary<string, object?>, int> Mixed => new()
     {
-        { typeof(OperatorFormScreen), new() },
-        { typeof(CriterionScreen), new() { ["Draft"] = new CriterionDraft(null, null, null), ["Refused"] = CriterionScreen.Problem.None, ["InForce"] = Array.Empty<CriterionDecision>() } },
+        { typeof(OperatorFormScreen), new(), 1 },
+        { typeof(CriterionScreen), new() { ["Draft"] = new CriterionDraft(null, null, null), ["Refused"] = CriterionScreen.Problem.None, ["InForce"] = Array.Empty<CriterionDecision>() }, 1 },
+        { typeof(GlossaryEntryScreen), new() { ["Draft"] = new GlossaryDraft(null, null, null, null), ["Refused"] = GlossaryEntryScreen.Problem.None, ["InForce"] = Array.Empty<GlossaryEntry>() }, 3 },
     };
 
     [Theory]
     [MemberData(nameof(Mixed))]
-    public async Task AFormThatMixesRequiredAndOptionalFieldsMarksOnlyTheOptionalOne(Type screen, IDictionary<string, object?> given)
+    public async Task AFormThatMixesRequiredAndOptionalFieldsMarksOnlyTheOptionalOnes(Type screen, IDictionary<string, object?> given, int optional)
     {
         var page = await ScreenPattern.RenderAsync(screen, given);
 
         Assert.DoesNotContain(Phrase, page, StringComparison.Ordinal);
-        Assert.Equal(1, Count(page, "(opcional)"));
+        Assert.Equal(optional, Count(page, "(opcional)"));
         Assert.DoesNotContain("(obrigatório)", page, StringComparison.Ordinal);
     }
 

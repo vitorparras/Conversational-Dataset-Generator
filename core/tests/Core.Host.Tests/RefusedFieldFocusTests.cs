@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Core.Host.Screens;
 using Core.Persistence.Content.Criteria;
+using Core.Persistence.Content.Glossary;
 
 namespace Core.Host.Tests;
 
@@ -51,6 +52,38 @@ public sealed class RefusedFieldFocusTests
             [nameof(CriterionScreen.Draft)] = new CriterionDraft(question, decision, null),
             [nameof(CriterionScreen.Refused)] = refused,
             [nameof(CriterionScreen.InForce)] = Array.Empty<CriterionDecision>(),
+        });
+
+        Assert.Contains($"id=\"{field}\"", Assert.Single(Focusing.Matches(page)).Value, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(GlossaryEntryScreen.Problem.None, null, null, GlossaryEntryScreen.TermField)]
+    [InlineData(GlossaryEntryScreen.Problem.Incomplete, null, null, GlossaryEntryScreen.TermField)]
+    [InlineData(GlossaryEntryScreen.Problem.Incomplete, "zqx-comum", null, GlossaryEntryScreen.TermField)]
+    [InlineData(GlossaryEntryScreen.Problem.NotInForce, null, null, GlossaryEntryScreen.ReplacesField)]
+    [InlineData(GlossaryEntryScreen.Problem.ExampleInTheMaterial, null, null, GlossaryEntryScreen.ExampleField)]
+    [InlineData(GlossaryEntryScreen.Problem.MaterialNotOpened, null, null, GlossaryEntryScreen.TermField)]
+    [InlineData(GlossaryEntryScreen.Problem.NotRecorded, null, null, GlossaryEntryScreen.TermField)]
+    public Task TheEntryGivesTheFocusToTheFieldRefused(GlossaryEntryScreen.Problem refused, string? common, string? distinction, string field) =>
+        AssertEntryFocusAsync(refused, new GlossaryDraft(null, null, null, null) { CommonMeaning = common, Distinction = distinction }, field);
+
+    [Theory]
+    [InlineData(null, null, null, null, GlossaryEntryScreen.MeaningField)]
+    [InlineData("zqx-sentido", null, "zqx-distincao", null, GlossaryEntryScreen.CommonField)]
+    [InlineData("zqx-sentido", "zqx-comum", null, null, GlossaryEntryScreen.DistinctionField)]
+    [InlineData("zqx-sentido", null, null, null, GlossaryEntryScreen.ContextField)]
+    [InlineData("zqx-sentido", null, null, "zqx-contexto", GlossaryEntryScreen.ExampleField)]
+    public Task TheIncompleteEntryGivesTheFocusToTheFirstFieldMissing(string? meaning, string? common, string? distinction, string? context, string field) =>
+        AssertEntryFocusAsync(GlossaryEntryScreen.Problem.Incomplete, new GlossaryDraft("zqx-termo", meaning, context, null) { CommonMeaning = common, Distinction = distinction }, field);
+
+    private static async Task AssertEntryFocusAsync(GlossaryEntryScreen.Problem refused, GlossaryDraft draft, string field)
+    {
+        var page = await ScreenPattern.RenderAsync(typeof(GlossaryEntryScreen), new Dictionary<string, object?>
+        {
+            [nameof(GlossaryEntryScreen.Draft)] = draft,
+            [nameof(GlossaryEntryScreen.Refused)] = refused,
+            [nameof(GlossaryEntryScreen.InForce)] = Array.Empty<GlossaryEntry>(),
         });
 
         Assert.Contains($"id=\"{field}\"", Assert.Single(Focusing.Matches(page)).Value, StringComparison.Ordinal);

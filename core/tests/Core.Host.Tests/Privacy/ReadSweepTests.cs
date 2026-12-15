@@ -45,6 +45,7 @@ public sealed partial class ReadSweepTests
         ["/reversao/meus-pedidos/{id:long}/revelar"] = HttpStatusCode.SeeOther,
         ["/anotar/itens/{id:long}"] = HttpStatusCode.NotFound,
         ["/anotar/itens/{id:long}/criterios"] = HttpStatusCode.NotFound,
+        ["/anotar/itens/{id:long}/glossario"] = HttpStatusCode.NotFound,
     };
 
     /// <summary>

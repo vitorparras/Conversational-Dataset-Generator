@@ -15,6 +15,10 @@
     {
         <CriteriaRegion Shown="Criteria" Item="View.Target" Opening="@View.Opening" />
     }
+    else if (Glossary is not null)
+    {
+        <GlossaryRegion Shown="Glossary" Item="View.Target" Opening="@View.Opening" />
+    }
     else
     {
         <MaterialText Shown="View" Texts="Texts" Term="@Term" />
@@ -55,6 +59,10 @@
     /// <summary>The decisions of criterion, consulted in the place of the text; none when the text is shown.</summary>
     [Parameter]
     public CriteriaList.View? Criteria { get; set; }
+
+    /// <summary>The glossary, consulted in the place of the text; none when the text is shown.</summary>
+    [Parameter]
+    public GlossaryList.View? Glossary { get; set; }
 
     /// <summary>The form beside the text; none when the domain has no taxonomy loaded.</summary>
     [Parameter]

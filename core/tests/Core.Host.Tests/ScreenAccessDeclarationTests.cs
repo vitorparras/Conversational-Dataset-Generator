@@ -76,10 +76,11 @@ public sealed class ScreenAccessDeclarationTests
     [Fact]
     public void TaxonomyScreenIsForTheFourFunctionsWithADomainAtPlace28()
     {
-        var declared = Assert.Single(MappedRoutes.Read(), route => route.Pattern == ScreenPaths.Codebook);
+        var declared = MappedRoutes.Read().Where(route => route.Pattern == ScreenPaths.Codebook).ToList();
 
-        Assert.Equal([PersonFunctions.Annotation, "Arbitragem", "Avaliação", PersonFunctions.Curation], FunctionsOf(declared));
-        Assert.Equal((CodebookScreen.Title, 28), (declared.Access?.Caption, declared.Access?.Place ?? 0));
+        Assert.Equal(2, declared.Count);
+        Assert.All(declared, route => Assert.Equal([PersonFunctions.Annotation, "Arbitragem", "Avaliação", PersonFunctions.Curation], FunctionsOf(route)));
+        Assert.Equal((CodebookScreen.Title, 28), Assert.Single(declared, route => route.Access?.Caption is not null).Access is { } access ? (access.Caption, access.Place) : default);
     }
 
     [Fact]
@@ -90,6 +91,16 @@ public sealed class ScreenAccessDeclarationTests
         Assert.Equal(2, declared.Count);
         Assert.All(declared, route => Assert.Equal([PersonFunctions.Curation], FunctionsOf(route)));
         Assert.Equal((CriterionScreen.Title, 29), Assert.Single(declared, route => route.Access?.Caption is not null).Access is { } access ? (access.Caption, access.Place) : default);
+    }
+
+    [Fact]
+    public void EntryScreenRequiresCurationOnly()
+    {
+        var declared = MappedRoutes.Read().Where(route => route.Pattern == ScreenPaths.Glossary).ToList();
+
+        Assert.Equal(2, declared.Count);
+        Assert.All(declared, route => Assert.Equal([PersonFunctions.Curation], FunctionsOf(route)));
+        Assert.Equal((GlossaryEntryScreen.Title, 30), Assert.Single(declared, route => route.Access?.Caption is not null).Access is { } access ? (access.Caption, access.Place) : default);
     }
 
     [Fact]

@@ -1,0 +1,131 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Glossary
+
+<h1>@Title</h1>
+@if (Recorded)
+{
+    <Notice Kind="Notice.Tone.Success">Verbete registrado; vale a partir de agora. Ele está na <a href="@ScreenPaths.Codebook">Taxonomia</a>, na seção Glossário.</Notice>
+}
+<form class="form" method="post" action="@ScreenPaths.Glossary" data-wait="verbete-espera" novalidate>
+    <PageDomain />
+    @if (Refused == Problem.NotRecorded)
+    {
+        <Notice Kind="Notice.Tone.Error">o verbete não pôde ser gravado, e nada foi registrado; tente de novo em instantes.</Notice>
+    }
+    else if (Refused == Problem.MaterialNotOpened)
+    {
+        <Notice Kind="Notice.Tone.Error">@UnopenedSaid, e sem isso não dá para saber se o exemplo veio do material; nada foi registrado.</Notice>
+    }
+    <p class="field__hint">Escreva sem dado pessoal: quem anota lê este texto.</p>
+    <Field Id="@TermField" Caption="Termo" Value="@Draft.Term" Required="true" Autocomplete="off" Error="@ErrorOf(TermField)" Autofocus="@FocusOn(TermField)" />
+    <Field Id="@MeaningField" Caption="Sentido no domínio" Rows="3" Value="@Draft.Meaning" Required="true" Error="@ErrorOf(MeaningField)" Autofocus="@FocusOn(MeaningField)" />
+    <Field Id="@CommonField" Caption="Sentido no uso comum (opcional)" Rows="2" Value="@Draft.CommonMeaning" Hint="Preencha quando o uso comum dá outro sentido ao termo, junto com a distinção."
+           Error="@ErrorOf(CommonField)" Autofocus="@FocusOn(CommonField)" />
+    <Field Id="@DistinctionField" Caption="Distinção (opcional)" Rows="2" Value="@Draft.Distinction" Hint="O que separa um sentido do outro."
+           Error="@ErrorOf(DistinctionField)" Autofocus="@FocusOn(DistinctionField)" />
+    <Field Id="@ContextField" Caption="Contexto em que aparece" Rows="2" Value="@Draft.Context" Required="true" Error="@ErrorOf(ContextField)" Autofocus="@FocusOn(ContextField)" />
+    <Field Id="@ExampleField" Caption="Exemplo" Rows="2" Value="@Draft.Example" Required="true" Hint="Escreva um exemplo sintético, nunca um trecho do material."
+           Error="@ErrorOf(ExampleField)" Autofocus="@FocusOn(ExampleField)" />
+    <Field Id="@ReplacesField" Caption="Substitui (opcional)" Options="ReplacedOptions()" Value="@Draft.Replaces?.ToString(CultureInfo.InvariantCulture)"
+           Error="@ErrorOf(ReplacesField)" Autofocus="@FocusOn(ReplacesField)" />
+    <WaitNotice Id="verbete-espera" Text="Conferindo o exemplo no material e registrando o verbete; não feche a página." />
+    <div class="actions">
+        <Button Id="registrar" Kind="Button.Look.Primary">Registrar verbete</Button>
+    </div>
+</form>
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>O verbete vale a partir do momento em que é registrado, e nunca muda. Para corrigir um, registre outro que o substitui: o anterior continua consultável, com a data em que foi registrado.</p>
+    <p>Antes de gravar, o sistema procura o exemplo inteiro nos textos do material do domínio, e recusa o que encontrar. Um trecho alterado ou cortado não é encontrado.</p>
+</details>
+
+@code {
+    /// <summary>Why the form came back with nothing recorded.</summary>
+    public enum Problem
+    {
+        None,
+
+        /// <summary>A required text is missing, or one of the common meaning and the distinction came without the other.</summary>
+        Incomplete,
+
+        /// <summary>The entry to be replaced is not in force any more.</summary>
+        NotInForce,
+
+        /// <summary>The example occurs in the material of the domain.</summary>
+        ExampleInTheMaterial,
+
+        /// <summary>Some item could not be opened to look for the example.</summary>
+        MaterialNotOpened,
+
+        /// <summary>The key could not be read or the chain is broken; the same form can be sent again.</summary>
+        NotRecorded,
+    }
+
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Registrar verbete";
+
+    internal const string TermField = "termo";
+    internal const string MeaningField = "sentido";
+    internal const string CommonField = "sentido-comum";
+    internal const string DistinctionField = "distincao";
+    internal const string ContextField = "contexto";
+    internal const string ExampleField = "exemplo";
+    internal const string ReplacesField = "substitui";
+
+    private const string BothOrNeither = "Preencha o sentido no uso comum e a distinção juntos, ou deixe os dois em branco.";
+
+    private List<(string Field, string Said)> errors = [];
+
+    /// <summary>The entry as typed, given back when the server refuses it.</summary>
+    [Parameter, EditorRequired]
+    public GlossaryDraft Draft { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Problem Refused { get; set; }
+
+    /// <summary>How many items could not be opened to look for the example, when that is why it was refused.</summary>
+    [Parameter]
+    public int Unopened { get; set; }
+
+    /// <summary>The entries in force, which are the ones another can replace.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<GlossaryEntry> InForce { get; set; } = null!;
+
+    /// <summary>Whether the address says an entry has just been recorded.</summary>
+    [Parameter]
+    public bool Recorded { get; set; }
+
+    private string UnopenedSaid => Unopened == 1 ? "1 item do material não pôde ser aberto" : $"{Unopened} itens do material não puderam ser abertos";
+
+    protected override void OnParametersSet() => errors = Refused switch
+    {
+        Problem.Incomplete => [.. Missing()],
+        Problem.NotInForce => [(ReplacesField, "Este verbete já não está em vigor; escolha outro ou nenhum.")],
+        Problem.ExampleInTheMaterial => [(ExampleField, "Este exemplo ocorre no material do domínio; escreva um exemplo sintético.")],
+        _ => [],
+    };
+
+    // In the order of the form, so that the first is the one that takes the focus.
+    private IEnumerable<(string Field, string Said)> Missing()
+    {
+        var (common, distinction) = (string.IsNullOrWhiteSpace(Draft.CommonMeaning), string.IsNullOrWhiteSpace(Draft.Distinction));
+        (string Field, bool Lacks, string Said)[] asked =
+        [
+            (TermField, string.IsNullOrWhiteSpace(Draft.Term), "Diga o termo."),
+            (MeaningField, string.IsNullOrWhiteSpace(Draft.Meaning), "Diga o sentido do termo no domínio."),
+            (CommonField, common && !distinction, BothOrNeither),
+            (DistinctionField, distinction && !common, BothOrNeither),
+            (ContextField, string.IsNullOrWhiteSpace(Draft.Context), "Diga em que contexto o termo aparece."),
+            (ExampleField, string.IsNullOrWhiteSpace(Draft.Example), "Dê um exemplo sintético de uso."),
+        ];
+        return asked.Where(text => text.Lacks).Select(text => (text.Field, text.Said));
+    }
+
+    private string? ErrorOf(string field) => errors.Find(error => error.Field == field).Said;
+
+    private bool FocusOn(string field) => field == (errors.Count > 0 ? errors[0].Field : TermField);
+
+    private IReadOnlyList<Field.Option> ReplacedOptions() =>
+        [new("", "Nenhum"), .. InForce.Select(entry => new Field.Option(entry.Id.ToString(CultureInfo.InvariantCulture), $"{CriterionScreen.Shortened(entry.Term)} · desde {entry.WrittenAt.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}"))];
+}

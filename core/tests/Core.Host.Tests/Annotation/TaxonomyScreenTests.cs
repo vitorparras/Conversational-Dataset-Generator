@@ -27,7 +27,7 @@ public sealed class TaxonomyScreenTests
 
         Assert.Contains("<dt>Categoria ZQX A</dt>", page, StringComparison.Ordinal);
         Assert.Contains("vigente desde 01/12/2026", page, StringComparison.Ordinal);
-        Assert.All(new[] { "<form", "<input", "<textarea", "<select", "<button", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
+        Assert.All(new[] { "<form", "<input", "<textarea", "<select", "<button", "<a ", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
     }
 
     [Fact]

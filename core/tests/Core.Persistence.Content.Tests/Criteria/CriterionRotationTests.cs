@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Criteria;
 using Core.Persistence.Content.Rotation;
 using Core.Persistence.Tests.Content;
@@ -48,6 +49,18 @@ public sealed class CriterionRotationTests
         Assert.Equal((without with { Behind = without.Behind + 1 }, behind.Behind, "texto-bruto/1/v2"), (behind, rewrapped, EnvelopeCipher.LabelOf(key)));
         Assert.Equal(new RewrapStatus(behind.Current + behind.Behind, 0), await rewrap.StatusAsync(1, custody.Labels, Token));
         await AssertReadsAsync(world, custody);
+    }
+
+    [DatabaseFact]
+    public async Task EpochOfADecisionIsInUse()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var before = await world.InDomainAsync(1, ContentQueries.ReadEpochsInUse);
+
+        _ = await world.Criteria.RecordAsync(1, 3, Draft, Token);
+
+        Assert.Null(before);
+        Assert.Equal(1, await world.InDomainAsync(1, ContentQueries.ReadEpochsInUse));
     }
 
     private static async Task AssertReadsAsync(ContentWorld world, SyntheticCustody custody)

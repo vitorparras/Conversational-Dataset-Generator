@@ -5,12 +5,12 @@ public static partial class ContentQueries
 {
     /// <summary>Records a decision, in force from the moment the database writes, in the place of the one it names, when it names one.</summary>
     internal const string InsertCriterionDecision =
-        "INSERT INTO content.criterion_decision (domain_id, question, decision, reason, dek_epoch, dek_wrapped, decided_by, replaces) "
-        + "VALUES (@domain, @question, @decision, @reason, @epoch, @wrapped, @person, @replaces) RETURNING id";
+        "INSERT INTO content.criterion_decision (domain_id, question, decision, rationale, dek_epoch, dek_wrapped, decided_by, replaces) "
+        + "VALUES (@domain, @question, @decision, @rationale, @epoch, @wrapped, @person, @replaces) RETURNING id";
 
     /// <summary>Every decision of the domain declared made until the moment given, or until now, the newest first, with the one it replaced and the one that had replaced it by then.</summary>
     internal const string ReadCriterionDecisions =
-        "SELECT c.id, c.decided_at, c.question, c.decision, c.reason, c.dek_epoch, c.dek_wrapped, p.id, p.decided_at, n.id, n.decided_at FROM content.criterion_decision c "
+        "SELECT c.id, c.decided_at, c.question, c.decision, c.rationale, c.dek_epoch, c.dek_wrapped, p.id, p.decided_at, n.id, n.decided_at FROM content.criterion_decision c "
         + "LEFT JOIN content.criterion_decision p ON p.id = c.replaces "
         + "LEFT JOIN content.criterion_decision n ON n.replaces = c.id AND (@at::timestamptz IS NULL OR n.decided_at <= @at) "
         + "WHERE @at::timestamptz IS NULL OR c.decided_at <= @at ORDER BY c.id DESC";

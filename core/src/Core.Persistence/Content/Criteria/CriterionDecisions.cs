@@ -101,7 +101,7 @@ public sealed class CriterionDecisions
             new("domain", NpgsqlDbType.Integer, domainId), new("person", NpgsqlDbType.Bigint, personId), new("replaces", NpgsqlDbType.Bigint, draft.Replaces),
             new("question", NpgsqlDbType.Bytea, sealing.Seal(ContentColumns.CriterionQuestion, draft.Question!.Trim()).Envelope.ToArray()),
             new("decision", NpgsqlDbType.Bytea, sealing.Seal(ContentColumns.CriterionDecision, draft.Decision!.Trim()).Envelope.ToArray()),
-            new("reason", NpgsqlDbType.Bytea, sealing.Seal(ContentColumns.CriterionReason, draft.Reason!.Trim()).Envelope.ToArray()),
+            new("rationale", NpgsqlDbType.Bytea, sealing.Seal(ContentColumns.CriterionReason, draft.Reason!.Trim()).Envelope.ToArray()),
             new("epoch", NpgsqlDbType.Integer, sealing.Stored.Epoch), new("wrapped", NpgsqlDbType.Bytea, sealing.Stored.Wrapped.ToArray()),
         ];
     }

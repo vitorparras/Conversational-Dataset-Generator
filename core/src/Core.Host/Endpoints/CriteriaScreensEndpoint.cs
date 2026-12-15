@@ -32,7 +32,7 @@ internal static class CriteriaScreensEndpoint
     private static Task<IResult> RecordAsync(HttpContext context, [FromServices] CriteriaDesk? desk) => ActingAsync(context, desk, async acting =>
     {
         var draft = DraftOf(await RequestReader.FormAsync(context) ?? FormCollection.Empty);
-        var outcome = await acting.Desk.RecordAsync(acting.Domain.Id, acting.Person, draft, context.RequestAborted);
+        var outcome = await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft, context.RequestAborted);
         if (outcome is CriterionOutcome.Recorded)
         {
             return PageRedirect.Of(context, $"{ScreenPaths.Criteria}?{RecordedMark}");
@@ -85,13 +85,13 @@ internal static class CriteriaScreensEndpoint
             return ScreenResult.Unavailable(context);
         }
 
-        return RequestReader.SessionOf(context) is { } person && await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync) is { } domain
-            ? await step(new Acting(desk, domain, person))
+        return RequestReader.SessionOf(context) is { } author && await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync) is { } domain
+            ? await step(new Acting(desk, domain, author))
             : ScreenResult.NotFound(context);
     }
 
-    private sealed record Acting(CriteriaDesk Desk, ActiveDomain Domain, long Person)
+    private sealed record Acting(CriteriaDesk Desk, ActiveDomain Domain, long Author)
     {
-        internal Task<IReadOnlyList<CriterionDecision>?> ReadAsync(CancellationToken cancellationToken) => Desk.ReadAsync(Person, Domain.Id, cancellationToken);
+        internal Task<IReadOnlyList<CriterionDecision>?> ReadAsync(CancellationToken cancellationToken) => Desk.ReadAsync(Author, Domain.Id, cancellationToken);
     }
 }

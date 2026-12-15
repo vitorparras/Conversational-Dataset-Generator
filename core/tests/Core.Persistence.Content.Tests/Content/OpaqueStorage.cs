@@ -76,7 +76,7 @@ internal static class OpaqueStorage
     public const string CriterionDecision = "content.criterion_decision.decision";
 
     /// <summary>The column of why it was decided.</summary>
-    public const string CriterionReason = "content.criterion_decision.reason";
+    public const string CriterionReason = "content.criterion_decision.rationale";
 
     /// <summary>The column of the key of the decision, wrapped.</summary>
     public const string CriterionKey = "content.criterion_decision.dek_wrapped";

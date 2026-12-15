@@ -1,18 +1,18 @@
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// The tampering of criterion 4 of requirement 003, shared by the tests that run it: three thirds of the texts and two halves of the keys. Each tampering takes a dump and a reading
+/// The tampering of criterion 4 of requirement 003, shared by the tests that run it: four quarters of the texts and two halves of the keys. Each tampering takes a dump and a reading
 /// of every file of the server, once for the texts and once for each key, so each group is a test of a class of its own, which runs beside the other tests of the storage and not
 /// after them. The columns are split because the coverage the mutation testing captures runs one test at a time and gives each 30 s, and a test past it fails the whole part: the
 /// five keys in one test took 25 s there, and four texts up to 27 s. One test per column would seed the storage once per column for each mutant the seeding reaches.
 /// </summary>
 internal static class OpaqueTampering
 {
-    /// <summary>The most columns one test tampers with and stays well within the time the mutation testing gives a test: three, about 5 s each with the five keys searched.</summary>
+    /// <summary>The most columns one test tampers with and stays well within the time the mutation testing gives a test: three, about 5 s each when five keys were searched.</summary>
     public const int MostColumnsPerTest = 3;
 
-    /// <summary>Where the texts, in ordinal order, are split among the three tests that tamper with them: the first two take the larger thirds when they do not divide evenly.</summary>
-    public static int TextThird => (OpaqueStorage.TextColumns.Count + 2) / 3;
+    /// <summary>Where the texts, in ordinal order, are split among the four tests that tamper with them: the first ones take the larger quarters when they do not divide evenly.</summary>
+    public static int TextQuarter => (OpaqueStorage.TextColumns.Count + 3) / 4;
 
     /// <summary>Where the keys, in ordinal order, are split between the two tests that tamper with them: the first takes the larger half when they are odd.</summary>
     public static int KeyHalf => (OpaqueStorage.KeyColumnsWrapped.Count + 1) / 2;

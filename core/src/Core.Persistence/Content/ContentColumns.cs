@@ -127,7 +127,7 @@ public static class ContentColumns
     public static ProtectedColumn CriterionDecision => new(Criterion, "decision", LabelPurpose.RawText);
 
     /// <summary>Why it was decided, sealed with the key of the decision.</summary>
-    public static ProtectedColumn CriterionReason => new(Criterion, "reason", LabelPurpose.RawText);
+    public static ProtectedColumn CriterionReason => new(Criterion, "rationale", LabelPurpose.RawText);
 
     /// <summary>The key of the texts of a decision, in the column every wrapped key has.</summary>
     public static ProtectedColumn CriterionKey => new(Criterion, ItemKey.Name, LabelPurpose.RawText);

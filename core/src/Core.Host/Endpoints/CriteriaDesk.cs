@@ -39,12 +39,12 @@ internal sealed class CriteriaDesk
         OverTheKeyAsync<IReadOnlyList<CriterionDecision>>(decisions => decisions.ReadAsync(ContentActor.Person(reader), domainId, at: null, cancellationToken), cancellationToken);
 
     /// <summary>Records the decision of the person and says what became of it; none when the key cannot be read or the chain is broken, and then nothing was recorded.</summary>
-    internal async Task<CriterionOutcome?> RecordAsync(int domainId, long person, CriterionDraft draft, CancellationToken cancellationToken)
+    internal async Task<CriterionOutcome?> RecordAsync(int domainId, long author, CriterionDraft draft, CancellationToken cancellationToken)
     {
         try
         {
             return await OverTheKeyAsync<CriterionOutcome?>(
-                async decisions => await decisions.RecordAsync(domainId, person, draft, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+                async decisions => await decisions.RecordAsync(domainId, author, draft, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         }
         catch (CustodyChainBrokenException)
         {
@@ -61,7 +61,7 @@ internal sealed class CriteriaDesk
 
         using var reading = await keys.ReadAsync(cancellationToken).ConfigureAwait(false);
         return reading.Failure is null
-            ? await act(new CriterionDecisions(source, CompositionRoot.ContentOf(reading, await RegisteredLabels.ReadAsync(source, cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false)
+            ? await act(CompositionRoot.CriteriaOf(source, CompositionRoot.ContentOf(reading, await RegisteredLabels.ReadAsync(source, cancellationToken).ConfigureAwait(false)))).ConfigureAwait(false)
             : default;
     }
 }

@@ -28,7 +28,7 @@ public sealed class CriterionDecisionsTests
     [DatabaseTheory]
     [InlineData("UPDATE content.criterion_decision SET question = '\\x01'::bytea")]
     [InlineData("UPDATE content.criterion_decision SET decision = '\\x01'::bytea")]
-    [InlineData("UPDATE content.criterion_decision SET reason = '\\x01'::bytea")]
+    [InlineData("UPDATE content.criterion_decision SET rationale = '\\x01'::bytea")]
     [InlineData("UPDATE content.criterion_decision SET decided_by = 1")]
     [InlineData("UPDATE content.criterion_decision SET decided_at = decided_at - interval '1 day'")]
     [InlineData("UPDATE content.criterion_decision SET replaces = 1 WHERE id = 2")]
@@ -76,7 +76,7 @@ public sealed class CriterionDecisionsTests
     [DatabaseTheory]
     [InlineData("question")]
     [InlineData("decision")]
-    [InlineData("reason")]
+    [InlineData("rationale")]
     [InlineData("decided_by")]
     [InlineData("decided_at")]
     public async Task DatabaseRequiresEveryPartOfTheEntry(string column)
@@ -109,7 +109,7 @@ public sealed class CriterionDecisionsTests
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAsync(
             1,
-            "INSERT INTO content.criterion_decision (domain_id, question, decision, reason, dek_epoch, dek_wrapped, decided_by) "
+            "INSERT INTO content.criterion_decision (domain_id, question, decision, rationale, dek_epoch, dek_wrapped, decided_by) "
             + "VALUES (1, '\\x01'::bytea, '\\x01'::bytea, '\\x01'::bytea, 1, '\\x01'::bytea, @author)",
             ("author", author)));
 
@@ -202,7 +202,7 @@ public sealed class CriterionDecisionsTests
         await RecordedAsync(world, First);
         using var withoutTheLabel = SyntheticCustody.Holding(["mapa-reversao/1/v1"]);
 
-        var stored = (byte[])(await world.InDomainAsync(1, "SELECT question || decision || reason || dek_wrapped FROM content.criterion_decision"))!;
+        var stored = (byte[])(await world.InDomainAsync(1, "SELECT question || decision || rationale || dek_wrapped FROM content.criterion_decision"))!;
         var closed = await new CriterionDecisions(world.DataSource, withoutTheLabel.Content).ReadAsync(world.Actor, 1, at: null, Token);
 
         Assert.DoesNotContain("zqx", Encoding.UTF8.GetString(stored), StringComparison.Ordinal);
@@ -217,7 +217,7 @@ public sealed class CriterionDecisionsTests
         _ = await world.InDomainAfterAsync(
             $"SELECT set_config('app.actor', 'person:{Curator}', true)",
             1,
-            "INSERT INTO content.criterion_decision (domain_id, question, decision, reason, dek_epoch, dek_wrapped, decided_by) "
+            "INSERT INTO content.criterion_decision (domain_id, question, decision, rationale, dek_epoch, dek_wrapped, decided_by) "
             + $"VALUES (1, '\\x01', '\\x01', '\\x01', 1, '\\x01', {Curator})");
 
         Assert.Null(await world.Criteria.ReadAsync(world.Actor, 1, at: null, Token));

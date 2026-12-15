@@ -3,7 +3,7 @@
 SELECT public.create_content_table('criterion_decision',
     $columns$question bytea NOT NULL,
      decision bytea NOT NULL,
-     reason bytea NOT NULL,
+     rationale bytea NOT NULL,
      dek_epoch integer NOT NULL,
      dek_wrapped bytea NOT NULL,
      decided_by bigint NOT NULL REFERENCES public.person (id),
@@ -17,7 +17,7 @@ SELECT public.create_content_table('criterion_decision',
 
 COMMENT ON COLUMN content.criterion_decision.question IS 'protected:texto-bruto';
 COMMENT ON COLUMN content.criterion_decision.decision IS 'protected:texto-bruto';
-COMMENT ON COLUMN content.criterion_decision.reason IS 'protected:texto-bruto';
+COMMENT ON COLUMN content.criterion_decision.rationale IS 'protected:texto-bruto';
 COMMENT ON COLUMN content.criterion_decision.dek_wrapped IS 'protected:texto-bruto';
 
 -- A decision never changes: only the key that wraps its text is wrapped again, and only with the event of the rotation or of the rewrap in the same transaction.
@@ -30,8 +30,8 @@ BEGIN
             USING ERRCODE = 'CE006', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
     END IF;
 
-    IF (NEW.id, NEW.domain_id, NEW.question, NEW.decision, NEW.reason, NEW.decided_by, NEW.decided_at, NEW.replaces)
-        IS DISTINCT FROM (OLD.id, OLD.domain_id, OLD.question, OLD.decision, OLD.reason, OLD.decided_by, OLD.decided_at, OLD.replaces) THEN
+    IF (NEW.id, NEW.domain_id, NEW.question, NEW.decision, NEW.rationale, NEW.decided_by, NEW.decided_at, NEW.replaces)
+        IS DISTINCT FROM (OLD.id, OLD.domain_id, OLD.question, OLD.decision, OLD.rationale, OLD.decided_by, OLD.decided_at, OLD.replaces) THEN
         RAISE EXCEPTION 'a decision of criterion never changes: another one replaces it'
             USING ERRCODE = 'CE006', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
     END IF;
@@ -76,7 +76,7 @@ ALTER TABLE content.criterion_decision ENABLE ALWAYS TRIGGER criterion_decision_
 
 -- The moment is not the application's to write.
 GRANT SELECT ON content.criterion_decision TO app;
-GRANT INSERT (domain_id, question, decision, reason, dek_epoch, dek_wrapped, decided_by, replaces) ON content.criterion_decision TO app;
+GRANT INSERT (domain_id, question, decision, rationale, dek_epoch, dek_wrapped, decided_by, replaces) ON content.criterion_decision TO app;
 GRANT UPDATE (dek_epoch, dek_wrapped) ON content.criterion_decision TO app;
 
 -- The load of a restore, as the 202612151100 had it, with the decisions of criterion among the tables it puts back.

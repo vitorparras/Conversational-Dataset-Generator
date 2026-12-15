@@ -8,7 +8,7 @@ namespace Core.Persistence.Tests.ServerGuarantees;
 public sealed class RestoredCriteriaTests
 {
     private const string Rows =
-        "SELECT pg_catalog.string_agg(pg_catalog.concat_ws(':', id, question, decision, reason, dek_wrapped, decided_by, decided_at, replaces), ',' ORDER BY id) FROM content.criterion_decision";
+        "SELECT pg_catalog.string_agg(pg_catalog.concat_ws(':', id, question, decision, rationale, dek_wrapped, decided_by, decided_at, replaces), ',' ORDER BY id) FROM content.criterion_decision";
 
     [DatabaseFact]
     public async Task CopyAndRestoreCarryTheDecisionsWithTheirMoments()

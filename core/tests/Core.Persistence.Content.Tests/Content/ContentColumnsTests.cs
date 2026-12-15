@@ -69,7 +69,7 @@ public sealed class ContentColumnsTests
                 new ProtectedColumn("reversal_request", "dek_wrapped", LabelPurpose.ReversalMap),
                 new ProtectedColumn("criterion_decision", "question", LabelPurpose.RawText),
                 new ProtectedColumn("criterion_decision", "decision", LabelPurpose.RawText),
-                new ProtectedColumn("criterion_decision", "reason", LabelPurpose.RawText),
+                new ProtectedColumn("criterion_decision", "rationale", LabelPurpose.RawText),
                 new ProtectedColumn("criterion_decision", "dek_wrapped", LabelPurpose.RawText),
             ],
             ContentColumns.Protected);

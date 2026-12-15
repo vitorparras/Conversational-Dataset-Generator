@@ -166,7 +166,7 @@ public sealed partial class ReadSweepTests
         await using var world = await ReadSweepWorld.StartAsync(planted: MarkingScreensEndpoint.Map);
         await AnnotatedByAnotherAsync(world);
         var marking = ScreenPaths.MarkingItemOf(world.Item);
-        string[] addresses = [.. ReadInventory.Swept.SelectMany(world.AddressesOf), marking];
+        string[] addresses = [.. ReadInventory.Swept.SelectMany(world.AddressesOf).Union([marking])];
 
         var read = new List<(string Name, Reply Reply)>();
         foreach (var person in new[] { world.Curator, SubmissionWorld.Person })

@@ -19,7 +19,8 @@ public sealed class RestoredAnnotationsTests
         await using var restored = await RestoredCopy.LoadAsync(copied);
 
         var source = (string?)await FidelityWorld.InSystemScopeAsync(copied.World.DataSource, 1, Rows);
-        Assert.Equal(("1:false,3:false,1:true", 3), (source, File.ReadAllLines(Path.Combine(copied.Folder, "content.annotation.jsonl")).Length));
+        var lines = await File.ReadAllLinesAsync(Path.Combine(copied.Folder, "content.annotation.jsonl"), TestContext.Current.CancellationToken);
+        Assert.Equal(("1:false,3:false,1:true", 3), (source, lines.Length));
         Assert.Equal(source, (string?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, Rows));
     }
 

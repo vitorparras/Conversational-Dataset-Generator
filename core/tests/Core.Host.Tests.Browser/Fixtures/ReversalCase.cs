@@ -12,6 +12,7 @@ using Core.Persistence.Content.Reversal;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
@@ -76,6 +77,9 @@ internal sealed class ReversalCase : IAsyncDisposable
                     _ = services.AddSingleton<DomainGrants>(provider => new GrantedToTheCuration(provider.GetRequiredService<NpgsqlDataSource>(), [setup.People.Curator, second, annotator]))
                         .AddSingleton(provider => new ServiceCollection().AddSingleton(provider.GetRequiredService<NpgsqlDataSource>())
                             .AddSingleton<IMasterKeySource>(new SyntheticKey()).BuildServiceProvider())
+                        .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
+                        .AddSingleton(provider => new TaxonomyVersions(provider.GetRequiredService<NpgsqlDataSource>()))
+                        .AddSingleton(kept)
                         .AddSingleton(new MarkingDesk(kept, SuggestionMechanism.Exercise, new MarkingForms(TimeProvider.System)))
                         .AddSingleton(new OpenedForms(TimeProvider.System))
                         .AddSingleton(provider => new Annotations(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))

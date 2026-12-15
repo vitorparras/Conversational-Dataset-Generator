@@ -55,14 +55,9 @@ public sealed class CriterionDecisions
     {
         var rows = await StoredAsync(actor, domainId, at, cancellationToken).ConfigureAwait(false);
         var lost = await DeclaredKeyLoss.ScopesAsync(dataSource, cancellationToken).ConfigureAwait(false);
-        if (rows.Exists(row => SealedValueRefusal.Of(lost, protectedContent, row.Question, row.Key) is not null))
-        {
-            return null;
-        }
-
         try
         {
-            return rows.ConvertAll(row => Opened(domainId, row));
+            return rows.Exists(row => SealedValueRefusal.Of(lost, protectedContent, row.Question, row.Key) is not null) ? null : rows.ConvertAll(row => Opened(domainId, row));
         }
         catch (EnvelopeRefusedException)
         {

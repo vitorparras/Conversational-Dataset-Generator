@@ -24,6 +24,9 @@ public sealed class CriteriaScreenTests(BrowserFixture browser, ReversalHostFixt
         var items = await reversal.Case.ConversationAsync("zqx mensagem um");
         await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.MarkingItemOf(items[0]));
         var page = tab.Page;
+        var open = page.GetByRole(AriaRole.Button, new() { Name = "Abrir o bloco" });
+        await open.ClickAsync();
+        await Expect(page.GetByText("zqx mensagem um")).ToBeVisibleAsync();
         await CheckAsync(page, First);
         await CheckAsync(page, Principal);
 
@@ -40,7 +43,7 @@ public sealed class CriteriaScreenTests(BrowserFixture browser, ReversalHostFixt
         await ScreenAccessibility.AssertAccessibleAsync(page, MediaMode.Light, "anotacao-criterios");
         await page.GetByRole(AriaRole.Link, new() { Name = "Voltar ao texto" }).ClickAsync();
 
-        await Expect(page.GetByText("zqx mensagem um")).ToBeVisibleAsync();
+        await Expect(open).ToBeVisibleAsync();
         await Expect(consulted).ToHaveCountAsync(0);
         await AssertMarkedAsync(page);
         _ = await page.ReloadAsync();

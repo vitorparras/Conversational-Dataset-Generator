@@ -63,12 +63,9 @@ internal static class MarkingScreensEndpoint
     private static Task<IResult> CriteriaAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) => ReachingAsync(id, context, sources, async reached =>
     {
         var (target, shown) = await ClosedAsync(reached, form: null, context.RequestAborted);
-        var read = sources.Criteria is { } criteria ? await criteria.ReadAsync(target.Reader, target.Domain, context.RequestAborted) : null;
-        return Shown(context, shown with
-        {
-            Form = await FormOfAsync(context, sources, target, form: null),
-            Criteria = new CriteriaList.View(read, context.Request.Query.ContainsKey(CriteriaList.ReplacedKey)) { At = sources.Criteria?.Time.GetUtcNow() ?? default },
-        });
+        var read = sources.Criteria is { } desk ? await desk.ReadAsync(target.Reader, target.Domain, context.RequestAborted) : null;
+        var criteria = new CriteriaList.View(read, context.Request.Query.ContainsKey(CriteriaList.ReplacedKey)) { At = sources.Criteria?.Time.GetUtcNow() ?? default };
+        return Shown(context, shown with { Form = await FormOfAsync(context, sources, target, form: null), Criteria = criteria });
     });
 
     // The page of the item with no text opened, and whom and what the form of the page is for.

@@ -211,6 +211,16 @@ public sealed class CriterionDecisionsTests
     }
 
     [DatabaseFact]
+    public async Task DecisionWhoseEnvelopeCannotBeReadClosesTheReading()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await world.InDomainAsync(1, "INSERT INTO content.criterion_decision (domain_id, question, decision, reason, dek_epoch, dek_wrapped, decided_by) "
+            + $"VALUES (1, '\\x01', '\\x01', '\\x01', 1, '\\x01', {Curator})");
+
+        Assert.Null(await world.Criteria.ReadAsync(world.Actor, 1, at: null, Token));
+    }
+
+    [DatabaseFact]
     public async Task NothingIsDecidedWithTheChainBroken()
     {
         await using var world = await ContentWorld.CreateAsync();

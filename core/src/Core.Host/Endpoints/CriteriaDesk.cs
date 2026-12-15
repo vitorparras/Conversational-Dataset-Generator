@@ -27,8 +27,8 @@ internal sealed class CriteriaDesk
     /// <param name="provider">The container of the host.</param>
     internal static CriteriaDesk Of(IServiceProvider provider)
     {
-        var startup = provider.GetRequiredService<ServiceProvider>();
-        return startup.GetService<NpgsqlDataSource>() is { } source ? new CriteriaDesk(startup, source, provider.GetRequiredService<TimeProvider>()) : null!;
+        var startup = provider.GetService<ServiceProvider>();
+        return startup?.GetService<NpgsqlDataSource>() is { } source ? new CriteriaDesk(startup, source, provider.GetRequiredService<TimeProvider>()) : null!;
     }
 
     /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>

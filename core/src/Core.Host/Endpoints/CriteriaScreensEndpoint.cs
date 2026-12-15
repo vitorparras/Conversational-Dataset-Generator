@@ -39,9 +39,13 @@ internal static class CriteriaScreensEndpoint
         }
 
         // The gate lets only the curation through: one whose function changed since answers as a route that is not there.
-        return outcome is CriterionOutcome.NotCuration
-            ? ScreenResult.NotFound(context)
-            : Asking(context, await acting.ReadAsync(context.RequestAborted) ?? [], draft, ProblemOf(outcome));
+        if (outcome is CriterionOutcome.NotCuration)
+        {
+            return ScreenResult.NotFound(context);
+        }
+
+        var decisions = await acting.ReadAsync(context.RequestAborted);
+        return Asking(context, decisions ?? [], draft, decisions is null ? CriterionScreen.Problem.NotRecorded : ProblemOf(outcome));
     });
 
     private static CriterionScreen.Problem ProblemOf(CriterionOutcome? outcome) => outcome switch

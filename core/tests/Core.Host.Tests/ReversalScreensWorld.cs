@@ -1,12 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
+using Core.Annotation;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Verification;
+using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
@@ -110,6 +113,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other, people.Curator])))
+                .AddSingleton(new DomainListing(source)).AddSingleton(new TaxonomyVersions(source)).AddSingleton(new TaxonomiesInForce())
                 .AddSingleton(provider => refusals ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>()) : null!),
             routes =>
             {
@@ -242,6 +246,15 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
             + "BEGIN RAISE EXCEPTION 'broken' USING ERRCODE = 'CE002'; END $f$; "
             + $"CREATE TRIGGER zqx_chain_refuses BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step IN ('{string.Join("', '", steps)}')) "
             + "EXECUTE FUNCTION public.zqx_chain_refuses()");
+
+    /// <summary>Changes the first event of the chain and has the verification find it, so that the chain is broken from then on.</summary>
+    internal async Task BreakTheChainAsync()
+    {
+        await Submissions.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_changed; UPDATE public.custody_event SET item_id = item_id + 1 WHERE sequence = 1; "
+            + "ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed");
+        Assert.Equal(1, (await new CustodyVerifier(Submissions.DataSource, TimeProvider.System).VerifyAsync(Token)).FirstInconsistent?.Sequence);
+    }
 
     /// <summary>
     /// Makes every authorization expired a day ago in the database, the only clock of the term, which the world's does not move: the change is set aside for the one statement,

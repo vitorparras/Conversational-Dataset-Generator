@@ -142,7 +142,7 @@ public static class ContentColumns
     public static IReadOnlyList<ProtectedColumn> Protected =>
         [
             RawText, SanitizedText, Occurrences, SanitizationTrail, ItemKey, Entries, MapKey, Origin, OriginKey, DateShift, DateShiftKey, PseudonymizedText, ReversalRequestText, ReversalRequestKey,
-            CriterionQuestion, CriterionDecision, CriterionReason, CriterionKey,
+            CriterionQuestion, CriterionDecision, CriterionReason, CriterionKey
         ];
 
     /// <summary>The columns stored in clear: identifiers, the domain, dates, words and numbers the tables check, and the markers, which keep nothing of an original.</summary>

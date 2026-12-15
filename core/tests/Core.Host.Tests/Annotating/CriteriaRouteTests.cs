@@ -97,6 +97,21 @@ public sealed class CriteriaRouteTests
     }
 
     [DatabaseFact]
+    public async Task WithTheChainBrokenNothingIsRecordedAndTheTypedComesBack()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        _ = await world.ItemAsync();
+        await world.BreakTheChainAsync();
+
+        var sent = await world.PostAsync(ScreenPaths.Criteria, Typed(1));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, sent.Status);
+        Assert.Contains("nada foi registrado", sent.Page, StringComparison.Ordinal);
+        Assert.Contains("zqx-decisao-1", sent.Page, StringComparison.Ordinal);
+        Assert.Equal("0", await world.ScalarAsync(Count));
+    }
+
+    [DatabaseFact]
     public async Task TaxonomyScreenShowsCriteriaWithTheirDate()
     {
         await using var world = await ReversalScreensWorld.StartAsync();

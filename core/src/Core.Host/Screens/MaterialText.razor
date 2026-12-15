@@ -133,9 +133,6 @@
 
     private const string HeadingId = "texto-bloco";
 
-    /// <summary>The address given, which shows something in the region, keeping the opening of the form beside it.</summary>
-    internal static string Keeping(string? opening, string address) => opening is null ? address : $"{address}?{OpeningKey}={Uri.EscapeDataString(opening)}";
-
     private static readonly IReadOnlyList<Field.Option> Orders = [new("", "Do mais antigo"), new(NewestFirst, "Do mais novo")];
 
     /// <summary>What the screen shows of the material: the item asked, its form, the items in the order and the filter asked, the block shown, and the rest of what was asked.</summary>

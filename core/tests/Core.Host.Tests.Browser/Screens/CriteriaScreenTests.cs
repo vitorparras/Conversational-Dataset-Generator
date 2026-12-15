@@ -64,6 +64,21 @@ public sealed class CriteriaScreenTests(BrowserFixture browser, ReversalHostFixt
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "criterio-recusado");
     }
 
+    // A decision is never erased, so a double click that recorded it twice would leave the copy there for good.
+    [Fact]
+    public async Task DoubleClickSendsTheCriterionOnce()
+    {
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Criteria);
+        var sent = 0;
+        tab.Page.Request += (_, request) => sent += request.Method == "POST" ? 1 : 0;
+        await FillAsync(tab.Page, "zqx-pergunta-dupla");
+
+        await tab.Page.Locator("#registrar").DblClickAsync();
+
+        await Expect(tab.Page.GetByText("Decisão registrada")).ToBeVisibleAsync();
+        Assert.Equal(1, sent);
+    }
+
     private static async Task AssertMarkedAsync(IPage page)
     {
         await Expect(page.Locator(First)).ToBeCheckedAsync();
@@ -76,12 +91,17 @@ public sealed class CriteriaScreenTests(BrowserFixture browser, ReversalHostFixt
         Assert.Equal(204, kept.Status);
     }
 
+    private static async Task FillAsync(IPage page, string question)
+    {
+        await page.GetByLabel("Pergunta").FillAsync(question);
+        await page.Locator($"#{CriterionScreen.DecisionField}").FillAsync("zqx-decisao");
+        await page.Locator($"#{CriterionScreen.ReasonField}").FillAsync("zqx-razao");
+    }
+
     private async Task RecordAsync(string question)
     {
         await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Criteria);
-        await tab.Page.GetByLabel("Pergunta").FillAsync(question);
-        await tab.Page.Locator($"#{CriterionScreen.DecisionField}").FillAsync("zqx-decisao");
-        await tab.Page.Locator($"#{CriterionScreen.ReasonField}").FillAsync("zqx-razao");
+        await FillAsync(tab.Page, question);
         await tab.Page.Locator("#registrar").ClickAsync();
         await Expect(tab.Page.GetByText("Decisão registrada")).ToBeVisibleAsync();
     }

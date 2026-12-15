@@ -7,7 +7,7 @@
 {
     <Notice Kind="Notice.Tone.Success">Decisão registrada; vale a partir de agora. Ela está na <a href="@ScreenPaths.Codebook">Taxonomia</a>, na seção Critérios.</Notice>
 }
-<form class="form" method="post" action="@ScreenPaths.Criteria" novalidate>
+<form class="form" method="post" action="@ScreenPaths.Criteria" data-wait="criterio-espera" novalidate>
     <PageDomain />
     @if (Refused == Problem.NotRecorded)
     {
@@ -22,6 +22,7 @@
            Autofocus="@(FirstRefused is ReasonField)" />
     <Field Id="@ReplacesField" Caption="Substitui (opcional)" Options="ReplacedOptions()" Value="@Draft.Replaces?.ToString(CultureInfo.InvariantCulture)"
            Error="@(Refused == Problem.NotInForce ? "Esta decisão já não está em vigor; escolha outra ou nenhuma." : null)" Autofocus="@(FirstRefused is ReplacesField)" />
+    <WaitNotice Id="criterio-espera" Text="Registrando a decisão; a resposta pode levar alguns segundos." />
     <div class="actions">
         <Button Id="registrar" Kind="Button.Look.Primary">Registrar decisão</Button>
     </div>

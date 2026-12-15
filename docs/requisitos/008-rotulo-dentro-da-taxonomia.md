@@ -26,6 +26,18 @@ ninguém procura a causa num lugar que deveria ser impossível.
 - Dado uma anotação gravada, quando se pergunta sob qual taxonomia ela foi feita, então a resposta
   identifica a versão exata, e não apenas o domínio.
 
+Para provar que a gravação não depende de categoria escrita no código, os mesmos casos rodam sob
+duas taxonomias de ensaio, com identificadores, quantidade de categorias e eixos diferentes. Em
+`core/tests/Core.Host.Tests/Annotation/`, `SecondRehearsalStartsAndIsTheTaxonomyInForce`
+(`TaxonomyStartTests`) falha se a segunda não subir ou não for a que está em vigor, e os casos de
+`AnnotationRouteTests`, `AnnotationProvenanceTests` e `AnnotationTargetRouteTests` falham se a
+gravação depender de um identificador. `EachDefectIsNamed` e
+`LabelOfTheFirstIsRefusedUnderTheSecond` falham se um rótulo fora da taxonomia em vigor for gravado,
+ainda que ele valha em outra. Em
+`core/tests/Core.Tests.Architecture/Boundaries/TaxonomyIdentifierTests.cs`,
+`NoTaxonomyIdentifierAppearsInTheCode` falha se um identificador de categoria ou de eixo das
+taxonomias de ensaio aparecer em `core/src`.
+
 ## O que não exige
 
 Não exige que domínios compartilhem taxonomia — cada um tem a sua. Não exige que a taxonomia seja

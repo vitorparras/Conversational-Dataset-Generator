@@ -22,9 +22,6 @@ public sealed class AnnotationSupportScreenTests(BrowserFixture browser, Reversa
 
     private const int NoContent = 204;
 
-    /// <summary>How long, in milliseconds, the page waits for the answer to a draft before taking the connection as down.</summary>
-    private const int DraftLimit = 30_000;
-
     private static readonly string[] Messages = ["zqx frase um. zqx frase dois.", "zqx mensagem dois"];
 
     [Fact]
@@ -122,24 +119,6 @@ public sealed class AnnotationSupportScreenTests(BrowserFixture browser, Reversa
 
         await Expect(Rows(tab.Page)).ToContainTextAsync([$"item {item}, frase 1"]);
         await Expect(tab.Page.GetByText(MarkingForm.Disconnected)).ToHaveCountAsync(0);
-    }
-
-    [Fact]
-    public async Task RegionNeverWaitsForEverForAServerThatDoesNotAnswer()
-    {
-        var (tab, item) = await OpenBlockAsync();
-        await using var opened = tab;
-        await tab.Page.Clock.InstallAsync();
-        await tab.Page.RouteAsync("**/rascunho", _ => Task.CompletedTask);
-        await Box(tab.Page, item, sentence: 1).CheckAsync();
-        await RefreshAsync(tab.Page);
-        await Expect(tab.Page.Locator("[data-region][aria-busy]")).ToHaveCountAsync(1);
-
-        await tab.Page.Clock.FastForwardAsync(DraftLimit);
-
-        await Expect(tab.Page.GetByText(MarkingForm.Disconnected)).ToBeVisibleAsync();
-        await Expect(tab.Page.Locator("[data-region][aria-busy]")).ToHaveCountAsync(0);
-        await Expect(Box(tab.Page, item, sentence: 1)).ToBeCheckedAsync();
     }
 
     private static ILocator Box(IPage page, string item, int sentence) => page.Locator($"input[name={SupportList.Field}][value='{item}:{sentence}']");

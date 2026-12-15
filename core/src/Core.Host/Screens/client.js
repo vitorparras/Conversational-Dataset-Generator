@@ -89,14 +89,17 @@
         if (region) {
             region.setAttribute("aria-busy", "true");
         }
-        if (draft.sending || draft.waiting) {
-            draft.swap = { url: url, init: init, id: id, back: back };
+        var form = document.querySelector("form[data-draft]");
+        if (form && (draft.sending || draft.waiting)) {
+            // A form already waiting to leave takes the page with it, so it keeps its place.
+            if (!draft.held || draft.held.swap) {
+                draft.held = { form: form, swap: function () { request(url, init, id, back); }, back: back };
+            }
             sendDraft();
             return;
         }
-        if (draft.notice) {
-            draft.notice.textContent = "";
-            draft.notice = null;
+        if (form && form.getAttribute("aria-busy") !== "true") {
+            release(form);
         }
         // The request asks for a page, as the browser would, so that the server answers a refusal or a failure with a page and never with a blank.
         init.credentials = "same-origin";
@@ -148,8 +151,7 @@
     // A form that declares where its draft is kept sends what it has there, in the background, at each change: one sending at a time, the last change always the last to go.
     // Nothing on the page waits for the answer. What the connection dropped waits for the next change, for the connection to be back or for the page to close. The form itself
     // leaves only after its last change arrived: leaving with the connection down would take the page away, and with it what was marked since.
-    var draft = { waiting: null, sending: null, held: null, swap: null, notice: null };
-    var DRAFT_LIMIT = 30000;
+    var draft = { waiting: null, sending: null, held: null };
 
     function release(form) {
         form.removeAttribute("aria-busy");
@@ -160,33 +162,29 @@
         return slot;
     }
 
-    // What waited for the draft goes once it arrived. With the connection down the page stays as it is, with what was marked and the notice of the form;
+    // What waited for the draft, the form or a swap, goes once the sending ended. With the connection down the page stays as it is, with what was marked and the notice;
     // only going back loads its address again, as any swap that failed does.
-    function answerHeld(form, dropped) {
+    function answerHeld(dropped) {
         var held = draft.held;
-        var swap = draft.swap;
-        if (!held && !swap) {
+        if (!held) {
             return;
         }
         draft.held = null;
-        draft.swap = null;
-        var slot = release(form);
-        if (dropped) {
-            var region = swap && document.getElementById(swap.id);
-            if (region) {
-                region.removeAttribute("aria-busy");
+        var slot = release(held.form);
+        if (!dropped) {
+            if (held.swap) {
+                held.swap();
+            } else {
+                held.form.requestSubmit(held.submitter);
             }
-            if (slot) {
-                slot.textContent = slot.getAttribute("data-wait-dropped");
-                draft.notice = slot;
-            }
-            if (swap && swap.back) {
-                location.reload();
-            }
-        } else if (held) {
-            held.form.requestSubmit(held.submitter);
-        } else {
-            request(swap.url, swap.init, swap.id, swap.back);
+            return;
+        }
+        document.querySelectorAll("[data-region][aria-busy]").forEach(function (region) { region.removeAttribute("aria-busy"); });
+        if (slot) {
+            slot.textContent = slot.getAttribute("data-wait-dropped");
+        }
+        if (held.back) {
+            location.reload();
         }
     }
 
@@ -196,13 +194,10 @@
         }
         var next = draft.waiting;
         var sending = new AbortController();
-        // A server that never answers counts as the connection down, so that nothing waits for it for ever.
-        var limit = setTimeout(function () { sending.abort(); }, DRAFT_LIMIT);
         var settle = function (dropped) {
             if (draft.sending !== sending) {
                 return;
             }
-            clearTimeout(limit);
             draft.sending = null;
             if (draft.waiting) {
                 sendDraft();
@@ -211,7 +206,7 @@
             if (dropped) {
                 draft.waiting = next;
             }
-            answerHeld(next.form, dropped);
+            answerHeld(dropped);
         };
         draft.waiting = null;
         draft.sending = sending;
@@ -226,7 +221,7 @@
         if (!form || !form.hasAttribute("data-draft")) {
             return;
         }
-        draft.waiting = { form: form, url: form.getAttribute("data-draft"), body: new URLSearchParams(new FormData(form)) };
+        draft.waiting = { url: form.getAttribute("data-draft"), body: new URLSearchParams(new FormData(form)) };
         sendDraft();
     });
 
@@ -234,7 +229,6 @@
 
     window.addEventListener("pagehide", function () {
         draft.held = null;
-        draft.swap = null;
         if (draft.waiting) {
             if (draft.sending) {
                 draft.sending.abort();

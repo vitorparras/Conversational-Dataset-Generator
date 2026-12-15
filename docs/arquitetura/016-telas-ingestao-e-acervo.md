@@ -33,9 +33,10 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   o mostra na seção Glossário, com busca por qualquer texto dele; a busca vai por POST, porque o
   termo pode sair do material.
 - Antes de gravar o verbete, o sistema procura o exemplo inteiro no texto original e no
-  pseudonimizado de cada item de lote aceito do domínio, sem diferenciar maiúsculas nem espaços, e
-  registra cada leitura como sua. O que encontra recusa o verbete sem dizer em que item; item que
-  não abre também recusa, e a tela diz só quantos foram. Trecho alterado ou cortado não é
+  pseudonimizado dos itens aceitos do domínio no momento da gravação, sem diferenciar maiúsculas nem
+  espaços, e registra cada leitura como sua. O item de lote em revisão não é lido, e o verbete não é
+  conferido de novo quando o lote é aceito. O que encontra recusa o verbete sem dizer em que item;
+  item que não abre também recusa, e a tela diz só quantos foram. Trecho alterado ou cortado não é
   encontrado.
 - A K1 filtra pelo que o acervo já guarda. A origem filtra pelo que o envio do lote disse, origem
   declarada ou desconhecida, e por quem enviou; o texto da origem é selado e o filtro não o abre.

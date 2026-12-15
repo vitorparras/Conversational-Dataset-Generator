@@ -1,14 +1,16 @@
 using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Glossary;
+using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Ingestion;
 using Core.Persistence.Tests.Reversal;
 
 namespace Core.Persistence.Tests.Glossary;
 
 /// <summary>
-/// The example of an entry is looked for, whole, in the original and the pseudonymized text of every item of the domain before the entry is written: found, or not looked for in an item
+/// The example of an entry is looked for, whole, in the original and the pseudonymized text of every accepted item of the domain before the entry is written: found, or not looked for in an item
 /// that does not open, the entry is refused; an emptied item or a text that does not exist refuses nothing; each reading is an event of the system.
 /// </summary>
 [Trait("Category", "Database")]
@@ -44,6 +46,21 @@ public sealed class GlossaryExampleCheckTests
         _ = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("somente aqui zqx"), Token);
 
         Assert.Equal(GlossaryOutcome.ExampleInTheMaterial, (await RecordAsync(world, "somente aqui")).Outcome);
+    }
+
+    [DatabaseFact]
+    public async Task ItemIsLookedInOnceItsBatchIsAccepted()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+        _ = await IngestionWorld.AddPseudonymizedItemAsync(world, batch, ItemTexts.PseudonymizedItem(Raw, "texto sanitizado zqx", Pseudonymized));
+
+        var inReview = await RecordAsync(world, "Exemplo zqx inteiro");
+        var accepted = await IngestionWorld.AcceptAsync(world, batch);
+        var afterwards = await RecordAsync(world, "Exemplo zqx inteiro");
+
+        Assert.Equal(
+            (GlossaryOutcome.Recorded, BatchOutcome.Accepted, GlossaryOutcome.ExampleInTheMaterial), (inReview.Outcome, accepted.Outcome, afterwards.Outcome));
     }
 
     [DatabaseTheory]

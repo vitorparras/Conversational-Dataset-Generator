@@ -10,7 +10,7 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 namespace Core.Persistence.Content.Glossary;
 
 /// <summary>
-/// The work of the system that looks for the example of an entry, whole, in the original and in the pseudonymized text of every item of the domain, each reading recorded in the chain as
+/// The work of the system that looks for the example of an entry, whole, in the original and in the pseudonymized text of every item of the domain accepted by then, each reading recorded in the chain as
 /// the system's before the text is opened. Case and spacing tell no two texts apart; an example changed or cut from the material is not found.
 /// </summary>
 internal sealed class ExampleCheck

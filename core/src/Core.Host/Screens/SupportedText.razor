@@ -1,0 +1,60 @@
+@using System.Globalization
+@using Core.Annotation
+@using Core.Boundary.Text
+@using Core.Host.Marking
+@using Core.Persistence.Content
+
+@if (Cut.Count == 0)
+{
+    <blockquote class="sample__text">@Words(0, Text.Length)</blockquote>
+}
+else
+{
+    <input type="hidden" form="@MarkingForm.FormId" name="@SupportList.SeenField" value="@Item.ToString(CultureInfo.InvariantCulture)" />
+    <ul class="sample__text unidades">
+        @foreach (var piece in Cut)
+        {
+            <li><label class="unidade"><input type="checkbox" form="@MarkingForm.FormId" name="@SupportList.Field" value="@SupportList.NameOf(piece)" checked="@kept.Contains(piece)" /><span><span class="visually-hidden">Apoio: </span>@WordsOf(piece)</span></label></li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<AnnotationSupport> kept = [];
+
+    // Where each code point of the text begins, and where the text ends: the limits of a piece are counted in code points.
+    private List<int> places = [];
+
+    [Parameter, EditorRequired]
+    public long Item { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Text { get; set; } = "";
+
+    /// <summary>The term whose findings are marked inside the text; none when nothing is searched.</summary>
+    [Parameter]
+    public string? Search { get; set; }
+
+    /// <summary>The form beside the text, whose opening holds the pieces that can be marked; the text alone is shown when it holds none.</summary>
+    [Parameter]
+    public MarkingForm.View? Form { get; set; }
+
+    private IReadOnlyList<AnnotationSupport> Cut => Form?.Read.CutOf(Item) ?? [];
+
+    protected override void OnParametersSet()
+    {
+        kept = AnnotationSupport.Of(Form?.Given.Support);
+        places = [0];
+        foreach (var point in new TextBoundaries().CodePoints(Text))
+        {
+            places.Add(places[^1] + point.Length);
+        }
+    }
+
+    // The whole repeats the sentences under it, so it goes by name; alone, it is the only piece and shows the text.
+    private RenderFragment WordsOf(AnnotationSupport piece) =>
+        piece.Unit != SupportUnit.Whole || Cut.Count == 1 ? Words(places[piece.Start], places[piece.End]) : @<text>Item inteiro</text>;
+
+    private RenderFragment Words(int from, int until) =>
+        @<text>@foreach (var (words, found) in MaterialBlocks.Within(MaterialBlocks.Pieces(Text, Search), from, until)){@if (found){<mark>@words</mark>}else{@words}}</text>;
+}

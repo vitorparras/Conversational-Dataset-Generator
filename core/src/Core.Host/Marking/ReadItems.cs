@@ -1,14 +1,22 @@
 using System.Collections.Concurrent;
+using Core.Persistence.Content;
 
 namespace Core.Host.Marking;
 
-/// <summary>The items whose text the core opened for the person under one load of the form, which only the server adds to, and which the scope of the annotation comes from.</summary>
+/// <summary>The items whose text the core opened for the person under one load of the form, which only the server adds to, and which the scope of the annotation comes from; and the pieces of each one it offered to be marked as support.</summary>
 internal sealed class ReadItems
 {
     private readonly ConcurrentDictionary<long, bool> items = new();
 
+    private readonly ConcurrentDictionary<long, IReadOnlyList<AnnotationSupport>> cuts = new();
+
     /// <summary>The items read so far, each once.</summary>
     internal IReadOnlyCollection<long> Snapshot() => [.. items.Keys];
+
+    /// <summary>The pieces of the item as it was last shown; none when none was offered.</summary>
+    internal IReadOnlyList<AnnotationSupport> CutOf(long item) => cuts.GetValueOrDefault(item) ?? [];
+
+    internal void Show(long item, IReadOnlyList<AnnotationSupport> pieces) => cuts[item] = pieces;
 
     internal void Add(IEnumerable<long> read)
     {

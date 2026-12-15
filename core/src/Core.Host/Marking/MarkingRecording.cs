@@ -44,7 +44,7 @@ internal static class MarkingRecording
             return new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.ItemNotFound));
         }
 
-        var row = RowOf(served, parts.InForce.Version, label, scope) with { Span = span, Corrects = asked.Corrects };
+        var row = RowOf(served, parts.InForce.Version, label, scope) with { Span = span, Corrects = asked.Corrects, Support = parts.Support };
 
         // The sendings of the same annotation share one recording, which must not be cancelled with the request of the first.
         return await parts.Forms.RecordOnceAsync(

@@ -11,10 +11,17 @@ public static partial class ContentQueries
     internal const string InsertAnnotation =
         "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, batch_id, span_start, span_end, span_unit, outcome, undecided_reason, "
         + "categories, principal, principal_derived, axis_values, provenance, suggestion_version, corrects, not_independent, scope_first_item, scope_last_item, scope_neighbour_read, "
-        + "scope_items_read) "
+        + "scope_items_read, support_whole) "
         + "SELECT @domain, @author, @version, CASE WHEN @batch::bigint IS NOT NULL THEN 'batch' WHEN @start::integer IS NOT NULL THEN 'span' ELSE 'item' END, @item, @batch, @start, "
         + "@end, @unit, CASE WHEN @reason::text IS NULL THEN 'decided' ELSE 'undecided' END, @reason, @categories, @principal, @derived, "
-        + "@axes, @provenance, @suggestion, @corrects, @corrects::bigint IS NOT NULL, @first, @last, @neighbour, @read "
+        + "@axes, @provenance, @suggestion, @corrects, @corrects::bigint IS NOT NULL, @first, @last, @neighbour, @read, @whole "
+        + "WHERE @clearance::bigint IS NULL OR EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.id = @clearance AND c.item_id = @item) RETURNING id";
+
+    /// <summary>
+    /// Writes a span of the support of an annotation, in the transaction that writes it, only while the clearance its limits were measured under is the one of the item; otherwise no row.
+    /// </summary>
+    internal const string InsertAnnotationSupport =
+        "INSERT INTO content.annotation_support (domain_id, annotation_id, item_id, span_start, span_end, span_unit) SELECT @domain, @annotation, @item, @start, @end, @unit "
         + "WHERE @clearance::bigint IS NULL OR EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.id = @clearance AND c.item_id = @item) RETURNING id";
 
     /// <summary>The clearance of the item, written again at each change of its text; no row when nothing of it can be read.</summary>
@@ -34,9 +41,15 @@ public static partial class ContentQueries
     internal const string ReadAnnotatedSpan = "SELECT a.item_id, a.span_start, a.span_end, EXISTS (SELECT 1 FROM content.annotation_stale s WHERE s.annotation_id = a.id) "
         + "FROM content.annotation a WHERE a.id = @id AND a.target_kind = 'span'";
 
+    /// <summary>The item, the limits and whether it is stale, of a span of the support of an annotation the actor reaches.</summary>
+    internal const string ReadSupportSpan = "SELECT s.item_id, s.span_start, s.span_end, s.stale_at IS NOT NULL FROM content.annotation_support s WHERE s.id = @id";
+
     /// <summary>Every row of the annotations of the domain declared, for the copy of the data, each correction after what it corrects.</summary>
     internal const string ReadCopyAnnotation = "SELECT pg_catalog.to_jsonb(t)::text FROM content.annotation t ORDER BY id";
 
     /// <summary>Every mark of a stale annotation of the domain declared, for the copy of the data.</summary>
     internal const string ReadCopyAnnotationStale = "SELECT pg_catalog.to_jsonb(t)::text FROM content.annotation_stale t ORDER BY id";
+
+    /// <summary>Every span of the support of the annotations of the domain declared, for the copy of the data.</summary>
+    internal const string ReadCopyAnnotationSupport = "SELECT pg_catalog.to_jsonb(t)::text FROM content.annotation_support t ORDER BY id";
 }

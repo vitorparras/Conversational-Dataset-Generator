@@ -1,0 +1,224 @@
+using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
+using Core.Host.Screens;
+using Core.Host.Tests.Annotation;
+using Core.Host.Tests.Submissions;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Host.Tests.Annotating;
+
+/// <summary>
+/// The support marked on the screen behind the real gates: the pieces the server cuts and offers, the marks of one block kept while another is shown, what is recorded with the
+/// annotation, and what is refused with the marks given back.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed partial class AnnotationSupportRouteTests
+{
+    private const string Supports = "SELECT concat_ws('|', item_id, span_start, span_end) FROM content.annotation_support ORDER BY id";
+
+    private const string Wholes = "SELECT support_whole::text FROM content.annotation ORDER BY id";
+
+    private const string Kept = "SELECT support FROM content.annotation_draft";
+
+    // Puts the marks kept under another clearance, as they stay when the text of their item is written again.
+    private const string ChangeTheText = "UPDATE content.annotation_draft SET support = regexp_replace(support, ':[0-9]+$', ':999999') RETURNING support";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task WholeMaterialSupportSpansBlocks()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(6));
+        var first = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        var kept = await world.KeepDraftAsync(items[0], Marked(first, MarkingForm.WholeLevel, items.Take(4), $"{items[1]}:1"));
+        var second = await OpenBlockAsync(world, items[0], first, block: 2);
+
+        var sent = await world.ScreenAsync(items[0], Marked(second, MarkingForm.WholeLevel, items.Skip(4), $"{items[4]}:0", $"{items[5]}:2"), leaving: Token);
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.SeeOther), (kept, sent.Status));
+        Assert.Contains($"item {items[1]}, frase 1", second.Page, StringComparison.Ordinal);
+        Assert.Equal([$"{items[1]}|0|12", $"{items[4]}|0|23", $"{items[5]}|13|23"], await world.ReadAsync(Supports));
+        Assert.Equal(["false"], await world.ReadAsync(Wholes));
+    }
+
+    [DatabaseFact]
+    public async Task SupportUnitsAreMessagesAndSentences()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", ["zqx um. zqx dois! zqx tres", "zqx so uma"]);
+        var closed = await world.ScreenAsync(items[0], leaving: Token);
+
+        var block = await OpenBlockAsync(world, items[0], closed, block: 1);
+
+        Assert.Empty(OfferedIn(closed));
+        Assert.Equal([$"{items[0]}:0", $"{items[0]}:1", $"{items[0]}:2", $"{items[0]}:3", $"{items[1]}:0"], OfferedIn(block));
+    }
+
+    [DatabaseTheory]
+    [InlineData("comment", 1)]
+    [InlineData("labeled_sequence", 0)]
+    public async Task MaterialNotAnnotatedAsAWholeOffersOnlyTheItemAndASequenceOffersNothing(string form, int offered)
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync(form, ["zqx um", "zqx dois"]);
+
+        var block = await OpenBlockAsync(world, items[1], await world.ScreenAsync(items[1], leaving: Token), block: 1);
+
+        Assert.Equal(Enumerable.Repeat($"{items[1]}:0", offered), OfferedIn(block));
+        Assert.Contains("zqx um", block.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task NothingMarkedRecordsTheWholeAsTheSupport()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var block = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+
+        var sent = await world.ScreenAsync(items[0], Marked(block, MarkingForm.ItemLevel, items), leaving: Token);
+
+        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        Assert.Equal(["true"], await world.ReadAsync(Wholes));
+        Assert.Empty(await world.ReadAsync(Supports));
+    }
+
+    [DatabaseFact]
+    public async Task SupportOfAnotherItemIsRefusedForTheItemAndGivenBack()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var block = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+
+        var refused = await world.ScreenAsync(items[0], Marked(block, MarkingForm.ItemLevel, items, $"{items[1]}:1"), leaving: Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Contains("só vale para o material inteiro", refused.Page, StringComparison.Ordinal);
+        Assert.Contains($"item {items[1]}, frase 1", refused.Page, StringComparison.Ordinal);
+        Assert.Empty(await world.ReadAsync(Wholes));
+    }
+
+    [DatabaseFact]
+    public async Task SupportOfATextChangedSinceIsRefusedUntilItIsRemoved()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var block = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], Marked(block, MarkingForm.ItemLevel, items, $"{items[0]}:1"));
+        _ = await world.ReadDraftsAsync(ChangeTheText);
+
+        var refused = await world.ScreenAsync(items[0], Marked(block, MarkingForm.ItemLevel, []), leaving: Token);
+        var written = await world.ReadAsync(Wholes);
+        var removed = await world.ScreenAsync(items[0], [.. Draft(refused, MarkingForm.ItemLevel, []), new(SupportList.RemoveField, $"{items[0]}:1")], leaving: Token);
+        var sent = await world.ScreenAsync(items[0], Marked(removed, MarkingForm.ItemLevel, []), leaving: Token);
+
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.OK, HttpStatusCode.SeeOther), (refused.Status, removed.Status, sent.Status));
+        Assert.Contains(SupportList.Unresolved, refused.Page, StringComparison.Ordinal);
+        Assert.Empty(written);
+        Assert.Contains(SupportList.Whole, removed.Page, StringComparison.Ordinal);
+        Assert.Equal(["true"], await world.ReadAsync(Wholes));
+    }
+
+    [DatabaseFact]
+    public async Task RemovalKeepsTheOpeningAndEverythingElseMarkedAndOpensNoText()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var block = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        var sent = Draft(block, MarkingForm.WholeLevel, items, $"{items[0]}:1", $"{items[1]}:2");
+
+        var removed = await world.ScreenAsync(items[0], [.. sent, new(SupportList.RemoveField, $"{items[0]}:1")], leaving: Token);
+
+        Assert.Equal((HttpStatusCode.OK, OpeningOf(block), ReadingsOf(block)), (removed.Status, OpeningOf(removed), ReadingsOf(removed)));
+        Assert.Contains($"item {items[1]}, frase 2", removed.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain($"item {items[0]}, frase 1", removed.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx parte", removed.Page, StringComparison.Ordinal);
+        Assert.Matches("value=\"zqx-cat-a\"[^>]* checked", removed.Page);
+        Assert.Empty(await world.ReadAsync(Wholes));
+    }
+
+    [DatabaseFact]
+    public async Task MarksNotRecordedComeBackToWhoMarkedThemAndToNobodyElse()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var other = await world.SecondPersonAsync();
+        var block = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        List<KeyValuePair<string, string>> onlySupport = [new(MarkingForm.OpeningField, OpeningOf(block)), new(SupportList.SeenField, $"{items[0]}"), new(SupportList.Field, $"{items[0]}:2")];
+
+        _ = await world.KeepDraftAsync(items[0], onlySupport);
+        var mine = await world.ScreenAsync(items[0], leaving: Token);
+        var theirs = await world.ScreenAsync(items[0], person: other, leaving: Token);
+
+        Assert.StartsWith($"{items[0]}:2:13:23:", await world.ReadDraftsAsync(Kept), StringComparison.Ordinal);
+        Assert.Contains($"item {items[0]}, frase 2", mine.Page, StringComparison.Ordinal);
+        Assert.Contains(MarkingForm.Draft, mine.Page, StringComparison.Ordinal);
+        Assert.Contains(SupportList.Whole, theirs.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain($"item {items[0]}, frase 2", theirs.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task NotDecidingRecordsNoPieceMarkedBefore()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var block = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+
+        var sent = await world.ScreenAsync(
+            items[0],
+            [
+                .. Marked(block, MarkingForm.ItemLevel, items, $"{items[1]}:1"), new(MarkingForm.UndecidedField, "true"), new(MarkingForm.ReasonField, world.Taxonomy.Reason),
+            ], leaving: Token);
+
+        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        Assert.Equal(["true"], await world.ReadAsync(Wholes));
+        Assert.Empty(await world.ReadAsync(Supports));
+    }
+
+    /// <summary>As many texts as asked, each of a sentence of twelve characters and another of ten.</summary>
+    private static string[] Parts(int count) => [.. Enumerable.Range(1, count).Select(part => string.Create(CultureInfo.InvariantCulture, $"zqx parte {part}. zqx fim {part}."))];
+
+    private static async Task<Reply> OpenBlockAsync(MarkingWorld world, long item, Reply from, int block)
+    {
+        var opened = await world.ScreenAsync(
+            item,
+            [
+                new(MaterialText.OpeningKey, OpeningOf(from)),
+                new(MaterialText.BlockKey, block.ToString(CultureInfo.InvariantCulture)),
+                new(MaterialText.SeenKey, ReadingsOf(from)),
+            ], leaving: Token);
+        Assert.Equal(HttpStatusCode.OK, opened.Status);
+        return opened;
+    }
+
+    /// <summary>What the browser sends of the form of the page to record it: the items whose text is shown, the pieces marked and a whole label.</summary>
+    private static List<KeyValuePair<string, string>> Marked(Reply page, string level, IEnumerable<long> seen, params string[] pieces) =>
+        [.. Draft(page, level, seen, pieces), new(MaterialText.ActKey, MarkingForm.RecordAct)];
+
+    private static List<KeyValuePair<string, string>> Draft(Reply page, string level, IEnumerable<long> seen, params string[] pieces) =>
+    [
+        new(MarkingForm.OpeningField, OpeningOf(page)),
+        new(MarkingForm.LevelField, level),
+        new(MarkingForm.ChoiceField, "zqx-cat-a"),
+        new(MarkingForm.PrincipalField, "zqx-cat-a"),
+        new(MarkingForm.AxisFieldOf("zqx-eixo"), "alto"),
+        .. seen.Select(item => new KeyValuePair<string, string>(SupportList.SeenField, item.ToString(CultureInfo.InvariantCulture))),
+        .. pieces.Select(piece => new KeyValuePair<string, string>(SupportList.Field, piece)),
+    ];
+
+    private static IEnumerable<string> OfferedIn(Reply page) => Offered().Matches(page.Page).Select(box => box.Groups[1].Value);
+
+    private static string OpeningOf(Reply page) => Assert.Single(Opening().Matches(page.Page)).Groups[1].Value;
+
+    private static string ReadingsOf(Reply page) => Readings().Match(page.Page).Groups[1].Value;
+
+    [GeneratedRegex("name=\"abertura\" value=\"([0-9a-f]{64})\"")]
+    private static partial Regex Opening();
+
+    [GeneratedRegex("name=\"leituras\" value=\"([0-9]+)\"")]
+    private static partial Regex Readings();
+
+    [GeneratedRegex("name=\"apoio\" value=\"([0-9]+:[0-9]+)\"")]
+    private static partial Regex Offered();
+}

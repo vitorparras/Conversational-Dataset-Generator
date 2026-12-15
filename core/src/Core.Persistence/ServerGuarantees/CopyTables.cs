@@ -76,6 +76,7 @@ internal static class CopyTables
             new Table("content.taxonomy_version", ContentQueries.ReadCopyTaxonomyVersion, InDomain: true),
             new Table("content.annotation", ContentQueries.ReadCopyAnnotation, InDomain: true),
             new Table("content.annotation_stale", ContentQueries.ReadCopyAnnotationStale, InDomain: true),
+            new Table("content.annotation_support", ContentQueries.ReadCopyAnnotationSupport, InDomain: true),
             new Table("content.assignment", ContentQueries.ReadCopyAssignment, InDomain: true),
             new Table("content.criterion_decision", ContentQueries.ReadCopyCriterionDecision, InDomain: true),
         };

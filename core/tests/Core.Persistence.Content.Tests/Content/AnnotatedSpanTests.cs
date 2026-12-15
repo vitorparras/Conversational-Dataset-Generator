@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Rerun;
@@ -76,6 +77,42 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
 
         // The mark alone answers: the new text is not opened, so no reading of it is recorded.
         Assert.Equal((new AnnotatedSpanRead(AnnotatedSpanOutcome.Stale), "0"), (read, await rerun.PseudonymizedReadingsOfAsync(item)));
+    }
+
+    [DatabaseFact]
+    public async Task SupportResolvesOrIsStale()
+    {
+        const string Supports = "SELECT string_agg(concat_ws(':', span_start, span_end, (stale_at IS NOT NULL)::text), ',' ORDER BY id) FROM content.annotation_support";
+        var rerun = await database.CaseAsync();
+        var marker = PseudonymizedTexts.Draw(1);
+        var (item, author, _) = await AnnotatedAsync(rerun, marker, 6);
+        await SupportedAsync(rerun, author, item, marker[0].Length);
+        var (other, _, _) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 5);
+        await SupportedAsync(rerun, author, other, 5);
+        var support = long.Parse((await AsPersonAsync(rerun, author, "SELECT min(id)::text FROM content.annotation_support"))!, CultureInfo.InvariantCulture);
+        var reader = new AnnotatedSpanReader(rerun.Application, rerun.Material, Cut);
+        var before = await reader.ReadSupportAsync(ContentActor.Person(author), rerun.DomainId, support, Token);
+
+        await rerun.EmptyAsync(item);
+
+        Assert.Equal((AnnotatedSpanOutcome.Read, marker[0]), (before.Outcome, before.Text));
+        Assert.Equal(new AnnotatedSpanRead(AnnotatedSpanOutcome.Stale), await reader.ReadSupportAsync(ContentActor.Person(author), rerun.DomainId, support, Token));
+        Assert.Equal(new AnnotatedSpanRead(AnnotatedSpanOutcome.NotFound), await reader.ReadSupportAsync(ContentActor.Person(await rerun.CuratorAsync()), rerun.DomainId, support, Token));
+        Assert.Equal($"0:{marker[0].Length}:true,0:5:false", await AsPersonAsync(rerun, author, Supports));
+    }
+
+    [DatabaseFact]
+    public async Task SupportOfATextRewrittenIsStale()
+    {
+        var rerun = await database.CaseAsync();
+        var (item, author, _) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 6);
+        await SupportedAsync(rerun, author, item, 5);
+
+        await ChangeTextAsync(rerun);
+
+        Assert.Equal(
+            "0:5:true",
+            await AsPersonAsync(rerun, author, "SELECT string_agg(concat_ws(':', span_start, span_end, (stale_at IS NOT NULL)::text), ',') FROM content.annotation_support"));
     }
 
     [DatabaseFact]
@@ -177,6 +214,14 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
         var span = new AnnotationSpan(0, end, await ClearanceAsync(rerun, author, item));
         var recorded = await SeededAnnotations.TryRecordAsync(rerun.Application, SeededAnnotations.Row(rerun.DomainId, author, item) with { Span = span });
         return (item, author, Assert.NotNull(recorded.Id));
+    }
+
+    /// <summary>The item annotated as a whole, supported by its text from the first code point up to the end given.</summary>
+    private static async Task SupportedAsync(RerunCase rerun, long author, long item, int end)
+    {
+        var support = AnnotationSupport.LinesOf([new AnnotationSupport(item, 1, 0, end, await ClearanceAsync(rerun, author, item))]);
+        var recorded = await SeededAnnotations.TryRecordAsync(rerun.Application, SeededAnnotations.Row(rerun.DomainId, author, item) with { Support = support });
+        Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
     }
 
     private static async Task<long> ClearanceAsync(RerunCase rerun, long person, long item) =>

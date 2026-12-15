@@ -57,6 +57,7 @@ public sealed class AnnotationRouteTests
             ($$"""{"categories":["{{names.First}}"],"principals":["{{names.First}}"],"axes":{"{{names.Axis}}":"medio"} }""", "ValueOutsideAxis"),
             ($$"""{"categories":["{{names.First}}"],"principals":["{{names.First}}"]}""", "AxisWithoutValue"),
             ($$"""{"categories":["{{names.First}}"],"undecided":"{{names.Reason}}"}""", "UndecidedWithLabels"),
+            ("{\"support\":[\"1:0\"]," + names.Label(names.First)[1..], "SupportNotAdmitted"),
         ];
 
         foreach (var (label, defect) in cases)

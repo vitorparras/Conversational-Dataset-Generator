@@ -68,4 +68,20 @@ internal static class MaterialBlocks
 
         return pieces;
     }
+
+    /// <summary>What the pieces hold between the two limits, in the indexes of the text they cut, each keeping whether it was found.</summary>
+    internal static IEnumerable<(string Text, bool Found)> Within(IEnumerable<(string Text, bool Found)> pieces, int from, int until)
+    {
+        var at = 0;
+        foreach (var (text, found) in pieces)
+        {
+            var (start, end) = (Math.Max(from, at), Math.Min(until, at + text.Length));
+            if (start < end)
+            {
+                yield return (text[(start - at)..(end - at)], found);
+            }
+
+            at += text.Length;
+        }
+    }
 }

@@ -67,6 +67,16 @@ public sealed class MaterialBlocksTests
         Assert.Equal(new (string, bool)[] { (string.Empty, false) }, MaterialBlocks.Pieces(string.Empty, "zqx"));
     }
 
+    [Fact]
+    public void WithinCutsThePiecesAtTheLimitsAndKeepsWhatWasFound()
+    {
+        var pieces = MaterialBlocks.Pieces("a Zqx b zqx", "zqx");
+
+        Assert.Equal(new (string, bool)[] { ("qx", true), (" b", false) }, MaterialBlocks.Within(pieces, 3, 7));
+        Assert.Equal(pieces, MaterialBlocks.Within(pieces, 0, 11));
+        Assert.Empty(MaterialBlocks.Within(pieces, 5, 5));
+    }
+
     private static MaterialPart Part(int position, string author) => new(100 + position, "conversation", new ItemStructure(position, AuthorMarker: author), Emptied: false);
 
     private static long[] Ids(IEnumerable<MaterialPart> parts) => [.. parts.Select(part => part.ItemId)];

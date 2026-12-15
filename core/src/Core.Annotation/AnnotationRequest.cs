@@ -44,4 +44,7 @@ public sealed record AnnotationRequest
 
     /// <summary>A scope of the reading the sender declares: accepted so that it is not refused, and never read, since the core derives it.</summary>
     public JsonElement? Scope { get; init; }
+
+    /// <summary>A support the sender declares: accepted in any type so that its refusal names it, since the units are marked only on the screen and the route records the whole.</summary>
+    public JsonElement? Support { get; init; }
 }

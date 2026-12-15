@@ -4,11 +4,12 @@
 > Estado no código: `core/src/Core.Annotation` carrega a taxonomia de cada domínio na partida e
 > julga a anotação de um item, de um trecho ou de uma conversa antes de gravá-la, com a procedência
 > derivada do que o formulário serviu; a tabela `content.annotation` guarda a anotação com o evento
-> na cadeia, a `content.annotation_stale`, a de trecho cujo texto mudou, a `content.assignment`,
-> quem anota cada item, a `content.annotation_draft`, o marcado e ainda não gravado, e a
-> `content.criterion_decision`, as decisões de critério, com data, autor e a que cada uma substitui.
-> Da sugestão só existe o mecanismo de exercício; a seleção na tela e a independência ainda não
-> existem. Ver a [anotação](../roadmap/007-anotacao.md).
+> na cadeia, a `content.annotation_support`, os trechos que a apoiam, a `content.annotation_stale`,
+> a de trecho cujo texto mudou, a `content.assignment`, quem anota cada item, a
+> `content.annotation_draft`, o marcado e ainda não gravado, e a `content.criterion_decision`, as
+> decisões de critério, com data, autor e a que cada uma substitui.
+> Da sugestão só existe o mecanismo de exercício, e a seleção de um trecho a anotar, na tela, ainda
+> não existe. Ver a [anotação](../roadmap/007-anotacao.md).
 
 A anotação é onde o trabalho humano acontece. O que o software faz aqui é tirar do caminho tudo o
 que não é decidir, e registrar com exatidão o que foi decidido — inclusive como foi decidido.
@@ -144,6 +145,25 @@ envio, ainda que a pessoa tenha lido mais itens depois.
 O bloco é gravado pelo primeiro e pelo último item, e não pelo número, para que outro tamanho de
 bloco não mude o que já foi gravado. As colunas são obrigatórias desde a migração que as criou, e as
 anotações anteriores a ela ficam sem escopo, porque ninguém o registrou.
+
+## O apoio da anotação
+
+Apoio é a parte do texto que sustenta o rótulo ([requisito
+024](../requisitos/024-marcacao-de-apoio-na-anotacao.md)): mensagens inteiras ou frases, marcadas
+por quem anota. Nada marcado quer dizer que o conjunto sustenta, e isso fica gravado na anotação,
+nunca deduzido da falta de trechos. A anotação de trecho, a de quem não decidiu e a da rota JSON
+gravam sempre o conjunto; a rota recusa, pelo nome, o campo de apoio. As anotações anteriores à
+migração ficam sem essa informação, porque ninguém a registrou.
+
+Quem corta o texto em frases é o servidor (`SupportUnits`), em pontos de código. O navegador
+devolve só o item e o número da frase, e o servidor usa os limites do corte que mostrou. A anotação
+de um item só aceita trecho dele; a do material inteiro, de qualquer item do material. O banco
+recusa, por gatilho, o trecho de fora do alvo, o gravado depois da anotação, a alteração e a
+remoção.
+
+Se o texto mudou entre a marcação e a gravação, nada é gravado. Se muda depois, o banco marca o
+trecho como desatualizado, e a marca não sai. O trecho segue a visibilidade da anotação a que
+pertence.
 
 ## O texto que se lê, e o que isso custa
 

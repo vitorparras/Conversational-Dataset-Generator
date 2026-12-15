@@ -20,7 +20,7 @@ internal static class MarkingFormPost
             return null;
         }
 
-        var given = GivenOf(form, taxonomy);
+        var given = GivenOf(form, taxonomy) with { Support = await MarkingSupport.SentAsync(sources, target, form, CancellationToken.None) };
         var opening = form[MarkingForm.OpeningField].ToString();
         if (forms.Of(opening, target) is not { } opened)
         {
@@ -32,13 +32,16 @@ internal static class MarkingFormPost
             return new Posted(MarkingScreen.Outcome.Before, null);
         }
 
+        // Of an item the support is a piece of it; of the material, of any of its items.
+        var outside = !given.Whole && !given.Undecided && AnnotationSupport.Of(given.Support).Any(mark => mark.ItemId != target.Item);
+
         // A second click aborts the first request of the browser: the recording both share must not be cancelled with it.
-        var parts = new MarkingParts(store, assignments, reading, desk.Forms, taxonomy);
+        var parts = new MarkingParts(store, assignments, reading, desk.Forms, taxonomy) { Support = given.Undecided ? null : given.Support };
         var marked = given.Whole ? target with { Item = null, Batch = target.Material } : target;
-        var answer = await opened.RecordOnceAsync(() => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None));
-        return ProblemOf(answer) switch
+        var answer = outside ? null : await opened.RecordOnceAsync(() => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None));
+        return (answer is null ? MarkingForm.Problem.SupportOutside : ProblemOf(answer)) switch
         {
-            MarkingForm.Problem.None => new Posted(answer.Result?.Outcome == AnnotationOutcome.Recorded ? MarkingScreen.Outcome.Now : null, null),
+            MarkingForm.Problem.None => new Posted(answer?.Result?.Outcome == AnnotationOutcome.Recorded ? MarkingScreen.Outcome.Now : null, null),
             MarkingForm.Problem.Expired => Expired(sources, target, given),
             var problem when desk.Forms.Of(opened.Load, target) is { } served =>
                 new Posted(null, new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Suggestion = served.Suggestion, Read = served.Read, Given = given, Refused = problem }),
@@ -94,6 +97,7 @@ internal static class MarkingFormPost
         { Defect: AnnotationDefect.LoadRefused } => MarkingForm.Problem.Expired,
         { Defect: not null } => MarkingForm.Problem.Unfit,
         { Result.Outcome: AnnotationOutcome.Recorded or AnnotationOutcome.ItemNotFound } => MarkingForm.Problem.None,
+        { Result.Outcome: AnnotationOutcome.TextChanged } => MarkingForm.Problem.SupportChanged,
         { Result.Outcome: AnnotationOutcome.NotRecorded } => MarkingForm.Problem.NotRecorded,
         _ => throw new InvalidOperationException($"The recording ended in {answer.Result?.Outcome}, which a form of the screen never asks for."),
     };

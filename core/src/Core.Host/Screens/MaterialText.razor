@@ -69,7 +69,7 @@
                         </p>
                         @if (Texts?.GetValueOrDefault(part.ItemId) is { Outcome: ContentReadOutcome.Read, Text: { } text })
                         {
-                            <blockquote class="sample__text">@foreach (var (piece, found) in MaterialBlocks.Pieces(text, Shown.Search)){@if (found){<mark>@piece</mark>}else{@piece}}</blockquote>
+                            <SupportedText Item="part.ItemId" Text="@text" Search="@Shown.Search" Form="Form" />
                         }
                         else if (Texts is not null)
                         {
@@ -175,6 +175,10 @@
     /// <summary>The reference of the term of the grant the person read under; none for a grant that declared none.</summary>
     [Parameter]
     public string? Term { get; set; }
+
+    /// <summary>The form beside the text, which the support marked over it belongs to.</summary>
+    [Parameter]
+    public MarkingForm.View? Form { get; set; }
 
     private int Count => MaterialBlocks.CountOf(Shown.Parts.Count);
 

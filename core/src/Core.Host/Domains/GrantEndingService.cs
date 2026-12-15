@@ -8,7 +8,7 @@ namespace Core.Host.Domains;
 /// Warns, once at the start and then every day, whoever granted each grant that reaches the lead of <c>Grants:NoticeLead</c> before its end (#596, #113 CA-3): the curator who granted it by
 /// the screen while active, or, for a grant of the command or of a person no longer active, the curation of its domain; a grant with nobody to warn is told in the log by count. Each pair
 /// of grant and person is warned once, so the rounds after the first add nothing. A round that fails, for whatever reason the process can still report, is told in the log by the type
-/// of its failure and tried again after <see cref="Retry"/>, and the server stays up. The same round removes the assignments of the grants that ended. With no database there are no grants, and the service then does nothing.
+/// of its failure and tried again after <see cref="Retry"/>, and the server stays up. The same round removes the assignments of the grants that ended, whether or not the warning ran. With no database there are no grants, and the service then does nothing.
 /// </summary>
 internal sealed class GrantEndingService(NpgsqlDataSource? source, int leadDays, TimeProvider clock, ILogger<GrantEndingService> logger) : BackgroundService
 {
@@ -51,8 +51,15 @@ internal sealed class GrantEndingService(NpgsqlDataSource? source, int leadDays,
         }
     }
 
-    /// <summary>One round; whether it ran to its end. The service is the last level of its own work, so any failure the process can still report is told and the host keeps serving.</summary>
+    /// <summary>One round; whether both parts ran to their end. The removal runs whatever came of the warning.</summary>
     private async Task<bool> RunOnceAsync(PersonNotices notices, Assignments assignments, CancellationToken cancellationToken)
+    {
+        var warned = await WarnedAsync(notices, cancellationToken).ConfigureAwait(false);
+        return await RemovedAsync(assignments, cancellationToken).ConfigureAwait(false) && warned;
+    }
+
+    // The service is the last level of its own work, so any failure the process can still report is told and the host keeps serving.
+    private async Task<bool> WarnedAsync(PersonNotices notices, CancellationToken cancellationToken)
     {
         try
         {
@@ -61,6 +68,19 @@ internal sealed class GrantEndingService(NpgsqlDataSource? source, int leadDays,
                 logger.EndingGrantsUnwarned(nobody);
             }
 
+            return true;
+        }
+        catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
+        {
+            logger.EndingNoticeFailed(failure.GetType().FullName ?? failure.GetType().Name);
+            return false;
+        }
+    }
+
+    private async Task<bool> RemovedAsync(Assignments assignments, CancellationToken cancellationToken)
+    {
+        try
+        {
             if (await assignments.RemoveExpiredAsync(cancellationToken).ConfigureAwait(false) is not { } refusal)
             {
                 return true;
@@ -71,7 +91,7 @@ internal sealed class GrantEndingService(NpgsqlDataSource? source, int leadDays,
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
-            logger.EndingNoticeFailed(failure.GetType().FullName ?? failure.GetType().Name);
+            logger.ExpiredAssignmentsFailed(failure.GetType().FullName ?? failure.GetType().Name);
             return false;
         }
     }

@@ -89,14 +89,16 @@ public sealed class GrantRootTests
         await clock.TimerCreated.WaitAsync(Patience, Token);
         var first = log.Lines.ToList();
         clock.Advance(TimeSpan.FromMinutes(15));
-        await UntilAsync(() => log.Lines.Count == 2);
+        await UntilAsync(() => log.Lines.Count == 4);
         await service.StopAsync(Token);
 
-        var warning = Assert.Single(first);
-        Assert.Equal(
+        string[] round =
+        [
             $"Warning: O aviso de concessões perto do fim não rodou, falha {typeof(ObjectDisposedException).FullName}; a próxima rodada tenta de novo",
-            warning);
-        Assert.Equal(warning, log.Lines[1]);
+            $"Warning: A remoção das atribuições de concessões vencidas não rodou, falha {typeof(ObjectDisposedException).FullName}; a próxima rodada tenta de novo",
+        ];
+        Assert.Equal(round, first);
+        Assert.Equal([.. round, .. round], log.Lines);
         Assert.False(service.ExecuteTask!.IsFaulted);
     }
 

@@ -1,8 +1,8 @@
 # 016 — Telas de ingestão e do acervo
 
 > Descrição. 2026-11-04.
-> Estado no código: I1 a I4 e K1 a K3 estão em `core/src/Core.Host/Screens/`; o glossário
-> da K3 ainda não existe (#613). As rotas estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: I1 a I4 e K1 a K3 estão em `core/src/Core.Host/Screens/`. As rotas estão em
+> `core/src/Core.Host/Endpoints/`.
 
 Função de curadoria do acervo: entra material, acompanha o lote, revisa por amostra e lê o acervo
 na versão que a função alcança ([006](../privacidade/006-acesso.md)).
@@ -29,7 +29,14 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   esperar.
 - A edição de taxonomia continua em arquivo versionado; a K3 só lê (decisão
   [0004](../decisoes/0004-taxonomia-configuravel.md)). A decisão de critério é registrada pela
-  Curadoria em `/criterios`, e a K3 a mostra na seção Critérios.
+  Curadoria em `/criterios`, e a K3 a mostra na seção Critérios. O verbete, em `/glossario`, e a K3
+  o mostra na seção Glossário, com busca por qualquer texto dele; a busca vai por POST, porque o
+  termo pode sair do material.
+- Antes de gravar o verbete, o sistema procura o exemplo inteiro no texto original e no
+  pseudonimizado de cada item de lote aceito do domínio, sem diferenciar maiúsculas nem espaços, e
+  registra cada leitura como sua. O que encontra recusa o verbete sem dizer em que item; item que
+  não abre também recusa, e a tela diz só quantos foram. Trecho alterado ou cortado não é
+  encontrado.
 - A K1 filtra pelo que o acervo já guarda. A origem filtra pelo que o envio do lote disse, origem
   declarada ou desconhecida, e por quem enviou; o texto da origem é selado e o filtro não o abre.
 - A coluna e o filtro de anotação da K1 (#1319) dizem até onde o item chegou: sem anotação, aguarda

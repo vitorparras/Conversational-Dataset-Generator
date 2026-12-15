@@ -53,6 +53,11 @@ A **decisão de critério** é de um domínio: a pergunta que surgiu ao anotar, 
 razão, quem decidiu e o instante em que o banco a gravou, que é quando passa a valer. Não muda nem
 se apaga; para trocá-la, grava-se outra que aponta a anterior.
 
+O **verbete** do glossário é de um domínio: o termo, o sentido que ele tem ali, o contexto em que
+aparece e um exemplo sintético; quando o uso comum dá outro sentido ao termo, esse sentido e a
+distinção entre os dois. Guarda quem escreveu e o instante em que o banco o gravou, e cresce e se
+substitui como a decisão de critério.
+
 A **medição** é um número com contexto: qual métrica, sobre qual recorte, em que momento, com quais
 anotações dentro. Guardá-la, em vez de recalcular quando perguntarem, é o que permite dizer que a
 qualidade mudou, e o contexto é o que leva quem recebe ao mesmo número.

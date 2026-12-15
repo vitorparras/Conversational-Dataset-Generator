@@ -5,8 +5,13 @@
     @foreach (var option in Options)
     {
         <label class="choices__option">
-            <input type="radio" name="@Name" value="@option.Value" checked="@(option.Value == Value)" aria-invalid="@(DescribedBy is null ? null : "true")" />
+            <input type="radio" name="@Name" value="@option.Value" checked="@(option.Value == Value)" autofocus="@(Autofocus && option.Value == Focused)" aria-invalid="@(DescribedBy is null ? null : "true")"
+                   data-shortcut="@option.Shortcut" aria-keyshortcuts="@option.Shortcut" />
             @option.Caption
+            @if (option.Shortcut is not null)
+            {
+                <kbd class="button__key" aria-hidden="true">@option.Shortcut</kbd>
+            }
         </label>
     }
     @if (Error is not null)
@@ -17,7 +22,11 @@
 
 @code {
     /// <summary>One choice: what the form sends and what the person reads.</summary>
-    public sealed record Option(string Value, string Caption);
+    public sealed record Option(string Value, string Caption)
+    {
+        /// <summary>The key that makes the choice with the focus outside a field of text, shown beside the caption.</summary>
+        public string? Shortcut { get; init; }
+    }
 
     /// <summary>The name the form sends the choice under, which also names the error.</summary>
     [Parameter, EditorRequired]
@@ -47,6 +56,12 @@
     /// <summary>Whether the options stand in a row, as a segmented group, for a filter of a few short options.</summary>
     [Parameter]
     public bool Inline { get; set; }
+
+    /// <summary>Whether the group takes the focus, on the choice made or on the first one.</summary>
+    [Parameter]
+    public bool Autofocus { get; set; }
+
+    private string? Focused => (Options.FirstOrDefault(option => option.Value == Value) ?? Options.FirstOrDefault())?.Value;
 
     private string ErrorId => $"{Name}-erro";
 

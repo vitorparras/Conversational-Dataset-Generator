@@ -1,0 +1,88 @@
+using Core.Annotation;
+using Core.Host.Marking;
+using Core.Persistence.Content;
+using Microsoft.Extensions.Time.Testing;
+
+namespace Core.Host.Tests.Annotation;
+
+/// <summary>The openings of the form on the screen: each of the person, domain and item it was shown to, known for a working day, and recording at most one annotation.</summary>
+public sealed class OpenedFormsTests
+{
+    private static readonly ServedForm Target = new(1, 2, 3);
+
+    private static readonly MarkingAnswer Recorded = new(null, new AnnotationResult(AnnotationOutcome.Recorded) { Id = 7 });
+
+    private readonly FakeTimeProvider clock = new(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
+
+    [Fact]
+    public void OpeningIsKnownUntilItsTermAndNeverAfter()
+    {
+        var forms = new OpenedForms(clock);
+        var opening = forms.Open(Target, "zqx-ficha");
+
+        clock.Advance(TimeSpan.FromHours(8) - TimeSpan.FromSeconds(1));
+        var before = forms.Of(opening, Target);
+        clock.Advance(TimeSpan.FromSeconds(1));
+        var after = forms.Of(opening, Target);
+
+        Assert.Equal("zqx-ficha", before?.Load);
+        Assert.Null(after);
+    }
+
+    [Theory]
+    [InlineData(9, 2, 3)]
+    [InlineData(1, 9, 3)]
+    [InlineData(1, 2, 9)]
+    public void OpeningOfAnotherPersonDomainOrItemIsUnknown(long reader, int domain, long item)
+    {
+        var forms = new OpenedForms(clock);
+
+        Assert.Null(forms.Of(forms.Open(Target, "zqx-ficha"), new ServedForm(reader, domain, item)));
+    }
+
+    [Fact]
+    public void OpeningNeverTellsTheLoad()
+    {
+        var forms = new OpenedForms(clock);
+
+        Assert.DoesNotContain("zqx-ficha", forms.Open(Target, "zqx-ficha"), StringComparison.Ordinal);
+        Assert.Null(forms.Of("zqx-ficha", Target));
+        Assert.Null(forms.Of(null, Target));
+    }
+
+    [Fact]
+    public async Task TwoSendingsAtOnceAndOneAfterRecordOnce()
+    {
+        var opened = new OpenedForm("zqx-ficha");
+        var written = 0;
+        var held = new TaskCompletionSource<MarkingAnswer>();
+        Task<MarkingAnswer> RecordAsync()
+        {
+            written++;
+            return held.Task;
+        }
+
+        var first = opened.RecordOnceAsync(RecordAsync);
+        var second = opened.RecordOnceAsync(RecordAsync);
+        Assert.False(opened.Recorded);
+        held.SetResult(Recorded);
+
+        Assert.Equal([Recorded, Recorded, Recorded], [await first, await second, await opened.RecordOnceAsync(RecordAsync)]);
+        Assert.True(opened.Recorded);
+        Assert.Equal(1, written);
+    }
+
+    [Fact]
+    public async Task WhatWroteNothingOrFailedCanBeSentAgain()
+    {
+        var opened = new OpenedForm("zqx-ficha");
+
+        _ = await opened.RecordOnceAsync(() => Task.FromResult(new MarkingAnswer(AnnotationDefect.PrincipalMissing, null)));
+        _ = await opened.RecordOnceAsync(() => Task.FromResult(new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.NotRecorded))));
+        _ = await Assert.ThrowsAsync<TimeoutException>(() => opened.RecordOnceAsync(() => Task.FromException<MarkingAnswer>(new TimeoutException())));
+        Assert.False(opened.Recorded);
+
+        Assert.Equal(Recorded, await opened.RecordOnceAsync(() => Task.FromResult(Recorded)));
+        Assert.True(opened.Recorded);
+    }
+}

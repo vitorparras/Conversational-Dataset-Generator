@@ -119,10 +119,12 @@ internal static class CompositionRoot
     internal static void AddGrants(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
         _ = services.AddSingleton(provider => GrantDesk.Of(provider, values)).AddHostedService(provider => GrantEndingService.Of(provider, values));
 
-    /// <summary>The desk of the annotation, one for the host, so that a load given by the form is known when its label comes back, with the mechanism the configuration chose.</summary>
+    /// <summary>The desk of the annotation, with the mechanism the configuration chose, and the openings of its form, one of each for the host, so that what the form gave is known when it comes back.</summary>
     internal static void AddMarking(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
-        _ = services.AddSingleton(provider => new MarkingDesk(
-            provider.GetRequiredService<TaxonomiesInForce>(), SuggestionConfiguration.MechanismOf(values), new MarkingForms(provider.GetRequiredService<TimeProvider>())));
+        _ = services
+            .AddSingleton(provider => new MarkingDesk(
+                provider.GetRequiredService<TaxonomiesInForce>(), SuggestionConfiguration.MechanismOf(values), new MarkingForms(provider.GetRequiredService<TimeProvider>())))
+            .AddSingleton(provider => new OpenedForms(provider.GetRequiredService<TimeProvider>()));
 
     /// <summary>What the checks need before the host's container exists: redacted logging, the server checks and the language service's supervision, which the host then adopts.</summary>
     private static ServiceProvider StartupServices(ConfigurationLoadResult loaded, FileLoggerProvider? fileLog, DatabaseSettings database)

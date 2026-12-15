@@ -50,45 +50,23 @@ internal static class MarkingEndpoint
             return Results.Problem("o domínio da sessão não tem taxonomia carregada; ela é carregada na partida do host", statusCode: StatusCodes.Status404NotFound);
         }
 
-        if (AnnotationCheck.TargetDefect(asked) is { } unclear)
-        {
-            return Refused(unclear);
-        }
-
         var target = new ServedForm(RequestReader.ReaderOf(context), domain.Id, asked.Item, asked.Conversation);
-        if (!await MarkingTarget.IsMineAsync(store, assignments, target, context.RequestAborted))
+        var answer = await MarkingRecording.RecordAsync(new MarkingParts(store, assignments, reading, desk.Forms, loaded.Taxonomy), target, asked, context.RequestAborted);
+        if (answer.Defect is { } defect)
         {
-            return TargetNotFound();
+            return Refused(defect);
         }
 
-        if (desk.Forms.Of(asked.Load, target) is not { } served)
-        {
-            return Refused(AnnotationDefect.LoadRefused);
-        }
-
-        var verdict = AnnotationCheck.Judge(loaded.Taxonomy, asked);
-        if (verdict.Label is not { } label)
-        {
-            return Refused(verdict.Defect);
-        }
-
-        var (span, misplaced) = asked.Span is { } selected ? await MarkingTarget.SpanAsync(reading, served, selected, context.RequestAborted) : (null, null);
-        if (asked.Span is not null && span is null)
-        {
-            return misplaced is null ? TextNotOpened() : Refused(misplaced);
-        }
-
-        var row = RowOf(served, loaded.Taxonomy.Version, asked, label) with { Span = span };
-        return Answer(await store.RecordAsync(row, context.RequestAborted), row, label);
+        return answer.Result is { } result ? Answer(result, answer.Row) : TextNotOpened();
     }
 
-    private static IResult Refused(AnnotationDefect? defect) =>
+    private static IResult Refused(AnnotationDefect defect) =>
         Results.Problem(
             ReasonOf(defect),
             statusCode: StatusCodes.Status422UnprocessableEntity,
             extensions: new Dictionary<string, object?> { [Defect] = defect.ToString() });
 
-    private static string ReasonOf(AnnotationDefect? defect) => defect switch
+    private static string ReasonOf(AnnotationDefect defect) => defect switch
     {
         AnnotationDefect.LoadRefused => "a ficha do formulário não vale para esta pessoa e este alvo, ou venceu; abra o formulário de novo, nada foi gravado",
         AnnotationDefect.TargetUnclear => "a anotação recai sobre um item, um trecho de um item ou uma conversa, e só um deles; nada foi gravado",
@@ -106,9 +84,9 @@ internal static class MarkingEndpoint
     private static IResult TargetNotFound() =>
         Results.Problem("o item ou a conversa não existe no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound);
 
-    private static IResult Answer(AnnotationResult result, AnnotationRow row, AnnotationLabel judged) => result.Outcome switch
+    private static IResult Answer(AnnotationResult result, AnnotationRow? row) => result.Outcome switch
     {
-        AnnotationOutcome.Recorded => Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, judged.Principal, judged.PrincipalDerived)),
+        AnnotationOutcome.Recorded when row is not null => Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, row.Principal, row.PrincipalDerived)),
         AnnotationOutcome.ItemNotFound => TargetNotFound(),
         AnnotationOutcome.TextChanged => Refused(AnnotationDefect.TextChanged),
         AnnotationOutcome.CorrectedNotFound => Results.Problem(
@@ -118,29 +96,4 @@ internal static class MarkingEndpoint
             "a cadeia de custódia não aceitou o evento da gravação; nada foi gravado, e a gravação pode ser repetida", statusCode: StatusCodes.Status503ServiceUnavailable),
         _ => throw new InvalidOperationException($"Annotation outcome {result.Outcome} has no answer."),
     };
-
-    private static string StoredAs(Provenance provenance) => provenance switch
-    {
-        Provenance.Accepted => "accepted",
-        Provenance.Corrected => "corrected",
-        _ => "created",
-    };
-
-    /// <summary>The row as the database keeps it: the lists one entry per line, in the order the core gave them, and the provenance the load gives the label.</summary>
-    private static AnnotationRow RowOf(ServedForm served, string version, AnnotationRequest asked, AnnotationLabel judged)
-    {
-        var provenance = ProvenanceRule.Of(served.Suggestion, judged);
-        return new(served.Domain, served.Reader, version, served.Item)
-        {
-            BatchId = served.Batch,
-            Categories = judged.Categories.Count == 0 ? null : string.Join('\n', judged.Categories),
-            Principal = judged.Principal,
-            PrincipalDerived = judged.PrincipalDerived,
-            AxisValues = judged.AxisValues.Count == 0 ? null : string.Join('\n', judged.AxisValues),
-            UndecidedReason = judged.UndecidedReason,
-            Corrects = asked.Corrects,
-            Provenance = StoredAs(provenance),
-            SuggestionVersion = provenance == Provenance.Created ? null : served.Version,
-        };
-    }
 }

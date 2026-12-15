@@ -29,6 +29,10 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
         + "background:linear-gradient(to right,#888 50%,#999 50%)\">Texto fraco de prova</p></body>";
     private const string FaintMoving = "<body style=\"margin:0;background:#888\"><p style=\"position:absolute;left:20px;top:30px;margin:0;color:#777\">Texto fraco que se move</p></body>";
 
+    /// <summary>A form below the window whose bar, pinned to the foot of the window, is drawn over its first line in a photograph of the whole page.</summary>
+    private const string Pinned = "<body style=\"margin:0;background:#fff\"><div style=\"height:2000px\"></div><form style=\"margin:0\"><p style=\"margin:0;color:#000\">Primeira linha de prova</p>"
+        + "<div style=\"height:300px\"></div><div id=\"barra\" style=\"position:sticky;bottom:0;height:60px;background:#111;color:#fff\">Barra de prova</div></form></body>";
+
     /// <summary>Runs the step that follows right after the document adopts or drops a sheet, the moment the style that hides the text comes in and goes out.</summary>
     private const string OnHiding = "const own = Object.getOwnPropertyDescriptor(Document.prototype, 'adoptedStyleSheets'); "
         + "Object.defineProperty(document, 'adoptedStyleSheets', { get() { return own.get.call(this); }, set(sheets) { own.set.call(this, sheets); ";
@@ -74,6 +78,28 @@ public sealed partial class RealBackgroundContrastTests(BrowserFixture browser)
 
         Assert.Null(failure);
         Assert.Empty(TestContext.Current.TestOutputHelper!.Output);
+    }
+
+    [Fact]
+    public async Task ATextUnderABarPinnedToTheFootIsMeasuredInItsOwnPlace()
+    {
+        await using var tab = await OpenAsync(Pinned);
+
+        await RealBackgroundContrast.AssertAaAsync(tab.Page);
+
+        Assert.Equal("sticky 0px", await tab.Page.EvaluateAsync<string>("() => { const s = getComputedStyle(document.querySelector('#barra')); return `${s.position} ${s.bottom}`; }"));
+    }
+
+    [Theory]
+    [InlineData("color:#000", "Primeira linha de prova")]
+    [InlineData("color:#fff", "Barra de prova")]
+    public async Task AFaintTextUnderABarPinnedToTheFootOrInItStillFails(string readable, string text)
+    {
+        await using var tab = await OpenAsync(Pinned.Replace(readable, "color:#777;background:#888", StringComparison.Ordinal));
+
+        var failure = await Assert.ThrowsAnyAsync<XunitException>(() => RealBackgroundContrast.AssertAaAsync(tab.Page));
+
+        Assert.Contains($"{text} (1.26 of 4.5)", failure.Message, StringComparison.Ordinal);
     }
 
     [Fact]

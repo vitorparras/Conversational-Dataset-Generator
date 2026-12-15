@@ -20,7 +20,7 @@ public sealed class PageDomainFormTests
         var carrying = PageDomainFormRules.Carrying(NoDomainRuleInHostRules.HostAndComponentFiles());
 
         Assert.Equal(
-            ["EmptyingConfirmScreen.razor", "ItemScreen.razor", "MaterialText.razor", "RerunConfirmScreen.razor", "ReversalDecisionScreen.razor", "ReversalRequestScreen.razor", "ReversalRevealScreen.razor"],
+            ["EmptyingConfirmScreen.razor", "ItemScreen.razor", "MarkingForm.razor", "MaterialText.razor", "RerunConfirmScreen.razor", "ReversalDecisionScreen.razor", "ReversalRequestScreen.razor", "ReversalRevealScreen.razor"],
             carrying);
     }
 

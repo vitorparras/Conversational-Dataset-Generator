@@ -9,7 +9,8 @@ namespace Core.Host.Tests.Browser.Accessibility;
 /// large text 3 (WCAG 2.1, 1.4.3), and the transparency of the text itself and of the elements around it is counted. Text off the page and text of a disabled control are left out,
 /// as the criterion leaves out the inactive component, and text that another element covers or that is clipped to a pixel for readers of screens alone is not read by anyone;
 /// the link to skip to the content is measured with the focus on it. The icon a field of a date draws inside its box is hidden with the text: it is a control, not the background of the
-/// date, and it would be taken for the darkest pixel under it.
+/// date, and it would be taken for the darkest pixel under it. What is pinned to the foot of the window is measured in its own place of the page: the photograph is of the whole page,
+/// where it would be drawn over texts that nobody reads under it.
 /// </summary>
 internal static class RealBackgroundContrast
 {
@@ -148,6 +149,13 @@ internal static class RealBackgroundContrast
 
     private const string Show = "() => { document.adoptedStyleSheets = document.adoptedStyleSheets.filter(sheet => sheet !== window.hidingSheet); }";
 
+    /// <summary>Takes what is pinned to the foot of the window back to its own place of the page, which changes the place of nothing else; no text is left out by it.</summary>
+    private const string Unpin = "() => { window.unpinned = [...document.body.querySelectorAll('*')].filter(e => { const s = getComputedStyle(e); return s.position === 'sticky' && s.bottom !== 'auto'; })"
+        + ".map(element => ({ element, style: element.style.cssText })); "
+        + "for (const { element } of window.unpinned) { element.style.setProperty('position', 'relative', 'important'); element.style.setProperty('inset', 'auto', 'important'); } }";
+
+    private const string Repin = "() => { for (const { element, style } of window.unpinned) { element.style.cssText = style; } }";
+
     /// <summary>
     /// Fails with the list of the texts under the ratio they need, and first, with the same list, when a text moved between the reading and the photograph, telling the step it moved in,
     /// its font in each moment and the fonts that draw it after the photograph. On a failure of the contrast the output of the test gets what was measured of each text and where the
@@ -156,6 +164,19 @@ internal static class RealBackgroundContrast
     public static async Task AssertAaAsync(IPage page)
     {
         _ = await page.EvaluateAsync<object>(Settled);
+        _ = await page.EvaluateAsync<object>(Unpin);
+        try
+        {
+            await AssertInPlaceAsync(page);
+        }
+        finally
+        {
+            _ = await page.EvaluateAsync<object>(Repin);
+        }
+    }
+
+    private static async Task AssertInPlaceAsync(IPage page)
+    {
         var count = await page.EvaluateAsync<int>(Collect);
         Assert.True(count > 0, "The page shows no text to measure.");
         _ = await page.EvaluateAsync<object>(Hide, HideText);

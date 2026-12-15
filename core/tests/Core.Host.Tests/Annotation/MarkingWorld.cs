@@ -42,6 +42,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
         Taxonomy = taxonomy;
         (Item, OtherItem) = items;
         Forms = new MarkingForms(Clock);
+        Opened = new OpenedForms(Clock);
     }
 
     /// <summary>The rehearsal taxonomy the start loaded.</summary>
@@ -63,12 +64,15 @@ internal sealed class MarkingWorld : IAsyncDisposable
     /// <summary>The loads of the form the host keeps.</summary>
     internal MarkingForms Forms { get; private set; }
 
+    /// <summary>The forms the screen opened, which the host keeps as it keeps the loads.</summary>
+    internal OpenedForms Opened { get; private set; }
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private SessionedHost Host => host ?? throw new InvalidOperationException("The world serves only once its host started.");
 
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions and the host it is given and lets go of them with itself.")]
-    internal static async Task<MarkingWorld> CreateAsync(string rehearsal)
+    internal static async Task<MarkingWorld> CreateAsync(string rehearsal = RehearsalFolders.First)
     {
         var taxonomy = new RehearsalTaxonomy(rehearsal);
         var submissions = await SubmissionWorld.CreateAsync(labels: ReversalScreensWorld.Labels);
@@ -106,20 +110,21 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
-                .AddTransient(_ => new MarkingDesk(kept, world.Mechanism, world.Forms)),
+                .AddTransient(_ => new MarkingDesk(kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened),
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
                 MarkingFormEndpoint.Map(routes);
                 MarkingEndpoint.Map(routes);
+                MarkingScreensEndpoint.Map(routes);
             },
             Token);
         world.session = world.host.Sessions.Open(SubmissionWorld.Person);
         return world;
     }
 
-    /// <summary>Loses every load of the form, as a restart of the host does.</summary>
-    internal void Restart() => Forms = new MarkingForms(Clock);
+    /// <summary>Loses every load and every opening of the form, as a restart of the host does.</summary>
+    internal void Restart() => (Forms, Opened) = (new MarkingForms(Clock), new OpenedForms(Clock));
 
     /// <summary>A material of the form given in an accepted batch of its own in the domain of the session, of one item with the pseudonymized text given, assigned to who annotates there.</summary>
     internal async Task<(long Batch, long Item)> MaterialAsync(string form, string text)
@@ -163,6 +168,36 @@ internal sealed class MarkingWorld : IAsyncDisposable
         using var response = await Host.PostAsync(MarkingEndpoint.Route, json, session, Token);
         return (response.StatusCode, await BodyAsync(response));
     }
+
+    /// <summary>The submissions the world is built on, whose chain a test holds.</summary>
+    internal SubmissionWorld Submissions => submissions;
+
+    /// <summary>The screen of the item given as the browser asks it, as the person of the session unless another is given, with the mark of its query; with fields, the form posted, a field as often as it comes, until the browser leaves.</summary>
+    internal async Task<Reply> ScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null, string mark = "", CancellationToken leaving = default)
+    {
+        using var request = new HttpRequestMessage(fields is null ? HttpMethod.Get : HttpMethod.Post, new Uri($"{ScreenPaths.MarkingItemOf(item)}?{mark}", UriKind.Relative));
+        request.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);
+        request.Content = fields is null ? null : new FormUrlEncodedContent(fields);
+        using var response = await Host.SendAsync(request, person is { } other ? Host.Sessions.Open(other) : session, encrypted: true, leaving == default ? Token : leaving);
+        return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
+    }
+
+    /// <summary>Another person who annotates in the domain of the session, with every item of it assigned.</summary>
+    internal async Task<long> SecondPersonAsync()
+    {
+        await submissions.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-active-2', 'Anotação')");
+        var person = long.Parse(Assert.Single(await ReadAsync("SELECT max(id)::text FROM public.person")), CultureInfo.InvariantCulture);
+        await SeededGrants.GrantAsync(submissions.Database, person, SubmissionWorld.NameOf(SubmissionWorld.Domain), "Anotação");
+        await SeededAssignments.EveryoneAsync(submissions.Database, SubmissionWorld.Domain);
+        return person;
+    }
+
+    /// <summary>Makes the chain refuse the event of every annotation from now on.</summary>
+    internal Task RefuseInTheChainAsync() =>
+        submissions.Database.ExecuteAsSuperuserAsync(
+            "CREATE FUNCTION public.zqx_chain_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + "BEGIN RAISE EXCEPTION 'broken' USING ERRCODE = 'CE002'; END $f$; "
+            + "CREATE TRIGGER zqx_chain_refuses BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = 'annotation_recorded') EXECUTE FUNCTION public.zqx_chain_refuses()");
 
     /// <summary>Another accepted item of the domain of the session, written after the assignments, so nobody has it.</summary>
     internal async Task<long> ItemNotAssignedAsync()

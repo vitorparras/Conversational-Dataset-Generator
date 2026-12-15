@@ -1,0 +1,299 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Core.Annotation.Suggesting;
+using Core.Host.Endpoints;
+using Core.Host.Screens;
+using Core.Host.Tests.Annotation;
+using Core.Host.Tests.Submissions;
+using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Annotation;
+
+namespace Core.Host.Tests.Annotating;
+
+/// <summary>
+/// The form of annotation posted behind the real gates, recorded by the same way as the route of annotation: what is recorded comes back by the address, what is refused comes back as
+/// it was marked, the page sent again records nothing more, and an opening serves only the person and the item it was shown to.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed partial class MarkingFormRouteTests
+{
+    private const string Rows =
+        "SELECT concat_ws('|', replace(categories, E'\\n', ','), coalesce(principal, '-'), coalesce(replace(axis_values, E'\\n', ','), '-'), provenance) FROM content.annotation ORDER BY id";
+
+    private const string MissingPrincipal = "Escolha a principal, ou o empate entre as marcadas.";
+
+    private const string Expired = "O formulário venceu e este envio não gravou nada.";
+
+    private static readonly string[] Three = ["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b"];
+
+    [DatabaseFact]
+    public async Task ThreeCategoriesWithAPrincipalAreRecorded()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+
+        var sent = await world.ScreenAsync(world.Item, Marked(opening, Three, "zqx-cat-a1"));
+
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.MarkingItemOf(world.Item) + "?gravada"), (sent.Status, sent.Location));
+        Assert.Equal(["zqx-cat-a,zqx-cat-a1,zqx-cat-b|zqx-cat-a1|zqx-eixo/alto|created"], await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task MissingPrincipalReturnsTheFormWithTheMarks()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+
+        var refused = await world.ScreenAsync(world.Item, Marked(opening, ["zqx-cat-a", "zqx-cat-b"], principal: null));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Contains(MissingPrincipal, refused.Page, StringComparison.Ordinal);
+        Assert.Equal(["zqx-cat-a", "zqx-cat-b", "alto"], CheckedIn(refused.Page));
+        Assert.Empty(await world.ReadAsync(Rows));
+
+        // What came back is the same opening, so the correction records on it.
+        Assert.Equal(opening, OpeningOf(refused));
+        Assert.Equal(HttpStatusCode.SeeOther, (await world.ScreenAsync(world.Item, Marked(opening, ["zqx-cat-a", "zqx-cat-b"], "zqx-cat-b"))).Status);
+        Assert.Equal(["zqx-cat-a,zqx-cat-b|zqx-cat-b|zqx-eixo/alto|created"], await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task EachOtherFieldMissingIsNamed()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+        (IEnumerable<KeyValuePair<string, string>> Sent, string Said)[] cases =
+        [
+            (Marked(opening, [], principal: null), "Marque pelo menos uma categoria."),
+            (Marked(opening, ["zqx-cat-a"], "zqx-cat-b"), "A principal precisa ser uma das categorias marcadas."),
+            (Marked(opening, ["zqx-cat-a"], MarkingForm.Tie), "O empate pede pelo menos duas categorias marcadas."),
+            (Marked(opening, ["zqx-cat-a"], "zqx-cat-a", axis: null), "Escolha um valor para zqx-eixo."),
+            (Marked(opening, ["zqx-cat-z"], "zqx-cat-z"), "o que chegou não cabe na taxonomia em vigor"),
+        ];
+
+        foreach (var (sent, said) in cases)
+        {
+            var refused = await world.ScreenAsync(world.Item, sent);
+
+            Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+            Assert.Contains(said, refused.Page, StringComparison.Ordinal);
+        }
+
+        Assert.Empty(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task RepeatedPostRecordsOnce()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var sent = Marked(OpeningOf(await world.ScreenAsync(world.Item)), Three, "zqx-cat-b");
+
+        var together = await Task.WhenAll(world.ScreenAsync(world.Item, sent), world.ScreenAsync(world.Item, sent));
+        var after = await world.ScreenAsync(world.Item, sent);
+
+        Assert.All(together, reply => Assert.Equal(HttpStatusCode.SeeOther, reply.Status));
+        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.MarkingItemOf(world.Item) + "?gravada=antes"), (after.Status, after.Location));
+        Assert.Single(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task SendingTheBrowserAbandonsIsStillRecorded()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var sent = Marked(OpeningOf(await world.ScreenAsync(world.Item)), Three, "zqx-cat-b");
+        using var leaving = new CancellationTokenSource();
+
+        var abandoned = await SubmissionContention.WhilePendingAsync(
+            world.Submissions, () => Record.ExceptionAsync(() => world.ScreenAsync(world.Item, sent, leaving: leaving.Token)).AsTask(), leaving.Cancel);
+
+        Assert.IsAssignableFrom<OperationCanceledException>(abandoned);
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while ((await world.ReadAsync(Rows)).Count == 0)
+        {
+            Assert.True(DateTimeOffset.UtcNow < deadline, "The sending the browser abandoned was never recorded.");
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(HttpStatusCode.SeeOther, (await world.ScreenAsync(world.Item, sent)).Status);
+        Assert.Single(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task OpeningOfAnotherItemIsRefused()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, another) = await world.MaterialAsync("document", "zqx-pseudonimizado-c");
+        var opening = OpeningOf(await world.ScreenAsync(another));
+
+        var refused = await world.ScreenAsync(world.Item, Marked(opening, Three, "zqx-cat-a"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Contains(Expired, refused.Page, StringComparison.Ordinal);
+        Assert.NotEqual(opening, OpeningOf(refused));
+        Assert.Empty(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task OpeningOfAnotherPersonIsRefused()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var second = await world.SecondPersonAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+
+        var refused = await world.ScreenAsync(world.Item, Marked(opening, Three, "zqx-cat-a"), second);
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Contains(Expired, refused.Page, StringComparison.Ordinal);
+        Assert.Empty(await world.ReadAsync(Rows));
+
+        // The opening is still good for who it was shown to.
+        Assert.Equal(HttpStatusCode.SeeOther, (await world.ScreenAsync(world.Item, Marked(opening, Three, "zqx-cat-a"))).Status);
+    }
+
+    [DatabaseFact]
+    public async Task OpeningLostInARestartComesBackWithTheMarks()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+        world.Restart();
+
+        var refused = await world.ScreenAsync(world.Item, Marked(opening, ["zqx-cat-b"], "zqx-cat-b"));
+        var sent = await world.ScreenAsync(world.Item, Marked(OpeningOf(refused), ["zqx-cat-b"], "zqx-cat-b"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Contains(Expired, refused.Page, StringComparison.Ordinal);
+        Assert.Equal(["zqx-cat-b", "zqx-cat-b", "alto"], CheckedIn(refused.Page));
+        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        Assert.Single(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task TieIsRecordedWithItsPrincipalDerived()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+
+        var sent = await world.ScreenAsync(world.Item, Marked(OpeningOf(await world.ScreenAsync(world.Item)), ["zqx-cat-a", "zqx-cat-b"], MarkingForm.Tie));
+
+        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        Assert.Equal(["zqx-cat-a,zqx-cat-b|zqx-cat-a|zqx-eixo/alto|created"], await world.ReadAsync(Rows));
+        Assert.Equal(["true"], await world.ReadAsync("SELECT principal_derived::text FROM content.annotation"));
+    }
+
+    [DatabaseFact]
+    public async Task DomainWithoutAxesIsRecordedWithNone()
+    {
+        var folder = Directory.CreateTempSubdirectory("zqx-taxonomy-");
+        try
+        {
+            const string Name = "zqx-domain-a.json";
+            var rehearsal = await File.ReadAllTextAsync(Path.Combine(TaxonomyFiles.Folder, Name), TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, Name), AxesOfTheFile().Replace(rehearsal, "\"axes\": [],"), TestContext.Current.CancellationToken);
+            await using var world = await MarkingWorld.CreateAsync(folder.FullName);
+            var page = await world.ScreenAsync(world.Item);
+
+            var sent = await world.ScreenAsync(world.Item, Marked(OpeningOf(page), ["zqx-cat-a"], "zqx-cat-a", axis: null));
+
+            Assert.DoesNotContain("Dimensões", page.Page, StringComparison.Ordinal);
+            Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+            Assert.Equal(["zqx-cat-a|zqx-cat-a|-|created"], await world.ReadAsync(Rows));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [DatabaseFact]
+    public async Task ProvenanceComesFromTheLoadKeptByTheServer()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        world.Mechanism = SuggestionMechanism.Exercise;
+        var page = await world.ScreenAsync(world.Item);
+        Assert.Empty(CheckedIn(page.Page));
+
+        var sent = await world.ScreenAsync(world.Item, Marked(OpeningOf(page), ["zqx-cat-a"], "zqx-cat-a"));
+
+        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        Assert.Equal(["zqx-cat-a|zqx-cat-a|zqx-eixo/alto|accepted"], await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task ItemNoLongerAssignedRecordsNothing()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+        await world.RemoveAssignmentAsync(world.Item);
+
+        var refused = await world.ScreenAsync(world.Item, Marked(opening, Three, "zqx-cat-a"));
+
+        Assert.Equal(HttpStatusCode.NotFound, refused.Status);
+        Assert.Empty(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task ChainThatRefusesGivesTheFormBackToSendAgain()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+        await world.RefuseInTheChainAsync();
+
+        var refused = await world.ScreenAsync(world.Item, Marked(opening, ["zqx-cat-b"], "zqx-cat-b"));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.Status);
+        Assert.Contains("A anotação não foi gravada.", refused.Page, StringComparison.Ordinal);
+        Assert.Equal(opening, OpeningOf(refused));
+        Assert.Equal(["zqx-cat-b", "zqx-cat-b", "alto"], CheckedIn(refused.Page));
+        Assert.Empty(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task AddressSaysWhatBecameOfTheAnnotation()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var sent = Marked(OpeningOf(await world.ScreenAsync(world.Item)), Three, "zqx-cat-a");
+
+        var before = await world.ScreenAsync(world.Item);
+        _ = await world.ScreenAsync(world.Item, sent);
+        var now = await world.ScreenAsync(world.Item, mark: "gravada");
+        var again = await world.ScreenAsync(world.Item, mark: "gravada=antes");
+
+        Assert.DoesNotContain(MarkingScreen.RecordedNow, before.Page, StringComparison.Ordinal);
+        Assert.Contains(MarkingScreen.RecordedNow, now.Page, StringComparison.Ordinal);
+        Assert.Contains(MarkingScreen.RecordedBefore, again.Page, StringComparison.Ordinal);
+    }
+
+    private static List<KeyValuePair<string, string>> Marked(string opening, IEnumerable<string> categories, string? principal, string? axis = "alto")
+    {
+        List<KeyValuePair<string, string>> fields = [new(MaterialText.ActKey, MarkingForm.RecordAct), new(MarkingForm.OpeningField, opening)];
+        fields.AddRange(categories.Select(category => new KeyValuePair<string, string>(MarkingForm.ChoiceField, category)));
+        if (principal is not null)
+        {
+            fields.Add(new(MarkingForm.PrincipalField, principal));
+        }
+
+        if (axis is not null)
+        {
+            fields.Add(new(MarkingForm.AxisFieldOf("zqx-eixo"), axis));
+        }
+
+        return fields;
+    }
+
+    private static string OpeningOf(Reply reply) => Assert.Single(Opening().Matches(reply.Page)).Groups[1].Value;
+
+    /// <summary>The value of every box and option of the form that comes checked, in the order of the page.</summary>
+    private static IEnumerable<string> CheckedIn(string page) =>
+        Choices().Matches(page[page.IndexOf($"id=\"{MarkingForm.Id}\"", StringComparison.Ordinal)..]).Select(choice => choice.Value).Where(choice => choice.Contains(" checked", StringComparison.Ordinal)).Select(choice => ValueIn().Match(choice).Groups[1].Value);
+
+    [GeneratedRegex("name=\"abertura\" value=\"([0-9a-f]{64})\"")]
+    private static partial Regex Opening();
+
+    [GeneratedRegex("<input[^>]*type=\"(?:checkbox|radio)\"[^>]*>")]
+    private static partial Regex Choices();
+
+    [GeneratedRegex(" value=\"([^\"]*)\"")]
+    private static partial Regex ValueIn();
+
+    [GeneratedRegex("\"axes\": \\[.*?\\r?\\n  \\],", RegexOptions.Singleline)]
+    private static partial Regex AxesOfTheFile();
+}

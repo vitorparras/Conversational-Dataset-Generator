@@ -63,8 +63,7 @@ internal static class MarkingFormEndpoint
         }
 
         var target = new ServedForm(RequestReader.ReaderOf(context), domain.Id, asked.Item, asked.Batch);
-        if (!await MarkingTarget.IsMineAsync(store, assignments, target, context.RequestAborted)
-            || (asked.Item is { } item && !await store.ReachesAsync(target.Reader, target.Domain, item, context.RequestAborted)))
+        if (!await MarkingTarget.IsMineAsync(store, assignments, target, context.RequestAborted))
         {
             return NotFound();
         }

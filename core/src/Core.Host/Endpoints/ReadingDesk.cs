@@ -45,9 +45,17 @@ internal sealed class ReadingDesk
     internal Task<long> ReadingsAsync(long reader, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken) =>
         new ItemReadings(source).CountAsync(ContentActor.Person(reader), domainId, items, cancellationToken);
 
-    /// <summary>The texts of the items given, opened all or nothing; none when the key cannot be read, and then nothing was read.</summary>
+    /// <summary>
+    /// The texts of the items given, opened all or nothing, as items that do not exist when one of them is not assigned to the person; none when the key cannot be read, and then
+    /// nothing was read.
+    /// </summary>
     internal async Task<BlockRead?> OpenAsync(long reader, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken)
     {
+        if (!await assignments.AreMineAsync(domainId, reader, items, cancellationToken).ConfigureAwait(false))
+        {
+            return new BlockRead { Outcome = ContentReadOutcome.NotFound };
+        }
+
         if (startup.GetService<IMasterKeySource>() is not { } keys)
         {
             return null;

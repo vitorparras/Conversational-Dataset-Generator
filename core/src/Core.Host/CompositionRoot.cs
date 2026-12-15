@@ -236,7 +236,7 @@ internal static class CompositionRoot
     }
 
     /// <summary>The web host with everything the configuration decides: its address, logging, the file destination, the recognizer and the versions the checks confirmed.</summary>
-    private static WebApplicationBuilder Prepared(ConfigurationLoadResult loaded, ILoggerProvider? fileLog, TimeSpan analyzeTimeout, System.Collections.IEnumerable checks)
+    internal static WebApplicationBuilder Prepared(ConfigurationLoadResult loaded, ILoggerProvider? fileLog, TimeSpan analyzeTimeout, System.Collections.IEnumerable checks)
     {
         var builder = ClosedBuilder(loaded.Values[HostConfiguration.UrlsPath]);
         _ = builder.Services.Configure<CookiePolicyOptions>(TransportSecurity.CookiePolicy);

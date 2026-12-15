@@ -479,6 +479,9 @@ internal sealed class RerunCase
     /// <summary>The person who annotates in the domain.</summary>
     public Task<long> AnnotatorAsync() => PersonAsync("zqx-annotator");
 
+    /// <summary>Assigns every item the domain holds now to who annotates in it.</summary>
+    public Task AssignAsync() => SeededAssignments.EveryoneAsync(database, DomainId);
+
     /// <summary>The person who curates the domain, and empties an item of it.</summary>
     public Task<long> CuratorAsync() => PersonAsync("zqx-curator");
 

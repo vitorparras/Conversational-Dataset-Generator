@@ -77,6 +77,20 @@ public sealed class Assignments
             ContentActor.Person(personId), domainId, (ContentQueries.ReadAssignmentsInForce, [PersonOf(personId), ItemOf(itemId)]), row => row.GetInt64(0), cancellationToken)
             .ConfigureAwait(false)).Count > 0;
 
+    /// <summary>Whether every one of the items is assigned to the person, so that a block of a material is opened whole or not at all.</summary>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="personId">The person, who reads their own.</param>
+    /// <param name="items">The items.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<bool> AreMineAsync(int domainId, long personId, IReadOnlyList<long> items, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        Bound[] values = [PersonOf(personId), new("items", AssignmentWriting.IdentifierArray, items.ToArray())];
+        var mine = await ReadingAsync(
+            ContentActor.Person(personId), domainId, (ContentQueries.ReadAssignedAmong, values), row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
+        return !items.Except(mine).Any();
+    }
+
     /// <summary>How far the item is, for who curates the domain; never for who annotates, who sees only their own part. Null for an item the domain does not hold.</summary>
     /// <param name="domainId">The domain.</param>
     /// <param name="itemId">The item.</param>

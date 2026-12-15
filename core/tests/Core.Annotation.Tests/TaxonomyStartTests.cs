@@ -1,11 +1,9 @@
 using System.Globalization;
 using System.Security.Cryptography;
-using Core.Annotation;
-using Core.Host.Tests.Privacy;
 using Core.Platform.Startup;
 using Core.Tests.Support.Annotation;
 
-namespace Core.Host.Tests.Annotation;
+namespace Core.Annotation.Tests;
 
 /// <summary>
 /// The taxonomy of each domain is loaded from its file before the host serves (#120, decision 0004): a file missing, malformed or incoherent refuses the start naming the file and
@@ -238,7 +236,7 @@ public sealed class TaxonomyStartTests : IDisposable
     public void Dispose() => Directory.Delete(folder, recursive: true);
 
     private static string Rehearsal(string domain, string folder = RehearsalFolders.First) =>
-        File.ReadAllText(Path.Combine(RepositoryFiles.Root(), "core", "tests", "fixtures", folder, domain + ".json"));
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, folder, domain + ".json"));
 
     private void Write(string domain, string content) => File.WriteAllText(Path.Combine(folder, domain + ".json"), content);
 

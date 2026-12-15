@@ -936,11 +936,15 @@
             "description": "The load of the form the label was chosen on, which says what was suggested there."
           },
           "provenance": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "description": "A provenance the sender declares: accepted so that it is not refused, and never read, since the core derives it."
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A provenance the sender declares: accepted in any type so that it is not refused, and never read, since the core derives it.",
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -1274,6 +1278,7 @@
         ],
         "description": "What the installation declares itself to be, shown by the name the configuration takes."
       },
+      "JsonElement": { },
       "OpenedMarking": {
         "required": [
           "load",

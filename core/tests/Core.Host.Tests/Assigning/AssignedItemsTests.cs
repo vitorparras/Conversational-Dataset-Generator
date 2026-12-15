@@ -9,7 +9,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Tests.Fixtures;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 
 namespace Core.Host.Tests.Assigning;
 
@@ -22,6 +22,10 @@ public sealed class AssignedItemsTests
 {
     private const string Events =
         "SELECT concat_ws('|', item_kind, item_id, reference, coalesce(actor_person_id::text, 'system')) FROM public.custody_event WHERE step = 'assignment_made' ORDER BY sequence";
+
+    private const string InForce = "SELECT count(*)::text FROM content.assignment WHERE removed_at IS NULL";
+
+    private const string RemovedByTheGrant = "SELECT count(*)::text FROM public.custody_event WHERE step = 'assignment_removed' AND item_kind = 'domain_grant'";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -96,27 +100,73 @@ public sealed class AssignedItemsTests
     }
 
     [DatabaseFact]
+    public async Task BlockWithAnItemNotAssignedIsNotOpened()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync(refusals: true);
+        var items = await world.MaterialAsync("document", ("zqx secao minha", new ItemStructure(0)), ("zqx secao alheia", new ItemStructure(1)));
+        var readings = new Dictionary<string, string> { ["leituras"] = "0" };
+        var request = new AssignmentRequest(SubmissionWorld.Domain, items[1], ReversalScreensWorld.Annotator, world.Curator);
+        var assignments = new Assignments(world.Submissions.DataSource, TimeProvider.System);
+        const string Read = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
+
+        var removed = await assignments.RemoveAsync(request, Token);
+        var refused = await world.PostAsync(ScreenPaths.MarkingItemOf(items[0]), readings, ReversalScreensWorld.Annotator);
+        var unread = await world.ScalarAsync(Read);
+        var assigned = await assignments.AssignAsync(request, Token);
+        var opened = await world.PostAsync(ScreenPaths.MarkingItemOf(items[0]), readings, ReversalScreensWorld.Annotator);
+
+        Assert.Equal((AssignmentOutcome.Removed, AssignmentOutcome.Assigned), (removed.Outcome, assigned.Outcome));
+        Assert.Equal((HttpStatusCode.NotFound, "0"), (refused.Status, unread));
+        Assert.DoesNotContain("zqx secao", refused.Page, StringComparison.Ordinal);
+        Assert.Equal((HttpStatusCode.OK, "2"), (opened.Status, await world.ScalarAsync(Read)));
+    }
+
+    [DatabaseFact]
     public async Task GrantPastItsEndLosesItsItemsInTheDailyRound()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
+        await PastTheEndAsync(world);
+        var before = await world.ScalarAsync(InForce);
+
+        var log = await RoundAsync(world);
+
+        Assert.Equal(("1", "0", "1"), (before, await world.ScalarAsync(InForce), await world.ScalarAsync(RemovedByTheGrant)));
+        Assert.DoesNotContain(log, line => line.StartsWith("Warning", StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task RoundWhoseWarningFailsStillRemovesTheItemsOfTheGrantPastItsEnd()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        await PastTheEndAsync(world);
+        await world.Submissions.Database.ExecuteAsSuperuserAsync("ALTER TABLE public.person_notice RENAME TO zqx_notice");
+
+        var log = await RoundAsync(world);
+
+        Assert.Equal(("0", "1"), (await world.ScalarAsync(InForce), await world.ScalarAsync(RemovedByTheGrant)));
+        Assert.Contains("O aviso de concessões perto do fim não rodou", Assert.Single(log, line => line.StartsWith("Warning", StringComparison.Ordinal)), StringComparison.Ordinal);
+    }
+
+    // An item of the annotator, whose grant in the domain ended a day ago.
+    private static async Task PastTheEndAsync(ReversalScreensWorld world)
+    {
         _ = await MaterialAsync(world);
         await world.Submissions.Database.ExecuteAsSuperuserAsync(
             "ALTER TABLE public.domain_grant DISABLE TRIGGER domain_grant_only_revoked; UPDATE public.domain_grant SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 day' "
             + $"WHERE person_id = {ReversalScreensWorld.Annotator}; ALTER TABLE public.domain_grant ENABLE ALWAYS TRIGGER domain_grant_only_revoked");
-        const string InForce = "SELECT count(*)::text FROM content.assignment WHERE removed_at IS NULL";
-        var before = await world.ScalarAsync(InForce);
+    }
 
-        using var service = new GrantEndingService(world.Submissions.DataSource, 7, TimeProvider.System, NullLogger<GrantEndingService>.Instance);
+    // One round of the service, over when it waits on the clock for the next one; what it wrote in the log.
+    private static async Task<IReadOnlyList<string>> RoundAsync(ReversalScreensWorld world)
+    {
+        var clock = new TimerAnnouncingClock(DateTimeOffset.UtcNow);
+        using var log = new RecordedLog();
+        using var factory = LoggerFactory.Create(builder => builder.AddProvider(log));
+        using var service = new GrantEndingService(world.Submissions.DataSource, 7, clock, factory.CreateLogger<GrantEndingService>());
         await service.StartAsync(Token);
-        using var patience = CancellationTokenSource.CreateLinkedTokenSource(Token);
-        patience.CancelAfter(TimeSpan.FromSeconds(20));
-        while (await world.ScalarAsync(InForce) != "0")
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(100), patience.Token);
-        }
-
+        await clock.TimerCreated.WaitAsync(TimeSpan.FromSeconds(60), Token);
         await service.StopAsync(Token);
-        Assert.Equal(("1", "1"), (before, await world.ScalarAsync("SELECT count(*)::text FROM public.custody_event WHERE step = 'assignment_removed' AND item_kind = 'domain_grant'")));
+        return log.Lines;
     }
 
     private static string Without(string page, long item) => page.Replace(ScreenPaths.MarkingItemOf(item), "/zqx", StringComparison.Ordinal);

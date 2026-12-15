@@ -254,7 +254,7 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
                 _ = dropped.TrySetResult();
             }
         };
-        await tab.Page.Context.SetOfflineAsync(true);
+        await tab.DisconnectAsync();
         await tab.Page.Locator(First).CheckAsync();
         await dropped.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 

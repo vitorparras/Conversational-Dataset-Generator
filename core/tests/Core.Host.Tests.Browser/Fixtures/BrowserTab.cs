@@ -6,7 +6,7 @@ namespace Core.Host.Tests.Browser.Fixtures;
 /// <summary>
 /// One page of a context of its own, so that no test sees the cookies or the storage of another; closed with the object, which then fails the test when the console of
 /// the page logged an error or a script failed (a refusal of the policy of content among them). The line of the browser for an answer whose status was not a success is
-/// not one: it reports the status the test asked the host for. Nor is the line for a request with no connection, which only a test that takes the connection away sees.
+/// not one: it reports the status the test asked the host for. Nor is the line for a request with no connection, in the one page whose test took it away.
 /// </summary>
 internal sealed class BrowserTab : IAsyncDisposable
 {
@@ -16,13 +16,15 @@ internal sealed class BrowserTab : IAsyncDisposable
     private readonly IBrowserContext context;
     private readonly ConcurrentQueue<string> errors = new();
 
+    private volatile bool disconnected;
+
     private BrowserTab(IBrowserContext context, IPage page)
     {
         this.context = context;
         Page = page;
         page.Console += (_, message) =>
         {
-            if (message.Type == "error" && !message.Text.StartsWith(StatusShown, StringComparison.Ordinal) && message.Text != DisconnectedShown)
+            if (message.Type == "error" && !message.Text.StartsWith(StatusShown, StringComparison.Ordinal) && !(disconnected && message.Text == DisconnectedShown))
             {
                 errors.Enqueue(message.Text);
             }
@@ -44,6 +46,13 @@ internal sealed class BrowserTab : IAsyncDisposable
             await context.DisposeAsync();
             throw;
         }
+    }
+
+    /// <summary>Takes the connection of the page away; only from here on the line of the browser for a request without one is no error of this page.</summary>
+    public Task DisconnectAsync()
+    {
+        disconnected = true;
+        return context.SetOfflineAsync(true);
     }
 
     public async ValueTask DisposeAsync()

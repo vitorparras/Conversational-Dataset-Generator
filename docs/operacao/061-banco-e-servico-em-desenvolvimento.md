@@ -68,7 +68,8 @@ como pedem [0041](../decisoes/0041-distribuicao-do-servico-de-linguagem.md) e
 [0043](../decisoes/0043-quem-escuta-na-porta-prova-o-segredo.md). `GRANTS_MAXIMUM_DAYS` e
 `GRANTS_NOTICE_LEAD` levam `Grants:MaximumDays` e `Grants:NoticeLead`, obrigatórias ao servir
 ([060](060-configuracao-do-nucleo.md)); faltando uma no `.env`, o compose recusa subir. O mesmo vale
-para `INGESTION_REVIEW_SAMPLE_SIZE`, que leva `Ingestion:ReviewSampleSize`: sem ela, o sorteio da
+para `ANNOTATION_DRAFT_LIFETIME`, que leva `Annotation:DraftLifetime`, o prazo do rascunho, e para
+`INGESTION_REVIEW_SAMPLE_SIZE`, que leva `Ingestion:ReviewSampleSize`: sem ela, o sorteio da
 amostra de um lote é recusado. `CUSTODY_LAST_RECOVERY_TEST` e `CUSTODY_HOLDER` levam
 `Custody:LastRecoveryTest` e `Custody:Holder`, que a instalação real declara ([060](060-configuracao-do-nucleo.md)):
 como o compose não distingue o tipo e o núcleo recusa valor vazio, ele as exige também na

@@ -21,6 +21,7 @@ internal static class HostRefusals
         .. PasswordConfiguration.Refusals(values),
         .. SessionConfiguration.Refusals(values),
         .. GrantLimitsConfiguration.Refusals(values),
+        .. DraftConfiguration.Refusals(values),
         .. ChangeDeadlineConfiguration.Refusals(values),
         .. AdmissionConfiguration.Refusals(values),
         .. MetricsConfiguration.Refusals(values),

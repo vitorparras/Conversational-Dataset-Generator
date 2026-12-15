@@ -10,6 +10,7 @@ using Core.Host.Operators;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
@@ -21,6 +22,7 @@ using Core.Tests.Support.Annotation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Npgsql;
 
 namespace Core.Host.Tests.Annotation;
 
@@ -31,6 +33,8 @@ namespace Core.Host.Tests.Annotation;
 /// </summary>
 internal sealed class MarkingWorld : IAsyncDisposable
 {
+    private static readonly TimeSpan DraftLifetime = TimeSpan.FromDays(7);
+
     private readonly SubmissionWorld submissions;
 
     private SessionedHost? host;
@@ -104,6 +108,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
+                .AddSingleton(new AnnotationDrafts(source, DraftLifetime))
                 .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
                 .AddTransient(_ => new MarkingDesk(world.kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened),
@@ -113,6 +118,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 MarkingFormEndpoint.Map(routes);
                 MarkingEndpoint.Map(routes);
                 MarkingScreensEndpoint.Map(routes);
+                MarkingDraftEndpoint.Map(routes);
             },
             Token);
         world.session = world.host.Sessions.Open(SubmissionWorld.Person);
@@ -187,6 +193,24 @@ internal sealed class MarkingWorld : IAsyncDisposable
         request.Content = fields is null ? null : new FormUrlEncodedContent(fields);
         using var response = await Host.SendAsync(request, person is { } other ? Host.Sessions.Open(other) : session, encrypted: true, leaving == default ? Token : leaving);
         return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
+    }
+
+    /// <summary>Sends the fields of the form as the draft of the item given, as the page does in the background, as the person of the session unless another is given.</summary>
+    internal async Task<HttpStatusCode> KeepDraftAsync(long item, IEnumerable<KeyValuePair<string, string>> fields, long? person = null)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, new Uri(ScreenPaths.MarkingDraftOf(item), UriKind.Relative)) { Content = new FormUrlEncodedContent(fields) };
+        using var response = await Host.SendAsync(request, person is { } other ? Host.Sessions.Open(other) : session, encrypted: true, Token);
+        Assert.Empty(response.StatusCode == HttpStatusCode.NoContent ? await response.Content.ReadAsStringAsync(Token) : string.Empty);
+        return response.StatusCode;
+    }
+
+    /// <summary>The value the statement reads of the drafts past the policy of their table, which hides them from the owner too.</summary>
+    [SuppressMessage("Security", "CA2100:Review SQL queries for security vulnerabilities", Justification = "The statements are constants of the tests, never input.")]
+    internal async Task<string?> ReadDraftsAsync(string statement)
+    {
+        await using var connection = await Sql.OpenAsync(submissions.Database.SuperuserConnectionString);
+        await using var command = new NpgsqlCommand(statement, connection);
+        return (string?)await command.ExecuteScalarAsync(Token);
     }
 
     /// <summary>Another person of the function given in the domain of the session, who has every item of it when the function is the one of annotating.</summary>

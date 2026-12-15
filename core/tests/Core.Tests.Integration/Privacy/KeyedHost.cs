@@ -114,6 +114,7 @@ internal static partial class KeyedHost
         "--Session:AbsoluteTimeout=08:00:00",
         "--Grants:MaximumDays=90",
         "--Grants:NoticeLead=7",
+        "--Annotation:DraftLifetime=7.00:00:00",
         "--Ingestion:Conditions=restrita,intermediaria,permissiva",
         "--Metrics:SmallSliceLimits=zqx-domain-a=5,zqx-domain-b=5",
         $"--Taxonomy:Folder={TaxonomyFiles.Folder}",

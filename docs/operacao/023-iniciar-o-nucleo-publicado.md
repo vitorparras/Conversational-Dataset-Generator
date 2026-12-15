@@ -10,7 +10,8 @@ e [028](028-criar-primeira-pessoa.md) (a primeira pessoa, se for pelo comando), 
 Valores de 021, a trocar: `Passwords:WorkFactor` ([0047](../decisoes/0047-fator-de-trabalho-das-senhas.md)),
 de 600000 a 10000000 com `real` e de 1 a 10000000 com `demonstracao` (o bloco usa 100000);
 `Session:*` e `Passwords:ResetLinkLifetime`, prazos; `Passwords:ResetLinkAddress`, o endereço que as
-pessoas abrem; `Grants:*`, concessões; `Ingestion:Conditions`, condições de origem;
+pessoas abrem; `Grants:*`, concessões; `Annotation:DraftLifetime`, o prazo do rascunho;
+`Ingestion:Conditions`, condições de origem;
 `Ingestion:ReviewSampleSize`, o tamanho da amostra da revisão;
 `Metrics:SmallSliceLimits`, o recorte pequeno de cada domínio; `Taxonomy:Folder`, a pasta da
 taxonomia de cada domínio ([064](064-arquivo-da-taxonomia.md));
@@ -20,7 +21,7 @@ cadeia; `Custody:InstallationId`, de [024](024-arquivos-de-custodia-da-chave.md)
 ```
 : > /tmp/nucleo.saida
 cd /opt/cdg/nucleo
-( CDG_Database__Password="$(cat /tmp/senha-app)" CDG_Session__IdleTimeout=00:30:00 CDG_Session__AbsoluteTimeout=08:00:00 CDG_Grants__MaximumDays=90 CDG_Grants__NoticeLead=7 CDG_Ingestion__Conditions=restrita,intermediaria,permissiva CDG_Ingestion__ReviewSampleSize=5 CDG_Metrics__SmallSliceLimits=dominio-a=10,dominio-b=5 CDG_Taxonomy__Folder=/etc/cdg/taxonomia CDG_Custody__VerificationInterval=00:05:00 CDG_Custody__SealSituation=Manual CDG_Custody__InstallationId="$(cat /etc/cdg/custodia/instalacao)" ./Core.Host --Host:Urls=https://127.0.0.1:5080 \
+( CDG_Database__Password="$(cat /tmp/senha-app)" CDG_Session__IdleTimeout=00:30:00 CDG_Session__AbsoluteTimeout=08:00:00 CDG_Grants__MaximumDays=90 CDG_Grants__NoticeLead=7 CDG_Annotation__DraftLifetime=7.00:00:00 CDG_Ingestion__Conditions=restrita,intermediaria,permissiva CDG_Ingestion__ReviewSampleSize=5 CDG_Metrics__SmallSliceLimits=dominio-a=10,dominio-b=5 CDG_Taxonomy__Folder=/etc/cdg/taxonomia CDG_Custody__VerificationInterval=00:05:00 CDG_Custody__SealSituation=Manual CDG_Custody__InstallationId="$(cat /etc/cdg/custodia/instalacao)" ./Core.Host --Host:Urls=https://127.0.0.1:5080 \
   --Installation:Kind=demonstracao --Passwords:WorkFactor=100000 --Passwords:ResetLinkLifetime=01:00:00 --Passwords:ResetLinkAddress=https://127.0.0.1:5080 --MasterKey:File=/etc/cdg/custodia/chave \
   --MasterKey:LabelsFile=/etc/cdg/custodia/rotulos --MasterKey:EpochsFile=/etc/cdg/custodia/epocas --Tls:CertificateFile=/etc/cdg/tls/certificado.pem \
   --Tls:KeyFile=/etc/cdg/tls/chave.pem --Database:Host=db:5432 --Database:Name=cdg \

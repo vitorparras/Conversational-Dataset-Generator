@@ -43,6 +43,7 @@ public sealed record ContentActor
         SystemWork.SubmissionCleanUp => "submission_cleanup",
         SystemWork.Taxonomy => "taxonomy",
         SystemWork.Assignment => "assignment",
+        SystemWork.DraftDiscard => "draft_discard",
         _ => throw new ArgumentOutOfRangeException(nameof(work), work, "The work is not one the database knows."),
     };
 }

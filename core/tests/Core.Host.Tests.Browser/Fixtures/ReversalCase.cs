@@ -7,6 +7,7 @@ using Core.Host.Marking;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
@@ -78,11 +79,13 @@ internal sealed class ReversalCase : IAsyncDisposable
                         .AddSingleton(new MarkingDesk(kept, SuggestionMechanism.Exercise, new MarkingForms(TimeProvider.System)))
                         .AddSingleton(new OpenedForms(TimeProvider.System))
                         .AddSingleton(provider => new Annotations(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
-                        .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System)),
+                        .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
+                        .AddSingleton(provider => new AnnotationDrafts(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromDays(7))),
                 Screens = routes =>
                 {
                     BatchRoutes.Map(routes);
                     MarkingScreensEndpoint.Map(routes);
+                    MarkingDraftEndpoint.Map(routes);
                 },
                 Pipeline = (started, parts) =>
                 {

@@ -51,7 +51,8 @@ internal static class MarkingFormPost
     private static Posted Expired(MarkingSources sources, ServedForm target, MarkingForm.Marked given) =>
         new(null, MarkingFormPage.Open(sources, target) is { } opened ? opened with { Given = given, Refused = MarkingForm.Problem.Expired } : null);
 
-    private static MarkingForm.Marked GivenOf(IFormCollection form, Taxonomy inForce)
+    /// <summary>What the form carries as marked, judged by nothing; the axes are the ones of the taxonomy in force.</summary>
+    internal static MarkingForm.Marked GivenOf(IFormCollection form, Taxonomy inForce)
     {
         var axes = inForce.Axes.Select(axis => (axis.Id, Value: form[MarkingForm.AxisFieldOf(axis.Id)].ToString())).Where(axis => axis.Value.Length > 0);
         return new MarkingForm.Marked(Sent(form, MarkingForm.ChoiceField), Sent(form, MarkingForm.PrincipalField).FirstOrDefault(), axes.ToDictionary(axis => axis.Id, axis => axis.Value, StringComparer.Ordinal))

@@ -1,5 +1,5 @@
-// The client layer of the screens (decision 0010, 0052): swaps a region the markup declares, moves the focus after it
-// and fires a shortcut the markup declares. It decides nothing: every rule of the system answers on the server.
+// The client layer of the screens (decision 0084): swaps a region the markup declares, moves the focus after it,
+// fires a shortcut the markup declares and sends the draft of a form where the markup says. It decides nothing: every rule of the system answers on the server.
 (function () {
     "use strict";
 
@@ -135,18 +135,99 @@
         slot.textContent = slot.getAttribute("data-wait-text");
     });
 
+    // A form that declares where its draft is kept sends what it has there, in the background, at each change: one sending at a time, the last change always the last to go.
+    // Nothing on the page waits for the answer. What the connection dropped waits for the next change, for the connection to be back or for the page to close. The form itself
+    // leaves only after its last change arrived: leaving with the connection down would take the page away, and with it what was marked since.
+    var draft = { waiting: null, sending: null, held: null };
+
+    function release(form) {
+        form.removeAttribute("aria-busy");
+        var slot = document.getElementById(form.getAttribute("data-wait"));
+        if (slot) {
+            slot.textContent = "";
+        }
+        return slot;
+    }
+
+    function answerHeld(dropped) {
+        var held = draft.held;
+        if (!held) {
+            return;
+        }
+        draft.held = null;
+        var slot = release(held.form);
+        if (!dropped) {
+            held.form.requestSubmit(held.submitter);
+        } else if (slot) {
+            slot.textContent = slot.getAttribute("data-wait-dropped");
+        }
+    }
+
+    function sendDraft() {
+        if (draft.sending || !draft.waiting) {
+            return;
+        }
+        var next = draft.waiting;
+        var sending = new AbortController();
+        var settle = function (dropped) {
+            if (draft.sending !== sending) {
+                return;
+            }
+            draft.sending = null;
+            if (draft.waiting) {
+                sendDraft();
+                return;
+            }
+            if (dropped) {
+                draft.waiting = next;
+            }
+            answerHeld(dropped);
+        };
+        draft.waiting = null;
+        draft.sending = sending;
+        fetch(next.url, { method: "PUT", body: next.body, credentials: "same-origin", keepalive: true, signal: sending.signal }).then(
+            function () { settle(false); },
+            function () { settle(true); });
+    }
+
+    document.addEventListener("change", function (event) {
+        var form = event.target instanceof Element ? event.target.closest("form[data-draft]") : null;
+        if (!form) {
+            return;
+        }
+        draft.waiting = { url: form.getAttribute("data-draft"), body: new URLSearchParams(new FormData(form)) };
+        sendDraft();
+    });
+
+    window.addEventListener("online", sendDraft);
+
+    window.addEventListener("pagehide", function () {
+        draft.held = null;
+        if (draft.waiting) {
+            if (draft.sending) {
+                draft.sending.abort();
+            }
+            draft.sending = null;
+            sendDraft();
+        }
+    });
+
+    document.addEventListener("submit", function (event) {
+        var form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-draft") || event.defaultPrevented || !(draft.sending || draft.waiting)) {
+            return;
+        }
+        event.preventDefault();
+        draft.held = { form: form, submitter: event.submitter };
+        sendDraft();
+    });
+
     // A page brought back from the history of the browser is no longer waiting for anything.
     window.addEventListener("pageshow", function (event) {
         if (!event.persisted) {
             return;
         }
-        document.querySelectorAll("form[data-wait][aria-busy]").forEach(function (form) {
-            form.removeAttribute("aria-busy");
-            var slot = document.getElementById(form.getAttribute("data-wait"));
-            if (slot) {
-                slot.textContent = "";
-            }
-        });
+        document.querySelectorAll("form[data-wait][aria-busy]").forEach(release);
     });
 
     document.addEventListener("submit", function (event) {

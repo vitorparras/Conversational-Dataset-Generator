@@ -1,8 +1,8 @@
 # 018 — Telas de anotação e arbitragem
 
 > Descrição. 2026-11-04.
-> Estado no código: a N2 lê o item (#126) e grava a anotação pelo formulário (#127, #1388); as
-> rotas estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: a N2 lê o item (#126) e grava a anotação pelo formulário (#127, #1388), com
+> o rascunho do que ainda não foi gravado (#128); as rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de teclado são da
 [0010](../decisoes/0010-tecnologia-da-interface.md); os padrões comuns, da
@@ -60,10 +60,25 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   ([0058](../decisoes/0058-padrao-de-usabilidade-e-visual.md)): quem anota precisa do texto
   à vista enquanto marca.
 
+## O rascunho da N2 (#128)
+
+- A cada mudança, a página envia o formulário em segundo plano para `/anotar/itens/{id}/rascunho`,
+  por PUT, sem esperar resposta ([0084](../decisoes/0084-o-que-a-camada-de-cliente-faz.md)). O
+  servidor guarda um rascunho por pessoa e item: só identificadores da taxonomia e a opção de não
+  decidir, nunca texto do material. O formulário recusado também fica como rascunho.
+- Aberto o item de novo, o marcado volta, com "Rascunho, não gravado" junto ao título e o aviso com
+  o momento da última mudança. Volta só o que a taxonomia em vigor ainda tem.
+- Só quem marcou alcança o rascunho. Ele não entra em progresso, estado do item, cópia nem
+  exportação, e some quando a anotação é gravada.
+- O prazo é `Annotation:DraftLifetime` ([060](../operacao/060-configuracao-do-nucleo.md)). Vencido, o
+  rascunho não volta mais e é apagado. O de item que saiu da fila da pessoa também não volta, nem se
+  o item for atribuído a ela de novo.
+
 ## Observações
 
-- O atalho por categoria é a razão da camada de cliente: ela captura teclado, lê a seleção e
-  mostra retorno visual, sem regra de decisão. É o que o teste de navegador (#590) protege.
+- O atalho por categoria é a razão da camada de cliente, que não tem regra de decisão; a lista do
+  que ela faz está na [0084](../decisoes/0084-o-que-a-camada-de-cliente-faz.md). É o que o teste de
+  navegador (#590) protege.
 - A troca de região nunca recria o formulário em andamento, para consultar o manual sem perder o
   que não foi submetido (requisito 033).
 - Na reanotação cega o item parece normal: nenhuma marca que o identifica chega à página.

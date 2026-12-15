@@ -24,6 +24,12 @@ A pergunta que motivou, a decisão tomada, a razão, a data e quem decidiu.
 A razão importa mais que a decisão: casos parecidos aparecerão, e o que permite resolvê-los por
 analogia é o raciocínio, não a conclusão.
 
+## Onde se registra e se consulta
+
+A Curadoria do acervo registra em `/criterios`; a data é o instante do registro. Consulta-se na
+tela Taxonomia, na seção Critérios, e durante a anotação, no lugar do texto do item, sem perder o
+que já foi marcado. As duas mostram o que está em vigor; *Mostrar substituídas* traz as anteriores.
+
 ## Quando uma decisão muda
 
 Decisão de critério não se edita. Uma nova substitui a anterior, com data, e as anotações feitas sob

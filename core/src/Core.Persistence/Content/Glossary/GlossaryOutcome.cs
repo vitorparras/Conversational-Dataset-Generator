@@ -15,6 +15,9 @@ public enum GlossaryOutcome
     /// <summary>The entry to be replaced is not in force in the domain, and nothing was written.</summary>
     NotInForce,
 
+    /// <summary>A doubt the entry answers is not open any more, and nothing was written: the entry and the end of its doubts are recorded together or not at all.</summary>
+    DoubtNotOpen,
+
     /// <summary>The example occurs, whole, in the material of the domain, and nothing was written.</summary>
     ExampleInTheMaterial,
 

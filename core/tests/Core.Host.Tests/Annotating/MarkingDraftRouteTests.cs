@@ -4,6 +4,7 @@ using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Annotation;
 using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Annotation;
 
 namespace Core.Host.Tests.Annotating;
 
@@ -155,6 +156,24 @@ public sealed partial class MarkingDraftRouteTests
 
         Assert.Equal(HttpStatusCode.NoContent, status);
         Assert.Equal("1", await world.ReadDraftsAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task DraftReopenedUnderAnotherVersionOfTheTaxonomyComesBackWithoutTheValueAndTheReasonItDoesNotHave()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var fields = Marked(await OpeningAsync(world), Two, "zqx-cat-a", "alto");
+        fields.Add(new(MarkingForm.UndecidedField, "true"));
+        fields.Add(new(MarkingForm.ReasonField, world.Taxonomy.Reason));
+        var status = await world.KeepDraftAsync(world.Item, fields);
+        var kept = await world.ReadDraftsAsync(Kept);
+        await world.BringIntoForceAsync(RehearsalFolders.Second);
+
+        var page = (await world.ScreenAsync(world.Item)).Page;
+
+        Assert.Equal((HttpStatusCode.NoContent, "t|fora-da-taxonomia|zqx-cat-a\nzqx-cat-b|zqx-cat-a|f|zqx-eixo/alto"), (status, kept));
+        Assert.Equal(["true"], CheckedIn(page));
+        Assert.Contains(MarkingForm.Draft, page, StringComparison.Ordinal);
     }
 
     private static List<KeyValuePair<string, string>> Marked(string opening, IEnumerable<string> categories, string? principal, string? axis)

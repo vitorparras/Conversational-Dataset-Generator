@@ -54,6 +54,37 @@ public sealed class OpenedFormsTests
     }
 
     [Fact]
+    public async Task PageWaitsForTheDraftOfItsItemBeingKeptAndForNoOther()
+    {
+        var forms = new OpenedForms(clock);
+        var kept = new TaskCompletionSource<int>();
+
+        var keeping = forms.KeepingAsync(Target, () => kept.Task);
+        var page = forms.KeptAsync(Target, TestContext.Current.CancellationToken);
+        var ofAnother = forms.KeptAsync(Target with { Item = 9 }, TestContext.Current.CancellationToken);
+
+        Assert.Equal((false, true), (page.IsCompleted, ofAnother.IsCompleted));
+        kept.SetResult(7);
+        await page;
+        Assert.Equal(7, await keeping);
+        Assert.True(forms.KeptAsync(Target, TestContext.Current.CancellationToken).IsCompleted);
+    }
+
+    [Fact]
+    public async Task PageGoesOnWhenTheDraftItWaitsForFails()
+    {
+        var forms = new OpenedForms(clock);
+        var kept = new TaskCompletionSource<int>();
+        var keeping = forms.KeepingAsync(Target, () => kept.Task);
+        var page = forms.KeptAsync(Target, TestContext.Current.CancellationToken);
+
+        kept.SetException(new InvalidOperationException("zqx"));
+
+        await page;
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => keeping);
+    }
+
+    [Fact]
     public void OpeningNeverTellsTheLoad()
     {
         var forms = new OpenedForms(clock);

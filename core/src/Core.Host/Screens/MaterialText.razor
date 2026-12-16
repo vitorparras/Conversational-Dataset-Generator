@@ -7,6 +7,10 @@
     <section aria-labelledby="@HeadingId">
         <h2 id="@HeadingId" tabindex="-1">Bloco @Shown.Block de @Count</h2>
         <ScopeNote Shown="Shown.Scope" />
+        @if (Form?.Read.Unkept is not null)
+        {
+            <Notice Kind="Notice.Tone.Error">@Unkept</Notice>
+        }
         <ReportOpening Shown="Shown" />
         <form class="filter" role="search" method="post" action="@Action" data-swap="@RegionId" aria-label="Buscar e ordenar o material">
             <PageDomain />
@@ -131,6 +135,9 @@
     internal const string OpenNote = "Abrir o bloco registra a leitura de cada texto dele; voltar a este endereço não abre nada.";
 
     internal const string RepeatedNote = "O bloco já foi aberto desta página; para ler de novo, use o botão.";
+
+    /// <summary>What the page says when the server did not keep the last draft sent, whose marks are still on the page.</summary>
+    internal const string Unkept = "O servidor não guardou o rascunho do que você marcou por último. As marcas continuam nesta página, e o envio é refeito na próxima mudança.";
 
     private const string HeadingId = "texto-bloco";
 

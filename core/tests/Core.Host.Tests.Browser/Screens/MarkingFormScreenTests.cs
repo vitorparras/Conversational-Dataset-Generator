@@ -268,23 +268,76 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
     public async Task MarkMadeWithTheConnectionDownIsSentWhenItIsBack()
     {
         await using var tab = await OpenAsync();
-        var dropped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        tab.Page.RequestFailed += (_, request) =>
-        {
-            if (request.Method == "PUT")
-            {
-                _ = dropped.TrySetResult();
-            }
-        };
         await tab.DisconnectAsync();
-        await tab.Page.Locator(First).CheckAsync();
-        await dropped.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        await tab.RunAndWaitForTheDropAsync(() => tab.Page.Locator(First).CheckAsync());
 
         var kept = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.Context.SetOfflineAsync(false), response => response.Request.Method == "PUT");
         _ = await tab.Page.ReloadAsync();
 
         Assert.Equal(204, kept.Status);
         await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task DroppedDraftIsSentAgainAsThePageIsLeft()
+    {
+        await using var tab = await OpenAsync();
+        var address = tab.Page.Url;
+        await tab.DropFirstAsync("**/rascunho");
+        await tab.RunAndWaitForTheDropAsync(() => tab.Page.Locator(First).CheckAsync());
+
+        _ = await tab.Page.GotoAsync("/");
+        _ = await tab.Page.GotoAsync(address);
+
+        await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task DroppedDraftIsSentAgainWithTheNextMark()
+    {
+        await using var tab = await OpenAsync();
+        await tab.DropFirstAsync("**/rascunho");
+        await tab.RunAndWaitForTheDropAsync(() => tab.Page.Locator(First).CheckAsync());
+
+        var kept = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.Locator(Second).CheckAsync(), response => response.Request.Method == "PUT");
+        _ = await tab.Page.ReloadAsync();
+
+        Assert.Equal(204, kept.Status);
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task PageReloadedRightAfterTheMarksShowsThem()
+    {
+        await using var tab = await OpenAsync();
+
+        _ = await tab.Page.EvaluateAsync($"() => {{ document.querySelector('{First}').click(); document.querySelector('{Second}').click(); setTimeout(() => location.reload()); }}");
+
+        await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task RecordingAskedWhileTheDraftIsOnItsWayKeepsItsPlaceWhenARegionIsAskedNext()
+    {
+        await using var tab = await OpenAsync();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await tab.Page.RouteAsync("**/rascunho", async route =>
+        {
+            await held.Task;
+            await route.ContinueAsync();
+        });
+        await Option(tab.Page).CheckAsync();
+        await Reasons(tab.Page).First.CheckAsync();
+        await tab.Page.Locator("#gravar").ClickAsync();
+        await tab.Page.Locator("#criterios").ClickAsync();
+
+        held.SetResult();
+
+        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
     }
 
     [Fact]

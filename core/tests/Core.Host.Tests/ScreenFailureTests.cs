@@ -3,6 +3,7 @@ using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -16,6 +17,7 @@ namespace Core.Host.Tests;
 public sealed class ScreenFailureTests
 {
     private const string Failing = "/ZQX-falha-6710";
+    private const string Sending = "/ZQX-envio-6710";
     private const string InternalDetail = "ZQX-detalhe-interno-6710";
     private const string BrowserAccept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8";
 
@@ -56,6 +58,26 @@ public sealed class ScreenFailureTests
         Assert.DoesNotContain(log.Lines, line => line.Contains(InternalDetail, StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(BrowserAccept, true)]
+    [InlineData("application/json", false)]
+    public async Task AFormWithTooManyFieldsIsRefusedInWritingToWhoAsksForAPage(string accept, bool written)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        await using var host = await StartAsync(log, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Sending, UriKind.Relative));
+        request.Headers.Accept.ParseAdd(accept);
+        request.Content = new FormUrlEncodedContent(Enumerable.Range(0, new FormOptions().ValueCountLimit + 1).Select(_ => new KeyValuePair<string, string>("zqx", "1")));
+
+        using var response = await host.SendAsync(request, host.SeedSession(), encrypted: true, cancellationToken);
+        var page = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(cancellationToken));
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+        ResponseHeadersTests.AssertHeaders(response);
+        Assert.Equal((written, !written), (page.Contains(TooManyFieldsScreen.Explained, StringComparison.Ordinal), page.Length == 0));
+    }
+
     private static Task<SessionedHost> StartAsync(ILoggerProvider log, CancellationToken cancellationToken) =>
         SessionedHost.StartAsync(
             services => services.AddSingleton(log),
@@ -65,8 +87,11 @@ public sealed class ScreenFailureTests
                 ScreenFailure.Use((IApplicationBuilder)routes);
                 ScreenGate.Use((IApplicationBuilder)routes);
                 _ = routes.MapGet(Failing, Fail).WithMetadata(ScreenAccess.Everyone);
+                _ = routes.MapPost(Sending, SendAsync).WithMetadata(ScreenAccess.Everyone);
             },
             cancellationToken);
+
+    private static async Task<IResult> SendAsync(HttpContext context) => Results.Json((await RequestReader.FormAsync(context))?.Count);
 
     private static IResult Fail() => throw new InvalidOperationException(InternalDetail);
 }

@@ -33,13 +33,15 @@ internal static class MarkingFormPost
         }
 
         // Of an item the support is a piece of it; of the material, of any of its items.
-        var outside = !given.Whole && !given.Undecided && AnnotationSupport.Of(given.Support).Any(mark => mark.ItemId != target.Item);
+        var marks = AnnotationSupport.Of(given.Undecided ? null : given.Support);
+        var outside = !given.Whole && marks.Any(mark => mark.ItemId != target.Item);
 
         // A second click aborts the first request of the browser: the recording both share must not be cancelled with it.
         var parts = new MarkingParts(store, assignments, reading, desk.Forms, taxonomy) { Support = given.Undecided ? null : given.Support };
         var marked = given.Whole ? target with { Item = null, Batch = target.Material } : target;
-        var answer = outside ? null : await opened.RecordOnceAsync(() => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None));
-        return (answer is null ? MarkingForm.Problem.SupportOutside : ProblemOf(answer)) switch
+        var answer = outside || marks.Count > MarkingSupport.Most ? null : await opened.RecordOnceAsync(() => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None));
+        var unfit = outside ? MarkingForm.Problem.SupportOutside : MarkingForm.Problem.SupportTooLong;
+        return (answer is null ? unfit : ProblemOf(answer)) switch
         {
             MarkingForm.Problem.None => new Posted(answer?.Result?.Outcome == AnnotationOutcome.Recorded ? MarkingScreen.Outcome.Now : null, null),
             MarkingForm.Problem.Expired => Expired(sources, target, given),

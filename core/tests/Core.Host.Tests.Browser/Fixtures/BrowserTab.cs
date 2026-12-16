@@ -55,6 +55,28 @@ internal sealed class BrowserTab : IAsyncDisposable
         return context.SetOfflineAsync(true);
     }
 
+    /// <summary>Drops the first request to the address given, and no other, as a connection that fails and is back at once, which the page is not told of.</summary>
+    public Task DropFirstAsync(string address)
+    {
+        disconnected = true;
+        return Page.RouteAsync(address, route => route.AbortAsync(RequestAbortErrorCode.InternetDisconnected), new() { Times = 1 });
+    }
+
+    /// <summary>Does what is given and waits until the draft it sends is dropped.</summary>
+    public async Task RunAndWaitForTheDropAsync(Func<Task> act)
+    {
+        var dropped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Page.RequestFailed += (_, request) =>
+        {
+            if (request.Method == "PUT")
+            {
+                _ = dropped.TrySetResult();
+            }
+        };
+        await act();
+        await dropped.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+    }
+
     public async ValueTask DisposeAsync()
     {
         await context.DisposeAsync();

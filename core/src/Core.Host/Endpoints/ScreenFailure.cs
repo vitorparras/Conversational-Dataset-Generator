@@ -6,7 +6,7 @@ namespace Core.Host.Endpoints;
 /// <summary>
 /// Stands outside every gate and every route and answers a request for a page whose handling failed with 500 on the base page (decision 0051), never with the
 /// detail of the failure: its message and its stack may carry text of a request or of the database. The log names only the kind of failure, as the end of the
-/// process does. Any other request whose answer has not begun gets 500 with no body. Both keep the headers the transport writes as the answer starts. An answer
+/// process does. A form with too many fields is refused in writing too, with 413. Any other request whose answer has not begun gets 500 with no body. Both keep the headers the transport writes as the answer starts. An answer
 /// already begun keeps the failure as it was, and the server ends it.
 /// </summary>
 internal static class ScreenFailure
@@ -17,6 +17,15 @@ internal static class ScreenFailure
             try
             {
                 await next(context).ConfigureAwait(false);
+            }
+            catch (BadHttpRequestException refused) when (refused is { StatusCode: StatusCodes.Status413PayloadTooLarge, InnerException: InvalidDataException } && !context.Response.HasStarted)
+            {
+                context.Response.Clear();
+                context.Response.StatusCode = refused.StatusCode;
+                if (SessionGate.AsksForPage(context.Request))
+                {
+                    await ScreenResult.TooManyFields(context).ExecuteAsync(context).ConfigureAwait(false);
+                }
             }
             catch (Exception failure) when (Unhandled(context, failure))
             {

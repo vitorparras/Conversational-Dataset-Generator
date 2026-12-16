@@ -18,7 +18,7 @@
     else
     {
         <form id="@FormId" method="post" action="@ScreenPaths.MarkingItemOf(Shown.Item)" aria-labelledby="anotacao-titulo" data-wait="anotacao-espera"
-              data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" novalidate>
+              data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" data-query="@($"{MaterialText.OpeningKey}={Shown.Opening}")" novalidate>
             <PageDomain />
             <input type="hidden" name="@OpeningField" value="@Shown.Opening" />
             @if (Shown.Refused != Problem.None)
@@ -119,6 +119,9 @@
 
         /// <summary>The support is of another item, and the annotation of this one alone.</summary>
         SupportOutside,
+
+        /// <summary>The support has more pieces than one annotation takes.</summary>
+        SupportTooLong,
     }
 
     /// <summary>The form of one item: the taxonomy in force, the opening the page is sent back with, and what it gives back when it was refused.</summary>
@@ -217,7 +220,7 @@
     internal static string AxisFieldOf(string axis) => $"eixo-{axis}";
 
     // A refusal no group answers takes the focus to the title, right above the notice that says it.
-    private bool Unplaced => Shown?.Refused is Problem.Unfit or Problem.Expired or Problem.NotRecorded or Problem.SupportChanged or Problem.SupportOutside;
+    private bool Unplaced => Shown?.Refused is Problem.Unfit or Problem.Expired or Problem.NotRecorded or Problem.SupportChanged or Problem.SupportOutside or Problem.SupportTooLong;
 
     private string Refusal => Shown!.Refused switch
     {
@@ -226,6 +229,7 @@
         Problem.Unfit => "Nada foi gravado: o que chegou não cabe na taxonomia em vigor. Confira o que está marcado e grave de novo.",
         Problem.SupportChanged => $"Nada foi gravado: o texto de um apoio mudou desde que você marcou. Tire da lista o que está como “{SupportList.Unresolved}” e marque de novo.",
         Problem.SupportOutside => "Nada foi gravado: o apoio marcado em outro item só vale para o material inteiro. Tire-o da lista ou mude o alvo.",
+        Problem.SupportTooLong => $"Nada foi gravado: o apoio passa de {MarkingSupport.Most} trechos. Tire alguns da lista e grave de novo.",
         _ => "Nada foi gravado: corrija o campo apontado.",
     };
 

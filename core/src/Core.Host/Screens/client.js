@@ -53,6 +53,7 @@
             return false;
         }
         current.replaceWith(document.adoptNode(region));
+        draft.page += 1;
         focusIn(region);
         return true;
     }
@@ -77,21 +78,28 @@
         history.pushState({ swap: id }, "", url);
     }
 
+    // The address asked names the form the page has, so that what is opened next counts for it; the one in the history never does.
+    function ofTheForm(url, form) {
+        var asked = new URL(url, location.href);
+        new URLSearchParams(form.getAttribute("data-query") || "").forEach(function (value, name) { asked.searchParams.set(name, value); });
+        return asked.href;
+    }
+
     // When nothing reached back from the server, only a request that changes nothing is sent again, as a plain load: going back loads its address again;
     // an answer that could not be read or put in place is not sent again either, and the region only stops waiting.
     // A request that changes nothing puts its address in the history once its region is swapped in, and only then; going back adds nothing.
-    // A region changes only after the draft on its way arrived: the draft takes the boxes the page shows, so changing them first would lose the last mark.
-    function request(url, init, id, back) {
+    // A region changes only after the draft on its way arrived, so that it shows the last mark; one that takes too long is left behind, and the region is then asked at once.
+    function request(url, init, id, back, atOnce) {
         var plain = init.method === "GET";
         var region = document.getElementById(id);
         if (region) {
             region.setAttribute("aria-busy", "true");
         }
         var form = document.querySelector("form[data-draft]");
-        if (form && (draft.sending || draft.waiting)) {
+        if (form && !atOnce && (draft.sending || draft.waiting.length)) {
             // A form already waiting to leave takes the page with it, so it keeps its place.
             if (!draft.held || draft.held.swap) {
-                draft.held = { form: form, swap: function () { request(url, init, id, back); }, back: back };
+                draft.held = { form: form, swap: function (late) { request(url, init, id, back, late); }, back: back };
             }
             sendDraft();
             return;
@@ -108,7 +116,7 @@
                 after.removeAttribute("aria-busy");
             }
         };
-        fetch(url, init).then(function (response) {
+        fetch(plain && form ? ofTheForm(url, form) : url, init).then(function (response) {
             return response.text().then(function (html) {
                 var received = new DOMParser().parseFromString(html, "text/html");
                 if (!swapIn(id, received)) {
@@ -149,7 +157,11 @@
     // A form that declares where its draft is kept sends what it has there, in the background, at each change: one sending at a time, the last change always the last to go.
     // Nothing on the page waits for the answer. What the connection dropped waits for the next change, for the connection to be back or for the page to close. The form itself
     // leaves only after its last change arrived: leaving with the connection down would take the page away, and with it what was marked since.
-    var draft = { waiting: null, sending: null, held: null };
+    // Each change takes the place of the one before it that shows the same boxes; once a region was swapped, the one before still goes first, with the boxes only it has.
+    var draft = { waiting: [], sending: null, held: null, page: 0 };
+
+    // How long a sending may take, in milliseconds.
+    var SENDING_LIMIT = 10000;
 
     function release(form) {
         form.removeAttribute("aria-busy");
@@ -161,8 +173,8 @@
     }
 
     // What waited for the draft, the form or a swap, goes once the sending ended. With the connection down the page stays as it is, with what was marked and the notice;
-    // only going back loads its address again, as any swap that failed does.
-    function answerHeld(dropped) {
+    // only going back loads its address again, as any swap that failed does. A swap does not wait past the limit of the sending.
+    function answerHeld(dropped, late) {
         var held = draft.held;
         if (!held) {
             return;
@@ -171,9 +183,9 @@
         var slot = release(held.form);
         // Of two swaps asked meanwhile only the last one goes, and it marks its own region again.
         document.querySelectorAll("[data-region][aria-busy]").forEach(function (region) { region.removeAttribute("aria-busy"); });
-        if (!dropped) {
+        if (!dropped || (late && held.swap)) {
             if (held.swap) {
-                held.swap();
+                held.swap(late);
             } else {
                 held.form.requestSubmit(held.submitter);
             }
@@ -188,26 +200,32 @@
     }
 
     function sendDraft() {
-        if (draft.sending || !draft.waiting) {
+        if (draft.sending || !draft.waiting.length) {
             return;
         }
-        var next = draft.waiting;
+        var next = draft.waiting.shift();
         var sending = new AbortController();
+        var late = false;
+        var limit = setTimeout(function () {
+            late = true;
+            sending.abort();
+        }, SENDING_LIMIT);
         var settle = function (dropped) {
+            clearTimeout(limit);
             if (draft.sending !== sending) {
                 return;
             }
             draft.sending = null;
-            if (draft.waiting) {
+            var again = dropped && !(draft.waiting.length && draft.waiting[0].page === next.page);
+            if (again) {
+                draft.waiting.unshift(next);
+            } else if (draft.waiting.length) {
                 sendDraft();
                 return;
             }
-            if (dropped) {
-                draft.waiting = next;
-            }
-            answerHeld(dropped);
+            answerHeld(dropped, late);
         };
-        draft.waiting = null;
+        sending.page = next.page;
         draft.sending = sending;
         fetch(next.url, { method: "PUT", body: next.body, credentials: "same-origin", keepalive: true, signal: sending.signal }).then(
             function () { settle(false); },
@@ -220,26 +238,37 @@
         if (!form || !form.hasAttribute("data-draft")) {
             return;
         }
-        draft.waiting = { url: form.getAttribute("data-draft"), body: new URLSearchParams(new FormData(form)) };
+        if (draft.waiting.length && draft.waiting[draft.waiting.length - 1].page === draft.page) {
+            draft.waiting.pop();
+        }
+        draft.waiting.push({ url: form.getAttribute("data-draft"), body: new URLSearchParams(new FormData(form)), page: draft.page });
         sendDraft();
     });
 
     window.addEventListener("online", sendDraft);
 
-    window.addEventListener("pagehide", function () {
-        draft.held = null;
-        if (draft.waiting) {
-            if (draft.sending) {
+    // Everything that waits goes at once, and a sending of the same boxes on its way gives its place to the last one.
+    function sendAll() {
+        while (draft.waiting.length) {
+            if (draft.sending && draft.sending.page === draft.waiting[0].page) {
                 draft.sending.abort();
             }
             draft.sending = null;
             sendDraft();
         }
+    }
+
+    // Before the next page is asked, so that a reload of this one already finds what was marked; and again as it closes, with what was dropped meanwhile.
+    window.addEventListener("beforeunload", sendAll);
+
+    window.addEventListener("pagehide", function () {
+        draft.held = null;
+        sendAll();
     });
 
     document.addEventListener("submit", function (event) {
         var form = event.target;
-        if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-draft") || event.defaultPrevented || !(draft.sending || draft.waiting)) {
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute("data-draft") || event.defaultPrevented || !(draft.sending || draft.waiting.length)) {
             return;
         }
         event.preventDefault();

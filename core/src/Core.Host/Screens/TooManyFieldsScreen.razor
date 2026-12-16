@@ -1,0 +1,15 @@
+@using Core.Host.Endpoints
+
+<h1>@Title</h1>
+<div>
+    <p>@Explained</p>
+    <Button Href="@ScreenPaths.Home" Kind="Button.Look.Secondary">Ir para o início</Button>
+</div>
+
+@code {
+    /// <summary>The title of the page and of its heading.</summary>
+    internal const string Title = "Envio recusado";
+
+    /// <summary>Why the form was not read, and what to do.</summary>
+    internal const string Explained = "O formulário enviado passa do que o servidor lê de uma vez, e nada foi gravado. Volte à página anterior e envie menos campos.";
+}

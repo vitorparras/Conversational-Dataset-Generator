@@ -14,6 +14,9 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal static class MarkingSupport
 {
+    /// <summary>The most pieces one annotation takes as its support.</summary>
+    internal const int Most = 200;
+
     /// <summary>The items of the block shown whose pieces can be marked, each with the clearance of its text before it is opened, none when it has no text to read: every item when the
     /// material can be annotated as a whole, the item of the form alone when it cannot, and none in a form annotated by span.</summary>
     internal static Task<IReadOnlyDictionary<long, long?>> OfferedAsync(MarkingSources sources, ServedForm target, MaterialText.View view, CancellationToken cancellationToken) =>
@@ -25,16 +28,14 @@ internal static class MarkingSupport
     /// <summary>The clearance of the text of each item, read before the text is opened.</summary>
     internal static async Task<IReadOnlyDictionary<long, long?>> ClearancesAsync(MarkingSources sources, ServedForm target, IEnumerable<long> items, CancellationToken cancellationToken)
     {
-        var clearances = new Dictionary<long, long?>();
-        if (sources.Store is { } store)
+        if (sources.Store is not { } store)
         {
-            foreach (var item in items)
-            {
-                clearances[item] = await store.ClearanceOfAsync(target.Reader, target.Domain, item, cancellationToken);
-            }
+            return new Dictionary<long, long?>();
         }
 
-        return clearances;
+        var asked = items.ToHashSet();
+        var read = await store.ClearancesOfAsync(target.Reader, target.Domain, asked, cancellationToken);
+        return asked.ToDictionary(item => item, item => read.TryGetValue(item, out var clearance) ? clearance : (long?)null);
     }
 
     /// <summary>The whole text and the sentences of it, under the clearance it was read with; none for an item with no text to read.</summary>
@@ -52,13 +53,18 @@ internal static class MarkingSupport
         }
     }
 
-    /// <summary>The support as it stands with what the form sent: the marks kept in the draft, with those of the block the page shows put as they came.</summary>
+    /// <summary>What was read under the opening the form names; none when the opening is not known.</summary>
+    internal static ReadItems? ReadOf(MarkingSources sources, ServedForm target, IFormCollection form) =>
+        sources.Opened?.Of(form[MarkingForm.OpeningField].ToString(), target) is { } opened ? sources.Marking?.Forms.Of(opened.Load, target)?.Read : null;
+
+    /// <summary>The support as it stands with what the form sent: the marks kept in the draft, or of the last sending when it was not kept, with those of the block the page shows put as they came.</summary>
     internal static async Task<string?> SentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
     {
+        var read = ReadOf(sources, target, form);
         var draft = sources.Drafts is { } drafts && target.Item is { } item ? await drafts.OfAsync(target.Domain, target.Reader, item, cancellationToken) : null;
-        var read = sources.Opened?.Of(form[MarkingForm.OpeningField].ToString(), target) is { } opened ? sources.Marking?.Forms.Of(opened.Load, target)?.Read : null;
+        var kept = read?.Unkept is { Known: true, Support: var unkept } ? unkept : draft?.Support;
         var seen = form[SupportList.SeenField].Select(sent => long.TryParse(sent, NumberStyles.None, CultureInfo.InvariantCulture, out var shown) ? shown : 0);
-        return Merged(draft?.Support, read, new([.. seen], [.. form[SupportList.Field].OfType<string>()], form[SupportList.RemoveField]));
+        return Merged(kept, read, new([.. seen], [.. form[SupportList.Field].OfType<string>()], form[SupportList.RemoveField]));
     }
 
     /// <summary>The marks kept with those sent: of an item the page shows, the pieces of its cut that came marked; of any other, as they were. A mark whose text changed since is in no
@@ -76,20 +82,14 @@ internal static class MarkingSupport
     /// <summary>The form with the marks whose text changed since they were kept told apart, as the recording would refuse them.</summary>
     internal static async Task<MarkingForm.View> CheckedAsync(MarkingSources sources, ServedForm target, MarkingForm.View form, CancellationToken cancellationToken)
     {
-        if (sources.Store is not { } store)
+        var marks = AnnotationSupport.Of(form.Given.Support);
+        if (sources.Store is null || marks.Count == 0)
         {
             return form;
         }
 
-        // shortcut: one reading of the clearance for each item marked, a single one for all of them when a support of many items makes the page slow.
-        var unresolved = new List<AnnotationSupport>();
-        foreach (var marks in AnnotationSupport.Of(form.Given.Support).GroupBy(mark => mark.ItemId))
-        {
-            var current = await store.ClearanceOfAsync(target.Reader, target.Domain, marks.Key, cancellationToken);
-            unresolved.AddRange(marks.Where(mark => mark.Clearance != current));
-        }
-
-        return form with { Unresolved = unresolved };
+        var current = await ClearancesAsync(sources, target, marks.Select(mark => mark.ItemId), cancellationToken);
+        return form with { Unresolved = [.. marks.Where(mark => mark.Clearance != current[mark.ItemId])] };
     }
 
     /// <summary>What the form sent of the support.</summary>

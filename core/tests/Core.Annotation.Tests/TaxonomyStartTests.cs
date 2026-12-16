@@ -87,6 +87,8 @@ public sealed class TaxonomyStartTests : IDisposable
         { ", \"label\": \"Valor ZQX alto\"", "", "valor do eixo 'zqx-eixo' 'alto' sem rótulo" },
         { ", \"label\": \"Motivo ZQX de fora\"", "", "motivo de não decidir 'fora-da-taxonomia' sem rótulo" },
         { "\"label\": \"Eixo ZQX\"", "\"label\": \" \"", "eixo 'zqx-eixo' sem rótulo" },
+        { "\"label\": \"Valor ZQX alto\"", "\"label\": \" \"", "valor do eixo 'zqx-eixo' 'alto' sem rótulo" },
+        { "\"label\": \"Motivo ZQX de fora\"", "\"label\": \" \"", "motivo de não decidir 'fora-da-taxonomia' sem rótulo" },
         { "\"label\": \"Eixo ZQX\"", "\"label\": null", "$.axes[0]" },
         { AxisValues, "[\"baixo\", \"alto\"]", "$.axes[0].values[0]" },
         { Reasons, "[\"contexto-insuficiente\"]", "$.undecided_reasons[0]" },

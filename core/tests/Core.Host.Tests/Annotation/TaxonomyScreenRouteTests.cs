@@ -57,8 +57,9 @@ public sealed class TaxonomyScreenRouteTests
         Assert.Contains("<li>exemplo sintético zqx um</li>", page, StringComparison.Ordinal);
         Assert.Contains("<dt>Não inclui</dt>", page, StringComparison.Ordinal);
         Assert.Contains("<li>exemplo sintético zqx dois</li>", page, StringComparison.Ordinal);
-        Assert.Contains("<dt>zqx-eixo</dt>", page, StringComparison.Ordinal);
-        Assert.Contains("<dd>baixo, alto</dd>", page, StringComparison.Ordinal);
+        Assert.Contains("<dt>Eixo ZQX</dt>", page, StringComparison.Ordinal);
+        Assert.Contains("<dd>Valor ZQX baixo</dd>", page, StringComparison.Ordinal);
+        Assert.Contains("<dd>Valor ZQX alto</dd>", page, StringComparison.Ordinal);
     }
 
     [DatabaseTheory]

@@ -93,7 +93,7 @@ public sealed class TaxonomyRouteTests
     [DatabaseFact]
     public async Task VersionRecordedBeforeTheLabelsStaysAsItWasBesideTheOneThatHasThem()
     {
-        const string before = "1|zqx-antes-1|zqx-cat-a|zqx-eixo/baixo,zqx-eixo/alto|contexto-insuficiente";
+        const string written = "SELECT string_agg(concat_ws('|', version, categories, axis_values, undecided_reasons), ' + ' ORDER BY id) FROM content.taxonomy_version";
         await using var database = await ScratchDatabase.MigratedAsync();
         await database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Loaded}')");
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
@@ -103,11 +103,12 @@ public sealed class TaxonomyRouteTests
         var check = await new TaxonomyCheck(CodebookParts.DomainsOf(source), TaxonomyFiles.Folder, CodebookParts.RecorderOf(source), new TaxonomiesInForce()).RunAsync(Token);
 
         Assert.Equal(CheckStatus.Passed, check.Status);
+        await using var reading = await ContentTransaction.BeginAsync(source, ContentActor.Of(SystemWork.Taxonomy), 1, Token);
+        await using var read = reading.CreateCommand(written);
         Assert.Equal(
-            [before, "1|ensaio-1|zqx-cat-a,zqx-cat-a/zqx-cat-a1,zqx-cat-b|zqx-eixo/baixo,zqx-eixo/alto|contexto-insuficiente,fora-da-taxonomia"],
-            await database.FirstColumnAsOwnerAsync(
-                "SELECT concat_ws('|', domain_id, version, translate(categories, E'\\n', ','), translate(axis_values, E'\\n', ','), translate(undecided_reasons, E'\\n', ',')) "
-                + "FROM content.taxonomy_version ORDER BY id"));
+            "zqx-antes-1|zqx-cat-a|zqx-eixo/baixo\nzqx-eixo/alto|contexto-insuficiente + "
+                + "ensaio-1|zqx-cat-a\nzqx-cat-a/zqx-cat-a1\nzqx-cat-b|zqx-eixo/baixo\nzqx-eixo/alto|contexto-insuficiente\nfora-da-taxonomia",
+            await read.ExecuteScalarAsync(Token));
     }
 
     private static IEnumerable<(string? Id, string? Label)> OptionsOf(JsonElement options) =>

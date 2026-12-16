@@ -59,6 +59,9 @@ internal sealed class FidelityWorld : IAsyncDisposable
     /// <summary>The glossary, sealed with the custody of the world.</summary>
     public GlossaryEntries Glossary => new(DataSource, custody.Content, new ExampleCheck(DataSource, Reader));
 
+    /// <summary>The doubts about a term, sealed with the custody of the world.</summary>
+    public GlossaryDoubts Doubts => new(DataSource, custody.Content, TimeProvider.System);
+
     /// <param name="seeded">Whether the two domains and the two people are put in; a database that never held anything is the one a restore loads into.</param>
     public static async Task<FidelityWorld> CreateAsync(bool seeded = true)
     {

@@ -211,9 +211,16 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal SubmissionWorld Submissions => submissions;
 
     /// <summary>The screen of the item given as the browser asks it, as the person of the session unless another is given, with the mark of its query; with fields, the form posted, a field as often as it comes, until the browser leaves.</summary>
-    internal async Task<Reply> ScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null, string mark = "", CancellationToken leaving = default)
+    internal Task<Reply> ScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null, string mark = "", CancellationToken leaving = default) =>
+        AnsweredAsync($"{ScreenPaths.MarkingItemOf(item)}?{mark}", fields, person, leaving);
+
+    /// <summary>The glossary beside the form of the item given as the browser asks it, as the person of the session unless another is given; with fields, the form posted.</summary>
+    internal Task<Reply> GlossaryScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null) =>
+        AnsweredAsync(ScreenPaths.MarkingGlossaryOf(item), fields, person, Token);
+
+    private async Task<Reply> AnsweredAsync(string address, IEnumerable<KeyValuePair<string, string>>? fields, long? person, CancellationToken leaving)
     {
-        using var request = new HttpRequestMessage(fields is null ? HttpMethod.Get : HttpMethod.Post, new Uri($"{ScreenPaths.MarkingItemOf(item)}?{mark}", UriKind.Relative));
+        using var request = new HttpRequestMessage(fields is null ? HttpMethod.Get : HttpMethod.Post, new Uri(address, UriKind.Relative));
         request.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);
         request.Content = fields is null ? null : new FormUrlEncodedContent(fields);
         using var response = await Host.SendAsync(request, person is { } other ? Host.Sessions.Open(other) : session, encrypted: true, leaving == default ? Token : leaving);

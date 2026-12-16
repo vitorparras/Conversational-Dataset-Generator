@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
+using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Content.Sealing;
@@ -68,6 +69,12 @@ internal sealed class RerunCase
 
     /// <summary>Opens the texts of the items to a person, as production does.</summary>
     public MaterialReader Material => new(application, custody.Content);
+
+    /// <summary>The doubts about a term, sealed with the custody of the case.</summary>
+    public GlossaryDoubts Doubts => new(application, custody.Content, TimeProvider.System);
+
+    /// <summary>The glossary, sealed with the custody of the case.</summary>
+    public GlossaryEntries Glossary => new(application, custody.Content, new ExampleCheck(application, Reader));
 
     /// <summary>The queue of another worker, over the same database and the same clock.</summary>
     public SanitizationReruns OtherQueue() => new(application, Clock);

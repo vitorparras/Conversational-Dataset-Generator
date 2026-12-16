@@ -52,7 +52,7 @@ internal static class ReadInventory
         ["/pessoas/{id}/reposicao"] = "The confirmation that resets the password of a person, by name.",
         ["/avisos"] = "The notices of the installation to the person.",
         ["/criterios"] = "The form that records a decision of criterion, with the questions of the ones in force, typed by the curation and never a word of the material.",
-        ["/glossario"] = "The form that records an entry of the glossary, with the terms of the ones in force, typed by the curation and never a word of the material.",
+        ["/glossario"] = "The form that records an entry of the glossary, with the terms of the ones in force, typed by the curation, and the doubts of who annotates: each a single word of the pseudonymized text, kept sealed apart from it, with the number of its item and never the text.",
         ["/dominios"] = "The domains, by name.",
         ["/taxonomia"] = "The taxonomy of the domain of work and since when its version is in force: labels and definitions from its file, with the decisions of criterion and the entries of the glossary the curation typed, whose example is looked for in the material before it is kept.",
         ["/lista"] = "The items assigned to the person who asks, by identifier, form and instant, and whether they kept a draft: never a word of the material nor of the draft.",

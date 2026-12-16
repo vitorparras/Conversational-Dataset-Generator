@@ -51,6 +51,37 @@ public sealed class GlossaryScreenTests(BrowserFixture browser, ReversalHostFixt
     }
 
     [Fact]
+    public async Task DoubtIsRecordedByKeyboardAndKeepsTheMarks()
+    {
+        var items = await reversal.Case.ConversationAsync("zqxalfa zqxbeta");
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.MarkingItemOf(items[0]));
+        var page = tab.Page;
+        await CheckAsync(page, First);
+        await CheckAsync(page, Principal);
+        await page.Keyboard.PressAsync("g");
+        var open = page.GetByRole(AriaRole.Button, new() { Name = "Escolher a palavra" });
+        await Expect(open).ToBeVisibleAsync();
+
+        await open.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+
+        var list = FieldOf(page, DoubtWords.WordField);
+        await Expect(list).ToBeFocusedAsync();
+        await AssertMarkedAsync(page);
+        await ScreenAccessibility.AssertAccessibleAsync(page, MediaMode.Light, "anotacao-duvida");
+        await page.Keyboard.TypeAsync("zqxb");
+        await Expect(list).ToHaveValueAsync($"{items[0]}:1");
+        await page.Keyboard.PressAsync("Tab");
+        await Expect(page.Locator("#duvida-registrar")).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Enter");
+
+        await Expect(page.GetByText(DoubtWords.Raised)).ToBeVisibleAsync();
+        await Expect(list).ToHaveCountAsync(0);
+        Assert.DoesNotContain("zqx", page.Url, StringComparison.Ordinal);
+        await AssertMarkedAsync(page);
+    }
+
+    [Fact]
     public async Task EntryFormIsReachedFromTheTaxonomyByTheKeyboardAndPassesTheAccessibilityCheck()
     {
         await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Codebook);

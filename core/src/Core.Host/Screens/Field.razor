@@ -19,9 +19,16 @@
     else
     {
         <select id="@Id" class="field__input" name="@(Name ?? Id)" autofocus="@Autofocus" aria-required="@(Required ? "true" : null)" aria-invalid="@(Error is null ? null : "true")" aria-describedby="@DescribedBy">
-            @foreach (var option in Options)
+            @foreach (var group in Options.GroupBy(option => option.Group))
             {
-                <option value="@option.Value" selected="@(option.Value == (Value ?? ""))">@option.Caption</option>
+                if (group.Key is null)
+                {
+                    @ListOf(group)
+                }
+                else
+                {
+                    <optgroup label="@group.Key">@ListOf(group)</optgroup>
+                }
             }
         </select>
     }
@@ -32,8 +39,8 @@
 </div>
 
 @code {
-    /// <summary>One choice of a list: what the form sends and the words shown.</summary>
-    public sealed record Option(string Value, string Caption);
+    /// <summary>One choice of a list: what the form sends and the words shown, under the name of a group when it has one.</summary>
+    public sealed record Option(string Value, string Caption, string? Group = null);
 
     /// <summary>The identifier of the input; the hint and the error take it with a suffix, so the region can focus the field by it.</summary>
     [Parameter, EditorRequired]
@@ -97,6 +104,8 @@
     /// <summary>Whether the field takes the focus when the page opens: only the first field of a page made for that one task.</summary>
     [Parameter]
     public bool Autofocus { get; set; }
+
+    private RenderFragment ListOf(IEnumerable<Option> options) => @<text>@foreach (var option in options) { <option value="@option.Value" selected="@(option.Value == (Value ?? ""))">@option.Caption</option> }</text>;
 
     private string HintId => $"{Id}-dica";
 

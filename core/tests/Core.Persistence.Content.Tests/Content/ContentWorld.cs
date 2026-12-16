@@ -77,6 +77,9 @@ internal sealed class ContentWorld : IAsyncDisposable
     /// <summary>The glossary, sealed with the custody of the world.</summary>
     public GlossaryEntries Glossary => GlossaryWith(custody);
 
+    /// <summary>The doubts about a term, sealed with the custody of the world.</summary>
+    public GlossaryDoubts Doubts => DoubtsWith(custody);
+
     /// <summary>The reader of the requests to reverse a marker, over the reader of the world and the clock of the system.</summary>
     public ReversalRequestReader ReversalRequestReader => new(DataSource, Reader);
 
@@ -98,6 +101,9 @@ internal sealed class ContentWorld : IAsyncDisposable
 
     /// <summary>The glossary of the world's database, sealed and opened with the custody given instead of the world's own.</summary>
     public GlossaryEntries GlossaryWith(SyntheticCustody other) => new(DataSource, other.Content, new ExampleCheck(DataSource, ReaderWith(other)));
+
+    /// <summary>The doubts of the world's database, sealed and opened with the custody given instead of the world's own.</summary>
+    public GlossaryDoubts DoubtsWith(SyntheticCustody other) => new(DataSource, other.Content, TimeProvider.System);
 
     /// <param name="seeded">Whether the world holds a batch accepted for each domain, which the tests that are not about batches write into; a world of the batches holds none.</param>
     public static async Task<ContentWorld> CreateAsync(bool seeded = true)
@@ -143,6 +149,28 @@ internal sealed class ContentWorld : IAsyncDisposable
 
         var failed = await new CustodyVerifier(DataSource, TimeProvider.System).VerifyAsync(TestContext.Current.CancellationToken);
         Assert.Equal(1, failed.FirstInconsistent?.Sequence);
+    }
+
+    /// <summary>An item of the first domain with a pseudonymized text, assigned to who annotates in it.</summary>
+    public async Task<long> AssignedItemAsync()
+    {
+        var item = await Writer.AddPseudonymizedItemAsync(1, PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)), TestContext.Current.CancellationToken);
+        await SeededAssignments.EveryoneAsync(Database, 1);
+        return item;
+    }
+
+    /// <summary>The clearance of the item of the first domain, as who annotates in it reads it before the text.</summary>
+    public async Task<long> ClearanceAsync(long item) =>
+        Assert.NotNull(await new Annotations(DataSource, TimeProvider.System).ClearanceOfAsync(1, 1, item, TestContext.Current.CancellationToken));
+
+    /// <summary>Raises a doubt about the term on an assigned item, one of its own, as who annotates in the first domain, and answers the identifier of the doubt.</summary>
+    public async Task<long> RaiseDoubtAsync(string term) => await RaiseDoubtAsync(term, await AssignedItemAsync());
+
+    /// <summary>Raises a doubt about the term on the item given, which is assigned to who annotates in the first domain, and answers the identifier of the doubt.</summary>
+    public async Task<long> RaiseDoubtAsync(string term, long item)
+    {
+        Assert.Equal(GlossaryDoubtOutcome.Raised, await Doubts.RaiseAsync(1, 1, new(item, await ClearanceAsync(item), term), TestContext.Current.CancellationToken));
+        return (long)(await AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.glossary_doubt"))!;
     }
 
     /// <summary>The identifier of the person with the name given, as the owner.</summary>

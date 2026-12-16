@@ -1,3 +1,4 @@
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
@@ -41,7 +42,9 @@ public sealed class GlossaryEntries
         (this.dataSource, this.protectedContent, this.example) = (dataSource, protectedContent, example);
     }
 
-    /// <summary>Records the entry of the person in the domain, in force from now on, once its example was looked for in the material, or says why not.</summary>
+    /// <summary>
+    /// Records the entry of the person in the domain, in force from now on, once its example was looked for in the material, and closes the doubts it answers, or says why not.
+    /// </summary>
     /// <param name="domainId">The domain the entry is for.</param>
     /// <param name="personId">Who writes it.</param>
     /// <param name="draft">What was typed.</param>
@@ -83,8 +86,25 @@ public sealed class GlossaryEntries
             return new GlossaryRecording(allowed);
         }
 
-        return await example.RefusalAsync(domainId, personId, draft.Example!, cancellationToken).ConfigureAwait(false)
-            ?? new GlossaryRecording(await AsCurationAsync(domainId, personId, Sealed(domainId, personId, draft), cancellationToken).ConfigureAwait(false));
+        if (await example.RefusalAsync(domainId, personId, draft.Example!, cancellationToken).ConfigureAwait(false) is { } refusal)
+        {
+            return refusal;
+        }
+
+        try
+        {
+            return new GlossaryRecording(await AsCurationAsync(domainId, personId, Sealed(domainId, personId, draft), cancellationToken).ConfigureAwait(false));
+        }
+        catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.InsufficientPrivilege)
+        {
+            // With no grant left the row policy refuses first, by the code a missing privilege also has: only the function, read again, tells them apart.
+            if (await AsCurationAsync(domainId, personId, entry: null, cancellationToken).ConfigureAwait(false) == GlossaryOutcome.Recorded)
+            {
+                throw;
+            }
+
+            return new GlossaryRecording(GlossaryOutcome.NotCuration);
+        }
     }
 
     // Writes the entry while the person curates the domain; without an entry, only says whether they do.
@@ -106,7 +126,9 @@ public sealed class GlossaryEntries
     {
         try
         {
-            _ = await ScalarAsync(transaction.AsCustodyScope(), (ContentQueries.InsertGlossaryEntry, entry), cancellationToken).ConfigureAwait(false);
+            var scope = transaction.AsCustodyScope();
+            var written = await ScalarAsync(scope, (ContentQueries.InsertGlossaryEntry, entry), cancellationToken).ConfigureAwait(false);
+            _ = await ScalarAsync(scope, (ContentQueries.CloseGlossaryDoubts, [.. entry, new("entry", NpgsqlDbType.Bigint, written)]), cancellationToken).ConfigureAwait(false);
         }
         catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)
         {
@@ -115,6 +137,11 @@ public sealed class GlossaryEntries
         catch (PostgresException refused) when (refused.ConstraintName?.StartsWith("glossary_entry_replace", StringComparison.Ordinal) is true)
         {
             return GlossaryOutcome.NotInForce;
+        }
+        catch (PostgresException refused) when (refused.ConstraintName == "glossary_entry_written_by_the_curation")
+        {
+            // The person holds another function in the domain since the check above, and the database is the one that saw it.
+            return GlossaryOutcome.NotCuration;
         }
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
@@ -127,6 +154,7 @@ public sealed class GlossaryEntries
         return
         [
             new("domain", NpgsqlDbType.Integer, domainId), new("person", NpgsqlDbType.Bigint, personId), new("replaces", NpgsqlDbType.Bigint, draft.Replaces),
+            new("doubts", AssignmentWriting.IdentifierArray, draft.Answers.ToArray()),
             Text("term", ContentColumns.GlossaryTerm, draft.Term), Text("meaning", ContentColumns.GlossaryMeaning, draft.Meaning),
             Text("context", ContentColumns.GlossaryContext, draft.Context), Text("example", ContentColumns.GlossaryExample, draft.Example),
             Text("common", ContentColumns.GlossaryCommonMeaning, draft.CommonMeaning), Text("distinction", ContentColumns.GlossaryDistinction, draft.Distinction),

@@ -58,6 +58,11 @@ aparece e um exemplo sintético; quando o uso comum dá outro sentido ao termo, 
 distinção entre os dois. Guarda quem escreveu e o instante em que o banco o gravou, e cresce e se
 substitui como a decisão de critério.
 
+A **dúvida** de glossário é a palavra que quem anota não entendeu em um item: a palavra cifrada, o
+item, quem registrou e o instante em que o banco a gravou. O verbete escrito a partir dela a
+encerra. Quando o texto do item muda ou é esvaziado, a palavra e a chave dela saem na mesma
+transação, porque a palavra pode ser o dado que se tirou.
+
 O **relato** de dado pessoal aponta o trecho de um item e a versão do texto em que foi visto, com um
 motivo de lista fechada, quem relatou e quando. Nasce aberto e recebe uma decisão só, com quem
 decidiu; o trecho nunca é copiado para ele.

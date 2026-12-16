@@ -20,7 +20,8 @@ public sealed class RestoreLoader
     /// (the batches first, the versions of the sanitization before the texts, the list, clearances and maps after texts, emptied after both), the markers (each held before the items that hold it), the rerun
     /// (each request before its items), the shift of the dates, the reversal (each request before its authorizations, each authorization before its revelation), the versions of the taxonomy, and the annotations
     /// after the versions they name (each correction after what it corrects, by the order of the identifiers), then the marks of the stale ones, the spans of their support,
-    /// the decisions of criterion and the entries of the glossary (each after the one it replaces, by the order of the identifiers), and the reports of personal data.
+    /// the decisions of criterion and the entries of the glossary (each after the one it replaces, by the order of the identifiers), the reports of personal data,
+    /// and the doubts after the entries that answered them.
     /// </summary>
     private static readonly IEnumerable<string> Tables = Enumerable.Repeat("public.domain", 1).Append("public.derivation_label").Append("public.derivation_label_revocation")
         .Append("public.person").Append("public.person_credential").Append("public.person_change").Append("public.domain_grant").Append("public.custodian")
@@ -31,7 +32,8 @@ public sealed class RestoreLoader
         .Append("content.marker_in_use").Append("content.item_marker").Append("content.sanitization_rerun").Append("content.sanitization_rerun_item")
         .Append("content.date_shift").Append("content.reversal_request").Append("content.reversal_authorization").Append("content.reversal_revelation")
         .Append("content.taxonomy_version").Append("content.annotation").Append("content.annotation_stale").Append("content.annotation_support").Append("content.assignment")
-        .Append("content.criterion_decision").Append("content.glossary_entry").Append("content.personal_data_report");
+        .Append("content.criterion_decision").Append("content.glossary_entry").Append("content.personal_data_report")
+        .Append("content.glossary_doubt");
 
     private readonly NpgsqlDataSource dataSource;
     private readonly GuaranteeVerifier guarantees;

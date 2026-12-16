@@ -1,0 +1,56 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Glossary
+
+@if (Shown.Open is null)
+{
+    <Notice Kind="Notice.Tone.Error">@Unread</Notice>
+}
+else if (Shown.Open.Count == 0)
+{
+    <EmptyState Title="Nenhuma dúvida aberta."><p>Quem anota registra a dúvida ao lado do texto, no glossário.</p></EmptyState>
+}
+else
+{
+    <ul class="paged-list">
+        @foreach (var doubt in Shown.Open)
+        {
+            var newest = doubt.Records[0];
+            <li>
+                <h3>@doubt.Term</h3>
+                <p class="status">
+                    @if (doubt.Records.Count > 1)
+                    {
+                        <span>@doubt.Records.Count registros; o último no item @newest.ItemId.ToString(CultureInfo.InvariantCulture), em <Moment At="newest.RaisedAt" /></span>
+                    }
+                    else
+                    {
+                        <span>Item @newest.ItemId.ToString(CultureInfo.InvariantCulture), em <Moment At="newest.RaisedAt" /></span>
+                    }
+                </p>
+                <p><a href="@AddressOf(newest.Id)">Registrar verbete de “@doubt.Term”</a></p>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    /// <summary>The doubts the curation sees, and the one an entry is being written from.</summary>
+    /// <param name="Open">The doubts no entry answered, the newest first; none when they could not be opened.</param>
+    /// <param name="Asked">The record of a doubt the form was opened from; none when it was opened by itself.</param>
+    public sealed record View(IReadOnlyList<GlossaryDoubt>? Open, long? Asked)
+    {
+        /// <summary>The doubt the entry answers; none when it was opened by itself, or when the doubt is not open any more.</summary>
+        public GlossaryDoubt? Answering => Open?.FirstOrDefault(doubt => doubt.Records.Any(record => record.Id == Asked));
+    }
+
+    /// <summary>The mark, in the address and in the form, of the doubt an entry is written from: its number, never its term.</summary>
+    internal const string DoubtKey = "duvida";
+
+    internal const string Unread = "as dúvidas não puderam ser lidas agora; tente de novo em instantes.";
+
+    [Parameter, EditorRequired]
+    public View Shown { get; set; } = null!;
+
+    internal static string AddressOf(long doubt) => string.Create(CultureInfo.InvariantCulture, $"{ScreenPaths.Glossary}?{DoubtKey}={doubt}");
+}

@@ -1,0 +1,112 @@
+@using System.Globalization
+@using Core.Annotation
+@using Core.Host.Endpoints
+@using Core.Host.Marking
+@using Core.Persistence.Content.Reading
+
+<section aria-labelledby="@HeadingId">
+    <h3 id="@HeadingId">@Title</h3>
+    @if (Texts is null)
+    {
+        if (Shown.Repeated)
+        {
+            <Notice Kind="Notice.Tone.Info">@RepeatedNote</Notice>
+        }
+        <form id="duvida-abrir" method="post" action="@ScreenPaths.MarkingGlossaryOf(Shown.Target)" data-swap="@MaterialText.RegionId">
+            <BlockFields Shown="Shown" Block="Shown.Block" />
+            <p class="field__hint">@OpenNote</p>
+            <div class="actions"><Button Kind="Button.Look.Secondary" Name="@MaterialText.ActKey" Value="@OpenAct">Escolher a palavra</Button></div>
+        </form>
+    }
+    else
+    {
+        <Notice Kind="Notice.Tone.Info">@(Term is null ? $"{MaterialText.ReadDone}." : $"{MaterialText.ReadDone}, {Term}.")</Notice>
+        <form id="duvida-formulario" class="form" method="post" action="@ScreenPaths.MarkingGlossaryOf(Shown.Target)" aria-labelledby="@HeadingId" data-wait="duvida-espera" novalidate>
+            <BlockFields Shown="Shown" Block="Shown.Block" />
+            @if (Refusal is not null)
+            {
+                <Notice Kind="Notice.Tone.Error">@Refusal</Notice>
+            }
+            <Field Id="@WordField" Caption="Palavra que você não entendeu" Hint="As palavras de cada item do bloco, na ordem do texto e sem repetição." Options="words" Required="true"
+                   Error="@(Doubt == Standing.NothingChosen ? NothingChosen : null)" Autofocus="true" />
+            <WaitNotice Id="duvida-espera" Text="Registrando a dúvida; a resposta pode levar alguns segundos." />
+            <div class="actions">
+                <Button Id="duvida-registrar" Kind="Button.Look.Secondary" Name="@MaterialText.ActKey" Value="@RaiseAct">Registrar dúvida</Button>
+                <Button Id="duvida-cancelar" Kind="Button.Look.Quiet" Href="@CriteriaRegion.Keeping(Shown.Opening, ScreenPaths.MarkingGlossaryOf(Shown.Target))" Swap="@MaterialText.RegionId">Cancelar</Button>
+            </div>
+        </form>
+    }
+</section>
+
+@code {
+    /// <summary>Where the doubt stands: the list just asked, the doubt raised, or the list given back with nothing raised.</summary>
+    public enum Standing
+    {
+        Asked,
+        Raised,
+        NothingChosen,
+
+        /// <summary>The list is not the one the server cut any more: the text changed, or the opening was lost.</summary>
+        Outdated,
+
+        /// <summary>The text or the key could not be read, so nothing was raised.</summary>
+        NotRaised,
+    }
+
+    internal const string Title = "Registrar dúvida de termo";
+
+    internal const string OpenAct = "palavras";
+
+    internal const string RaiseAct = "registrar-duvida";
+
+    internal const string WordField = "duvida-palavra";
+
+    internal const string OpenNote = "Abrir a lista de palavras registra a leitura de cada texto do bloco.";
+
+    internal const string RepeatedNote = "Esta página já tinha sido enviada, e nada foi registrado agora; para escolher de novo, use o botão.";
+
+    internal const string Raised = "Dúvida registrada para a Curadoria do domínio.";
+
+    internal const string NothingChosen = "Escolha uma palavra da lista.";
+
+    internal const string Outdated = "O texto mudou desde que a lista foi aberta, e nada foi registrado: escolha de novo.";
+
+    internal const string NotRaised = "A dúvida não foi registrada: tente de novo em instantes.";
+
+    private const string HeadingId = "duvida-titulo";
+
+    private List<Field.Option> words = [];
+
+    /// <summary>The material shown, whose block the words are of.</summary>
+    [Parameter, EditorRequired]
+    public MaterialText.View Shown { get; set; } = null!;
+
+    /// <summary>Where the doubt stands; none when the list was not asked.</summary>
+    [Parameter]
+    public Standing? Doubt { get; set; }
+
+    /// <summary>What the reading answered of each item opened for the list; none when it was not opened.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<long, ContentReadResult>? Texts { get; set; }
+
+    /// <summary>The reference of the term of the grant the person read under; none for a grant that declared none.</summary>
+    [Parameter]
+    public string? Term { get; set; }
+
+    private string? Refusal => Doubt switch
+    {
+        Standing.Outdated => Outdated,
+        Standing.NotRaised => NotRaised,
+        _ => null,
+    };
+
+    protected override void OnParametersSet() => words =
+    [
+        new("", "Escolha a palavra"),
+        .. MaterialBlocks.In(Shown.Parts, Shown.Block).SelectMany(part => WordsOf(part.ItemId.ToString(CultureInfo.InvariantCulture), Texts?.GetValueOrDefault(part.ItemId)?.Text)),
+    ];
+
+    // A choice sends the numbers of the item and of the word, and never the word.
+    private static IEnumerable<Field.Option> WordsOf(string item, string? text) =>
+        TextWords.Of(text ?? "").Select((word, place) => new Field.Option(string.Create(CultureInfo.InvariantCulture, $"{item}:{place}"), word, $"Item {item}"));
+}

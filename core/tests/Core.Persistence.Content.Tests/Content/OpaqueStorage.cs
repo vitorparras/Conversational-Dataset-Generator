@@ -103,13 +103,19 @@ internal static class OpaqueStorage
     /// <summary>The column of the key of the entry, wrapped.</summary>
     public const string GlossaryKey = "content.glossary_entry.dek_wrapped";
 
+    /// <summary>The word a doubt is about.</summary>
+    public const string DoubtTerm = "content.glossary_doubt.term";
+
+    /// <summary>The key of the term of a doubt.</summary>
+    public const string DoubtKey = "content.glossary_doubt.dek_wrapped";
+
     private static readonly string[] Seedable =
     [
         RawText, SanitizedText, SanitizationTrail, Occurrences, PseudonymizedText, Entries, Origin, RequestText, CriterionQuestion, CriterionDecision, CriterionReason,
-        GlossaryTerm, GlossaryMeaning, GlossaryContext, GlossaryExample, GlossaryCommonMeaning, GlossaryDistinction,
+        GlossaryTerm, GlossaryMeaning, GlossaryContext, GlossaryExample, GlossaryCommonMeaning, GlossaryDistinction, DoubtTerm,
     ];
 
-    private static readonly string[] KeyColumns = [ItemKey, MapKey, OriginKey, DateShiftKey, RequestKey, CriterionKey, GlossaryKey];
+    private static readonly string[] KeyColumns = [ItemKey, MapKey, OriginKey, DateShiftKey, RequestKey, CriterionKey, GlossaryKey, DoubtKey];
 
     /// <summary>
     /// The columns whose value is drawn, not chosen, so no text of the seeding can be searched for in them: a few digits would be found by chance anywhere in a copy. They are
@@ -181,6 +187,8 @@ internal static class OpaqueStorage
             Distinction = texts[GlossaryDistinction],
         };
         Assert.Equal(GlossaryOutcome.Recorded, (await world.Glossary.RecordAsync(1, 3, entry, TestContext.Current.CancellationToken)).Outcome);
+        await SeededAssignments.EveryoneAsync(world.Database, 1);
+        _ = await world.RaiseDoubtAsync(texts[DoubtTerm], item);
         Assert.Equal(DateShiftOutcome.Kept, (await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken)).Outcome);
         await AssertEveryMarkedColumnHoldsSomethingAsync(world, marked);
         return new Material(texts, marker) { Keys = await KeysInClearAsync(world), SeededFrom = seededFrom };
@@ -214,7 +222,7 @@ internal static class OpaqueStorage
         {
             var parts = column.Split('.');
             // nosemgrep: sql-concatenation-csharp interpolates the names of a column read from the catalog of a throwaway database, never input.
-            var filled = await world.OwnerInDomainAsync(1, $"SELECT count(*) FROM {parts[0]}.{parts[1]} WHERE {parts[2]} IS NOT NULL");
+            var filled = await world.AsSuperuserInDomainAsync(1, $"SELECT count(*) FROM {parts[0]}.{parts[1]} WHERE {parts[2]} IS NOT NULL");
             if ((long)filled! == 0)
             {
                 empty.Add(column);
@@ -245,9 +253,9 @@ internal static class OpaqueStorage
         {
             var table = column[..column.LastIndexOf('.')];
             // nosemgrep: sql-concatenation-csharp interpolates the name of a table fixed above, never input.
-            var epoch = (int)(await world.OwnerInDomainAsync(1, $"SELECT dek_epoch FROM {table} ORDER BY id DESC LIMIT 1"))!;
+            var epoch = (int)(await world.AsSuperuserInDomainAsync(1, $"SELECT dek_epoch FROM {table} ORDER BY id DESC LIMIT 1"))!;
             // nosemgrep: sql-concatenation-csharp interpolates the name of a table fixed above, never input.
-            var wrapped = (byte[])(await world.OwnerInDomainAsync(1, $"SELECT dek_wrapped FROM {table} ORDER BY id DESC LIMIT 1"))!;
+            var wrapped = (byte[])(await world.AsSuperuserInDomainAsync(1, $"SELECT dek_wrapped FROM {table} ORDER BY id DESC LIMIT 1"))!;
             using var key = world.Keys.Unwrap(epoch, wrapped);
             keys[column] = key.AsSpan().ToArray();
         }

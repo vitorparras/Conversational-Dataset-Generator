@@ -8,7 +8,8 @@ namespace Core.Host.Endpoints;
 
 /// <summary>
 /// The form where the curation records an entry of the glossary, and its POST, which either comes back by its address saying it was recorded or gives the form back with what to fix, as typed.
-/// Nothing here changes an entry: one that no longer fits is replaced by another. What the screens that show the glossary ask of it is answered here too.
+/// Nothing here changes an entry: one that no longer fits is replaced by another. Under the form stand the doubts of who annotates, and an entry written from one of them closes it.
+/// What the screens that show the glossary ask of it is answered here too.
 /// </summary>
 internal static class GlossaryScreensEndpoint
 {
@@ -39,28 +40,41 @@ internal static class GlossaryScreensEndpoint
     }
 
     private static Task<IResult> FormAsync(HttpContext context, [FromServices] CodebookDesk? desk) => CriteriaScreensEndpoint.ActingAsync(context, desk, async acting =>
-        await acting.Desk.ReadGlossaryAsync(acting.Author, acting.Domain.Id, context.RequestAborted) is { } entries
-            ? Asking(context, entries, new GlossaryDraft(null, null, null, null), GlossaryEntryScreen.Problem.None)
-            : ScreenResult.Unavailable(context));
+    {
+        if (await acting.Desk.ReadGlossaryAsync(acting.Author, acting.Domain.Id, context.RequestAborted) is not { } entries)
+        {
+            return ScreenResult.Unavailable(context);
+        }
+
+        var doubts = await DoubtsAsync(context, acting, context.Request.Query[DoubtList.DoubtKey]);
+        return Asking(context, (entries, doubts), new GlossaryDraft(doubts.Answering?.Term, null, null, null), GlossaryEntryScreen.Problem.None);
+    });
 
     private static Task<IResult> RecordAsync(HttpContext context, [FromServices] CodebookDesk? desk) => CriteriaScreensEndpoint.ActingAsync(context, desk, async acting =>
     {
-        var draft = DraftOf(await RequestReader.FormAsync(context) ?? FormCollection.Empty);
-        var recording = await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft, context.RequestAborted);
+        var form = await RequestReader.FormAsync(context) ?? FormCollection.Empty;
+        var doubts = await DoubtsAsync(context, acting, form[DoubtList.DoubtKey]);
+        var draft = DraftOf(form) with { Answers = [.. (doubts.Answering?.Records ?? []).Select(record => record.Id)] };
+
+        // Without the doubts read, the entry would be recorded and the doubt it answers left open.
+        var recording = doubts is { Asked: not null, Open: null } ? null : await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft, context.RequestAborted);
         if (recording?.Outcome is GlossaryOutcome.Recorded)
         {
             return PageRedirect.Of(context, $"{ScreenPaths.Glossary}?{RecordedMark}");
         }
 
-        // The gate lets only the curation through: one whose function changed since answers as a route that is not there.
+        // Who left the curation after the gate gets the form as typed, with no entry nor doubt of the domain shown to them.
         if (recording?.Outcome is GlossaryOutcome.NotCuration)
         {
-            return ScreenResult.NotFound(context);
+            return Asking(context, ([], doubts with { Open = null }), draft, GlossaryEntryScreen.Problem.NotCuration);
         }
 
         var entries = await acting.Desk.ReadGlossaryAsync(acting.Author, acting.Domain.Id, context.RequestAborted);
-        return Asking(context, entries ?? [], draft, entries is null ? GlossaryEntryScreen.Problem.NotRecorded : ProblemOf(recording?.Outcome), recording?.Unopened ?? 0);
+        return Asking(context, (entries ?? [], doubts), draft, entries is null ? GlossaryEntryScreen.Problem.NotRecorded : ProblemOf(recording?.Outcome), recording?.Unopened ?? 0);
     });
+
+    private static async Task<DoubtList.View> DoubtsAsync(HttpContext context, CriteriaScreensEndpoint.Acting acting, string? asked) => new(
+        await acting.Desk.ReadDoubtsAsync(acting.Author, acting.Domain.Id, context.RequestAborted), CriteriaScreensEndpoint.ReplacedIn(asked));
 
     private static GlossaryEntryScreen.Problem ProblemOf(GlossaryOutcome? outcome) => outcome switch
     {
@@ -80,17 +94,23 @@ internal static class GlossaryScreensEndpoint
     };
 
     private static RazorComponentResult<ScreenFrame> Asking(
-        HttpContext context, IReadOnlyList<GlossaryEntry> entries, GlossaryDraft draft, GlossaryEntryScreen.Problem problem, int unopened = 0)
+        HttpContext context, (IReadOnlyList<GlossaryEntry> Entries, DoubtList.View Doubts) read, GlossaryDraft draft, GlossaryEntryScreen.Problem problem, int unopened = 0)
     {
         var page = ScreenResult.Of(context, typeof(GlossaryEntryScreen), GlossaryEntryScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(GlossaryEntryScreen.Draft)] = draft,
             [nameof(GlossaryEntryScreen.Refused)] = problem,
             [nameof(GlossaryEntryScreen.Unopened)] = unopened,
-            [nameof(GlossaryEntryScreen.InForce)] = entries.Where(entry => entry.ReplacedBy is null).ToList(),
+            [nameof(GlossaryEntryScreen.InForce)] = read.Entries.Where(entry => entry.ReplacedBy is null).ToList(),
+            [nameof(GlossaryEntryScreen.Doubts)] = read.Doubts,
             [nameof(GlossaryEntryScreen.Recorded)] = HttpMethods.IsGet(context.Request.Method) && context.Request.Query.ContainsKey(RecordedMark),
         });
-        page.StatusCode = problem == GlossaryEntryScreen.Problem.NotRecorded ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
+        page.StatusCode = problem switch
+        {
+            GlossaryEntryScreen.Problem.NotRecorded => StatusCodes.Status503ServiceUnavailable,
+            GlossaryEntryScreen.Problem.NotCuration => StatusCodes.Status403Forbidden,
+            _ => StatusCodes.Status200OK,
+        };
         return page;
     }
 }

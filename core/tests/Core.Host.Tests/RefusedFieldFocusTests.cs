@@ -66,6 +66,7 @@ public sealed class RefusedFieldFocusTests
     [InlineData(GlossaryEntryScreen.Problem.ExampleInTheMaterial, null, null, GlossaryEntryScreen.ExampleField)]
     [InlineData(GlossaryEntryScreen.Problem.MaterialNotOpened, null, null, GlossaryEntryScreen.TermField)]
     [InlineData(GlossaryEntryScreen.Problem.NotRecorded, null, null, GlossaryEntryScreen.TermField)]
+    [InlineData(GlossaryEntryScreen.Problem.NotCuration, null, null, GlossaryEntryScreen.TermField)]
     public Task TheEntryGivesTheFocusToTheFieldRefused(GlossaryEntryScreen.Problem refused, string? common, string? distinction, string field) =>
         AssertEntryFocusAsync(refused, new GlossaryDraft(null, null, null, null) { CommonMeaning = common, Distinction = distinction }, field);
 
@@ -78,13 +79,21 @@ public sealed class RefusedFieldFocusTests
     public Task TheIncompleteEntryGivesTheFocusToTheFirstFieldMissing(string? meaning, string? common, string? distinction, string? context, string field) =>
         AssertEntryFocusAsync(GlossaryEntryScreen.Problem.Incomplete, new GlossaryDraft("zqx-termo", meaning, context, null) { CommonMeaning = common, Distinction = distinction }, field);
 
-    private static async Task AssertEntryFocusAsync(GlossaryEntryScreen.Problem refused, GlossaryDraft draft, string field)
+    [Fact]
+    public Task TheEntryWrittenFromADoubtGivesTheFocusToWhatFollowsItsTerm() => AssertEntryFocusAsync(
+        GlossaryEntryScreen.Problem.None,
+        new GlossaryDraft("zqx-termo", null, null, null),
+        GlossaryEntryScreen.MeaningField,
+        new DoubtList.View([new GlossaryDoubt("zqx-termo", [new GlossaryDoubtRecord(7, 3, DateTimeOffset.UnixEpoch)])], Asked: 7));
+
+    private static async Task AssertEntryFocusAsync(GlossaryEntryScreen.Problem refused, GlossaryDraft draft, string field, DoubtList.View? doubts = null)
     {
         var page = await ScreenPattern.RenderAsync(typeof(GlossaryEntryScreen), new Dictionary<string, object?>
         {
             [nameof(GlossaryEntryScreen.Draft)] = draft,
             [nameof(GlossaryEntryScreen.Refused)] = refused,
             [nameof(GlossaryEntryScreen.InForce)] = Array.Empty<GlossaryEntry>(),
+            [nameof(GlossaryEntryScreen.Doubts)] = doubts ?? new DoubtList.View([], Asked: null),
         });
 
         Assert.Contains($"id=\"{field}\"", Assert.Single(Focusing.Matches(page)).Value, StringComparison.Ordinal);

@@ -457,10 +457,22 @@ jobs:
         run: python3 tools/ci/retry.py -- pwsh core/tests/Core.Host.Tests.Browser/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
       - uses: ./.github/actions/build-database-image
       - name: Rodar os testes de navegador
+        env:
+          SCREEN_CAPTURES: ${{ runner.temp }}/telas
         run: dotnet run --project core/tests/Core.Host.Tests.Browser/Core.Host.Tests.Browser.csproj -c Release --no-build
       - name: Anotar o tempo do job
         if: always()
         run: echo "Tempo do job de navegador (baixar o núcleo, instalar o Chromium e testar) - $(( $(date +%s) - inicio )) s" >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar as capturas das telas (só os dados sintéticos dos testes)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: telas-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/telas
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
 
   package:
     name: Construção reproduzível (duas cópias limpas)

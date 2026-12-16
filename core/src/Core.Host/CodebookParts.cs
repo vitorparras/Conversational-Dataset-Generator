@@ -14,9 +14,19 @@ internal static class CodebookParts
     internal static Func<CancellationToken, Task<IReadOnlyList<TaxonomyDomain>>> DomainsOf(NpgsqlDataSource source) =>
         async token => [.. (await new DomainListing(source).ListAsync(token).ConfigureAwait(false)).Select(domain => new TaxonomyDomain(domain.Id, domain.Name))];
 
-    /// <summary>The writing of the versions the check of the start loaded, each once.</summary>
+    /// <summary>The writing of the versions the check of the start loaded, each once; a database that fails refuses the start, as any other refusal of the writing.</summary>
     internal static Func<IReadOnlyList<TaxonomyInForce>, CancellationToken, Task<string?>> RecorderOf(NpgsqlDataSource source) =>
-        (loaded, token) => new TaxonomyVersions(source).RecordAsync([.. loaded.Select(RowOf)], token);
+        async (loaded, token) =>
+        {
+            try
+            {
+                return await new TaxonomyVersions(source).RecordAsync([.. loaded.Select(RowOf)], token).ConfigureAwait(false);
+            }
+            catch (NpgsqlException failed)
+            {
+                return $"o banco não gravou as versões da taxonomia{(failed.SqlState is { } state ? $" (SQLSTATE {state})" : null)}; confira o banco e inicie de novo";
+            }
+        };
 
     /// <summary>The domains as the list shows them, each with the version it works under; the dimensions are declared in the same file, so they share its version.</summary>
     internal static IReadOnlyList<ListedDomain> Versioned(IEnumerable<ListedDomain> listed, TaxonomiesInForce? kept) =>
@@ -26,6 +36,7 @@ internal static class CodebookParts
     internal static TaxonomyVersionRow RowOf(TaxonomyInForce loaded) =>
         new(
             loaded.Domain.Id,
+            loaded.Domain.Name,
             loaded.Taxonomy.Version,
             loaded.Digest,
             string.Join('\n', loaded.Taxonomy.Categories.Select(one => one.Parent is { } parent ? parent + "/" + one.Id : one.Id)),

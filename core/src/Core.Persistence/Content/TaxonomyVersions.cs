@@ -76,18 +76,9 @@ public sealed class TaxonomyVersions
     private static async Task<string?> WriteAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
     {
         await transaction.ChangeDomainAsync(row.DomainId, cancellationToken).ConfigureAwait(false);
-        var read = transaction.CreateCommand(ContentQueries.ReadTaxonomyVersionDigest);
-        await using (read.ConfigureAwait(false))
+        if (await DigestOfAsync(transaction, row, cancellationToken).ConfigureAwait(false) is { } written)
         {
-            _ = read.Parameters.AddWithValue("domain", row.DomainId);
-            _ = read.Parameters.AddWithValue("version", row.Version);
-            var written = (string?)await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-            if (written is not null)
-            {
-                return written == row.Digest
-                    ? null
-                    : $"domínio {row.DomainId}: a versão '{row.Version}' já foi carregada com outro conteúdo (sha256 {written}); um arquivo mudado declara versão nova";
-            }
+            return RefusalOf(row, written);
         }
 
         var insert = transaction.CreateCommand(ContentQueries.InsertTaxonomyVersion);
@@ -102,6 +93,22 @@ public sealed class TaxonomyVersions
             _ = await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        return null;
+        // Another start may have written the version since it was read, and then the insert wrote nothing: what is kept is read again.
+        return RefusalOf(row, await DigestOfAsync(transaction, row, cancellationToken).ConfigureAwait(false));
+    }
+
+    private static string? RefusalOf(TaxonomyVersionRow row, string? written) => written == row.Digest
+        ? null
+        : $"domínio '{row.DomainName}': a versão '{row.Version}' já foi carregada com outro conteúdo (sha256 {written}); um arquivo mudado declara versão nova";
+
+    private static async Task<string?> DigestOfAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
+    {
+        var read = transaction.CreateCommand(ContentQueries.ReadTaxonomyVersionDigest);
+        await using (read.ConfigureAwait(false))
+        {
+            _ = read.Parameters.AddWithValue("domain", row.DomainId);
+            _ = read.Parameters.AddWithValue("version", row.Version);
+            return (string?)await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 }

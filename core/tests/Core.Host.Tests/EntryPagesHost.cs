@@ -40,8 +40,8 @@ internal sealed class EntryPagesHost : IAsyncDisposable
 
     public RecordedLog Log { get; }
 
-    /// <summary>The host with the registry empty, or holding the person of <see cref="Name"/> when <paramref name="withPerson"/> says so; with no code written when the folder is missing.</summary>
-    public static async Task<EntryPagesHost> StartAsync(bool withPerson, CancellationToken cancellationToken, bool codeFolderMissing = false)
+    /// <summary>The host with the registry empty, or holding the person of <see cref="Name"/> when <paramref name="withPerson"/> says so; with no code written when the folder is missing; the limits of the sessions run by the clock when one is given.</summary>
+    public static async Task<EntryPagesHost> StartAsync(bool withPerson, CancellationToken cancellationToken, bool codeFolderMissing = false, TimeProvider? clock = null)
     {
         if (!DockerAvailability.ShouldRun)
         {
@@ -65,7 +65,8 @@ internal sealed class EntryPagesHost : IAsyncDisposable
                 AccountEmailEndpoint.Map(routes);
             },
             cancellationToken,
-            EntryRoutes.Use);
+            EntryRoutes.Use,
+            clock);
         var entry = new EntryPagesHost(database, folder, host, log);
         if (withPerson)
         {

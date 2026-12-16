@@ -20,13 +20,15 @@ internal sealed class EntryCase : IAsyncDisposable
 {
     private readonly PostGate gate;
     private readonly DirectoryInfo folder;
+    private readonly AheadClock clock;
 
-    internal EntryCase(ScreenHost host, string name, DirectoryInfo folder, PostGate gate)
+    internal EntryCase(ScreenHost host, string name, DirectoryInfo folder, PostGate gate, AheadClock clock)
     {
         Host = host;
         Name = name;
         this.folder = folder;
         this.gate = gate;
+        this.clock = clock;
     }
 
     /// <summary>The host of the case.</summary>
@@ -53,10 +55,12 @@ internal sealed class EntryCase : IAsyncDisposable
         var name = $"zqx-pessoa-{Guid.NewGuid():N}";
         var folder = Directory.CreateTempSubdirectory("zqx-entrada-");
         var gate = new PostGate(request => request.Path.Equals(ScreenPaths.SignIn));
+        var clock = new AheadClock();
         var host = await ScreenHost.StartAsync(
             new ScreenParts
             {
                 WithPeople = false,
+                Clock = clock,
                 Services = (services, _) => services.AddHostedService(provider => provider.GetRequiredService<FirstOperatorOffer>()).AddSingleton(provider => new FirstOperatorOffer(
                     provider.GetRequiredService<OperatorAdministration>(), new FirstOperatorCodeFile(folder.FullName), provider.GetRequiredService<ILogger<FirstOperatorOffer>>())),
                 Pipeline = (started, _) => Serve(started, gate),
@@ -70,7 +74,7 @@ internal sealed class EntryCase : IAsyncDisposable
                 Disposing = gate.Release,
             },
             cancellationToken);
-        return new EntryCase(host, name, folder, gate);
+        return new EntryCase(host, name, folder, gate, clock);
     }
 
     private static void Serve(WebApplication started, PostGate gate)
@@ -88,6 +92,9 @@ internal sealed class EntryCase : IAsyncDisposable
     public void HoldNextPost() => gate.Hold();
 
     public void Release() => gate.Release();
+
+    /// <summary>Lets every session open pass the limit of inactivity, which leaves its cookie in the browser.</summary>
+    public void ExpireSessions() => clock.Advance(TimeSpan.FromMinutes(31));
 
     public async ValueTask DisposeAsync()
     {

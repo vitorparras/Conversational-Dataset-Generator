@@ -27,12 +27,14 @@ public sealed class SignInScreenPatternTests
         Assert.Contains("Cadastro vazio: <a href=\"/primeira-pessoa\">", page, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task AnExpiredSessionSaysOneShortSentence()
+    [Theory]
+    [InlineData("/minha-conta", "Sua sessão venceu: entre de novo para voltar aonde estava.")]
+    [InlineData(null, "Sua sessão venceu: entre de novo.")]
+    public async Task AnExpiredSessionPromisesTheWayBackOnlyWhenThereIsOne(string? origin, string told)
     {
-        var page = await ScreenPattern.RenderAsync(typeof(SignInScreen), new Dictionary<string, object?> { ["Expired"] = true });
+        var page = await ScreenPattern.RenderAsync(typeof(SignInScreen), new Dictionary<string, object?> { ["Expired"] = true, ["Origin"] = origin });
 
-        Assert.Contains("Sua sessão venceu: entre de novo para voltar aonde estava.", page, StringComparison.Ordinal);
+        Assert.Contains(told, page, StringComparison.Ordinal);
         ScreenPattern.NoticesSayOneSentence(page);
         ScreenPattern.SentencesAreShort(page);
     }

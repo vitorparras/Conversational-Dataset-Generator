@@ -336,6 +336,25 @@ public sealed partial class MarkingFormRouteTests
         Assert.NotEqual(opening, OpeningOf(unknown));
     }
 
+    [DatabaseFact]
+    public async Task ConsultingAndSearchingTheGlossaryKeepsTheOpeningOfTheForm()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+        Assert.Equal(HttpStatusCode.NoContent, await world.KeepDraftAsync(world.Item, Marked(opening, ["zqx-cat-a"], "zqx-cat-a")));
+        var kept = $"{MaterialText.OpeningKey}={opening}";
+
+        string[] shown = [await world.GlossaryAsync(world.Item, kept), await world.GlossaryAsync(world.Item, "", ("zqx-buscado", opening))];
+
+        Assert.All(shown, page =>
+        {
+            Assert.Contains($"href=\"{ScreenPaths.MarkingItemOf(world.Item)}?{kept}\" data-swap=\"texto\"", page, StringComparison.Ordinal);
+            Assert.Equal(opening, OpeningOf(new Reply(HttpStatusCode.OK, null, page)));
+            Assert.Equal(["zqx-cat-a", "zqx-cat-a", "alto"], CheckedIn(page));
+        });
+        Assert.Contains("Nenhum verbete com “zqx-buscado”.", shown[1], StringComparison.Ordinal);
+    }
+
     private static List<KeyValuePair<string, string>> Marked(string opening, IEnumerable<string> categories, string? principal, string? axis = "alto")
     {
         List<KeyValuePair<string, string>> fields = [new(MaterialText.ActKey, MarkingForm.RecordAct), new(MarkingForm.OpeningField, opening)];

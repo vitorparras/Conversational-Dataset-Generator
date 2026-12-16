@@ -39,6 +39,7 @@ internal static class ScreenPaths
     internal const string LinkDefine = "/senha/definir";
     internal const string Notices = "/avisos";
     internal const string Criteria = "/criterios";
+    internal const string Glossary = "/glossario";
     internal const string Emptying = "/esvaziamento";
     internal const string EmptyingConfirm = "/esvaziamento/confirmar";
     internal const string Collection = "/acervo";
@@ -49,6 +50,7 @@ internal static class ScreenPaths
     internal const string MarkingItem = "/anotar/itens/{id:long}";
     internal const string MarkingDraft = "/anotar/itens/{id:long}/rascunho";
     internal const string MarkingCriteria = "/anotar/itens/{id:long}/criterios";
+    internal const string MarkingGlossary = "/anotar/itens/{id:long}/glossario";
     internal const string Batches = "/lotes";
     internal const string BatchNew = "/lotes/novo";
     internal const string BatchDetail = "/lotes/{id:long}";
@@ -80,6 +82,9 @@ internal static class ScreenPaths
 
     /// <summary>The address that shows the decisions of criterion beside the form of an item to annotate.</summary>
     internal static string MarkingCriteriaOf(long id) => $"{MarkingItemOf(id)}/criterios";
+
+    /// <summary>The address that shows the glossary beside the form of an item to annotate.</summary>
+    internal static string MarkingGlossaryOf(long id) => $"{MarkingItemOf(id)}/glossario";
 
     /// <summary>The address of the detail of a batch.</summary>
     internal static string BatchOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/lotes/{id}");

@@ -404,7 +404,8 @@ h1 + .lead { margin-top: 0; }
 .anotar__indecisao:not(:has([type="checkbox"]:checked)) > .choices, .anotar__indecisao:has([type="checkbox"]:checked) + .anotar__rotulo { display: none; }
 .anotar__form .choices .field { gap: 0; margin: 0; }
 .anotar__form .more { margin-top: 0; }
-.anotar__form :is(input, summary, [data-region] .button) { scroll-margin-bottom: 8rem; }
+/* What takes the focus stops above the bar of the actions, whose buttons take two lines on a phone. */
+.anotar__form :is(input, summary, [data-region] .button) { scroll-margin-bottom: 10rem; }
 .choices__option > kbd { margin-left: auto; }
 .choices--inline .choices__option > kbd { margin-left: 0; }
 .anotar__acoes { position: sticky; bottom: 0; padding: var(--space-3) 0; border-top: var(--line) solid var(--edge-soft); background: var(--canvas); }

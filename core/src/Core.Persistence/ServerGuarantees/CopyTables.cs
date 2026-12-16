@@ -79,6 +79,7 @@ internal static class CopyTables
             new Table("content.annotation_support", ContentQueries.ReadCopyAnnotationSupport, InDomain: true),
             new Table("content.assignment", ContentQueries.ReadCopyAssignment, InDomain: true),
             new Table("content.criterion_decision", ContentQueries.ReadCopyCriterionDecision, InDomain: true),
+            new Table("content.glossary_entry", ContentQueries.ReadCopyGlossaryEntry, InDomain: true),
         };
         return tables;
     }

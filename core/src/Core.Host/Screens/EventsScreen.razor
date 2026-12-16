@@ -39,7 +39,7 @@
                             <th data-header="@SeriesColumns[0]" scope="row" role="rowheader"><Moment At="row.At" /></th>
                             <td data-header="@SeriesColumns[1]" role="cell">@(row.Domain ?? None)</td>
                             <td data-header="@SeriesColumns[2]" role="cell">@WhereOf(row)</td>
-                            <td data-header="@SeriesColumns[3]" role="cell"><StateMark Kind="StateMark.Tone.Bad">@ReasonOf(row.Reason)</StateMark></td>
+                            <td data-header="@SeriesColumns[3]" role="cell"><StateMark Kind="StateMark.Tone.Bad">@ReasonOf(row)</StateMark></td>
                         </tr>
                     }
                 </tbody>
@@ -202,7 +202,7 @@
         CustodyStep.ReversalRevealed => @<text>Viu a revelação de reversão @Number(row.Item.Id)</text>,
         CustodyStep.DomainGranted => @<text>Concedeu o domínio a @(row.Grantee ?? None)</text>,
         CustodyStep.DomainGrantRevoked => @<text>Revogou o acesso de @(row.Grantee ?? None)</text>,
-        _ => @<StateMark Kind="StateMark.Tone.Bad">Recusado: @ReasonOf(row.Reason) (@WhereOf(row))</StateMark>,
+        _ => @<StateMark Kind="StateMark.Tone.Bad">Recusado: @ReasonOf(row) (@WhereOf(row))</StateMark>,
     };
 
     /// <summary>Where a refusal happened: the route refused, or the act of the reversal or the emptying.</summary>
@@ -214,11 +214,13 @@
         CustodyStep.ReversalDenied => "Revelação de reversão",
         CustodyStep.ItemEmptyingRefused => "Esvaziamento do item",
         CustodyStep.AssignmentRefused => "Atribuição de item",
+        CustodyStep.GlossaryExampleRefused => "Verbete do glossário",
         _ => None,
     };
 
-    private static string ReasonOf(CustodyReason reason) => reason switch
+    private static string ReasonOf(AccessEvent row) => row.Reason switch
     {
+        _ when row.Step is CustodyStep.GlossaryExampleRefused => "Exemplo ocorre no material",
         CustodyReason.RouteNotReached or CustodyReason.ReversalFunction or CustodyReason.AuthorWithoutFunction => "Fora da função",
         CustodyReason.NoAccessDeclared => "Rota sem acesso declarado",
         CustodyReason.ReversalScope => "Fora do alcance",

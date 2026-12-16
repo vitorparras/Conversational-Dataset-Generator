@@ -117,12 +117,18 @@ public sealed partial class EventsScreensRouteTests
             "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) "
             + "SELECT id, false, 'reversal_request', 1, 'reversal_authorization_refused', 'reversal_function' FROM public.person WHERE name = 'zqx-annotator'",
             "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) "
-            + "SELECT id, false, 'reversal_authorization', 1, 'reversal_denied', 'reversal_expired' FROM public.person WHERE name = 'zqx-annotator'");
+            + "SELECT id, false, 'reversal_authorization', 1, 'reversal_denied', 'reversal_expired' FROM public.person WHERE name = 'zqx-annotator'",
+            "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) "
+            + "SELECT id, false, 'domain', 2, 'glossary_example_refused', 'administrative_act' FROM public.person WHERE name = 'zqx-annotator'");
 
         var series = await PageAsync(host, $"{ScreenPaths.Events}?pessoa=zqx-annotator&recusas=sim", world.Auditor);
+        var ofTheSecond = await PageAsync(host, $"{ScreenPaths.Events}?dominio=zqx-domain-b&recusas=sim", world.Auditor);
 
         Assert.Contains("Recusas de zqx-annotator", series, StringComparison.Ordinal);
-        Assert.Equal(5, Lines().Count(series));
+        Assert.Equal(6, Lines().Count(series));
+        Assert.Contains("Recusado: Exemplo ocorre no material (Verbete do glossário)", ofTheSecond, StringComparison.Ordinal);
+        Assert.Contains(">Verbete do glossário</td>", series, StringComparison.Ordinal);
+        Assert.Contains("Exemplo ocorre no material", series, StringComparison.Ordinal);
         Assert.Contains("Revelação de reversão", series, StringComparison.Ordinal);
         Assert.Contains("Autorização vencida", series, StringComparison.Ordinal);
         Assert.Contains(RouteRefused, series, StringComparison.Ordinal);

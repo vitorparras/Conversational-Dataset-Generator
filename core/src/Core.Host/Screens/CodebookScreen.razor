@@ -55,12 +55,23 @@ else
     <Panel Id="criterios" Title="Critérios" Boxed="false">
         <CriteriaList Shown="Criteria" Action="@ScreenPaths.Codebook" />
     </Panel>
+    @if (Glossary is not null)
+    {
+        <Panel Id="glossario" Title="Glossário" Boxed="false">
+            @if (RecordsEntries)
+            {
+                <div class="actions"><Button Id="registrar-verbete" Href="@ScreenPaths.Glossary" Kind="Button.Look.Secondary">@GlossaryEntryScreen.Title</Button></div>
+            }
+            <GlossaryList Shown="Glossary" Action="@ScreenPaths.Codebook" />
+        </Panel>
+    }
 }
 <details class="more">
     <summary>Como funciona</summary>
     <p>A taxonomia do domínio de trabalho escolhido no cabeçalho, na versão carregada do seu arquivo quando o sistema foi iniciado.</p>
     <p>Esta tela só lê. A taxonomia muda pelo arquivo versionado do domínio, que declara uma versão nova a cada mudança.</p>
     <p>Um critério diz como aplicar o que a taxonomia escreve, e vale a partir do momento em que a Curadoria do acervo o registra. Um critério não muda: outro o substitui.</p>
+    <p>O glossário separa o sentido que um termo tem no domínio do que ele tem no uso comum. Quem registra um verbete também é a Curadoria do acervo, e um verbete não muda: outro o substitui.</p>
 </details>
 
 @code {
@@ -82,6 +93,14 @@ else
     /// <summary>The decisions of criterion of the domain.</summary>
     [Parameter, EditorRequired]
     public CriteriaList.View Criteria { get; set; } = null!;
+
+    /// <summary>The glossary of the domain; none with no domain of work.</summary>
+    [Parameter]
+    public GlossaryList.View? Glossary { get; set; }
+
+    /// <summary>Whether who reads records entries, and then the section leads to the form.</summary>
+    [Parameter]
+    public bool RecordsEntries { get; set; }
 
     private string ParentNameOf(string id) => Codebook!.Categories.First(entry => entry.Id == id).Label;
 

@@ -135,6 +135,30 @@ public static class ContentColumns
     /// <summary>The key of the texts of a decision, in the column every wrapped key has.</summary>
     public static ProtectedColumn CriterionKey => new(Criterion, ItemKey.Name, LabelPurpose.RawText);
 
+    /// <summary>The table of the entries of the glossary of a domain, one row for each entry, never changed.</summary>
+    public static string Glossary => "glossary_entry";
+
+    /// <summary>The term an entry explains, typed by who wrote it.</summary>
+    public static ProtectedColumn GlossaryTerm => new(Glossary, "term", LabelPurpose.RawText);
+
+    /// <summary>What the term means in the material of the domain, sealed with the key of the entry.</summary>
+    public static ProtectedColumn GlossaryMeaning => new(Glossary, "meaning", LabelPurpose.RawText);
+
+    /// <summary>In which context the term appears, sealed with the key of the entry.</summary>
+    public static ProtectedColumn GlossaryContext => new(Glossary, "usage_context", LabelPurpose.RawText);
+
+    /// <summary>A synthetic example of use, sealed with the key of the entry.</summary>
+    public static ProtectedColumn GlossaryExample => new(Glossary, "example", LabelPurpose.RawText);
+
+    /// <summary>What the term means in common use, when it means something there too, sealed with the key of the entry.</summary>
+    public static ProtectedColumn GlossaryCommonMeaning => new(Glossary, "common_meaning", LabelPurpose.RawText);
+
+    /// <summary>What tells the two meanings apart, sealed with the key of the entry.</summary>
+    public static ProtectedColumn GlossaryDistinction => new(Glossary, "distinction", LabelPurpose.RawText);
+
+    /// <summary>The key of the texts of an entry, in the column every wrapped key has.</summary>
+    public static ProtectedColumn GlossaryKey => new(Glossary, ItemKey.Name, LabelPurpose.RawText);
+
     /// <summary>The table of the markers held in the installation, one row for each marker drawn.</summary>
     public static string MarkerInUse => "marker_in_use";
 
@@ -145,7 +169,8 @@ public static class ContentColumns
     public static IReadOnlyList<ProtectedColumn> Protected =>
         [
             RawText, SanitizedText, Occurrences, SanitizationTrail, ItemKey, Entries, MapKey, Origin, OriginKey, DateShift, DateShiftKey, PseudonymizedText, ReversalRequestText, ReversalRequestKey,
-            CriterionQuestion, CriterionDecision, CriterionReason, CriterionKey
+            CriterionQuestion, CriterionDecision, CriterionReason, CriterionKey,
+            GlossaryTerm, GlossaryMeaning, GlossaryContext, GlossaryExample, GlossaryCommonMeaning, GlossaryDistinction, GlossaryKey
         ];
 
     /// <summary>The columns stored in clear: identifiers, the domain, dates, words and numbers the tables check, and the markers, which keep nothing of an original.</summary>
@@ -371,5 +396,11 @@ public static class ContentColumns
         new(Criterion, "decided_by", ClearKind.Identifier),
         new(Criterion, "decided_at", ClearKind.Moment),
         new(Criterion, "replaces", ClearKind.Identifier),
+        new(Glossary, IdColumn, ClearKind.Identifier),
+        new(Glossary, DomainColumn, ClearKind.Domain),
+        new(Glossary, EpochColumn, ClearKind.Epoch),
+        new(Glossary, "written_by", ClearKind.Identifier),
+        new(Glossary, "written_at", ClearKind.Moment),
+        new(Glossary, "replaces", ClearKind.Identifier),
     ];
 }

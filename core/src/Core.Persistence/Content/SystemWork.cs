@@ -32,4 +32,7 @@ public enum SystemWork
 
     /// <summary>The discard of the drafts of the annotation past their term, the one work that reaches a draft, which it only removes.</summary>
     DraftDiscard,
+
+    /// <summary>The check that looks for the example of an entry of the glossary in the material of the domain, before the entry is written.</summary>
+    GlossaryCheck,
 }

@@ -92,6 +92,7 @@ internal static class CustodyNames
         [CustodyStep.AssignmentMade] = "assignment_made",
         [CustodyStep.AssignmentRemoved] = "assignment_removed",
         [CustodyStep.AssignmentRefused] = "assignment_refused",
+        [CustodyStep.GlossaryExampleRefused] = "glossary_example_refused",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyReason, string> Reasons = new Dictionary<CustodyReason, string>

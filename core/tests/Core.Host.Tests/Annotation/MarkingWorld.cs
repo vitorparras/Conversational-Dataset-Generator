@@ -7,6 +7,7 @@ using Core.Annotation.Suggesting;
 using Core.Host.Endpoints;
 using Core.Host.Marking;
 using Core.Host.Operators;
+using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
@@ -216,6 +217,17 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal async Task<string> CriteriaAsync(long item, string query)
     {
         using var response = await Host.GetAsync($"{ScreenPaths.MarkingCriteriaOf(item)}?{query}", session, encrypted: true, Token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token));
+    }
+
+    /// <summary>The glossary consulted beside the form of the item given, as the person of the session, with the query of the address; with a term, the search posted with the opening of the form.</summary>
+    internal async Task<string> GlossaryAsync(long item, string query, (string Term, string Opening)? searched = null)
+    {
+        using var request = new HttpRequestMessage(searched is null ? HttpMethod.Get : HttpMethod.Post, new Uri($"{ScreenPaths.MarkingGlossaryOf(item)}?{query}", UriKind.Relative));
+        request.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);
+        request.Content = searched is { } search ? new FormUrlEncodedContent([new(GlossaryList.TermKey, search.Term), new(MaterialText.OpeningKey, search.Opening)]) : null;
+        using var response = await Host.SendAsync(request, session, encrypted: true, Token);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token));
     }

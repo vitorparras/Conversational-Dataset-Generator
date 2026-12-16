@@ -18,8 +18,6 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal static class MarkingScreensEndpoint
 {
-    private const int LongestSearch = 200;
-
     // The annotation recorded comes back as a mark in the address, as the seal does; with this value, an earlier sending of the same page had recorded it.
     private const string RecordedMark = "gravada";
 
@@ -30,6 +28,8 @@ internal static class MarkingScreensEndpoint
         _ = endpoints.MapGet(ScreenPaths.MarkingItem, PageAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
         _ = endpoints.MapPost(ScreenPaths.MarkingItem, ReadAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
         _ = endpoints.MapGet(ScreenPaths.MarkingCriteria, CriteriaAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
+        _ = endpoints.MapGet(ScreenPaths.MarkingGlossary, GlossaryAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
+        _ = endpoints.MapPost(ScreenPaths.MarkingGlossary, GlossaryAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
     }
 
     private static Task<IResult> PageAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) => ShowAsync(id, context, sources, form: null);
@@ -64,9 +64,17 @@ internal static class MarkingScreensEndpoint
     private static Task<IResult> CriteriaAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) => ReachingAsync(id, context, sources, async reached =>
     {
         var (target, shown) = await ClosedAsync(reached, form: null, context.RequestAborted);
-        var read = sources.Criteria is { } desk ? await desk.ReadAsync(target.Reader, target.Domain, context.RequestAborted) : null;
-        var criteria = new CriteriaList.View(read, context.Request.Query.ContainsKey(CriteriaList.ReplacedKey)) { At = sources.Criteria?.Time.GetUtcNow() ?? default };
+        var read = sources.Codebook is { } desk ? await desk.ReadCriteriaAsync(target.Reader, target.Domain, context.RequestAborted) : null;
+        var criteria = new CriteriaList.View(read, context.Request.Query.ContainsKey(CriteriaList.ReplacedKey)) { At = sources.Codebook?.Time.GetUtcNow() ?? default };
         return Shown(context, shown with { Form = await FormOfAsync(context, sources, target, form: null), Criteria = criteria });
+    });
+
+    // The glossary in the place of the text of the item, as the decisions are; what is searched in it is posted, and the form the page already has is then named by the post.
+    private static Task<IResult> GlossaryAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) => ReachingAsync(id, context, sources, async reached =>
+    {
+        var (target, shown) = await ClosedAsync(reached, form: null, context.RequestAborted);
+        var glossary = await GlossaryScreensEndpoint.ConsultedAsync(context, sources.Codebook, target.Domain);
+        return Shown(context, shown with { Form = await FormOfAsync(context, sources, target, await RequestReader.FormAsync(context)), Glossary = glossary });
     });
 
     // The page of the item with no text opened, and whom and what the form of the page is for.
@@ -74,7 +82,7 @@ internal static class MarkingScreensEndpoint
     {
         var (desk, asked, outline) = reached;
         var all = outline.Parts.Select(part => part.ItemId).ToList();
-        var view = ViewOf(asked.Item ?? 0, outline, form) with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, all, cancellationToken) };
+        var view = MarkingAsked.ViewOf(asked.Item ?? 0, outline, form) with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, all, cancellationToken) };
         return (asked with { Material = WholeMaterialRule.Admits(view.Form, view.Total) ? view.BatchId : null }, new Page(view, null, all));
     }
 
@@ -185,31 +193,6 @@ internal static class MarkingScreensEndpoint
         };
     }
 
-    // What the post asks, kept only when it holds: a block past the last, an author the material does not hold or a blank search is as if not asked. The address asks nothing.
-    // Only the button of the search opens the whole material; the term a block posts only marks the findings of that block.
-    private static MaterialText.View ViewOf(long id, MaterialOutline outline, IFormCollection? form)
-    {
-        string Asked(string key) => form?[key].ToString() ?? string.Empty;
-        var authors = MaterialBlocks.AuthorsOf(outline.Parts);
-        var author = authors.FirstOrDefault(marker => string.Equals(marker, Asked(MaterialText.AuthorKey), StringComparison.Ordinal));
-        var newestFirst = string.Equals(Asked(MaterialText.OrderKey), MaterialText.NewestFirst, StringComparison.Ordinal);
-        var parts = MaterialBlocks.Ordered(outline.Parts, newestFirst, author);
-        var asked = int.TryParse(Asked(MaterialText.BlockKey), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0;
-        var block = asked >= 1 && asked <= MaterialBlocks.CountOf(parts.Count) ? asked : MaterialBlocks.BlockOf(parts, id);
-        var search = Asked(MaterialText.SearchKey).Trim();
-        var term = search.Length == 0 ? null : search[..Math.Min(search.Length, LongestSearch)];
-        return new MaterialText.View(id, outline.Parts.FirstOrDefault(part => part.ItemId == id)?.Form, parts, block)
-        {
-            BatchId = outline.BatchId,
-            Total = outline.Parts.Count,
-            Authors = authors,
-            Author = author,
-            ByNewest = newestFirst,
-            Search = term,
-            Searched = term is not null && string.Equals(Asked(MaterialText.ActKey), MaterialText.SearchAct, StringComparison.Ordinal),
-        };
-    }
-
     private static MarkingScreen.Outcome? RecordedOf(IQueryCollection address)
     {
         if (!address.TryGetValue(RecordedMark, out var said))
@@ -230,6 +213,7 @@ internal static class MarkingScreensEndpoint
             [nameof(MarkingScreen.Form)] = page.Form,
             [nameof(MarkingScreen.Recorded)] = page.Recorded,
             [nameof(MarkingScreen.Criteria)] = page.Criteria,
+            [nameof(MarkingScreen.Glossary)] = page.Glossary,
         };
         return ScreenResult.Of(context, typeof(MarkingScreen), MarkingScreen.Title, screen);
     }
@@ -254,5 +238,7 @@ internal static class MarkingScreensEndpoint
         public MarkingScreen.Outcome? Recorded { get; init; }
 
         public CriteriaList.View? Criteria { get; init; }
+
+        public GlossaryList.View? Glossary { get; init; }
     }
 }

@@ -87,5 +87,6 @@
     private IReadOnlyList<Field.Option> ReplacedOptions() =>
         [new("", "Nenhuma"), .. InForce.Select(decision => new Field.Option(decision.Id.ToString(CultureInfo.InvariantCulture), $"{CriteriaList.NameOf(decision.Id)} · {Shortened(decision.Question)}"))];
 
-    private static string Shortened(string question) => question.Length <= LongestCaption ? question : $"{question[..LongestCaption]}…";
+    /// <summary>The text as the name of a choice, cut when it is long.</summary>
+    internal static string Shortened(string text) => text.Length <= LongestCaption ? text : $"{text[..LongestCaption]}…";
 }

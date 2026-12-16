@@ -9,14 +9,7 @@
 else
 {
     var listed = Listed(Shown.Decisions, Shown.WithReplaced);
-    <form class="filter" method="get" action="@Action" data-swap="@Swap">
-        @if (Opening is not null)
-        {
-            <input type="hidden" name="@MaterialText.OpeningKey" value="@Opening" />
-        }
-        <Checkbox Id="@ReplacedKey" Caption="Mostrar substituídas" Checked="@Shown.WithReplaced" />
-        <div class="actions"><Button Id="criterios-mostrar" Kind="Button.Look.Secondary">Mostrar</Button></div>
-    </form>
+    <ReplacedFilter Key="@ReplacedKey" Caption="Mostrar substituídas" ButtonId="criterios-mostrar" Checked="@Shown.WithReplaced" Action="@Action" Swap="@Swap" Opening="@Opening" />
     @if (listed.Count == 0)
     {
         <EmptyState Title="Nenhuma decisão de critério registrada."><p>Quem registra é a Curadoria do acervo deste domínio.</p></EmptyState>

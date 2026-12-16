@@ -1,0 +1,121 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Glossary
+
+@if (Shown.Entries is null)
+{
+    <Notice Kind="Notice.Tone.Error">@Unread</Notice>
+}
+else
+{
+    <form class="filter" role="search" method="post" action="@SearchAddress" data-swap="@Swap" aria-label="Buscar no glossário">
+        <PageDomain />
+        @if (Opening is not null)
+        {
+            <input type="hidden" name="@MaterialText.OpeningKey" value="@Opening" />
+        }
+        <Field Id="glossario-busca" Name="@TermKey" Type="search" Caption="Buscar termo ou texto" Value="@Shown.Term" Autocomplete="off" />
+        <div class="actions"><Button Id="glossario-buscar" Kind="Button.Look.Secondary">Buscar</Button></div>
+    </form>
+    <ReplacedFilter Key="@ReplacedKey" Caption="Mostrar substituídos" ButtonId="glossario-mostrar" Checked="@Shown.WithReplaced" Action="@($"{Action}{Anchor}")" Swap="@Swap" Opening="@Opening" />
+    @if (listed.Count > 0)
+    {
+        @if (Shown.Term is { } term)
+        {
+            <p class="status" role="status">@(listed.Count == 1 ? "1 verbete" : $"{listed.Count} verbetes") com “@term”.</p>
+        }
+        <ul class="paged-list">
+            @foreach (var entry in listed)
+            {
+                <li id="@AnchorOf(entry.Id)">
+                    <h3>@entry.Term</h3>
+                    <p class="status">
+                        <span>Desde <Moment At="entry.WrittenAt" /></span>
+                        @if (entry.ReplacedBy is { } next)
+                        {
+                            <StateMark Kind="StateMark.Tone.Waiting">Substituído</StateMark>
+                            <span>pelo @Named(next)</span>
+                        }
+                    </p>
+                    <FactList>
+                        <Fact Term="No domínio">@entry.Meaning</Fact>
+                        @if (entry.CommonMeaning is not null)
+                        {
+                            <Fact Term="No uso comum">@entry.CommonMeaning</Fact>
+                            <Fact Term="Distinção">@entry.Distinction</Fact>
+                        }
+                        <Fact Term="Contexto">@entry.Context</Fact>
+                        <Fact Term="Exemplo sintético">@entry.Example</Fact>
+                    </FactList>
+                    @if (entry.Replaces is { } previous)
+                    {
+                        <p class="field__hint">Substitui o @Named(previous).</p>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    else if (Shown.Term is { } searched)
+    {
+        <EmptyState Title="@($"Nenhum verbete com “{searched}”.")"><p><a href="@Cleared" data-swap="@Swap">Limpar a busca</a></p></EmptyState>
+    }
+    else
+    {
+        <EmptyState Title="Nenhum verbete registrado."><p>Quem registra é a Curadoria do acervo deste domínio.</p></EmptyState>
+    }
+}
+
+@code {
+    /// <summary>What a person consulting the glossary sees of it.</summary>
+    /// <param name="Entries">Every entry of the domain, the newest first; none when they could not be opened.</param>
+    /// <param name="WithReplaced">Whether the ones replaced are listed too.</param>
+    /// <param name="Term">What is searched in the entries; none when nothing is.</param>
+    public sealed record View(IReadOnlyList<GlossaryEntry>? Entries, bool WithReplaced, string? Term);
+
+    /// <summary>The mark, in the address, that lists the entries replaced too.</summary>
+    internal const string ReplacedKey = "substituidos";
+
+    /// <summary>The field of what is searched, posted and never in the address.</summary>
+    internal const string TermKey = "termo";
+
+    internal const string Unread = "o glossário não pôde ser lido agora; tente de novo em instantes.";
+
+    private List<GlossaryEntry> listed = [];
+
+    [Parameter, EditorRequired]
+    public View Shown { get; set; } = null!;
+
+    /// <summary>The address the search and the filter ask, which is the one of the page the list is in.</summary>
+    [Parameter, EditorRequired]
+    public string Action { get; set; } = "";
+
+    /// <summary>The region the search and the filter swap instead of loading the page; without it, the page loads again at the section of the glossary.</summary>
+    [Parameter]
+    public string? Swap { get; set; }
+
+    /// <summary>The opening of the form beside the list, sent back so that the form stays the same; none where there is no form.</summary>
+    [Parameter]
+    public string? Opening { get; set; }
+
+    private string? Anchor => Swap is null ? "#glossario" : null;
+
+    private string SearchAddress => $"{Action}{(Shown.WithReplaced ? $"?{ReplacedKey}=true" : null)}{Anchor}";
+
+    private string Cleared => $"{CriteriaRegion.Keeping(Opening, Action)}{Anchor}";
+
+    protected override void OnParametersSet() =>
+        listed = [.. (Shown.Entries ?? []).Where(entry => (Shown.WithReplaced || entry.ReplacedBy is null) && (Shown.Term is null || Holds(entry, Shown.Term)))];
+
+    // Any text of the entry, whatever its case.
+    private static bool Holds(GlossaryEntry entry, string term) =>
+        new[] { entry.Term, entry.Meaning, entry.CommonMeaning, entry.Distinction, entry.Context, entry.Example }.Any(text => text?.Contains(term, StringComparison.OrdinalIgnoreCase) is true);
+
+    private static string AnchorOf(long id) => string.Create(CultureInfo.InvariantCulture, $"verbete-{id}");
+
+    // An entry out of the list, by the filter or by the search, has no place on the page to lead to.
+    private RenderFragment Named(GlossaryReference entry) => listed.Exists(other => other.Id == entry.Id) ? LinkTo(entry) : Dated(entry);
+
+    private static RenderFragment Dated(GlossaryReference entry) => @<text>verbete de <Moment At="entry.WrittenAt" /></text>;
+
+    private static RenderFragment LinkTo(GlossaryReference entry) => @<a href="#@AnchorOf(entry.Id)">@Dated(entry)</a>;
+}

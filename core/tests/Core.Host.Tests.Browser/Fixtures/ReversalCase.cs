@@ -8,6 +8,7 @@ using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Drafting;
+using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
@@ -19,6 +20,7 @@ using Core.Platform.Keys;
 using Core.Platform.Startup;
 using Core.Tests.Support.Annotation;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -62,8 +64,14 @@ internal sealed class ReversalCase : IAsyncDisposable
     /// <summary>How many posts of a revelation reached the server.</summary>
     public int Reveals => gate.Posts;
 
+    /// <summary>The case with the screens of the reversal and of the annotation, and only their entries in the menu.</summary>
+    public static Task<ReversalCase> StartAsync(CancellationToken cancellationToken) => StartAsync(_ => { }, cancellationToken);
+
+    /// <summary>The same case with the screens given beside its own.</summary>
+    /// <param name="more">Maps the screens.</param>
+    /// <param name="cancellationToken">Cancels the start.</param>
     [SuppressMessage("Reliability", "CA2000", Justification = "The host goes to the case that is returned, which disposes it.")]
-    public static async Task<ReversalCase> StartAsync(CancellationToken cancellationToken)
+    public static async Task<ReversalCase> StartAsync(Action<IEndpointRouteBuilder> more, CancellationToken cancellationToken)
     {
         var second = $"zqx-curadoria-2-{Guid.NewGuid():N}";
         var annotator = $"zqx-anotacao-{Guid.NewGuid():N}";
@@ -84,6 +92,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                         .AddSingleton(new OpenedForms(TimeProvider.System))
                         .AddSingleton(provider => new Annotations(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
+                        .AddSingleton(provider => new PersonalDataReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new AnnotationDrafts(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromDays(7))),
                 Screens = routes =>
                 {
@@ -91,6 +100,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                     MarkingScreensEndpoint.Map(routes);
                     MarkingDraftEndpoint.Map(routes);
                     CodebookScreensEndpoint.Map(routes);
+                    more(routes);
                 },
                 Pipeline = (started, parts) =>
                 {

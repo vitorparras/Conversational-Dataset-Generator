@@ -11,6 +11,7 @@ using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Reporting;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -222,6 +223,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held)).AddSingleton(new ItemListing(held)).AddSingleton(new PersonRegistry(held))
+                .AddSingleton(new PersonalDataReports(held, TimeProvider.System))
                 .AddSingleton(provider => SampleReviewParts.DeskOf(provider, new Dictionary<string, string>
                 {
                     ["Ingestion:Conditions"] = string.Join(',', SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest),
@@ -235,6 +237,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
                 ScreenFailure.Use((IApplicationBuilder)routes);
                 ScreenGate.Use((IApplicationBuilder)routes);
                 BatchRoutes.Map(routes);
+                ReportScreensEndpoint.Map(routes);
                 EmptyingScreensEndpoint.Map(routes);
                 ProgressScreensEndpoint.Map(routes);
                 planted?.Invoke(routes);

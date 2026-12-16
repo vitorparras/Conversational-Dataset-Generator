@@ -45,6 +45,12 @@
     {
         <MarkingForm Shown="Form" WholeOf="@(WholeMaterialRule.Admits(View.Form, View.Total) ? View.Form : null)" />
     }
+    else if (Form is not null && MaterialBlocks.In(View.Parts, View.Block).Any(part => !part.Emptied))
+    {
+        <div class="actions">
+            <Button Id="relatar" Kind="Button.Look.Secondary" Form="@ReportOpening.FormId" Name="@MaterialText.ActKey" Value="@ReportRegion.OpenAct">@ReportRegion.Title</Button>
+        </div>
+    }
 </div>
 
 @code {
@@ -106,7 +112,7 @@
     [Parameter]
     public Outcome? Recorded { get; set; }
 
-    // An item emptied has no text to annotate: the region says so, and no form is offered.
+    // An item emptied has no text to annotate: the region says so, and only the report of the other items of the block is offered.
     private bool TargetEmptied => View.Parts.Any(part => part.ItemId == View.Target && part.Emptied);
 
     // The line of the situation (pattern 004): the form of the material, its batch, the block and the item to annotate.

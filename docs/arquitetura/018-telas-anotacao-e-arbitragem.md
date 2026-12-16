@@ -141,7 +141,9 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   ([017](017-telas-reversao-esvaziamento-e-relatos.md)); o item não muda. Reenviar o mesmo não cria
   outro.
 - Montar as frases lê o bloco, e a leitura é registrada. Envio incompleto devolve as marcas e o erro
-  no grupo que falta. Item não atribuído a quem relata responde como endereço que não existe.
+  no grupo que falta. Item não atribuído a quem relata responde como endereço que não existe; quem
+  deixou de ser da Anotação do domínio até o envio recebe a recusa, e nada é relatado.
+- Com o item a anotar esvaziado, o relato continua enquanto outro item do bloco tiver texto.
 
 ## Observações
 

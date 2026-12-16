@@ -12,7 +12,7 @@
     }
     @if (Collapses)
     {
-        <button id="cabecalho-abrir" class="button button--secondary header__toggle" type="button" aria-expanded="false" aria-controls="cabecalho-menu">Menu@(ToggleNote)</button>
+        <a id="cabecalho-abrir" class="button button--secondary header__toggle" href="#cabecalho-menu" aria-controls="cabecalho-menu">Menu@(ToggleNote)</a>
     }
     <div id="cabecalho-menu" class="header__menu">
         <DomainPicker Granted="Granted" Active="@Active" />

@@ -72,8 +72,10 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
         Assert.True(box.Y + box.Height <= 844, $"The button ends at {box.Y + box.Height} px, past the 844 px of the first fold.");
     }
 
-    [Fact]
-    public async Task MenuIsFoldedAndThePageStaysAtTheTopOnAPhoneWhileTheScriptIsLate()
+    [Theory]
+    [InlineData("Enter")]
+    [InlineData("Space")]
+    public async Task MenuIsFoldedAndThePageStaysAtTheTopOnAPhoneWhileTheScriptIsLate(string key)
     {
         await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, Ask);
         await tab.Page.SetViewportSizeAsync(390, 844);
@@ -92,10 +94,27 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
         late.SetResult();
         await tab.Page.WaitForLoadStateAsync(LoadState.Load);
         var after = await tab.Page.EvaluateAsync<double>(Scrolled);
-        await tab.Page.Locator("#cabecalho-abrir").ClickAsync();
+        await Expect(tab.Page.Locator("#cabecalho-abrir")).ToHaveAttributeAsync("aria-expanded", "false");
+        await tab.Page.Locator("#cabecalho-abrir").PressAsync(key);
 
+        await Expect(tab.Page.Locator("#cabecalho-abrir")).ToHaveAttributeAsync("aria-expanded", "true");
         await Expect(tab.Page.Locator("#cabecalho-menu")).ToBeVisibleAsync();
         Assert.Equal((0d, 0d), (before, after));
+    }
+
+    [Fact]
+    public async Task MenuOpensOnAPhoneWhenTheScriptNeverArrives()
+    {
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, Ask);
+        await tab.Page.SetViewportSizeAsync(390, 844);
+        await tab.DropFirstAsync("**/screens/client.js");
+        _ = await tab.Page.ReloadAsync();
+        await Expect(tab.Page.Locator("#cabecalho-menu")).ToBeHiddenAsync();
+
+        await tab.Page.Locator("#cabecalho-abrir").ClickAsync();
+
+        await Expect(tab.Page.Locator("#sair")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Expect(tab.Page.Locator("#cabecalho-menu .header__account")).ToBeInViewportAsync(new() { Ratio = 1 });
     }
 
     [Fact]

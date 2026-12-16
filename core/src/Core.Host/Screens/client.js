@@ -11,19 +11,46 @@
         document.documentElement.style.setProperty("--header-measured", sticks ? header.getBoundingClientRect().height + 16 + "px" : "1rem");
     }
 
+    function showMenu(toggle, open) {
+        toggle.closest(".header").toggleAttribute("data-open", open);
+        toggle.setAttribute("aria-expanded", String(open));
+        measureHeader();
+    }
+
+    // The markup brings a link to the menu, which opens it by the address when this script does not arrive; here it becomes the button, open if the link was already followed.
+    function takeToggle() {
+        var toggle = document.querySelector(".header__toggle");
+        if (toggle) {
+            toggle.setAttribute("role", "button");
+            showMenu(toggle, location.hash === toggle.hash);
+        }
+    }
+
+    function toggleOf(event) {
+        return event.target instanceof Element ? event.target.closest(".header__toggle") : null;
+    }
+
     document.addEventListener("DOMContentLoaded", measureHeader);
+    document.addEventListener("DOMContentLoaded", takeToggle);
     window.addEventListener("resize", measureHeader);
 
     document.addEventListener("click", function (event) {
-        var toggle = event.target instanceof Element ? event.target.closest(".header__toggle") : null;
-        var header = toggle && toggle.closest(".header");
-        if (!header) {
-            return;
+        var toggle = toggleOf(event);
+        if (toggle) {
+            event.preventDefault();
+            showMenu(toggle, !toggle.closest(".header").hasAttribute("data-open"));
         }
-        var open = !header.hasAttribute("data-open");
-        header.toggleAttribute("data-open", open);
-        toggle.setAttribute("aria-expanded", String(open));
-        measureHeader();
+    });
+
+    // The space presses a button and not a link, so here it is pressed by hand.
+    document.addEventListener("keydown", function (event) {
+        var toggle = event.key === " " ? toggleOf(event) : null;
+        if (toggle) {
+            event.preventDefault();
+            if (!event.repeat) {
+                toggle.click();
+            }
+        }
     });
 
     // A key typed in a field that takes text belongs to the field; a box to mark, a choice or a button takes no text, so a shortcut still fires there.
@@ -66,6 +93,7 @@
             return;
         }
         document.replaceChild(document.adoptNode(received.documentElement), document.documentElement);
+        takeToggle();
         (document.getElementById("content") || document.body).focus();
     }
 

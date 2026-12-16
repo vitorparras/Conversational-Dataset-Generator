@@ -1,3 +1,4 @@
+using Core.Boundary.Text;
 using Core.Host.Screens;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.People;
@@ -34,9 +35,9 @@ internal static class GlossaryScreensEndpoint
     internal static async Task<GlossaryList.View> ConsultedAsync(HttpContext context, CodebookDesk? desk, int domainId)
     {
         var entries = desk is null ? null : await desk.ReadGlossaryAsync(RequestReader.ReaderOf(context), domainId, context.RequestAborted);
-        var searched = (await RequestReader.FormAsync(context))?[GlossaryList.TermKey].ToString().Trim() ?? string.Empty;
+        var searched = TextOpening.Of((await RequestReader.FormAsync(context))?[GlossaryList.TermKey].ToString().Trim() ?? string.Empty, LongestSearch);
         return new GlossaryList.View(
-            entries, context.Request.Query.ContainsKey(GlossaryList.ReplacedKey), searched.Length == 0 ? null : searched[..Math.Min(searched.Length, LongestSearch)]);
+            entries, context.Request.Query.ContainsKey(GlossaryList.ReplacedKey), searched.Length == 0 ? null : searched);
     }
 
     private static Task<IResult> FormAsync(HttpContext context, [FromServices] CodebookDesk? desk) => CriteriaScreensEndpoint.ActingAsync(context, desk, async acting =>

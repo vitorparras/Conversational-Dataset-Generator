@@ -31,8 +31,8 @@ public static partial class ContentQueries
     /// <summary>How many reports of the domain declared were confirmed, by motive; no row for a motive none has.</summary>
     internal const string ReadConfirmedReportCounts = "SELECT motive, count(*) FROM content.personal_data_report WHERE state = 'confirmed' GROUP BY motive";
 
-    /// <summary>How many annotations in force go stale when the text of the item changes; null for who does not curate the domain declared.</summary>
-    internal const string ReadAnnotationsOnSpans = "SELECT public.annotations_on_spans_of(@item)";
+    /// <summary>How many annotations in force go stale when the text of the item changes; no row for who does not curate the domain declared.</summary>
+    internal const string ReadAnnotationsOnSpans = "SELECT n FROM public.annotations_on_spans_of(@item) n WHERE n IS NOT NULL";
 
     /// <summary>The pseudonymized text of the item, sealed, held until the transaction ends, so that no other report of the item, doubt on it nor change of its text comes between; a weaker lock would let the doubt in.</summary>
     internal const string ReadTextToReplace =
@@ -42,8 +42,8 @@ public static partial class ContentQueries
     /// <summary>Writes the pseudonymized text of the item with the spans of its confirmed reports replaced, and nothing else of it.</summary>
     internal const string CloseReportedSpans = "UPDATE content.item_text SET pseudonymized_text = @pseudonymized WHERE id = @item";
 
-    /// <summary>Whether some report of the item was confirmed, which replaced words the raw text still holds.</summary>
-    internal const string ReadConfirmedReportOfItem = "SELECT EXISTS (SELECT 1 FROM content.personal_data_report WHERE item_id = @item AND state = 'confirmed')";
+    /// <summary>True when some report of the item was confirmed, which replaced words the raw text still holds; no row otherwise.</summary>
+    internal const string ReadConfirmedReportOfItem = "SELECT true FROM content.personal_data_report WHERE item_id = @item AND state = 'confirmed' LIMIT 1";
 
     /// <summary>Every report of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyPersonalDataReport = "SELECT pg_catalog.to_jsonb(t)::text FROM content.personal_data_report t ORDER BY id";

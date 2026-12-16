@@ -67,7 +67,7 @@ public sealed class ItemReportsRefusalTests
     }
 
     [DatabaseFact]
-    public async Task ReportMadeBesideTheConfirmationIsOfTheTextItReplaced()
+    public async Task ReportMadeBesideTheConfirmationIsRefusedAsOfAnotherText()
     {
         await using var world = await ReportedWorld.CreateAsync();
         _ = await world.ReportAsync(Two);
@@ -77,8 +77,7 @@ public sealed class ItemReportsRefusalTests
         await world.TogetherAsync(
             "SELECT 1", async () => decided = await world.DecideAsync(Confirmed(Marker, 1)), async () => reported = await world.ReportAsync(Three));
 
-        // It is told in the queue as made on a text that changed, and never points to words of the new one.
-        Assert.Equal((ItemDecisionOutcome.Decided, ReportOutcome.Recorded, "confirmed,open"), (decided, reported, await world.StatesAsync()));
+        Assert.Equal((ItemDecisionOutcome.Decided, ReportOutcome.TextChanged, "confirmed"), (decided, reported, await world.StatesAsync()));
         Assert.Empty((await world.Items.ReadAsync(ContentActor.Person(world.People.Curator), 1, world.Item, Token)).Reports);
     }
 

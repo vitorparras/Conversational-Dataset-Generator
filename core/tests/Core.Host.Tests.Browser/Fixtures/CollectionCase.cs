@@ -31,28 +31,18 @@ internal static class CollectionCase
     {
         Services = (services, _) => services.AddSingleton<DomainGrants>(new FirstGranted())
             .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
-            .AddSingleton(provider => new ItemListing(provider.GetRequiredService<NpgsqlDataSource>())),
+            .AddSingleton(provider => new ItemListing(provider.GetRequiredService<NpgsqlDataSource>()))
+            .AddSingleton(provider => new PersonRegistry(provider.GetRequiredService<NpgsqlDataSource>())),
         Screens = CollectionScreensEndpoint.Map,
         Prepare = async database =>
         {
             await database.RunAsOwnerAsync([$"INSERT INTO public.domain (name) VALUES ('{Granted}'), ('{Other}')", .. SeededBatches.Statements(1, 2)]);
-            await database.RunAsOwnerAsync(ItemsOf(1, Listed));
-            await database.RunAsOwnerAsync(ItemsOf(2, 1));
+            await database.RunAsOwnerAsync(ItemTexts.Rows(1, Listed));
+            await database.RunAsOwnerAsync(ItemTexts.Rows(2, 1));
         },
         // The database reads a domain only for a person with a grant in force there (#115): the curation holds it in the domain granted alone.
         Finish = static started => SeededGrants.GrantAsync(started.Database, started.CuratorId, Granted, PersonFunctions.Curation),
     };
-
-    // An item holds a pseudonymized text only with a map of its own written in the same transaction, which the batch of statements is; each domain writes in a transaction of its own.
-    internal static string[] ItemsOf(int domain, int count) =>
-    [
-        $"SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '{domain}', true)",
-        ItemTexts.VersionRow(domain),
-        "INSERT INTO content.item_text (domain_id, batch_id, raw_text, sanitized_text, pseudonymized_text, dek_epoch, dek_wrapped, sanitization_version, sanitization_trail, "
-        + $"sanitization_counts) SELECT {domain}, {domain}, '\x01', '\x02', '\x05', 1, '\x03', '{ItemTexts.Version}', '\x04', '{{0}}' FROM generate_series(1, {count})",
-        "INSERT INTO content.reversal_map (domain_id, batch_id, item_id, entries, dek_epoch, dek_wrapped) "
-        + $"SELECT domain_id, batch_id, id, '\x06', 1, '\x07' FROM content.item_text WHERE domain_id = {domain}",
-    ];
 
     /// <summary>The first domain granted to whoever enters; the function still decides what the gate opens.</summary>
     private sealed class FirstGranted : DomainGrants

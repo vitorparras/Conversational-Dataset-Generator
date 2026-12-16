@@ -24,17 +24,33 @@ public static partial class ContentQueries
         "SELECT c.item_id, c.batch_id, c.recorded_at, c.form, c.condition FROM (" + ReadAcceptedItems + ") c WHERE " + CollectionFiltered
         + " ORDER BY c.recorded_at DESC, c.item_id DESC LIMIT @take OFFSET @skip";
 
-    /// <summary>How many items and how many batches <see cref="ReadCollection"/> lists over all its pages; no row when it lists none, as no other query answers a row of nothing.</summary>
-    internal const string ReadCollectionTotals =
-        "SELECT count(*), count(DISTINCT c.batch_id) FROM (" + ReadAcceptedItems + ") c WHERE " + CollectionFiltered + " HAVING count(*) > 0";
+    /// <summary>
+    /// The page of <see cref="ReadCollection"/> asked, or the last one when there are fewer, each item with how far its annotation is, and how many items and batches all the pages
+    /// list; no row when they list none.
+    /// </summary>
+    // The filter runs once, for the totals and for the page: how far the annotation is is counted once for each item a filter by it looks at, and only for the items of the page
+    // without that filter, since with it every item is as far as the filter says.
+    internal const string ReadCountedCollection =
+        "WITH f AS MATERIALIZED (SELECT c.item_id, c.batch_id, c.recorded_at FROM (" + ReadAcceptedItems + ") c WHERE " + CollectionFiltered + "), "
+        + "t AS (SELECT count(*) AS items, count(DISTINCT f.batch_id) AS batches FROM f) "
+        + "SELECT c.item_id, c.batch_id, c.recorded_at, c.form, c.condition, coalesce(@standing, " + StandingOfItem + "), t.items, t.batches "
+        + "FROM (SELECT f.item_id FROM f ORDER BY f.recorded_at DESC, f.item_id DESC LIMIT @take "
+        + "OFFSET (SELECT least(@skip, greatest(t.items - 1, 0) / @take * @take) FROM t)) s "
+        + "JOIN (" + ReadAcceptedItems + ") c ON c.item_id = s.item_id CROSS JOIN t "
+        + "ORDER BY c.recorded_at DESC, c.item_id DESC";
 
     private const string CollectionFiltered =
         "(@item::bigint IS NULL OR c.item_id = @item) AND (@condition::text IS NULL OR c.condition = @condition) AND (@form::text IS NULL OR c.form = @form) "
         + "AND (@origin::text IS NULL OR c.origin_state = @origin) AND (@submitter::bigint IS NULL OR c.opened_by = @submitter) "
-        + "AND (@standing::text IS NULL OR c.item_id IN (SELECT p.item_id FROM (" + ReadItemsProgress + ") p WHERE " + Standing + " = @standing))";
+        + "AND (@standing::text IS NULL OR @standing = " + StandingOfItem + ")";
 
-    /// <summary>The domain the transaction declared, when who it declared reaches it; no row otherwise.</summary>
-    internal const string ReadReachedDomain = "SELECT d.id FROM public.declared_domain() AS d (id) WHERE d.id IS NOT NULL";
+    // A subquery of its own and not a join, for which the database would count the progress of the whole stock for each item of the page.
+    private const string StandingOfItem = "(SELECT " + Standing + " FROM (" + ReadItemsProgress + ") p WHERE p.item_id = c.item_id)";
+
+    /// <summary>The domain the transaction declared, when who it declared is the system or holds the function of the curation in it; no row otherwise.</summary>
+    internal const string ReadCuratedDomain =
+        "SELECT d.id FROM public.declared_domain() AS d (id) WHERE d.id IS NOT NULL "
+        + "AND (public.declared_person() IS NULL OR public.function_in(public.declared_person(), d.id) = @curation)";
 
     /// <summary>How many of <see cref="ReadAcceptedItems"/> of each batch hold each condition, as the list of the stock names it.</summary>
     internal const string ReadConditionCounts = "SELECT c.batch_id, c.condition, count(*) FROM (" + ReadAcceptedItems + ") c GROUP BY 1, 2";

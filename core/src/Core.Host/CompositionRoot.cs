@@ -308,6 +308,7 @@ internal static class CompositionRoot
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new TaxonomyVersions(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new Persistence.Custody.AccessSeries(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new PersonEmails(source) : null!)
+            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new PersonRegistry(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new Annotations(source, provider.GetRequiredService<TimeProvider>())
                 : null!)
@@ -318,7 +319,7 @@ internal static class CompositionRoot
                 ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>())
                 : null!);
         _ = builder.Services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new OperatorAdministration(
-            new PersonRegistry(source), CredentialsOf(source, provider.GetRequiredService<PasswordDerivation>()), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)) : null!);
+            provider.GetRequiredService<PersonRegistry>(), CredentialsOf(source, provider.GetRequiredService<PasswordDerivation>()), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)) : null!);
         _ = builder.Services
             .AddSingleton(provider => new SignInDelay(provider.GetRequiredService<TimeProvider>()))
             .AddHostedService(provider => new ConfigurationRefusals(provider));

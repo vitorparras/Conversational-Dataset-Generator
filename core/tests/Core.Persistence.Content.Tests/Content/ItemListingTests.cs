@@ -142,7 +142,7 @@ public sealed class ItemListingTests
         Assert.Equal(new CollectionTotals(1, 1), comments);
         Assert.Equal(new CollectionTotals(0, 0), emptied);
         Assert.Equal(new CollectionTotals(0, 0), ofTheOtherBatch);
-        Assert.DoesNotContain("content.item_text", ContentQueries.ReadCollectionTotals, StringComparison.Ordinal);
+        Assert.DoesNotContain("content.item_text", ContentQueries.ReadCountedCollection, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -153,7 +153,7 @@ public sealed class ItemListingTests
         var second = await ItemAsync(world, 1);
         _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment' WHERE item_id = @item", ("item", first));
 
-        // Between the count and the page, another transaction commits a second comment: the page must not see what the count did not.
+        // Once the totals are read, another transaction commits a second comment: the page must not hold what the totals did not count.
         var counted = await new ItemListing(world.DataSource).CountedPageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Form = "comment" }, 1, items =>
         {
             _ = world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment' WHERE item_id = @item", ("item", second)).GetAwaiter().GetResult();

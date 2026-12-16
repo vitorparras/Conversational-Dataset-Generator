@@ -1,5 +1,4 @@
 using System.Globalization;
-using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Reading;
@@ -27,9 +26,9 @@ internal static class CollectionScreensEndpoint
     }
 
     private static async Task<IResult> ListAsync(
-        HttpContext context, [FromServices] ItemListing? collection, [FromServices] DomainListing? listing, [FromServices] OperatorAdministration? staff)
+        HttpContext context, [FromServices] ItemListing? collection, [FromServices] DomainListing? listing, [FromServices] PersonRegistry? registry)
     {
-        if (collection is null || listing is null || staff is null)
+        if (collection is null || listing is null || registry is null)
         {
             return ScreenResult.Unavailable(context);
         }
@@ -56,7 +55,7 @@ internal static class CollectionScreensEndpoint
             ? await collection.CountedPageAsync(actor, work.Id, filter, asked, CollectionScreen.PagesOf, context.RequestAborted)
             : new CollectionPage(new CollectionTotals(0, 0), 1, []);
         var submitters = domain is { } granted ? await collection.SubmittersAsync(actor, granted.Id, context.RequestAborted) : [];
-        var names = await staff.Registry.NamesOfAsync(submitters, context.RequestAborted);
+        var names = await registry.NamesOfAsync(submitters, context.RequestAborted);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(CollectionScreen.Domain)] = domain?.Name,

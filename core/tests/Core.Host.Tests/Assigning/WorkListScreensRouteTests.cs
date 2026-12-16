@@ -211,6 +211,7 @@ public sealed partial class WorkListScreensRouteTests
                     new PersonNotices(world.Source)))
                 .AddSingleton(grants ?? new RegisteredDomainGrants(world.Source))
                 .AddSingleton(new ItemListing(world.Source))
+                .AddSingleton(new PersonRegistry(world.Source))
                 .AddSingleton(new WorkList(world.Source, DraftLifetime))
                 .AddSingleton(new DomainListing(world.Source)),
             routes =>

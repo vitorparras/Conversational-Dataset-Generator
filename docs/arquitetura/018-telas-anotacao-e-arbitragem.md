@@ -103,6 +103,11 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - O prazo é `Annotation:DraftLifetime` ([060](../operacao/060-configuracao-do-nucleo.md)). Vencido, o
   rascunho não volta mais e é apagado. O de item que saiu da fila da pessoa também não volta, nem se
   o item for atribuído a ela de novo.
+- Quando o servidor não guarda um envio, a próxima página do mesmo formulário avisa: a troca de
+  bloco ou a gravação recusada. As marcas continuam, e a mudança seguinte manda tudo de novo.
+- O rascunho de um item esvaziado é apagado na transação que o esvazia. O envio feito antes de uma
+  gravação e atendido depois dela não deixa rascunho.
+- A página recarregada logo depois de uma marca espera o envio que está sendo guardado.
 
 ## O material inteiro e o escopo na N2 (#129)
 
@@ -112,7 +117,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - O escopo é um texto no alto da região, nunca um campo: o bloco do item, se o contexto vizinho foi
   consultado e quantos itens foram lidos. Ele acompanha cada bloco ou busca que a pessoa abre.
 - Os itens lidos são os que o servidor abriu nesta abertura do formulário. Trocar de bloco ou buscar
-  conserva a conta; abrir o endereço de novo começa outra, do zero.
+  conserva a conta, também depois do Voltar e do Avançar do navegador; abrir o endereço de novo
+  começa outra, do zero.
 - O rascunho guarda o nível marcado.
 
 ## A marcação de apoio na N2 (#130)
@@ -127,6 +133,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - A ordem é a da gravação: trocar de bloco, abrir os critérios e atualizar a lista só acontecem
   depois que o envio do rascunho termina; de dois pedidos seguidos, vale o último. Se o envio
   falha, a região fica como está, com as marcas e o aviso "Sem conexão", e a pessoa tenta de novo.
+  Envio sem resposta em 10 segundos é interrompido: a região troca, e ele vai na próxima mudança.
+- Uma anotação aceita até 200 trechos. Acima disso, a gravação é recusada por escrito.
 - "Tirar" retira o trecho, conserva o resto do marcado e recarrega a página, com o foco na lista e o
   bloco fechado. A tecla Enter no formulário continua gravando.
 - Trecho cujo texto mudou desde a marcação fica na lista como "Não resolve", e a gravação é recusada

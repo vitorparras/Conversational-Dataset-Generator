@@ -13,6 +13,9 @@ internal sealed class ReadItems
     /// <summary>The items read so far, each once.</summary>
     internal IReadOnlyCollection<long> Snapshot() => [.. items.Keys];
 
+    /// <summary>The pieces of the block last opened to report personal data, the only ones a report takes; none when none was opened, or the opening was lost.</summary>
+    internal IReadOnlyList<AnnotationSupport> Reportable { get; set; } = [];
+
     /// <summary>The pieces of the item as it was last shown; none when none was offered.</summary>
     internal IReadOnlyList<AnnotationSupport> CutOf(long item) => cuts.GetValueOrDefault(item) ?? [];
 

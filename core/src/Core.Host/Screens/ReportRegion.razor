@@ -1,0 +1,134 @@
+@using System.Globalization
+@using Core.Boundary.Text
+@using Core.Host.Endpoints
+@using Core.Persistence.Content
+@using Core.Persistence.Content.Reading
+
+<Region Id="@MaterialText.RegionId" Focus="@($"#{HeadingId}")">
+    <section aria-labelledby="@HeadingId">
+        <h2 id="@HeadingId" tabindex="-1">@Title</h2>
+        <ReportOpening Shown="Shown" />
+        <Notice Kind="Notice.Tone.Info">@(Term is null ? $"{MaterialText.ReadDone}." : $"{MaterialText.ReadDone}, {Term}.")</Notice>
+        @if (Pieces.Count == 0)
+        {
+            <p class="status">@NothingToMark</p>
+            <div class="actions"><Button Kind="Button.Look.Quiet" Href="@Back" Swap="@MaterialText.RegionId">Voltar ao texto</Button></div>
+        }
+        else
+        {
+            <form id="relato-formulario" class="form" method="post" action="@ScreenPaths.MarkingItemOf(Shown.Target)" aria-labelledby="@HeadingId" data-wait="relato-espera" novalidate>
+                <BlockFields Shown="Shown" Block="Shown.Block" />
+                @if (Refusal is not null)
+                {
+                    <Notice Kind="Notice.Tone.Error">@Refusal</Notice>
+                }
+                <p class="field__hint">Todos os campos são obrigatórios.</p>
+                <fieldset class="choices" aria-describedby="@PieceErrorId">
+                    <legend class="field__label">Frases com o dado</legend>
+                    @if (PieceErrorId is not null)
+                    {
+                        <p id="@PieceErrorId" class="field__error" role="alert">@NothingMarked</p>
+                    }
+                    <ul class="unidades">
+                        @foreach (var item in Pieces.GroupBy(piece => piece.ItemId))
+                        {
+                            var points = new TextBoundaries().CodePoints(Texts[item.Key].Text!);
+                            foreach (var piece in item)
+                            {
+                                <li>
+                                    <label class="unidade">
+                                        <input type="checkbox" name="@PieceField" value="@SupportList.NameOf(piece)" checked="@Report.Marked.Contains(SupportList.NameOf(piece))"
+                                               aria-invalid="@(PieceErrorId is null ? null : "true")" aria-describedby="@PieceErrorId" autofocus="@(PieceErrorId is not null && piece == Pieces[0])" />
+                                        <span>Item @piece.ItemId.ToString(CultureInfo.InvariantCulture) · @string.Concat(points.Skip(piece.Start).Take(piece.End - piece.Start))</span>
+                                    </label>
+                                </li>
+                            }
+                        }
+                    </ul>
+                </fieldset>
+                <ChoiceGroup Name="@MotiveField" Legend="Motivo" Options="ReportMotives.Options" Value="@Report.Motive" Required="true"
+                             Error="@(Report.Standing == Standing.MotiveMissing ? MotiveMissing : null)" Autofocus="@(Report.Standing == Standing.MotiveMissing)" />
+                <WaitNotice Id="relato-espera" Text="Enviando o relato; a resposta pode levar alguns segundos." />
+                <div class="actions">
+                    <Button Id="relato-enviar" Kind="Button.Look.Secondary" Name="@MaterialText.ActKey" Value="@SendAct">Enviar relato</Button>
+                    <Button Id="relato-cancelar" Kind="Button.Look.Quiet" Href="@Back" Swap="@MaterialText.RegionId">Cancelar</Button>
+                </div>
+            </form>
+        }
+    </section>
+</Region>
+
+@code {
+    /// <summary>Where the report stands: just asked, sent, or given back with nothing recorded.</summary>
+    public enum Standing
+    {
+        Asked,
+        Sent,
+        NothingMarked,
+        MotiveMissing,
+
+        /// <summary>The sentences marked are not the ones the server holds any more: the text changed, or the opening was lost.</summary>
+        Outdated,
+
+        /// <summary>The chain did not take the event, so nothing was recorded.</summary>
+        NotRecorded,
+    }
+
+    /// <summary>What the form sent: the names of the pieces marked and the motive, and where the report stands.</summary>
+    public sealed record Given(IReadOnlyCollection<string> Marked, string? Motive, Standing Standing);
+
+    internal const string Title = "Relatar dado pessoal";
+
+    internal const string OpenAct = "relatar";
+
+    internal const string SendAct = "enviar-relato";
+
+    internal const string PieceField = "relato-trecho";
+
+    internal const string MotiveField = "relato-motivo";
+
+    internal const string Sent = "Relato enviado à Curadoria do domínio.";
+
+    internal const string NothingMarked = "Marque pelo menos uma frase.";
+
+    internal const string MotiveMissing = "Escolha o motivo do relato.";
+
+    internal const string Outdated = "O texto mudou desde que foi aberto, e nada foi relatado: marque de novo.";
+
+    internal const string NotRecorded = "O relato não foi enviado: tente de novo em instantes.";
+
+    internal const string NothingToMark = "Nenhum item deste bloco tem texto para relatar.";
+
+    private const string HeadingId = "relato-titulo";
+
+    /// <summary>The material shown, whose block the sentences are of.</summary>
+    [Parameter, EditorRequired]
+    public MaterialText.View Shown { get; set; } = null!;
+
+    /// <summary>The report as it was sent; nothing marked when it was only asked.</summary>
+    [Parameter, EditorRequired]
+    public Given Report { get; set; } = null!;
+
+    /// <summary>The sentences that can be marked.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<AnnotationSupport> Pieces { get; set; } = [];
+
+    /// <summary>What the reading answered of each item opened, by its identifier.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyDictionary<long, ContentReadResult> Texts { get; set; } = null!;
+
+    /// <summary>The reference of the term of the grant the person read under; none for a grant that declared none.</summary>
+    [Parameter]
+    public string? Term { get; set; }
+
+    private string Back => CriteriaRegion.Keeping(Shown.Opening, ScreenPaths.MarkingItemOf(Shown.Target));
+
+    private string? PieceErrorId => Report.Standing == Standing.NothingMarked ? $"{PieceField}-erro" : null;
+
+    private string? Refusal => Report.Standing switch
+    {
+        Standing.Outdated => Outdated,
+        Standing.NotRecorded => NotRecorded,
+        _ => null,
+    };
+}

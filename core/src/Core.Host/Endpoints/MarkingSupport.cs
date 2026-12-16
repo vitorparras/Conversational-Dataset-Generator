@@ -16,32 +16,39 @@ internal static class MarkingSupport
 {
     /// <summary>The items of the block shown whose pieces can be marked, each with the clearance of its text before it is opened, none when it has no text to read: every item when the
     /// material can be annotated as a whole, the item of the form alone when it cannot, and none in a form annotated by span.</summary>
-    internal static async Task<IReadOnlyDictionary<long, long?>> OfferedAsync(MarkingSources sources, ServedForm target, MaterialText.View view, CancellationToken cancellationToken)
+    internal static Task<IReadOnlyDictionary<long, long?>> OfferedAsync(MarkingSources sources, ServedForm target, MaterialText.View view, CancellationToken cancellationToken) =>
+        ClearancesAsync(sources, target, SpanRule.Admits(view.Form) ? [] : ShownIn(view).Where(item => target.Material is not null || item == target.Item), cancellationToken);
+
+    /// <summary>The items of the block shown that have a text to read.</summary>
+    internal static IEnumerable<long> ShownIn(MaterialText.View view) => MaterialBlocks.In(view.Parts, view.Block).Where(part => !part.Emptied).Select(part => part.ItemId);
+
+    /// <summary>The clearance of the text of each item, read before the text is opened.</summary>
+    internal static async Task<IReadOnlyDictionary<long, long?>> ClearancesAsync(MarkingSources sources, ServedForm target, IEnumerable<long> items, CancellationToken cancellationToken)
     {
-        var offered = new Dictionary<long, long?>();
-        if (sources.Store is not { } store || SpanRule.Admits(view.Form))
+        var clearances = new Dictionary<long, long?>();
+        if (sources.Store is { } store)
         {
-            return offered;
+            foreach (var item in items)
+            {
+                clearances[item] = await store.ClearanceOfAsync(target.Reader, target.Domain, item, cancellationToken);
+            }
         }
 
-        var shown = MaterialBlocks.In(view.Parts, view.Block).Where(part => !part.Emptied).Select(part => part.ItemId);
-        foreach (var item in shown.Where(item => target.Material is not null || item == target.Item))
-        {
-            offered[item] = await store.ClearanceOfAsync(target.Reader, target.Domain, item, cancellationToken);
-        }
-
-        return offered;
+        return clearances;
     }
+
+    /// <summary>The whole text and the sentences of it, under the clearance it was read with; none for an item with no text to read.</summary>
+    internal static IReadOnlyList<AnnotationSupport> CutOf(long item, long? clearance, ContentReadResult? opened) =>
+        clearance is { } current && opened?.Text is { } text
+            ? [.. SupportUnits.Of(text, new TextBoundaries()).Select(unit => new AnnotationSupport(item, unit.Number, unit.Start, unit.End, current))]
+            : [];
 
     /// <summary>Keeps the cut of each item offered under the opening of the form: the last one shown is the one its marks are read against.</summary>
     internal static void Show(ReadItems read, IReadOnlyDictionary<long, long?> offered, IReadOnlyDictionary<long, ContentReadResult> opened)
     {
-        var boundaries = new TextBoundaries();
         foreach (var (item, clearance) in offered)
         {
-            read.Show(item, clearance is { } current && opened.GetValueOrDefault(item)?.Text is { } text
-                ? [.. SupportUnits.Of(text, boundaries).Select(unit => new AnnotationSupport(item, unit.Number, unit.Start, unit.End, current))]
-                : []);
+            read.Show(item, CutOf(item, clearance, opened.GetValueOrDefault(item)));
         }
     }
 

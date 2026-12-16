@@ -82,6 +82,7 @@
                 <WaitNotice Id="anotacao-espera" Text="Enviando o que você marcou; a resposta pode levar alguns segundos." Dropped="@Disconnected" />
                 <div class="actions">
                     <Button Id="gravar" Kind="Button.Look.Primary" Name="@MaterialText.ActKey" Value="@RecordAct">Gravar anotação</Button>
+                    <Button Id="relatar" Kind="Button.Look.Secondary" Form="@ReportOpening.FormId" Name="@MaterialText.ActKey" Value="@ReportRegion.OpenAct">@ReportRegion.Title</Button>
                     <Button Id="criterios" Kind="Button.Look.Quiet" Href="@CriteriaRegion.Keeping(Shown.Opening, ScreenPaths.MarkingCriteriaOf(Shown.Item))" Swap="@MaterialText.RegionId" Shortcut="c">Critérios</Button>
                     <Button Id="glossario" Kind="Button.Look.Quiet" Href="@CriteriaRegion.Keeping(Shown.Opening, ScreenPaths.MarkingGlossaryOf(Shown.Item))" Swap="@MaterialText.RegionId" Shortcut="g">Glossário</Button>
                 </div>

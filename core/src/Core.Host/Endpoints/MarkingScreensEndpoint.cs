@@ -113,7 +113,22 @@ internal static class MarkingScreensEndpoint
         shown = shown with { Form = resumed is null ? null : resumed with { Removed = removed } };
         if (form is null || removed)
         {
-            return Shown(context, shown with { Recorded = RecordedOf(context.Request.Query) });
+            var address = context.Request.Query;
+            return Shown(context, shown with { Recorded = RecordedOf(address), Reported = address.ContainsKey(MarkingReport.SentMark) });
+        }
+
+        if (shown.Form is { } opened && MarkingReport.IsAsked(form))
+        {
+            switch (await MarkingReport.AnsweredAsync(sources, target, opened.Read, form, context.RequestAborted))
+            {
+                case null:
+                    return ScreenResult.NotFound(context);
+                case { Standing: ReportRegion.Standing.Sent }:
+                    return PageRedirect.Of(context, MarkingReport.SentAddressOf(id, opened.Opening));
+                case { } report:
+                    shown = shown with { Report = report };
+                    break;
+            }
         }
 
         var seen = long.TryParse(form[MaterialText.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
@@ -169,13 +184,23 @@ internal static class MarkingScreensEndpoint
     private static async Task<IResult> OpenedAsync(HttpContext context, MarkingSources sources, ServedForm target, Page shown)
     {
         var (reader, domain, view, desk) = (target.Reader, target.Domain, shown.View, sources.Desk!);
-        var offered = await MarkingSupport.OfferedAsync(sources, target, view, context.RequestAborted);
+        var offered = shown.Report is null
+            ? await MarkingSupport.OfferedAsync(sources, target, view, context.RequestAborted)
+            : await MarkingSupport.ClearancesAsync(sources, target, MarkingSupport.ShownIn(view), context.RequestAborted);
         var opened = view.Searched ? view.Parts : MaterialBlocks.In(view.Parts, view.Block);
         var read = await desk.OpenAsync(reader, domain, [.. opened.Where(part => !part.Emptied).Select(part => part.ItemId)], context.RequestAborted);
         shown.Form?.Read.Add(read?.Items.Where(item => item.Text is not null).Select(item => item.RowId) ?? []);
-        if (shown.Form is { } form && read is not null)
+        var texts = (read?.Items ?? []).ToDictionary(item => item.RowId);
+        if (read is not null && shown.Form is { } form)
         {
-            MarkingSupport.Show(form.Read, offered, read.Items.ToDictionary(item => item.RowId));
+            if (shown.Report is null)
+            {
+                MarkingSupport.Show(form.Read, offered, texts);
+            }
+            else
+            {
+                form.Read.Reportable = MarkingReport.CutOf(offered, texts);
+            }
         }
 
         return read?.Outcome switch
@@ -186,7 +211,7 @@ internal static class MarkingScreensEndpoint
             ContentReadOutcome.Read => Shown(context, shown with
             {
                 View = view with { Readings = await desk.ReadingsAsync(reader, domain, shown.Items, context.RequestAborted) },
-                Texts = read.Items.ToDictionary(item => item.RowId),
+                Texts = texts,
                 Term = read.Term
             }),
             _ => throw new ArgumentOutOfRangeException(nameof(context), read.Outcome, "The reading of the block ended in a way the screen does not answer."),
@@ -214,8 +239,12 @@ internal static class MarkingScreensEndpoint
             [nameof(MarkingScreen.Recorded)] = page.Recorded,
             [nameof(MarkingScreen.Criteria)] = page.Criteria,
             [nameof(MarkingScreen.Glossary)] = page.Glossary,
+            [nameof(MarkingScreen.Report)] = page.Report,
+            [nameof(MarkingScreen.Reported)] = page.Reported,
         };
-        return ScreenResult.Of(context, typeof(MarkingScreen), MarkingScreen.Title, screen);
+        var answer = ScreenResult.Of(context, typeof(MarkingScreen), MarkingScreen.Title, screen);
+        answer.StatusCode = page.Report is { } report ? MarkingReport.StatusOf(report.Standing) : answer.StatusCode;
+        return answer;
     }
 
     // What an annotation recorded from the page as it is shown would say of its scope; none with no form to record from.
@@ -240,5 +269,9 @@ internal static class MarkingScreensEndpoint
         public CriteriaList.View? Criteria { get; init; }
 
         public GlossaryList.View? Glossary { get; init; }
+
+        public ReportRegion.Given? Report { get; init; }
+
+        public bool Reported { get; init; }
     }
 }

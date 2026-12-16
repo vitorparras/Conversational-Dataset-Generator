@@ -1,0 +1,27 @@
+@using System.Globalization
+
+<PageDomain />
+<TextFields Shown="Shown" />
+<input type="hidden" name="@MaterialText.BlockKey" value="@Block.ToString(CultureInfo.InvariantCulture)" />
+@if (Shown.ByNewest)
+{
+    <input type="hidden" name="@MaterialText.OrderKey" value="@MaterialText.NewestFirst" />
+}
+@if (Shown.Author is { } author)
+{
+    <input type="hidden" name="@MaterialText.AuthorKey" value="@author" />
+}
+@if (Shown.Search is { } term)
+{
+    <input type="hidden" name="@MaterialText.SearchKey" value="@term" />
+}
+
+@code {
+    /// <summary>The material shown: a form of a block posts the block, the readings the page saw, and the order, the author and the term asked, so that the block keeps them.</summary>
+    [Parameter, EditorRequired]
+    public MaterialText.View Shown { get; set; } = null!;
+
+    /// <summary>The block the form asks for.</summary>
+    [Parameter, EditorRequired]
+    public int Block { get; set; }
+}

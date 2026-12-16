@@ -22,6 +22,7 @@ using Core.Platform.Startup;
 using Core.Tests.Support.Annotation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;
 
@@ -74,6 +75,9 @@ internal sealed class MarkingWorld : IAsyncDisposable
     /// <summary>The forms the screen opened, which the host keeps as it keeps the loads.</summary>
     internal OpenedForms Opened { get; private set; }
 
+    /// <summary>What the host wrote to its log, to judge that nothing of a text goes to it.</summary>
+    internal RecordedLog Log => Host.Services.GetRequiredService<RecordedLog>();
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private SessionedHost Host => host ?? throw new InvalidOperationException("The world serves only once its host started.");
@@ -112,7 +116,8 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 .AddSingleton(new AnnotationDrafts(source, DraftLifetime))
                 .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
-                .AddTransient(_ => new MarkingDesk(world.kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened),
+                .AddTransient(_ => new MarkingDesk(world.kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened)
+                .AddSingleton<RecordedLog>().AddSingleton<ILoggerProvider>(provider => provider.GetRequiredService<RecordedLog>()),
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
@@ -260,12 +265,12 @@ internal sealed class MarkingWorld : IAsyncDisposable
         return person;
     }
 
-    /// <summary>Makes the chain refuse the event of every annotation from now on.</summary>
-    internal Task RefuseInTheChainAsync() =>
+    /// <summary>Makes the chain refuse every event of the step given, the one of an annotation unless another is, from now on.</summary>
+    internal Task RefuseInTheChainAsync(string step = "annotation_recorded") =>
         submissions.Database.ExecuteAsSuperuserAsync(
             "CREATE FUNCTION public.zqx_chain_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
             + "BEGIN RAISE EXCEPTION 'broken' USING ERRCODE = 'CE002'; END $f$; "
-            + "CREATE TRIGGER zqx_chain_refuses BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = 'annotation_recorded') EXECUTE FUNCTION public.zqx_chain_refuses()");
+            + $"CREATE TRIGGER zqx_chain_refuses BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{step}') EXECUTE FUNCTION public.zqx_chain_refuses()");
 
     /// <summary>Another accepted item of the domain of the session, written after the assignments, so nobody has it.</summary>
     internal async Task<long> ItemNotAssignedAsync()

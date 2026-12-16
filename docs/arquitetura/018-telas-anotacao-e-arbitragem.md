@@ -52,6 +52,10 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   traz as demais, e "Voltar ao texto" devolve o contorno do bloco.
 - O botão "Glossário", tecla "G", faz o mesmo com os verbetes (`/anotar/itens/{id}/glossario`). A
   busca no glossário vai por POST, e o termo não entra no endereço.
+- Na mesma região, "Escolher a palavra" abre as palavras dos itens lidos do bloco, agrupadas por
+  item, e a leitura de cada item é registrada; consultar os verbetes segue sem abrir texto. A
+  escolha envia o número do item e o da palavra, nunca o texto: o servidor recorta de novo e guarda
+  a dúvida para a Curadoria. Se o texto mudou, nada é registrado e a lista volta atualizada.
 - O material vem em blocos de 4 itens, com "Bloco 2 de 5" no título da região. A estrutura sai da
   ingestão: posição, resposta, momento e o marcador do autor da mensagem ou do comentário, nunca o
   nome ([dado pessoal](../privacidade/001-dado-pessoal.md)). Item ingerido antes diz que a estrutura

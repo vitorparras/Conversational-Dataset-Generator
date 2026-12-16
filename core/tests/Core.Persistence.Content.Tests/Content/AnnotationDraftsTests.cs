@@ -2,6 +2,7 @@ using System.Globalization;
 using Core.Annotation;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Drafting;
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
@@ -14,6 +15,16 @@ namespace Core.Persistence.Tests.Content;
 public sealed class AnnotationDraftsTests
 {
     private const string Count = "SELECT count(*) FROM content.annotation_draft";
+
+    // A sequence is not undone with the transaction, so only the first writing is refused.
+    private const string ConflictOnce = """
+        CREATE SEQUENCE public.zqx_writings;
+        CREATE FUNCTION public.zqx_conflict() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$ BEGIN
+            IF nextval('public.zqx_writings') = 1 THEN RAISE EXCEPTION 'zqx' USING ERRCODE = 'serialization_failure'; END IF;
+            RETURN NEW;
+        END $$;
+        CREATE TRIGGER zqx_conflict BEFORE INSERT ON content.annotation_draft FOR EACH ROW EXECUTE FUNCTION public.zqx_conflict()
+        """;
 
     private static readonly AnnotationDraft Decided =
         new() { Categories = "zqx-cat-a\nzqx-cat-b", Principal = "zqx-cat-b", AxisValues = "zqx-eixo/alto", Support = "7:1:0:6:3\n7:2:7:10:3" };
@@ -184,6 +195,100 @@ public sealed class AnnotationDraftsTests
     }
 
     [DatabaseFact]
+    public async Task DraftSentBeforeTheRecordingIsNotKeptAfterIt()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (item, drafts) = (await AssignedAsync(world), Lasting(world));
+        var before = await drafts.LastRecordedAsync(1, world.First, item, false, Token);
+        var annotation = await SeededAnnotations.RecordAsync(world.Content.DataSource, 1, world.First, item);
+
+        var late = await drafts.KeepAsync(1, world.First, item, Decided with { After = before }, Token);
+        var ofTheOther = await drafts.KeepAsync(1, world.Second, item, NotDecided, Token);
+        var since = await drafts.LastRecordedAsync(1, world.First, item, false, Token);
+
+        Assert.Equal((null, annotation), (before, since));
+        Assert.Equal((DraftOutcome.Superseded, DraftOutcome.Kept, 1L), (late, ofTheOther, await StoredAsync(world)));
+        Assert.Equal(DraftOutcome.Kept, await drafts.KeepAsync(1, world.First, item, Decided with { After = since }, Token));
+    }
+
+    [DatabaseFact]
+    public async Task RecordingOfTheWholeComesAfterADraftOfTheWholeAndNotAfterOneOfAnItem()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (batch, items) = await world.MaterialAsync("conversation", 2);
+        _ = await world.AssignAsync(items[0], world.First);
+        _ = await world.AssignAsync(items[1], world.First);
+        _ = await SeededAnnotations.TryRecordAsync(world.Content.DataSource, SeededAnnotations.Row(1, world.First, item: null) with { BatchId = batch });
+
+        var outcomes = (
+            await Lasting(world).KeepAsync(1, world.First, items[1], Decided with { Whole = true }, Token), await Lasting(world).KeepAsync(1, world.First, items[1], Decided, Token));
+
+        Assert.Equal((DraftOutcome.Superseded, DraftOutcome.Kept), outcomes);
+    }
+
+    [DatabaseFact]
+    public async Task DraftKeptWhileTheItemIsBeingRecordedDoesNotOutliveTheRecording()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await AssignedAsync(world);
+
+        var (kept, recorded) = await WhileHeldAsync(world, item, () => SeededAnnotations.TryRecordAsync(world.Content.DataSource, SeededAnnotations.Row(1, world.First, item)));
+
+        Assert.Equal((DraftOutcome.Kept, AnnotationOutcome.Recorded, 0L), (kept, recorded.Outcome, await StoredAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task DraftKeptWhileTheItemIsBeingEmptiedDoesNotOutliveTheEmptying()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await AssignedAsync(world);
+
+        var (kept, emptied) = await WhileHeldAsync(world, item, () => EmptyAsync(world, item));
+
+        Assert.Equal((DraftOutcome.Kept, EmptyingOutcome.Emptied, 0L), (kept, emptied.Outcome, await StoredAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task EmptyingTheItemRemovesTheDraftsOfEveryoneOnItAndKeepsNoOther()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (item, other, drafts) = (await AssignedAsync(world), await AssignedAsync(world), Lasting(world));
+        _ = await drafts.KeepAsync(1, world.First, item, Decided, Token);
+        _ = await drafts.KeepAsync(1, world.Second, item, NotDecided, Token);
+        _ = await drafts.KeepAsync(1, world.Second, other, NotDecided, Token);
+
+        var emptied = await EmptyAsync(world, item);
+
+        Assert.Equal((EmptyingOutcome.Emptied, 1L), (emptied.Outcome, await StoredAsync(world)));
+        Assert.Equal(NotDecided, await ReadAsync(drafts, world.Second, other));
+        Assert.Equal((DraftOutcome.Superseded, 1L), (await drafts.KeepAsync(1, world.First, item, Decided, Token), await StoredAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task ItemEmptiedWithoutTheApplicationLosesItsDraftsToo()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await AssignedAsync(world);
+        _ = await Lasting(world).KeepAsync(1, world.First, item, Decided, Token);
+
+        _ = await world.Content.OwnerInDomainAsync(1, $"{ContentWorld.EmptiedEvent}; {ContentQueries.EmptyItemText}; {ContentQueries.EmptyReversalMaps}", ("id", item));
+
+        Assert.Equal(0L, await StoredAsync(world));
+    }
+
+    [DatabaseFact]
+    public async Task DraftThatMeetsAnotherWritingIsSentAgainAndKept()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await AssignedAsync(world);
+        _ = await world.Content.AsSuperuserInDomainAsync(1, ConflictOnce);
+
+        var outcome = await Lasting(world).KeepAsync(1, world.First, item, Decided, Token);
+
+        Assert.Equal((DraftOutcome.Kept, 1L), (outcome, await StoredAsync(world)));
+    }
+
+    [DatabaseFact]
     public async Task BrokenChainKeepsNoDraft()
     {
         await using var world = await AssignmentWorld.CreateAsync();
@@ -209,6 +314,27 @@ public sealed class AnnotationDraftsTests
         var refusal = await world.RefusalAsync(ContentActor.Person(world.First), Insert(world.First, item, $"undecided, principal_tied, {column}", $"false, false, {value}"));
 
         Assert.Equal($"{PostgresErrorCodes.CheckViolation}:annotation_draft_{constraint}", refusal);
+    }
+
+    private static Task<EmptyingResult> EmptyAsync(AssignmentWorld world, long item) =>
+        world.Content.Emptier.EmptyAsync(new ItemEmptying(ContentActor.Person(world.Curator), 1, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
+
+    // The writing waits for the chain, which another writing holds, with what it reads already read; the draft is kept meanwhile, and the one who held the chain gives it up.
+    private static async Task<(DraftOutcome Kept, T Written)> WhileHeldAsync<T>(AssignmentWorld world, long item, Func<Task<T>> write)
+    {
+        Task<T> writing;
+        DraftOutcome kept;
+        await using (var holding = await ContentTransaction.BeginAsync(world.Content.DataSource, ContentActor.Person(world.Curator), 1, Token))
+        {
+            await using var held = holding.CreateCommand(ContentWorld.EmptiedEvent);
+            _ = held.Parameters.AddWithValue("id", item);
+            _ = await held.ExecuteNonQueryAsync(Token);
+            writing = write();
+            await Contention.UntilSomeoneWaitsAsync(world.Content);
+            kept = await Lasting(world).KeepAsync(1, world.First, item, Decided, Token);
+        }
+
+        return (kept, await writing.WaitAsync(TimeSpan.FromSeconds(30), Token));
     }
 
     private static AnnotationDrafts Lasting(AssignmentWorld world) => new(world.Content.DataSource, TimeSpan.FromDays(7));

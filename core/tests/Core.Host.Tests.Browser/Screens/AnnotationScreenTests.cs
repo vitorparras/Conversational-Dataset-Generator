@@ -5,6 +5,7 @@ using Core.Host.Screens;
 using Core.Host.Tests.Browser.Accessibility;
 using Core.Host.Tests.Browser.Fixtures;
 using Microsoft.Playwright;
+using Npgsql;
 using static Microsoft.Playwright.Assertions;
 
 namespace Core.Host.Tests.Browser.Screens;
@@ -61,6 +62,39 @@ public sealed class AnnotationScreenTests(BrowserFixture browser, ReversalHostFi
         Assert.Equal("same page", await tab.Page.EvaluateAsync<string>("() => window.zqxMark"));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BlockOpenedAfterTheWayBackOfTheBrowserCountsInTheScopeRecorded(bool forthAgain)
+    {
+        var items = await reversal.Case.ConversationAsync(Messages);
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.MarkingItemOf(items[0]));
+        var criteria = tab.Page.GetByRole(AriaRole.Heading, new() { Name = "Decisões de critério" });
+        var block = tab.Page.GetByRole(AriaRole.Heading, new() { Name = "Bloco 1 de 3", Level = 2 });
+        await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Abrir o bloco" }).ClickAsync();
+        await Expect(tab.Page.GetByText("zqx mensagem 3")).ToBeVisibleAsync();
+        await tab.Page.Locator("#criterios").ClickAsync();
+        await Expect(criteria).ToBeVisibleAsync();
+        _ = await tab.Page.GoBackAsync();
+        await Expect(block).ToBeVisibleAsync();
+        if (forthAgain)
+        {
+            _ = await tab.Page.GoForwardAsync();
+            await Expect(criteria).ToBeVisibleAsync();
+            await tab.Page.GetByRole(AriaRole.Link, new() { Name = "Voltar ao texto" }).ClickAsync();
+            await Expect(block).ToBeVisibleAsync();
+        }
+
+        await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Próximo bloco" }).ClickAsync();
+        await Expect(tab.Page.GetByText("zqx mensagem 4")).ToBeVisibleAsync();
+        await tab.Page.Locator($"#{MarkingForm.UndecidedField}").CheckAsync();
+        await tab.Page.GetByRole(AriaRole.Radiogroup, new() { Name = "Motivo" }).GetByRole(AriaRole.Radio).First.CheckAsync();
+        await tab.Page.Locator("#gravar").ClickAsync();
+
+        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
+        Assert.Equal(8, await ItemsReadAsync(items[0]));
+    }
+
     [Fact]
     public async Task ReadingPassesTheAccessibilityCheckAtBothSizes()
     {
@@ -78,5 +112,14 @@ public sealed class AnnotationScreenTests(BrowserFixture browser, ReversalHostFi
         await Expect(tab.Page.Locator("mark")).ToHaveTextAsync("mensagem 6");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "anotacao-busca");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "anotacao-busca");
+    }
+
+    /// <summary>How many items the scope of the annotation recorded on the item says were read.</summary>
+    private async Task<int> ItemsReadAsync(long item)
+    {
+        await using var source = NpgsqlDataSource.Create(reversal.Host.Database.SuperuserConnectionString);
+        await using var command = source.CreateCommand("SELECT scope_items_read FROM content.annotation WHERE item_id = @item");
+        _ = command.Parameters.AddWithValue("item", item);
+        return (int)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
     }
 }

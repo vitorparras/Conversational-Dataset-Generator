@@ -15,63 +15,117 @@ internal static class MarkingDraftEndpoint
     internal static void Map(IEndpointRouteBuilder endpoints) =>
         _ = endpoints.MapPut(ScreenPaths.MarkingDraft, PutAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
 
-    /// <summary>Keeps what was marked as the draft of the person on the item; none when the host keeps no draft or the domain has no taxonomy loaded.</summary>
-    internal static async Task<DraftOutcome?> KeepAsync(MarkingSources sources, ServedForm target, MarkingForm.Marked given, CancellationToken cancellationToken) =>
-        sources is { Drafts: { } drafts, Marking: { } marking } && marking.InForce.Of(target.Domain) is { Taxonomy: var taxonomy } && target.Item is { } item
-            ? await drafts.KeepAsync(target.Domain, target.Reader, item, DraftOf(Fitting(given, taxonomy)), cancellationToken)
-            : null;
-
-    /// <summary>Keeps what the form sent as the draft, the support with it; what comes after the recording of its own page is of no draft any more, and counts as kept.</summary>
-    internal static async Task<DraftOutcome?> KeepSentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
+    /// <summary>Keeps what was marked as the draft of the person on the item, after the recording given; none when the host keeps no draft or the domain has no taxonomy loaded. What is not
+    /// kept stays under the opening of the form, for its next page to say it and to show the support as it was sent.</summary>
+    internal static async Task<DraftOutcome?> KeepAsync(
+        MarkingSources sources, ServedForm target, ReadItems read, MarkingForm.Marked given, long? after, CancellationToken cancellationToken)
     {
+        (read.Unkept, read.Support) = (true, given.Support);
+        DraftOutcome? outcome = sources is { Drafts: { } drafts, Marking: { } marking } && marking.InForce.Of(target.Domain) is { Taxonomy: var taxonomy } && target.Item is { } item
+            ? await drafts.KeepAsync(target.Domain, target.Reader, item, DraftOf(Fitting(given, taxonomy)) with { After = after }, cancellationToken)
+            : null;
+        if (outcome is null or DraftOutcome.Kept or DraftOutcome.Superseded)
+        {
+            read.Unkept = false;
+        }
+
+        return outcome;
+    }
+
+    /// <summary>The last annotation the person recorded of what the form marks, which its draft is kept after.</summary>
+    internal static async Task<long?> LastRecordedAsync(MarkingSources sources, ServedForm target, MarkingForm.Marked given, CancellationToken cancellationToken) =>
+        sources.Drafts is { } drafts && target.Item is { } item ? await drafts.LastRecordedAsync(target.Domain, target.Reader, item, given.Whole, cancellationToken) : null;
+
+    /// <summary>Keeps what the form sent as the draft, the support with it, in its turn among the sendings of the person on the item; what comes after the recording of its own page is of no
+    /// draft any more, and counts as kept.</summary>
+    internal static Task<DraftOutcome?> KeepSentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
+    {
+        return sources.Opened is { } opened ? opened.KeepingAsync(target.Reader, target.Item, Keep) : Keep();
+        Task<DraftOutcome?> Keep() => KeepInTurnAsync(sources, target, form, cancellationToken);
+    }
+
+    private static async Task<DraftOutcome?> KeepInTurnAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
+    {
+        // A sending the page gave up while it waited, for a later one to go in its place, must not be kept over that one.
+        cancellationToken.ThrowIfCancellationRequested();
         if (sources.Opened?.Of(form[MarkingForm.OpeningField].ToString(), target) is { Recorded: true })
         {
             return DraftOutcome.Kept;
         }
 
-        return sources.Marking?.InForce.Of(target.Domain) is { Taxonomy: var taxonomy }
-            ? await KeepAsync(sources, target, MarkingFormPost.GivenOf(form, taxonomy) with { Support = await MarkingSupport.SentAsync(sources, target, form, cancellationToken) }, cancellationToken)
-            : null;
+        if (sources.Marking?.InForce.Of(target.Domain) is not { Taxonomy: var taxonomy })
+        {
+            return null;
+        }
+
+        var read = MarkingSupport.ReadOf(sources, target, form) ?? new ReadItems();
+        var (given, sent, earlier) = (MarkingFormPost.GivenOf(form, taxonomy), MarkingSupport.SentOf(form), read.Unkept);
+
+        // Remembered before the database is asked, which may not answer: the page counts this sending as delivered.
+        (read.Unkept, read.Support) = (true, MarkingSupport.Merged(read.Support, read, sent));
+
+        // Read before the support kept, which a recording meanwhile takes with the draft.
+        var after = await LastRecordedAsync(sources, target, given, cancellationToken);
+        var support = earlier ? read.Support : MarkingSupport.Merged(await MarkingSupport.DraftedAsync(sources, target, cancellationToken), read, sent);
+        return await KeepAsync(sources, target, read, given with { Support = support }, after, cancellationToken);
     }
 
-    /// <summary>The form with the draft of the person in it, when there is one with something the taxonomy in force still has; as it was otherwise.</summary>
+    /// <summary>The form with the draft of the person in it, the one on its way included, when there is one with something the taxonomy in force still has; as it was otherwise. The support
+    /// of a sending that was not kept stands in the place of the one of the draft.</summary>
     internal static async Task<MarkingForm.View?> ResumedAsync(MarkingSources sources, ServedForm target, MarkingForm.View? form, CancellationToken cancellationToken)
     {
-        if (form is null || sources.Drafts is not { } drafts || await drafts.OfAsync(target.Domain, target.Reader, form.Item, cancellationToken) is not { } draft)
+        if (form is null || sources.Drafts is not { } drafts)
         {
             return form;
         }
 
-        var marked = Fitting(MarkedOf(draft), form.InForce);
+        await (sources.Opened?.KeptAsync(target, cancellationToken) ?? Task.CompletedTask);
+        form = form with { Unkept = form.Read.Unkept };
+        var draft = await drafts.OfAsync(target.Domain, target.Reader, form.Item, cancellationToken);
+        var marked = Fitting(draft is null ? MarkingForm.Marked.Nothing : MarkedOf(draft), form.InForce);
+        if (form.Read.Unkept)
+        {
+            marked = marked with { Support = form.Read.Support };
+        }
+        else
+        {
+            form.Read.Support = marked.Support;
+        }
+
         return marked is { Choices.Count: 0, Principal: null, Axes.Count: 0, Undecided: false, Reason: null, Whole: false, Support: null }
             ? form
-            : await MarkingSupport.CheckedAsync(sources, target, form with { Given = marked, ResumedFrom = draft.SavedAt }, cancellationToken);
+            : await MarkingSupport.CheckedAsync(sources, target, form with { Given = marked, ResumedFrom = draft?.SavedAt }, cancellationToken);
     }
 
     // The page waits for no answer, so what was kept answers with no body.
     private static async Task<IResult> PutAsync(long id, HttpContext context, [AsParameters] MarkingSources sources)
     {
-        if (sources is not { Desk: { } desk, Marking: { } marking, Opened: not null })
+        if (sources is not { Desk: { } desk, Marking: { } marking, Opened: { } opened })
         {
             return ScreenResult.Unavailable(context);
         }
 
-        var active = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
-        if (id <= 0 || active is not { Id: var domain } || RequestReader.SessionOf(context) is not { } reader || await RequestReader.FormAsync(context) is not { } form
-            || marking.InForce.Of(domain) is null)
-        {
-            return ScreenResult.NotFound(context);
-        }
+        // The turn is taken before anything is waited for, so that the page asked next finds this sending on its way.
+        return id > 0 && RequestReader.SessionOf(context) is { } reader ? await opened.KeepingAsync(reader, id, () => InTurnAsync(reader)) : ScreenResult.NotFound(context);
 
-        switch (await KeepSentAsync(sources, new ServedForm(reader, domain, id), form, context.RequestAborted))
+        async Task<IResult> InTurnAsync(long person)
         {
-            case DraftOutcome.Kept:
-                return Results.NoContent();
-            case DraftOutcome.NotAssigned:
-                await ScreenGate.RefusedAsync(context, AccessRefusal.NotReached);
+            var active = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
+            if (active is not { Id: var domain } || await RequestReader.FormAsync(context) is not { } form || marking.InForce.Of(domain) is null)
+            {
                 return ScreenResult.NotFound(context);
-            default:
-                return ScreenResult.Unavailable(context);
+            }
+
+            switch (await KeepInTurnAsync(sources, new ServedForm(person, domain, id), form, context.RequestAborted))
+            {
+                case DraftOutcome.Kept or DraftOutcome.Superseded:
+                    return Results.NoContent();
+                case DraftOutcome.NotAssigned:
+                    await ScreenGate.RefusedAsync(context, AccessRefusal.NotReached);
+                    return ScreenResult.NotFound(context);
+                default:
+                    return ScreenResult.Unavailable(context);
+            }
         }
     }
 

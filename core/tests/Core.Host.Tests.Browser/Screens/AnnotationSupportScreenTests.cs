@@ -22,6 +22,12 @@ public sealed class AnnotationSupportScreenTests(BrowserFixture browser, Reversa
 
     private const int NoContent = 204;
 
+    // In milliseconds, what the layer gives a sending.
+    private const int SendingLimit = 10_000;
+
+    // Five messages, the last alone in the second block.
+    private static readonly string[] TwoBlocks = [.. Enumerable.Repeat("zqx frase um. zqx frase dois.", 5)];
+
     private static readonly string[] Messages = ["zqx frase um. zqx frase dois.", "zqx mensagem dois"];
 
     [Fact]
@@ -130,7 +136,7 @@ public sealed class AnnotationSupportScreenTests(BrowserFixture browser, Reversa
         var (tab, item) = await OpenBlockAsync();
         await using var opened = tab;
         await tab.DisconnectAsync();
-        await Box(tab.Page, item, sentence: 1).CheckAsync();
+        await tab.RunAndWaitForTheDropAsync(() => Box(tab.Page, item, sentence: 1).CheckAsync());
         await RefreshAsync(tab.Page);
         await Expect(tab.Page.GetByText(MarkingForm.Disconnected)).ToBeVisibleAsync();
         await Expect(tab.Page.Locator("[data-region][aria-busy]")).ToHaveCountAsync(0);
@@ -142,6 +148,58 @@ public sealed class AnnotationSupportScreenTests(BrowserFixture browser, Reversa
         await Expect(Rows(tab.Page)).ToContainTextAsync([$"item {item}, frase 1"]);
         await Expect(tab.Page.GetByText(MarkingForm.Disconnected)).ToHaveCountAsync(0);
     }
+
+    [Fact]
+    public async Task MarksOfTwoBlocksAreAllKeptWithTheSwapBetweenThemOnItsWay()
+    {
+        var items = await reversal.Case.ConversationAsync(TwoBlocks);
+        await using var tab = await OpenBlockOfAsync(items);
+        var (first, last) = (NameOf(items[0]), NameOf(items[^1]));
+        var (swap, drafts) = (new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously), new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+        await tab.Page.RouteAsync($"**{ScreenPaths.MarkingItemOf(items[0])}", async route =>
+        {
+            await swap.Task;
+            await route.ContinueAsync();
+        });
+        await tab.Page.RouteAsync("**/rascunho", async route =>
+        {
+            await drafts.Task;
+            await route.ContinueAsync();
+        });
+        await NextBlock(tab.Page).ClickAsync();
+        await Box(tab.Page, first, sentence: 1).CheckAsync();
+        await Box(tab.Page, first, sentence: 2).CheckAsync();
+        swap.SetResult();
+        await Box(tab.Page, last, sentence: 2).CheckAsync();
+
+        await RefreshAsync(tab.Page);
+        drafts.SetResult();
+
+        await Expect(Rows(tab.Page)).ToContainTextAsync([$"item {first}, frase 1", $"item {first}, frase 2", $"item {last}, frase 2"]);
+    }
+
+    [Fact]
+    public async Task RegionChangesWhenTheSendingPassesItsLimitAndTheMarkGoesWithTheNextOne()
+    {
+        var items = await reversal.Case.ConversationAsync(TwoBlocks);
+        await using var tab = await OpenBlockOfAsync(items);
+        var (first, last) = (NameOf(items[0]), NameOf(items[^1]));
+        await tab.Page.Clock.InstallAsync();
+        await tab.Page.RouteAsync("**/rascunho", _ => { }, new() { Times = 1 });
+        await Box(tab.Page, first, sentence: 1).CheckAsync();
+        await NextBlock(tab.Page).ClickAsync();
+        await Expect(tab.Page.Locator("[data-region][aria-busy]")).ToHaveCountAsync(1);
+
+        await tab.Page.Clock.FastForwardAsync(SendingLimit);
+
+        await Box(tab.Page, last, sentence: 2).CheckAsync();
+        await RefreshAsync(tab.Page);
+        await Expect(Rows(tab.Page)).ToContainTextAsync([$"item {first}, frase 1", $"item {last}, frase 2"]);
+    }
+
+    private static string NameOf(long item) => item.ToString(CultureInfo.InvariantCulture);
+
+    private static ILocator NextBlock(IPage page) => page.GetByRole(AriaRole.Button, new() { Name = "Próximo bloco" });
 
     private static ILocator Box(IPage page, string item, int sentence) => page.Locator($"input[name={SupportList.Field}][value='{item}:{sentence}']");
 
@@ -166,9 +224,14 @@ public sealed class AnnotationSupportScreenTests(BrowserFixture browser, Reversa
     private async Task<(BrowserTab Tab, string Item)> OpenBlockAsync()
     {
         var items = await reversal.Case.ConversationAsync(Messages);
+        return (await OpenBlockOfAsync(items), NameOf(items[0]));
+    }
+
+    private async Task<BrowserTab> OpenBlockOfAsync(IReadOnlyList<long> items)
+    {
         var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.MarkingItemOf(items[0]));
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Abrir o bloco" }).ClickAsync();
         await Expect(tab.Page.Locator(".sample__text").First).ToBeVisibleAsync();
-        return (tab, items[0].ToString(CultureInfo.InvariantCulture));
+        return tab;
     }
 }

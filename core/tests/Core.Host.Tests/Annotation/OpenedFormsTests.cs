@@ -1,6 +1,8 @@
 using Core.Annotation;
+using Core.Host.Endpoints;
 using Core.Host.Marking;
 using Core.Persistence.Content;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Core.Host.Tests.Annotation;
@@ -51,6 +53,119 @@ public sealed class OpenedFormsTests
 
         Assert.Equal([openings[0]], openings.Where(opening => forms.Of(opening, Target) is null));
         Assert.NotNull(forms.Of(ofAnother, another));
+    }
+
+    [Fact]
+    public async Task PageWaitsForTheDraftOfItsItemBeingKeptAndForNoOther()
+    {
+        var forms = new OpenedForms(clock);
+        var kept = new TaskCompletionSource<int>();
+
+        var keeping = forms.KeepingAsync(1, 3, () => kept.Task);
+        var page = forms.KeptAsync(Target, TestContext.Current.CancellationToken);
+        var ofAnother = forms.KeptAsync(Target with { Item = 9 }, TestContext.Current.CancellationToken);
+
+        Assert.Equal((false, true), (page.IsCompleted, ofAnother.IsCompleted));
+        kept.SetResult(7);
+        await page;
+        Assert.Equal(7, await keeping);
+        Assert.True(forms.KeptAsync(Target, TestContext.Current.CancellationToken).IsCompleted);
+    }
+
+    [Fact]
+    public async Task PageGoesOnWhenTheDraftItWaitsForFails()
+    {
+        var forms = new OpenedForms(clock);
+        var kept = new TaskCompletionSource<int>();
+        var keeping = forms.KeepingAsync(1, 3, () => kept.Task);
+        var page = forms.KeptAsync(Target, TestContext.Current.CancellationToken);
+
+        kept.SetException(new InvalidOperationException("zqx"));
+
+        await page;
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => keeping);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DraftIsKeptOnlyAfterTheOneOfItsItemThatCameBeforeIt(bool failed)
+    {
+        var forms = new OpenedForms(clock);
+        var (first, started) = (new TaskCompletionSource<int>(), new List<string>());
+        Task<int> Started(string name, Task<int> keep)
+        {
+            started.Add(name);
+            return keep;
+        }
+
+        var before = forms.KeepingAsync(1, 3, () => Started("antes", first.Task));
+        var after = forms.KeepingAsync(1, 3, () => Started("depois", Task.FromResult(2)));
+        _ = await forms.KeepingAsync(1, 9, () => Started("outro", Task.FromResult(9)));
+
+        Assert.Equal(["antes", "outro"], started);
+        if (failed)
+        {
+            first.SetException(new InvalidOperationException("zqx"));
+            _ = await Assert.ThrowsAsync<InvalidOperationException>(() => before);
+        }
+        else
+        {
+            first.SetResult(1);
+        }
+
+        Assert.Equal(2, await after);
+        Assert.Equal(["antes", "outro", "depois"], started);
+    }
+
+    [Fact]
+    public async Task DraftWaitsForTheOneBeforeItAfterAnEarlierOneEnds()
+    {
+        var forms = new OpenedForms(clock);
+        var (first, second) = (new TaskCompletionSource<int>(), new TaskCompletionSource<int>());
+        var earlier = forms.KeepingAsync(1, 3, () => first.Task);
+        var before = forms.KeepingAsync(1, 3, () => second.Task);
+        first.SetResult(1);
+        _ = await earlier;
+
+        var last = forms.KeepingAsync(1, 3, () => Task.FromResult(second.Task.IsCompleted));
+        second.SetResult(2);
+
+        Assert.Equal(2, await before);
+        Assert.True(await last);
+    }
+
+    [Fact]
+    public async Task PageWaitsAlsoForTheDraftThatComesWhileItWaits()
+    {
+        var forms = new OpenedForms(clock);
+        var (first, second) = (new TaskCompletionSource<int>(), new TaskCompletionSource<int>());
+        var earlier = forms.KeepingAsync(1, 3, () => first.Task);
+        var page = forms.KeptAsync(Target, TestContext.Current.CancellationToken);
+        var later = forms.KeepingAsync(1, 3, () => second.Task);
+
+        first.SetResult(1);
+        _ = await earlier;
+
+        _ = await Assert.ThrowsAsync<TimeoutException>(() => page.WaitAsync(TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken));
+        second.SetResult(2);
+        _ = await later;
+        await page;
+    }
+
+    [Fact]
+    public async Task DraftThePageGaveUpWhileItWaitedIsNotKept()
+    {
+        var sources = new MarkingSources(Opened: new OpenedForms(clock));
+        var before = new TaskCompletionSource<int>();
+        using var page = new CancellationTokenSource();
+        _ = sources.Opened!.KeepingAsync(1, 3, () => before.Task);
+        var givenUp = MarkingDraftEndpoint.KeepSentAsync(sources, Target, FormCollection.Empty, page.Token);
+
+        await page.CancelAsync();
+        before.SetResult(1);
+
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => givenUp);
     }
 
     [Fact]

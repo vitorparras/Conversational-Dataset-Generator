@@ -27,6 +27,9 @@ public sealed record AnnotationDraft
     /// <summary>The spans marked as the support, one per line, as <see cref="AnnotationSupport"/> writes them; none when none was marked.</summary>
     public string? Support { get; init; }
 
+    /// <summary>The last annotation the person had recorded of the target when this was sent, as <see cref="AnnotationDrafts.LastRecordedAsync"/> reads it; none when there was none.</summary>
+    public long? After { get; init; }
+
     /// <summary>When the last change was kept, by the database; none before it is.</summary>
     public DateTimeOffset? SavedAt { get; init; }
 }

@@ -1,3 +1,5 @@
+using System.Data;
+using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Domains;
 using Npgsql;
@@ -12,6 +14,7 @@ namespace Core.Persistence.Content.Drafting;
 /// </summary>
 public sealed class AnnotationDrafts
 {
+    private static readonly RetryPlan Plan = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(50));
     private readonly NpgsqlDataSource dataSource;
     private readonly TimeSpan lifetime;
 
@@ -26,36 +29,36 @@ public sealed class AnnotationDrafts
         this.lifetime = lifetime;
     }
 
-    /// <summary>Keeps what the person marked on an item they have, in the place of what they had marked before.</summary>
+    /// <summary>The last annotation the person recorded of the target of a draft, which the draft is kept after; none when there is none.</summary>
+    /// <param name="domainId">The domain of the session.</param>
+    /// <param name="personId">The person of the session.</param>
+    /// <param name="itemId">The item.</param>
+    /// <param name="whole">Whether the target is the whole material the item is of.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<long?> LastRecordedAsync(int domainId, long personId, long itemId, bool whole, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            Bound[] values = [.. TargetOf(personId, itemId), new("whole", NpgsqlDbType.Boolean, whole)];
+            return await ScalarAsync(transaction.AsCustodyScope(), (ContentQueries.ReadLastRecorded, values), cancellationToken).ConfigureAwait(false) as long?;
+        }
+    }
+
+    /// <summary>
+    /// Keeps what the person marked on an item they have, in the place of what they had marked before. The transaction is serializable, as the recording and the emptying are, so a draft that
+    /// crosses one of them is either removed by it or never written; it runs again when it meets another writing.
+    /// </summary>
     /// <param name="domainId">The domain of the session.</param>
     /// <param name="personId">The person of the session.</param>
     /// <param name="itemId">The item.</param>
     /// <param name="draft">What was marked.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    public async Task<DraftOutcome> KeepAsync(int domainId, long personId, long itemId, AnnotationDraft draft, CancellationToken cancellationToken)
+    public Task<DraftOutcome> KeepAsync(int domainId, long personId, long itemId, AnnotationDraft draft, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
-        await using (transaction.ConfigureAwait(false))
-        {
-            var scope = transaction.AsCustodyScope();
-            try
-            {
-                if (await ScalarAsync(scope, (ContentQueries.ReadAssignmentsInForce, TargetOf(personId, itemId)), cancellationToken).ConfigureAwait(false) is null)
-                {
-                    return DraftOutcome.NotAssigned;
-                }
-
-                _ = await ScalarAsync(scope, (ContentQueries.InsertDraft, Values(domainId, personId, itemId, draft)), cancellationToken).ConfigureAwait(false);
-            }
-            catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
-            {
-                return DraftOutcome.ChainBroken;
-            }
-
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-            return DraftOutcome.Kept;
-        }
+        return ConflictRetry.RunAsync(
+            () => OnceAsync(domainId, personId, itemId, draft, cancellationToken), outcome => outcome == DraftOutcome.Conflicted, Plan, cancellationToken);
     }
 
     /// <summary>The draft of the person on the item; none when there is none, when it is past its term, or when the item left them since.</summary>
@@ -83,6 +86,39 @@ public sealed class AnnotationDrafts
         }
     }
 
+    private async Task<DraftOutcome> OnceAsync(int domainId, long personId, long itemId, AnnotationDraft draft, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(
+            dataSource, ContentActor.Person(personId), domainId, IsolationLevel.Serializable, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var scope = transaction.AsCustodyScope();
+            try
+            {
+                if (await ScalarAsync(scope, (ContentQueries.ReadAssignmentsInForce, TargetOf(personId, itemId)), cancellationToken).ConfigureAwait(false) is null)
+                {
+                    return DraftOutcome.NotAssigned;
+                }
+
+                if (await ScalarAsync(scope, (ContentQueries.InsertDraft, Values(domainId, personId, itemId, draft)), cancellationToken).ConfigureAwait(false) is null)
+                {
+                    return DraftOutcome.Superseded;
+                }
+
+                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                return DraftOutcome.Kept;
+            }
+            catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
+            {
+                return DraftOutcome.ChainBroken;
+            }
+            catch (PostgresException failed) when (failed.SqlState == PostgresErrorCodes.SerializationFailure)
+            {
+                return DraftOutcome.Conflicted;
+            }
+        }
+    }
+
     private static Bound[] TargetOf(long personId, long itemId) => [new("person", NpgsqlDbType.Bigint, personId), new("item", NpgsqlDbType.Bigint, itemId)];
 
     private static Bound[] Values(int domainId, long personId, long itemId, AnnotationDraft draft) =>
@@ -90,7 +126,7 @@ public sealed class AnnotationDrafts
         new("domain", NpgsqlDbType.Integer, domainId), .. TargetOf(personId, itemId),
         new("undecided", NpgsqlDbType.Boolean, draft.Undecided), new("reason", NpgsqlDbType.Text, draft.Reason), new("categories", NpgsqlDbType.Text, draft.Categories),
         new("principal", NpgsqlDbType.Text, draft.Principal), new("tied", NpgsqlDbType.Boolean, draft.PrincipalTied), new("axes", NpgsqlDbType.Text, draft.AxisValues),
-        new("whole", NpgsqlDbType.Boolean, draft.Whole), new("support", NpgsqlDbType.Text, draft.Support),
+        new("whole", NpgsqlDbType.Boolean, draft.Whole), new("support", NpgsqlDbType.Text, draft.Support), new("after", NpgsqlDbType.Bigint, draft.After),
     ];
 
     private static AnnotationDraft Read(NpgsqlDataReader row)

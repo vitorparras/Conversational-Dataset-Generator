@@ -8,9 +8,18 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal static class RequestReader
 {
-    /// <summary>The form the request carries, read with the token of the request, or nothing when the body is not a form.</summary>
-    internal static async Task<IFormCollection?> FormAsync(HttpContext context) =>
-        CarriesForm(context.Request) ? await context.Request.ReadFormAsync(context.RequestAborted).ConfigureAwait(false) : null;
+    /// <summary>The form the request carries, read with the token of the request, or nothing when the body is not a form; one past the limits of the host is refused with 413.</summary>
+    internal static async Task<IFormCollection?> FormAsync(HttpContext context)
+    {
+        try
+        {
+            return CarriesForm(context.Request) ? await context.Request.ReadFormAsync(context.RequestAborted).ConfigureAwait(false) : null;
+        }
+        catch (InvalidDataException past)
+        {
+            throw new BadHttpRequestException("The form is past the limits of the host.", StatusCodes.Status413PayloadTooLarge, past);
+        }
+    }
 
     /// <summary>Whether the body of the request is a form; the only question about the body that is not a read.</summary>
     internal static bool CarriesForm(HttpRequest request) => request.HasFormContentType;

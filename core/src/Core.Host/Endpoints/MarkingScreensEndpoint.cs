@@ -123,7 +123,7 @@ internal static class MarkingScreensEndpoint
 
         // A piece of the support removed from its list shows the page again, as a load of it: what was marked is kept first, under the same opening, and no text is opened.
         var removed = form?.ContainsKey(SupportList.RemoveField) is true;
-        if (removed && await MarkingDraftEndpoint.KeepSentAsync(sources, target, form!, context.RequestAborted) != DraftOutcome.Kept)
+        if (removed && await MarkingDraftEndpoint.KeepSentAsync(sources, target, form!, context.RequestAborted) is not (DraftOutcome.Kept or DraftOutcome.Superseded))
         {
             return ScreenResult.Unavailable(context);
         }
@@ -167,8 +167,9 @@ internal static class MarkingScreensEndpoint
             return posted;
         }
 
-        _ = await MarkingDraftEndpoint.KeepAsync(sources, target, refused.Given, context.RequestAborted);
-        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused, context.RequestAborted) };
+        var after = await MarkingDraftEndpoint.LastRecordedAsync(sources, target, refused.Given, context.RequestAborted);
+        _ = await MarkingDraftEndpoint.KeepAsync(sources, target, refused.Read, refused.Given, after, context.RequestAborted);
+        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused with { Unkept = refused.Read.Unkept }, context.RequestAborted) };
     }
 
     private static RazorComponentResult<ScreenFrame> Repeated(HttpContext context, Page shown)

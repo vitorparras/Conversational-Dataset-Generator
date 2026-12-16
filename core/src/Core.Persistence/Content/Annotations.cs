@@ -1,3 +1,4 @@
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Platform.Text;
@@ -15,6 +16,7 @@ namespace Core.Persistence.Content;
 public sealed class Annotations
 {
     private const int Attempts = 3;
+    private const NpgsqlDbType IntegerArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly NpgsqlDataSource dataSource;
     private readonly RetryPlan plan;
@@ -45,6 +47,21 @@ public sealed class Annotations
     /// <param name="cancellationToken">Cancels the reading.</param>
     public async Task<long?> ClearanceOfAsync(long person, int domainId, long itemId, CancellationToken cancellationToken) =>
         (long?)await AskAsync(person, domainId, (ContentQueries.ReadItemClearance, itemId), cancellationToken).ConfigureAwait(false);
+
+    /// <summary>The clearance of the text of each of the items as it is now, read at once; an item that holds no text to read is not there.</summary>
+    /// <param name="person">The person of the session.</param>
+    /// <param name="domainId">The domain of the session.</param>
+    /// <param name="items">The items asked.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<IReadOnlyDictionary<long, long>> ClearancesOfAsync(long person, int domainId, IEnumerable<long> items, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(person), domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            return (await ClearancesAsync(transaction.AsCustodyScope(), items, cancellationToken).ConfigureAwait(false)).ToDictionary(read => read.Item, read => read.Clearance);
+        }
+    }
 
     /// <summary>Writes the annotation with its event, or says why it wrote nothing.</summary>
     /// <param name="row">The annotation, already judged against the version in force.</param>
@@ -112,16 +129,26 @@ public sealed class Annotations
             return null;
         }
 
-        foreach (var span in AnnotationSupport.Of(row.Support))
+        var spans = AnnotationSupport.Of(row.Support);
+        if (spans.Count == 0)
         {
-            var kept = await ScalarAsync(scope, (ContentQueries.InsertAnnotationSupport, Values(row.DomainId, written, span)), cancellationToken).ConfigureAwait(false);
-            if (kept is null)
-            {
-                return null;
-            }
+            return written;
         }
 
+        var cleared = await ClearancesAsync(scope, spans.Select(span => span.ItemId), cancellationToken).ConfigureAwait(false);
+        if (!spans.All(span => cleared.Contains((span.ItemId, span.Clearance))))
+        {
+            return null;
+        }
+
+        _ = await ScalarAsync(scope, (ContentQueries.InsertAnnotationSupport, Values(row.DomainId, written, spans)), cancellationToken).ConfigureAwait(false);
         return written;
+    }
+
+    private static async Task<HashSet<(long Item, long Clearance)>> ClearancesAsync(CustodyScope scope, IEnumerable<long> items, CancellationToken cancellationToken)
+    {
+        Bound[] values = [new("items", AssignmentWriting.IdentifierArray, items.Distinct().ToArray())];
+        return [.. await RowsAsync(scope, ContentQueries.ReadItemClearances, values, row => (row.GetInt64(0), row.GetInt64(1)), cancellationToken).ConfigureAwait(false)];
     }
 
     private async Task<object?> AskAsync(long person, int domainId, (string Statement, long Id) asked, CancellationToken cancellationToken)
@@ -150,11 +177,11 @@ public sealed class Annotations
         new("read", NpgsqlDbType.Integer, row.Scope.ItemsRead), new("whole", NpgsqlDbType.Boolean, row.Support is null),
     ];
 
-    private static Bound[] Values(int domainId, long annotation, AnnotationSupport span) =>
+    private static Bound[] Values(int domainId, long annotation, IReadOnlyList<AnnotationSupport> spans) =>
     [
-        new("domain", NpgsqlDbType.Integer, domainId), new("annotation", NpgsqlDbType.Bigint, annotation), new("item", NpgsqlDbType.Bigint, span.ItemId),
-        new("start", NpgsqlDbType.Integer, span.Start), new("end", NpgsqlDbType.Integer, span.End), new("unit", NpgsqlDbType.Text, OffsetUnit.CodePoint),
-        new("clearance", NpgsqlDbType.Bigint, span.Clearance),
+        new("domain", NpgsqlDbType.Integer, domainId), new("annotation", NpgsqlDbType.Bigint, annotation), new("unit", NpgsqlDbType.Text, OffsetUnit.CodePoint),
+        new("items", AssignmentWriting.IdentifierArray, spans.Select(span => span.ItemId).ToArray()), new("starts", IntegerArray, spans.Select(span => span.Start).ToArray()),
+        new("ends", IntegerArray, spans.Select(span => span.End).ToArray()),
     ];
 
     /// <summary>

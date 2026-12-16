@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Browser.Accessibility;
 using Core.Host.Tests.Browser.Fixtures;
 using Microsoft.Playwright;
+using Npgsql;
 using static Microsoft.Playwright.Assertions;
 
 namespace Core.Host.Tests.Browser.Screens;
@@ -268,23 +270,86 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
     public async Task MarkMadeWithTheConnectionDownIsSentWhenItIsBack()
     {
         await using var tab = await OpenAsync();
-        var dropped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        tab.Page.RequestFailed += (_, request) =>
-        {
-            if (request.Method == "PUT")
-            {
-                _ = dropped.TrySetResult();
-            }
-        };
         await tab.DisconnectAsync();
-        await tab.Page.Locator(First).CheckAsync();
-        await dropped.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+        await tab.RunAndWaitForTheDropAsync(() => tab.Page.Locator(First).CheckAsync());
 
         var kept = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.Context.SetOfflineAsync(false), response => response.Request.Method == "PUT");
         _ = await tab.Page.ReloadAsync();
 
         Assert.Equal(204, kept.Status);
         await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task DroppedDraftIsSentAgainAsThePageIsLeft()
+    {
+        await using var tab = await OpenAsync();
+        var address = tab.Page.Url;
+        await tab.DropFirstAsync("**/rascunho");
+        await tab.RunAndWaitForTheDropAsync(() => tab.Page.Locator(First).CheckAsync());
+
+        _ = await tab.Page.GotoAsync("/");
+        await WaitForTheDraftAsync(address, "zqx-cat-a");
+        _ = await tab.Page.GotoAsync(address);
+
+        await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task DroppedDraftIsSentAgainWithTheNextMark()
+    {
+        await using var tab = await OpenAsync();
+        await tab.DropFirstAsync("**/rascunho");
+        await tab.RunAndWaitForTheDropAsync(() => tab.Page.Locator(First).CheckAsync());
+
+        var kept = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.Locator(Second).CheckAsync(), response => response.Request.Method == "PUT");
+        _ = await tab.Page.ReloadAsync();
+
+        Assert.Equal(204, kept.Status);
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task PageReloadedRightAfterTheMarksShowsThem()
+    {
+        await using var tab = await OpenAsync();
+        var address = tab.Page.Url;
+        var kept = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await tab.Page.RouteAsync(address, async route =>
+        {
+            await kept.Task;
+            await route.ContinueAsync();
+        });
+
+        _ = await tab.Page.EvaluateAsync($"() => {{ document.querySelector('{First}').click(); document.querySelector('{Second}').click(); setTimeout(() => location.reload()); }}");
+        await WaitForTheDraftAsync(address, "zqx-cat-a\nzqx-cat-a1");
+        kept.SetResult();
+
+        await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
+    }
+
+    [Fact]
+    public async Task RecordingAskedWhileTheDraftIsOnItsWayKeepsItsPlaceWhenARegionIsAskedNext()
+    {
+        await using var tab = await OpenAsync();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await tab.Page.RouteAsync("**/rascunho", async route =>
+        {
+            await held.Task;
+            await route.ContinueAsync();
+        });
+        await Option(tab.Page).CheckAsync();
+        await Reasons(tab.Page).First.CheckAsync();
+        await tab.Page.Locator("#gravar").ClickAsync();
+        await tab.Page.Locator("#criterios").ClickAsync();
+
+        held.SetResult();
+
+        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -384,6 +449,22 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         }
 
         return reached;
+    }
+
+    /// <summary>Waits up to ten seconds for the draft of the item of the address to have the categories given, and fails with the ones it has when it does not.</summary>
+    private async Task WaitForTheDraftAsync(string address, string categories)
+    {
+        await using var source = NpgsqlDataSource.Create(reversal.Host.Database.SuperuserConnectionString);
+        await using var command = source.CreateCommand("SELECT categories FROM content.annotation_draft WHERE item_id = @item");
+        _ = command.Parameters.AddWithValue("item", long.Parse(new Uri(address).Segments[^1], CultureInfo.InvariantCulture));
+        var until = DateTimeOffset.UtcNow.AddSeconds(10);
+        string? kept;
+        while ((kept = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string) != categories && DateTimeOffset.UtcNow < until)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(categories, kept);
     }
 
     private async Task<BrowserTab> OpenAsync()

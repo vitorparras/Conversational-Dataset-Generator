@@ -126,7 +126,9 @@ public sealed partial class EventsScreensRouteTests
 
         Assert.Contains("Recusas de zqx-annotator", series, StringComparison.Ordinal);
         Assert.Equal(6, Lines().Count(series));
-        Assert.All([series, ofTheSecond], page => Assert.Contains("Recusado: Exemplo ocorre no material (Verbete do glossário)", page, StringComparison.Ordinal));
+        Assert.Contains("Recusado: Exemplo ocorre no material (Verbete do glossário)", ofTheSecond, StringComparison.Ordinal);
+        Assert.Contains(">Verbete do glossário</td>", series, StringComparison.Ordinal);
+        Assert.Contains("Exemplo ocorre no material", series, StringComparison.Ordinal);
         Assert.Contains("Revelação de reversão", series, StringComparison.Ordinal);
         Assert.Contains("Autorização vencida", series, StringComparison.Ordinal);
         Assert.Contains(RouteRefused, series, StringComparison.Ordinal);

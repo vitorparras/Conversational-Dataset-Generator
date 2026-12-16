@@ -752,8 +752,8 @@ jobs:
           MODULES: ${{ needs.mutation_modules.outputs.modules }}
         run: python tools/ci/mutation_issue.py "$RUNNER_TEMP/relatorios" "$RUN_URL" "$MODULES"
 
-  # Aggregates the matrix of the schedule and the manual run: an empty matrix when the list declared
-  # that no module is reached, green otherwise (a failed classification or list is a failure).
+  # Aggregates the matrix of the schedule and the manual run: green only when the list and every
+  # module passed (a failed classification or list is a failure).
   mutation:
     name: Mutação nos módulos críticos
     needs: [changes, mutation_modules, mutation_module]
@@ -761,7 +761,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
-      - name: Exigir a lista e os módulos alcançados verdes, ou dispensados quando o alcance diz que não há
+      - name: Exigir a lista e os módulos verdes, ou dispensados no push e quando a classificação dispensou os pesados
         env:
           CLASSIFICATION: ${{ needs.changes.result }}
           HEAVY: ${{ needs.changes.outputs.heavy }}
@@ -775,8 +775,6 @@ jobs:
           matrix=success
           if [ "$EVENT" = push ] || { [ "$CLASSIFICATION" = success ] && [ "$HEAVY" = false ]; }; then
             list=skipped
-            matrix=skipped
-          elif [ "$CLASSIFICATION" = success ] && [ "$LISTED" = success ] && [ "$MODULES" = '[]' ]; then
             matrix=skipped
           fi
           [ "$LISTED" = "$list" ] && [ "$MATRIX" = "$matrix" ] || exit 1

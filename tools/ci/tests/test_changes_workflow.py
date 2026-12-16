@@ -379,23 +379,13 @@ class AggregatorTests(unittest.TestCase):
     def test_a_skipped_matrix_reproves_when_the_list_named_modules(self) -> None:
         self.assertEqual(aggregate("success", "true", "success", '["a"]', "skipped"), 1)
 
-    def test_an_empty_matrix_passes_only_when_the_list_declared_that_no_module_is_reached(
-        self,
-    ) -> None:
-        self.assertEqual(aggregate("success", "true", "success", "[]", "skipped"), 0)
-        self.assertEqual(aggregate("success", "true", "success", "[]", "success"), 1)
-
     def test_a_failed_or_skipped_list_reproves_whatever_the_matrix_did(self) -> None:
         for listed in ("failure", "cancelled", "skipped"):
             with self.subTest(listed=listed):
                 self.assertEqual(aggregate("success", "true", listed, "", "skipped"), 1)
-                self.assertEqual(aggregate("success", "true", listed, "[]", "skipped"), 1)
 
-    def test_an_empty_matrix_needs_a_classification_that_succeeded(self) -> None:
-        for classification in ("failure", "cancelled", "skipped", ""):
-            with self.subTest(classification=classification):
-                self.assertEqual(aggregate(classification, "", "success", "[]", "skipped"), 1)
-        self.assertEqual(aggregate("success", "true", "success", "[]", "skipped"), 0)
+    def test_an_empty_list_reproves(self) -> None:
+        self.assertEqual(aggregate("success", "true", "success", "[]", "skipped"), 1)
 
     def test_the_schedule_and_the_manual_run_reprove_a_mutation_that_did_not_run(self) -> None:
         for event in ("schedule", "workflow_dispatch"):

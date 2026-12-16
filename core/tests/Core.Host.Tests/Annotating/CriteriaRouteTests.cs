@@ -124,13 +124,14 @@ public sealed class CriteriaRouteTests
         Assert.Equal("1", await world.ScalarAsync(Count));
     }
 
-    [DatabaseFact]
-    public async Task WhoLeavesTheCurationAfterTheGateIsForbiddenAndReadsNoDecision()
+    [DatabaseTheory]
+    [InlineData(null)]
+    [InlineData("Anotação")]
+    public async Task WhoLeavesTheCurationAfterTheGateIsForbiddenAndReadsNoDecision(string? nowHolds)
     {
         await using var world = await ReversalScreensWorld.StartAsync();
         await RecordAsync(world, Typed(1));
-        world.BeforeTheNextKey(() => world.Submissions.Database.RunAsOwnerAsync(
-            $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {world.Curator} AND domain_id = {SubmissionWorld.Domain}"));
+        world.BeforeTheNextKey(() => SeededGrants.ChangeAsync(world.Submissions.Database, world.Curator, SubmissionWorld.NameOf(SubmissionWorld.Domain), nowHolds));
 
         var refused = await world.PostAsync(ScreenPaths.Criteria, Typed(2, replaces: "1"));
 

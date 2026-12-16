@@ -3,7 +3,10 @@ using System.Text.RegularExpressions;
 using Core.Host.Screens;
 using Core.Host.Tests.Annotation;
 using Core.Host.Tests.Submissions;
+using Core.Persistence.Content;
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Tests.Fixtures;
+using Npgsql;
 
 namespace Core.Host.Tests.Annotating;
 
@@ -149,6 +152,66 @@ public sealed partial class ReportRouteTests
         Assert.Equal("", await world.ReadDraftsAsync(Recorded));
     }
 
+    [DatabaseTheory]
+    [InlineData(null)]
+    [InlineData("Curadoria do acervo")]
+    public async Task WhoseGrantEndsBetweenTheGateAndTheRecordingIsToldSoAndNothingIsRecorded(string? nowHolds)
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var asked = await AskedAsync(world, items[0]);
+
+        var refused = await WhileDraftsAreHeldAsync(
+            world,
+            () => SendAsync(world, items[0], asked, "nome", $"{items[0]}:1"),
+            () => SeededGrants.ChangeAsync(world.Submissions.Database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.Domain), nowHolds));
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
+        Assert.Contains(ReportRegion.WithoutGrant, refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx parte", refused.Page, StringComparison.Ordinal);
+        Assert.Equal("", await world.ReadDraftsAsync(Recorded));
+    }
+
+    [DatabaseFact]
+    public async Task ItemEmptiedStillLetsTheOthersOfItsBlockBeReported()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var curator = await world.SecondPersonAsync("Curadoria do acervo");
+        var emptied = await new ContentEmptier(world.Submissions.DataSource).EmptyAsync(
+            new ItemEmptying(ContentActor.Person(curator), SubmissionWorld.Domain, items[0], EmptyingMotive.RemovalRequestedBySubject, "PROT-2026/0097"), Token);
+
+        var shown = await world.ScreenAsync(items[0], leaving: Token);
+        var asked = await AskedAsync(world, items[0]);
+        var sent = await SendAsync(world, items[0], asked, "nome", $"{items[1]}:0");
+
+        Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
+        Assert.Contains("id=\"relatar\"", shown.Page, StringComparison.Ordinal);
+        Assert.Equal([$"{items[1]}:0"], Pieces().Matches(FormOf(asked)).Select(found => found.Groups[1].Value));
+        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        Assert.Equal($"{items[1]}|0|11|name|open", await world.ReadDraftsAsync(Recorded));
+    }
+
+    /// <summary>Sends while the drafts are held, which the screen reads after the gate and before the report, and lets it go on after the act given.</summary>
+    private static async Task<Reply> WhileDraftsAreHeldAsync(MarkingWorld world, Func<Task<Reply>> send, Func<Task> act)
+    {
+        await using var holder = await Sql.OpenAsync(world.Submissions.Database.SuperuserConnectionString);
+        await using var held = await holder.BeginTransactionAsync(Token);
+        await using var locking = new NpgsqlCommand("LOCK TABLE content.annotation_draft IN ACCESS EXCLUSIVE MODE", holder, held);
+        _ = await locking.ExecuteNonQueryAsync(Token);
+        var sending = send();
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (await world.ReadDraftsAsync("SELECT count(*)::text FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'") == "0")
+        {
+            Assert.True(DateTimeOffset.UtcNow < deadline, "The sending did not wait for the drafts.");
+            await Task.Delay(50, Token);
+        }
+
+        await act();
+        await held.CommitAsync(Token);
+        return await sending;
+    }
+
     private static async Task<Reply> AskedAsync(MarkingWorld world, long item)
     {
         var asked = await world.ScreenAsync(item, Fields(await world.ScreenAsync(item, leaving: Token), ReportRegion.OpenAct), leaving: Token);
@@ -165,7 +228,7 @@ public sealed partial class ReportRouteTests
         .. pieces.Select(piece => new KeyValuePair<string, string>(ReportRegion.PieceField, piece)),
     ];
 
-    /// <summary>What every form of the region posts: the opening of the form beside it, the first block, the readings the page saw and the act of its button.</summary>
+    /// <summary>What every form of the region posts: the opening its button sends, the first block, the readings the page saw and the act of its button.</summary>
     private static List<KeyValuePair<string, string>> Fields(Reply page, string act) =>
         [new(MaterialText.OpeningKey, OpeningOf(page)), new(MaterialText.BlockKey, "1"), new(MaterialText.SeenKey, Readings().Match(page.Page).Groups[1].Value), new(MaterialText.ActKey, act)];
 
@@ -173,7 +236,7 @@ public sealed partial class ReportRouteTests
 
     private static string FormOf(Reply page) => Assert.Single(ReportForm().Matches(page.Page)).Value;
 
-    [GeneratedRegex("name=\"abertura\" value=\"([0-9a-f]{64})\"")]
+    [GeneratedRegex("<form id=\"relato-abrir\".*?name=\"ficha\" value=\"([0-9a-f]{64})\"", RegexOptions.Singleline)]
     private static partial Regex Opening();
 
     [GeneratedRegex("name=\"leituras\" value=\"([0-9]+)\"")]

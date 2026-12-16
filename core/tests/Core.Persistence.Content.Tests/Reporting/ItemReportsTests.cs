@@ -118,6 +118,24 @@ public sealed class ItemReportsTests
         Assert.Equal((ItemDecisionOutcome.Decided, GlossaryDoubtOutcome.TextChanged, null), (decided, raised, await world.DoubtsAsync()));
     }
 
+    // The doubt is written and holds the item, and waits at its commit: the confirmation that came meanwhile waits for it.
+    [DatabaseFact]
+    public async Task DoubtWrittenBeforeTheConfirmationBesideItLosesItsWordAndItsKey()
+    {
+        await using var world = await ReportedWorld.CreateAsync();
+        _ = await world.ReportAsync(Two);
+        await world.People.Content.Database.RunAsOwnerAsync(
+            "CREATE FUNCTION public.zqx_wait() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM pg_catalog.pg_advisory_xact_lock(1); RETURN NULL; END $$",
+            "CREATE CONSTRAINT TRIGGER zqx_wait AFTER INSERT ON content.glossary_doubt DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.zqx_wait()");
+        var raised = GlossaryDoubtOutcome.NotRaised;
+        var decided = ItemDecisionOutcome.NotRecorded;
+
+        await world.HeldAsync(
+            "SELECT pg_advisory_xact_lock(1)", "SELECT 1", async () => raised = await world.DoubtAsync("dois"), async () => decided = await world.DecideAsync(Confirmed(Marker, 1)));
+
+        Assert.Equal((GlossaryDoubtOutcome.Raised, ItemDecisionOutcome.Decided, "t|t|t"), (raised, decided, await world.DoubtsAsync()));
+    }
+
     [DatabaseFact]
     public async Task TwoSpansOfTheItemAreReplacedTogether()
     {

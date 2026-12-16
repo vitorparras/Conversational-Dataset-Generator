@@ -55,6 +55,7 @@ internal static class MarkingReport
         return outcome switch
         {
             ReportOutcome.Recorded => given with { Standing = ReportRegion.Standing.Sent },
+            ReportOutcome.WithoutGrant => given with { Standing = ReportRegion.Standing.WithoutGrant },
             ReportOutcome.ItemNotFound => null,
             ReportOutcome.TextChanged => given with { Marked = [], Standing = ReportRegion.Standing.Outdated },
             ReportOutcome.NotRecorded => given with { Standing = ReportRegion.Standing.NotRecorded },

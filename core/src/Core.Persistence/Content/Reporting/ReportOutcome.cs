@@ -6,6 +6,9 @@ public enum ReportOutcome
     /// <summary>Every span is in the queue, each with its event; one already there, and open, counts as recorded.</summary>
     Recorded,
 
+    /// <summary>The person does not annotate in the domain by a grant valid there any more, and nothing was written.</summary>
+    WithoutGrant,
+
     /// <summary>One of the items is not assigned to the person, and nothing was written.</summary>
     ItemNotFound,
 

@@ -1,7 +1,7 @@
 # 0026 — Dado pessoal que escapa é reportado por quem anota
 
 > Decisão substituída por [0085](0085-a-curadoria-decide-o-relato.md) quanto a quem decide o
-> relato. 2026-10-07.
+> relato e à justificativa. 2026-10-07.
 
 ## Contexto
 

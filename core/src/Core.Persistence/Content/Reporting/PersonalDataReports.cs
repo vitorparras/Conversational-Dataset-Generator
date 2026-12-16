@@ -98,6 +98,12 @@ public sealed class PersonalDataReports
 
     private static async Task<(ReportOutcome Outcome, CustodyResult? Refused)> RecordInAsync(CustodyScope scope, ReportRequest request, CancellationToken cancellationToken)
     {
+        // The transaction reads one snapshot, so the grant found here is the one the policy and the trigger of the insert find.
+        if (!await DomainFunction.IsAnnotationAsync(scope, request.PersonId, request.DomainId, cancellationToken).ConfigureAwait(false))
+        {
+            return (ReportOutcome.WithoutGrant, null);
+        }
+
         foreach (var span in request.Spans)
         {
             if (await RefusalOfAsync(scope, request.PersonId, span, cancellationToken).ConfigureAwait(false) is { } refused)

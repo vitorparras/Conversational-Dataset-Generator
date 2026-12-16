@@ -44,7 +44,7 @@ public sealed class MaterialPartsTests
         var block = await new MaterialReader(world.DataSource, world.Content).OpenAsync(world.Actor, 1, [open, emptied, withheld, clearedWithoutText, rawAlone], Token);
 
         Assert.Equal(
-            new (long?, ContentReadOutcome, string?)[]
+            new (long, ContentReadOutcome, string?)[]
             {
                 (open, ContentReadOutcome.Read, "zqx 0"),
                 (emptied, ContentReadOutcome.Emptied, null),

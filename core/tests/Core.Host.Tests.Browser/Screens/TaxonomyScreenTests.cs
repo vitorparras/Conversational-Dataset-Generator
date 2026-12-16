@@ -6,7 +6,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Core.Host.Tests.Browser.Screens;
 
 /// <summary>
-/// The screen of the taxonomy (K3 of #613) in a real Chromium, over the host with the real gates and the real route: the navigation leads to the categories and
+/// The screen of the taxonomy in a real Chromium, over the host with the real gates and the real route: the navigation leads to the categories and
 /// what each includes and excludes opens, both by the keyboard, at the width of a phone each term sits above what it says and nothing scrolls sideways, and the screen has no violation
 /// of WCAG 2.1 A and AA, with the contrast measured over the real background.
 /// </summary>

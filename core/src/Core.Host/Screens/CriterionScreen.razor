@@ -16,7 +16,7 @@
     }
     else if (Refused == Problem.NotCuration)
     {
-        <Notice Kind="Notice.Tone.Error">você já não é da Curadoria do acervo neste domínio, e nada foi registrado; quem administra o sistema é quem concede.</Notice>
+        <Notice Kind="Notice.Tone.Error">você já não é da Curadoria do acervo neste domínio, e nada foi registrado.</Notice>
     }
     <p class="field__hint">Escreva sem dado pessoal: quem anota lê este texto.</p>
     <Field Id="@QuestionField" Caption="Pergunta" Rows="2" Value="@Draft.Question" Required="true" Error="@MissingIn(Draft.Question, "Diga a pergunta que a decisão responde.")"

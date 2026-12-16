@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Sealing;
@@ -92,6 +93,14 @@ internal sealed class ReportedWorld : IAsyncDisposable
     /// <summary>The state of each report, in the order they were made.</summary>
     internal async Task<string?> StatesAsync() =>
         (string?)await People.Content.AsSuperuserInDomainAsync(1, "SELECT string_agg(state, ',' ORDER BY id) FROM content.personal_data_report");
+
+    /// <summary>Raises a doubt about a word of the item, as the first person who annotates.</summary>
+    internal async Task<GlossaryDoubtOutcome> DoubtAsync(string term) =>
+        await People.Content.Doubts.RaiseAsync(1, People.First, new(Item, await ClearanceAsync(People.First), term), Token);
+
+    /// <summary>Whether each doubt lost its word, the epoch of its key and its key, in the order they were raised; none without a doubt.</summary>
+    internal async Task<string?> DoubtsAsync() => await People.Content.AsSuperuserInDomainAsync(
+        1, "SELECT string_agg(concat_ws('|', term IS NULL, dek_epoch IS NULL, dek_wrapped IS NULL), ',' ORDER BY id) FROM content.glossary_doubt") as string;
 
     /// <summary>Everything the database holds of the item and its reports, and the last event.</summary>
     internal async Task<string?> EverythingAsync() => (string?)await People.Content.AsSuperuserInDomainAsync(

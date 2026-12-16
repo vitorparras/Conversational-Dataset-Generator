@@ -1,4 +1,5 @@
 using Core.Persistence.Content;
+using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
@@ -75,6 +76,46 @@ public sealed class ItemReportsTests
         var another = await world.Items.ReadAsync(ContentActor.Person(world.People.Second), 1, world.Item, Token);
 
         Assert.Equal((1L, 0L), (curator.Annotations, another.Annotations));
+    }
+
+    [DatabaseFact]
+    public async Task ConfirmationTakesTheWordAndTheKeyOfTheDoubtsOfTheItem()
+    {
+        await using var world = await ReportedWorld.CreateAsync();
+        _ = await world.ReportAsync(Two);
+        Assert.Equal(GlossaryDoubtOutcome.Raised, await world.DoubtAsync("dois"));
+        Assert.Equal(GlossaryDoubtOutcome.Raised, await world.DoubtAsync("tres"));
+
+        var outcome = await world.DecideAsync(Confirmed(Marker, 1));
+
+        Assert.Equal((ItemDecisionOutcome.Decided, "t|t|t,t|t|t"), (outcome, await world.DoubtsAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task RejectionLeavesTheDoubtsOfTheItem()
+    {
+        await using var world = await ReportedWorld.CreateAsync();
+        _ = await world.ReportAsync(Two);
+        Assert.Equal(GlossaryDoubtOutcome.Raised, await world.DoubtAsync("dois"));
+        Assert.Equal(GlossaryDoubtOutcome.Raised, await world.DoubtAsync("tres"));
+
+        var outcome = await world.DecideAsync(Rejected(1));
+
+        Assert.Equal((ItemDecisionOutcome.Decided, "f|f|f,f|f|f"), (outcome, await world.DoubtsAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task DoubtRaisedBesideTheConfirmationKeepsNoWord()
+    {
+        await using var world = await ReportedWorld.CreateAsync();
+        _ = await world.ReportAsync(Two);
+        var decided = ItemDecisionOutcome.NotRecorded;
+        var raised = GlossaryDoubtOutcome.Raised;
+
+        await world.TogetherAsync(
+            "SELECT 1", async () => decided = await world.DecideAsync(Confirmed(Marker, 1)), async () => raised = await world.DoubtAsync("dois"));
+
+        Assert.Equal((ItemDecisionOutcome.Decided, GlossaryDoubtOutcome.TextChanged, null), (decided, raised, await world.DoubtsAsync()));
     }
 
     [DatabaseFact]

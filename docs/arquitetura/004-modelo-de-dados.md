@@ -58,6 +58,11 @@ aparece e um exemplo sintético; quando o uso comum dá outro sentido ao termo, 
 distinção entre os dois. Guarda quem escreveu e o instante em que o banco o gravou, e cresce e se
 substitui como a decisão de critério.
 
+A **dúvida** de glossário é a palavra que quem anota não entendeu em um item: a palavra cifrada, o
+item, quem registrou e o instante em que o banco a gravou. O verbete escrito a partir dela a
+encerra. Quando o texto do item muda ou é esvaziado, a palavra e a chave dela saem na mesma
+transação, porque a palavra pode ser o dado que se tirou.
+
 A **medição** é um número com contexto: qual métrica, sobre qual recorte, em que momento, com quais
 anotações dentro. Guardá-la, em vez de recalcular quando perguntarem, é o que permite dizer que a
 qualidade mudou, e o contexto é o que leva quem recebe ao mesmo número.

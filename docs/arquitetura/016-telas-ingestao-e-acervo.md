@@ -33,6 +33,10 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   o mostra na seção Glossário, com busca por qualquer texto dele; a busca vai por POST, porque o
   termo pode sair do material. `/glossario` não está no menu: a Curadoria chega por um link nessa
   seção, que as outras funções não veem.
+- Sob o formulário, `/glossario` lista as dúvidas abertas do domínio, com termo, item e data. A
+  mesma palavra aparece uma vez, sem diferenciar maiúsculas, com o número de registros. Cada dúvida
+  abre o formulário já com o termo, e o endereço leva só o número dela. O verbete gravado assim
+  encerra os registros daquela palavra; nada se encerra sozinho. A lista não abre texto de item.
 - Antes de gravar o verbete, o sistema procura o exemplo inteiro no texto original e no
   pseudonimizado dos itens aceitos do domínio no momento da gravação, sem diferenciar maiúsculas,
   espaços nem o acento escrito à parte da letra, e registra cada leitura como sua. O item de lote em

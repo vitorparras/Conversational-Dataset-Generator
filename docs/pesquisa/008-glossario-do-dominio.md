@@ -31,7 +31,8 @@ na Taxonomia e ao anotar ([016](../arquitetura/016-telas-ingestao-e-acervo.md)).
 ## Como cresce
 
 O glossário nasce incompleto e cresce com a campanha. Quem anota encontra um termo que não entende,
-registra a dúvida, e quem coordena resolve e acrescenta.
+registra a dúvida, e quem coordena resolve e acrescenta: a Curadoria vê as dúvidas abertas em
+`/glossario`, e o verbete escrito a partir de uma a encerra.
 
 Termo acrescentado no meio de uma campanha **não invalida o que já foi anotado**, mas entra no
 registro das decisões de critério, que diz a partir de quando aquela interpretação vale.

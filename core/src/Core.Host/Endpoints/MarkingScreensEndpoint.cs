@@ -142,6 +142,8 @@ internal static class MarkingScreensEndpoint
             {
                 case null:
                     return ScreenResult.NotFound(context);
+                case { Standing: ReportRegion.Standing.WithoutGrant }:
+                    return ScreenResult.WithoutGrant(context, ReportRegion.WithoutGrant);
                 case { Standing: ReportRegion.Standing.Sent }:
                     return PageRedirect.Of(context, MarkingReport.SentAddressOf(id, opened.Opening));
                 case { } report:

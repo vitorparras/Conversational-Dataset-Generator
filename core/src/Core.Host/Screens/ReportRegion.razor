@@ -70,6 +70,9 @@
         /// <summary>The sentences marked are not the ones the server holds any more: the text changed, or the opening was lost.</summary>
         Outdated,
 
+        /// <summary>The grant to annotate in the domain ended after the gate let the person in, so nothing was recorded.</summary>
+        WithoutGrant,
+
         /// <summary>The chain did not take the event, so nothing was recorded.</summary>
         NotRecorded,
     }
@@ -96,6 +99,8 @@
     internal const string Outdated = "O texto mudou desde que foi aberto, e nada foi relatado: marque de novo.";
 
     internal const string NotRecorded = "O relato não foi enviado: tente de novo em instantes.";
+
+    internal const string WithoutGrant = "Sua concessão para anotar neste domínio não está vigente, e nada foi relatado. Quem administra o sistema é quem concede.";
 
     internal const string NothingToMark = "Nenhum item deste bloco tem texto para relatar.";
 

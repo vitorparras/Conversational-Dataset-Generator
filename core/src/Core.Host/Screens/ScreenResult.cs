@@ -62,9 +62,10 @@ internal static class ScreenResult
     }
 
     /// <summary>The page of a reading whose grant ended after the gate let the person in, with 403: no text was opened, and the item and the review answer it alike.</summary>
-    internal static RazorComponentResult<ScreenFrame> WithoutGrant(HttpContext context)
+    internal static RazorComponentResult<ScreenFrame> WithoutGrant(HttpContext context, string reason = WithoutGrantScreen.Explained)
     {
-        var page = Of(context, typeof(WithoutGrantScreen), WithoutGrantScreen.Title);
+        var shown = new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(WithoutGrantScreen.Reason)] = reason };
+        var page = Of(context, typeof(WithoutGrantScreen), WithoutGrantScreen.Title, shown);
         page.StatusCode = StatusCodes.Status403Forbidden;
         return page;
     }

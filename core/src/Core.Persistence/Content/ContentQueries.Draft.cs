@@ -8,8 +8,8 @@ public static partial class ContentQueries
 
     /// <summary>The last annotation the person recorded of the target of a draft: of the item, or of the whole material of it when the draft is of the whole; none when there is none.</summary>
     internal const string ReadLastRecorded =
-        "SELECT pg_catalog.max(n.id) FROM content.annotation n WHERE n.author_id = @person AND ((n.item_id = @item AND n.target_kind = 'item') "
-        + "OR (@whole AND n.batch_id = (SELECT l.batch_id FROM content.item_listing l WHERE l.item_id = @item)))";
+        "SELECT n.id FROM content.annotation n WHERE n.author_id = @person AND ((n.item_id = @item AND n.target_kind = 'item') "
+        + "OR (@whole AND n.batch_id = (SELECT l.batch_id FROM content.item_listing l WHERE l.item_id = @item))) ORDER BY n.id DESC LIMIT 1";
 
     /// <summary>
     /// Keeps the draft of the person declared on an item, in the place of the one before, and counts its term again; no row when the person recorded the target since the draft was sent, or

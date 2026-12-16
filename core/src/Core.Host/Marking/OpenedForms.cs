@@ -10,7 +10,7 @@ internal sealed class OpenedForms
 {
     private readonly FormTokens<OpenedForm> openings;
 
-    private readonly ConcurrentDictionary<(long Reader, int Domain, long? Item), Task> keeping = new();
+    private readonly ConcurrentDictionary<(long Reader, long? Item), Task> keeping = new();
 
     internal OpenedForms(TimeProvider time) => openings = new FormTokens<OpenedForm>(time);
 
@@ -22,12 +22,11 @@ internal sealed class OpenedForms
 
     /// <summary>Keeps a draft after the ones of the person on the same item that came before it, since each is added to the last; a page reloaded meanwhile waits for it, with
     /// <see cref="KeptAsync"/>.</summary>
-    internal async Task<T> KeepingAsync<T>(ServedForm target, Func<Task<T>> keep)
+    internal async Task<T> KeepingAsync<T>(long reader, long? item, Func<Task<T>> keep)
     {
-        var item = (target.Reader, target.Domain, target.Item);
         var turn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var before = Task.CompletedTask;
-        _ = keeping.AddOrUpdate(item, turn.Task, (_, last) =>
+        _ = keeping.AddOrUpdate((reader, item), turn.Task, (_, last) =>
         {
             before = last;
             return turn.Task;
@@ -39,15 +38,15 @@ internal sealed class OpenedForms
         }
         finally
         {
+            _ = keeping.TryRemove(new((reader, item), turn.Task));
             turn.SetResult();
-            _ = keeping.TryRemove(new(item, turn.Task));
         }
     }
 
-    /// <summary>Waits for the drafts of the person on the item being kept now, if there are any, however they end.</summary>
+    /// <summary>Waits for the drafts of the person on the item being kept now, the ones that come meanwhile included, however they end.</summary>
     internal async Task KeptAsync(ServedForm target, CancellationToken cancellationToken)
     {
-        if (keeping.TryGetValue((target.Reader, target.Domain, target.Item), out var kept))
+        while (keeping.TryGetValue((target.Reader, target.Item), out var kept))
         {
             await kept.WaitAsync(cancellationToken);
         }

@@ -40,12 +40,14 @@ internal static class MarkingDraftEndpoint
     /// draft any more, and counts as kept.</summary>
     internal static Task<DraftOutcome?> KeepSentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
     {
-        return sources.Opened is { } opened ? opened.KeepingAsync(target, Keep) : Keep();
+        return sources.Opened is { } opened ? opened.KeepingAsync(target.Reader, target.Item, Keep) : Keep();
         Task<DraftOutcome?> Keep() => KeepInTurnAsync(sources, target, form, cancellationToken);
     }
 
     private static async Task<DraftOutcome?> KeepInTurnAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
     {
+        // A sending the page gave up while it waited, for a later one to go in its place, must not be kept over that one.
+        cancellationToken.ThrowIfCancellationRequested();
         if (sources.Opened?.Of(form[MarkingForm.OpeningField].ToString(), target) is { Recorded: true })
         {
             return DraftOutcome.Kept;
@@ -98,28 +100,32 @@ internal static class MarkingDraftEndpoint
     // The page waits for no answer, so what was kept answers with no body.
     private static async Task<IResult> PutAsync(long id, HttpContext context, [AsParameters] MarkingSources sources)
     {
-        if (sources is not { Desk: { } desk, Marking: { } marking, Opened: not null })
+        if (sources is not { Desk: { } desk, Marking: { } marking, Opened: { } opened })
         {
             return ScreenResult.Unavailable(context);
         }
 
-        var active = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
-        if (id <= 0 || active is not { Id: var domain } || RequestReader.SessionOf(context) is not { } reader || await RequestReader.FormAsync(context) is not { } form
-            || marking.InForce.Of(domain) is null)
-        {
-            return ScreenResult.NotFound(context);
-        }
+        // The turn is taken before anything is waited for, so that the page asked next finds this sending on its way.
+        return id > 0 && RequestReader.SessionOf(context) is { } reader ? await opened.KeepingAsync(reader, id, () => InTurnAsync(reader)) : ScreenResult.NotFound(context);
 
-        var target = new ServedForm(reader, domain, id);
-        switch (await KeepSentAsync(sources, target, form, context.RequestAborted))
+        async Task<IResult> InTurnAsync(long person)
         {
-            case DraftOutcome.Kept or DraftOutcome.Superseded:
-                return Results.NoContent();
-            case DraftOutcome.NotAssigned:
-                await ScreenGate.RefusedAsync(context, AccessRefusal.NotReached);
+            var active = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
+            if (active is not { Id: var domain } || await RequestReader.FormAsync(context) is not { } form || marking.InForce.Of(domain) is null)
+            {
                 return ScreenResult.NotFound(context);
-            default:
-                return ScreenResult.Unavailable(context);
+            }
+
+            switch (await KeepInTurnAsync(sources, new ServedForm(person, domain, id), form, context.RequestAborted))
+            {
+                case DraftOutcome.Kept or DraftOutcome.Superseded:
+                    return Results.NoContent();
+                case DraftOutcome.NotAssigned:
+                    await ScreenGate.RefusedAsync(context, AccessRefusal.NotReached);
+                    return ScreenResult.NotFound(context);
+                default:
+                    return ScreenResult.Unavailable(context);
+            }
         }
     }
 

@@ -59,10 +59,7 @@ public sealed class Annotations
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(person), domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            Bound[] values = [new("items", AssignmentWriting.IdentifierArray, items.Distinct().ToArray())];
-            return (await RowsAsync(
-                    transaction.AsCustodyScope(), ContentQueries.ReadItemClearances, values, row => (Item: row.GetInt64(0), Clearance: row.GetInt64(1)), cancellationToken).ConfigureAwait(false))
-                .ToDictionary(read => read.Item, read => read.Clearance);
+            return (await ClearancesAsync(transaction.AsCustodyScope(), items, cancellationToken).ConfigureAwait(false)).ToDictionary(read => read.Item, read => read.Clearance);
         }
     }
 
@@ -133,8 +130,25 @@ public sealed class Annotations
         }
 
         var spans = AnnotationSupport.Of(row.Support);
-        var kept = spans.Count == 0 ? 0L : await ScalarAsync(scope, (ContentQueries.InsertAnnotationSupport, Values(row.DomainId, written, spans)), cancellationToken).ConfigureAwait(false);
-        return kept is long count && count == spans.Count ? written : null;
+        if (spans.Count == 0)
+        {
+            return written;
+        }
+
+        var cleared = await ClearancesAsync(scope, spans.Select(span => span.ItemId), cancellationToken).ConfigureAwait(false);
+        if (!spans.All(span => cleared.Contains((span.ItemId, span.Clearance))))
+        {
+            return null;
+        }
+
+        _ = await ScalarAsync(scope, (ContentQueries.InsertAnnotationSupport, Values(row.DomainId, written, spans)), cancellationToken).ConfigureAwait(false);
+        return written;
+    }
+
+    private static async Task<HashSet<(long Item, long Clearance)>> ClearancesAsync(CustodyScope scope, IEnumerable<long> items, CancellationToken cancellationToken)
+    {
+        Bound[] values = [new("items", AssignmentWriting.IdentifierArray, items.Distinct().ToArray())];
+        return [.. await RowsAsync(scope, ContentQueries.ReadItemClearances, values, row => (row.GetInt64(0), row.GetInt64(1)), cancellationToken).ConfigureAwait(false)];
     }
 
     private async Task<object?> AskAsync(long person, int domainId, (string Statement, long Id) asked, CancellationToken cancellationToken)
@@ -167,7 +181,7 @@ public sealed class Annotations
     [
         new("domain", NpgsqlDbType.Integer, domainId), new("annotation", NpgsqlDbType.Bigint, annotation), new("unit", NpgsqlDbType.Text, OffsetUnit.CodePoint),
         new("items", AssignmentWriting.IdentifierArray, spans.Select(span => span.ItemId).ToArray()), new("starts", IntegerArray, spans.Select(span => span.Start).ToArray()),
-        new("ends", IntegerArray, spans.Select(span => span.End).ToArray()), new("clearances", AssignmentWriting.IdentifierArray, spans.Select(span => span.Clearance).ToArray()),
+        new("ends", IntegerArray, spans.Select(span => span.End).ToArray()),
     ];
 
     /// <summary>

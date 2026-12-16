@@ -5,14 +5,17 @@ namespace Core.Platform.Sessions;
 /// <summary>
 /// The sessions of the people who entered, kept in memory and nowhere else: a restart ends them all. Closing a session, or letting it pass
 /// either limit, removes it here, so an identifier presented afterwards is refused because the store does not know it, whatever the client kept.
+/// Of a session that passed a limit only the identifier stays, for <see cref="ExpiredKept"/>, so the entry can say that it expired, and say it of no other.
 /// The identifier is 256 random bits and is never written to a log or an exception.
 /// </summary>
 public sealed class SessionStore
 {
     private const int IdentifierBytes = 32;
+    private static readonly TimeSpan ExpiredKept = TimeSpan.FromDays(7);
 
     private readonly Lock gate = new();
     private readonly Dictionary<string, Entry> sessions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DateTimeOffset> expired = new(StringComparer.Ordinal);
     private readonly SessionLifetimes lifetimes;
     private readonly TimeProvider clock;
 
@@ -60,12 +63,29 @@ public sealed class SessionStore
 
             if (Passed(entry, now))
             {
-                _ = sessions.Remove(identifier);
+                Expire(identifier, now);
                 return null;
             }
 
             sessions[identifier] = entry with { LastActivity = now };
             return entry.PersonId;
+        }
+    }
+
+    /// <summary>
+    /// Whether the identifier names a session that passed a limit; not one that is open, was closed or is unknown to the store. Asking does not use the session: no inactivity limit starts again.
+    /// </summary>
+    public bool HasExpired(string? identifier)
+    {
+        if (identifier is null)
+        {
+            return false;
+        }
+
+        var now = clock.GetUtcNow();
+        lock (gate)
+        {
+            return expired.ContainsKey(identifier) || (sessions.TryGetValue(identifier, out var entry) && Passed(entry, now));
         }
     }
 
@@ -219,8 +239,19 @@ public sealed class SessionStore
     {
         foreach (var identifier in sessions.Where(session => Passed(session.Value, now)).Select(session => session.Key).ToList())
         {
-            _ = sessions.Remove(identifier);
+            Expire(identifier, now);
         }
+
+        foreach (var identifier in expired.Where(session => now - session.Value > ExpiredKept).Select(session => session.Key).ToList())
+        {
+            _ = expired.Remove(identifier);
+        }
+    }
+
+    private void Expire(string identifier, DateTimeOffset now)
+    {
+        _ = sessions.Remove(identifier);
+        expired[identifier] = now;
     }
 
     private sealed record Entry(long PersonId, DateTimeOffset Start, DateTimeOffset LastActivity, string ListingId, string Device, string? Domain = null);

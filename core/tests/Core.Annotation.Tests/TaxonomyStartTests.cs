@@ -15,6 +15,8 @@ public sealed class TaxonomyStartTests : IDisposable
     private const string DomainA = "zqx-domain-a";
     private const string DomainB = "zqx-domain-b";
     private const string FileA = DomainA + ".json";
+    private const string AxisValues = "[{ \"id\": \"baixo\", \"label\": \"Valor ZQX baixo\" }, { \"id\": \"alto\", \"label\": \"Valor ZQX alto\" }]";
+    private const string Reasons = "[{ \"id\": \"contexto-insuficiente\", \"label\": \"Motivo ZQX do contexto\" }, { \"id\": \"fora-da-taxonomia\", \"label\": \"Motivo ZQX de fora\" }]";
 
     private readonly string folder = Path.Combine(Path.GetTempPath(), "zqx-taxonomy-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture));
 
@@ -40,8 +42,8 @@ public sealed class TaxonomyStartTests : IDisposable
 
     public static TheoryData<string, string> AxesWithoutValues() => new()
     {
-        { Rehearsal(DomainA).Replace("[\"baixo\", \"alto\"]", "[]", StringComparison.Ordinal), "nenhum valor do eixo 'zqx-eixo' declarado" },
-        { Rehearsal(DomainA).Replace(", \"values\": [\"baixo\", \"alto\"]", "", StringComparison.Ordinal), "$.axes[0]" },
+        { Rehearsal(DomainA).Replace(AxisValues, "[]", StringComparison.Ordinal), "nenhum valor do eixo 'zqx-eixo' declarado" },
+        { Rehearsal(DomainA).Replace("\"axes\": [", "\"axes\": [{ \"id\": \"zqx-outro\", \"label\": \"Outro eixo ZQX\" },", StringComparison.Ordinal), "$.axes[0]" },
     };
 
     public static TheoryData<string, string> RepeatedOrReservedKeys() => new()
@@ -63,10 +65,10 @@ public sealed class TaxonomyStartTests : IDisposable
         { "\"parent\": \"zqx-cat-a\"", "\"parent\": \"zqx-cat-a1\"", "categoria 'zqx-cat-a1' com pai 'zqx-cat-a1'" },
         { "\"label\": \"Categoria ZQX B\"", "\"label\": \" \"", "categoria 'zqx-cat-b' sem rótulo ou sem definição" },
         { "\"definition\": \"Outra definição sintética de ensaio.\"", "\"definition\": \"\"", "categoria 'zqx-cat-b' sem rótulo ou sem definição" },
-        { "[\"contexto-insuficiente\", \"fora-da-taxonomia\"]", "[]", "nenhum motivo de não decidir declarado" },
-        { "[\"contexto-insuficiente\", \"fora-da-taxonomia\"]", "[\"contexto-insuficiente\", \"contexto-insuficiente\"]", "repetido: 'contexto-insuficiente'" },
-        { "[\"baixo\", \"alto\"]", "[\"baixo\", \"baixo\"]", "repetido: 'baixo'" },
-        { "\"id\": \"zqx-eixo\", \"values\": [\"baixo\", \"alto\"] }", "\"id\": \"zqx-eixo\", \"values\": [\"baixo\"] }, { \"id\": \"zqx-eixo\", \"values\": [\"alto\"] }", "identificador de eixo repetido: 'zqx-eixo'" },
+        { Reasons, "[]", "nenhum motivo de não decidir declarado" },
+        { "\"id\": \"fora-da-taxonomia\"", "\"id\": \"contexto-insuficiente\"", "repetido: 'contexto-insuficiente'" },
+        { "\"id\": \"alto\"", "\"id\": \"baixo\"", "repetido: 'baixo'" },
+        { "\"axes\": [", "\"axes\": [{ \"id\": \"zqx-eixo\", \"label\": \"Outro eixo ZQX\", \"values\": [{ \"id\": \"baixo\", \"label\": \"Valor ZQX baixo\" }] },", "identificador de eixo repetido: 'zqx-eixo'" },
         { "\"id\": \"zqx-cat-b\"", "\"id\": \"Zqx-cat-b\"", "categoria 'Zqx-cat-b' fora da forma" },
         { "\"id\": \"zqx-cat-b\"", $"\"id\": \"{new string('z', 65)}\"", "fora da forma" },
         { "\"id\": \"zqx-cat-b\"", "\"id\": \"-zqx-cat-b\"", "categoria '-zqx-cat-b' fora da forma" },
@@ -75,7 +77,19 @@ public sealed class TaxonomyStartTests : IDisposable
         { "\"id\": \"zqx-cat-b\"", "\"id\": \"zqx-cat-b\\n\"", "categoria 'zqx-cat-b\n' fora da forma" },
         { "\"version\": \"ensaio-1\"", "\"version\": \"ensaio-1\\n\"", "versão 'ensaio-1\n' fora da forma" },
         { "\"version\": \"ensaio-1\"", "\"version\": \"ensaio/1\"", "versão 'ensaio/1' fora da forma" },
-        { "[\"baixo\", \"alto\"]", "[\"baixo\", null]", "null no lugar" },
+        { "{ \"id\": \"alto\", \"label\": \"Valor ZQX alto\" }", "null", "null no lugar" },
+    };
+
+    public static TheoryData<string, string, string> WithoutLabel() => new()
+    {
+        { "\"label\": \"Categoria ZQX B\",", "", "categoria 'zqx-cat-b' sem rótulo ou sem definição" },
+        { "\"label\": \"Eixo ZQX\",", "", "eixo 'zqx-eixo' sem rótulo" },
+        { ", \"label\": \"Valor ZQX alto\"", "", "valor do eixo 'zqx-eixo' 'alto' sem rótulo" },
+        { ", \"label\": \"Motivo ZQX de fora\"", "", "motivo de não decidir 'fora-da-taxonomia' sem rótulo" },
+        { "\"label\": \"Eixo ZQX\"", "\"label\": \" \"", "eixo 'zqx-eixo' sem rótulo" },
+        { "\"label\": \"Eixo ZQX\"", "\"label\": null", "$.axes[0]" },
+        { AxisValues, "[\"baixo\", \"alto\"]", "$.axes[0].values[0]" },
+        { Reasons, "[\"contexto-insuficiente\"]", "$.undecided_reasons[0]" },
     };
 
     [Theory]
@@ -213,6 +227,7 @@ public sealed class TaxonomyStartTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Incoherent))]
+    [MemberData(nameof(WithoutLabel))]
     public async Task IncoherentTaxonomyRefusesStartNamingTheDefect(string found, string replacement, string defect)
     {
         Write(DomainA, Rehearsal(DomainA).Replace(found, replacement, StringComparison.Ordinal));
@@ -257,8 +272,8 @@ public sealed class TaxonomyStartTests : IDisposable
         Assert.Equal(["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b"], a.Taxonomy.Categories.Select(category => category.Id));
         Assert.Equal([null, "zqx-cat-a", null], a.Taxonomy.Categories.Select(category => category.Parent));
         Assert.Equal(["1", "2", "3"], a.Taxonomy.Categories.Select(category => category.Key));
-        Assert.Equal(["baixo", "alto"], Assert.Single(a.Taxonomy.Axes, axis => axis.Id == "zqx-eixo").Values);
-        Assert.Equal(["contexto-insuficiente", "fora-da-taxonomia"], a.Taxonomy.UndecidedReasons);
+        Assert.Equal(["baixo", "alto"], Assert.Single(a.Taxonomy.Axes, axis => axis.Id == "zqx-eixo").Values.Select(value => value.Id));
+        Assert.Equal(["contexto-insuficiente", "fora-da-taxonomia"], a.Taxonomy.UndecidedReasons.Select(reason => reason.Id));
         Assert.Equal("zqx-cat-c", Assert.Single(inForce.Of(2)!.Taxonomy.Categories).Id);
         Assert.Equal([DomainA, DomainB], recorded!.Select(taxonomy => taxonomy.Domain.Name));
         Assert.Null(inForce.Of(3));

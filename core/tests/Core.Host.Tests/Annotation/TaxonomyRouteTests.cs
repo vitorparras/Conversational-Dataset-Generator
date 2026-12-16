@@ -5,6 +5,7 @@ using System.Text.Json;
 using Core.Annotation;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
+using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
@@ -49,8 +50,9 @@ public sealed class TaxonomyRouteTests
             taxonomy.GetProperty("categories").EnumerateArray().Select(category => category.GetProperty("id").GetString() + "/" + category.GetProperty("parent").GetString()));
         var axis = Assert.Single(taxonomy.GetProperty("axes").EnumerateArray());
         Assert.Equal("zqx-eixo", axis.GetProperty("id").GetString());
-        Assert.Equal(["baixo", "alto"], axis.GetProperty("values").EnumerateArray().Select(value => value.GetString()));
-        Assert.Equal(["contexto-insuficiente", "fora-da-taxonomia"], taxonomy.GetProperty("undecidedReasons").EnumerateArray().Select(reason => reason.GetString()));
+        Assert.Equal("Eixo ZQX", axis.GetProperty("label").GetString());
+        Assert.Equal([("baixo", "Valor ZQX baixo"), ("alto", "Valor ZQX alto")], OptionsOf(axis.GetProperty("values")));
+        Assert.Equal([("contexto-insuficiente", "Motivo ZQX do contexto"), ("fora-da-taxonomia", "Motivo ZQX de fora")], OptionsOf(taxonomy.GetProperty("undecidedReasons")));
     }
 
     [DatabaseFact]
@@ -86,6 +88,30 @@ public sealed class TaxonomyRouteTests
 
         Assert.Equal((CheckStatus.Failed, "nenhum domínio sobe: o banco não gravou as versões da taxonomia (SQLSTATE 42501); confira o banco e inicie de novo"), (check.Status, check.Message));
     }
+
+    /// <summary>The start under a file that has the labels leaves the version recorded from a file without them as it was: the row never had a label to lose.</summary>
+    [DatabaseFact]
+    public async Task VersionRecordedBeforeTheLabelsStaysAsItWasBesideTheOneThatHasThem()
+    {
+        const string before = "1|zqx-antes-1|zqx-cat-a|zqx-eixo/baixo,zqx-eixo/alto|contexto-insuficiente";
+        await using var database = await ScratchDatabase.MigratedAsync();
+        await database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Loaded}')");
+        await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
+        var old = new TaxonomyVersionRow(1, Loaded, "zqx-antes-1", new string('a', 64), "zqx-cat-a", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente");
+        Assert.Null(await new TaxonomyVersions(source).RecordAsync([old], Token));
+
+        var check = await new TaxonomyCheck(CodebookParts.DomainsOf(source), TaxonomyFiles.Folder, CodebookParts.RecorderOf(source), new TaxonomiesInForce()).RunAsync(Token);
+
+        Assert.Equal(CheckStatus.Passed, check.Status);
+        Assert.Equal(
+            [before, "1|ensaio-1|zqx-cat-a,zqx-cat-a/zqx-cat-a1,zqx-cat-b|zqx-eixo/baixo,zqx-eixo/alto|contexto-insuficiente,fora-da-taxonomia"],
+            await database.FirstColumnAsOwnerAsync(
+                "SELECT concat_ws('|', domain_id, version, translate(categories, E'\\n', ','), translate(axis_values, E'\\n', ','), translate(undecided_reasons, E'\\n', ',')) "
+                + "FROM content.taxonomy_version ORDER BY id"));
+    }
+
+    private static IEnumerable<(string? Id, string? Label)> OptionsOf(JsonElement options) =>
+        options.EnumerateArray().Select(option => (option.GetProperty("id").GetString(), option.GetProperty("label").GetString()));
 
     /// <summary>Both domains in the database, the taxonomy of the first loaded by the check of the start from the synthetic files, and a person of the function given.</summary>
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the database, the source and the host it is given and lets go of them with itself.")]

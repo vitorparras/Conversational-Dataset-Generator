@@ -25,10 +25,10 @@ internal sealed class RehearsalVersion
     internal string Axis => taxonomy.Axes[0].Id;
 
     /// <summary>A value of the first axis that is not its last, so that it and <see cref="Axes"/> give the axis two.</summary>
-    internal string OtherValue => Axis + "/" + taxonomy.Axes[0].Values[0];
+    internal string OtherValue => Axis + "/" + taxonomy.Axes[0].Values[0].Id;
 
     /// <summary>Every axis at its last value, one per line.</summary>
-    internal string Axes => string.Join('\n', taxonomy.Axes.Select(axis => axis.Id + "/" + axis.Values[^1]));
+    internal string Axes => string.Join('\n', taxonomy.Axes.Select(axis => axis.Id + "/" + axis.Values[^1].Id));
 
     /// <summary>The version in the domain, each category as its identifier or after its parent, each value after its axis, one per line, as the start writes it.</summary>
     internal TaxonomyVersionRow Row(int domainId) =>
@@ -38,6 +38,6 @@ internal sealed class RehearsalVersion
             Version,
             new string('a', 64),
             string.Join('\n', taxonomy.Categories.Select(category => category.Parent is { } parent ? parent + "/" + category.Id : category.Id)),
-            string.Join('\n', taxonomy.Axes.SelectMany(axis => axis.Values.Select(value => axis.Id + "/" + value))),
-            string.Join('\n', taxonomy.UndecidedReasons));
+            string.Join('\n', taxonomy.Axes.SelectMany(axis => axis.Values.Select(value => axis.Id + "/" + value.Id))),
+            string.Join('\n', taxonomy.UndecidedReasons.Select(reason => reason.Id)));
 }

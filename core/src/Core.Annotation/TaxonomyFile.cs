@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Core.Annotation;
 
@@ -54,8 +55,18 @@ public static class TaxonomyFile
             RespectRequiredConstructorParameters = true,
             RespectNullableAnnotations = true,
             AllowDuplicateProperties = false,
+            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveTheLabelToTheCoherence } },
         };
-        options.MakeReadOnly(populateMissingResolver: true);
+        options.MakeReadOnly();
         return options;
+    }
+
+    // A label left out goes on to the coherence, which says whose label it is; the reader would say only the place in the file.
+    private static void LeaveTheLabelToTheCoherence(JsonTypeInfo type)
+    {
+        foreach (var label in type.Properties.Where(property => property.Name == "label"))
+        {
+            label.IsRequired = false;
+        }
     }
 }

@@ -14,7 +14,7 @@ public sealed class SupportScreenTests
 
     private static readonly AnnotationSupport[] Pieces = [new(7, 0, 0, 19, 3), new(7, 1, 0, 9, 3), new(7, 2, 10, 19, 3)];
 
-    private static readonly Taxonomy Synthetic = new("ensaio-1", [new("zqx-cat-a", "Categoria ZQX A", "Definição zqx a.", [], [], "1")], [], ["fora-da-taxonomia"]);
+    private static readonly Taxonomy Synthetic = new("ensaio-1", [new("zqx-cat-a", "Categoria ZQX A", "Definição zqx a.", [], [], "1")], [], [new("fora-da-taxonomia", "Motivo ZQX de fora")]);
 
     [Fact]
     public async Task EachPieceHasABoxOfTheFormAndTheOneKeptComesMarked()

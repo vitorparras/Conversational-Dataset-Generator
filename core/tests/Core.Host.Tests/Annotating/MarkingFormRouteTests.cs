@@ -70,7 +70,7 @@ public sealed partial class MarkingFormRouteTests
             (Marked(opening, [], principal: null), "Marque pelo menos uma categoria."),
             (Marked(opening, ["zqx-cat-a"], "zqx-cat-b"), "A principal precisa ser uma das categorias marcadas."),
             (Marked(opening, ["zqx-cat-a"], MarkingForm.Tie), "O empate pede pelo menos duas categorias marcadas."),
-            (Marked(opening, ["zqx-cat-a"], "zqx-cat-a", axis: null), "Escolha um valor para zqx-eixo."),
+            (Marked(opening, ["zqx-cat-a"], "zqx-cat-a", axis: null), "Escolha um valor para Eixo ZQX."),
             (Marked(opening, ["zqx-cat-z"], "zqx-cat-z"), "o que chegou não cabe na taxonomia em vigor"),
         ];
 

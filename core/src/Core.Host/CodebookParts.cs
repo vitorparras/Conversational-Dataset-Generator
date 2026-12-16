@@ -40,6 +40,6 @@ internal static class CodebookParts
             loaded.Taxonomy.Version,
             loaded.Digest,
             string.Join('\n', loaded.Taxonomy.Categories.Select(one => one.Parent is { } parent ? parent + "/" + one.Id : one.Id)),
-            loaded.Taxonomy.Axes.Count == 0 ? null : string.Join('\n', loaded.Taxonomy.Axes.SelectMany(axis => axis.Values.Select(value => axis.Id + "/" + value))),
-            string.Join('\n', loaded.Taxonomy.UndecidedReasons));
+            loaded.Taxonomy.Axes.Count == 0 ? null : string.Join('\n', loaded.Taxonomy.Axes.SelectMany(axis => axis.Values.Select(value => axis.Id + "/" + value.Id))),
+            string.Join('\n', loaded.Taxonomy.UndecidedReasons.Select(reason => reason.Id)));
 }

@@ -14,7 +14,7 @@ public sealed class SuggestionMechanismTests
         "ensaio-1",
         [new TaxonomyCategory("zqx-cat-b", "B", "zqx", [], [], "b"), new TaxonomyCategory("zqx-cat-a", "A", "zqx", [], [], "a")],
         [],
-        ["fora-da-taxonomia"]);
+        [new("fora-da-taxonomia", "Motivo ZQX de fora")]);
 
     [Fact]
     public void ExerciseSuggestsTheFirstCategoryOfTheVersionAsPrincipal()

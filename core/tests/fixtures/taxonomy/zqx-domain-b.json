@@ -12,5 +12,5 @@
     }
   ],
   "axes": [],
-  "undecided_reasons": ["contexto-insuficiente"]
+  "undecided_reasons": [{ "id": "contexto-insuficiente", "label": "Motivo ZQX do contexto" }]
 }

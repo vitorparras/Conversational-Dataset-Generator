@@ -1213,6 +1213,7 @@
       "DimensionAxis": {
         "required": [
           "id",
+          "label",
           "values"
         ],
         "type": "object",
@@ -1221,10 +1222,14 @@
             "type": "string",
             "description": "The identifier of the axis."
           },
+          "label": {
+            "type": "string",
+            "description": "The label the screen shows."
+          },
           "values": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/TaxonomyOption"
             },
             "description": "The values, never empty."
           }
@@ -1873,7 +1878,7 @@
           "undecidedReasons": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/TaxonomyOption"
             },
             "description": "The reasons for \"it was not possible to decide\"."
           }
@@ -1985,6 +1990,25 @@
         },
         "additionalProperties": false,
         "description": "The taxonomy a domain works under since the start, with where it came from: the file, by name, and the SHA-256 of its bytes."
+      },
+      "TaxonomyOption": {
+        "required": [
+          "id",
+          "label"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The stable identifier, which is what an annotation records."
+          },
+          "label": {
+            "type": "string",
+            "description": "The label the screen shows."
+          }
+        },
+        "additionalProperties": false,
+        "description": "One option of a closed list of the taxonomy: a value of an axis, or a reason for not deciding."
       }
     }
   },

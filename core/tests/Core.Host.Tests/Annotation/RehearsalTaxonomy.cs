@@ -32,24 +32,24 @@ internal sealed class RehearsalTaxonomy
 
     internal string Axis => taxonomy.Axes[0].Id;
 
-    internal string Reason => taxonomy.UndecidedReasons[^1];
+    internal string Reason => taxonomy.UndecidedReasons[^1].Id;
 
-    internal IReadOnlyList<string> Reasons => taxonomy.UndecidedReasons;
+    internal IReadOnlyList<string> Reasons => [.. taxonomy.UndecidedReasons.Select(reason => reason.Id)];
 
     /// <summary>Each value of each axis, the other axes at their last one: the member of the request that gives it and what the column of the axes keeps of it.</summary>
     internal IEnumerable<(string Axes, string AxisValues)> EachAxisValue =>
         from axis in taxonomy.Axes
         from value in axis.Values
-        let given = taxonomy.Axes.Select(one => (one.Id, Value: one == axis ? value : one.Values[^1])).ToList()
+        let given = taxonomy.Axes.Select(one => (one.Id, Value: one == axis ? value.Id : one.Values[^1].Id)).ToList()
         select (
             "\"axes\":{" + string.Join(',', given.Select(one => $"\"{one.Id}\":\"{one.Value}\"")) + "}",
             string.Join(',', given.Select(one => one.Id + "/" + one.Value)));
 
     /// <summary>The member of the request that gives every axis its last value.</summary>
-    internal string Axes => "\"axes\":{" + string.Join(',', taxonomy.Axes.Select(axis => $"\"{axis.Id}\":\"{axis.Values[^1]}\"")) + "}";
+    internal string Axes => "\"axes\":{" + string.Join(',', taxonomy.Axes.Select(axis => $"\"{axis.Id}\":\"{axis.Values[^1].Id}\"")) + "}";
 
     /// <summary>What the column of the axes keeps of <see cref="Axes"/>, with the lines joined by commas.</summary>
-    internal string AxisValues => string.Join(',', taxonomy.Axes.Select(axis => axis.Id + "/" + axis.Values[^1]));
+    internal string AxisValues => string.Join(',', taxonomy.Axes.Select(axis => axis.Id + "/" + axis.Values[^1].Id));
 
     /// <summary>A whole label of the categories given, the first of them the principal.</summary>
     internal string Label(params string[] categories) =>

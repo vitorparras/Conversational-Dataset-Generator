@@ -56,7 +56,14 @@ else
             <FactList>
                 @foreach (var axis in Codebook.Axes)
                 {
-                    <Fact Term="@axis.Id">@string.Join(", ", axis.Values)</Fact>
+                    <Fact Term="@axis.Label">
+                        <FactList>
+                            @foreach (var value in axis.Values)
+                            {
+                                <Fact Term="@value.Id">@value.Label</Fact>
+                            }
+                        </FactList>
+                    </Fact>
                 }
             </FactList>
         }

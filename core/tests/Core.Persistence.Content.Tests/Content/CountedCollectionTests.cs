@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -33,6 +35,40 @@ public sealed class CountedCollectionTests
 
         Assert.All(curating, read => Assert.Equal($"1/1: {item}", read));
         Assert.All(others, read => Assert.Equal("0/0: ", read));
+    }
+
+    [DatabaseFact]
+    public async Task CurationRevokedOrHeldInAnotherDomainReadsNoCountedPage()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        _ = await world.ItemAsync();
+        await CurationMovedAsync(world);
+
+        var read = new[]
+        {
+            await ReadAsync(world, world.Curator, null), await ReadAsync(world, world.Curator, CollectionAnnotation.None),
+            await ReadAsync(world, world.First, null), await ReadAsync(world, world.First, CollectionAnnotation.None),
+        };
+
+        Assert.All(read, page => Assert.Equal("0/0: ", page));
+    }
+
+    [DatabaseFact]
+    public async Task OnlyTheCurationOfTheDomainReadsWhoSubmitted()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        _ = await world.ItemAsync();
+        var collection = new ItemListing(world.Content.DataSource);
+
+        var curating = await SubmittersAsync(world.Curator);
+        var arbitrating = await SubmittersAsync(world.Arbiter);
+        await CurationMovedAsync(world);
+        var (revoked, curatingElsewhere) = (await SubmittersAsync(world.Curator), await SubmittersAsync(world.First));
+
+        Assert.NotEmpty(curating);
+        Assert.All([arbitrating, revoked, curatingElsewhere], read => Assert.Empty(read));
+
+        Task<IReadOnlyList<long>> SubmittersAsync(long reader) => collection.SubmittersAsync(ContentActor.Person(reader), 1, Token);
     }
 
     [DatabaseFact]
@@ -72,6 +108,36 @@ public sealed class CountedCollectionTests
         var unfiltered = await AnnotationReadingsAsync(world, null);
 
         Assert.Equal((Stock, PageSize), (filtered, unfiltered));
+    }
+
+    // The plan above is of the statement alone; this is what ties it to the page, among the statements of this reading and of no other test.
+    [DatabaseFact]
+    public async Task PageRunsThatStatementOnce()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        _ = await world.ItemAsync();
+        var ran = new ConcurrentQueue<string?>();
+        using var asking = new Activity("zqx-pagina");
+        _ = asking.Start();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "Npgsql",
+            Sample = (ref ActivityCreationOptions<ActivityContext> asked) => asked.Parent.TraceId == asking.TraceId ? ActivitySamplingResult.AllData : ActivitySamplingResult.None,
+            ActivityStopped = done => ran.Enqueue((string?)done.GetTagItem("db.query.text")),
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        _ = await ReadAsync(world, world.Curator, CollectionAnnotation.None);
+
+        Assert.Equal([ContentQueries.ReadCountedCollection], ran.Where(statement => statement?.Contains("content.ingestion_batch", StringComparison.Ordinal) is true));
+    }
+
+    /// <summary>Takes the curation from who held it in both domains, and gives the one of the second to who annotates in the first.</summary>
+    private static async Task CurationMovedAsync(AssignmentWorld world)
+    {
+        await SeededGrants.RevokeAsync(world.Content.Database, world.Curator, "zqx-domain-a");
+        await SeededGrants.RevokeAsync(world.Content.Database, world.Curator, "zqx-domain-b");
+        await SeededGrants.ChangeAsync(world.Content.Database, world.First, "zqx-domain-b", PersonFunctions.Curation);
     }
 
     private static async Task<string> ReadAsync(AssignmentWorld world, long reader, CollectionAnnotation? annotation)

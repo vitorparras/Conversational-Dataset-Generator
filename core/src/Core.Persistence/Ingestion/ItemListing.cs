@@ -1,5 +1,6 @@
 using System.Data;
 using Core.Persistence.Content;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.People;
 using Npgsql;
 using NpgsqlTypes;
@@ -66,7 +67,7 @@ public sealed class ItemListing
         return CountedReadingAsync(actor, domainId, filter, asked, pagesOf, cancellationToken);
     }
 
-    /// <summary>Who submitted the accepted batches of the domain, by identifier, each once, as the filter offers them.</summary>
+    /// <summary>Who submitted the accepted batches of the domain, by identifier, each once, as the filter offers them; nobody, for who does not hold the curation of the domain.</summary>
     /// <param name="actor">Who reads the list.</param>
     /// <param name="domainId">The domain of work.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
@@ -82,22 +83,18 @@ public sealed class ItemListing
         var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            var command = transaction.CreateCommand(ContentQueries.ReadCollectionSubmitters);
-            await using (command.ConfigureAwait(false))
-            {
-                var people = new List<long>();
-                var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                await using (reader.ConfigureAwait(false))
-                {
-                    while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                    {
-                        people.Add(reader.GetInt64(0));
-                    }
-                }
-
-                return people;
-            }
+            var scope = transaction.AsCustodyScope();
+            return await IsCuratedAsync(scope, cancellationToken).ConfigureAwait(false)
+                ? await RowsAsync(scope, ContentQueries.ReadCollectionSubmitters, [], row => row.GetInt64(0), cancellationToken).ConfigureAwait(false)
+                : [];
         }
+    }
+
+    /// <summary>Whether who the transaction declared is the system or holds the curation of the domain it declared.</summary>
+    private static async Task<bool> IsCuratedAsync(CustodyScope scope, CancellationToken cancellationToken)
+    {
+        Bound[] curation = [new("curation", NpgsqlDbType.Text, PersonFunctions.Curation)];
+        return await ScalarAsync(scope, (ContentQueries.ReadCuratedDomain, curation), cancellationToken).ConfigureAwait(false) is not null;
     }
 
     private static Bound[] ValuesOf(CollectionFilter filter) =>
@@ -148,8 +145,7 @@ public sealed class ItemListing
         await using (transaction.ConfigureAwait(false))
         {
             var scope = transaction.AsCustodyScope();
-            Bound[] curation = [new("curation", NpgsqlDbType.Text, PersonFunctions.Curation)];
-            if (await ScalarAsync(scope, (ContentQueries.ReadCuratedDomain, curation), cancellationToken).ConfigureAwait(false) is null)
+            if (!await IsCuratedAsync(scope, cancellationToken).ConfigureAwait(false))
             {
                 return new(new(0, 0), 1, []);
             }

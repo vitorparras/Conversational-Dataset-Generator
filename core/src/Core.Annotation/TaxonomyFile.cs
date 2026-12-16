@@ -12,7 +12,16 @@ namespace Core.Annotation;
 /// </summary>
 public static class TaxonomyFile
 {
-    private static readonly JsonSerializerOptions Strict = Create();
+    /// <summary>The options of the strict reading, built at each one: a file is read only at the start and at the creation of a domain.</summary>
+    private static JsonSerializerOptions Strict => new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        RespectRequiredConstructorParameters = true,
+        RespectNullableAnnotations = true,
+        AllowDuplicateProperties = false,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveTheLabelToTheCoherence } },
+    };
 
     /// <summary>The taxonomy the bytes declare, or the defects that refuse it.</summary>
     /// <param name="content">The bytes of the file.</param>
@@ -46,27 +55,13 @@ public static class TaxonomyFile
     /// <param name="content">The bytes of the file.</param>
     public static string DigestOf(ReadOnlySpan<byte> content) => Convert.ToHexStringLower(SHA256.HashData(content));
 
-    private static JsonSerializerOptions Create()
-    {
-        var options = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
-            RespectRequiredConstructorParameters = true,
-            RespectNullableAnnotations = true,
-            AllowDuplicateProperties = false,
-            TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { LeaveTheLabelToTheCoherence } },
-        };
-        options.MakeReadOnly();
-        return options;
-    }
-
-    // A label left out goes on to the coherence, which says whose label it is; the reader would say only the place in the file.
+    // A label left out or null goes on to the coherence, which says whose label it is; the reader would say only the place in the file.
     private static void LeaveTheLabelToTheCoherence(JsonTypeInfo type)
     {
         foreach (var label in type.Properties.Where(property => property.Name == "label"))
         {
             label.IsRequired = false;
+            label.IsSetNullable = true;
         }
     }
 }

@@ -31,6 +31,10 @@ public sealed class TaxonomyStartTests : IDisposable
     {
         { "", "arquivo ausente" },
         { "{", "não é JSON" },
+        { "{\n  \"version\": \"ensaio-1\",\n  zqx\n}", "não é JSON no formato da taxonomia em $ (linha 3)" },
+        { "null", "o arquivo não declara uma taxonomia" },
+        { Rehearsal(DomainA).Replace("\"ensaio-1\"", "null", StringComparison.Ordinal), "não é JSON no formato da taxonomia em $" },
+        { $"{{ \"version\": \"ensaio-1\", \"categories\": [], \"axes\": [], \"undecided_reasons\": {Reasons} }}", "nenhuma categoria declarada" },
         { Rehearsal(DomainA).Replace("\"zqx-cat-b\"", "\"zqx-cat-a\"", StringComparison.Ordinal), "identificador de categoria repetido: 'zqx-cat-a'" },
     };
 
@@ -78,6 +82,13 @@ public sealed class TaxonomyStartTests : IDisposable
         { "\"version\": \"ensaio-1\"", "\"version\": \"ensaio-1\\n\"", "versão 'ensaio-1\n' fora da forma" },
         { "\"version\": \"ensaio-1\"", "\"version\": \"ensaio/1\"", "versão 'ensaio/1' fora da forma" },
         { "{ \"id\": \"alto\", \"label\": \"Valor ZQX alto\" }", "null", "null no lugar" },
+        { "\"categories\": [", "\"categories\": [null,", "null no lugar" },
+        { "[\"exemplo sintético zqx um\"]", "[null]", "null no lugar" },
+        { "[\"exemplo sintético zqx dois\"]", "[null]", "null no lugar" },
+        { "\"axes\": [", "\"axes\": [null,", "null no lugar" },
+        { "\"undecided_reasons\": [", "\"undecided_reasons\": [null,", "null no lugar" },
+        { "\"Valor ZQX alto\"", "\"Valor ZQX baixo\"", "rótulo de valor do eixo 'zqx-eixo' repetido: 'Valor ZQX baixo', em 'alto'" },
+        { "\"Motivo ZQX de fora\"", "\"Motivo ZQX do contexto\"", "rótulo de motivo de não decidir repetido: 'Motivo ZQX do contexto', em 'fora-da-taxonomia'" },
     };
 
     public static TheoryData<string, string, string> WithoutLabel() => new()
@@ -89,7 +100,10 @@ public sealed class TaxonomyStartTests : IDisposable
         { "\"label\": \"Eixo ZQX\"", "\"label\": \" \"", "eixo 'zqx-eixo' sem rótulo" },
         { "\"label\": \"Valor ZQX alto\"", "\"label\": \" \"", "valor do eixo 'zqx-eixo' 'alto' sem rótulo" },
         { "\"label\": \"Motivo ZQX de fora\"", "\"label\": \" \"", "motivo de não decidir 'fora-da-taxonomia' sem rótulo" },
-        { "\"label\": \"Eixo ZQX\"", "\"label\": null", "$.axes[0]" },
+        { "\"label\": \"Categoria ZQX B\"", "\"label\": null", "categoria 'zqx-cat-b' sem rótulo ou sem definição" },
+        { "\"label\": \"Eixo ZQX\"", "\"label\": null", "eixo 'zqx-eixo' sem rótulo" },
+        { "\"label\": \"Valor ZQX alto\"", "\"label\": null", "valor do eixo 'zqx-eixo' 'alto' sem rótulo" },
+        { "\"label\": \"Motivo ZQX de fora\"", "\"label\": null", "motivo de não decidir 'fora-da-taxonomia' sem rótulo" },
         { AxisValues, "[\"baixo\", \"alto\"]", "$.axes[0].values[0]" },
         { Reasons, "[\"contexto-insuficiente\"]", "$.undecided_reasons[0]" },
     };
@@ -247,6 +261,66 @@ public sealed class TaxonomyStartTests : IDisposable
         Assert.Equal(CheckStatus.Passed, result.Status);
     }
 
+    [Fact]
+    public async Task IdentifierWithADotAndAnUnderscoreIsAccepted()
+    {
+        Write(DomainA, Rehearsal(DomainA).Replace("\"id\": \"zqx-cat-b\"", "\"id\": \"zqx.cat_b\"", StringComparison.Ordinal));
+
+        var (_, inForce, _) = await RunAsync(DomainA);
+
+        Assert.Equal("zqx.cat_b", inForce.Of(1)!.Taxonomy.Categories[2].Id);
+    }
+
+    [Fact]
+    public async Task LabelMayBeTheSameInAnotherList()
+    {
+        Write(DomainA, Rehearsal(DomainA)
+            .Replace("\"axes\": [", $"\"axes\": [{{ \"id\": \"zqx-outro\", \"label\": \"Outro eixo ZQX\", \"values\": {AxisValues} }},", StringComparison.Ordinal)
+            .Replace("\"Motivo ZQX de fora\"", "\"Valor ZQX alto\"", StringComparison.Ordinal));
+
+        var (result, _, _) = await RunAsync(DomainA);
+
+        Assert.Equal(CheckStatus.Passed, result.Status);
+    }
+
+    [Fact]
+    public async Task EveryDefectOfEveryDomainIsNamedInTheSameRefusal()
+    {
+        File.Delete(Path.Combine(folder, FileA));
+        Write(DomainB, "null");
+
+        var (result, _, _) = await RunAsync(DomainA, DomainB);
+
+        Assert.Equal(
+            ("Taxonomy", $"nenhum domínio sobe: domínio '{DomainA}', arquivo '{FileA}': arquivo ausente; domínio '{DomainB}', arquivo '{DomainB}.json': o arquivo não declara uma taxonomia"),
+            (result.Name, result.Message));
+    }
+
+    [Fact]
+    public async Task DatabaseWithoutDomainsStartsAndSaysSo()
+    {
+        var (result, _, _) = await RunAsync();
+
+        Assert.Equal((CheckStatus.Passed, "nenhum domínio no banco"), (result.Status, result.Message));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(".")]
+    [InlineData("..")]
+    [InlineData("zqx/domain")]
+    [InlineData("/zqx")]
+    [InlineData("zqx\\domain")]
+    [InlineData("\\zqx")]
+    [InlineData("zqx\0domain")]
+    [InlineData("\0zqx")]
+    public async Task DomainWhoseNameCannotBeAFileIsRefusedForTheName(string domain)
+    {
+        var (result, _, _) = await RunAsync(domain);
+
+        Assert.Equal((CheckStatus.Failed, $"nenhum domínio sobe: domínio '{domain}', arquivo '-': o nome do domínio não serve de nome de arquivo"), (result.Status, result.Message));
+    }
+
     [Theory]
     [InlineData("zqx-domain-c")]
     [InlineData("zqx/domain")]
@@ -263,12 +337,14 @@ public sealed class TaxonomyStartTests : IDisposable
     [Fact]
     public async Task TaxonomyInForceSaysVersionFileAndDigest()
     {
-        var digest = Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(Path.Combine(folder, FileA), TestContext.Current.CancellationToken)));
+        var digest = await DigestAsync(FileA);
 
         var (result, inForce, recorded) = await RunAsync(DomainA, DomainB);
 
         Assert.Equal(CheckStatus.Passed, result.Status);
-        Assert.Contains($"{DomainA}=ensaio-1 ({FileA}, sha256 {digest})", result.Message, StringComparison.Ordinal);
+        Assert.Equal(
+            $"taxonomia em vigor: {DomainA}=ensaio-1 ({FileA}, sha256 {digest}), {DomainB}={inForce.Of(2)!.Taxonomy.Version} ({DomainB}.json, sha256 {await DigestAsync(DomainB + ".json")})",
+            result.Message);
         var a = inForce.Of(1)!;
         Assert.Equal((DomainA, "ensaio-1", FileA, digest), (a.Domain.Name, a.Taxonomy.Version, a.File, a.Digest));
         Assert.Equal(["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b"], a.Taxonomy.Categories.Select(category => category.Id));
@@ -304,6 +380,9 @@ public sealed class TaxonomyStartTests : IDisposable
 
     private static string Rehearsal(string domain, string folder = RehearsalFolders.First) =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, folder, domain + ".json"));
+
+    private async Task<string> DigestAsync(string file) =>
+        Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(Path.Combine(folder, file), TestContext.Current.CancellationToken)));
 
     private void Write(string domain, string content) => File.WriteAllText(Path.Combine(folder, domain + ".json"), content);
 

@@ -1,0 +1,142 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Reporting
+
+<h1>@Title</h1>
+@if (Rejected)
+{
+    <Notice Kind="Notice.Tone.Success">@RejectedNote</Notice>
+}
+@if (Counts is null)
+{
+    <Panel Id="relatos" Title="Fila de relatos" Boxed="false">
+        <EmptyState Title="Nenhum relato para mostrar."><p>Você não tem concessão em nenhum domínio. Quem administra o sistema é quem concede.</p></EmptyState>
+    </Panel>
+}
+else
+{
+    <p class="status">@Counted(Counts.Open, "aberto"), @Counted(Counts.Confirmed, "confirmado"), @Counted(Counts.Rejected, "rejeitado")</p>
+    <details id="filtro" class="panel filter-box" open="@Filtered">
+        <summary class="filter-box__summary">Filtrar@(Filtered ? " (filtro em uso)" : null)</summary>
+        <form class="filter" method="get" action="@ScreenPaths.Reports">
+            <ChoiceGroup Name="@StateKey" Legend="Estado" Options="StateChoices" Value="@KeyOf(State)" Inline="true" />
+            <div class="actions">
+                <Button Id="filtrar" Kind="Button.Look.Secondary">Filtrar</Button>
+                @if (Filtered)
+                {
+                    <Button Href="@ScreenPaths.Reports" Kind="Button.Look.Quiet">Limpar filtro</Button>
+                }
+            </div>
+        </form>
+    </details>
+    <Panel Id="relatos" Title="Fila de relatos" Boxed="false">
+        @if (Rows.Count == 0 && Page > 1)
+        {
+            <EmptyState Title="Esta página não tem relatos."><p>A lista acaba antes dela. <a href="@Address(1)">Voltar à primeira página</a>.</p></EmptyState>
+        }
+        else if (Rows.Count == 0)
+        {
+            <EmptyState Title="@Empty"><p>Os relatos chegam da tela de anotação.</p></EmptyState>
+        }
+        else
+        {
+            <DataTable Id="relatos-tabela" Caption="@Caption" Headers="Columns" Stacks="true">
+                <tbody role="rowgroup">
+                    @foreach (var row in Rows)
+                    {
+                        <tr role="row">
+                            <th data-header="@Columns[0]" scope="row" role="rowheader"><a href="@ScreenPaths.ReportOf(row.Id)">Relato&nbsp;@row.Id.ToString(CultureInfo.InvariantCulture)</a></th>
+                            <td data-header="@Columns[1]" role="cell"><a href="@ScreenPaths.CollectionItemOf(row.ItemId)">Item&nbsp;@row.ItemId.ToString(CultureInfo.InvariantCulture)</a></td>
+                            <td data-header="@Columns[2]" role="cell">@ReportMotives.CaptionOf(row.Motive)</td>
+                            <td data-header="@Columns[3]" role="cell"><Moment At="row.ReportedAt" /></td>
+                            <td data-header="@Columns[4]" role="cell"><StateMark Kind="ToneOf(row.State)">@CaptionOf(row.State)</StateMark></td>
+                        </tr>
+                    }
+                </tbody>
+            </DataTable>
+        }
+        <PageSteps Caption="Páginas de relatos" Page="Page" HasNext="HasNext" PageSize="Size" Address="Address" />
+    </Panel>
+}
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>Quem anota relata um trecho que acredita ser dado pessoal, com um motivo de uma lista fechada. O relato espera aqui a decisão da Curadoria do domínio de trabalho.</p>
+    <p>A lista não mostra nenhum trecho. O trecho abre no relato, pelo botão, e a leitura fica no registro de acesso.</p>
+</details>
+
+@code {
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Relatos de dado pessoal";
+
+    /// <summary>The keys of the state and of the page in the address, which keeps both so that going back and sharing work.</summary>
+    internal const string StateKey = "estado";
+
+    internal const string PageKey = "pagina";
+
+    /// <summary>The mark in the address that says a report was just rejected.</summary>
+    internal const string RejectedMark = "relato-rejeitado";
+
+    internal const string RejectedNote = "Relato rejeitado. O item não mudou.";
+
+    /// <summary>How many reports a page holds.</summary>
+    internal const int Size = 50;
+
+    /// <summary>The last page the address may ask for, so the server never skips past what it can count.</summary>
+    internal const int LastPage = 10_000;
+
+    private static readonly string[] Columns = ["Relato", "Item", "Motivo", "Recebido em", "Estado"];
+
+    private static readonly ChoiceGroup.Option[] StateChoices =
+        [new(KeyOf(ReportState.Open), "Abertos"), new(KeyOf(ReportState.Confirmed), "Confirmados"), new(KeyOf(ReportState.Rejected), "Rejeitados")];
+
+    [Parameter]
+    public ReportState State { get; set; }
+
+    /// <summary>How many reports of the domain stand in each state; none when no domain is granted.</summary>
+    [Parameter]
+    public ReportCounts? Counts { get; set; }
+
+    /// <summary>The reports of this page alone, cut by the server.</summary>
+    [Parameter]
+    public IReadOnlyList<PersonalDataReport> Rows { get; set; } = [];
+
+    [Parameter]
+    public int Page { get; set; } = 1;
+
+    [Parameter]
+    public bool HasNext { get; set; }
+
+    /// <summary>Whether the address says that a report was just rejected.</summary>
+    [Parameter]
+    public bool Rejected { get; set; }
+
+    /// <summary>The state the address asks for; the open ones when it names none, or one the screen does not offer.</summary>
+    internal static ReportState StateOf(string? key) => Enum.GetValues<ReportState>().FirstOrDefault(state => KeyOf(state) == key);
+
+    internal static string CaptionOf(ReportState state) => state switch
+    {
+        ReportState.Open => "Aberto",
+        ReportState.Confirmed => "Confirmado",
+        ReportState.Rejected => "Rejeitado",
+        _ => throw new ArgumentOutOfRangeException(nameof(state), state, "The state has no words on the screens."),
+    };
+
+    internal static StateMark.Tone ToneOf(ReportState state) => state switch
+    {
+        ReportState.Open => StateMark.Tone.Waiting,
+        ReportState.Confirmed => StateMark.Tone.Good,
+        _ => StateMark.Tone.Plain,
+    };
+
+    private static string KeyOf(ReportState state) => CaptionOf(state).ToLowerInvariant();
+
+    private static string Counted(long count, string one) => count == 1 ? $"1 {one}" : $"{count.ToString(CultureInfo.InvariantCulture)} {one}s";
+
+    private bool Filtered => State != ReportState.Open;
+
+    private string Caption => $"Relatos {CaptionOf(State).ToLowerInvariant()}s, o mais antigo no alto. Nenhum trecho aparece na lista.";
+
+    private string Empty => State == ReportState.Open ? "Nenhum relato a decidir." : $"Nenhum relato {CaptionOf(State).ToLowerInvariant()}.";
+
+    private string Address(int page) => string.Create(CultureInfo.InvariantCulture, $"{ScreenPaths.Reports}?{StateKey}={KeyOf(State)}&{PageKey}={page}");
+}

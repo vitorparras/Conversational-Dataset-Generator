@@ -67,7 +67,7 @@
 }
 <details class="more">
     <summary>Como funciona</summary>
-    <p>A cadeia de custódia lida como série de acessos: leituras, recusas, revelações de reversão, concessões e revogações, do mais novo ao mais antigo. A pessoa aparece pelo nome de uso.</p>
+    <p>A cadeia de custódia lida como série de acessos: leituras, recusas, revelações de reversão, concessões, revogações e relatos de dado pessoal, do mais novo ao mais antigo. A pessoa aparece pelo nome de uso.</p>
     <p>Com uma pessoa e só as recusas, a lista é a série de recusas dela, inclusive as de reversão. A recusa de uma rota não tem domínio na cadeia e sai do filtro por domínio.</p>
     <p>Nenhuma linha traz texto do material nem identidade revelada. A finalidade é o termo da concessão no dia da leitura.</p>
 </details>
@@ -202,8 +202,13 @@
         CustodyStep.ReversalRevealed => @<text>Viu a revelação de reversão @Number(row.Item.Id)</text>,
         CustodyStep.DomainGranted => @<text>Concedeu o domínio a @(row.Grantee ?? None)</text>,
         CustodyStep.DomainGrantRevoked => @<text>Revogou o acesso de @(row.Grantee ?? None)</text>,
+        CustodyStep.ReportRecorded => @<text>Relatou dado pessoal no item @ReportedItemOf(row) (relato @Number(row.Item.Id))</text>,
+        CustodyStep.ReportConfirmed => @<text>Confirmou o relato @Number(row.Item.Id), do item @ReportedItemOf(row)</text>,
+        CustodyStep.ReportRejected => @<text>Rejeitou o relato @Number(row.Item.Id), do item @ReportedItemOf(row)</text>,
         _ => @<StateMark Kind="StateMark.Tone.Bad">Recusado: @ReasonOf(row) (@WhereOf(row))</StateMark>,
     };
+
+    private static string ReportedItemOf(AccessEvent row) => row.ReportedItem is { } item ? Number(item) : None;
 
     /// <summary>Where a refusal happened: the route refused, or the act of the reversal or the emptying.</summary>
     private static string WhereOf(AccessEvent row) => row.Step switch

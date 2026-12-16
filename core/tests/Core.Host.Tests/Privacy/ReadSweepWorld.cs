@@ -105,9 +105,20 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
         world.Evaluator = long.Parse((await submissions.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-avaliadora'"))[0], CultureInfo.InvariantCulture);
         world.Reversal = await world.AskReversalAsync(curator, 0, world.Item);
         world.OthersReversal = await world.AskReversalAsync(other, 1, long.Parse(items[1], CultureInfo.InvariantCulture));
+        await world.ReportAsync(world.Item);
         world.Refusable = [await world.RefusableAsync("leu", SampleReviewWithheldRefusalTests.WithholdAt), await world.RefusableAsync("andou", SampleReviewRefusalTests.StripAt)];
         return world;
     }
+
+    /// <summary>The first report of the domain, of the first word of the item given, written with no event since the sweep reads only its pages.</summary>
+    private Task ReportAsync(long item) =>
+        Submissions.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE content.personal_data_report DISABLE TRIGGER personal_data_report_is_of_who_annotates; "
+            + "ALTER TABLE content.personal_data_report DISABLE TRIGGER personal_data_report_needs_event; "
+            + "INSERT INTO content.personal_data_report (domain_id, item_id, span_start, span_end, span_unit, clearance, motive, reported_by) "
+            + $"SELECT domain_id, item_id, 0, 3, 'code-point', max(id), 'name', {SubmissionWorld.Person} FROM content.item_cleared WHERE item_id = {item} GROUP BY domain_id, item_id; "
+            + "ALTER TABLE content.personal_data_report ENABLE ALWAYS TRIGGER personal_data_report_is_of_who_annotates; "
+            + "ALTER TABLE content.personal_data_report ENABLE ALWAYS TRIGGER personal_data_report_needs_event");
 
     /// <summary>The conversation of the sweep, which the batch tells apart by the verb given.</summary>
     /// <param name="verb">The verb of the messages.</param>

@@ -20,6 +20,7 @@ internal static class CollectionScreensEndpoint
 
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
+        ReportScreensEndpoint.Map(endpoints);
         _ = endpoints.MapGet(ScreenPaths.Collection, ListAsync).WithMetadata(ScreenAccess.OfFunction(CollectionScreen.Title, Place, PersonFunctions.Curation));
         _ = endpoints.MapGet(ScreenPaths.CollectionItem, ItemAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Curation));
         _ = endpoints.MapPost(ScreenPaths.CollectionItem, TextAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Curation));

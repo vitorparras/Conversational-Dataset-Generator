@@ -46,6 +46,9 @@ internal static class ScreenPaths
     internal const string Progress = "/andamento";
     internal const string Codebook = "/taxonomia";
     internal const string CollectionItem = "/acervo/itens/{id:long}";
+    internal const string Reports = "/relatos";
+    internal const string Report = "/relatos/{id:long}";
+    internal const string ReportRejection = "/relatos/{id:long}/rejeitar";
     internal const string WorkList = "/lista";
     internal const string MarkingItem = "/anotar/itens/{id:long}";
     internal const string MarkingDraft = "/anotar/itens/{id:long}/rascunho";
@@ -73,6 +76,12 @@ internal static class ScreenPaths
 
     /// <summary>The address of an item of the stock.</summary>
     internal static string CollectionItemOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/acervo/itens/{id}");
+
+    /// <summary>The address of a report of personal data.</summary>
+    internal static string ReportOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/relatos/{id}");
+
+    /// <summary>The address that confirms the rejection of a report of personal data.</summary>
+    internal static string ReportRejectionOf(long id) => $"{ReportOf(id)}/rejeitar";
 
     /// <summary>The address of an item to annotate.</summary>
     internal static string MarkingItemOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/anotar/itens/{id}");

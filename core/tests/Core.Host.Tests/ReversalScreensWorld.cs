@@ -123,6 +123,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 BatchRoutes.Map(routes);
                 MarkingScreensEndpoint.Map(routes);
                 CodebookScreensEndpoint.Map(routes);
+                EventsScreensEndpoint.Map(routes);
             },
             Token);
         return new ReversalScreensWorld(submissions, host, people, clock, key);

@@ -1,0 +1,127 @@
+@using System.Globalization
+@using Core.Boundary.Text
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Reading
+@using Core.Persistence.Content.Reporting
+
+<h1>Relato @Report.Id.ToString(CultureInfo.InvariantCulture)</h1>
+<p class="status"><StateMark Kind="ReportsScreen.ToneOf(Report.State)">@ReportsScreen.CaptionOf(Report.State)</StateMark></p>
+@if (Decided)
+{
+    <Notice Kind="Notice.Tone.Info">@DecidedNote</Notice>
+}
+@if (Repeated)
+{
+    <Notice Kind="Notice.Tone.Info">@ItemScreen.RepeatedNote</Notice>
+}
+@if (Read is { Outcome: ContentReadOutcome.Read, Text: { } text })
+{
+    <div id="@TextAnchor" tabindex="-1" autofocus>
+        <Notice Kind="Notice.Tone.Info">@(Read.Term is null ? $"{ItemScreen.ReadDone}." : $"{ItemScreen.ReadDone}, {Read.Term}.")</Notice>
+        @if (!Report.SameText)
+        {
+            <Notice Kind="Notice.Tone.Pending">@ChangedNote</Notice>
+        }
+        <Panel Id="relato-trecho" Title="Trecho no contexto">
+            <blockquote class="sample__text">@Marked(text)</blockquote>
+        </Panel>
+    </div>
+}
+else if (Read is { } unread)
+{
+    <Notice Kind="@(unread.Outcome == ContentReadOutcome.Withheld ? Notice.Tone.Pending : Notice.Tone.Error)">@ItemScreen.Unopened(unread.Outcome)</Notice>
+}
+<Panel Boxed="false" Id="relato-fatos" Title="Fatos do relato">
+    <FactList>
+        <Fact Term="Item"><a href="@ScreenPaths.CollectionItemOf(Report.ItemId)">Item @Report.ItemId.ToString(CultureInfo.InvariantCulture)</a>, do lote @Batch.ToString(CultureInfo.InvariantCulture)</Fact>
+        <Fact Term="Motivo">@ReportMotives.CaptionOf(Report.Motive)</Fact>
+        <Fact Term="Recebido em"><Moment At="Report.ReportedAt" /></Fact>
+        @if (Report.DecidedAt is { } decided)
+        {
+            <Fact Term="Decidido em"><Moment At="decided" /></Fact>
+            <Fact Term="Decidido por">@Report.DecidedBy</Fact>
+        }
+        @if (Emptied)
+        {
+            <Fact Term="Texto">@ItemScreen.NoText</Fact>
+        }
+    </FactList>
+</Panel>
+@if (Read is null && !Emptied)
+{
+    <form class="form" method="post" action="@($"{ScreenPaths.ReportOf(Report.Id)}#{TextAnchor}")">
+        <PageDomain />
+        <input type="hidden" name="@ItemScreen.SeenKey" value="@Readings.ToString(CultureInfo.InvariantCulture)" />
+        <p id="relato-nota" class="field__hint">@ReadNote</p>
+        <div class="actions"><Button Id="abrir-trecho" Kind="Button.Look.Primary" DescribedBy="relato-nota">Abrir o trecho</Button></div>
+    </form>
+}
+<div class="actions">
+    @if (Report.State == ReportState.Open && (Emptied || Read is { Outcome: ContentReadOutcome.Read }))
+    {
+        <Button Id="rejeitar" Kind="Button.Look.Secondary" Href="@ScreenPaths.ReportRejectionOf(Report.Id)">Rejeitar</Button>
+    }
+    <Button Href="@ScreenPaths.Reports" Kind="Button.Look.Quiet">Voltar aos relatos</Button>
+</div>
+<details class="more">
+    <summary>Como funciona</summary>
+    <p>O relato mostra o item, o motivo e o estado, sem nenhum texto. O trecho só abre pelo botão, marcado no texto pseudonimizado do item, e cada abertura fica no registro de acesso.</p>
+    <p>Rejeitar fecha o relato com quem decidiu, e o item não muda.</p>
+</details>
+
+@code {
+    /// <summary>The title of the page.</summary>
+    internal const string Title = "Relato de dado pessoal";
+
+    /// <summary>What the person reads before opening the span.</summary>
+    internal const string ReadNote = "Abrir o trecho fica registrado com a finalidade da sua concessão.";
+
+    /// <summary>What the person reads when the report was decided before their own decision.</summary>
+    internal const string DecidedNote = "Este relato já foi decidido, e nada mudou.";
+
+    /// <summary>What the person reads when the limits of the report are not of the text read any more.</summary>
+    internal const string ChangedNote = "O texto do item mudou depois do relato, e o trecho não pode ser marcado.";
+
+    /// <summary>Where the page lands with the text opened, which takes the focus.</summary>
+    internal const string TextAnchor = "trecho";
+
+    [Parameter, EditorRequired]
+    public PersonalDataReport Report { get; set; } = null!;
+
+    /// <summary>The batch of the item.</summary>
+    [Parameter]
+    public long Batch { get; set; }
+
+    /// <summary>Whether the item was emptied, and so has no text to open.</summary>
+    [Parameter]
+    public bool Emptied { get; set; }
+
+    /// <summary>How many times the person opened the text of the item, which the button posts back.</summary>
+    [Parameter]
+    public long Readings { get; set; }
+
+    /// <summary>What the reading of the text answered; none when the text was not asked.</summary>
+    [Parameter]
+    public ContentReadResult? Read { get; set; }
+
+    /// <summary>Whether the post was sent again from a page already answered, and so read nothing.</summary>
+    [Parameter]
+    public bool Repeated { get; set; }
+
+    /// <summary>Whether the person came to decide a report already decided.</summary>
+    [Parameter]
+    public bool Decided { get; set; }
+
+    // The limits are counted in code points. A text that is not the one the span was marked on shows no mark, since the limits would say other words of it.
+    private RenderFragment Marked(string text)
+    {
+        if (!Report.SameText)
+        {
+            return @<text>@text</text>;
+        }
+
+        var points = new TextBoundaries().CodePoints(text);
+        var (before, span, after) = (string.Concat(points.Take(Report.Start)), string.Concat(points.Take(Report.End).Skip(Report.Start)), string.Concat(points.Skip(Report.End)));
+        return @<text>@before<mark>@span</mark>@after</text>;
+    }
+}

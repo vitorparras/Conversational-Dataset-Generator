@@ -21,9 +21,6 @@ public static class SpanRule
     /// <param name="boundaries">The converter of the core.</param>
     public static SpanVerdict Judge(string text, SelectedSpan span, ITextBoundaries boundaries)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        ArgumentNullException.ThrowIfNull(span);
-        ArgumentNullException.ThrowIfNull(boundaries);
         if (LimitDefect(text, span, boundaries) is { } defect)
         {
             return new SpanVerdict(0, 0, defect);

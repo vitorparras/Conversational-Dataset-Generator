@@ -2,13 +2,13 @@ namespace Core.Annotation;
 
 /// <summary>
 /// What a taxonomy read from its file must hold to be loaded: identifiers of a closed form, none repeated; a parent declared before its child, so no category descends from itself;
-/// one key per category, of one character, neither repeated nor one the screen of the annotation keeps for itself; every axis with values; a label for each category, axis, value and reason; at least one category and one reason.
+/// one key per category, of one character, neither repeated nor one the screen of the annotation keeps for itself; every axis with values; a label for each category, axis, value and reason, not repeated among the values of one axis nor among the reasons; at least one category and one reason.
 /// An empty list of axes is a domain with no dimension, and is accepted.
 /// </summary>
 internal static class TaxonomyCoherence
 {
     /// <summary>The keys the screen of the annotation keeps: the blocks before and after, the tie of the principal, the glossary and the criteria.</summary>
-    internal static readonly IReadOnlySet<string> ReservedKeys = new HashSet<string>(StringComparer.Ordinal) { "[", "]", "e", "g", "c" };
+    private static string ReservedKeys => "[]egc";
 
     internal static List<string> DefectsOf(Taxonomy taxonomy)
     {
@@ -76,7 +76,7 @@ internal static class TaxonomyCoherence
         {
             defects.Add($"categoria '{category.Id}' com tecla '{category.Key}', que não é um caractere");
         }
-        else if (ReservedKeys.Contains(category.Key))
+        else if (ReservedKeys.Contains(category.Key, StringComparison.Ordinal))
         {
             defects.Add($"categoria '{category.Id}' com a tecla reservada '{category.Key}'");
         }
@@ -92,7 +92,7 @@ internal static class TaxonomyCoherence
         foreach (var axis in axes)
         {
             IdDefects("eixo", axis.Id, ids, defects);
-            LabelDefects("eixo", axis.Id, axis.Label, defects);
+            LabelDefects("eixo", axis.Id, axis.Label, [], defects);
             OptionDefects($"valor do eixo '{axis.Id}'", axis.Values, defects);
         }
     }
@@ -104,19 +104,24 @@ internal static class TaxonomyCoherence
             defects.Add($"nenhum {what} declarado");
         }
 
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var labels = new HashSet<string>(StringComparer.Ordinal);
         foreach (var option in options)
         {
-            IdDefects(what, option.Id, seen, defects);
-            LabelDefects(what, option.Id, option.Label, defects);
+            IdDefects(what, option.Id, ids, defects);
+            LabelDefects(what, option.Id, option.Label, labels, defects);
         }
     }
 
-    private static void LabelDefects(string what, string id, string label, List<string> defects)
+    private static void LabelDefects(string what, string id, string label, HashSet<string> seen, List<string> defects)
     {
         if (string.IsNullOrWhiteSpace(label))
         {
             defects.Add($"{what} '{id}' sem rótulo");
+        }
+        else if (!seen.Add(label))
+        {
+            defects.Add($"rótulo de {what} repetido: '{label}', em '{id}'");
         }
     }
 

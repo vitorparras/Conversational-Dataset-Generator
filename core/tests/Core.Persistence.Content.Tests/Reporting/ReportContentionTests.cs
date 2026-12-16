@@ -29,7 +29,9 @@ public sealed class ReportContentionTests
             NoOtherGrant, async () => first = await world.Reports.RecordAsync(request, Token), async () => second = await world.Reports.RecordAsync(request, Token));
 
         Assert.Equal((ReportOutcome.Recorded, ReportOutcome.Recorded, "open"), (first, second, await world.StatesAsync()));
-        Assert.Equal($"report|1|report_recorded|administrative_act|item/{world.Item}|{world.People.First}", Assert.Single(await ReportEventsAsync(world)));
+        // The sending that loses spends a number too, so the report kept is not always the first.
+        var kept = await world.People.Content.AsSuperuserInDomainAsync(1, "SELECT id FROM content.personal_data_report");
+        Assert.Equal($"report|{kept}|report_recorded|administrative_act|item/{world.Item}|{world.People.First}", Assert.Single(await ReportEventsAsync(world)));
     }
 
     [DatabaseFact]

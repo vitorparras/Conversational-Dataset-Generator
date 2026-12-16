@@ -17,9 +17,6 @@ public sealed record ReadingScope(long? First, long? Last, bool? NeighbourRead, 
     /// <param name="blockSize">How many items a block holds.</param>
     public static ReadingScope OfBlock(IReadOnlyList<long> material, long item, IReadOnlyCollection<long> read, int blockSize)
     {
-        ArgumentNullException.ThrowIfNull(material);
-        ArgumentNullException.ThrowIfNull(read);
-        ArgumentOutOfRangeException.ThrowIfLessThan(blockSize, 1);
         var block = material.Chunk(blockSize).FirstOrDefault(items => items.Contains(item))
             ?? throw new ArgumentException("The item is not of the material.", nameof(item));
         return new ReadingScope(block[0], block[^1], read.Except(block).Any(), read.Count);
@@ -27,9 +24,5 @@ public sealed record ReadingScope(long? First, long? Last, bool? NeighbourRead, 
 
     /// <summary>The scope of an annotation of the whole material.</summary>
     /// <param name="read">The items the person read.</param>
-    public static ReadingScope OfWhole(IReadOnlyCollection<long> read)
-    {
-        ArgumentNullException.ThrowIfNull(read);
-        return new ReadingScope(null, null, null, read.Count);
-    }
+    public static ReadingScope OfWhole(IReadOnlyCollection<long> read) => new(null, null, null, read.Count);
 }

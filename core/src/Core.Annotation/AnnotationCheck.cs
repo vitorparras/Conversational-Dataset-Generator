@@ -11,7 +11,6 @@ public static class AnnotationCheck
     /// <param name="request">What who annotates sent.</param>
     public static AnnotationDefect? TargetDefect(AnnotationRequest request)
     {
-        ArgumentNullException.ThrowIfNull(request);
         var one = request.Item is null != request.Conversation is null;
         return one && (request.Span is null || request.Item is not null) ? null : AnnotationDefect.TargetUnclear;
     }
@@ -21,8 +20,6 @@ public static class AnnotationCheck
     /// <param name="request">What who annotates sent.</param>
     public static AnnotationVerdict Judge(Taxonomy version, AnnotationRequest request)
     {
-        ArgumentNullException.ThrowIfNull(version);
-        ArgumentNullException.ThrowIfNull(request);
         if (request.Undecided is { } reason)
         {
             if (request.Categories.Count > 0 || request.Principals.Count > 0 || request.Tie || request.Axes.Count > 0)

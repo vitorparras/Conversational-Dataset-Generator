@@ -15,6 +15,10 @@ public sealed class SupportUnitsTests
     [InlineData("zqx \"um!\" (zqx dois...) zqx 3.5", "zqx \"um!\"|(zqx dois...)|zqx 3.5")]
     [InlineData("\U0001F600 zqx. \U0001F600\U0001F600 zqx!", "\U0001F600 zqx.|\U0001F600\U0001F600 zqx!")]
     [InlineData("  zqx um.   zqx dois.  ", "zqx um.|zqx dois.")]
+    [InlineData("zqx um! zqx dois… zqx tres", "zqx um!|zqx dois…|zqx tres")]
+    [InlineData("zqx 'um.' zqx “dois.” zqx ‘tres.’ zqx", "zqx 'um.'|zqx “dois.”|zqx ‘tres.’|zqx")]
+    [InlineData("zqx «um.» zqx [dois.] zqx", "zqx «um.»|zqx [dois.]|zqx")]
+    [InlineData("zqx \"um?\". zqx dois", "zqx \"um?\".|zqx dois")]
     public void TheWholeComesFirstThenEachSentence(string text, string sentences)
     {
         var units = SupportUnits.Of(text, Boundaries);

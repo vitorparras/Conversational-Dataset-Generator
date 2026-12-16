@@ -9,11 +9,7 @@ public static class TextWords
 {
     /// <summary>The words of the text in its order, each one once whatever its case, as it was first written.</summary>
     /// <param name="text">The text shown.</param>
-    public static IReadOnlyList<string> Of(string text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-        return [.. Every(text).Distinct(StringComparer.OrdinalIgnoreCase)];
-    }
+    public static IReadOnlyList<string> Of(string text) => [.. Every(text).Distinct(StringComparer.OrdinalIgnoreCase)];
 
     private static IEnumerable<string> Every(string text)
     {

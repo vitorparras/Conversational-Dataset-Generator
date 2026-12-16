@@ -6,22 +6,21 @@ namespace Core.Annotation.Suggesting;
 /// </summary>
 public sealed class SuggestionMechanism
 {
-    private SuggestionMechanism(string? version) => Version = version;
+    private SuggestionMechanism()
+    {
+    }
 
     /// <summary>No suggestion: every label is created by the person.</summary>
-    public static SuggestionMechanism None { get; } = new(null);
+    public static SuggestionMechanism None { get; } = new();
 
     /// <summary>A deliberately poor mechanism, simple and deterministic, that exercises the provenance: the first category of the version, alone and principal.</summary>
-    public static SuggestionMechanism Exercise { get; } = new("exercicio-1");
+    public static SuggestionMechanism Exercise { get; } = new();
 
     /// <summary>The version an annotation that took the suggestion records; none when nothing is suggested.</summary>
-    public string? Version { get; }
+    public string? Version => this == Exercise ? "exercicio-1" : null;
 
     /// <summary>The suggestion for an item under the version given; none when the mechanism suggests nothing.</summary>
     /// <param name="version">The taxonomy in force for the domain.</param>
-    public Suggestion? Suggest(Taxonomy version)
-    {
-        ArgumentNullException.ThrowIfNull(version);
-        return Version is null || version.Categories.Count == 0 ? null : new Suggestion([version.Categories[0].Id], version.Categories[0].Id);
-    }
+    public Suggestion? Suggest(Taxonomy version) =>
+        Version is null || version.Categories.Count == 0 ? null : new Suggestion([version.Categories[0].Id], version.Categories[0].Id);
 }

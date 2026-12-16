@@ -15,9 +15,6 @@ public static class SuggestionConfiguration
 
     /// <summary>The mechanism chosen.</summary>
     /// <param name="values">The effective values, already judged.</param>
-    public static SuggestionMechanism MechanismOf(IReadOnlyDictionary<string, string> values)
-    {
-        ArgumentNullException.ThrowIfNull(values);
-        return string.Equals(values[SectionName + ":" + KindKey], Exercise, StringComparison.Ordinal) ? SuggestionMechanism.Exercise : SuggestionMechanism.None;
-    }
+    public static SuggestionMechanism MechanismOf(IReadOnlyDictionary<string, string> values) =>
+        string.Equals(values[SectionName + ":" + KindKey], Exercise, StringComparison.Ordinal) ? SuggestionMechanism.Exercise : SuggestionMechanism.None;
 }

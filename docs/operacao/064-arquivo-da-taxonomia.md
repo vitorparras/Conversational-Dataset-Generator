@@ -54,7 +54,8 @@ sai da custódia, vai para o repositório e para a tela. Exemplos são escritos 
   `id` e `label`.
 
 Todo `label` é obrigatório e não fica em branco. A tela mostra o rótulo, e a anotação grava o
-identificador.
+identificador. O rótulo não se repete entre os valores de um mesmo eixo nem entre os motivos, porque
+quem anota não saberia qual das duas opções escolhe.
 
 Versão e identificadores são de letras minúsculas, algarismos, `.`, `_` e `-`, começam por letra ou
 algarismo e têm até 64 caracteres. Os identificadores não se repetem dentro da sua lista.
@@ -68,7 +69,8 @@ A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
 - há chave desconhecida, chave ausente ou valor de outro tipo, nomeado pelo caminho, como
   `$.categories[2].colour`;
 - qualquer regra da seção anterior é quebrada. O rótulo que falta é nomeado pelo identificador de
-  quem o perdeu, como `eixo 'eixo-a' sem rótulo`.
+  quem o perdeu, como `eixo 'eixo-a' sem rótulo`. O repetido é nomeado com o identificador da
+  segunda opção, como `rótulo de valor do eixo 'eixo-a' repetido: 'ROTULO_VALOR_1', em 'valor-2'`.
 
 Com um domínio recusado, nenhum sobe. A partida que carrega diz, por domínio, a versão, o arquivo e
 o resumo, e a rota `GET /taxonomy` ([060](060-configuracao-do-nucleo.md)) devolve o que carregou.

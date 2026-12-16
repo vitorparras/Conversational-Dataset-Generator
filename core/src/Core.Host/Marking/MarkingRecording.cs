@@ -5,7 +5,7 @@ namespace Core.Host.Marking;
 
 /// <summary>
 /// The one way an annotation is recorded, which the route and the screen call: the target has to be of the person, the load has to be known for that target, the core judges the label
-/// against the version in force, the provenance comes from what the load served, and the same annotation sent again with its load answers as the first.
+/// against the version in force, the provenance comes from what the load served, and the same annotation sent again with its load answers as the first, even after the target left the person.
 /// </summary>
 internal static class MarkingRecording
 {
@@ -17,18 +17,27 @@ internal static class MarkingRecording
             return Refused(unclear);
         }
 
+        var served = parts.Forms.Of(asked.Load, target);
+        var verdict = AnnotationCheck.Judge(parts.InForce, asked);
+        var judged = served is not null && verdict.Label is { } label
+            ? RowOf(served, parts.InForce.Version, label) with { Corrects = asked.Corrects, Support = parts.Support }
+            : null;
+        if (judged is not null && parts.Forms.RecordedOf(asked.Load, target, judged, asked.Span) is { } earlier)
+        {
+            return await earlier.ConfigureAwait(false);
+        }
+
         if (!await MarkingTarget.IsMineAsync(parts.Store, parts.Assignments, target, cancellationToken).ConfigureAwait(false))
         {
             return new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.ItemNotFound));
         }
 
-        if (parts.Forms.Of(asked.Load, target) is not { } served)
+        if (served is null)
         {
             return Refused(AnnotationDefect.LoadRefused);
         }
 
-        var verdict = AnnotationCheck.Judge(parts.InForce, asked);
-        if (verdict.Label is not { } label)
+        if (judged is null)
         {
             return Refused(verdict.Defect);
         }
@@ -44,11 +53,11 @@ internal static class MarkingRecording
             return new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.ItemNotFound));
         }
 
-        var row = RowOf(served, parts.InForce.Version, label, scope) with { Span = span, Corrects = asked.Corrects, Support = parts.Support };
+        var row = judged with { Scope = scope, Span = span };
 
         // The sendings of the same annotation share one recording, which must not be cancelled with the request of the first.
         return await parts.Forms.RecordOnceAsync(
-            asked.Load, target, row, async () => new MarkingAnswer(null, await parts.Store.RecordAsync(row, CancellationToken.None)) { Row = row }).ConfigureAwait(false);
+            asked.Load, target, row, asked.Span, async () => new MarkingAnswer(null, await parts.Store.RecordAsync(row, CancellationToken.None)) { Row = row }).ConfigureAwait(false);
     }
 
     private static MarkingAnswer Refused(AnnotationDefect? defect) => new(defect, null);
@@ -60,14 +69,15 @@ internal static class MarkingRecording
         _ => "created",
     };
 
-    /// <summary>The row as the database keeps it: the lists one entry per line, in the order the core gave them, and the provenance the load gives the label.</summary>
-    private static AnnotationRow RowOf(ServedForm served, string version, AnnotationLabel judged, AnnotationScope scope)
+    /// <summary>The row as the database keeps it, but for the scope and the span, which need the material: the lists one entry per line, in the order the core gave them, and the provenance
+    /// the load gives the label.</summary>
+    private static AnnotationRow RowOf(ServedForm served, string version, AnnotationLabel judged)
     {
         var provenance = ProvenanceRule.Of(served.Suggestion, judged);
         return new(served.Domain, served.Reader, version, served.Item)
         {
             BatchId = served.Batch,
-            Scope = scope,
+            Scope = RecordedMarkings.AnyScope,
             Categories = judged.Categories.Count == 0 ? null : string.Join('\n', judged.Categories),
             Principal = judged.Principal,
             PrincipalDerived = judged.PrincipalDerived,

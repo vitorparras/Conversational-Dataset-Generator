@@ -3,6 +3,7 @@ using AngleSharp.Html.Dom;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
 using Core.Host.Screens;
+using Core.Persistence.Content;
 
 namespace Core.Host.Tests.Annotating;
 
@@ -109,6 +110,15 @@ public sealed class MarkingFormTests
     }
 
     [Fact]
+    public async Task ReasonIsSaidToBeRequired()
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = MarkingForm.Marked.Nothing with { Undecided = true } });
+
+        Assert.Equal(MarkingForm.ReasonLegend, Radios(page, MarkingForm.ReasonField)[0].Closest("fieldset")!.QuerySelector("legend")!.TextContent.Trim());
+        Assert.Contains("obrigatório", MarkingForm.ReasonLegend, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ReasonChosenIsGivenBack()
     {
         var given = MarkingForm.Marked.Nothing with { Undecided = true, Reason = "fora-da-taxonomia" };
@@ -164,6 +174,7 @@ public sealed class MarkingFormTests
     [InlineData(MarkingForm.Problem.Expired, "O formulário venceu e este envio não gravou nada.")]
     [InlineData(MarkingForm.Problem.NotRecorded, "A anotação não foi gravada.")]
     [InlineData(MarkingForm.Problem.Unfit, "não cabe na taxonomia em vigor")]
+    [InlineData(MarkingForm.Problem.AnotherRecorded, MarkingForm.AnotherRecorded)]
     public async Task RefusalOfNoGroupIsSaidAtTheTopWhichTakesTheFocus(MarkingForm.Problem refused, string said)
     {
         var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = AllThree, Refused = refused });
@@ -171,6 +182,39 @@ public sealed class MarkingFormTests
         Assert.Contains(said, page.QuerySelector(".notice--error")!.TextContent, StringComparison.Ordinal);
         Assert.Empty(page.QuerySelectorAll(".field__error"));
         Assert.Equal("anotacao-titulo", Assert.Single(page.QuerySelectorAll("[autofocus]")).Id);
+    }
+
+    [Fact]
+    public async Task AnnotationAnotherTabRecordedIsListedByItsLabelsAndTheOneSentStaysMarked()
+    {
+        var recorded = new AnnotationRow(2, 1, "zqx-versao", 7)
+        {
+            Categories = "zqx-cat-b",
+            Principal = "zqx-cat-b",
+            AxisValues = "zqx-eixo/alto",
+            Scope = new(7, 7, false, 0),
+        };
+
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = AllThree, Refused = MarkingForm.Problem.AnotherRecorded, Recorded = recorded });
+
+        var listed = page.GetElementById(RecordedAnnotation.Id)!.TextContent;
+        Assert.All(["Item 7", LabelOf("zqx-cat-b"), "Eixo ZQX", "O alvo inteiro"], said => Assert.Contains(said, listed, StringComparison.Ordinal));
+        Assert.DoesNotContain(LabelOf("zqx-cat-a1"), listed, StringComparison.Ordinal);
+        Assert.Equal(6, page.QuerySelectorAll("input[checked]").Length);
+    }
+
+    [Fact]
+    public async Task UndecidedRecordedOfTheWholeMaterialIsListedByItsReason()
+    {
+        var reason = Synthetic.UndecidedReasons[0];
+        var recorded = new AnnotationRow(2, 1, "zqx-versao", null) { BatchId = 3, UndecidedReason = reason.Id, Scope = new(null, null, null, 0) };
+
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = AllThree, Refused = MarkingForm.Problem.AnotherRecorded, Recorded = recorded });
+
+        var listed = page.GetElementById(RecordedAnnotation.Id)!.TextContent;
+        Assert.Contains("Material inteiro", listed, StringComparison.Ordinal);
+        Assert.Contains(reason.Label, listed, StringComparison.Ordinal);
+        Assert.DoesNotContain("Categorias", listed, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -205,6 +249,8 @@ public sealed class MarkingFormTests
         Assert.Contains(MarkingForm.NothingInForce, page.Body!.TextContent, StringComparison.Ordinal);
         Assert.Empty(page.QuerySelectorAll("form, input, button"));
     }
+
+    private static string LabelOf(string category) => Synthetic.Categories.Single(one => one.Id == category).Label;
 
     private static List<IHtmlInputElement> Boxes(IHtmlDocument page) => [.. page.QuerySelectorAll<IHtmlInputElement>($"input[type=checkbox][name={MarkingForm.ChoiceField}]")];
 

@@ -105,18 +105,17 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "anotacao-material-inteiro");
     }
 
-    [Fact]
-    public async Task RecordIsVisibleWithoutScrollingAt1366()
+    [Theory]
+    [InlineData(1366, 768, "1366")]
+    [InlineData(EmptyingPages.PhoneWidth, EmptyingPages.PhoneHeight, "celular")]
+    public async Task RecordIsVisibleWithoutScrolling(int width, int height, string size)
     {
         await using var tab = await OpenAsync();
-        await tab.Page.SetViewportSizeAsync(1366, 768);
+        await tab.Page.SetViewportSizeAsync(width, height);
 
         await Expect(tab.Page.Locator("#gravar")).ToBeInViewportAsync(new() { Ratio = 1 });
         Assert.Equal(0, await tab.Page.EvaluateAsync<int>("() => Math.round(window.scrollY)"));
-        await ModeCapture.SaveAsync(tab.Page, "1366", "anotacao-formulario");
-
-        await tab.Page.SetViewportSizeAsync(EmptyingPages.PhoneWidth, EmptyingPages.PhoneHeight);
-        await ModeCapture.SaveAsync(tab.Page, "celular", "anotacao-formulario");
+        await ModeCapture.SaveAsync(tab.Page, size, "anotacao-formulario");
     }
 
     [Fact]

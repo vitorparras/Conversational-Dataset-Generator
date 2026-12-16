@@ -21,9 +21,22 @@ internal sealed class MarkingForms
     /// <summary>What the load served, of the target asked, when it is known, unexpired, and was served to the same person for that target in the same domain; otherwise none.</summary>
     internal ServedForm? Of(string? load, ServedForm asked) => loads.Of(load, asked) is { Form: var form } ? form with { Item = asked.Item, Batch = asked.Batch } : null;
 
+    /// <summary>The answer the same annotation already had, or is about to have, with the load; none when it was not sent with it.</summary>
+    internal Task<MarkingAnswer>? RecordedOf(string? load, ServedForm asked, AnnotationRow row, SelectedSpan? selected) => loads.Of(load, asked)?.Markings.Of(row, selected);
+
+    /// <summary>Tells every form the person has of the target what its draft now holds of the support, so that none goes on from an older one when the draft cannot be read; a form whose own
+    /// last sending was not kept goes on from that one.</summary>
+    internal void DraftHolds(ServedForm target, string? support)
+    {
+        foreach (var read in loads.AllOf(target).Select(served => served.Form.Read).Where(read => !read.Unkept))
+        {
+            read.Support = support;
+        }
+    }
+
     /// <summary>Records the annotation once for the load, however many times the same one is sent with it; a load no longer known is refused.</summary>
-    internal Task<MarkingAnswer> RecordOnceAsync(string? load, ServedForm asked, AnnotationRow row, Func<Task<MarkingAnswer>> record) =>
-        loads.Of(load, asked) is { } served ? served.Markings.RecordOnceAsync(row, record) : Task.FromResult(new MarkingAnswer(AnnotationDefect.LoadRefused, null));
+    internal Task<MarkingAnswer> RecordOnceAsync(string? load, ServedForm asked, AnnotationRow row, SelectedSpan? selected, Func<Task<MarkingAnswer>> record) =>
+        loads.Of(load, asked) is { } served ? served.Markings.RecordOnceAsync(row, selected, record) : Task.FromResult(new MarkingAnswer(AnnotationDefect.LoadRefused, null));
 
     private sealed record Served(ServedForm Form, RecordedMarkings Markings);
 }

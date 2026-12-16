@@ -38,7 +38,9 @@ public sealed class AnnotationTargetRouteTests
 
         Assert.Equal(HttpStatusCode.Created, status);
         Assert.Equal([$"span|{item}|-|4|9|code-point"], await world.ReadAsync(Targets));
-        Assert.Equal([$"{item}|{item}|false|1"], await world.ReadAsync(Scope));
+
+        // The text opened to check the bounds is a reading recorded, and no item the person read.
+        Assert.Equal([$"{item}|{item}|false|0"], await world.ReadAsync(Scope));
         Assert.Equal(["1"], await world.ReadAsync(Readings));
     }
 

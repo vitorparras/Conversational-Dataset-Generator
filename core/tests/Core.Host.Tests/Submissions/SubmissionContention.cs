@@ -18,7 +18,7 @@ internal static class SubmissionContention
     /// <param name="world">The world whose chain the event is added to.</param>
     /// <param name="write">The write under test.</param>
     /// <param name="whileBlocked">What happens while the write waits; nothing when none is given.</param>
-    internal static async Task<T> WhilePendingAsync<T>(SubmissionWorld world, Func<Task<T>> write, Action? whileBlocked = null)
+    internal static async Task<T> WhilePendingAsync<T>(SubmissionWorld world, Func<Task<T>> write, Func<Task>? whileBlocked = null)
     {
         var token = TestContext.Current.CancellationToken;
         await using var connection = await world.DataSource.OpenConnectionAsync(token);
@@ -30,7 +30,11 @@ internal static class SubmissionContention
 
         var writing = write();
         await WaitUntilSomeoneWaitsAsync(world);
-        whileBlocked?.Invoke();
+        if (whileBlocked is not null)
+        {
+            await whileBlocked();
+        }
+
         await transaction.CommitAsync(token);
         return await writing;
     }

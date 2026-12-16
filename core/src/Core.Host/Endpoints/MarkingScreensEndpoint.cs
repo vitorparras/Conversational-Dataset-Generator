@@ -18,9 +18,10 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal static class MarkingScreensEndpoint
 {
-    // The annotation recorded comes back as a mark in the address, as the seal does; with this value, an earlier sending of the same page had recorded it.
-    private const string RecordedMark = "gravada";
+    /// <summary>What names, in the address, the opening whose annotation was recorded: the screen says it only of one the server knows as recorded.</summary>
+    internal const string RecordedMark = "gravada";
 
+    // Beside the opening, in the address: an earlier sending of the same page had recorded it.
     private const string RecordedBefore = "antes";
 
     internal static void Map(IEndpointRouteBuilder endpoints)
@@ -82,18 +83,13 @@ internal static class MarkingScreensEndpoint
             return Shown(context, shown with { View = MarkingAsked.AtLastBlock(shown.View, shown.Form?.Read), DoubtRaised = context.Request.Query.ContainsKey(MarkingDoubt.RaisedMark) });
         }
 
-        if (!IsOfThisPage(form!, shown))
-        {
-            return Repeated(context, shown);
-        }
-
-        return await MarkingDoubt.AnsweredAsync(sources, target, opened.Read, form!, context.RequestAborted) switch
+        return await ReadingAsync(context, sources, target, form!, shown, async current => await MarkingDoubt.AnsweredAsync(sources, target, opened.Read, form!, context.RequestAborted) switch
         {
             null => ScreenResult.NotFound(context),
             DoubtWords.Standing.Raised => PageRedirect.Of(context, MarkingDoubt.RaisedAddressOf(id, opened.Opening)),
-            DoubtWords.Standing.FunctionLost => Shown(context, shown with { Doubt = DoubtWords.Standing.FunctionLost }),
-            { } doubt => await OpenedAsync(context, sources, target, shown with { Doubt = doubt }),
-        };
+            DoubtWords.Standing.FunctionLost => Shown(context, current with { Doubt = DoubtWords.Standing.FunctionLost }),
+            { } doubt => await OpenedAsync(context, sources, target, current with { Doubt = doubt }),
+        });
     });
 
     // The page of the item with no text opened, and whom and what the form of the page is for.
@@ -118,7 +114,7 @@ internal static class MarkingScreensEndpoint
         var (target, shown) = await ClosedAsync(reached, form, context.RequestAborted);
         if (form is not null && string.Equals(form[MaterialText.ActKey], MarkingForm.RecordAct, StringComparison.Ordinal))
         {
-            return Answer(context, shown, await PostedAsync(context, sources, target, form));
+            return Answer(context, shown, form, await PostedAsync(context, sources, target, form));
         }
 
         // A piece of the support removed from its list shows the page again, as a load of it: what was marked is kept first, under the same opening, and no text is opened.
@@ -133,7 +129,7 @@ internal static class MarkingScreensEndpoint
         if (form is null || removed)
         {
             var address = context.Request.Query;
-            return Shown(context, shown with { Recorded = RecordedOf(address), Reported = address.ContainsKey(MarkingReport.SentMark) });
+            return Shown(context, shown with { Recorded = RecordedOf(sources, target, address), Reported = address.ContainsKey(MarkingReport.SentMark) });
         }
 
         if (shown.Form is { } opened && MarkingReport.IsAsked(form))
@@ -152,8 +148,20 @@ internal static class MarkingScreensEndpoint
             }
         }
 
-        return IsOfThisPage(form, shown) ? await OpenedAsync(context, sources, target, shown) : Repeated(context, shown);
+        return await ReadingAsync(context, sources, target, form, shown, current => OpenedAsync(context, sources, target, current));
     });
+
+    // What reads the texts asked by a post, after the ones of the person on the material that came before: of two posts of the same page at once, the second finds the readings of the first.
+    private static Task<IResult> ReadingAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection form, Page shown, Func<Page, Task<IResult>> read)
+    {
+        return sources.Opened is { } opened ? opened.ReadingAsync(target.Reader, shown.View.BatchId, StepAsync) : StepAsync();
+        async Task<IResult> StepAsync()
+        {
+            var readings = await sources.Desk!.ReadingsAsync(target.Reader, target.Domain, shown.Items, context.RequestAborted);
+            var current = shown with { View = shown.View with { Readings = readings } };
+            return IsOfThisPage(form, current) ? await read(current) : Repeated(context, current);
+        }
+    }
 
     private static bool IsOfThisPage(IFormCollection form, Page shown) =>
         long.TryParse(form[MaterialText.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var seen) && seen == shown.View.Readings;
@@ -162,13 +170,16 @@ internal static class MarkingScreensEndpoint
     private static async Task<MarkingFormPost.Posted?> PostedAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection form)
     {
         var posted = await MarkingFormPost.RecordAsync(sources, target, form);
-        if (posted?.Refused is not { } refused)
+        if (posted?.Refused is not { } refused || sources.Opened is not { } opened)
         {
             return posted;
         }
 
-        var after = await MarkingDraftEndpoint.LastRecordedAsync(sources, target, refused.Given, context.RequestAborted);
-        _ = await MarkingDraftEndpoint.KeepAsync(sources, target, refused.Read, refused.Given, after, context.RequestAborted);
+        _ = await opened.KeepingAsync(target.Reader, target.Item, async () =>
+        {
+            var after = await MarkingDraftEndpoint.LastRecordedAsync(sources, target, refused.Given, context.RequestAborted);
+            return await MarkingDraftEndpoint.KeepAsync(sources, target, refused.Read, refused.Given, after, context.RequestAborted);
+        });
         return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused with { Unkept = refused.Read.Unkept }, context.RequestAborted) };
     }
 
@@ -180,7 +191,7 @@ internal static class MarkingScreensEndpoint
     }
 
     // The annotation recorded leads to the same item by its address, which a reload never posts again; one refused gives the form back beside the outline, and opens no text.
-    private static IResult Answer(HttpContext context, Page shown, MarkingFormPost.Posted? posted)
+    private static IResult Answer(HttpContext context, Page shown, IFormCollection form, MarkingFormPost.Posted? posted)
     {
         if (posted is null)
         {
@@ -189,8 +200,8 @@ internal static class MarkingScreensEndpoint
 
         if (posted.Recorded is { } recorded)
         {
-            var mark = recorded == MarkingScreen.Outcome.Before ? $"{RecordedMark}={RecordedBefore}" : RecordedMark;
-            return PageRedirect.Of(context, $"{ScreenPaths.MarkingItemOf(shown.View.Target)}?{mark}");
+            var before = recorded == MarkingScreen.Outcome.Before ? $"&{RecordedBefore}" : string.Empty;
+            return PageRedirect.Of(context, $"{ScreenPaths.MarkingItemOf(shown.View.Target)}?{RecordedMark}={form[MarkingForm.OpeningField]}{before}");
         }
 
         if (posted.Refused is not { } refused)
@@ -199,7 +210,12 @@ internal static class MarkingScreensEndpoint
         }
 
         var page = Shown(context, shown with { Form = refused });
-        page.StatusCode = refused.Refused == MarkingForm.Problem.NotRecorded ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status400BadRequest;
+        page.StatusCode = refused.Refused switch
+        {
+            MarkingForm.Problem.NotRecorded => StatusCodes.Status503ServiceUnavailable,
+            MarkingForm.Problem.AnotherRecorded => StatusCodes.Status409Conflict,
+            _ => StatusCodes.Status400BadRequest,
+        };
         return page;
     }
 
@@ -247,14 +263,14 @@ internal static class MarkingScreensEndpoint
         };
     }
 
-    private static MarkingScreen.Outcome? RecordedOf(IQueryCollection address)
+    private static MarkingScreen.Outcome? RecordedOf(MarkingSources sources, ServedForm target, IQueryCollection address)
     {
-        if (!address.TryGetValue(RecordedMark, out var said))
+        if (sources.Opened?.Of(address[RecordedMark], target) is not { Recorded: true })
         {
             return null;
         }
 
-        return said == RecordedBefore ? MarkingScreen.Outcome.Before : MarkingScreen.Outcome.Now;
+        return address.ContainsKey(RecordedBefore) ? MarkingScreen.Outcome.Before : MarkingScreen.Outcome.Now;
     }
 
     private static RazorComponentResult<ScreenFrame> Shown(HttpContext context, Page page)

@@ -8,16 +8,39 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal static class RequestReader
 {
-    /// <summary>The form the request carries, read with the token of the request, or nothing when the body is not a form; one past the limits of the host is refused with 413.</summary>
-    internal static async Task<IFormCollection?> FormAsync(HttpContext context)
+    /// <summary>The form the request carries, read with the token of the request, or nothing when the body is not a form; one past the limits of the host is refused with 413, and one that
+    /// is malformed with 400.</summary>
+    internal static Task<IFormCollection?> FormAsync(HttpContext context) => FormAsync(context, context.RequestAborted);
+
+    /// <summary>The form the request carries, as the one above, refused with 408 when the body has not arrived whole within the time given.</summary>
+    internal static async Task<IFormCollection?> FormAsync(HttpContext context, TimeSpan within, TimeProvider time)
+    {
+        using var late = new CancellationTokenSource(within, time);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(late.Token, context.RequestAborted);
+        try
+        {
+            return await FormAsync(context, either.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException stopped) when (late.IsCancellationRequested)
+        {
+            throw new BadHttpRequestException("The form did not arrive in time.", StatusCodes.Status408RequestTimeout, stopped);
+        }
+    }
+
+    private static async Task<IFormCollection?> FormAsync(HttpContext context, CancellationToken cancellationToken)
     {
         try
         {
-            return CarriesForm(context.Request) ? await context.Request.ReadFormAsync(context.RequestAborted).ConfigureAwait(false) : null;
+            return CarriesForm(context.Request) ? await context.Request.ReadFormAsync(cancellationToken).ConfigureAwait(false) : null;
         }
-        catch (InvalidDataException past)
+        catch (InvalidDataException past) when (past.Message.EndsWith("exceeded.", StringComparison.Ordinal))
         {
+            // The framework tells a limit from a malformed body by nothing but these words.
             throw new BadHttpRequestException("The form is past the limits of the host.", StatusCodes.Status413PayloadTooLarge, past);
+        }
+        catch (InvalidDataException malformed)
+        {
+            throw new BadHttpRequestException("The form is malformed.", StatusCodes.Status400BadRequest, malformed);
         }
     }
 

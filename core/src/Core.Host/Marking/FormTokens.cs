@@ -50,5 +50,15 @@ internal sealed class FormTokens<T>
         }
     }
 
+    /// <summary>Every unexpired value kept for the same person and the same target of the same domain.</summary>
+    internal IReadOnlyList<T> AllOf(ServedForm asked)
+    {
+        lock (turn)
+        {
+            var now = time.GetUtcNow();
+            return [.. entries.Where(entry => now < entry.Until && entry.Target.Serves(asked)).Select(entry => entry.Value)];
+        }
+    }
+
     private sealed record Kept(string Token, ServedForm Target, T Value, DateTimeOffset Until);
 }

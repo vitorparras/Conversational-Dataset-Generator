@@ -42,6 +42,15 @@ public sealed class MarkingScreenTests
         Assert.Null(page.GetElementById("relatar"));
     }
 
+    [Fact]
+    public async Task ScopeIsAnnouncedWhenItChanges()
+    {
+        var page = await ScreenPattern.DocumentAsync(
+            typeof(ScopeNote), new Dictionary<string, object?> { [nameof(ScopeNote.Shown)] = new ScopeNote.View(new ReadingScope(7, 10, NeighbourRead: false, ItemsRead: 4), 1, 6) });
+
+        Assert.Equal($"Escopo da anotação: bloco 1, {ScopeNote.NeighbourUnread}, 4 de 6 itens lidos.", Assert.Single(page.QuerySelectorAll($"#{ScopeNote.Id}[role=status]")).TextContent);
+    }
+
     private static Task<IHtmlDocument> ScreenAsync(params MaterialPart[] parts) =>
         ScreenOfAsync(new MarkingForm.View(7, Synthetic, "zqx-abertura"), parts);
 

@@ -1,0 +1,174 @@
+using System.Globalization;
+using System.Net;
+using System.Text.RegularExpressions;
+using Core.Host.Screens;
+using Core.Host.Tests.Annotation;
+using Core.Host.Tests.Submissions;
+using Core.Persistence.Content;
+using Core.Persistence.Content.Emptying;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Host.Tests.Annotating;
+
+/// <summary>
+/// What becomes of one page of annotation sent from two tabs, twice at once, with fields no page sends, or after its item changed: one annotation at most, the person told which one was
+/// recorded, and nothing read twice.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed partial class MarkingTwoTabsRouteTests
+{
+    private const string Rows = "SELECT concat_ws('|', target_kind, coalesce(categories, '-'), coalesce(undecided_reason, '-')) FROM content.annotation ORDER BY id";
+
+    private const string Kept = "SELECT categories FROM content.annotation_draft";
+
+    private const string Readings = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task SecondTabWithOtherMarksIsToldWhichAnnotationWasRecordedAndRecordsItsOwnWhenSentAgain()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item, leaving: Token));
+        var first = await world.ScreenAsync(world.Item, Marked(opening, "zqx-cat-a"), leaving: Token);
+
+        var second = await world.ScreenAsync(world.Item, Marked(opening, "zqx-cat-b"), leaving: Token);
+        var before = await world.ReadAsync(Rows);
+        var again = await world.ScreenAsync(world.Item, Marked(OpeningOf(second), "zqx-cat-b"), leaving: Token);
+
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.Conflict, HttpStatusCode.SeeOther), (first.Status, second.Status, again.Status));
+        Assert.Contains(MarkingForm.AnotherRecorded, second.Page, StringComparison.Ordinal);
+        Assert.Contains($"id=\"{RecordedAnnotation.Id}\"", second.Page, StringComparison.Ordinal);
+        Assert.NotEqual(opening, OpeningOf(second));
+        Assert.Equal(["item|zqx-cat-a|-"], before);
+        Assert.Equal(["item|zqx-cat-a|-", "item|zqx-cat-b|-"], await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task WholeMaterialSentTwiceFromTheSamePageIsRecordedOnce()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", parts: 2);
+        var sent = Marked(OpeningOf(await world.ScreenAsync(items[0], leaving: Token)), "zqx-cat-a", MarkingForm.WholeLevel);
+
+        var together = await Task.WhenAll(world.ScreenAsync(items[0], sent, leaving: Token), world.ScreenAsync(items[0], sent, leaving: Token));
+
+        Assert.All(together, reply => Assert.Equal(HttpStatusCode.SeeOther, reply.Status));
+        Assert.Equal(["batch|zqx-cat-a|-"], await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task BlockPostedTwiceAtOnceIsReadOnce()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", parts: 4);
+        List<KeyValuePair<string, string>> sent =
+            [new(MaterialText.OpeningKey, OpeningOf(await world.ScreenAsync(items[0], leaving: Token))), new(MaterialText.BlockKey, "1"), new(MaterialText.SeenKey, "0")];
+
+        var together = await Task.WhenAll(world.ScreenAsync(items[0], sent, leaving: Token), world.ScreenAsync(items[0], sent, leaving: Token));
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], together.Select(reply => reply.Status).Order());
+        Assert.Equal(["4"], await world.ReadAsync(Readings));
+    }
+
+    [DatabaseFact]
+    public async Task ReasonRepeatedOrAnOptionOfAnotherValueRecordsNothing()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var marked = Marked(OpeningOf(await world.ScreenAsync(world.Item, leaving: Token)), "zqx-cat-a");
+        KeyValuePair<string, string>[][] added =
+        [
+            [new(MarkingForm.UndecidedField, MarkingForm.UndecidedValue), .. world.Taxonomy.Reasons.Take(2).Select(reason => new KeyValuePair<string, string>(MarkingForm.ReasonField, reason))],
+            [new(MarkingForm.UndecidedField, "false")],
+            [new(MarkingForm.UndecidedField, MarkingForm.UndecidedValue), new(MarkingForm.UndecidedField, MarkingForm.UndecidedValue), new(MarkingForm.ReasonField, world.Taxonomy.Reason)],
+        ];
+
+        foreach (var fields in added)
+        {
+            var refused = await world.ScreenAsync(world.Item, [.. marked, .. fields], leaving: Token);
+
+            Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+            Assert.Contains("o que chegou não cabe na taxonomia em vigor", refused.Page, StringComparison.Ordinal);
+        }
+
+        Assert.Empty(await world.ReadAsync(Rows));
+    }
+
+    // What was decided over the text while it could be read stands; a piece of a text that is gone supports nothing.
+    [DatabaseFact]
+    public async Task ItemEmptiedAfterTheFormWasOpenedIsRecordedWithoutSupportAndRefusedWithIt()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", ["zqx parte um.", "zqx parte dois."]);
+        var page = await world.ScreenAsync(items[0], leaving: Token);
+        var block = await world.ScreenAsync(items[0], [new(MaterialText.OpeningKey, OpeningOf(page)), new(MaterialText.BlockKey, "1"), new(MaterialText.SeenKey, "0")], leaving: Token);
+        var opening = OpeningOf(block);
+        await EmptyAsync(world, items[0]);
+
+        var piece = string.Create(CultureInfo.InvariantCulture, $"{items[0]}:1");
+        var supported = await world.ScreenAsync(
+            items[0], [.. Marked(opening, "zqx-cat-a"), new(SupportList.SeenField, items[0].ToString(CultureInfo.InvariantCulture)), new(SupportList.Field, piece)], leaving: Token);
+        var refused = await world.ReadAsync(Rows);
+        var whole = await world.ScreenAsync(items[0], [.. Marked(opening, "zqx-cat-a"), new(SupportList.SeenField, items[0].ToString(CultureInfo.InvariantCulture))], leaving: Token);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.BadRequest, HttpStatusCode.SeeOther), (block.Status, supported.Status, whole.Status));
+        Assert.Empty(refused);
+        Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task FormRefusedIsKeptAsADraftAfterTheOneOnItsWay()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item, leaving: Token));
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var underWay = world.Opened.KeepingAsync(SubmissionWorld.Person, world.Item, async () =>
+        {
+            await release.Task;
+            return true;
+        });
+
+        // No axis chosen, which the form refuses.
+        var sending = world.ScreenAsync(world.Item, Marked(opening, "zqx-cat-b", axis: null), leaving: Token);
+        _ = await Assert.ThrowsAsync<TimeoutException>(() => sending.WaitAsync(TimeSpan.FromSeconds(1), Token));
+        var meanwhile = await world.ReadDraftsAsync(Kept);
+        release.SetResult();
+
+        Assert.True(await underWay);
+        Assert.Equal(HttpStatusCode.BadRequest, (await sending).Status);
+        Assert.Null(meanwhile);
+        Assert.Equal("zqx-cat-b", await world.ReadDraftsAsync(Kept));
+    }
+
+    private static async Task EmptyAsync(MarkingWorld world, long item)
+    {
+        var curator = await world.SecondPersonAsync("Curadoria do acervo");
+        var emptied = await new ContentEmptier(world.Submissions.DataSource).EmptyAsync(
+            new ItemEmptying(ContentActor.Person(curator), SubmissionWorld.Domain, item, EmptyingMotive.RemovalRequestedBySubject, "PROT-2026/0097"), Token);
+        Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
+    }
+
+    /// <summary>What the browser sends of the form to record the one category given, as its principal.</summary>
+    private static List<KeyValuePair<string, string>> Marked(string opening, string category, string level = MarkingForm.ItemLevel, string? axis = "alto")
+    {
+        List<KeyValuePair<string, string>> fields =
+        [
+            new(MaterialText.ActKey, MarkingForm.RecordAct),
+            new(MarkingForm.OpeningField, opening),
+            new(MarkingForm.LevelField, level),
+            new(MarkingForm.ChoiceField, category),
+            new(MarkingForm.PrincipalField, category),
+        ];
+        if (axis is not null)
+        {
+            fields.Add(new(MarkingForm.AxisFieldOf("zqx-eixo"), axis));
+        }
+
+        return fields;
+    }
+
+    private static string OpeningOf(Reply reply) => Assert.Single(Opening().Matches(reply.Page)).Groups[1].Value;
+
+    [GeneratedRegex("name=\"abertura\" value=\"([0-9a-f]{64})\"")]
+    private static partial Regex Opening();
+}

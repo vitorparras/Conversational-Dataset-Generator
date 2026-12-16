@@ -22,9 +22,13 @@ internal sealed class ReadingDesk
     {
         this.startup = startup;
         this.source = source;
+        Time = time;
         domains = new DomainListing(source);
         assignments = new Assignments(source, time);
     }
+
+    /// <summary>The clock of the host, which the waits of the routes are measured by.</summary>
+    internal TimeProvider Time { get; }
 
     internal static ReadingDesk Of(IServiceProvider provider)
     {

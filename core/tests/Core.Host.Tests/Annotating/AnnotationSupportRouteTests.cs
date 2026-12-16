@@ -176,9 +176,7 @@ public sealed partial class AnnotationSupportRouteTests
         var (_, items) = await world.MaterialAsync("conversation", Parts(6));
         var first = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
         _ = await world.KeepDraftAsync(items[0], Draft(first, MarkingForm.WholeLevel, [items[0]], $"{items[0]}:1"));
-        await world.Submissions.Database.ExecuteAsSuperuserAsync("ALTER TABLE content.annotation_draft RENAME TO zqx_draft");
-        var failed = await world.KeepDraftAsync(items[0], Draft(first, MarkingForm.WholeLevel, [items[1]], $"{items[1]}:2"));
-        await world.Submissions.Database.ExecuteAsSuperuserAsync("ALTER TABLE content.zqx_draft RENAME TO annotation_draft");
+        var failed = await FailingAsync(world, items[0], Draft(first, MarkingForm.WholeLevel, [items[1]], $"{items[1]}:2"));
 
         var second = await OpenBlockAsync(world, items[0], first, block: 2);
 
@@ -186,6 +184,43 @@ public sealed partial class AnnotationSupportRouteTests
         Assert.Contains(MaterialText.Unkept, second.Page, StringComparison.Ordinal);
         Assert.Contains($"item {items[0]}, frase 1", second.Page, StringComparison.Ordinal);
         Assert.Contains($"item {items[1]}, frase 2", second.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task MarksOfTheDraftStayWhenThePageOpenedAgainSendsOneThatFails()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(6));
+        var before = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], Draft(before, MarkingForm.WholeLevel, [items[0]], $"{items[0]}:1"));
+        var first = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        var failed = await FailingAsync(world, items[0], Draft(first, MarkingForm.WholeLevel, [items[1]], $"{items[1]}:2"));
+
+        var second = await OpenBlockAsync(world, items[0], first, block: 2);
+
+        Assert.NotEqual(OpeningOf(before), OpeningOf(first));
+        Assert.Equal(HttpStatusCode.InternalServerError, failed);
+        Assert.Contains($"item {items[0]}, frase 1", second.Page, StringComparison.Ordinal);
+        Assert.Contains($"item {items[1]}, frase 2", second.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task MarksAnotherTabChangedStayChangedWhenTheNextSendingFails()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(6));
+        var one = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], Draft(one, MarkingForm.WholeLevel, [items[0]], $"{items[0]}:1"));
+        var other = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], Draft(other, MarkingForm.WholeLevel, [items[0]], $"{items[0]}:2"));
+        var failed = await FailingAsync(world, items[0], Draft(one, MarkingForm.WholeLevel, [items[1]], $"{items[1]}:2"));
+
+        var shown = await world.ScreenAsync(items[0], mark: $"{MaterialText.OpeningKey}={OpeningOf(one)}", leaving: Token);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, failed);
+        Assert.Contains($"item {items[0]}, frase 2", shown.Page, StringComparison.Ordinal);
+        Assert.Contains($"item {items[1]}, frase 2", shown.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain($"item {items[0]}, frase 1", shown.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -289,6 +324,15 @@ public sealed partial class AnnotationSupportRouteTests
         Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
         Assert.Equal(["true"], await world.ReadAsync(Wholes));
         Assert.Empty(await world.ReadAsync(Supports));
+    }
+
+    /// <summary>Sends the draft while the one kept cannot be read.</summary>
+    private static async Task<HttpStatusCode> FailingAsync(MarkingWorld world, long item, IEnumerable<KeyValuePair<string, string>> draft)
+    {
+        await world.Submissions.Database.ExecuteAsSuperuserAsync("ALTER TABLE content.annotation_draft RENAME TO zqx_draft");
+        var answered = await world.KeepDraftAsync(item, draft);
+        await world.Submissions.Database.ExecuteAsSuperuserAsync("ALTER TABLE content.zqx_draft RENAME TO annotation_draft");
+        return answered;
     }
 
     /// <summary>As many texts as asked, each of a sentence of twelve characters and another of ten.</summary>

@@ -36,8 +36,8 @@ public sealed partial class ReadSweepTests
     /// <summary>
     /// The reads swept whose every address answers the same and never a page, and how: no rerun is ever started there, since no step of the sanitization changed its version; and the
     /// revelation opens only for a request authorized, which a person with no authorization of reversal never holds, so it leads to the request, whose page is read in its place; the
-    /// reading of an item to annotate answers only the annotation of the domain, and the curator who sweeps reads it as an address that does not exist. Every
-    /// other read answers a page at least at one of its addresses, so that the sweep reads a page and not a refusal nor a way to another one.
+    /// reading of an item to annotate answers only the annotation of the domain, and the curator who sweeps reads it as an address that does not exist, so
+    /// <see cref="WhoAnnotatesReadsNoSeededValueInTheItemToAnnotate"/> reads it by who annotates. Every other read answers a page at least at one of its addresses, so that the sweep reads a page and not a refusal nor a way to another one.
     /// </summary>
     private static readonly Dictionary<string, HttpStatusCode> Fixed = new(StringComparer.Ordinal)
     {
@@ -188,6 +188,30 @@ public sealed partial class ReadSweepTests
         Assert.Equal(HttpStatusCode.OK, opened.Status);
         Assert.NotEmpty(ReadSweepWorld.Marker().Matches(opened.Page));
         Assert.Empty(from answer in read from label in AnnotationLabels where (answer.Reply.Page + answer.Reply.Location).Contains(label, StringComparison.Ordinal) select $"{answer.Name}: {label}");
+    }
+
+    // The curator who sweeps reads these addresses as ones that do not exist, so they are read here by who annotates, with the block opened too.
+    [DatabaseFact]
+    public async Task WhoAnnotatesReadsNoSeededValueInTheItemToAnnotate()
+    {
+        await using var world = await ReadSweepWorld.StartAsync(planted: MarkingScreensEndpoint.Map);
+        await SeededAssignments.EveryoneAsync(world.Submissions.Database, SubmissionWorld.Domain);
+        var marking = ScreenPaths.MarkingItemOf(world.Item);
+        string[] addresses = [marking, ScreenPaths.MarkingCriteriaOf(world.Item), ScreenPaths.MarkingGlossaryOf(world.Item)];
+
+        var read = new List<(string Name, Reply Reply)>();
+        foreach (var (address, browser) in addresses.SelectMany(address => new[] { (address, true), (address, false) }))
+        {
+            read.Add(($"GET {address} ({(browser ? "page" : "interface")})", await world.ReadAsync(address, browser, SubmissionWorld.Person)));
+        }
+
+        var seen = SeenOnThePage().Match(Answer(read, $"GET {marking} (page)").Page).Groups[1].Value;
+        var opened = await world.PostAsAsync(SubmissionWorld.Person, marking, [(MaterialText.SeenKey, seen)]);
+        read.Add(($"POST {marking} (page)", opened));
+
+        Assert.All(read, answer => Assert.Equal((answer.Name, HttpStatusCode.OK), (answer.Name, answer.Reply.Status)));
+        Assert.Empty(Leaks(read));
+        Assert.NotEmpty(ReadSweepWorld.Marker().Matches(opened.Page));
     }
 
     [Fact]

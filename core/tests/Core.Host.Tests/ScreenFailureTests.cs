@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Microsoft.AspNetCore.Builder;
@@ -77,6 +78,22 @@ public sealed class ScreenFailureTests
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
         ResponseHeadersTests.AssertHeaders(response);
         Assert.Equal((written, !written), (page.Contains(TooManyFieldsScreen.Explained, StringComparison.Ordinal), page.Length == 0));
+    }
+
+    [Fact]
+    public async Task AMalformedFormIsRefusedWithoutSayingItHasTooManyFields()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        await using var host = await StartAsync(log, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(Sending, UriKind.Relative));
+        request.Headers.Accept.ParseAdd(BrowserAccept);
+        request.Content = new StringContent("zqx");
+        request.Content.Headers.ContentType = new MediaTypeHeaderValue("multipart/form-data");
+
+        using var response = await host.SendAsync(request, host.SeedSession(), encrypted: true, cancellationToken);
+
+        Assert.Equal((HttpStatusCode.BadRequest, string.Empty), (response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken)));
     }
 
     [Fact]

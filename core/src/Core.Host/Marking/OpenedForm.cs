@@ -17,17 +17,32 @@ internal sealed class OpenedForm
     /// <summary>Whether an annotation was already recorded from this opening.</summary>
     internal bool Recorded { get; private set; }
 
-    /// <summary>Records, unless a sending of the same page is recording or has recorded, whose answer this one then shares; what wrote nothing can be sent again.</summary>
-    internal Task<MarkingAnswer> RecordOnceAsync(Func<Task<MarkingAnswer>> record)
+    /// <summary>What the page sent with the recording under way or done, by which another sending tells whether the annotation recorded is its own.</summary>
+    internal string? Content { get; private set; }
+
+    /// <summary>Records, unless a sending of the same page is recording or has recorded, whose answer this one then shares, whatever it sent; what wrote nothing can be sent again, and is
+    /// never the answer of a sending of another content.</summary>
+    internal async Task<MarkingAnswer> RecordOnceAsync(string content, Func<Task<MarkingAnswer>> record)
     {
-        lock (turn)
+        while (true)
         {
-            if (recording is null || (recording.IsCompleted && !Recorded))
+            string? sent;
+            Task<MarkingAnswer> sending;
+            lock (turn)
             {
-                recording = RunAsync(record);
+                if (recording is null || (recording.IsCompleted && !Recorded))
+                {
+                    (Content, recording) = (content, RunAsync(record));
+                }
+
+                (sent, sending) = (Content, recording);
             }
 
-            return recording;
+            var answer = await sending;
+            if (Recorded || sent == content)
+            {
+                return answer;
+            }
         }
     }
 

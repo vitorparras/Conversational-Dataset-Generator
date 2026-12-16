@@ -6,6 +6,7 @@ using Core.Host.Marking;
 using Core.Host.Screens;
 using Core.Host.Tests.Annotation;
 using Core.Host.Tests.Submissions;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Tests.Fixtures;
 
@@ -134,13 +135,20 @@ public sealed partial class AnnotationScopeRouteTests
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("conversation", parts: 6);
+
+        // Recorded while a block held one item more, which put this one in the first block, and then again by the screen, whose blocks put it in the second.
+        var former = ReadingScope.OfBlock(items, items[4], items, MaterialBlocks.Size + 1);
+        var row = new AnnotationRow(SubmissionWorld.Domain, SubmissionWorld.Person, world.Taxonomy.Version, items[4])
+        {
+            Scope = new AnnotationScope(former.First, former.Last, former.NeighbourRead, former.ItemsRead),
+            UndecidedReason = world.Taxonomy.Reason,
+        };
+        var recorded = await new Annotations(world.Submissions.DataSource, TimeProvider.System).RecordAsync(row, Token);
+
         await RecordAsync(world, items[4], MarkingForm.ItemLevel);
 
-        var resized = ReadingScope.OfBlock(items, items[4], [], MaterialBlocks.Size + 1);
-
-        // In blocks of another size the item falls in another block, and the one recorded is still found by its items.
-        Assert.NotEqual(items[4], resized.First);
-        Assert.Equal([$"item|{items[4]}|{items[4]}|{items[5]}|false|0"], await world.ReadAsync(Scopes));
+        Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
+        Assert.Equal([$"item|{items[4]}|{items[0]}|{items[4]}|true|6", $"item|{items[4]}|{items[4]}|{items[5]}|false|0"], await world.ReadAsync(Scopes));
     }
 
     [DatabaseTheory]

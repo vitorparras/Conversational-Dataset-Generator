@@ -1,0 +1,49 @@
+@using System.Globalization
+@using Core.Annotation
+@using Core.Persistence.Content
+
+<div id="@Id">
+    <FactList>
+        <Fact Term="Alvo gravado">@(Shown.ItemId is { } item ? $"Item {item.ToString(CultureInfo.InvariantCulture)}" : "Material inteiro")</Fact>
+        @if (Shown.UndecidedReason is { } reason)
+        {
+            <Fact Term="Não foi possível decidir">@CaptionOf(InForce.UndecidedReasons, reason)</Fact>
+        }
+        else
+        {
+            <Fact Term="Categorias">@string.Join("; ", Lines(Shown.Categories).Select(LabelOf))</Fact>
+            <Fact Term="Principal">@(Shown.PrincipalDerived is true ? $"Empate entre as marcadas, com {LabelOf(Shown.Principal)} como principal" : LabelOf(Shown.Principal))</Fact>
+            @foreach (var axis in Lines(Shown.AxisValues).Select(line => line.Split('/')))
+            {
+                var declared = InForce.Axes.FirstOrDefault(one => one.Id == axis[0]);
+                <Fact Term="@(declared?.Label ?? axis[0])">@CaptionOf(declared?.Values ?? [], axis[1])</Fact>
+            }
+            <Fact Term="Apoio">@SupportOf(AnnotationSupport.Of(Shown.Support).Count)</Fact>
+        }
+    </FactList>
+</div>
+
+@code {
+    internal const string Id = "anotacao-gravada";
+
+    /// <summary>The annotation recorded, as the database keeps it.</summary>
+    [Parameter, EditorRequired]
+    public AnnotationRow Shown { get; set; } = null!;
+
+    /// <summary>The taxonomy whose labels name what was recorded; one it no longer has is named by its identifier.</summary>
+    [Parameter, EditorRequired]
+    public Taxonomy InForce { get; set; } = null!;
+
+    private string? LabelOf(string? category) => InForce.Categories.FirstOrDefault(one => one.Id == category)?.Label ?? category;
+
+    private static string CaptionOf(IReadOnlyList<TaxonomyOption> options, string chosen) => options.FirstOrDefault(option => option.Id == chosen)?.Label ?? chosen;
+
+    private static string SupportOf(int spans) => spans switch
+    {
+        0 => "O alvo inteiro",
+        1 => "1 trecho",
+        _ => $"{spans} trechos",
+    };
+
+    private static string[] Lines(string? kept) => kept?.Split('\n') ?? [];
+}

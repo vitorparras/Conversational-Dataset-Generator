@@ -82,9 +82,16 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - A sugestão é uma marca ao lado da categoria e nunca vem marcada.
 - Envio incompleto devolve o mesmo formulário com o que foi marcado, o erro no grupo a que ele se
   refere e o foco nesse grupo. Quem decide o que falta é o núcleo, o mesmo da rota JSON.
+- A página que volta de uma recusa traz o contorno do bloco, sem texto aberto, e o que foi marcado.
+  Ela responde 400 quando falta ou não cabe algo, 503 quando o banco não gravou e 409 quando outra
+  aba já gravou. "Abrir o bloco" mostra o texto de novo, e essa leitura é registrada.
 - A página leva só um número de abertura. A ficha do formulário fica no servidor, e a abertura vale
-  por oito horas, só para a pessoa e o item que a abriram. Reenviar a mesma página não grava a
-  segunda anotação, e a tela diz que a primeira já estava gravada.
+  por oito horas, só para a pessoa e o item que a abriram. Vencida, o envio não grava nada, e a tela
+  diz isso e abre um formulário novo. Reenviar a mesma página não grava a segunda anotação, e a tela
+  diz que a primeira já estava gravada.
+- Com a mesma página em duas abas e marcas diferentes, grava a que chega primeiro. A outra recebe um
+  aviso, a lista do que foi gravado e as próprias marcas, e só grava se a pessoa enviar de novo.
+- "Anotação gravada" só aparece para a abertura que gravou. O endereço escrito à mão não diz nada.
 - A N2 lê e grava na mesma tela, exceção declarada à regra de um propósito por tela
   ([0058](../decisoes/0058-padrao-de-usabilidade-e-visual.md)): quem anota precisa do texto
   à vista enquanto marca.
@@ -107,7 +114,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   bloco ou a gravação recusada. As marcas continuam, e a mudança seguinte manda tudo de novo.
 - O rascunho de um item esvaziado é apagado na transação que o esvazia. O envio que cruza com
   uma gravação do mesmo alvo não deixa rascunho; o que chega depois dela é trabalho novo.
-- Os envios do mesmo item são guardados um de cada vez, na ordem em que chegam.
+- Os envios do mesmo item são guardados um de cada vez, na ordem em que chegam, também o do
+  formulário recusado. O servidor desiste, com 408, do envio cujo corpo não chega em 10 segundos.
 - A página recarregada logo depois de uma marca espera o envio que está sendo guardado.
 
 ## O material inteiro e o escopo na N2 (#129)

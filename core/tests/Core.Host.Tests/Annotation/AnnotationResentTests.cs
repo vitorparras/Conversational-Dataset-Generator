@@ -23,11 +23,22 @@ public sealed class AnnotationResentTests
         await using var world = await MarkingWorld.CreateAsync();
         var (label, load) = (world.Taxonomy.Label(world.Taxonomy.First), await LoadAsync(world));
 
-        var answers = await SubmissionContention.WhilePendingAsync(
-            world.Submissions, () => Task.WhenAll(world.PostWithAsync(world.Item, label, load), world.PostWithAsync(world.Item, label, load)));
+        Task<(HttpStatusCode Status, JsonElement Body)>? second = null;
 
-        Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Created], answers.Select(answer => answer.Status));
-        var id = Assert.Single(answers.Select(answer => IdOf(answer.Body)).Distinct());
+        // The second is sent with the first stopped in the middle of its recording, and is still waiting when the first is let go.
+        var first = await SubmissionContention.WhilePendingAsync(
+            world.Submissions,
+            () => world.PostWithAsync(world.Item, label, load),
+            async () =>
+            {
+                second = world.PostWithAsync(world.Item, label, load);
+                _ = await Assert.ThrowsAsync<TimeoutException>(() => second.WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
+            });
+        var resent = await second!;
+
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Created), (first.Status, resent.Status));
+        var id = IdOf(first.Body);
+        Assert.Equal(id, IdOf(resent.Body));
         Assert.Equal([id], await world.ReadAsync(Ids));
         Assert.Equal([id], await world.ReadAsync(Events));
     }
@@ -42,6 +53,22 @@ public sealed class AnnotationResentTests
         var again = await world.PostWithAsync(world.Item, label, load);
 
         Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Created), (first.Status, again.Status));
+        Assert.Equal(first.Body.GetRawText(), again.Body.GetRawText());
+        Assert.Equal([IdOf(first.Body)], await world.ReadAsync(Ids));
+    }
+
+    [DatabaseFact]
+    public async Task SameAnnotationSentAgainAfterTheItemLeftThePersonAnswersAsTheFirst()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (label, load) = (world.Taxonomy.Label(world.Taxonomy.First), await LoadAsync(world));
+        var first = await world.PostWithAsync(world.Item, label, load);
+        await world.RemoveAssignmentAsync(world.Item);
+
+        var again = await world.PostWithAsync(world.Item, label, load);
+        var (another, _) = await world.PostWithAsync(world.Item, world.Taxonomy.Label(world.Taxonomy.Last), load);
+
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Created, HttpStatusCode.NotFound), (first.Status, again.Status, another));
         Assert.Equal(first.Body.GetRawText(), again.Body.GetRawText());
         Assert.Equal([IdOf(first.Body)], await world.ReadAsync(Ids));
     }

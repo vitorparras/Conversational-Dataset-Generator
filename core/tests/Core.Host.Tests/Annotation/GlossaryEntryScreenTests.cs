@@ -23,6 +23,6 @@ public sealed class GlossaryEntryScreenTests
         Assert.Equal("zqx-termo", page.QuerySelector($"#{GlossaryEntryScreen.TermField}")?.GetAttribute("value"));
         Assert.Equal("Verbete 7", page.QuerySelector("option[value='7'][selected]")?.TextContent);
         Assert.Equal("4", page.QuerySelector($"input[name='{DoubtList.DoubtKey}']")?.GetAttribute("value"));
-        Assert.Equal(listsTheDoubts, page.QuerySelector("#duvidas") is not null);
+        Assert.Equal(listsTheDoubts, page.QuerySelector("#duvidas-titulo") is not null);
     }
 }

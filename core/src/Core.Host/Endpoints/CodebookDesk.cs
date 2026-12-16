@@ -56,6 +56,10 @@ internal sealed class CodebookDesk
     internal Task<GlossaryRecording?> RecordAsync(int domainId, long author, GlossaryDraft draft, CancellationToken cancellationToken) => OverTheChainAsync<GlossaryRecording>(
         async content => await CompositionRoot.GlossaryOf(source, content).RecordAsync(domainId, author, draft, cancellationToken).ConfigureAwait(false), cancellationToken);
 
+    /// <summary>Raises the doubt of the person and says what became of it; none when the key cannot be read or the chain is broken, and then nothing was raised.</summary>
+    internal Task<GlossaryDoubtOutcome?> RaiseDoubtAsync(int domainId, long person, NewGlossaryDoubt doubt, CancellationToken cancellationToken) => OverTheChainAsync<GlossaryDoubtOutcome?>(
+        async content => await CompositionRoot.DoubtsOf(source, content, Time).RaiseAsync(domainId, person, doubt, cancellationToken).ConfigureAwait(false), cancellationToken);
+
     private async Task<T?> OverTheChainAsync<T>(Func<ProtectedContent, Task<T?>> record, CancellationToken cancellationToken)
     {
         try

@@ -1,0 +1,69 @@
+using Core.Persistence.Content;
+using Core.Persistence.Content.Reading;
+using Core.Persistence.Custody;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Persistence.Tests.Content;
+
+/// <summary>What a person is told when the database refuses the reading of a pseudonymized text: nothing opens, nothing is recorded, and the answer says why.</summary>
+[Trait("Category", "Database")]
+public sealed class ReadingRefusedByTheDatabaseTests
+{
+    private const string Readings = "SELECT count(*) FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
+    private const string BeforeTheEvent = "CREATE TRIGGER zqx_refuses BEFORE INSERT ON public.custody_event";
+    private const string AtTheCommit = "CREATE CONSTRAINT TRIGGER zqx_refuses AFTER INSERT ON public.custody_event DEFERRABLE INITIALLY DEFERRED";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task SpanOfATextWhoseReadingIsNotRecordedSaysSo()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var marker = Assert.Single(PseudonymizedTexts.Draw(1));
+        var item = await world.Writer.AddPseudonymizedItemAsync(1, PseudonymizedTexts.Holding(marker), Token);
+        await SeededAssignments.EveryoneAsync(world.Database, 1);
+        await SeededAnnotations.VersionAsync(world.DataSource, 1);
+        var author = Assert.NotNull(world.Actor.Author.PersonId);
+        var span = new AnnotationSpan(0, marker.Length, await world.ClearanceAsync(item));
+        var annotation = Assert.NotNull((await SeededAnnotations.TryRecordAsync(world.DataSource, SeededAnnotations.Row(1, author, item) with { Span = span })).Id);
+        await RefuseReadingsAsync(world, BeforeTheEvent, "true", "CE002");
+
+        var read = await new AnnotatedSpanReader(world.DataSource, Reader(world), (text, start, end) => text[start..end]).ReadAsync(world.Actor, 1, annotation, Token);
+
+        Assert.Equal((AnnotatedSpanOutcome.NotOpened, ContentReadOutcome.NotRecorded, null), (read.Outcome, read.Item, read.Text));
+    }
+
+    [DatabaseFact]
+    public async Task BlockIsReadInOneSerializableTransaction()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await world.AssignedItemAsync();
+        await RefuseReadingsAsync(world, BeforeTheEvent, "pg_catalog.current_setting('transaction_isolation') <> 'serializable'", "CE002");
+
+        var block = await Reader(world).OpenAsync(world.Actor, 1, [item], Token);
+
+        Assert.Equal((ContentReadOutcome.Read, 1L), (block.Outcome, await world.ScalarAsync(Readings)));
+    }
+
+    [DatabaseFact]
+    public async Task ConflictMetAtTheCommitOpensNothing()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await world.AssignedItemAsync();
+        await RefuseReadingsAsync(world, AtTheCommit, "true", "40001");
+
+        var block = await Reader(world).OpenAsync(world.Actor, 1, [item], Token);
+
+        Assert.Equal(
+            (ContentReadOutcome.NotRecorded, CustodyOutcome.Conflict, 0, 0L),
+            (block.Outcome, block.Refusal?.Outcome, block.Items.Count, await world.ScalarAsync(Readings)));
+    }
+
+    private static MaterialReader Reader(ContentWorld world) => new(world.DataSource, world.Content);
+
+    private static Task RefuseReadingsAsync(ContentWorld world, string trigger, string condition, string code) =>
+        world.AsSuperuserAsync(
+            "CREATE FUNCTION public.zqx_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + $"BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '{code}'; END $f$; "
+            + $"{trigger} FOR EACH ROW WHEN (NEW.step = 'pseudonymized_text_read' AND {condition}) EXECUTE FUNCTION public.zqx_refuses()");
+}

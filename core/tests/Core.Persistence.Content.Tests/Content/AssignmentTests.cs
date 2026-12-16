@@ -100,6 +100,8 @@ public sealed class AssignmentTests
 
         Assert.Equal(($"{waiting}", $"{decided},{waiting}"), (await world.MineAsync(world.First), await world.MineAsync(world.Second)));
         Assert.True(await world.Assignments.IsMineAsync(1, world.First, decided, Token));
+        Assert.True(await world.Assignments.AreMineAsync(1, world.First, [decided, waiting], Token));
+        Assert.False(await world.Assignments.AreMineAsync(1, world.First, [decided, waiting, await world.ItemAsync()], Token));
     }
 
     // The superuser makes the annotation of the item one of an excerpt, so that the same annotation is seen deciding the item and then not.

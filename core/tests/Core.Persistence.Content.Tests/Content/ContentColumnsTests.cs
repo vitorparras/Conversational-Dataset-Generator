@@ -338,7 +338,7 @@ public sealed class ContentColumnsTests
 
     [Fact]
     public void TablesAreNamedWithoutTheSchema() =>
-        Assert.Equal(["item_text", "reversal_map"], [ContentColumns.ItemText, ContentColumns.ReversalMap]);
+        Assert.Equal(["item_text", "reversal_map", "batch_origin"], [ContentColumns.ItemText, ContentColumns.ReversalMap, ContentColumns.BatchOrigin]);
 
     [Fact]
     public void MarkOfAColumnSaysTheLabelOfItsPurposeAndNothingOfTheDomain() =>

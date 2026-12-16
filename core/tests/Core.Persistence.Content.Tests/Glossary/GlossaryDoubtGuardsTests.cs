@@ -2,6 +2,7 @@ using System.Text;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -33,6 +34,19 @@ public sealed class GlossaryDoubtGuardsTests
 
         Assert.DoesNotContain("zqx", Encoding.UTF8.GetString(stored), StringComparison.Ordinal);
         Assert.Null(closed);
+    }
+
+    [DatabaseFact]
+    public async Task DoubtWhoseKeyWasDeclaredLostClosesTheReading()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await world.RaiseDoubtAsync(Term);
+        Assert.True(KeyLossScope.TryRead("texto-bruto/1/v1", out var scope));
+
+        var declared = await new CustodyChain(world.DataSource).AppendAsync(CustodyEvent.KeyLossDeclared(scope!, KeyLossAttempts.SafekeepingCopy), Token);
+
+        Assert.Equal(CustodyOutcome.Appended, declared.Outcome);
+        Assert.Null(await world.Doubts.ReadOpenAsync(ContentActor.Person(Curator), 1, Token));
     }
 
     [DatabaseTheory]

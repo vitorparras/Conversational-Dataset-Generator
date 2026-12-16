@@ -64,6 +64,18 @@ public sealed class TaxonomyVersionTests
     }
 
     [DatabaseFact]
+    public async Task BrokenChainWritesNoVersionAndTellsWhoeverOperatesWhy()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await world.BreakTheChainAsync();
+
+        var refused = await new TaxonomyVersions(world.DataSource).RecordAsync([Row(1, "ensaio-1", DigestA)], TestContext.Current.CancellationToken);
+
+        Assert.Equal("a cadeia de custódia está quebrada, e nenhuma versão nova da taxonomia é gravada até que seja verificada", refused);
+        Assert.Equal(0L, await world.InDomainAsync(1, Count));
+    }
+
+    [DatabaseFact]
     public async Task StartThatFindsTheSameFileBeingWrittenByAnotherKeepsOneVersion()
     {
         await using var world = await ContentWorld.CreateAsync();

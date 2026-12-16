@@ -166,16 +166,17 @@ public sealed class ItemReportsRefusalTests
     }
 
     [DatabaseFact]
-    public async Task BrokenChainRecordsNoDecision()
+    public async Task BrokenChainRecordsNeitherADecisionNorAReport()
     {
         await using var world = await ReportedWorld.CreateAsync();
         _ = await world.ReportAsync(Two);
         await world.People.Content.BreakTheChainAsync();
         var before = await world.EverythingAsync();
 
-        var outcome = await world.DecideAsync(Confirmed(Marker, 1));
+        var decided = await world.DecideAsync(Confirmed(Marker, 1));
+        var reported = await world.ReportAsync(Three);
 
-        Assert.Equal((ItemDecisionOutcome.NotRecorded, before), (outcome, await world.EverythingAsync()));
+        Assert.Equal((ItemDecisionOutcome.NotRecorded, ReportOutcome.NotRecorded, before), (decided, reported, await world.EverythingAsync()));
     }
 
     [DatabaseFact]

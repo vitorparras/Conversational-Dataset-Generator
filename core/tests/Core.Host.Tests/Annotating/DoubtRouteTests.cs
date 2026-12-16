@@ -83,7 +83,7 @@ public sealed partial class DoubtRouteTests
         Assert.DoesNotContain("zqxbeta", raised.Location!, StringComparison.Ordinal);
         Assert.NotEmpty(world.Log.Lines);
         Assert.DoesNotContain(world.Log.Lines, line => line.Contains("zqxbeta", StringComparison.Ordinal));
-        Assert.Empty(await world.ReadAsync("SELECT id::text FROM public.custody_event e WHERE row_to_json(e)::text ILIKE '%zqxbeta%'"));
+        Assert.Empty(await world.ReadAsync("SELECT sequence::text FROM public.custody_event e WHERE row_to_json(e)::text ILIKE '%zqxbeta%'"));
     }
 
     // Consulting the glossary opens no text; asking for the list opens every text of the block, and raising the doubt opens the one of its item again.

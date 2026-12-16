@@ -34,7 +34,7 @@ public sealed class GlossaryEntriesTests
     [InlineData("UPDATE content.glossary_entry SET written_at = written_at - interval '1 day'")]
     [InlineData("UPDATE content.glossary_entry SET replaces = 1 WHERE id = 2")]
     [InlineData("DELETE FROM content.glossary_entry")]
-    [InlineData("TRUNCATE content.glossary_entry")]
+    [InlineData("TRUNCATE content.glossary_entry CASCADE")]
     public async Task EntryIsDatedAndOnlyGrows(string change)
     {
         await using var world = await ContentWorld.CreateAsync();

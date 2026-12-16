@@ -81,11 +81,11 @@ internal static class MarkingDraftEndpoint
             [.. inForce.Categories.Select(category => category.Id).Where(id => given.Choices.Contains(id, StringComparer.Ordinal))],
             given.Principal == MarkingForm.Tie || inForce.Categories.Any(category => category.Id == given.Principal) ? given.Principal : null,
             inForce.Axes
-                .Where(axis => given.Axes.TryGetValue(axis.Id, out var value) && axis.Values.Contains(value, StringComparer.Ordinal))
+                .Where(axis => given.Axes.TryGetValue(axis.Id, out var value) && axis.Values.Any(one => one.Id == value))
                 .ToDictionary(axis => axis.Id, axis => given.Axes[axis.Id], StringComparer.Ordinal))
         {
             Undecided = given.Undecided,
-            Reason = inForce.UndecidedReasons.FirstOrDefault(reason => reason == given.Reason),
+            Reason = inForce.UndecidedReasons.FirstOrDefault(reason => reason.Id == given.Reason)?.Id,
             Whole = given.Whole,
             Support = given.Support,
         };

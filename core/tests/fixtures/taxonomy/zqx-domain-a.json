@@ -30,7 +30,11 @@
     }
   ],
   "axes": [
-    { "id": "zqx-eixo", "values": ["baixo", "alto"] }
+    {
+      "id": "zqx-eixo",
+      "label": "Eixo ZQX",
+      "values": [{ "id": "baixo", "label": "Valor ZQX baixo" }, { "id": "alto", "label": "Valor ZQX alto" }]
+    }
   ],
-  "undecided_reasons": ["contexto-insuficiente", "fora-da-taxonomia"]
+  "undecided_reasons": [{ "id": "contexto-insuficiente", "label": "Motivo ZQX do contexto" }, { "id": "fora-da-taxonomia", "label": "Motivo ZQX de fora" }]
 }

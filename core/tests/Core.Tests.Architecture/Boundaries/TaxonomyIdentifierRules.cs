@@ -43,12 +43,11 @@ internal static class TaxonomyIdentifierRules
     {
         using var taxonomy = JsonDocument.Parse(File.ReadAllText(path));
         var root = taxonomy.RootElement;
-        string[] lists = ["categories", "axes"];
+        string[] lists = ["categories", "axes", "undecided_reasons"];
         return
         [
             root.GetProperty("version").GetString()!,
             .. lists.SelectMany(list => root.GetProperty(list).EnumerateArray()).Select(one => one.GetProperty("id").GetString()!),
-            .. root.GetProperty("undecided_reasons").EnumerateArray().Select(reason => reason.GetString()!),
         ];
     }
 }

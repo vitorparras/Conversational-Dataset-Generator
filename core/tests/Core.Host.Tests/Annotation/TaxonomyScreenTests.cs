@@ -20,8 +20,8 @@ public sealed class TaxonomyScreenTests
     private static readonly Taxonomy Synthetic = new(
         "ensaio-1",
         [new("zqx-cat-a", "Categoria ZQX A", "Definição sintética.", ["exemplo zqx um"], ["exemplo zqx dois"], "1")],
-        [new("zqx-eixo", ["baixo", "alto"])],
-        ["contexto-insuficiente"]);
+        [new("zqx-eixo", "Eixo ZQX", [new("baixo", "Valor ZQX baixo"), new("alto", "Valor ZQX alto")])],
+        [new("contexto-insuficiente", "Motivo ZQX do contexto")]);
 
     [Fact]
     public async Task TaxonomyScreenOffersNoEdit()
@@ -47,6 +47,18 @@ public sealed class TaxonomyScreenTests
 
         Assert.Matches("<dt>Categoria ZQX A</dt>\\s*<dd>\\s*<p class=\"field__hint\"><code>zqx-cat-a</code> · tecla <kbd>1</kbd></p>", page);
         Assert.Matches("<dt>Categoria ZQX B</dt>\\s*<dd>\\s*<p class=\"field__hint\"><code>zqx-cat-b</code> · tecla <kbd>q</kbd></p>", page);
+    }
+
+    [Fact]
+    public async Task EachAxisAndEachOfItsValuesIsShownByItsLabel()
+    {
+        var page = await DocumentAsync(Synthetic, glossary: null);
+
+        var axis = Assert.Single(page.QuerySelectorAll("section[aria-labelledby='dimensoes-titulo'] > dl > div"));
+        Assert.Equal("Eixo ZQX", axis.QuerySelector("dt")!.TextContent);
+        Assert.Equal(
+            [("baixo", "Valor ZQX baixo"), ("alto", "Valor ZQX alto")],
+            axis.QuerySelectorAll("dl > div").Select(value => (value.QuerySelector("dt")!.TextContent, value.QuerySelector("dd")!.TextContent.Trim())));
     }
 
     [Fact]

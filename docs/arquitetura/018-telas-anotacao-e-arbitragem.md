@@ -72,7 +72,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - A principal é um grupo de botões de rádio, com "Empate entre as marcadas" por último. A tecla do
   empate é "E", que nenhuma categoria da taxonomia pode usar.
 - As dimensões ficam numa área separada, com um grupo por eixo declarado. Domínio sem eixo não
-  mostra a área.
+  mostra a área. Eixo, valor e motivo aparecem pelo rótulo do arquivo da taxonomia, e a gravação usa
+  o identificador.
 - "Não foi possível decidir" é uma caixa no alto do formulário (#1388). Marcada, ela mostra a lista
   de motivos da taxonomia no lugar de categorias, principal e dimensões, e só o motivo é gravado. O
   que já estava marcado reaparece se a caixa for desmarcada. A tecla de um controle escondido não

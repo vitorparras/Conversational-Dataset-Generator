@@ -30,7 +30,7 @@ public static class AnnotationCheck
                 return Refused(AnnotationDefect.UndecidedWithLabels);
             }
 
-            return version.UndecidedReasons.Contains(reason, StringComparer.Ordinal)
+            return version.UndecidedReasons.Any(one => one.Id == reason)
                 ? new AnnotationVerdict(new AnnotationLabel([], null, null, [], reason), null)
                 : Refused(AnnotationDefect.UnknownReason);
         }
@@ -95,7 +95,7 @@ public static class AnnotationCheck
                 return AnnotationDefect.UnknownAxis;
             }
 
-            if (!declared.Values.Contains(value, StringComparer.Ordinal))
+            if (declared.Values.All(one => one.Id != value))
             {
                 return AnnotationDefect.ValueOutsideAxis;
             }

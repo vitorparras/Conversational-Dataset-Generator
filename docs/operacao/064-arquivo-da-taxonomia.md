@@ -24,8 +24,11 @@ esse nome. A tela não altera essa chave nem os arquivos. Criar domínio
     {"id": "categoria-a1", "label": "ROTULO_A1", "definition": "DEFINICAO_A1",
      "includes": [], "excludes": [], "parent": "categoria-a", "key": "2"}
   ],
-  "axes": [{"id": "eixo-a", "values": ["valor-1", "valor-2"]}],
-  "undecided_reasons": ["contexto-insuficiente"]
+  "axes": [
+    {"id": "eixo-a", "label": "ROTULO_EIXO_A",
+     "values": [{"id": "valor-1", "label": "ROTULO_VALOR_1"}, {"id": "valor-2", "label": "ROTULO_VALOR_2"}]}
+  ],
+  "undecided_reasons": [{"id": "contexto-insuficiente", "label": "ROTULO_MOTIVO"}]
 }
 ```
 
@@ -44,13 +47,17 @@ sai da custódia, vai para o repositório e para a tela. Exemplos são escritos 
   pai.
 - **key:** a tecla que escolhe a categoria, um caractere. Não se repete no arquivo e não é uma das
   reservadas pela tela: `[`, `]`, `e`, `g` e `c`.
-- **axes:** os eixos de dimensão, cada um com `id` e a lista fechada `values`. A lista de eixos
-  pode ser vazia, e o domínio fica sem dimensão; um eixo sem valores é recusado, e não há valor
-  por padrão.
-- **undecided_reasons:** a lista fechada dos motivos de não decidir, com pelo menos um.
+- **axes:** os eixos de dimensão, cada um com `id`, `label` e a lista fechada `values`, em que cada
+  valor tem `id` e `label`. A lista de eixos pode ser vazia, e o domínio fica sem dimensão; um eixo
+  sem valores é recusado, e não há valor por padrão.
+- **undecided_reasons:** a lista fechada dos motivos de não decidir, com pelo menos um, cada um com
+  `id` e `label`.
 
-Identificadores, versão, valores e motivos são de letras minúsculas, algarismos, `.`, `_` e `-`,
-começam por letra ou algarismo e têm até 64 caracteres. Não se repetem dentro da sua lista.
+Todo `label` é obrigatório e não fica em branco. A tela mostra o rótulo, e a anotação grava o
+identificador.
+
+Versão e identificadores são de letras minúsculas, algarismos, `.`, `_` e `-`, começam por letra ou
+algarismo e têm até 64 caracteres. Os identificadores não se repetem dentro da sua lista.
 
 ## O que a partida recusa
 
@@ -60,8 +67,16 @@ A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
   repete uma chave;
 - há chave desconhecida, chave ausente ou valor de outro tipo, nomeado pelo caminho, como
   `$.categories[2].colour`;
-- qualquer regra da seção anterior é quebrada.
+- qualquer regra da seção anterior é quebrada. O rótulo que falta é nomeado pelo identificador de
+  quem o perdeu, como `eixo 'eixo-a' sem rótulo`.
 
 Com um domínio recusado, nenhum sobe. A partida que carrega diz, por domínio, a versão, o arquivo e
 o resumo, e a rota `GET /taxonomy` ([060](060-configuracao-do-nucleo.md)) devolve o que carregou.
 Domínio criado com o núcleo no ar fica sem taxonomia até a partida seguinte.
+
+## Arquivo anterior aos rótulos
+
+Até a #1396, valores e motivos eram textos soltos, e o eixo não tinha `label`. A partida recusa esse
+formato pelo caminho, como `$.axes[0].values[0]`. Para atualizar, escreva os rótulos, mantenha os
+identificadores e declare versão nova em `version`. A versão já gravada continua como está, e as
+anotações feitas com ela também: o banco guarda só identificadores, e nunca guardou rótulo.

@@ -2,7 +2,7 @@ namespace Core.Annotation;
 
 /// <summary>
 /// What a taxonomy read from its file must hold to be loaded: identifiers of a closed form, none repeated; a parent declared before its child, so no category descends from itself;
-/// one key per category, of one character, neither repeated nor one the screen of the annotation keeps for itself; every axis with values; at least one category and one reason.
+/// one key per category, of one character, neither repeated nor one the screen of the annotation keeps for itself; every axis with values; a label for each category, axis, value and reason; at least one category and one reason.
 /// An empty list of axes is a domain with no dimension, and is accepted.
 /// </summary>
 internal static class TaxonomyCoherence
@@ -14,7 +14,7 @@ internal static class TaxonomyCoherence
     {
         if (HasNull(taxonomy))
         {
-            return ["null no lugar de uma categoria, de um eixo ou de um texto de lista"];
+            return ["null no lugar de uma categoria, de um eixo ou de um item de lista"];
         }
 
         var defects = new List<string>();
@@ -25,7 +25,7 @@ internal static class TaxonomyCoherence
 
         CategoryDefects(taxonomy.Categories, defects);
         AxisDefects(taxonomy.Axes, defects);
-        ListDefects("motivo de não decidir", taxonomy.UndecidedReasons, defects);
+        OptionDefects("motivo de não decidir", taxonomy.UndecidedReasons, defects);
         return defects;
     }
 
@@ -92,21 +92,31 @@ internal static class TaxonomyCoherence
         foreach (var axis in axes)
         {
             IdDefects("eixo", axis.Id, ids, defects);
-            ListDefects($"valor do eixo '{axis.Id}'", axis.Values, defects);
+            LabelDefects("eixo", axis.Id, axis.Label, defects);
+            OptionDefects($"valor do eixo '{axis.Id}'", axis.Values, defects);
         }
     }
 
-    private static void ListDefects(string what, IReadOnlyList<string> values, List<string> defects)
+    private static void OptionDefects(string what, IReadOnlyList<TaxonomyOption> options, List<string> defects)
     {
-        if (values.Count == 0)
+        if (options.Count == 0)
         {
             defects.Add($"nenhum {what} declarado");
         }
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var value in values)
+        foreach (var option in options)
         {
-            IdDefects(what, value, seen, defects);
+            IdDefects(what, option.Id, seen, defects);
+            LabelDefects(what, option.Id, option.Label, defects);
+        }
+    }
+
+    private static void LabelDefects(string what, string id, string label, List<string> defects)
+    {
+        if (string.IsNullOrWhiteSpace(label))
+        {
+            defects.Add($"{what} '{id}' sem rótulo");
         }
     }
 

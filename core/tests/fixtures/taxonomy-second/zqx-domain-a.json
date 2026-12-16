@@ -48,8 +48,20 @@
     }
   ],
   "axes": [
-    { "id": "zqx-escala", "values": ["um", "dois", "tres"] },
-    { "id": "zqx-tom", "values": ["frio", "quente"] }
+    {
+      "id": "zqx-escala",
+      "label": "Escala ZQX",
+      "values": [{ "id": "um", "label": "Grau ZQX um" }, { "id": "dois", "label": "Grau ZQX dois" }, { "id": "tres", "label": "Grau ZQX três" }]
+    },
+    {
+      "id": "zqx-tom",
+      "label": "Tom ZQX",
+      "values": [{ "id": "frio", "label": "Tom ZQX frio" }, { "id": "quente", "label": "Tom ZQX quente" }]
+    }
   ],
-  "undecided_reasons": ["zqx-ilegivel", "zqx-outro-caso", "zqx-sem-contexto"]
+  "undecided_reasons": [
+    { "id": "zqx-ilegivel", "label": "Motivo ZQX ilegível" },
+    { "id": "zqx-outro-caso", "label": "Motivo ZQX de outro caso" },
+    { "id": "zqx-sem-contexto", "label": "Motivo ZQX sem contexto" }
+  ]
 }

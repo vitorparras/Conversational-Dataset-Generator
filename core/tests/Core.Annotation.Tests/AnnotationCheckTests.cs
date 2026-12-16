@@ -9,8 +9,8 @@ public sealed class AnnotationCheckTests
     private static readonly Taxonomy Version = new(
         "ensaio-1",
         [Category("zqx-cat-a", "a"), Category("zqx-cat-a1", "b") with { Parent = "zqx-cat-a" }, Category("zqx-cat-b", "d")],
-        [new DimensionAxis("zqx-eixo", ["baixo", "alto"])],
-        ["contexto-insuficiente", "fora-da-taxonomia"]);
+        [new DimensionAxis("zqx-eixo", "Eixo ZQX", [new("baixo", "Valor ZQX baixo"), new("alto", "Valor ZQX alto")])],
+        [new("contexto-insuficiente", "Motivo ZQX do contexto"), new("fora-da-taxonomia", "Motivo ZQX de fora")]);
 
     private static readonly Dictionary<string, string> High = new(StringComparer.Ordinal) { ["zqx-eixo"] = "alto" };
 

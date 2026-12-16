@@ -19,8 +19,11 @@ public sealed class MarkingFormTests
             new("zqx-cat-a1", "Categoria ZQX A1", "Definição zqx a1.", [], [], "2", "zqx-cat-a"),
             new("zqx-cat-b", "Categoria ZQX B", "Definição zqx b.", [], ["exemplo zqx dois"], "3"),
         ],
-        [new("zqx-eixo", ["baixo", "alto"]), new("zqx-outro", ["sim", "nao"])],
-        ["contexto-insuficiente", "fora-da-taxonomia"]);
+        [
+            new("zqx-eixo", "Eixo ZQX", [new("baixo", "Valor ZQX baixo"), new("alto", "Valor ZQX alto")]),
+            new("zqx-outro", "Outro eixo ZQX", [new("sim", "Valor ZQX sim"), new("nao", "Valor ZQX não")]),
+        ],
+        [new("contexto-insuficiente", "Motivo ZQX do contexto"), new("fora-da-taxonomia", "Motivo ZQX de fora")]);
 
     private static readonly MarkingForm.Marked AllThree = new(["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b"], "zqx-cat-b", new Dictionary<string, string> { ["zqx-eixo"] = "alto", ["zqx-outro"] = "sim" });
 
@@ -46,9 +49,12 @@ public sealed class MarkingFormTests
         var page = await RenderAsync(new(7, Synthetic, "zqx-abertura"));
 
         var dimensions = page.GetElementById(MarkingForm.DimensionsId)!;
-        Assert.Equal(["zqx-eixo", "zqx-outro"], dimensions.QuerySelectorAll("legend").Select(legend => legend.TextContent.Trim()));
+        Assert.Equal(["Eixo ZQX", "Outro eixo ZQX"], dimensions.QuerySelectorAll("legend").Select(legend => legend.TextContent.Trim()));
         Assert.Equal(["baixo", "alto"], Radios(page, MarkingForm.AxisFieldOf("zqx-eixo")).Select(radio => radio.Value));
         Assert.Equal(["sim", "nao"], Radios(page, MarkingForm.AxisFieldOf("zqx-outro")).Select(radio => radio.Value));
+        Assert.Equal(
+            ["Valor ZQX baixo", "Valor ZQX alto", "Valor ZQX sim", "Valor ZQX não"],
+            dimensions.QuerySelectorAll("input").Select(radio => radio.Closest("label")!.TextContent.Trim()));
         Assert.All(Boxes(page), box => Assert.Null(box.Closest($"#{MarkingForm.DimensionsId}")));
         Assert.All(dimensions.QuerySelectorAll("input"), value => Assert.StartsWith("eixo-", value.GetAttribute("name"), StringComparison.Ordinal));
     }
@@ -82,7 +88,7 @@ public sealed class MarkingFormTests
         var page = await RenderAsync(new(7, Synthetic, "zqx-abertura"));
 
         Assert.Equal(["contexto-insuficiente", "fora-da-taxonomia"], Radios(page, MarkingForm.ReasonField).Select(radio => radio.Value));
-        Assert.Equal(["contexto-insuficiente", "fora-da-taxonomia"], Radios(page, MarkingForm.ReasonField).Select(radio => radio.Closest("label")!.TextContent.Trim()));
+        Assert.Equal(["Motivo ZQX do contexto", "Motivo ZQX de fora"], Radios(page, MarkingForm.ReasonField).Select(radio => radio.Closest("label")!.TextContent.Trim()));
         Assert.False(Undecided(page).IsChecked);
     }
 
@@ -139,7 +145,7 @@ public sealed class MarkingFormTests
     [InlineData(MarkingForm.Problem.PrincipalMissing, "principal-erro", "Escolha a principal, ou o empate entre as marcadas.", "principal", "zqx-cat-a")]
     [InlineData(MarkingForm.Problem.PrincipalOutside, "principal-erro", "A principal precisa ser uma das categorias marcadas.", "principal", "zqx-cat-a")]
     [InlineData(MarkingForm.Problem.TieOfOne, "principal-erro", "O empate pede pelo menos duas categorias marcadas.", "principal", "zqx-cat-a")]
-    [InlineData(MarkingForm.Problem.AxisWithoutValue, "eixo-zqx-outro-erro", "Escolha um valor para zqx-outro.", "eixo-zqx-outro", "sim")]
+    [InlineData(MarkingForm.Problem.AxisWithoutValue, "eixo-zqx-outro-erro", "Escolha um valor para Outro eixo ZQX.", "eixo-zqx-outro", "sim")]
     public async Task RefusalIsBesideItsGroupWhichTakesTheFocus(MarkingForm.Problem refused, string error, string said, string field, string value)
     {
         var given = new MarkingForm.Marked([], null, new Dictionary<string, string> { ["zqx-eixo"] = "alto" });

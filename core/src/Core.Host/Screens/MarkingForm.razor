@@ -31,7 +31,7 @@
             }
             <div class="anotar__indecisao">
                 <Checkbox Id="@UndecidedField" Caption="Não foi possível decidir" Checked="@Shown.Given.Undecided" />
-                <ChoiceGroup Name="@ReasonField" Legend="Motivo" Options="@([.. Shown.InForce.UndecidedReasons.Select(reason => new ChoiceGroup.Option(reason, reason))])" Value="@Shown.Given.Reason"
+                <ChoiceGroup Name="@ReasonField" Legend="Motivo" Options="OptionsOf(Shown.InForce.UndecidedReasons)" Value="@Shown.Given.Reason"
                              Error="@ReasonError" Autofocus="@(ReasonError is not null)" Required="true" />
             </div>
             <div class="anotar__rotulo">
@@ -70,8 +70,8 @@
                         <h3 id="dimensoes-titulo">Dimensões</h3>
                         @foreach (var axis in Shown.InForce.Axes)
                         {
-                            <ChoiceGroup Name="@AxisFieldOf(axis.Id)" Legend="@axis.Id" Options="@([.. axis.Values.Select(value => new ChoiceGroup.Option(value, value))])"
-                                         Value="@Shown.Given.Axes.GetValueOrDefault(axis.Id)" Error="@(Unvalued(axis) ? $"Escolha um valor para {axis.Id}." : null)"
+                            <ChoiceGroup Name="@AxisFieldOf(axis.Id)" Legend="@axis.Label" Options="OptionsOf(axis.Values)"
+                                         Value="@Shown.Given.Axes.GetValueOrDefault(axis.Id)" Error="@(Unvalued(axis) ? $"Escolha um valor para {axis.Label}." : null)"
                                          Autofocus="@(axis == FirstUnvalued)" Required="true" Inline="true" />
                         }
                     </section>
@@ -250,6 +250,8 @@
     private IReadOnlyList<ChoiceGroup.Option> LevelsOf(string form) => form == "conversation"
         ? [new(ItemLevel, $"Mensagem, item {Shown!.Item}"), new(WholeLevel, "Conversa inteira")]
         : [new(ItemLevel, $"Seção, item {Shown!.Item}"), new(WholeLevel, "Documento inteiro")];
+
+    private static IReadOnlyList<ChoiceGroup.Option> OptionsOf(IReadOnlyList<TaxonomyOption> options) => [.. options.Select(option => new ChoiceGroup.Option(option.Id, option.Label))];
 
     private DimensionAxis? FirstUnvalued => Shown!.InForce.Axes.FirstOrDefault(Unvalued);
 

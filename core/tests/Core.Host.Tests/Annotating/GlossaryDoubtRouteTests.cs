@@ -90,6 +90,8 @@ public sealed class GlossaryDoubtRouteTests
         Assert.Equal(HttpStatusCode.SeeOther, recorded.Status);
         Assert.Equal(["zqxoutra"], Headings(after.Page));
         Assert.Equal("1", await world.ScalarAsync(Open));
+        Assert.NotEmpty(world.Log.Lines);
+        Assert.DoesNotContain(world.Log.Lines, line => line.Contains(Term, StringComparison.Ordinal));
     }
 
     [DatabaseFact]

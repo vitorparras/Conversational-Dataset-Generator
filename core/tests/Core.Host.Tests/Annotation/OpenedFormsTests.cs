@@ -244,6 +244,35 @@ public sealed class OpenedFormsTests
     }
 
     [Fact]
+    public async Task ThreeContentsAtOnceNeverShareTheRefusalOfTheFirst()
+    {
+        var opened = new OpenedForm("zqx-ficha");
+        var held = new TaskCompletionSource<MarkingAnswer>();
+
+        var first = opened.RecordOnceAsync("zqx-um", () => held.Task);
+        var second = opened.RecordOnceAsync("zqx-dois", () => Task.FromResult(Recorded));
+        var third = opened.RecordOnceAsync("zqx-tres", () => Task.FromResult(Recorded));
+        held.SetResult(new MarkingAnswer(AnnotationDefect.PrincipalMissing, null));
+
+        Assert.Equal([Recorded, Recorded], [await second, await third]);
+        Assert.Equal(AnnotationDefect.PrincipalMissing, (await first).Defect);
+    }
+
+    [Fact]
+    public async Task AnotherContentRecordsItsOwnWhenTheFirstFailed()
+    {
+        var opened = new OpenedForm("zqx-ficha");
+        var held = new TaskCompletionSource<MarkingAnswer>();
+
+        var first = opened.RecordOnceAsync("zqx-um", () => held.Task);
+        var other = opened.RecordOnceAsync("zqx-dois", () => Task.FromResult(Recorded));
+        held.SetException(new TimeoutException());
+
+        Assert.Equal(Recorded, await other);
+        _ = await Assert.ThrowsAsync<TimeoutException>(() => first);
+    }
+
+    [Fact]
     public async Task ReadingWaitsForTheOneOfThePersonOnTheMaterialAndForNoOther()
     {
         var forms = new OpenedForms(clock);

@@ -12,9 +12,6 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal static class MarkingDraftEndpoint
 {
-    /// <summary>How long a sending holds the turn of the person while its body arrives; the page gives one up after as long.</summary>
-    internal static readonly TimeSpan BodyWait = TimeSpan.FromSeconds(10);
-
     internal static void Map(IEndpointRouteBuilder endpoints) =>
         _ = endpoints.MapPut(ScreenPaths.MarkingDraft, PutAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
 
@@ -119,7 +116,7 @@ internal static class MarkingDraftEndpoint
         async Task<IResult> InTurnAsync(long person)
         {
             var active = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
-            if (active is not { Id: var domain } || await RequestReader.FormAsync(context, BodyWait, desk.Time) is not { } form || marking.InForce.Of(domain) is null)
+            if (active is not { Id: var domain } || await RequestReader.FormAsync(context) is not { } form || marking.InForce.Of(domain) is null)
             {
                 return ScreenResult.NotFound(context);
             }

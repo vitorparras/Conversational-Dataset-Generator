@@ -1,4 +1,3 @@
-using System.IO.Pipelines;
 using System.Text;
 using Core.Host.Endpoints;
 using Core.Platform.Sessions;
@@ -6,7 +5,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
-using Microsoft.Extensions.Time.Testing;
 
 namespace Core.Host.Tests;
 
@@ -73,22 +71,6 @@ public sealed class RequestReaderTests
         var refused = await Assert.ThrowsAsync<BadHttpRequestException>(() => RequestReader.FormAsync(context));
 
         Assert.Equal(StatusCodes.Status400BadRequest, refused.StatusCode);
-    }
-
-    [Fact]
-    public async Task ABodyThatStopsArrivingIsRefusedWhenItsTimeEnds()
-    {
-        var clock = new FakeTimeProvider();
-        var context = Posted(FormType, string.Empty);
-        context.Request.Body = new Pipe().Reader.AsStream();
-        var reading = RequestReader.FormAsync(context, TimeSpan.FromSeconds(10), clock);
-
-        clock.Advance(TimeSpan.FromSeconds(9));
-        Assert.False(reading.IsCompleted);
-        clock.Advance(TimeSpan.FromSeconds(1));
-
-        var refused = await Assert.ThrowsAsync<BadHttpRequestException>(() => reading);
-        Assert.Equal(StatusCodes.Status408RequestTimeout, refused.StatusCode);
     }
 
     [Fact]

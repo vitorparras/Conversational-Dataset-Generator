@@ -5,6 +5,7 @@ using Core.Host.Screens;
 using Core.Host.Tests.Annotation;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Tests.Fixtures;
 
@@ -19,7 +20,7 @@ public sealed partial class MarkingTwoTabsRouteTests
 {
     private const string Rows = "SELECT concat_ws('|', target_kind, coalesce(categories, '-'), coalesce(undecided_reason, '-')) FROM content.annotation ORDER BY id";
 
-    private const string Kept = "SELECT categories FROM content.annotation_draft";
+    private const string Kept = "SELECT categories || '|' || coalesce(support, '-') FROM content.annotation_draft";
 
     private const string Readings = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
 
@@ -116,16 +117,19 @@ public sealed partial class MarkingTwoTabsRouteTests
         Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
     }
 
+    // The one on its way marked a piece of the text, which the form refused does not show: the two stay.
     [DatabaseFact]
-    public async Task FormRefusedIsKeptAsADraftAfterTheOneOnItsWay()
+    public async Task FormRefusedIsKeptAsADraftAfterTheOneOnItsWayWithTheMarksOfIt()
     {
         await using var world = await MarkingWorld.CreateAsync();
         var opening = OpeningOf(await world.ScreenAsync(world.Item, leaving: Token));
+        var piece = string.Create(CultureInfo.InvariantCulture, $"{world.Item}:1:0:3:1");
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var underWay = world.Opened.KeepingAsync(SubmissionWorld.Person, world.Item, async () =>
         {
             await release.Task;
-            return true;
+            var draft = new AnnotationDraft { Categories = "zqx-cat-a", Support = piece };
+            return await new AnnotationDrafts(world.Submissions.DataSource, TimeSpan.FromDays(1)).KeepAsync(SubmissionWorld.Domain, SubmissionWorld.Person, world.Item, draft, Token);
         });
 
         // No axis chosen, which the form refuses.
@@ -134,10 +138,10 @@ public sealed partial class MarkingTwoTabsRouteTests
         var meanwhile = await world.ReadDraftsAsync(Kept);
         release.SetResult();
 
-        Assert.True(await underWay);
+        Assert.Equal(DraftOutcome.Kept, await underWay);
         Assert.Equal(HttpStatusCode.BadRequest, (await sending).Status);
         Assert.Null(meanwhile);
-        Assert.Equal("zqx-cat-b", await world.ReadDraftsAsync(Kept));
+        Assert.Equal($"zqx-cat-b|{piece}", await world.ReadDraftsAsync(Kept));
     }
 
     private static async Task EmptyAsync(MarkingWorld world, long item)

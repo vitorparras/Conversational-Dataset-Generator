@@ -94,7 +94,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   diz isso e abre um formulário novo. Reenviar a mesma página não grava a segunda anotação, e a tela
   diz que a primeira já estava gravada.
 - Com a mesma página em duas abas e marcas diferentes, grava a que chega primeiro. A outra recebe um
-  aviso, a lista do que foi gravado e as próprias marcas, e só grava se a pessoa enviar de novo.
+  aviso, a lista do que foi gravado e as próprias marcas, e só grava se a pessoa enviar de novo. Dos
+  trechos de apoio voltam os do bloco que ela mostra; os outros saem com o rascunho da gravação.
 - "Anotação gravada" só aparece para a abertura que gravou. O endereço escrito à mão não diz nada.
 - A N2 lê e grava na mesma tela, exceção declarada à regra de um propósito por tela
   ([0058](../decisoes/0058-padrao-de-usabilidade-e-visual.md)): quem anota precisa do texto
@@ -119,7 +120,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - O rascunho de um item esvaziado é apagado na transação que o esvazia. O envio que cruza com
   uma gravação do mesmo alvo não deixa rascunho; o que chega depois dela é trabalho novo.
 - Os envios do mesmo item são guardados um de cada vez, na ordem em que chegam, também o do
-  formulário recusado. O servidor desiste, com 408, do envio cujo corpo não chega em 10 segundos.
+  formulário recusado, que guarda também o apoio que outra aba marcou enquanto ele esperava a vez. O
+  envio cujo corpo para de chegar é recusado com 408 pelo servidor antes de tomar a vez.
 - A página recarregada logo depois de uma marca espera o envio que está sendo guardado.
 
 ## O material inteiro e o escopo na N2 (#129)

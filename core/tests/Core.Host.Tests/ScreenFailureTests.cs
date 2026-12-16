@@ -1,8 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
+using System.Text;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,6 +23,7 @@ public sealed class ScreenFailureTests
 {
     private const string Failing = "/ZQX-falha-6710";
     private const string Sending = "/ZQX-envio-6710";
+    private const string Stalled = "/ZQX-parado-6710";
     private const string Large = "/ZQX-corpo-6710";
     private const string InternalDetail = "ZQX-detalhe-interno-6710";
     private const string BrowserAccept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8";
@@ -110,7 +115,34 @@ public sealed class ScreenFailureTests
         Assert.Equal((HttpStatusCode.RequestEntityTooLarge, string.Empty), (response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken)));
     }
 
-    private static Task<SessionedHost> StartAsync(ILoggerProvider log, CancellationToken cancellationToken) =>
+    [Fact]
+    public async Task AFormThatStopsArrivingIsRefusedBeforeItReachesItsRoute()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        var reached = false;
+        await using var host = await StartAsync(log, cancellationToken, () => reached = true);
+        var address = new Uri(Assert.Single(host.Services.GetRequiredService<IServer>().Features.GetRequiredFeature<IServerAddressesFeature>().Addresses));
+        using var client = new TcpClient();
+        await client.ConnectAsync(address.Host, address.Port, cancellationToken);
+        await using var connection = client.GetStream();
+
+        // The length announced never arrives whole.
+        await connection.WriteAsync(Encoding.ASCII.GetBytes(
+            $"POST {Stalled} HTTP/1.1\r\nHost: {address.Authority}\r\nCookie: {SessionCookie.Name}={host.SeedSession()}\r\n{SessionedHost.EncryptedMarker}: 1\r\n"
+            + "Content-Type: application/x-www-form-urlencoded\r\nContent-Length: 9\r\n\r\nzqx"), cancellationToken);
+        using var reader = new StreamReader(connection, Encoding.ASCII);
+        List<string> head = [];
+        while (await reader.ReadLineAsync(cancellationToken) is { Length: > 0 } line)
+        {
+            head.Add(line);
+        }
+
+        Assert.StartsWith("HTTP/1.1 408 ", head[0], StringComparison.Ordinal);
+        Assert.False(reached);
+    }
+
+    private static Task<SessionedHost> StartAsync(ILoggerProvider log, CancellationToken cancellationToken, Action? stalled = null) =>
         SessionedHost.StartAsync(
             services => services.AddSingleton(log),
             routes =>
@@ -120,6 +152,7 @@ public sealed class ScreenFailureTests
                 ScreenGate.Use((IApplicationBuilder)routes);
                 _ = routes.MapGet(Failing, Fail).WithMetadata(ScreenAccess.Everyone);
                 _ = routes.MapPost(Sending, SendAsync).WithMetadata(ScreenAccess.Everyone);
+                _ = routes.MapPost(Stalled, () => stalled?.Invoke()).WithMetadata(ScreenAccess.Everyone);
                 _ = routes.MapGet(Large, Refuse).WithMetadata(ScreenAccess.Everyone);
             },
             cancellationToken);

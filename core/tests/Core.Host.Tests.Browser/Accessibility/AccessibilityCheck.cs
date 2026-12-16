@@ -17,6 +17,7 @@ internal static class AccessibilityCheck
     public static async Task AssertNoViolationsAsync(IPage page)
     {
         var options = new AxeRunOptions { RunOnly = new RunOnlyOptions { Type = "tag", Values = [.. Tags] } };
+        _ = await page.EvaluateAsync<object>(RealBackgroundContrast.Settled);
         var results = await page.RunAxe(options);
         Assert.True(results.Violations.Length == 0, Describe(results.Violations));
     }

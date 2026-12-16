@@ -14,8 +14,8 @@ namespace Core.Host.Tests.Browser.Accessibility;
 /// </summary>
 internal static class RealBackgroundContrast
 {
-    /// <summary>The colours are read once the transitions that a change of setting starts are over, or they would be the ones half way.</summary>
-    private const string Settled = "() => Promise.all(document.getAnimations().map(animation => animation.finished))";
+    /// <summary>The colours are read once the transitions that a change of setting starts are over, or cancelled, or they would be the ones half way.</summary>
+    internal const string Settled = "async () => { await Promise.allSettled(document.getAnimations().map(animation => animation.finished)); }";
 
     /// <summary>
     /// The texts of the page with their boxes, colours, fonts and elements, and whether the pointer is over them; read at the reading, right before the photograph and right after it,

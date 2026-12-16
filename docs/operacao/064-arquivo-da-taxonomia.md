@@ -56,7 +56,8 @@ começam por letra ou algarismo e têm até 64 caracteres. Não se repetem dentr
 
 A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
 
-- o arquivo falta, não é JSON ou repete uma chave;
+- o arquivo falta, não pode ser lido, começa com a marca de ordem de bytes (BOM), não é JSON ou
+  repete uma chave;
 - há chave desconhecida, chave ausente ou valor de outro tipo, nomeado pelo caminho, como
   `$.categories[2].colour`;
 - qualquer regra da seção anterior é quebrada.

@@ -2,7 +2,7 @@
 
 <h1>@Title</h1>
 <div>
-    <p id="sem-concessao">@Explained</p>
+    <p id="sem-concessao">@Reason</p>
     <Button Href="@ScreenPaths.Home" Kind="Button.Look.Secondary">Ir para o início</Button>
 </div>
 
@@ -12,4 +12,8 @@
 
     /// <summary>Why no text was opened: the grant of the person in the domain is no longer in force, and who grants one.</summary>
     internal const string Explained = "Sua concessão neste domínio não está vigente, e nenhum texto foi aberto. Quem administra o sistema é quem concede.";
+
+    /// <summary>What was refused; that no text was opened, when the screen does not say.</summary>
+    [Parameter]
+    public string Reason { get; set; } = Explained;
 }

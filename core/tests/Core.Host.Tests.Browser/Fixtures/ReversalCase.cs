@@ -20,7 +20,6 @@ using Core.Platform.Keys;
 using Core.Platform.Startup;
 using Core.Tests.Support.Annotation;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -64,14 +63,9 @@ internal sealed class ReversalCase : IAsyncDisposable
     /// <summary>How many posts of a revelation reached the server.</summary>
     public int Reveals => gate.Posts;
 
-    /// <summary>The case with the screens of the reversal and of the annotation, and only their entries in the menu.</summary>
-    public static Task<ReversalCase> StartAsync(CancellationToken cancellationToken) => StartAsync(_ => { }, cancellationToken);
-
-    /// <summary>The same case with the screens given beside its own.</summary>
-    /// <param name="more">Maps the screens.</param>
-    /// <param name="cancellationToken">Cancels the start.</param>
+    /// <summary>The case with the screens of the reversal and of the annotation, and the others of the curation, so that its menu is the whole one of the host.</summary>
     [SuppressMessage("Reliability", "CA2000", Justification = "The host goes to the case that is returned, which disposes it.")]
-    public static async Task<ReversalCase> StartAsync(Action<IEndpointRouteBuilder> more, CancellationToken cancellationToken)
+    public static async Task<ReversalCase> StartAsync(CancellationToken cancellationToken)
     {
         var second = $"zqx-curadoria-2-{Guid.NewGuid():N}";
         var annotator = $"zqx-anotacao-{Guid.NewGuid():N}";
@@ -101,7 +95,10 @@ internal sealed class ReversalCase : IAsyncDisposable
                     MarkingScreensEndpoint.Map(routes);
                     MarkingDraftEndpoint.Map(routes);
                     CodebookScreensEndpoint.Map(routes);
-                    more(routes);
+                    ReportScreensEndpoint.Map(routes);
+                    GrantScreensEndpoint.Map(routes);
+                    DomainScreensEndpoint.Map(routes);
+                    EmptyingScreensEndpoint.Map(routes);
                 },
                 Pipeline = (started, parts) =>
                 {

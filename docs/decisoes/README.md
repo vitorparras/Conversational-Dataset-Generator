@@ -40,7 +40,7 @@ deliberada e justificada.
 | [0023](0023-suficiencia-do-recorte.md) | Suficiência do recorte exportado | Decisão vigente |
 | [0024](0024-conteudo-replicado.md) | Conteúdo replicado é marcado, não removido | Decisão vigente |
 | [0025](0025-origem-do-material.md) | A origem do material e o regime mais restrito | Decisão vigente |
-| [0026](0026-relato-de-dado-pessoal.md) | Quem anota relata o dado pessoal que escapou | Substituída por 0085 quanto a quem decide o relato |
+| [0026](0026-relato-de-dado-pessoal.md) | Quem anota relata o dado pessoal que escapou | Substituída por 0085 quanto a quem decide o relato e à justificativa |
 | [0027](0027-tratamento-uniforme-das-categorias.md) | Todas as categorias com o mesmo tratamento | Decisão vigente |
 | [0028](0028-guarda-descarte-e-esvaziamento.md) | Guarda, descarte e esvaziamento | Decisão vigente |
 | [0029](0029-identidade-e-sessao.md) | Identidade e sessão | Decisão vigente |

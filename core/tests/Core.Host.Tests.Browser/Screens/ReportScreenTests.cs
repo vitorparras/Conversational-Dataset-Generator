@@ -66,7 +66,7 @@ public sealed class ReportScreenTests(BrowserFixture browser, ReversalHostFixtur
     [Fact]
     public async Task RejectionAsksConfirmationOnItsOwnPage()
     {
-        await SendAsync();
+        await SendAsync(2);
         await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Reports);
         var page = tab.Page;
         await ScreenAccessibility.AssertAccessibleAsync(page, MediaMode.Light, "relatos-fila");
@@ -89,23 +89,33 @@ public sealed class ReportScreenTests(BrowserFixture browser, ReversalHostFixtur
     [Fact]
     public async Task ConfirmationSaysWhatWillBeAffectedAndPassesTheAccessibilityCheck()
     {
-        await SendAsync();
-        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Reports);
+        await using var tab = await AskedToConfirmAsync(2);
         var page = tab.Page;
-        await page.Locator("[aria-labelledby=relatos-tabela-legenda] tbody th a").Last.ClickAsync();
-        await page.Locator("#abrir-trecho").ClickAsync();
-
-        await page.Locator("#confirmar").ClickAsync();
 
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = ReportConfirmationScreen.Title, Level = 1 })).ToBeVisibleAsync();
         await Expect(page.Locator("mark")).ToHaveTextAsync("zqx frase dois.");
         await Expect(page.GetByText("Nenhuma anotação de trecho fica desatualizada")).ToBeVisibleAsync();
         await Expect(page.Locator("p.status")).ToContainTextAsync("não se desfaz");
         await ScreenAccessibility.AssertAccessibleAsync(page, MediaMode.Light, "relato-confirmar");
+        await ScreenAccessibility.AssertAccessibleAsync(page, MediaMode.Dark, "relato-confirmar");
         await page.GetByLabel("Entra no lugar").SelectOptionAsync("lugar");
         await page.GetByRole(AriaRole.Button, new() { Name = "Substituir" }).ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex($"{ScreenPaths.Reports}\\?{ReportsScreen.ConfirmedMark}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(page.GetByText(ReportsScreen.ConfirmedNote)).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task ConfirmationOfTwoSpansNamesTheFieldOfEachAndPassesTheAccessibilityCheck()
+    {
+        await using var tab = await AskedToConfirmAsync(1, 2);
+        var page = tab.Page;
+
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = ReportConfirmationScreen.SeveralTitle, Level = 1 })).ToBeVisibleAsync();
+        await Expect(page.Locator("mark")).ToHaveTextAsync(["zqx frase um.", "zqx frase dois."]);
+        await Expect(page.GetByLabel("Entra no lugar do trecho 1")).ToBeVisibleAsync();
+        await Expect(page.GetByLabel("Entra no lugar do trecho 2")).ToBeVisibleAsync();
+        await ScreenAccessibility.AssertAccessibleAsync(page, MediaMode.Light, "relato-confirmar-trechos");
+        await ScreenAccessibility.AssertAccessibleAsync(page, MediaMode.Dark, "relato-confirmar-trechos");
     }
 
     private static ILocator Sentence(IPage page, int at) => page.Locator($"input[name={ReportRegion.PieceField}][value$=':{at.ToString(CultureInfo.InvariantCulture)}']");
@@ -117,11 +127,26 @@ public sealed class ReportScreenTests(BrowserFixture browser, ReversalHostFixtur
         return await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.MarkingItemOf(items[0]));
     }
 
-    private async Task SendAsync()
+    /// <summary>The page that asks whether to replace the sentences given, which a report of who annotates has just named, opened by who curates.</summary>
+    private async Task<BrowserTab> AskedToConfirmAsync(params int[] sentences)
+    {
+        await SendAsync(sentences);
+        var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Reports);
+        await tab.Page.Locator("[aria-labelledby=relatos-tabela-legenda] tbody th a").Last.ClickAsync();
+        await tab.Page.Locator("#abrir-trecho").ClickAsync();
+        await tab.Page.Locator("#confirmar").ClickAsync();
+        return tab;
+    }
+
+    private async Task SendAsync(params int[] sentences)
     {
         await using var tab = await OpenAsync();
         await tab.Page.Locator("#relatar").ClickAsync();
-        await Sentence(tab.Page, 2).CheckAsync();
+        foreach (var sentence in sentences)
+        {
+            await Sentence(tab.Page, sentence).CheckAsync();
+        }
+
         await tab.Page.GetByRole(AriaRole.Radio, new() { Name = "Lugar descrito" }).CheckAsync();
         await tab.Page.Locator("#relato-enviar").ClickAsync();
         await Expect(tab.Page.GetByText(ReportRegion.Sent)).ToBeVisibleAsync();

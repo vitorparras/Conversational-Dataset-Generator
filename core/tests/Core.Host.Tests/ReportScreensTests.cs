@@ -69,10 +69,32 @@ public sealed class ReportScreensTests
     }
 
     [Fact]
+    public async Task SpanOpenedOffersTheConfirmationFromTheReadingJustMade()
+    {
+        var page = await DetailAsync(Open, Text);
+
+        var form = Assert.IsAssignableFrom<IHtmlFormElement>(page.GetElementById("confirmacao"));
+        Assert.Equal(("post", ScreenPaths.ReportConfirmationOf(7)), (form.Method, form.GetAttribute("action")));
+        Assert.Equal("5", Assert.IsAssignableFrom<IHtmlInputElement>(form.QuerySelector($"input[name={ItemScreen.SeenKey}]")).Value);
+        Assert.Equal("confirmacao", page.GetElementById("confirmar")!.GetAttribute("form"));
+    }
+
+    [Fact]
+    public async Task ConfirmedListCountsTheCasesByMotive()
+    {
+        var motives = new Dictionary<ReportMotive, long> { [ReportMotive.Context] = 3, [ReportMotive.Name] = 1 };
+        var page = await ScreenPattern.DocumentAsync(typeof(ReportsScreen), new Dictionary<string, object?>(Listed(ReportState.Confirmed, [])) { [nameof(ReportsScreen.Motives)] = motives });
+
+        var rows = page.QuerySelectorAll("[aria-labelledby=relatos-motivos-tabela-legenda] tbody tr").Select(row => string.Join('|', row.Children.Select(cell => cell.TextContent)));
+        Assert.Equal(["Nome ou apelido|1", "Identifica pelo contexto|3"], rows);
+    }
+
+    [Fact]
     public async Task TextChangedSinceTheReportIsShownWithNoMark()
     {
         var page = await DetailAsync(Open with { SameText = false }, Text);
 
+        Assert.Null(page.GetElementById("confirmar"));
         Assert.Empty(page.QuerySelectorAll("mark"));
         Assert.Contains(ReportScreen.ChangedNote, page.Body!.TextContent, StringComparison.Ordinal);
     }
@@ -82,6 +104,7 @@ public sealed class ReportScreensTests
     {
         var page = await DetailAsync(Closed, Text);
 
+        Assert.Null(page.GetElementById("confirmar"));
         Assert.Null(page.GetElementById("rejeitar"));
         Assert.Contains("zqx-curadora", page.QuerySelector("[aria-labelledby=relato-fatos-titulo]")!.TextContent, StringComparison.Ordinal);
     }
@@ -92,6 +115,7 @@ public sealed class ReportScreensTests
         var page = await DetailAsync(Open, emptied: true);
 
         Assert.Null(page.GetElementById("abrir-trecho"));
+        Assert.Null(page.GetElementById("confirmar"));
         Assert.NotNull(page.GetElementById("rejeitar"));
         Assert.Contains(ItemScreen.NoText, page.Body!.TextContent, StringComparison.Ordinal);
     }

@@ -93,6 +93,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                         .AddSingleton(provider => new Annotations(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new PersonalDataReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
+                        .AddSingleton(provider => new ItemReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new AnnotationDrafts(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromDays(7))),
                 Screens = routes =>
                 {

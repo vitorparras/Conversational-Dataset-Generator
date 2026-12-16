@@ -10,6 +10,10 @@
 {
     <Notice Kind="Notice.Tone.Info">@DecidedNote</Notice>
 }
+@if (Changed)
+{
+    <Notice Kind="Notice.Tone.Pending">@ChangedNote</Notice>
+}
 @if (Repeated)
 {
     <Notice Kind="Notice.Tone.Info">@ItemScreen.RepeatedNote</Notice>
@@ -56,7 +60,19 @@ else if (Read is { } unread)
         <div class="actions"><Button Id="abrir-trecho" Kind="Button.Look.Primary" DescribedBy="relato-nota">Abrir o trecho</Button></div>
     </form>
 }
+@if (Report.State == ReportState.Open && Report.SameText && Read is { Outcome: ContentReadOutcome.Read })
+{
+    // The page that asks opens the text again, from the reading this one just made.
+    <form id="confirmacao" method="post" action="@ScreenPaths.ReportConfirmationOf(Report.Id)">
+        <PageDomain />
+        <input type="hidden" name="@ItemScreen.SeenKey" value="@((Readings + 1).ToString(CultureInfo.InvariantCulture))" />
+    </form>
+}
 <div class="actions">
+    @if (Report.State == ReportState.Open && Report.SameText && Read is { Outcome: ContentReadOutcome.Read })
+    {
+        <Button Id="confirmar" Kind="Button.Look.Primary" Form="confirmacao">Confirmar</Button>
+    }
     @if (Report.State == ReportState.Open && (Emptied || Read is { Outcome: ContentReadOutcome.Read }))
     {
         <Button Id="rejeitar" Kind="Button.Look.Secondary" Href="@ScreenPaths.ReportRejectionOf(Report.Id)">Rejeitar</Button>
@@ -66,6 +82,7 @@ else if (Read is { } unread)
 <details class="more">
     <summary>Como funciona</summary>
     <p>O relato mostra o item, o motivo e o estado, sem nenhum texto. O trecho só abre pelo botão, marcado no texto pseudonimizado do item, e cada abertura fica no registro de acesso.</p>
+    <p>Confirmar troca o trecho por um marcador no texto pseudonimizado, e o original continua cifrado. Como a troca muda o texto, a página seguinte pede a decisão de todos os relatos abertos do item.</p>
     <p>Rejeitar fecha o relato com quem decidiu, e o item não muda.</p>
 </details>
 
@@ -111,6 +128,10 @@ else if (Read is { } unread)
     /// <summary>Whether the person came to decide a report already decided.</summary>
     [Parameter]
     public bool Decided { get; set; }
+
+    /// <summary>Whether the person came to confirm a report made on a text the item does not hold any more.</summary>
+    [Parameter]
+    public bool Changed { get; set; }
 
     // The limits are counted in code points. A text that is not the one the span was marked on shows no mark, since the limits would say other words of it.
     private RenderFragment Marked(string text)

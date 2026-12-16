@@ -183,6 +183,7 @@ internal static class CompositionRoot
     internal static Persistence.Content.Glossary.GlossaryEntries GlossaryOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, new(source, ReadingOf(source, content)));
     internal static Persistence.Content.Glossary.GlossaryDoubts DoubtsOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time) => new(source, content, time);
     internal static MaterialReader MaterialReaderOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
+    internal static Persistence.Content.Writing.PseudonymizedReplacement ReplacementOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, new TextBoundaries().CodePoints);
     internal static Persistence.Ingestion.SampleTextReader SampleTextOf(NpgsqlDataSource source, MasterKeyReading reading, IReadOnlySet<string> known) => new(source, ContentOf(reading, known));
     internal static Persistence.Content.Rerun.ItemResanitizer ResanitizerOf(NpgsqlDataSource pool, ProtectedContent content, TimeProvider time) => new(pool, content, ReadingOf(pool, content), time);
     internal static ReversalAccess ReversalOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time, MasterKeyReading reading) =>
@@ -320,6 +321,9 @@ internal static class CompositionRoot
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new PersonalDataReports(source, provider.GetRequiredService<TimeProvider>())
+                : null!)
+            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
+                ? new ItemReports(source, provider.GetRequiredService<TimeProvider>())
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>())

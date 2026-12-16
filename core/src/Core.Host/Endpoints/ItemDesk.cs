@@ -1,6 +1,8 @@
 using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Reading;
+using Core.Persistence.Content.Reporting;
+using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
@@ -69,22 +71,35 @@ internal sealed class ItemDesk
     /// The pseudonymized text of the item, read by whoever asks from a page that saw the count of readings given, which is taken again under the lock of the person and the item, so
     /// that an opening sent again reads nothing; none when the key cannot be read, and then nothing was read.
     /// </summary>
-    internal async Task<ContentReadResult?> TextAsync(long reader, int domainId, long itemId, long seen, CancellationToken cancellationToken)
+    internal Task<ContentReadResult?> TextAsync(long reader, int domainId, long itemId, long seen, CancellationToken cancellationToken) => WithContentAsync(
+        async content =>
+        {
+            var read = await CompositionRoot.MaterialReaderOf(source, content).OpenOnceAsync(ContentActor.Person(reader), domainId, itemId, seen, cancellationToken).ConfigureAwait(false);
+            return read.Items is [var item] ? item with { Term = read.Term } : new ContentReadResult { Outcome = read.Outcome, Refusal = read.Refusal };
+        },
+        unread: (ContentReadResult?)null,
+        cancellationToken);
+
+    /// <summary>The decision on the open reports of the item; the text is unavailable when the key cannot be read, and then nothing was decided.</summary>
+    internal Task<ItemDecisionOutcome> DecideAsync(ItemReports reports, ItemDecision decision, CancellationToken cancellationToken) =>
+        WithContentAsync(content => reports.DecideAsync(CompositionRoot.ReplacementOf(source, content), decision, cancellationToken), ItemDecisionOutcome.TextUnavailable, cancellationToken);
+
+    // What opens and seals the content lives while the key read does, and the work runs within it.
+    private async Task<T> WithContentAsync<T>(Func<ProtectedContent, Task<T>> work, T unread, CancellationToken cancellationToken)
     {
         if (startup.GetService<IMasterKeySource>() is not { } keys)
         {
-            return null;
+            return unread;
         }
 
         using var reading = await keys.ReadAsync(cancellationToken).ConfigureAwait(false);
         if (reading.Failure is not null)
         {
-            return null;
+            return unread;
         }
 
         var content = CompositionRoot.ContentOf(reading, await RegisteredLabels.ReadAsync(source, cancellationToken).ConfigureAwait(false));
-        var read = await CompositionRoot.MaterialReaderOf(source, content).OpenOnceAsync(ContentActor.Person(reader), domainId, itemId, seen, cancellationToken).ConfigureAwait(false);
-        return read.Items is [var item] ? item with { Term = read.Term } : new ContentReadResult { Outcome = read.Outcome, Refusal = read.Refusal };
+        return await work(content).ConfigureAwait(false);
     }
 
     /// <summary>

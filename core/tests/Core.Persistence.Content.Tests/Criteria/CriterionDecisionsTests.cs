@@ -199,15 +199,31 @@ public sealed class CriterionDecisionsTests
         Assert.Equal(2L, await world.InDomainAsync(1, Count));
     }
 
-    [DatabaseFact]
-    public async Task WhoLeavesTheCurationWhileTheDecisionIsWrittenRecordsNothing()
+    [DatabaseTheory]
+    [InlineData("SELECT 1")]
+    [InlineData(
+        "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+        + "VALUES (3, 1, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', 'Anotação')")]
+    public async Task WhoLeavesTheCurationWhileTheDecisionIsWrittenRecordsNothing(string afterTheRevocation)
     {
         await using var world = await ContentWorld.CreateAsync();
 
-        var outcomes = await RecordTogetherAsync(world, $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {Curator} AND domain_id = 1", First);
+        var outcomes = await RecordTogetherAsync(
+            world, $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {Curator} AND domain_id = 1; {afterTheRevocation}", First);
 
         Assert.Equal([CriterionOutcome.NotCuration], outcomes);
         Assert.Equal(0L, await world.InDomainAsync(1, Count));
+    }
+
+    [DatabaseFact]
+    public async Task PrivilegeTheDatabaseLacksIsNotTakenForLeavingTheCuration()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await world.Database.RunAsOwnerAsync("REVOKE INSERT ON content.criterion_decision FROM app");
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.Criteria.RecordAsync(1, Curator, First, Token));
+
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, refused.SqlState);
     }
 
     [DatabaseFact]

@@ -14,6 +14,7 @@ public sealed class RerunRowsTests
     [InlineData(RerunRefusal.Failed, "failed")]
     [InlineData(RerunRefusal.Undecided, "undecided")]
     [InlineData(RerunRefusal.PseudonymWithoutPair, "pseudonym_without_pair")]
+    [InlineData(RerunRefusal.ReportConfirmed, "report_confirmed")]
     public void EachRefusalIsKeptByItsNameAndReadBack(RerunRefusal refusal, string name) =>
         Assert.Equal((name, refusal), (RerunRows.NameOf(refusal), RerunRows.RefusalOf(name)));
 

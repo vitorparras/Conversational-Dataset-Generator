@@ -87,6 +87,15 @@ public sealed class PersonalDataReports
         return new(counts.GetValueOrDefault(ReportState.Open), counts.GetValueOrDefault(ReportState.Confirmed), counts.GetValueOrDefault(ReportState.Rejected));
     }
 
+    /// <summary>How many reports of the domain were confirmed, by motive; a motive none has is not there.</summary>
+    /// <param name="reader">Who reads.</param>
+    /// <param name="domainId">The domain of the reports.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<IReadOnlyDictionary<ReportMotive, long>> CountConfirmedAsync(ContentActor reader, int domainId, CancellationToken cancellationToken) =>
+        (await ReadingAsync(
+            reader, domainId, (ContentQueries.ReadConfirmedReportCounts, []), row => KeyValuePair.Create(ReportNames.MotiveOf(row.GetString(0)), row.GetInt64(1)), cancellationToken)
+            .ConfigureAwait(false)).ToDictionary();
+
     private static async Task<(ReportOutcome Outcome, CustodyResult? Refused)> RecordInAsync(CustodyScope scope, ReportRequest request, CancellationToken cancellationToken)
     {
         foreach (var span in request.Spans)
@@ -160,7 +169,7 @@ public sealed class PersonalDataReports
 
     private static Bound IdOf(long id) => new("id", NpgsqlDbType.Bigint, id);
 
-    private static PersonalDataReport RowOf(NpgsqlDataReader row) =>
+    internal static PersonalDataReport RowOf(NpgsqlDataReader row) =>
         new(row.GetInt64(0), row.GetInt64(1), row.GetInt32(2), row.GetInt32(3), ReportNames.MotiveOf(row.GetString(4)), row.GetFieldValue<DateTimeOffset>(5), ReportNames.StateOf(row.GetString(6)))
         {
             DecidedBy = row.IsDBNull(7) ? null : row.GetString(7),

@@ -20,6 +20,7 @@ internal static class RerunRows
         RerunRefusal.Failed => "failed",
         RerunRefusal.Undecided => "undecided",
         RerunRefusal.PseudonymWithoutPair => "pseudonym_without_pair",
+        RerunRefusal.ReportConfirmed => "report_confirmed",
         _ => throw new ArgumentOutOfRangeException(nameof(refusal)),
     };
 
@@ -30,6 +31,7 @@ internal static class RerunRows
         "failed" => RerunRefusal.Failed,
         "undecided" => RerunRefusal.Undecided,
         "pseudonym_without_pair" => RerunRefusal.PseudonymWithoutPair,
+        "report_confirmed" => RerunRefusal.ReportConfirmed,
         _ => throw new ArgumentOutOfRangeException(nameof(name)),
     };
 

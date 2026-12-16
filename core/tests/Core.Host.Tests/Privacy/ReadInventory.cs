@@ -26,6 +26,7 @@ internal static class ReadInventory
         ["/sanitizacao/reexecucoes/{id:long}"] = null,
         ["/relatos"] = null,
         ["/relatos/{id:long}"] = null,
+        ["/relatos/{id:long}/confirmar"] = null,
         ["/relatos/{id:long}/rejeitar"] = null,
         ["/reversao/pedir"] = null,
         ["/reversao/autorizar"] = null,

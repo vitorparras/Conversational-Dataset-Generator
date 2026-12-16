@@ -7,6 +7,10 @@
 {
     <Notice Kind="Notice.Tone.Success">@RejectedNote</Notice>
 }
+@if (Confirmed)
+{
+    <Notice Kind="Notice.Tone.Success">@ConfirmedNote</Notice>
+}
 @if (Counts is null)
 {
     <Panel Id="relatos" Title="Fila de relatos" Boxed="false">
@@ -29,6 +33,22 @@ else
             </div>
         </form>
     </details>
+    @if (Motives is { Count: > 0 })
+    {
+        <Panel Id="relatos-motivos" Title="Casos confirmados" Boxed="false">
+            <DataTable Id="relatos-motivos-tabela" Caption="@MotivesCaption" Headers="MotiveColumns">
+                <tbody role="rowgroup">
+                    @foreach (var (motive, count) in Motives.OrderBy(motive => motive.Key))
+                    {
+                        <tr role="row">
+                            <th data-header="@MotiveColumns[0]" scope="row" role="rowheader">@ReportMotives.CaptionOf(motive)</th>
+                            <td data-header="@MotiveColumns[1]" role="cell">@count.ToString(CultureInfo.InvariantCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </DataTable>
+        </Panel>
+    }
     <Panel Id="relatos" Title="Fila de relatos" Boxed="false">
         @if (Rows.Count == 0 && Page > 1)
         {
@@ -81,6 +101,13 @@ else
 
     internal const string RejectedNote = "Relato rejeitado. O item não mudou.";
 
+    /// <summary>The mark in the address that says a confirmation was just recorded.</summary>
+    internal const string ConfirmedMark = "relato-confirmado";
+
+    internal const string ConfirmedNote = "Decisão registrada: cada trecho confirmado deu lugar a um marcador no texto do item.";
+
+    internal const string MotivesCaption = "Casos acumulados por motivo, sem trecho.";
+
     /// <summary>How many reports a page holds.</summary>
     internal const int Size = 50;
 
@@ -88,6 +115,8 @@ else
     internal const int LastPage = 10_000;
 
     private static readonly string[] Columns = ["Relato", "Item", "Motivo", "Recebido em", "Estado"];
+
+    private static readonly string[] MotiveColumns = ["Motivo", "Confirmados"];
 
     private static readonly ChoiceGroup.Option[] StateChoices =
         [new(KeyOf(ReportState.Open), "Abertos"), new(KeyOf(ReportState.Confirmed), "Confirmados"), new(KeyOf(ReportState.Rejected), "Rejeitados")];
@@ -112,6 +141,14 @@ else
     /// <summary>Whether the address says that a report was just rejected.</summary>
     [Parameter]
     public bool Rejected { get; set; }
+
+    /// <summary>Whether the address says that a confirmation was just recorded.</summary>
+    [Parameter]
+    public bool Confirmed { get; set; }
+
+    /// <summary>How many reports were confirmed, by motive; none when the state asked is another.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<ReportMotive, long>? Motives { get; set; }
 
     /// <summary>The state the address asks for; the open ones when it names none, or one the screen does not offer.</summary>
     internal static ReportState StateOf(string? key) => Enum.GetValues<ReportState>().FirstOrDefault(state => KeyOf(state) == key);

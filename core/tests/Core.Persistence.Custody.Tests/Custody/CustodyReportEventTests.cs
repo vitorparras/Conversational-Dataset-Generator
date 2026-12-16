@@ -8,10 +8,11 @@ public sealed class CustodyReportEventTests
     private static readonly CustodyItem Report = new(CustodyItemKind.Report, 5);
 
     [Fact]
-    public void ReportAndItsRejectionNameTheReportAndTheItem()
+    public void ReportAndItsDecisionNameTheReportAndTheItem()
     {
         var recorded = CustodyEvent.ReportRecorded(3, 5, 9);
         var rejected = CustodyEvent.ReportRejected(4, 5, 9);
+        var confirmed = CustodyEvent.ReportConfirmed(4, 5, 9);
 
         Assert.Equal(
             (CustodyAuthor.Person(3), Report, CustodyStep.ReportRecorded, CustodyReason.AdministrativeAct, "item/9"),
@@ -19,5 +20,8 @@ public sealed class CustodyReportEventTests
         Assert.Equal(
             (CustodyAuthor.Person(4), Report, CustodyStep.ReportRejected, CustodyReason.AdministrativeAct, "item/9"),
             (rejected.Author, rejected.Item, rejected.Step, rejected.Reason, rejected.Reference));
+        Assert.Equal(
+            (CustodyAuthor.Person(4), Report, CustodyStep.ReportConfirmed, CustodyReason.AdministrativeAct, "item/9"),
+            (confirmed.Author, confirmed.Item, confirmed.Step, confirmed.Reason, confirmed.Reference));
     }
 }

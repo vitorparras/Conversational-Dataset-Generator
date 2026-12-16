@@ -49,6 +49,7 @@ internal static class ScreenPaths
     internal const string Reports = "/relatos";
     internal const string Report = "/relatos/{id:long}";
     internal const string ReportRejection = "/relatos/{id:long}/rejeitar";
+    internal const string ReportConfirmation = "/relatos/{id:long}/confirmar";
     internal const string WorkList = "/lista";
     internal const string MarkingItem = "/anotar/itens/{id:long}";
     internal const string MarkingDraft = "/anotar/itens/{id:long}/rascunho";
@@ -82,6 +83,9 @@ internal static class ScreenPaths
 
     /// <summary>The address that confirms the rejection of a report of personal data.</summary>
     internal static string ReportRejectionOf(long id) => $"{ReportOf(id)}/rejeitar";
+
+    /// <summary>The address that confirms a report of personal data, with the other open reports of its item.</summary>
+    internal static string ReportConfirmationOf(long id) => $"{ReportOf(id)}/confirmar";
 
     /// <summary>The address of an item to annotate.</summary>
     internal static string MarkingItemOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/anotar/itens/{id}");

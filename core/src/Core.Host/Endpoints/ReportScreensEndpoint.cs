@@ -12,7 +12,7 @@ namespace Core.Host.Endpoints;
 
 /// <summary>
 /// The queue of the reports of personal data, for the curation of the domain of work: the list with the state and the page in the address, the detail that reads nothing until the text
-/// is asked, and the rejection, confirmed on a page of its own. A report of another domain answers as an address that does not exist.
+/// is asked, and the rejection, confirmed on a page of its own, as the confirmation is in <see cref="ReportConfirmationEndpoint"/>. A report of another domain answers as an address that does not exist.
 /// </summary>
 internal static class ReportScreensEndpoint
 {
@@ -25,6 +25,7 @@ internal static class ReportScreensEndpoint
         _ = endpoints.MapPost(ScreenPaths.Report, OpenAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Curation));
         _ = endpoints.MapGet(ScreenPaths.ReportRejection, ConfirmAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Curation));
         _ = endpoints.MapPost(ScreenPaths.ReportRejection, RejectAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Curation));
+        ReportConfirmationEndpoint.Map(endpoints);
     }
 
     private static async Task<IResult> ListAsync(HttpContext context, [FromServices] PersonalDataReports? reports, [FromServices] ItemDesk? desk)
@@ -42,6 +43,7 @@ internal static class ReportScreensEndpoint
             [nameof(ReportsScreen.State)] = state,
             [nameof(ReportsScreen.Page)] = page,
             [nameof(ReportsScreen.Rejected)] = query.ContainsKey(ReportsScreen.RejectedMark),
+            [nameof(ReportsScreen.Confirmed)] = query.ContainsKey(ReportsScreen.ConfirmedMark),
         };
         if (await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync) is { } domain)
         {
@@ -51,6 +53,7 @@ internal static class ReportScreensEndpoint
             screen[nameof(ReportsScreen.Counts)] = await reports.CountAsync(reader, domain.Id, context.RequestAborted);
             screen[nameof(ReportsScreen.Rows)] = rows.Take(ReportsScreen.Size).ToList();
             screen[nameof(ReportsScreen.HasNext)] = rows.Count > ReportsScreen.Size;
+            screen[nameof(ReportsScreen.Motives)] = state == ReportState.Confirmed ? await reports.CountConfirmedAsync(reader, domain.Id, context.RequestAborted) : null;
         }
 
         return ScreenResult.Of(context, typeof(ReportsScreen), ReportsScreen.Title, screen);
@@ -134,7 +137,7 @@ internal static class ReportScreensEndpoint
     }
 
     // The report of the domain of work with the facts of its item, or the answer in their place. A report the domain does not hold is a refusal the gate writes, as of an item.
-    private static async Task<(Found? Found, IResult? Answer)> FoundAsync(long id, HttpContext context, PersonalDataReports? reports, ItemDesk? desk)
+    internal static async Task<(Found? Found, IResult? Answer)> FoundAsync(long id, HttpContext context, PersonalDataReports? reports, ItemDesk? desk)
     {
         if (reports is null || desk is null)
         {
@@ -157,7 +160,7 @@ internal static class ReportScreensEndpoint
         return (new Found(reports, desk, report, facts) { Reader = person, Domain = domain }, null);
     }
 
-    private static RazorComponentResult<ScreenFrame> Shown(HttpContext context, Found found)
+    internal static RazorComponentResult<ScreenFrame> Shown(HttpContext context, Found found)
     {
         var page = ScreenResult.Of(context, typeof(ReportScreen), ReportScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
@@ -168,8 +171,9 @@ internal static class ReportScreensEndpoint
             [nameof(ReportScreen.Read)] = found.Read,
             [nameof(ReportScreen.Repeated)] = found.Repeated,
             [nameof(ReportScreen.Decided)] = found.Decided,
+            [nameof(ReportScreen.Changed)] = found.Changed,
         });
-        if (found.Repeated || found.Decided)
+        if (found.Repeated || found.Decided || found.Changed)
         {
             page.StatusCode = StatusCodes.Status409Conflict;
         }
@@ -193,7 +197,7 @@ internal static class ReportScreensEndpoint
     }
 
     // What the routes of one report work with: the report, the facts of its item, and what the request made of them.
-    private sealed record Found(PersonalDataReports Reports, ItemDesk Desk, PersonalDataReport Report, ItemDesk.ItemFacts Facts)
+    internal sealed record Found(PersonalDataReports Reports, ItemDesk Desk, PersonalDataReport Report, ItemDesk.ItemFacts Facts)
     {
         public long Reader { get; init; }
 
@@ -204,5 +208,7 @@ internal static class ReportScreensEndpoint
         public bool Repeated { get; init; }
 
         public bool Decided { get; init; }
+
+        public bool Changed { get; init; }
     }
 }

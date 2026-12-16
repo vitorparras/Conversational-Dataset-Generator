@@ -69,7 +69,8 @@ public sealed class GlossaryDoubts
         }
     }
 
-    // Serializable, as the write that changes a text is: the one of the two that commits last, the doubt on the old text or the change that did not see the doubt, is refused and runs again.
+    // Serializable, as the rerun that changes a text is: the one of the two that commits last, the doubt on the old text or the change that did not see the doubt, is refused and runs again.
+    // The confirmation of a report is read committed and holds the item instead: the doubt waits for it, and is refused and runs again.
     private async Task<GlossaryDoubtOutcome> RaiseSealedAsync(int domainId, long personId, NewGlossaryDoubt doubt, CancellationToken cancellationToken)
     {
         var values = Sealed(domainId, personId, doubt);

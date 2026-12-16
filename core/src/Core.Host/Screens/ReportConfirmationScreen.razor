@@ -1,0 +1,162 @@
+@using System.Globalization
+@using Core.Boundary.Text
+@using Core.Host.Endpoints
+@using Core.Ingestion.Pseudonymizing
+@using Core.Persistence.Content.Reporting
+
+<h1>@(Spans().Count > 1 ? SeveralTitle : Title)</h1>
+<p class="status">@Named · Item @Report.ItemId.ToString(CultureInfo.InvariantCulture) · não se desfaz</p>
+@if (NoteOf(Said) is { } note)
+{
+    <Notice Kind="@(Said == Problem.Repeated ? Notice.Tone.Info : Notice.Tone.Error)">@note</Notice>
+}
+@if (Text is not null)
+{
+    <form class="form" method="post" action="@ScreenPaths.ReportConfirmationOf(Report.Id)" data-wait="substituir-espera">
+        <PageDomain />
+        <input type="hidden" name="@ReportsKey" value="@string.Join(';', Spans().Select(KeyOf))" />
+        @foreach (var (span, at) in Spans().Select((span, at) => (span, at + 1)))
+        {
+            <FactList>
+                <Fact Term="@("Trecho" + NumberOf(at))"><mark>@WordsOf(span)</mark></Fact>
+                @if (AreSeveral)
+                {
+                    <Fact Term="Relatos">
+                        @foreach (var report in span)
+                        {
+                            <span>Relato @report.Id.ToString(CultureInfo.InvariantCulture): @ReportMotives.CaptionOf(report.Motive). </span>
+                        }
+                    </Fact>
+                }
+            </FactList>
+            <Field Id="@MarkerKeyOf(at)" Caption="@(Spans().Count > 1 ? $"Entra no lugar do trecho{NumberOf(at)}" : "Entra no lugar")" Options="@(AreSeveral ? Several : Markers)" Value="@Chosen.GetValueOrDefault(KeyOf(span))" Required="true"
+                   Autofocus="@(Said == Problem.Unchosen && !Chosen.ContainsKey(KeyOf(span)))"
+                   Error="@(Said == Problem.Unchosen && !Chosen.ContainsKey(KeyOf(span)) ? UnchosenNote : null)" />
+        }
+        <FactList>
+            <Fact Term="Anotações">@Affected</Fact>
+        </FactList>
+        <WaitNotice Id="substituir-espera" Text="Registrando a decisão; a resposta pode levar alguns segundos." />
+        <div class="actions">
+            <Button Id="substituir" Kind="Button.Look.Danger">@(AreSeveral ? "Registrar as decisões" : "Substituir")</Button>
+            <Button Href="@ScreenPaths.ReportOf(Report.Id)" Kind="Button.Look.Quiet">Voltar</Button>
+        </div>
+    </form>
+}
+else
+{
+    <FactList>
+        <Fact Term="Motivo">@ReportMotives.CaptionOf(Report.Motive)</Fact>
+    </FactList>
+    <form class="form" method="post" action="@ScreenPaths.ReportConfirmationOf(Report.Id)">
+        <PageDomain />
+        <input type="hidden" name="@ItemScreen.SeenKey" value="@Readings.ToString(CultureInfo.InvariantCulture)" />
+        <p id="confirmar-nota" class="field__hint">@ReportScreen.ReadNote</p>
+        <div class="actions">
+            <Button Id="abrir-trecho" Kind="Button.Look.Primary" DescribedBy="confirmar-nota">Abrir o trecho</Button>
+            <Button Href="@ScreenPaths.ReportOf(Report.Id)" Kind="Button.Look.Quiet">Voltar</Button>
+        </div>
+    </form>
+}
+
+@code {
+    /// <summary>What the page says above the question, when the person does not come to it for the first time.</summary>
+    public enum Problem
+    {
+        None,
+        Repeated,
+        Unchosen,
+        Changed,
+        NotRecorded,
+        NotCuration,
+    }
+
+    internal const string Title = "Substituir o trecho?";
+
+    internal const string SeveralTitle = "Substituir os trechos?";
+
+    internal const string ChangedNote = "Os relatos deste item ou o texto dele mudaram, e nada foi gravado: decida de novo pela lista de agora.";
+
+    internal const string NotRecordedNote = "A decisão não foi registrada, e o texto não mudou: tente de novo em instantes.";
+
+    internal const string NotCurationNote = "Você já não é da Curadoria do acervo neste domínio, e nada foi registrado.";
+
+    internal const string UnchosenNote = "Escolha o que entra no lugar deste trecho, ou rejeite o relato.";
+
+    /// <summary>The field with the reports the person saw, the ones of a span together, in the order of the choices.</summary>
+    internal const string ReportsKey = "relatos";
+
+    /// <summary>The choice that keeps the span and rejects its reports, offered when the item has more than one report to decide.</summary>
+    internal const string RejectedChoice = "rejeitar";
+
+    private static readonly Dictionary<string, MarkerKind> Kinds =
+        new(StringComparer.Ordinal) { ["pessoa"] = MarkerKind.Person, ["lugar"] = MarkerKind.Place, ["organizacao"] = MarkerKind.Organization };
+
+    private static readonly Field.Option[] Markers = [new("pessoa", "Pessoa"), new("lugar", "Lugar"), new("organizacao", "Organização")];
+
+    private static readonly Field.Option[] Several = [new("", "Escolha"), .. Markers, new(RejectedChoice, "Nada: rejeitar o relato")];
+
+    /// <summary>The report the person came from.</summary>
+    [Parameter, EditorRequired]
+    public PersonalDataReport Report { get; set; } = null!;
+
+    /// <summary>The pseudonymized text of the item; none until the person asks for it.</summary>
+    [Parameter]
+    public string? Text { get; set; }
+
+    /// <summary>The open reports of the item and what the replacement affects, read with the text.</summary>
+    [Parameter]
+    public OpenItemReports Open { get; set; } = new([], 0);
+
+    /// <summary>What was chosen for each span, by the reports of it.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, string> Chosen { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    /// <summary>How many times the person opened the text of the item, which the button that opens it posts back.</summary>
+    [Parameter]
+    public long Readings { get; set; }
+
+    [Parameter]
+    public Problem Said { get; set; }
+
+    /// <summary>The number that tells the span, and its field, from the others; nothing with a single one.</summary>
+    private string NumberOf(int position) => Spans().Count > 1 ? $" {position.ToString(CultureInfo.InvariantCulture)}" : "";
+
+    /// <summary>The field of the choice of the span in the position given, from one.</summary>
+    internal static string MarkerKeyOf(int position) => $"tipo-{position.ToString(CultureInfo.InvariantCulture)}";
+
+    /// <summary>The kind of the marker of the choice; none for the rejection, and for what the page does not offer.</summary>
+    internal static MarkerKind? KindOf(string choice) => Kinds.TryGetValue(choice, out var kind) ? kind : null;
+
+    private IReadOnlyList<IReadOnlyList<PersonalDataReport>> Spans() => [.. Open.Reports.GroupBy(report => (report.Start, report.End)).Select(span => span.ToList())];
+
+    private bool AreSeveral => Open.Reports.Count > 1;
+
+    private string Named => AreSeveral
+        ? $"Relatos {string.Join(", ", Open.Reports.Select(report => report.Id).Order())}"
+        : $"Relato {Report.Id.ToString(CultureInfo.InvariantCulture)}";
+
+    private string Affected => (Stale: Open.Annotations, AreSeveral) switch
+    {
+        (0, _) => "Nenhuma anotação de trecho fica desatualizada",
+        (1, false) => "1 anotação de trecho fica desatualizada",
+        (1, true) => "1 anotação de trecho fica desatualizada se algum trecho for substituído",
+        (var many, false) => $"{many.ToString(CultureInfo.InvariantCulture)} anotações de trecho ficam desatualizadas",
+        (var many, true) => $"{many.ToString(CultureInfo.InvariantCulture)} anotações de trecho ficam desatualizadas se algum trecho for substituído",
+    };
+
+    private static string KeyOf(IReadOnlyList<PersonalDataReport> span) => string.Join(',', span.Select(report => report.Id.ToString(CultureInfo.InvariantCulture)));
+
+    private static string? NoteOf(Problem said) => said switch
+    {
+        Problem.Repeated => ItemScreen.RepeatedNote,
+        Problem.Changed => ChangedNote,
+        Problem.NotRecorded => NotRecordedNote,
+        Problem.NotCuration => NotCurationNote,
+        _ => null,
+    };
+
+    // The limits are counted in code points, of the text the reports were made on, which is the one shown.
+    private string WordsOf(IReadOnlyList<PersonalDataReport> span) =>
+        string.Concat(new TextBoundaries().CodePoints(Text!).Take(span[0].End).Skip(span[0].Start));
+}

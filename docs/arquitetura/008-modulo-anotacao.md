@@ -23,8 +23,9 @@ origem do rótulo, e que nenhum rótulo fora da taxonomia carregada é aceito
 digitação que vira categoria nova em silêncio faz a medida de concordância mentir.
 
 Consome o material pseudonimizado e a taxonomia do domínio. Produz anotações: pessoa, alvo,
-categoria, versão da taxonomia, origem, momento. O texto não muda nesta etapa, e anotação gravada
-não é reescrita ([0016](../decisoes/0016-mudanca-de-taxonomia-com-anotacao-existente.md)).
+categoria, versão da taxonomia, origem, momento. O texto só muda nesta etapa quando a Curadoria
+confirma um relato ([017](017-telas-reversao-esvaziamento-e-relatos.md)), e anotação gravada não é
+reescrita ([0016](../decisoes/0016-mudanca-de-taxonomia-com-anotacao-existente.md)).
 
 O núcleo grava as categorias na ordem da versão. No empate, a principal é a primeira nessa ordem
 ([0031](../decisoes/0031-desempate-da-principal.md)), gravada como valor e marcada como derivada,

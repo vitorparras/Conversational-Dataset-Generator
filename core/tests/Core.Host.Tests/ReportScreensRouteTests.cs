@@ -157,13 +157,13 @@ public sealed class ReportScreensRouteTests
         var (report, item) = await ReportedAsync(world);
         _ = await world.PostAsync(ScreenPaths.ReportOf(report), Seen(0));
         _ = await world.PostAsync(ScreenPaths.ReportRejectionOf(report), Nothing);
+        var (confirmed, another) = await ReportedAsync(world);
+        var asked = await world.PostAsync(ScreenPaths.ReportConfirmationOf(confirmed), Seen(0));
+        var decided = await world.PostAsync(ScreenPaths.ReportConfirmationOf(confirmed), Replacing(confirmed));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.SeeOther), (asked.Status, decided.Status));
+        Assert.DoesNotContain(Span, decided.Location, StringComparison.Ordinal);
         await world.Submissions.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-auditoria', 'Auditoria')");
         var auditor = long.Parse(await world.ScalarAsync("SELECT id::text FROM public.person WHERE name = 'zqx-auditoria'"), CultureInfo.InvariantCulture);
-
-        // No screen records the confirmation yet, so the chain takes it here by hand.
-        await world.Submissions.Database.RunAsOwnerAsync(
-            "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
-            + $"VALUES ({world.Curator}, false, 'report', {report}, 'report_confirmed', 'administrative_act', 'item/{item}')");
 
         var events = await world.GetAsync(ScreenPaths.Events, auditor);
         var refusals = await world.GetAsync($"{ScreenPaths.Events}?{EventsScreen.RefusalsKey}={EventsScreen.Yes}", auditor);
@@ -172,7 +172,7 @@ public sealed class ReportScreensRouteTests
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.NotFound), (events.Status, queue.Status));
         Assert.Contains($"Relatou dado pessoal no item {item} (relato {report})", events.Page, StringComparison.Ordinal);
         Assert.Contains($"Rejeitou o relato {report}, do item {item}", events.Page, StringComparison.Ordinal);
-        Assert.Contains($"Confirmou o relato {report}, do item {item}", events.Page, StringComparison.Ordinal);
+        Assert.Contains($"Confirmou o relato {confirmed}, do item {another}", events.Page, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.OK, refusals.Status);
         Assert.DoesNotContain($"relato {report}", refusals.Page, StringComparison.Ordinal);
         Assert.DoesNotContain(Span, events.Page, StringComparison.Ordinal);
@@ -182,6 +182,12 @@ public sealed class ReportScreensRouteTests
     }
 
     private static readonly Dictionary<string, string> Nothing = [];
+
+    private static Dictionary<string, string> Replacing(long report) => new(StringComparer.Ordinal)
+    {
+        [ReportConfirmationScreen.ReportsKey] = report.ToString(CultureInfo.InvariantCulture),
+        [ReportConfirmationScreen.MarkerKeyOf(1)] = "pessoa",
+    };
 
     private static Dictionary<string, string> Seen(int readings) => new(StringComparer.Ordinal) { [ItemScreen.SeenKey] = readings.ToString(CultureInfo.InvariantCulture) };
 

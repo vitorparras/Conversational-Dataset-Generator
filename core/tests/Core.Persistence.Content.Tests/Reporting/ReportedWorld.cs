@@ -27,7 +27,7 @@ internal sealed class ReportedWorld : IAsyncDisposable
 
     private long before;
 
-    private ReportedWorld(AssignmentWorld people, long item)
+    internal ReportedWorld(AssignmentWorld people, long item)
     {
         People = people;
         Item = item;

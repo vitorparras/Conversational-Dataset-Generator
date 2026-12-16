@@ -38,7 +38,7 @@ public sealed partial class MarkingTwoTabsRouteTests
 
         Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.Conflict, HttpStatusCode.SeeOther), (first.Status, second.Status, again.Status));
         Assert.Contains(MarkingForm.AnotherRecorded, second.Page, StringComparison.Ordinal);
-        Assert.Contains($"id=\"{RecordedAnnotation.Id}\"", second.Page, StringComparison.Ordinal);
+        Assert.Contains($"id=\"{KeptMarking.Id}\"", second.Page, StringComparison.Ordinal);
         Assert.NotEqual(opening, OpeningOf(second));
         Assert.Equal(["item|zqx-cat-a|-"], before);
         Assert.Equal(["item|zqx-cat-a|-", "item|zqx-cat-b|-"], await world.ReadAsync(Rows));

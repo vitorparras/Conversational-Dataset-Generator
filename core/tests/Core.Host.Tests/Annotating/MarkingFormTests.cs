@@ -197,7 +197,7 @@ public sealed class MarkingFormTests
 
         var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = AllThree, Refused = MarkingForm.Problem.AnotherRecorded, Recorded = recorded });
 
-        var listed = page.GetElementById(RecordedAnnotation.Id)!.TextContent;
+        var listed = page.GetElementById(KeptMarking.Id)!.TextContent;
         Assert.All(["Item 7", LabelOf("zqx-cat-b"), "Eixo ZQX", "O alvo inteiro"], said => Assert.Contains(said, listed, StringComparison.Ordinal));
         Assert.DoesNotContain(LabelOf("zqx-cat-a1"), listed, StringComparison.Ordinal);
         Assert.Equal(6, page.QuerySelectorAll("input[checked]").Length);
@@ -211,7 +211,7 @@ public sealed class MarkingFormTests
 
         var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = AllThree, Refused = MarkingForm.Problem.AnotherRecorded, Recorded = recorded });
 
-        var listed = page.GetElementById(RecordedAnnotation.Id)!.TextContent;
+        var listed = page.GetElementById(KeptMarking.Id)!.TextContent;
         Assert.Contains("Material inteiro", listed, StringComparison.Ordinal);
         Assert.Contains(reason.Label, listed, StringComparison.Ordinal);
         Assert.DoesNotContain("Categorias", listed, StringComparison.Ordinal);

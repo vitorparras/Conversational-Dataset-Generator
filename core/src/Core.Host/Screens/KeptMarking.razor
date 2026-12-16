@@ -11,8 +11,8 @@
         }
         else
         {
-            <Fact Term="Categorias">@string.Join("; ", Lines(Shown.Categories).Select(LabelOf))</Fact>
-            <Fact Term="Principal">@(Shown.PrincipalDerived is true ? $"Empate entre as marcadas, com {LabelOf(Shown.Principal)} como principal" : LabelOf(Shown.Principal))</Fact>
+            <Fact Term="Categorias">@string.Join("; ", Lines(Shown.Categories).Select(NamedBy))</Fact>
+            <Fact Term="Principal">@(Shown.PrincipalDerived is true ? $"Empate entre as marcadas, com {NamedBy(Shown.Principal)} como principal" : NamedBy(Shown.Principal))</Fact>
             @foreach (var axis in Lines(Shown.AxisValues).Select(line => line.Split('/')))
             {
                 var declared = InForce.Axes.FirstOrDefault(one => one.Id == axis[0]);
@@ -34,7 +34,7 @@
     [Parameter, EditorRequired]
     public Taxonomy InForce { get; set; } = null!;
 
-    private string? LabelOf(string? category) => InForce.Categories.FirstOrDefault(one => one.Id == category)?.Label ?? category;
+    private string? NamedBy(string? id) => InForce.Categories.FirstOrDefault(one => one.Id == id)?.Label ?? id;
 
     private static string CaptionOf(IReadOnlyList<TaxonomyOption> options, string chosen) => options.FirstOrDefault(option => option.Id == chosen)?.Label ?? chosen;
 

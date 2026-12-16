@@ -1,9 +1,10 @@
+using AngleSharp.Html.Dom;
 using Core.Host.Screens;
 using Core.Persistence.Content.Criteria;
 
 namespace Core.Host.Tests.Annotation;
 
-/// <summary>The form of a decision of criterion rendered as the server renders it, before any route: how the list of what can be replaced names each decision.</summary>
+/// <summary>The form of a decision of criterion rendered as the server renders it, before any route: how the list of what can be replaced names each decision, and what a refusal says and keeps.</summary>
 public sealed class CriterionScreenTests
 {
     private static readonly DateTimeOffset Moment = new(2026, 12, 1, 22, 30, 0, TimeSpan.Zero);
@@ -26,4 +27,42 @@ public sealed class CriterionScreenTests
 
         Assert.Equal($"Decisão 0007 · {opening}{shown}", page.QuerySelector("option[value='7']")?.TextContent);
     }
+
+    [Theory]
+    [InlineData(CriterionScreen.Problem.NotRecorded, "a decisão não pôde ser gravada")]
+    [InlineData(CriterionScreen.Problem.NotCuration, "você já não é da Curadoria do acervo neste domínio")]
+    public async Task RefusalWithNoDecisionReadSaysWhyAndKeepsTheChoiceByItsNumber(CriterionScreen.Problem refused, string said)
+    {
+        var page = await RefusedAsync(refused, replaces: 7);
+
+        Assert.Contains(said, page.QuerySelector("[role='alert']")?.TextContent, StringComparison.Ordinal);
+        Assert.Equal("Decisão 0007", page.QuerySelector("option[value='7'][selected]")?.TextContent);
+    }
+
+    [Theory]
+    [InlineData(CriterionScreen.Problem.NotInForce, 7)]
+    [InlineData(CriterionScreen.Problem.NotRecorded, 0)]
+    [InlineData(CriterionScreen.Problem.NotRecorded, null)]
+    public async Task ChoiceThatCannotBeMadeIsNotOffered(CriterionScreen.Problem refused, int? replaces)
+    {
+        var page = await RefusedAsync(refused, replaces);
+
+        Assert.Equal("Nenhuma", Assert.Single(page.QuerySelectorAll("option")).TextContent);
+    }
+
+    [Fact]
+    public async Task ChoiceThatWasReadIsOfferedOnce()
+    {
+        var page = await RefusedAsync(CriterionScreen.Problem.NotRecorded, 7, new CriterionDecision(7, Moment, "zqx-pergunta", "zqx-decisao", "zqx-razao"));
+
+        Assert.Equal("Decisão 0007 · zqx-pergunta", Assert.Single(page.QuerySelectorAll("option[value='7']")).TextContent);
+    }
+
+    private static Task<IHtmlDocument> RefusedAsync(CriterionScreen.Problem refused, long? replaces, params CriterionDecision[] inForce) =>
+        ScreenPattern.DocumentAsync(typeof(CriterionScreen), new Dictionary<string, object?>
+        {
+            [nameof(CriterionScreen.Draft)] = new CriterionDraft("zqx-pergunta", "zqx-decisao", "zqx-razao", replaces),
+            [nameof(CriterionScreen.Refused)] = refused,
+            [nameof(CriterionScreen.InForce)] = inForce,
+        });
 }

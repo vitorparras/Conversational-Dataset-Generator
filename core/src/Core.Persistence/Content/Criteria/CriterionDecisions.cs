@@ -87,6 +87,11 @@ public sealed class CriterionDecisions
             {
                 return CriterionOutcome.NotInForce;
             }
+            catch (PostgresException refused) when (refused.ConstraintName == "criterion_decided_by_the_curation")
+            {
+                // The grant ended after it was read above, and the database is the one that saw it.
+                return CriterionOutcome.NotCuration;
+            }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return CriterionOutcome.Recorded;

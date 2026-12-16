@@ -14,6 +14,10 @@
     {
         <Notice Kind="Notice.Tone.Error">a decisão não pôde ser gravada, e nada foi registrado; tente de novo em instantes.</Notice>
     }
+    else if (Refused == Problem.NotCuration)
+    {
+        <Notice Kind="Notice.Tone.Error">você já não é da Curadoria do acervo neste domínio, e nada foi registrado; quem administra o sistema é quem concede.</Notice>
+    }
     <p class="field__hint">Escreva sem dado pessoal: quem anota lê este texto.</p>
     <Field Id="@QuestionField" Caption="Pergunta" Rows="2" Value="@Draft.Question" Required="true" Error="@MissingIn(Draft.Question, "Diga a pergunta que a decisão responde.")"
            Autofocus="@(FirstRefused is null or QuestionField)" />
@@ -47,6 +51,9 @@
 
         /// <summary>The key could not be read or the chain is broken; the same form can be sent again.</summary>
         NotRecorded,
+
+        /// <summary>Who sent it is no longer of the curation of the domain.</summary>
+        NotCuration,
     }
 
     /// <summary>The title of the page and of its entry in the menu.</summary>
@@ -86,7 +93,13 @@
     private string? MissingIn(string? typed, string said) => Refused == Problem.Incomplete && string.IsNullOrWhiteSpace(typed) ? said : null;
 
     private IReadOnlyList<Field.Option> ReplacedOptions() =>
-        [new("", "Nenhuma"), .. InForce.Select(decision => new Field.Option(decision.Id.ToString(CultureInfo.InvariantCulture), $"{CriteriaList.NameOf(decision.Id)} · {Shortened(decision.Question)}"))];
+        [new("", "Nenhuma"), .. ChosenNotRead(), .. InForce.Select(decision => new Field.Option(decision.Id.ToString(CultureInfo.InvariantCulture), $"{CriteriaList.NameOf(decision.Id)} · {Shortened(decision.Question)}"))];
+
+    /// <summary>The choice made when the decisions were not read, by its number alone, so that the form sent again still replaces what was chosen.</summary>
+    private IEnumerable<Field.Option> ChosenNotRead() =>
+        Refused is Problem.NotRecorded or Problem.NotCuration && Draft.Replaces is { } chosen and > 0 && InForce.All(decision => decision.Id != chosen)
+            ? [new(chosen.ToString(CultureInfo.InvariantCulture), CriteriaList.NameOf(chosen))]
+            : [];
 
     /// <summary>The text as the name of a choice, cut when it is long.</summary>
     internal static string Shortened(string text) => text.Length <= LongestCaption ? text : $"{TextOpening.Of(text, LongestCaption)}…";

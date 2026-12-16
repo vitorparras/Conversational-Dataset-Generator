@@ -8,7 +8,8 @@
 > a de trecho cujo texto mudou, a `content.assignment`, quem anota cada item, a
 > `content.annotation_draft`, o marcado e ainda não gravado, a `content.criterion_decision`, as
 > decisões de critério, e a `content.glossary_entry`, os verbetes do glossário, ambas com data,
-> autor e o que cada registro substitui.
+> autor e o que cada registro substitui. A `content.personal_data_report` guarda os relatos de dado
+> pessoal e a decisão de cada um.
 > Da sugestão só existe o mecanismo de exercício, e a seleção de um trecho a anotar, na tela, ainda
 > não existe. Ver a [anotação](../roadmap/007-anotacao.md).
 

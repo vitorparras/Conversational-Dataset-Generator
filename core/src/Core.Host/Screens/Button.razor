@@ -1,6 +1,6 @@
 @if (Href is null)
 {
-    <button id="@Id" class="@Classes" type="@Type" name="@Name" value="@Value" disabled="@Disabled" aria-describedby="@DescribedBy" data-shortcut="@Shortcut" aria-keyshortcuts="@Shortcut">@ChildContent@Key</button>
+    <button id="@Id" class="@Classes" type="@Type" name="@Name" value="@Value" form="@Form" disabled="@Disabled" aria-describedby="@DescribedBy" data-shortcut="@Shortcut" aria-keyshortcuts="@Shortcut">@ChildContent@Key</button>
 }
 else
 {
@@ -34,6 +34,10 @@ else
 
     [Parameter]
     public string? Value { get; set; }
+
+    /// <summary>The identifier of the form the button sends, when it stands outside of it; the form around it otherwise.</summary>
+    [Parameter]
+    public string? Form { get; set; }
 
     /// <summary>Where the action goes when it is a link rather than a button of a form.</summary>
     [Parameter]

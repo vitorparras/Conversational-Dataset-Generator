@@ -556,6 +556,12 @@ public sealed record CustodyEvent
     internal static CustodyEvent AssignmentRefused(CustodyAuthor author, long itemId, long personId) =>
         new(author, new CustodyItem(CustodyItemKind.ItemText, itemId), CustodyStep.AssignmentRefused, CustodyReason.AssigneeWithoutGrant) { Reference = PersonReference(personId) };
 
+    /// <summary>The event of a report of personal data, by the person who annotates: the item is the report and the reference the item of the text. The span and the motive never go in the event.</summary>
+    internal static CustodyEvent ReportRecorded(long personId, long reportId, long itemId) => AboutReport(personId, reportId, itemId, CustodyStep.ReportRecorded);
+
+    /// <summary>The event of a report found not to be personal data, by the person who curates the domain, as <see cref="ReportRecorded"/>.</summary>
+    internal static CustodyEvent ReportRejected(long personId, long reportId, long itemId) => AboutReport(personId, reportId, itemId, CustodyStep.ReportRejected);
+
     /// <summary>The event of a request of the rerun of the sanitization, by the person who asked; the item is the request and the reference the version it reruns to.</summary>
     internal static CustodyEvent SanitizationRerun(long personId, long rerunId, string version) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.SanitizationRerun, rerunId), CustodyStep.SanitizationRerun, CustodyReason.AdministrativeAct)
@@ -636,6 +642,12 @@ public sealed record CustodyEvent
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.DomainRewrapped, CustodyReason.AdministrativeAct);
     }
+
+    private static CustodyEvent AboutReport(long personId, long reportId, long itemId, CustodyStep step) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Report, reportId), step, CustodyReason.AdministrativeAct)
+        {
+            Reference = string.Create(CultureInfo.InvariantCulture, $"item/{itemId}"),
+        };
 
     private static string PersonReference(long personId) => string.Create(CultureInfo.InvariantCulture, $"pessoa/{personId}");
 

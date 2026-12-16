@@ -1,8 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
+using Core.Host.Endpoints;
 
 namespace Core.Host.Tests.Browser.Fixtures;
 
-/// <summary>The host of the screens of the reversal with its two people of the curation, started once for the tests of a class and discarded with it.</summary>
+/// <summary>The host of the screens of the reversal and of the reports with its two people of the curation, started once for the tests of a class and discarded with it.</summary>
 [SuppressMessage("Design", "CA1515", Justification = "xunit builds the class fixture and the public test classes take it in their constructors.")]
 public sealed class ReversalHostFixture : IAsyncLifetime
 {
@@ -12,7 +13,7 @@ public sealed class ReversalHostFixture : IAsyncLifetime
 
     internal ScreenHost Host => Case.Host;
 
-    public async ValueTask InitializeAsync() => host = await ReversalCase.StartAsync(CancellationToken.None);
+    public async ValueTask InitializeAsync() => host = await ReversalCase.StartAsync(ReportScreensEndpoint.Map, CancellationToken.None);
 
     public async ValueTask DisposeAsync()
     {

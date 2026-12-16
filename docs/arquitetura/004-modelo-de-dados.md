@@ -58,6 +58,10 @@ aparece e um exemplo sintético; quando o uso comum dá outro sentido ao termo, 
 distinção entre os dois. Guarda quem escreveu e o instante em que o banco o gravou, e cresce e se
 substitui como a decisão de critério.
 
+O **relato** de dado pessoal aponta o trecho de um item e a versão do texto em que foi visto, com um
+motivo de lista fechada, quem relatou e quando. Nasce aberto e recebe uma decisão só, com quem
+decidiu; o trecho nunca é copiado para ele.
+
 A **medição** é um número com contexto: qual métrica, sobre qual recorte, em que momento, com quais
 anotações dentro. Guardá-la, em vez de recalcular quando perguntarem, é o que permite dizer que a
 qualidade mudou, e o contexto é o que leva quem recebe ao mesmo número.

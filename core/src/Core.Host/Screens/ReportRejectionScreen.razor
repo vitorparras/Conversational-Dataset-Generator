@@ -1,0 +1,38 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Reporting
+
+<h1>@Title</h1>
+<p class="status">Relato @Number · Item @Report.ItemId.ToString(CultureInfo.InvariantCulture) · o relato fecha e não volta</p>
+@if (NotRecorded)
+{
+    <Notice Kind="Notice.Tone.Error">@NotRecordedNote</Notice>
+}
+<FactList>
+    <Fact Term="Motivo">@ReportMotives.CaptionOf(Report.Motive)</Fact>
+    <Fact Term="Texto">Fica como está</Fact>
+    <Fact Term="Anotações">Nenhuma muda</Fact>
+</FactList>
+<form class="form" method="post" action="@ScreenPaths.ReportRejectionOf(Report.Id)" data-wait="rejeitar-espera">
+    <PageDomain />
+    <WaitNotice Id="rejeitar-espera" Text="Rejeitando o relato; a resposta pode levar alguns segundos." />
+    <div class="actions">
+        <Button Id="rejeitar" Kind="Button.Look.Primary">Rejeitar</Button>
+        <Button Href="@ScreenPaths.ReportOf(Report.Id)" Kind="Button.Look.Quiet">Voltar</Button>
+    </div>
+</form>
+
+@code {
+    internal const string Title = "Rejeitar o relato?";
+
+    internal const string NotRecordedNote = "O relato não foi rejeitado: tente de novo em instantes.";
+
+    [Parameter, EditorRequired]
+    public PersonalDataReport Report { get; set; } = null!;
+
+    /// <summary>Whether the chain did not take the event, so that the report is still open.</summary>
+    [Parameter]
+    public bool NotRecorded { get; set; }
+
+    private string Number => Report.Id.ToString(CultureInfo.InvariantCulture);
+}

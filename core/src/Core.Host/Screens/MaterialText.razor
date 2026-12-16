@@ -7,6 +7,7 @@
     <section aria-labelledby="@HeadingId">
         <h2 id="@HeadingId" tabindex="-1">Bloco @Shown.Block de @Count</h2>
         <ScopeNote Shown="Shown.Scope" />
+        <ReportOpening Shown="Shown" />
         <form class="filter" role="search" method="post" action="@Action" data-swap="@RegionId" aria-label="Buscar e ordenar o material">
             <PageDomain />
             <TextFields Shown="Shown" />
@@ -25,7 +26,7 @@
                 <Notice Kind="Notice.Tone.Info">@RepeatedNote</Notice>
             }
             <form class="form" method="post" action="@Action" data-swap="@RegionId">
-                @Carried(Shown.Block)
+                <BlockFields Shown="Shown" Block="Shown.Block" />
                 <p id="texto-nota" class="field__hint">@OpenNote</p>
                 <div class="actions"><Button Id="abrir-bloco" Kind="Button.Look.Secondary" DescribedBy="texto-nota">Abrir o bloco</Button></div>
             </form>
@@ -84,12 +85,12 @@
             <nav class="pager" aria-label="Blocos do material">
                 @if (Shown.Block > 1)
                 {
-                    <form method="post" action="@Action" data-swap="@RegionId">@Carried(Shown.Block - 1)<Button Id="bloco-anterior" Kind="Button.Look.Secondary">Bloco anterior</Button></form>
+                    <form method="post" action="@Action" data-swap="@RegionId"><BlockFields Shown="Shown" Block="@(Shown.Block - 1)" /><Button Id="bloco-anterior" Kind="Button.Look.Secondary">Bloco anterior</Button></form>
                 }
                 <span aria-current="page">Bloco @Shown.Block de @Count, @MaterialBlocks.Size por bloco</span>
                 @if (Shown.Block < Count)
                 {
-                    <form method="post" action="@Action" data-swap="@RegionId">@Carried(Shown.Block + 1)<Button Id="bloco-proximo" Kind="Button.Look.Secondary">Próximo bloco</Button></form>
+                    <form method="post" action="@Action" data-swap="@RegionId"><BlockFields Shown="Shown" Block="@(Shown.Block + 1)" /><Button Id="bloco-proximo" Kind="Button.Look.Secondary">Próximo bloco</Button></form>
                 }
             </nav>
         }
@@ -187,26 +188,6 @@
     private IReadOnlyList<Field.Option> AuthorOptions() => [new("", "Todas"), .. Shown.Authors.Select(marker => new Field.Option(marker, marker))];
 
     private string Action => ScreenPaths.MarkingItemOf(Shown.Target);
-
-    // What a form of a block posts: the block, the readings the page saw, and the order, the author and the term asked, so that the block keeps them.
-    private RenderFragment Carried(int block) =>
-        @<text>
-            <PageDomain />
-            <TextFields Shown="Shown" />
-            <input type="hidden" name="@BlockKey" value="@block.ToString(CultureInfo.InvariantCulture)" />
-            @if (Shown.ByNewest)
-            {
-                <input type="hidden" name="@OrderKey" value="@NewestFirst" />
-            }
-            @if (Shown.Author is { } author)
-            {
-                <input type="hidden" name="@AuthorKey" value="@author" />
-            }
-            @if (Shown.Search is { } term)
-            {
-                <input type="hidden" name="@SearchKey" value="@term" />
-            }
-        </text>;
 
     // The head of each item by its form: the message by its author's marker and what it answers, the comment by its author's marker, or as not declared when it was written without one, the section and the passage by their place.
     private string Heading(MaterialPart part) => (part.Form, part.Structure) switch

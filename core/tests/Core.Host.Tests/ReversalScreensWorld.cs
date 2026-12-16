@@ -6,7 +6,9 @@ using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Writing;
+using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Domains;
@@ -115,14 +117,16 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other, people.Curator])))
                 .AddSingleton(new DomainListing(source)).AddSingleton(new TaxonomyVersions(source)).AddSingleton(new TaxonomiesInForce())
-                .AddSingleton(new ItemListing(source)).AddSingleton(new PersonRegistry(source))
+                .AddSingleton(new ItemListing(source)).AddSingleton(new PersonRegistry(source)).AddSingleton(new PersonalDataReports(source, clock)).AddSingleton(new AccessSeries(source))
                 .AddSingleton(provider => refusals ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>()) : null!),
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
                 BatchRoutes.Map(routes);
+                ReportScreensEndpoint.Map(routes);
                 MarkingScreensEndpoint.Map(routes);
                 CodebookScreensEndpoint.Map(routes);
+                EventsScreensEndpoint.Map(routes);
             },
             Token);
         return new ReversalScreensWorld(submissions, host, people, clock, key);

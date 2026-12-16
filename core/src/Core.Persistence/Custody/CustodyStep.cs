@@ -211,4 +211,13 @@ public enum CustodyStep
 
     /// <summary>An entry of the glossary was refused because its example occurs in the material: the item is the domain, the author who asked, and nothing says which example nor where.</summary>
     GlossaryExampleRefused,
+
+    /// <summary>A person who annotates reported personal data in a span of an item: the item of the event is the report and the reference the item of the text, never the span.</summary>
+    ReportRecorded,
+
+    /// <summary>A report of personal data was found to be one, by who curates the domain, with the same reference.</summary>
+    ReportConfirmed,
+
+    /// <summary>A report of personal data was found not to be one, by who curates the domain, with the same reference; the text stays as it was.</summary>
+    ReportRejected,
 }

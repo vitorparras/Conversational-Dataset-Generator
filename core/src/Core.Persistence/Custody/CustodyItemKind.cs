@@ -53,4 +53,7 @@ public enum CustodyItemKind
 
     /// <summary>An annotation, by its identifier: what its recording is about.</summary>
     Annotation,
+
+    /// <summary>A report of personal data, by its identifier: what its recording and its decision are about.</summary>
+    Report,
 }

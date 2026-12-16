@@ -1,0 +1,11 @@
+@using Core.Host.Endpoints
+
+<form id="@FormId" method="post" action="@ScreenPaths.MarkingItemOf(Shown.Target)" data-swap="@MaterialText.RegionId"><BlockFields Shown="Shown" Block="Shown.Block" /></form>
+
+@code {
+    /// <summary>The form the button of the report sends from beside the annotation: it stands in the region, so that it always says the block and the readings the region shows.</summary>
+    internal const string FormId = "relato-abrir";
+
+    [Parameter, EditorRequired]
+    public MaterialText.View Shown { get; set; } = null!;
+}

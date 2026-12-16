@@ -10,14 +10,22 @@
 {
     <Notice Kind="@(Recorded == Outcome.Now ? Notice.Tone.Success : Notice.Tone.Info)">@(Recorded == Outcome.Now ? RecordedNow : RecordedBefore)</Notice>
 }
+@if (Reported)
+{
+    <Notice Kind="Notice.Tone.Success">@ReportRegion.Sent</Notice>
+}
 <div class="anotar">
     @if (Criteria is not null)
     {
-        <CriteriaRegion Shown="Criteria" Item="View.Target" Opening="@View.Opening" />
+        <CriteriaRegion Shown="Criteria" Item="View.Target" Opening="@View.Opening"><ReportOpening Shown="View" /></CriteriaRegion>
     }
     else if (Glossary is not null)
     {
-        <GlossaryRegion Shown="Glossary" Item="View.Target" Opening="@View.Opening" />
+        <GlossaryRegion Shown="Glossary" Item="View.Target" Opening="@View.Opening"><ReportOpening Shown="View" /></GlossaryRegion>
+    }
+    else if (Report is not null && Texts is not null && Form is not null)
+    {
+        <ReportRegion Shown="View" Report="Report" Pieces="Form.Read.Reportable" Texts="Texts" Term="@Term" />
     }
     else
     {
@@ -63,6 +71,14 @@
     /// <summary>The glossary, consulted in the place of the text; none when the text is shown.</summary>
     [Parameter]
     public GlossaryList.View? Glossary { get; set; }
+
+    /// <summary>The report of personal data, made in the place of the text; none when the text is shown.</summary>
+    [Parameter]
+    public ReportRegion.Given? Report { get; set; }
+
+    /// <summary>Whether the address says that a report was just sent.</summary>
+    [Parameter]
+    public bool Reported { get; set; }
 
     /// <summary>The form beside the text; none when the domain has no taxonomy loaded.</summary>
     [Parameter]

@@ -3,8 +3,8 @@
 > Descrição. 2026-11-04.
 > Estado no código: a N1 lista o que cada pessoa tem a anotar (#619); a N2 lê o item (#126) e grava
 > a anotação pelo formulário (#127, #1388), com o rascunho do que ainda não foi gravado (#128), para
-> o item ou o material inteiro, com o escopo da leitura (#129) e os trechos de apoio (#130); as
-> rotas estão em `core/src/Core.Host/Endpoints/`.
+> o item ou o material inteiro, com o escopo da leitura (#129) e os trechos de apoio (#130), e
+> relata dado pessoal (#131); as rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de teclado são da
 [0010](../decisoes/0010-tecnologia-da-interface.md); os padrões comuns, da
@@ -126,6 +126,16 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - Trecho cujo texto mudou desde a marcação fica na lista como "Não resolve", e a gravação é recusada
   até ele sair dali ou ser marcado de novo. Também é recusado o apoio de outro item quando o alvo é
   só o item. Nos dois casos o que foi marcado volta na página.
+
+## O relato de dado pessoal na N2 (#131)
+
+- "Relatar dado pessoal" troca a região do texto pelas frases do bloco aberto, cada uma com uma
+  caixa, e por um motivo da lista fechada, sem campo livre. O formulário da anotação fica como está.
+- Cada frase marcada vira um relato aberto na fila da Curadoria, a U2
+  ([017](017-telas-reversao-esvaziamento-e-relatos.md)); o item não muda. Reenviar o mesmo não cria
+  outro.
+- Montar as frases lê o bloco, e a leitura é registrada. Envio incompleto devolve as marcas e o erro
+  no grupo que falta. Item não atribuído a quem relata responde como endereço que não existe.
 
 ## Observações
 

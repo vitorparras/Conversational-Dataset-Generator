@@ -63,10 +63,10 @@ internal static class GlossaryScreensEndpoint
             return PageRedirect.Of(context, $"{ScreenPaths.Glossary}?{RecordedMark}");
         }
 
-        // The gate lets only the curation through: one whose function changed since answers as a route that is not there.
+        // Who left the curation after the gate gets the form as typed, with no entry nor doubt of the domain shown to them.
         if (recording?.Outcome is GlossaryOutcome.NotCuration)
         {
-            return ScreenResult.NotFound(context);
+            return Asking(context, ([], doubts with { Open = null }), draft, GlossaryEntryScreen.Problem.NotCuration);
         }
 
         var entries = await acting.Desk.ReadGlossaryAsync(acting.Author, acting.Domain.Id, context.RequestAborted);
@@ -105,7 +105,12 @@ internal static class GlossaryScreensEndpoint
             [nameof(GlossaryEntryScreen.Doubts)] = read.Doubts,
             [nameof(GlossaryEntryScreen.Recorded)] = HttpMethods.IsGet(context.Request.Method) && context.Request.Query.ContainsKey(RecordedMark),
         });
-        page.StatusCode = problem == GlossaryEntryScreen.Problem.NotRecorded ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
+        page.StatusCode = problem switch
+        {
+            GlossaryEntryScreen.Problem.NotRecorded => StatusCodes.Status503ServiceUnavailable,
+            GlossaryEntryScreen.Problem.NotCuration => StatusCodes.Status403Forbidden,
+            _ => StatusCodes.Status200OK,
+        };
         return page;
     }
 }

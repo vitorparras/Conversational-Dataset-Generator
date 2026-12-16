@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
+using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Writing;
@@ -141,6 +142,29 @@ public sealed class GlossaryDoubtRouteTests
         Assert.Contains(DoubtList.Unread, listed.Page, StringComparison.Ordinal);
         Assert.Contains("nada foi registrado", fromIt.Page, StringComparison.Ordinal);
         Assert.Equal("1", await world.ScalarAsync(Entries));
+    }
+
+    [DatabaseFact]
+    public async Task WhoLeavesTheCurationAfterTheGateGetsTheEntryAsTypedAndReadsNothing()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        _ = await world.PostAsync(ScreenPaths.Glossary, Typed(doubt: ""));
+        _ = await RaisedAsync(world, Term);
+        world.BeforeTheNextKey(() => world.Submissions.Database.RunAsOwnerAsync(
+            $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {world.Curator} AND domain_id = {SubmissionWorld.Domain}"));
+        var typed = Typed(doubt: "1");
+        typed[GlossaryEntryScreen.TermField] = "zqx-digitado";
+        typed[GlossaryEntryScreen.ReplacesField] = "1";
+
+        var refused = await world.PostAsync(ScreenPaths.Glossary, typed);
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
+        Assert.Contains("você já não é da Curadoria do acervo neste domínio, e nada foi registrado", refused.Page, StringComparison.Ordinal);
+        Assert.Contains("zqx-digitado", refused.Page, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"1\" selected>Verbete 1</option>", refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(Term, refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx-termo", refused.Page, StringComparison.Ordinal);
+        Assert.Equal(("1", "1"), (await world.ScalarAsync(Open), await world.ScalarAsync(Entries)));
     }
 
     // The item the doubt is on, one of its own, assigned to who annotates.

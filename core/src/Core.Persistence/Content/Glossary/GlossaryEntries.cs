@@ -86,8 +86,25 @@ public sealed class GlossaryEntries
             return new GlossaryRecording(allowed);
         }
 
-        return await example.RefusalAsync(domainId, personId, draft.Example!, cancellationToken).ConfigureAwait(false)
-            ?? new GlossaryRecording(await AsCurationAsync(domainId, personId, Sealed(domainId, personId, draft), cancellationToken).ConfigureAwait(false));
+        if (await example.RefusalAsync(domainId, personId, draft.Example!, cancellationToken).ConfigureAwait(false) is { } refusal)
+        {
+            return refusal;
+        }
+
+        try
+        {
+            return new GlossaryRecording(await AsCurationAsync(domainId, personId, Sealed(domainId, personId, draft), cancellationToken).ConfigureAwait(false));
+        }
+        catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.InsufficientPrivilege)
+        {
+            // With no grant left the row policy refuses first, by the code a missing privilege also has: only the function, read again, tells them apart.
+            if (await AsCurationAsync(domainId, personId, entry: null, cancellationToken).ConfigureAwait(false) == GlossaryOutcome.Recorded)
+            {
+                throw;
+            }
+
+            return new GlossaryRecording(GlossaryOutcome.NotCuration);
+        }
     }
 
     // Writes the entry while the person curates the domain; without an entry, only says whether they do.
@@ -120,6 +137,11 @@ public sealed class GlossaryEntries
         catch (PostgresException refused) when (refused.ConstraintName?.StartsWith("glossary_entry_replace", StringComparison.Ordinal) is true)
         {
             return GlossaryOutcome.NotInForce;
+        }
+        catch (PostgresException refused) when (refused.ConstraintName == "glossary_entry_written_by_the_curation")
+        {
+            // The person holds another function in the domain since the check above, and the database is the one that saw it.
+            return GlossaryOutcome.NotCuration;
         }
 
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

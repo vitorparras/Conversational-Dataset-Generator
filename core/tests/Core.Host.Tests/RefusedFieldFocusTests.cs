@@ -66,6 +66,7 @@ public sealed class RefusedFieldFocusTests
     [InlineData(GlossaryEntryScreen.Problem.ExampleInTheMaterial, null, null, GlossaryEntryScreen.ExampleField)]
     [InlineData(GlossaryEntryScreen.Problem.MaterialNotOpened, null, null, GlossaryEntryScreen.TermField)]
     [InlineData(GlossaryEntryScreen.Problem.NotRecorded, null, null, GlossaryEntryScreen.TermField)]
+    [InlineData(GlossaryEntryScreen.Problem.NotCuration, null, null, GlossaryEntryScreen.TermField)]
     public Task TheEntryGivesTheFocusToTheFieldRefused(GlossaryEntryScreen.Problem refused, string? common, string? distinction, string field) =>
         AssertEntryFocusAsync(refused, new GlossaryDraft(null, null, null, null) { CommonMeaning = common, Distinction = distinction }, field);
 

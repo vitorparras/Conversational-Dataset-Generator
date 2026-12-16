@@ -136,6 +136,20 @@ public sealed class GlossaryDoubtRouteTests
     }
 
     [DatabaseFact]
+    public async Task SameFormSentTwiceIsToldItsOwnEntryMayHaveClosedTheDoubtAndRecordsOneEntry()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        _ = await RaisedAsync(world, Term);
+
+        var first = await world.PostAsync(ScreenPaths.Glossary, Typed(doubt: "1"));
+        var second = await world.PostAsync(ScreenPaths.Glossary, Typed(doubt: "1"));
+
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.OK), (first.Status, second.Status));
+        Assert.Contains("se você o enviou duas vezes, ele mesmo pode ter encerrado a dúvida", second.Page, StringComparison.Ordinal);
+        Assert.Equal("1", await world.ScalarAsync(Entries));
+    }
+
+    [DatabaseFact]
     public async Task DoubtThatDoesNotOpenIsSaidAndHoldsTheEntryWrittenFromIt()
     {
         await using var world = await ReversalScreensWorld.StartAsync();

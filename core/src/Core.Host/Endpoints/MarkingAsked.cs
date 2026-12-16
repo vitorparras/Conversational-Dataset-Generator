@@ -11,7 +11,7 @@ internal static class MarkingAsked
     private const int LongestSearch = 200;
 
     /// <summary>What the post asks, kept only when it holds: a block past the last, an author the material does not hold or a blank search is as if not asked. The address asks nothing.</summary>
-    // Only the button of the search opens the whole material; the term a block posts only marks the findings of that block.
+    // Only the button of the search opens more than a block; the term a block posts only marks the findings of that block. The search starts from the block open only when it cannot open every item.
     internal static MaterialText.View ViewOf(long id, MaterialOutline outline, IFormCollection? form)
     {
         string Asked(string key) => form?[key].ToString() ?? string.Empty;
@@ -20,9 +20,11 @@ internal static class MarkingAsked
         var newestFirst = string.Equals(Asked(MaterialText.OrderKey), MaterialText.NewestFirst, StringComparison.Ordinal);
         var parts = MaterialBlocks.Ordered(outline.Parts, newestFirst, author);
         var asked = int.TryParse(Asked(MaterialText.BlockKey), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0;
-        var block = asked >= 1 && asked <= MaterialBlocks.CountOf(parts.Count) ? asked : MaterialBlocks.BlockOf(parts, id);
         var search = Asked(MaterialText.SearchKey).Trim();
         var term = search.Length == 0 ? null : search[..Math.Min(search.Length, LongestSearch)];
+        var pressed = string.Equals(Asked(MaterialText.ActKey), MaterialText.SearchAct, StringComparison.Ordinal);
+        var keeps = !pressed || (term is not null && MaterialBlocks.IsPastOneSearch(parts));
+        var block = keeps && asked >= 1 && asked <= MaterialBlocks.CountOf(parts.Count) ? asked : MaterialBlocks.BlockOf(parts, id);
         return new MaterialText.View(id, outline.Parts.FirstOrDefault(part => part.ItemId == id)?.Form, parts, block)
         {
             BatchId = outline.BatchId,
@@ -31,7 +33,7 @@ internal static class MarkingAsked
             Author = author,
             ByNewest = newestFirst,
             Search = term,
-            Searched = term is not null && string.Equals(Asked(MaterialText.ActKey), MaterialText.SearchAct, StringComparison.Ordinal),
+            Searched = term is not null && pressed,
         };
     }
 

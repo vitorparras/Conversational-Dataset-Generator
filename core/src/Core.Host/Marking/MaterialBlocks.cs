@@ -3,13 +3,16 @@ using Core.Persistence.Content.Reading;
 namespace Core.Host.Marking;
 
 /// <summary>
-/// The material cut in blocks of a fixed size (P22, decision 0051): in the order of the material or the reverse, narrowed to one author when asked, and the search over every item it
-/// shows (P23), which says how many times the term was found in each block. Nothing here reads: it works on the outline and on the texts the reader opened.
+/// The material cut in blocks of a fixed size (P22, decision 0051): in the order of the material or the reverse, narrowed to one author when asked, and the search over the items it
+/// shows (P23), up to a limit of texts opened at a time, which says how many times the term was found in each block. Nothing here reads: it works on the outline and on the texts the reader opened.
 /// </summary>
 internal static class MaterialBlocks
 {
     /// <summary>How many items a block holds: four messages fit the screen of 1366x768 (P22).</summary>
     internal const int Size = 4;
+
+    /// <summary>How many texts one search opens at most, each a reading recorded.</summary>
+    internal const int SearchLimit = 200;
 
     /// <summary>The items in the order asked, the newest first when asked, and only those of the author given when one is.</summary>
     /// <param name="parts">The items of the material, in its order.</param>
@@ -33,12 +36,35 @@ internal static class MaterialBlocks
         return at < 0 ? 1 : (at / Size) + 1;
     }
 
+    /// <summary>Whether the items hold more texts than one search opens; an emptied item is not opened, so it does not count.</summary>
+    internal static bool IsPastOneSearch(IReadOnlyList<MaterialPart> parts) => TextsOf(parts) > SearchLimit;
+
+    /// <summary>The first and the last block one search opens: every one when the limit holds them, or else as many whole ones as it holds from the block given.</summary>
+    internal static (int First, int Last) Reach(IReadOnlyList<MaterialPart> parts, int block)
+    {
+        var count = CountOf(parts.Count);
+        if (!IsPastOneSearch(parts))
+        {
+            return (1, count);
+        }
+
+        var (last, texts) = (block, TextsOf(In(parts, block)));
+        while (last < count && texts + TextsOf(In(parts, last + 1)) is var more and <= SearchLimit)
+        {
+            (last, texts) = (last + 1, more);
+        }
+
+        return (block, last);
+    }
+
     /// <summary>The items of the block given, counted from one.</summary>
     internal static IReadOnlyList<MaterialPart> In(IReadOnlyList<MaterialPart> parts, int block) => [.. parts.Skip((block - 1) * Size).Take(Size)];
 
     /// <summary>The markers of the authors of the material, each once, in the order they first speak.</summary>
     internal static IReadOnlyList<string> AuthorsOf(IReadOnlyList<MaterialPart> parts) =>
         [.. parts.Select(part => part.Structure?.AuthorMarker).OfType<string>().Distinct(StringComparer.Ordinal)];
+
+    private static int TextsOf(IReadOnlyList<MaterialPart> parts) => parts.Count(part => !part.Emptied);
 
     /// <summary>How many times the term was found in each block, the items read by their identifier; an item not read counts nothing.</summary>
     internal static IReadOnlyList<int> FoundByBlock(IReadOnlyList<MaterialPart> parts, IReadOnlyDictionary<long, string> texts, string term) =>

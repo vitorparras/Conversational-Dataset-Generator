@@ -227,7 +227,8 @@ internal static class MarkingScreensEndpoint
         var offered = shown is { Report: null, Doubt: null }
             ? await MarkingSupport.OfferedAsync(sources, target, view, context.RequestAborted)
             : await MarkingSupport.ClearancesAsync(sources, target, MarkingSupport.ShownIn(view), context.RequestAborted);
-        var opened = view.Searched ? view.Parts : MaterialBlocks.In(view.Parts, view.Block);
+        var (first, last) = view.Searched ? view.Reach : (view.Block, view.Block);
+        var opened = Enumerable.Range(first, last - first + 1).SelectMany(block => MaterialBlocks.In(view.Parts, block));
         var read = await desk.OpenAsync(reader, domain, [.. opened.Where(part => !part.Emptied).Select(part => part.ItemId)], context.RequestAborted);
         shown.Form?.Read.Add(read?.Items.Where(item => item.Text is not null).Select(item => item.RowId) ?? []);
         var texts = (read?.Items ?? []).ToDictionary(item => item.RowId);

@@ -63,7 +63,11 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   não foi declarada e segue a ordem de entrada.
 - O texto é cifrado ([0030](../decisoes/0030-qual-texto-fica-em-claro.md)). Cada item aberto, pelo
   bloco ou pela busca, é uma leitura registrada, e o bloco abre tudo ou nada. Só o botão da busca
-  abre o material inteiro; o bloco postado com o termo abre só o bloco e marca os achados dele.
+  abre mais que um bloco; o bloco postado com o termo abre só o bloco e marca os achados dele.
+- Cada busca abre até 200 textos. O material que cabe nisso é aberto inteiro. Acima disso, a busca
+  abre os blocos que couberem a partir do bloco aberto, e a tela diz em quais procurou e oferece
+  seguir dali ou, no fim do material, voltar ao começo. Com filtro de autoria, valem só os itens do
+  autor, e item esvaziado não conta.
 
 ## O formulário da N2 (#127)
 

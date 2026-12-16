@@ -70,7 +70,7 @@ public sealed class ReportScreenTests(BrowserFixture browser, ReversalHostFixtur
         await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Reports);
         var page = tab.Page;
         await ScreenAccessibility.AssertAccessibleAsync(page, MediaMode.Light, "relatos-fila");
-        await page.Locator("#relatos-tabela tbody th a").Last.ClickAsync();
+        await page.Locator("[aria-labelledby=relatos-tabela-legenda] tbody th a").Last.ClickAsync();
         await Expect(page.Locator("mark")).ToHaveCountAsync(0);
         await page.Locator("#abrir-trecho").ClickAsync();
         await Expect(page.Locator("mark")).ToHaveTextAsync("zqx frase dois.");

@@ -114,8 +114,8 @@ public sealed class ReportScreensTests
     {
         string[] pages =
         [
-            await ScreenPattern.RenderAsync(typeof(ReportsScreen), List(ReportState.Open, [Open])),
-            await ScreenPattern.RenderAsync(typeof(ReportScreen), Detail(Closed, Text, emptied: false)),
+            await ScreenPattern.RenderAsync(typeof(ReportsScreen), Listed(ReportState.Open, [Open])),
+            await ScreenPattern.RenderAsync(typeof(ReportScreen), Detailed(Closed, Text, emptied: false)),
             await ScreenPattern.RenderAsync(typeof(ReportRejectionScreen), new Dictionary<string, object?> { [nameof(ReportRejectionScreen.Report)] = Open }),
         ];
 
@@ -127,9 +127,9 @@ public sealed class ReportScreensTests
         });
     }
 
-    private static Task<IHtmlDocument> ListAsync(ReportState state, PersonalDataReport[] rows) => ScreenPattern.DocumentAsync(typeof(ReportsScreen), List(state, rows));
+    private static Task<IHtmlDocument> ListAsync(ReportState state, PersonalDataReport[] rows) => ScreenPattern.DocumentAsync(typeof(ReportsScreen), Listed(state, rows));
 
-    private static Dictionary<string, object?> List(ReportState state, PersonalDataReport[] rows) => new()
+    private static Dictionary<string, object?> Listed(ReportState state, PersonalDataReport[] rows) => new()
     {
         [nameof(ReportsScreen.State)] = state,
         [nameof(ReportsScreen.Counts)] = new ReportCounts(1, 2, 0),
@@ -137,9 +137,9 @@ public sealed class ReportScreensTests
     };
 
     private static Task<IHtmlDocument> DetailAsync(PersonalDataReport report, string? text = null, bool emptied = false) =>
-        ScreenPattern.DocumentAsync(typeof(ReportScreen), Detail(report, text, emptied));
+        ScreenPattern.DocumentAsync(typeof(ReportScreen), Detailed(report, text, emptied));
 
-    private static Dictionary<string, object?> Detail(PersonalDataReport report, string? text, bool emptied) => new()
+    private static Dictionary<string, object?> Detailed(PersonalDataReport report, string? text, bool emptied) => new()
     {
         [nameof(ReportScreen.Report)] = report,
         [nameof(ReportScreen.Batch)] = 3L,

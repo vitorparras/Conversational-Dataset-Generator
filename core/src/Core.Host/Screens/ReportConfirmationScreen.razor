@@ -18,7 +18,7 @@
         @foreach (var (span, at) in Spans().Select((span, at) => (span, at + 1)))
         {
             <FactList>
-                <Fact Term="Trecho"><mark>@WordsOf(span)</mark></Fact>
+                <Fact Term="@("Trecho" + NumberOf(at))"><mark>@WordsOf(span)</mark></Fact>
                 @if (AreSeveral)
                 {
                     <Fact Term="Relatos">
@@ -29,7 +29,7 @@
                     </Fact>
                 }
             </FactList>
-            <Field Id="@MarkerKeyOf(at)" Caption="Entra no lugar" Options="@(AreSeveral ? Several : Markers)" Value="@Chosen.GetValueOrDefault(KeyOf(span))" Required="true"
+            <Field Id="@MarkerKeyOf(at)" Caption="@(Spans().Count > 1 ? $"Entra no lugar do trecho{NumberOf(at)}" : "Entra no lugar")" Options="@(AreSeveral ? Several : Markers)" Value="@Chosen.GetValueOrDefault(KeyOf(span))" Required="true"
                    Autofocus="@(Said == Problem.Unchosen && !Chosen.ContainsKey(KeyOf(span)))"
                    Error="@(Said == Problem.Unchosen && !Chosen.ContainsKey(KeyOf(span)) ? UnchosenNote : null)" />
         }
@@ -118,6 +118,9 @@ else
 
     [Parameter]
     public Problem Said { get; set; }
+
+    /// <summary>The number that tells the span, and its field, from the others; nothing with a single one.</summary>
+    private string NumberOf(int position) => Spans().Count > 1 ? $" {position.ToString(CultureInfo.InvariantCulture)}" : "";
 
     /// <summary>The field of the choice of the span in the position given, from one.</summary>
     internal static string MarkerKeyOf(int position) => $"tipo-{position.ToString(CultureInfo.InvariantCulture)}";

@@ -42,6 +42,8 @@ public sealed class ReportConfirmationScreenTests
         Assert.Equal("7,8;9", Assert.IsAssignableFrom<IHtmlInputElement>(page.QuerySelector($"input[name={ReportConfirmationScreen.ReportsKey}]")).Value);
         Assert.Equal(["", "pessoa", "lugar", "organizacao", ReportConfirmationScreen.RejectedChoice], ChoicesOf(page, 1));
         Assert.Equal(ChoicesOf(page, 1), ChoicesOf(page, 2));
+        Assert.Contains("Entra no lugar do trecho 1", LabelOf(page, 1), StringComparison.Ordinal);
+        Assert.Contains("Entra no lugar do trecho 2", LabelOf(page, 2), StringComparison.Ordinal);
         Assert.Contains("1 anotação de trecho fica desatualizada se algum trecho for substituído", page.Body!.TextContent, StringComparison.Ordinal);
     }
 
@@ -117,6 +119,9 @@ public sealed class ReportConfirmationScreenTests
             ScreenPattern.NoticesSayOneSentence(page);
         }
     }
+
+    private static string LabelOf(IHtmlDocument page, int position) =>
+        Assert.Single(page.QuerySelectorAll($"label[for={ReportConfirmationScreen.MarkerKeyOf(position)}]")).TextContent;
 
     private static IEnumerable<string> ChoicesOf(IHtmlDocument page, int position) =>
         Assert.IsAssignableFrom<IHtmlSelectElement>(page.GetElementById(ReportConfirmationScreen.MarkerKeyOf(position))).Options.Select(option => option.Value);

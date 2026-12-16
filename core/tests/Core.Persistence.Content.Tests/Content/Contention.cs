@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
@@ -7,6 +8,29 @@ namespace Core.Persistence.Tests.Content;
 internal static class Contention
 {
     private const string Waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname = @database AND wait_event_type = 'Lock'";
+
+    /// <summary>Starts the writing while what it writes is held, so that it passed its checks before, and lets it go after the statement given.</summary>
+    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling test, never input.")]
+    internal static async Task<T> WhileHeldAsync<T>(ContentWorld world, Func<Task<T>> writing, string holding, string beforeLetGo)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var holder = await Sql.OpenAsync(world.Database.OwnerConnectionString);
+        await using var held = await holder.BeginTransactionAsync(token);
+        await using (var hold = new NpgsqlCommand(holding, holder, held))
+        {
+            _ = await hold.ExecuteNonQueryAsync(token);
+        }
+
+        var started = writing();
+        await UntilSomeoneWaitsAsync(world, 1);
+        await using (var last = new NpgsqlCommand(beforeLetGo, holder, held))
+        {
+            _ = await last.ExecuteNonQueryAsync(token);
+        }
+
+        await held.CommitAsync(token);
+        return await started;
+    }
 
     /// <summary>Returns once as many sessions of the database of the world as given wait for a lock, and fails if they do not.</summary>
     internal static async Task UntilSomeoneWaitsAsync(ContentWorld world, int sessions = 1)

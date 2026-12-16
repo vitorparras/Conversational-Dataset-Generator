@@ -11,6 +11,7 @@ defect is dispensed where it stands by `nosemgrep: <rule> <reason>`, never in co
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -69,9 +70,11 @@ class Finding:
 
 
 def run_process(command: Sequence[str], cwd: Path) -> Outcome:
+    """Runs semgrep in UTF-8: on Windows it writes the report in the system code page."""
     done = subprocess.run(
         list(command),
         cwd=cwd,
+        env={**os.environ, "PYTHONUTF8": "1"},
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -104,15 +107,20 @@ def items(container: dict[str, Any], key: str) -> list[dict[str, Any]]:
     return cast("list[dict[str, Any]]", container.get(key) or [])
 
 
+def slashed(path: object) -> str:
+    """The path as this step compares it: semgrep on Windows reports it with backslashes."""
+    return str(path or "").replace("\\", "/")
+
+
 def scanned(report: dict[str, Any]) -> tuple[str, ...]:
     paths = cast("dict[str, Any]", report.get("paths") or {})
-    return tuple(cast("list[str]", paths.get("scanned") or []))
+    return tuple(slashed(path) for path in cast("list[str]", paths.get("scanned") or []))
 
 
 def findings(report: dict[str, Any]) -> tuple[Finding, ...]:
     """Every match, with the rule id stripped of the folder prefix semgrep puts before it."""
     return tuple(
-        Finding(str(r["check_id"]).rsplit(".", 1)[-1], str(r["path"]), int(r["start"]["line"]))
+        Finding(str(r["check_id"]).rsplit(".", 1)[-1], slashed(r["path"]), int(r["start"]["line"]))
         for r in items(report, "results")
     )
 
@@ -139,14 +147,14 @@ def fatal(error: dict[str, Any], root: Path) -> bool:
     unparsed = spans(error)
     if not unparsed:
         return True
-    text = (root / str(error["path"])).read_text(encoding="utf-8", errors="replace")
+    text = (root / slashed(error["path"])).read_text(encoding="utf-8", errors="replace")
     content = {n for n, line in enumerate(text.splitlines(), start=1) if line.strip()}
     return content <= span_lines(unparsed)
 
 
 def describe(error: dict[str, Any], root: Path) -> str:
     """The report line of one error: what was left unanalyzed, by file and lines."""
-    path = str(error.get("path") or "")
+    path = slashed(error.get("path"))
     unparsed = spans(error)
     if not unparsed:
         return f"erro do semgrep em {path or 'uma regra'}: {kind_of(error)}"
@@ -231,7 +239,7 @@ def missing_parts(paths: tuple[str, ...]) -> list[str]:
 
 def core_src_unparsed(errors: list[dict[str, Any]]) -> dict[str, int]:
     """Unparsed lines per file of core/src, the folder the ceiling guards."""
-    files = {str(e.get("path")): len(span_lines(spans(e))) for e in errors}
+    files = {slashed(e.get("path")): len(span_lines(spans(e))) for e in errors}
     return {path: n for path, n in files.items() if path.startswith(FORBIDDEN_FOLDER) and n}
 
 

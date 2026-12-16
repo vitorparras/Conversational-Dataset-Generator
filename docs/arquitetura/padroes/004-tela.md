@@ -39,7 +39,9 @@ Tela nova, a partir da fase 5, segue a [0058](../../decisoes/0058-padrao-de-usab
 `screens.css` fica como está. As classes que os protótipos da fase 5 propõem (recolhido, linha de
 situação, lista em linhas) entram como componente quando a fatia de tela precisar delas. O PR de
 tela traz capturas em 390x844 e 1366x768, no tema do sistema; quem revisa confere nelas estas
-regras e a primeira dobra ([022](../022-revisao-manual-de-acessibilidade.md)).
+regras e a primeira dobra ([022](../022-revisao-manual-de-acessibilidade.md)). As capturas que os
+testes de navegador tiram ficam por 7 dias no anexo `telas` da execução de
+`.github/workflows/verify-code.yml`, na página dela no GitHub.
 
 ## Princípio
 

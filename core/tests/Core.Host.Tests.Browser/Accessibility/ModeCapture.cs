@@ -3,8 +3,8 @@ using Microsoft.Playwright;
 namespace Core.Host.Tests.Browser.Accessibility;
 
 /// <summary>
-/// The photographs of a screen in each setting of the system, for whoever reviews the design. They are made only when the variable names a folder, so that the run of the job leaves nothing
-/// behind; the ones the pull request shows come from a run with the variable set, and live on a branch that never reaches the main.
+/// The photographs of a screen in each setting of the system, for whoever reviews the design. They are made only when the variable names a folder, as the browser job of the CI does to keep
+/// them as its artifact.
 /// </summary>
 internal static class ModeCapture
 {

@@ -14,8 +14,19 @@ namespace Core.Host.Tests.Browser.Accessibility;
 /// </summary>
 internal static class RealBackgroundContrast
 {
-    /// <summary>The colours are read once the transitions that a change of setting starts are over, or cancelled, or they would be the ones half way.</summary>
-    internal const string Settled = "async () => { await Promise.allSettled(document.getAnimations().map(animation => animation.finished)); }";
+    /// <summary>One animation may start another, so the wait goes on until none is left, a frame after each end, as its event comes after its promise; one that never ends fails by name at the limit.</summary>
+    private const string Settled = """
+        async (limit) => {
+          const deadline = performance.now() + limit;
+          const unfinished = () => document.getAnimations().filter(animation => animation.playState !== 'finished');
+          for (let left = unfinished(); left.length > 0; left = unfinished()) {
+            const remaining = deadline - performance.now();
+            if (remaining <= 0) { throw new Error(`Still animating after ${limit} ms: ${left.map(animation => animation.animationName || animation.transitionProperty).join(', ')}`); }
+            await Promise.race([Promise.allSettled(left.map(animation => animation.finished)), new Promise(resume => setTimeout(resume, remaining))]);
+            await new Promise(requestAnimationFrame);
+          }
+        }
+        """;
 
     /// <summary>
     /// The texts of the page with their boxes, colours, fonts and elements, and whether the pointer is over them; read at the reading, right before the photograph and right after it,
@@ -156,6 +167,9 @@ internal static class RealBackgroundContrast
 
     private const string Repin = "() => { for (const { element, style } of window.unpinned) { element.style.cssText = style; } }";
 
+    /// <summary>The colours are read once the transitions that a change of setting starts are over, or cancelled, or they would be the ones half way.</summary>
+    public static Task SettleAsync(IPage page, int limitInMilliseconds = 10_000) => page.EvaluateAsync(Settled, limitInMilliseconds);
+
     /// <summary>
     /// Fails with the list of the texts under the ratio they need, and first, with the same list, when a text moved between the reading and the photograph, telling the step it moved in,
     /// its font in each moment and the fonts that draw it after the photograph. On a failure of the contrast the output of the test gets what was measured of each text and where the
@@ -163,7 +177,7 @@ internal static class RealBackgroundContrast
     /// </summary>
     public static async Task AssertAaAsync(IPage page)
     {
-        _ = await page.EvaluateAsync<object>(Settled);
+        await SettleAsync(page);
         _ = await page.EvaluateAsync<object>(Unpin);
         try
         {

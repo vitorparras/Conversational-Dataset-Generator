@@ -33,6 +33,9 @@ internal sealed record ScreenParts
     /// <summary>The configuration in force of the host, when the case shows one; by default the one of the host with no key set.</summary>
     public EffectiveConfiguration? Configuration { get; init; }
 
+    /// <summary>The clock the limits of the sessions run by.</summary>
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
+
     /// <summary>Whether the host makes the four people of the run; a case that makes its own says false.</summary>
     public bool WithPeople { get; init; } = true;
 }

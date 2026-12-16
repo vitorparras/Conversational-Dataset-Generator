@@ -130,7 +130,7 @@ internal sealed class ScreenHost : IAsyncDisposable
     {
         var builder = CompositionRoot.ClosedBuilder("http://127.0.0.1:0");
         CompositionRoot.Compose(builder, parts.Configuration ?? ClosedConfiguration.Load(new ConfigurationSchema([HostConfiguration.Section])).View, fileLog: null);
-        _ = builder.Services.AddSingleton(new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System));
+        _ = builder.Services.AddSingleton(new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), parts.Clock));
         _ = builder.Services.AddSingleton(_ => NpgsqlDataSource.Create(setup.Database.AppConnectionString))
             .AddSingleton(AdministrationOf)
             .AddSingleton(SignInOf)

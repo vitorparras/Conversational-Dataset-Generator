@@ -8,15 +8,17 @@ namespace Core.Host.Tests;
 /// The entry and the exit as a browser walks them (#592 and #593), in process and over a real database: the form of the entry, the same refusal for a name nobody goes by and a wrong
 /// password, the name given back and the password never, the registry empty said and unsaid, the exit that ends the session on the server, and no password in an address, a log or an answer.
 /// A session that expired leads to the entry and back to the page asked for (#493): only to a path of this host, a form posted after the expiry is never done, and what was recorded
-/// before it stays as it was.
+/// before it stays as it was. The entry says that a session expired only of one that did, promises the way back only when it has one, and uses no session by being shown.
 /// </summary>
 public sealed class EntryPageTests
 {
     private const string Refusal = "Nome ou senha não conferem";
     private const string CookieName = "__Host-sessao";
     private const string BrowserAccept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8";
-    private const string Expired = "Sua sessão venceu: entre de novo para voltar aonde estava.";
+    private const string Expired = "Sua sessão venceu";
+    private const string WayBack = "para voltar aonde estava";
     private const string Kept = "zqx-guardado-antes@example.test";
+    private static readonly TimeSpan PastIdle = TimeSpan.FromMinutes(31);
 
     [Fact]
     public async Task TheEntryPageIsServedWithNoSessionAsAWholePageThatNothingKeeps()
@@ -155,9 +157,10 @@ public sealed class EntryPageTests
     public async Task ExpiredPageRequestKeepsTheOriginAndReturnsAfterEntry()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var entry = await EntryPagesHost.StartAsync(withPerson: true, cancellationToken);
+        var clock = new ManualClock();
+        await using var entry = await EntryPagesHost.StartAsync(withPerson: true, cancellationToken, clock: clock);
         var expired = Identifier(await EnterAsync(entry, entry.Name, entry.Password, cancellationToken));
-        entry.Host.Sessions.Close(expired);
+        clock.Advance(PastIdle);
         var origin = $"{ScreenPaths.AccountEmail}?zqx=1";
 
         using var refused = await entry.Host.SendAsync(Request(HttpMethod.Get, origin), expired, encrypted: true, cancellationToken);
@@ -170,9 +173,69 @@ public sealed class EntryPageTests
         Assert.Equal((HttpStatusCode.SeeOther, "/entrada?volta=%2Fminha-conta%2Femail%3Fzqx%3D1"), (refused.StatusCode, signIn));
         Assert.Equal(HttpStatusCode.OK, shown.StatusCode);
         Assert.Contains(Expired, page, StringComparison.Ordinal);
+        Assert.Contains(WayBack, page, StringComparison.Ordinal);
         Assert.Contains($"name=\"{SignInScreen.ReturnField}\" value=\"{origin}\"", page, StringComparison.Ordinal);
         Assert.Contains($"name=\"{SignInScreen.ReturnField}\" value=\"{origin}\"", WebUtility.HtmlDecode(mistyped.Page), StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.SeeOther, origin), (entered.Status, entered.Location));
+    }
+
+    [Fact]
+    public async Task ExpiredSessionOnTheEntryWithNoOriginIsPromisedNoWayBack()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new ManualClock();
+        await using var entry = await EntryPagesHost.StartAsync(withPerson: true, cancellationToken, clock: clock);
+        var expired = entry.Host.SeedSession();
+        clock.Advance(PastIdle);
+
+        var page = await PageAsync(entry, cancellationToken, expired);
+
+        Assert.Contains(Expired, page, StringComparison.Ordinal);
+        Assert.DoesNotContain(WayBack, page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SessionEndedByOtherMeansIsNotSaidToHaveExpired()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var entry = await EntryPagesHost.StartAsync(withPerson: true, cancellationToken);
+        var ended = entry.Host.SeedSession();
+        entry.Host.Sessions.Close(ended);
+
+        var page = await PageAsync(entry, cancellationToken, ended);
+
+        Assert.DoesNotContain(Expired, page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OpeningTheEntryDoesNotExtendALiveSession()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new ManualClock();
+        await using var entry = await EntryPagesHost.StartAsync(withPerson: true, cancellationToken, clock: clock);
+        var live = entry.Host.SeedSession();
+        clock.Advance(TimeSpan.FromMinutes(20));
+
+        var page = await PageAsync(entry, cancellationToken, live);
+        clock.Advance(TimeSpan.FromMinutes(11));
+
+        Assert.DoesNotContain(Expired, page, StringComparison.Ordinal);
+        Assert.Null(entry.Host.Sessions.Resolve(live));
+    }
+
+    [Fact]
+    public async Task EntryTheChainIsTooBusyToRecordKeepsTheOrigin()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var entry = await EntryPagesHost.StartAsync(withPerson: true, cancellationToken);
+        await entry.Database.RunAsOwnerAsync(
+            "CREATE FUNCTION public.zqx_busy() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION USING ERRCODE = 'serialization_failure'; END $$",
+            "CREATE TRIGGER zqx_busy BEFORE INSERT ON public.sign_in_attempt FOR EACH ROW EXECUTE FUNCTION public.zqx_busy()");
+
+        var busy = await EnterAsync(entry, entry.Name, entry.Password, cancellationToken, origin: ScreenPaths.AccountEmail);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, busy.Status);
+        Assert.Contains($"name=\"{SignInScreen.ReturnField}\" value=\"{ScreenPaths.AccountEmail}\"", busy.Page, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -200,33 +263,31 @@ public sealed class EntryPageTests
     public async Task ExpiredPostReturnsAsGetAndIsNotRepeated()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var entry = await EntryPagesHost.StartAsync(withPerson: true, cancellationToken);
+        var clock = new ManualClock();
+        await using var entry = await EntryPagesHost.StartAsync(withPerson: true, cancellationToken, clock: clock);
         var first = Identifier(await EnterAsync(entry, entry.Name, entry.Password, cancellationToken));
-        var saved = await SaveEmailAsync(entry, first, Kept, cancellationToken);
-        entry.Host.Sessions.Close(first);
+        clock.Advance(PastIdle);
 
         var refused = await SaveEmailAsync(entry, first, "zqx-depois@example.test", cancellationToken);
         var entered = await EnterAsync(entry, entry.Name, entry.Password, cancellationToken, origin: ScreenPaths.AccountEmail);
         using var back = await entry.Host.SendAsync(Request(HttpMethod.Get, entered.Location ?? string.Empty), Identifier(entered), encrypted: true, cancellationToken);
-        var page = await back.Content.ReadAsStringAsync(cancellationToken);
 
-        Assert.Equal(HttpStatusCode.SeeOther, saved.Status);
         Assert.Equal((HttpStatusCode.SeeOther, "/entrada?volta=%2Fminha-conta%2Femail"), (refused.Status, refused.Location));
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.AccountEmail), (entered.Status, entered.Location));
         Assert.Equal(HttpStatusCode.OK, back.StatusCode);
-        Assert.Contains($"value=\"{Kept}\"", page, StringComparison.Ordinal);
-        Assert.Equal([Kept], await entry.Database.FirstColumnAsOwnerAsync("SELECT address FROM public.person_email"));
+        Assert.Empty(await entry.Database.FirstColumnAsOwnerAsync("SELECT address FROM public.person_email"));
     }
 
     [Fact]
     public async Task WhatWasRecordedBeforeExpiryStaysWhole()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var entry = await EntryPagesHost.StartAsync(withPerson: true, cancellationToken);
+        var clock = new ManualClock();
+        await using var entry = await EntryPagesHost.StartAsync(withPerson: true, cancellationToken, clock: clock);
         var first = Identifier(await EnterAsync(entry, entry.Name, entry.Password, cancellationToken));
         var saved = await SaveEmailAsync(entry, first, Kept, cancellationToken);
 
-        entry.Host.Sessions.Close(first);
+        clock.Advance(PastIdle);
         using var refused = await entry.Host.SendAsync(Request(HttpMethod.Get, ScreenPaths.AccountEmail), first, encrypted: true, cancellationToken);
         var again = Identifier(await EnterAsync(entry, entry.Name, entry.Password, cancellationToken, origin: ScreenPaths.AccountEmail));
         using var shown = await entry.Host.SendAsync(Request(HttpMethod.Get, ScreenPaths.AccountEmail), again, encrypted: true, cancellationToken);
@@ -258,10 +319,10 @@ public sealed class EntryPageTests
         return line[(CookieName.Length + 1)..line.IndexOf(';', StringComparison.Ordinal)];
     }
 
-    private static async Task<string> PageAsync(EntryPagesHost entry, CancellationToken cancellationToken)
+    private static async Task<string> PageAsync(EntryPagesHost entry, CancellationToken cancellationToken, string? identifier = null)
     {
-        using var response = await entry.Host.SendAsync(Request(HttpMethod.Get, ScreenPaths.SignIn), identifier: null, encrypted: true, cancellationToken);
-        return await response.Content.ReadAsStringAsync(cancellationToken);
+        using var response = await entry.Host.SendAsync(Request(HttpMethod.Get, ScreenPaths.SignIn), identifier, encrypted: true, cancellationToken);
+        return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(cancellationToken));
     }
 
     /// <summary>The form of the entry sent as a browser sends it: the name and the password in the body, as a form.</summary>

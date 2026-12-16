@@ -3,10 +3,8 @@
 (function () {
     "use strict";
 
-    // The header of a phone folds its menu behind a button only where this script runs, so a page without it keeps every way in sight; and the page learns
-    // the height the header has, so what takes the focus is never left under it.
-    document.documentElement.classList.add("scripted");
-
+    // The style sheet folds the menu of a phone behind a button, which this script opens and closes; and the page learns the height the header has, so what
+    // takes the focus is never left under it.
     function measureHeader() {
         var header = document.querySelector(".header");
         var sticks = header && getComputedStyle(header).position === "sticky";

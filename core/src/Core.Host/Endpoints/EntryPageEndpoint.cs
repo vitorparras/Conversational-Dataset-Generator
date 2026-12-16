@@ -73,11 +73,11 @@ internal static class EntryPageEndpoint
         Busy,
     }
 
-    /// <summary>The page of the entry; it says the session expired when the browser still presents one the store no longer knows.</summary>
+    /// <summary>The page of the entry; it says the session expired when the browser still presents one that passed a limit, and not one ended by other means; showing it uses no session.</summary>
     private static async Task<IResult> PageAsync(HttpContext context, FirstOperatorOffer offer, string? name, EntryNotice notice, string? origin)
     {
         var unregistered = await offer.OpenAsync(context.RequestAborted);
-        var expired = SessionCookie.Read(context.Request) is { } presented && context.RequestServices.GetRequiredService<SessionStore>().Resolve(presented) is null;
+        var expired = context.RequestServices.GetRequiredService<SessionStore>().HasExpired(SessionCookie.Read(context.Request));
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(SignInScreen.Name)] = name,

@@ -40,14 +40,14 @@ internal sealed class SessionedHost : IAsyncDisposable
     public static Task<SessionedHost> StartWithAnalysisAsync(CancellationToken cancellationToken) =>
         StartAsync(services => services.AddSingleton<IRecognizer, FakeRecognizer>().AddTransient<Host.Analysis.MaterialAnalysis>(), AnalysisEndpoint.Map, cancellationToken);
 
-    /// <summary>The host with the services and the routes given; what stands before the gate, when the test has any, is put in by <paramref name="beforeGate"/>.</summary>
+    /// <summary>The host with the services and the routes given; what stands before the gate, when the test has any, is put in by <paramref name="beforeGate"/>, and the limits of the sessions run by <paramref name="clock"/>, the system's unless given.</summary>
     public static async Task<SessionedHost> StartAsync(
-        Func<IServiceCollection, IServiceCollection> services, Action<IEndpointRouteBuilder> routes, CancellationToken cancellationToken, Action<IApplicationBuilder>? beforeGate = null)
+        Func<IServiceCollection, IServiceCollection> services, Action<IEndpointRouteBuilder> routes, CancellationToken cancellationToken, Action<IApplicationBuilder>? beforeGate = null, TimeProvider? clock = null)
     {
         var address = HostProcess.FreePlainAddress();
         var builder = CompositionRoot.ClosedBuilder(address.GetLeftPart(UriPartial.Authority));
         CompositionRoot.Compose(builder, ClosedConfiguration.Load(new ConfigurationSchema([HostConfiguration.Section])).View, fileLog: null);
-        var sessions = new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System);
+        var sessions = new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), clock ?? TimeProvider.System);
         _ = builder.Services.AddSingleton(sessions);
         _ = services(builder.Services);
         var app = builder.Build();

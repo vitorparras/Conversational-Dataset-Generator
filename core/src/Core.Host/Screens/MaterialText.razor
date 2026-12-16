@@ -7,7 +7,7 @@
     <section aria-labelledby="@HeadingId">
         <h2 id="@HeadingId" tabindex="-1">Bloco @Shown.Block de @Count</h2>
         <ScopeNote Shown="Shown.Scope" />
-        @if (Form?.Read.Unkept is not null)
+        @if (Form?.Read.Unkept is true)
         {
             <Notice Kind="Notice.Tone.Error">@Unkept</Notice>
         }

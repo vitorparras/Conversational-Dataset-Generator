@@ -20,13 +20,13 @@ internal static class MarkingDraftEndpoint
     internal static async Task<DraftOutcome?> KeepAsync(
         MarkingSources sources, ServedForm target, ReadItems read, MarkingForm.Marked given, long? after, CancellationToken cancellationToken)
     {
-        read.Unkept = (true, given.Support);
+        (read.Unkept, read.Support) = (true, given.Support);
         DraftOutcome? outcome = sources is { Drafts: { } drafts, Marking: { } marking } && marking.InForce.Of(target.Domain) is { Taxonomy: var taxonomy } && target.Item is { } item
             ? await drafts.KeepAsync(target.Domain, target.Reader, item, DraftOf(Fitting(given, taxonomy)) with { After = after }, cancellationToken)
             : null;
         if (outcome is null or DraftOutcome.Kept or DraftOutcome.Superseded)
         {
-            read.Unkept = null;
+            read.Unkept = false;
         }
 
         return outcome;
@@ -50,12 +50,15 @@ internal static class MarkingDraftEndpoint
         }
 
         var read = MarkingSupport.ReadOf(sources, target, form) ?? new ReadItems();
-        read.Unkept ??= (false, null);
-        var given = MarkingFormPost.GivenOf(form, taxonomy);
+        var (given, sent, earlier) = (MarkingFormPost.GivenOf(form, taxonomy), MarkingSupport.SentOf(form), read.Unkept);
+
+        // Remembered before the database is asked, which may not answer: the page counts this sending as delivered.
+        (read.Unkept, read.Support) = (true, MarkingSupport.Merged(read.Support, read, sent));
 
         // Read before the support kept, which a recording meanwhile takes with the draft.
         var after = await LastRecordedAsync(sources, target, given, cancellationToken);
-        return await KeepAsync(sources, target, read, given with { Support = await MarkingSupport.SentAsync(sources, target, form, cancellationToken) }, after, cancellationToken);
+        var support = earlier ? read.Support : MarkingSupport.Merged(await MarkingSupport.DraftedAsync(sources, target, cancellationToken), read, sent);
+        return await KeepAsync(sources, target, read, given with { Support = support }, after, cancellationToken);
     }
 
     /// <summary>The form with the draft of the person in it, the one on its way included, when there is one with something the taxonomy in force still has; as it was otherwise. The support
@@ -70,9 +73,13 @@ internal static class MarkingDraftEndpoint
         await (sources.Opened?.KeptAsync(target, cancellationToken) ?? Task.CompletedTask);
         var draft = await drafts.OfAsync(target.Domain, target.Reader, form.Item, cancellationToken);
         var marked = Fitting(draft is null ? MarkingForm.Marked.Nothing : MarkedOf(draft), form.InForce);
-        if (form.Read.Unkept is { Known: true, Support: var unkept })
+        if (form.Read.Unkept)
         {
-            marked = marked with { Support = unkept };
+            marked = marked with { Support = form.Read.Support };
+        }
+        else
+        {
+            form.Read.Support = marked.Support;
         }
 
         return marked is { Choices.Count: 0, Principal: null, Axes.Count: 0, Undecided: false, Reason: null, Whole: false, Support: null }

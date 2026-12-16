@@ -84,6 +84,38 @@ public sealed class OpenedFormsTests
         _ = await Assert.ThrowsAsync<InvalidOperationException>(() => keeping);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DraftIsKeptOnlyAfterTheOneOfItsItemThatCameBeforeIt(bool failed)
+    {
+        var forms = new OpenedForms(clock);
+        var (first, started) = (new TaskCompletionSource<int>(), new List<string>());
+        Task<int> Started(string name, Task<int> keep)
+        {
+            started.Add(name);
+            return keep;
+        }
+
+        var before = forms.KeepingAsync(Target, () => Started("antes", first.Task));
+        var after = forms.KeepingAsync(Target, () => Started("depois", Task.FromResult(2)));
+        _ = await forms.KeepingAsync(Target with { Item = 9 }, () => Started("outro", Task.FromResult(9)));
+
+        Assert.Equal(["antes", "outro"], started);
+        if (failed)
+        {
+            first.SetException(new InvalidOperationException("zqx"));
+            _ = await Assert.ThrowsAsync<InvalidOperationException>(() => before);
+        }
+        else
+        {
+            first.SetResult(1);
+        }
+
+        Assert.Equal(2, await after);
+        Assert.Equal(["antes", "outro", "depois"], started);
+    }
+
     [Fact]
     public void OpeningNeverTellsTheLoad()
     {

@@ -18,6 +18,7 @@ public sealed class ScreenFailureTests
 {
     private const string Failing = "/ZQX-falha-6710";
     private const string Sending = "/ZQX-envio-6710";
+    private const string Large = "/ZQX-corpo-6710";
     private const string InternalDetail = "ZQX-detalhe-interno-6710";
     private const string BrowserAccept = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8";
 
@@ -78,6 +79,20 @@ public sealed class ScreenFailureTests
         Assert.Equal((written, !written), (page.Contains(TooManyFieldsScreen.Explained, StringComparison.Ordinal), page.Length == 0));
     }
 
+    [Fact]
+    public async Task ABodyTooLargeIsNotSaidToBeAFormWithTooManyFields()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var log = new RecordedLog();
+        await using var host = await StartAsync(log, cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(Large, UriKind.Relative));
+        request.Headers.Accept.ParseAdd(BrowserAccept);
+
+        using var response = await host.SendAsync(request, host.SeedSession(), encrypted: true, cancellationToken);
+
+        Assert.Equal((HttpStatusCode.RequestEntityTooLarge, string.Empty), (response.StatusCode, await response.Content.ReadAsStringAsync(cancellationToken)));
+    }
+
     private static Task<SessionedHost> StartAsync(ILoggerProvider log, CancellationToken cancellationToken) =>
         SessionedHost.StartAsync(
             services => services.AddSingleton(log),
@@ -88,10 +103,13 @@ public sealed class ScreenFailureTests
                 ScreenGate.Use((IApplicationBuilder)routes);
                 _ = routes.MapGet(Failing, Fail).WithMetadata(ScreenAccess.Everyone);
                 _ = routes.MapPost(Sending, SendAsync).WithMetadata(ScreenAccess.Everyone);
+                _ = routes.MapGet(Large, Refuse).WithMetadata(ScreenAccess.Everyone);
             },
             cancellationToken);
 
     private static async Task<IResult> SendAsync(HttpContext context) => Results.Json((await RequestReader.FormAsync(context))?.Count);
+
+    private static IResult Refuse() => throw new BadHttpRequestException(InternalDetail, StatusCodes.Status413PayloadTooLarge);
 
     private static IResult Fail() => throw new InvalidOperationException(InternalDetail);
 }

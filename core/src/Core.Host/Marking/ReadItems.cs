@@ -22,8 +22,11 @@ internal sealed class ReadItems
     /// <summary>The block last opened, in the order and of the author it was asked in, which the addresses that show no text do not say; none when none was opened.</summary>
     internal (int Number, bool ByNewest, string? Author)? Block { get; set; }
 
-    /// <summary>The last sending of the draft, when it was not kept, which the next page says: the support it had, once known, stands in the place of the one kept; none when it was kept.</summary>
-    internal (bool Known, string? Support)? Unkept { get; set; }
+    /// <summary>Whether the last sending of the draft was not kept, which the next page says; <see cref="Support"/> then stands in the place of the one of the draft.</summary>
+    internal bool Unkept { get; set; }
+
+    /// <summary>The support as it was last sent, or as the draft had it when the form was opened; none when there was none.</summary>
+    internal string? Support { get; set; }
 
     /// <summary>The pieces of the item as it was last shown; none when none was offered.</summary>
     internal IReadOnlyList<AnnotationSupport> CutOf(long item) => cuts.GetValueOrDefault(item) ?? [];

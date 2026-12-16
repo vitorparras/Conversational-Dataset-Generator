@@ -61,10 +61,18 @@ internal static class MarkingSupport
     internal static async Task<string?> SentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
     {
         var read = ReadOf(sources, target, form);
-        var draft = sources.Drafts is { } drafts && target.Item is { } item ? await drafts.OfAsync(target.Domain, target.Reader, item, cancellationToken) : null;
-        var kept = read?.Unkept is { Known: true, Support: var unkept } ? unkept : draft?.Support;
+        return Merged(read is { Unkept: true } ? read.Support : await DraftedAsync(sources, target, cancellationToken), read, SentOf(form));
+    }
+
+    /// <summary>The support of the draft of the person on the item; none when there is none.</summary>
+    internal static async Task<string?> DraftedAsync(MarkingSources sources, ServedForm target, CancellationToken cancellationToken) =>
+        sources.Drafts is { } drafts && target.Item is { } item ? (await drafts.OfAsync(target.Domain, target.Reader, item, cancellationToken))?.Support : null;
+
+    /// <summary>What the form sent of the support, judged by nothing.</summary>
+    internal static Sent SentOf(IFormCollection form)
+    {
         var seen = form[SupportList.SeenField].Select(sent => long.TryParse(sent, NumberStyles.None, CultureInfo.InvariantCulture, out var shown) ? shown : 0);
-        return Merged(kept, read, new([.. seen], [.. form[SupportList.Field].OfType<string>()], form[SupportList.RemoveField]));
+        return new([.. seen], [.. form[SupportList.Field].OfType<string>()], form[SupportList.RemoveField]);
     }
 
     /// <summary>The marks kept with those sent: of an item the page shows, the pieces of its cut that came marked; of any other, as they were. A mark whose text changed since is in no

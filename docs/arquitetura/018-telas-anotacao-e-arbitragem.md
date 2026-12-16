@@ -105,8 +105,9 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   o item for atribuído a ela de novo.
 - Quando o servidor não guarda um envio, a próxima página do mesmo formulário avisa: a troca de
   bloco ou a gravação recusada. As marcas continuam, e a mudança seguinte manda tudo de novo.
-- O rascunho de um item esvaziado é apagado na transação que o esvazia. O envio feito antes de uma
-  gravação e atendido depois dela não deixa rascunho.
+- O rascunho de um item esvaziado é apagado na transação que o esvazia. O envio que cruza com
+  uma gravação do mesmo alvo não deixa rascunho; o que chega depois dela é trabalho novo.
+- Os envios do mesmo item são guardados um de cada vez, na ordem em que chegam.
 - A página recarregada logo depois de uma marca espera o envio que está sendo guardado.
 
 ## O material inteiro e o escopo na N2 (#129)

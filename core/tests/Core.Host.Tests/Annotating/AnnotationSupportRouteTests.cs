@@ -170,6 +170,25 @@ public sealed partial class AnnotationSupportRouteTests
     }
 
     [DatabaseFact]
+    public async Task DraftSentWhileTheOneKeptCannotBeReadIsSaidInTheNextBlockWithTheMarksOfBoth()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(6));
+        var first = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], Draft(first, MarkingForm.WholeLevel, [items[0]], $"{items[0]}:1"));
+        await world.Submissions.Database.ExecuteAsSuperuserAsync("ALTER TABLE content.annotation_draft RENAME TO zqx_draft");
+        var failed = await world.KeepDraftAsync(items[0], Draft(first, MarkingForm.WholeLevel, [items[1]], $"{items[1]}:2"));
+        await world.Submissions.Database.ExecuteAsSuperuserAsync("ALTER TABLE content.zqx_draft RENAME TO annotation_draft");
+
+        var second = await OpenBlockAsync(world, items[0], first, block: 2);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, failed);
+        Assert.Contains(MaterialText.Unkept, second.Page, StringComparison.Ordinal);
+        Assert.Contains($"item {items[0]}, frase 1", second.Page, StringComparison.Ordinal);
+        Assert.Contains($"item {items[1]}, frase 2", second.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task DraftNotKeptIsSaidWhenTheRecordingIsRefused()
     {
         await using var world = await MarkingWorld.CreateAsync();

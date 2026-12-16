@@ -20,27 +20,36 @@ internal sealed class OpenedForms
     /// <summary>The form opened, when it is known, unexpired, and was shown to the same person for the same item of the same domain; otherwise none.</summary>
     internal OpenedForm? Of(string? opening, ServedForm asked) => openings.Of(opening, asked);
 
-    /// <summary>Keeps a draft that a page reloaded meanwhile waits for, with <see cref="KeptAsync"/>.</summary>
+    /// <summary>Keeps a draft after the ones of the person on the same item that came before it, since each is added to the last; a page reloaded meanwhile waits for it, with
+    /// <see cref="KeptAsync"/>.</summary>
     internal async Task<T> KeepingAsync<T>(ServedForm target, Func<Task<T>> keep)
     {
-        var (item, kept) = ((target.Reader, target.Domain, target.Item), keep());
-        keeping[item] = kept;
+        var item = (target.Reader, target.Domain, target.Item);
+        var turn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var before = Task.CompletedTask;
+        _ = keeping.AddOrUpdate(item, turn.Task, (_, last) =>
+        {
+            before = last;
+            return turn.Task;
+        });
         try
         {
-            return await kept;
+            await before;
+            return await keep();
         }
         finally
         {
-            _ = keeping.TryRemove(new(item, kept));
+            turn.SetResult();
+            _ = keeping.TryRemove(new(item, turn.Task));
         }
     }
 
-    /// <summary>Waits for the draft of the person on the item being kept now, if there is one, however it ends.</summary>
+    /// <summary>Waits for the drafts of the person on the item being kept now, if there are any, however they end.</summary>
     internal async Task KeptAsync(ServedForm target, CancellationToken cancellationToken)
     {
         if (keeping.TryGetValue((target.Reader, target.Domain, target.Item), out var kept))
         {
-            _ = await Task.WhenAny(kept).WaitAsync(cancellationToken);
+            await kept.WaitAsync(cancellationToken);
         }
     }
 }

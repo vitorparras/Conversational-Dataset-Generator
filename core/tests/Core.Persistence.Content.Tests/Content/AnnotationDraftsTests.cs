@@ -16,6 +16,16 @@ public sealed class AnnotationDraftsTests
 {
     private const string Count = "SELECT count(*) FROM content.annotation_draft";
 
+    // A sequence is not undone with the transaction, so only the first writing is refused.
+    private const string ConflictOnce = """
+        CREATE SEQUENCE public.zqx_writings;
+        CREATE FUNCTION public.zqx_conflict() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $$ BEGIN
+            IF nextval('public.zqx_writings') = 1 THEN RAISE EXCEPTION 'zqx' USING ERRCODE = 'serialization_failure'; END IF;
+            RETURN NEW;
+        END $$;
+        CREATE TRIGGER zqx_conflict BEFORE INSERT ON content.annotation_draft FOR EACH ROW EXECUTE FUNCTION public.zqx_conflict()
+        """;
+
     private static readonly AnnotationDraft Decided =
         new() { Categories = "zqx-cat-a\nzqx-cat-b", Principal = "zqx-cat-b", AxisValues = "zqx-eixo/alto", Support = "7:1:0:6:3\n7:2:7:10:3" };
 
@@ -264,6 +274,18 @@ public sealed class AnnotationDraftsTests
         _ = await world.Content.OwnerInDomainAsync(1, $"{ContentWorld.EmptiedEvent}; {ContentQueries.EmptyItemText}; {ContentQueries.EmptyReversalMaps}", ("id", item));
 
         Assert.Equal(0L, await StoredAsync(world));
+    }
+
+    [DatabaseFact]
+    public async Task DraftThatMeetsAnotherWritingIsSentAgainAndKept()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await AssignedAsync(world);
+        _ = await world.Content.AsSuperuserInDomainAsync(1, ConflictOnce);
+
+        var outcome = await Lasting(world).KeepAsync(1, world.First, item, Decided, Token);
+
+        Assert.Equal((DraftOutcome.Kept, 1L), (outcome, await StoredAsync(world)));
     }
 
     [DatabaseFact]

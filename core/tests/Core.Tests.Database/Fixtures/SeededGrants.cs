@@ -36,6 +36,16 @@ internal static class SeededGrants
     internal static Task RevokeAsync(ScratchDatabase database, long personId, string domain) =>
         RunAsync(database, RevokeByName, new("person", personId), new("domain", domain));
 
+    /// <summary>Revokes the grant in force of the domain of the name given to the person and gives them the other function there, when there is one, as the owner.</summary>
+    internal static async Task ChangeAsync(ScratchDatabase database, long personId, string domain, string? function)
+    {
+        await RevokeAsync(database, personId, domain);
+        if (function is not null)
+        {
+            await GrantAsync(database, personId, domain, function);
+        }
+    }
+
     // Exactly one row: a domain the world did not create is a mistake of the world, not a grant that silently is not there.
     [SuppressMessage("Security", "CA2100", Justification = "The statement is a literal of the fixture, never input.")]
     private static async Task RunAsync(ScratchDatabase database, string statement, params NpgsqlParameter[] parameters)

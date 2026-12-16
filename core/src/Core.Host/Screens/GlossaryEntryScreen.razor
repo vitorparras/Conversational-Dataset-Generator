@@ -7,13 +7,14 @@
 {
     <Notice Kind="Notice.Tone.Success">Verbete registrado; vale a partir de agora. Ele está na <a href="@ScreenPaths.Codebook">Taxonomia</a>, na seção Glossário.</Notice>
 }
-@if (Doubts is { Asked: not null, Open: not null, Answering: null })
+@if (Doubts.IsClosed && Refused != Problem.DoubtNotOpen)
 {
     <Notice Kind="Notice.Tone.Info">@DoubtClosed</Notice>
 }
 <form class="form" method="post" action="@ScreenPaths.Glossary" data-wait="verbete-espera" novalidate>
     <PageDomain />
-    @if (Doubts.Asked is { } doubt)
+    @* Without the doubt that is not open any more, the form sent again records the entry. *@
+    @if (Doubts.Asked is { } doubt && !Doubts.IsClosed)
     {
         <input type="hidden" name="@DoubtList.DoubtKey" value="@doubt.ToString(CultureInfo.InvariantCulture)" />
     }
@@ -28,6 +29,10 @@
     else if (Refused == Problem.MaterialNotOpened)
     {
         <Notice Kind="Notice.Tone.Error">@UnopenedSaid, e sem isso não dá para saber se o exemplo veio do material; nada foi registrado.</Notice>
+    }
+    else if (Refused == Problem.DoubtNotOpen)
+    {
+        <Notice Kind="Notice.Tone.Error">@DoubtNotOpen</Notice>
     }
     <p class="field__hint">Escreva sem dado pessoal: quem anota lê este texto.</p>
     <Field Id="@TermField" Caption="Termo" Value="@Draft.Term" Required="true" Autocomplete="off"
@@ -77,6 +82,9 @@
         /// <summary>Some item could not be opened to look for the example.</summary>
         MaterialNotOpened,
 
+        /// <summary>The doubt it answers, or one of its records, is not open any more; the same form sent again records the entry.</summary>
+        DoubtNotOpen,
+
         /// <summary>The key could not be read or the chain is broken; the same form can be sent again.</summary>
         NotRecorded,
 
@@ -96,6 +104,9 @@
     internal const string ReplacesField = "substitui";
 
     internal const string DoubtClosed = "Esta dúvida já não está aberta: um verbete a encerrou ou o texto do item mudou.";
+
+    internal const string DoubtNotOpen =
+        "a dúvida mudou desde que o formulário foi aberto: outro verbete a encerrou ou o texto do item mudou. Nada foi registrado; para registrar este verbete mesmo assim, envie de novo.";
 
     private const string BothOrNeither = "Preencha o sentido no uso comum e a distinção juntos, ou deixe os dois em branco.";
 

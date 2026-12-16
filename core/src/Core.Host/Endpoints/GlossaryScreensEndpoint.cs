@@ -54,7 +54,7 @@ internal static class GlossaryScreensEndpoint
     {
         var form = await RequestReader.FormAsync(context) ?? FormCollection.Empty;
         var doubts = await DoubtsAsync(context, acting, form[DoubtList.DoubtKey]);
-        var draft = DraftOf(form) with { Answers = [.. (doubts.Answering?.Records ?? []).Select(record => record.Id)] };
+        var draft = DraftOf(form) with { Answers = AnswersOf(doubts) };
 
         // Without the doubts read, the entry would be recorded and the doubt it answers left open.
         var recording = doubts is { Asked: not null, Open: null } ? null : await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft, context.RequestAborted);
@@ -69,6 +69,11 @@ internal static class GlossaryScreensEndpoint
             return Asking(context, ([], doubts with { Open = null }), draft, GlossaryEntryScreen.Problem.NotCuration);
         }
 
+        if (recording?.Outcome is GlossaryOutcome.DoubtNotOpen)
+        {
+            doubts = await DoubtsAsync(context, acting, form[DoubtList.DoubtKey]);
+        }
+
         var entries = await acting.Desk.ReadGlossaryAsync(acting.Author, acting.Domain.Id, context.RequestAborted);
         return Asking(context, (entries ?? [], doubts), draft, entries is null ? GlossaryEntryScreen.Problem.NotRecorded : ProblemOf(recording?.Outcome), recording?.Unopened ?? 0);
     });
@@ -76,11 +81,20 @@ internal static class GlossaryScreensEndpoint
     private static async Task<DoubtList.View> DoubtsAsync(HttpContext context, CriteriaScreensEndpoint.Acting acting, string? asked) => new(
         await acting.Desk.ReadDoubtsAsync(acting.Author, acting.Domain.Id, context.RequestAborted), CriteriaScreensEndpoint.ReplacedIn(asked));
 
+    // A doubt that is not open any more goes by its number alone, and the recording refuses it.
+    private static IReadOnlyList<long> AnswersOf(DoubtList.View doubts) => doubts switch
+    {
+        { Answering: { } answering } => [.. answering.Records.Select(record => record.Id)],
+        { Asked: { } asked } => [asked],
+        _ => [],
+    };
+
     private static GlossaryEntryScreen.Problem ProblemOf(GlossaryOutcome? outcome) => outcome switch
     {
         null => GlossaryEntryScreen.Problem.NotRecorded,
         GlossaryOutcome.NotInForce => GlossaryEntryScreen.Problem.NotInForce,
         GlossaryOutcome.ExampleInTheMaterial => GlossaryEntryScreen.Problem.ExampleInTheMaterial,
+        GlossaryOutcome.DoubtNotOpen => GlossaryEntryScreen.Problem.DoubtNotOpen,
         GlossaryOutcome.MaterialNotOpened => GlossaryEntryScreen.Problem.MaterialNotOpened,
         _ => GlossaryEntryScreen.Problem.Incomplete,
     };

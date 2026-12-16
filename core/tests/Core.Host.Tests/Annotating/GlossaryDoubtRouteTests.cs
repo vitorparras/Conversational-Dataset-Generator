@@ -111,18 +111,27 @@ public sealed class GlossaryDoubtRouteTests
     }
 
     [DatabaseFact]
-    public async Task DoubtNoLongerOpenSaysSoAndTheEntryIsStillRecorded()
+    public async Task DoubtNoLongerOpenIsSaidBeforeAnythingIsRecordedAndTheEntryStillCanBe()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
         _ = await RaisedAsync(world, Term);
         _ = await world.PostAsync(ScreenPaths.Glossary, Typed(doubt: "1"));
 
         var late = await world.GetAsync(DoubtList.AddressOf(1));
-        var recorded = await world.PostAsync(ScreenPaths.Glossary, Typed(doubt: "1"));
+        var typed = Typed(doubt: "1");
+        typed[GlossaryEntryScreen.TermField] = "zqx-digitado";
+        var warned = await world.PostAsync(ScreenPaths.Glossary, typed);
+        var afterWarned = await world.ScalarAsync(Entries);
+        typed[DoubtList.DoubtKey] = "";
+        var recorded = await world.PostAsync(ScreenPaths.Glossary, typed);
 
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.SeeOther), (late.Status, recorded.Status));
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.SeeOther), (late.Status, warned.Status, recorded.Status));
         Assert.Contains(GlossaryEntryScreen.DoubtClosed, late.Page, StringComparison.Ordinal);
         Assert.DoesNotContain(Term, late.Page, StringComparison.Ordinal);
+        Assert.Contains(GlossaryEntryScreen.DoubtNotOpen, warned.Page, StringComparison.Ordinal);
+        Assert.Matches("<input[^>]* value=\"zqx-digitado\"", warned.Page);
+        Assert.All([late, warned], page => Assert.DoesNotContain($"name=\"{DoubtList.DoubtKey}\"", page.Page, StringComparison.Ordinal));
+        Assert.Equal("1", afterWarned);
         Assert.Equal("2", await world.ScalarAsync(Entries));
     }
 
@@ -146,14 +155,15 @@ public sealed class GlossaryDoubtRouteTests
         Assert.Equal("1", await world.ScalarAsync(Entries));
     }
 
-    [DatabaseFact]
-    public async Task WhoLeavesTheCurationAfterTheGateGetsTheEntryAsTypedAndReadsNothing()
+    [DatabaseTheory]
+    [InlineData(null)]
+    [InlineData("Anotação")]
+    public async Task WhoLeavesTheCurationAfterTheGateGetsTheEntryAsTypedAndReadsNothing(string? nowHolds)
     {
         await using var world = await ReversalScreensWorld.StartAsync();
         _ = await world.PostAsync(ScreenPaths.Glossary, Typed(doubt: ""));
         _ = await RaisedAsync(world, Term);
-        world.BeforeTheNextKey(() => world.Submissions.Database.RunAsOwnerAsync(
-            $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {world.Curator} AND domain_id = {SubmissionWorld.Domain}"));
+        world.BeforeTheNextKey(() => SeededGrants.ChangeAsync(world.Submissions.Database, world.Curator, SubmissionWorld.NameOf(SubmissionWorld.Domain), nowHolds));
         var typed = Typed(doubt: "1");
         typed[GlossaryEntryScreen.TermField] = "zqx-digitado";
         typed[GlossaryEntryScreen.ReplacesField] = "1";

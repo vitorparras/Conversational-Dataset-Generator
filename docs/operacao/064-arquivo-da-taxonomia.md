@@ -53,9 +53,10 @@ sai da custódia, vai para o repositório e para a tela. Exemplos são escritos 
 - **undecided_reasons:** a lista fechada dos motivos de não decidir, com pelo menos um, cada um com
   `id` e `label`.
 
-Todo `label` é obrigatório e não fica em branco. A tela mostra o rótulo, e a anotação grava o
-identificador. O rótulo não se repete entre os valores de um mesmo eixo nem entre os motivos, porque
-quem anota não saberia qual das duas opções escolhe.
+Todo `label` é obrigatório e não fica em branco; `"label": null` conta como rótulo que falta. A tela
+mostra o rótulo, e a anotação grava o identificador. O rótulo não se repete entre os valores de um
+mesmo eixo nem entre os motivos, porque quem anota não saberia qual das duas opções escolhe: rótulos
+que só diferem em maiúsculas ou em espaço nas pontas contam como repetidos.
 
 Versão e identificadores são de letras minúsculas, algarismos, `.`, `_` e `-`, começam por letra ou
 algarismo e têm até 64 caracteres. Os identificadores não se repetem dentro da sua lista.

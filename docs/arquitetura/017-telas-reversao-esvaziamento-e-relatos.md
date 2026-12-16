@@ -1,8 +1,7 @@
 # 017 — Telas de reversão, esvaziamento e relatos
 
 > Descrição. 2026-11-04.
-> Estado no código: R1 a R3, V1 e U2 estão em `core/src/Core.Host/Screens/`. Na U2 falta confirmar o
-> relato, que substitui o trecho, e os casos acumulados (#131). As rotas estão em
+> Estado no código: R1 a R3, V1 e U2 estão em `core/src/Core.Host/Screens/`, e as rotas em
 > `core/src/Core.Host/Endpoints/`.
 
 Atos que mexem no que o sistema guarda ou revela e que exigem registro: reverter um pseudônimo,
@@ -32,5 +31,12 @@ esvaziar um item e decidir um relato de dado pessoal. A reversão é ato de duas
   registrada. O detalhe não diz quem relatou.
 - Rejeitar pede confirmação em página própria, não muda o item e mostra depois quem decidiu. Relato
   decidido não se decide de novo. O de item esvaziado não abre texto e ainda pode ser rejeitado.
+- Confirmar também tem página própria e trata o item: mostra o trecho de cada relato aberto dele e
+  pede o tipo do marcador ou a rejeição. Só o trecho relatado é trocado, no pseudonimizado; a página
+  diz antes quantas anotações de trecho ficam desatualizadas. Relato novo ou texto mudado no meio
+  recusa o envio, e a lista volta atualizada.
+- A lista dos confirmados traz os casos acumulados por motivo, em número e sem trecho.
+- Item com relato confirmado é recusado na reexecução, com motivo próprio no progresso: o bruto
+  ainda tem o trecho, e refazer o texto o traria de volta.
 - O ato de duas pessoas segue o padrão da [0051](../decisoes/0051-navegacao-gestao-e-relatorio.md).
 - Acessibilidade e teste de navegador: #591 e #590.

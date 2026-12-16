@@ -216,7 +216,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
 
     /// <summary>The glossary beside the form of the item given as the browser asks it, as the person of the session unless another is given; with fields, the form posted.</summary>
     internal Task<Reply> GlossaryScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null) =>
-        AnsweredAsync(ScreenPaths.MarkingGlossaryOf(item), fields, person, leaving: default);
+        AnsweredAsync(ScreenPaths.MarkingGlossaryOf(item), fields, person, Token);
 
     private async Task<Reply> AnsweredAsync(string address, IEnumerable<KeyValuePair<string, string>>? fields, long? person, CancellationToken leaving)
     {

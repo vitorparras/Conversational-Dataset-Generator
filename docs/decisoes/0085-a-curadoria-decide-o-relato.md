@@ -1,6 +1,7 @@
 # 0085 — A Curadoria decide o relato de dado pessoal
 
-> Decisão vigente. 2026-12-15. Substitui a 0026 no ponto de quem decide o relato.
+> Decisão vigente. 2026-12-15. Substitui a 0026 quanto a quem decide o
+> relato e quanto à justificativa, que passa a ser um motivo de lista fechada.
 
 ## Contexto
 

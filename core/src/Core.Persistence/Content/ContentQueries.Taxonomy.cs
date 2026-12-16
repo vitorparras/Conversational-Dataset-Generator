@@ -12,7 +12,7 @@ public static partial class ContentQueries
     /// <summary>Writes a version of the taxonomy of the domain declared; the row never changes.</summary>
     internal const string InsertTaxonomyVersion =
         "INSERT INTO content.taxonomy_version (domain_id, version, digest, categories, axis_values, undecided_reasons) "
-        + "VALUES (@domain, @version, @digest, @categories, @axis_values, @undecided_reasons)";
+        + "VALUES (@domain, @version, @digest, @categories, @axis_values, @undecided_reasons) ON CONFLICT DO NOTHING";
 
     /// <summary>Every row of the versions of the taxonomy of the domain declared, for the copy of the data.</summary>
     internal const string ReadCopyTaxonomyVersion = "SELECT pg_catalog.to_jsonb(t)::text FROM content.taxonomy_version t ORDER BY id";

@@ -45,6 +45,7 @@ public sealed class RefusedFieldFocusTests
     [InlineData(CriterionScreen.Problem.Incomplete, "zqx-pergunta", "zqx-decisao", CriterionScreen.ReasonField)]
     [InlineData(CriterionScreen.Problem.NotInForce, "zqx-pergunta", "zqx-decisao", CriterionScreen.ReplacesField)]
     [InlineData(CriterionScreen.Problem.NotRecorded, "zqx-pergunta", "zqx-decisao", CriterionScreen.QuestionField)]
+    [InlineData(CriterionScreen.Problem.NotCuration, "zqx-pergunta", "zqx-decisao", CriterionScreen.QuestionField)]
     public async Task TheDecisionOfCriterionGivesTheFocusToTheFieldRefused(CriterionScreen.Problem refused, string? question, string? decision, string field)
     {
         var page = await ScreenPattern.RenderAsync(typeof(CriterionScreen), new Dictionary<string, object?>

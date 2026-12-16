@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using Core.Persistence.Content;
@@ -187,6 +188,56 @@ public sealed class CriterionDecisionsTests
     }
 
     [DatabaseFact]
+    public async Task OnlyOneOfTwoDecisionsSentTogetherReplacesTheSame()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await RecordedAsync(world, First);
+
+        var outcomes = await RecordTogetherAsync(world, beforeLetGo: "SELECT 1", Second with { Replaces = 1 }, new CriterionDraft("zqx-p", "zqx-d", "zqx-r", Replaces: 1));
+
+        Assert.Equal([CriterionOutcome.Recorded, CriterionOutcome.NotInForce], outcomes.Order());
+        Assert.Equal(2L, await world.InDomainAsync(1, Count));
+    }
+
+    [DatabaseTheory]
+    [InlineData("SELECT 1")]
+    [InlineData(
+        "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+        + "VALUES (3, 1, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', 'Anotação')")]
+    public async Task WhoLeavesTheCurationWhileTheDecisionIsWrittenRecordsNothing(string afterTheRevocation)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var outcomes = await RecordTogetherAsync(
+            world, $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {Curator} AND domain_id = 1; {afterTheRevocation}", First);
+
+        Assert.Equal([CriterionOutcome.NotCuration], outcomes);
+        Assert.Equal(0L, await world.InDomainAsync(1, Count));
+    }
+
+    [DatabaseFact]
+    public async Task PrivilegeTheDatabaseLacksIsNotTakenForLeavingTheCuration()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await world.Database.RunAsOwnerAsync("REVOKE INSERT ON content.criterion_decision FROM app");
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.Criteria.RecordAsync(1, Curator, First, Token));
+
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, refused.SqlState);
+    }
+
+    [DatabaseFact]
+    public async Task SpacesAroundWhatWasTypedAreNotRecorded()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        await RecordedAsync(world, new CriterionDraft($"  {First.Question} ", $"\n{First.Decision}\n", $"\t{First.Reason}  "));
+
+        var read = Assert.Single(await ReadAsync(world, at: null));
+        Assert.Equal((First.Question, First.Decision, First.Reason), (read.Question, read.Decision, read.Reason));
+    }
+
+    [DatabaseFact]
     public async Task DecisionOfADomainIsNotReadInAnother()
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -232,6 +283,28 @@ public sealed class CriterionDecisionsTests
         _ = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => world.Criteria.RecordAsync(1, Curator, First, Token));
 
         Assert.Equal(0L, await world.InDomainAsync(1, Count));
+    }
+
+    /// <summary>Sends the decisions while the table is held, so that each passed the check of who decides before any is written, and lets the table go after the statement given.</summary>
+    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]
+    private static async Task<CriterionOutcome[]> RecordTogetherAsync(ContentWorld world, string beforeLetGo, params CriterionDraft[] drafts)
+    {
+        await using var holder = await Sql.OpenAsync(world.Database.OwnerConnectionString);
+        await using var held = await holder.BeginTransactionAsync(Token);
+        await using (var hold = new NpgsqlCommand("LOCK TABLE content.criterion_decision IN SHARE MODE", holder, held))
+        {
+            _ = await hold.ExecuteNonQueryAsync(Token);
+        }
+
+        var recording = drafts.Select(draft => world.Criteria.RecordAsync(1, Curator, draft, Token)).ToList();
+        await Contention.UntilSomeoneWaitsAsync(world, drafts.Length);
+        await using (var last = new NpgsqlCommand(beforeLetGo, holder, held))
+        {
+            _ = await last.ExecuteNonQueryAsync(Token);
+        }
+
+        await held.CommitAsync(Token);
+        return await Task.WhenAll(recording);
     }
 
     private static async Task RecordedAsync(ContentWorld world, CriterionDraft draft) =>

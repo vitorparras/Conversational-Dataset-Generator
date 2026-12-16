@@ -34,6 +34,7 @@ internal sealed class RehearsalVersion
     internal TaxonomyVersionRow Row(int domainId) =>
         new(
             domainId,
+            $"zqx-dominio-{domainId}",
             Version,
             new string('a', 64),
             string.Join('\n', taxonomy.Categories.Select(category => category.Parent is { } parent ? parent + "/" + category.Id : category.Id)),

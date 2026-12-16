@@ -1,4 +1,5 @@
 using System.Net;
+using AngleSharp.Html.Dom;
 using Core.Annotation;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
@@ -28,12 +29,42 @@ public sealed class TaxonomyScreenTests
         var page = await RenderAsync("zqx-dominio-a", Synthetic, new DateTimeOffset(2026, 12, 1, 22, 30, 0, TimeSpan.FromHours(-3)));
 
         Assert.Contains("<dt>Categoria ZQX A</dt>", page, StringComparison.Ordinal);
-        Assert.Contains("vigente desde 02/12/2026 (UTC)", page, StringComparison.Ordinal);
+        Assert.Matches("<p class=\"status\">Versão ensaio-1, vigente desde <time [^>]+>02/12/2026\u00A0às\u00A001:30\u00A0UTC</time></p>", page);
+        Assert.All(page.Split("<a ")[1..], link => Assert.StartsWith("href=\"#", link, StringComparison.Ordinal));
         Assert.All(
-            new[] { "method=\"post\"", "data-draft", "<textarea", "<select", "<a ", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
+            new[] { "method=\"post\"", "data-draft", "<textarea", "<select", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
         Assert.StartsWith(" class=\"filter\" method=\"get\" action=\"/taxonomia\"", Assert.Single(page.Split("<form")[1..]), StringComparison.Ordinal);
         Assert.Contains($" name=\"{CriteriaList.ReplacedKey}\"", Assert.Single(page.Split("<input")[1..]), StringComparison.Ordinal);
         Assert.Contains(">Mostrar</button>", Assert.Single(page.Split("<button")[1..]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EachCategorySaysItsIdentifierAndTheKeyThatMarksIt()
+    {
+        var two = Synthetic with { Categories = [.. Synthetic.Categories, new("zqx-cat-b", "Categoria ZQX B", "Outra definição sintética.", [], [], "q")] };
+
+        var page = await RenderAsync("zqx-dominio-a", two, since: null);
+
+        Assert.Matches("<dt>Categoria ZQX A</dt>\\s*<dd>\\s*<p class=\"field__hint\"><code>zqx-cat-a</code> · tecla <kbd>1</kbd></p>", page);
+        Assert.Matches("<dt>Categoria ZQX B</dt>\\s*<dd>\\s*<p class=\"field__hint\"><code>zqx-cat-b</code> · tecla <kbd>q</kbd></p>", page);
+    }
+
+    [Fact]
+    public async Task NavigationLeadsToEachSectionOfTheScreen()
+    {
+        var page = await DocumentAsync(Synthetic, new GlossaryList.View([], WithReplaced: false, Term: null));
+
+        var links = page.QuerySelectorAll("nav[aria-label='Seções da taxonomia'] a");
+        Assert.Equal(["Categorias", "Dimensões", "Critérios", "Glossário"], links.Select(link => link.TextContent));
+        Assert.All(links, link => Assert.Equal(link.TextContent, page.QuerySelector("h2" + link.GetAttribute("href"))?.TextContent));
+    }
+
+    [Fact]
+    public async Task NavigationLeavesOutTheGlossaryTheScreenDoesNotShow()
+    {
+        var page = await DocumentAsync(Synthetic, glossary: null);
+
+        Assert.Equal(["Categorias", "Dimensões", "Critérios"], page.QuerySelectorAll("nav[aria-label='Seções da taxonomia'] a").Select(link => link.TextContent));
     }
 
     [Fact]
@@ -45,7 +76,8 @@ public sealed class TaxonomyScreenTests
         Assert.Equal(3, forms.Length);
         Assert.StartsWith(" class=\"filter\" role=\"search\" method=\"post\" action=\"/taxonomia#glossario\"", Assert.Single(forms, form => form.Contains("method=\"post\"", StringComparison.Ordinal)), StringComparison.Ordinal);
         Assert.Equal(["buscar", "mostrar", "mostrar"], page.Split("<button")[1..].Select(button => button.Contains(">Buscar</button>", StringComparison.Ordinal) ? "buscar" : button.Contains(">Mostrar</button>", StringComparison.Ordinal) ? "mostrar" : "outro").Order(StringComparer.Ordinal));
-        Assert.All(new[] { "data-draft", "<textarea", "<select", "<a ", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
+        Assert.All(page.Split("<a ")[1..], link => Assert.StartsWith("href=\"#", link, StringComparison.Ordinal));
+        Assert.All(new[] { "data-draft", "<textarea", "<select", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -108,6 +140,14 @@ public sealed class TaxonomyScreenTests
         Assert.Contains("Este domínio não tem dimensões.", page, StringComparison.Ordinal);
         Assert.DoesNotContain("zqx-eixo", page, StringComparison.Ordinal);
     }
+
+    private static Task<IHtmlDocument> DocumentAsync(Taxonomy taxonomy, GlossaryList.View? glossary) => ScreenPattern.DocumentAsync(typeof(CodebookScreen), new Dictionary<string, object?>
+    {
+        [nameof(CodebookScreen.Domain)] = "zqx-dominio-a",
+        [nameof(CodebookScreen.Codebook)] = taxonomy,
+        [nameof(CodebookScreen.Criteria)] = new CriteriaList.View([], WithReplaced: false),
+        [nameof(CodebookScreen.Glossary)] = glossary,
+    });
 
     private static async Task<string> RenderAsync(string domain, Taxonomy? taxonomy, DateTimeOffset? since, CriteriaList.View? criteria = null, GlossaryList.View? glossary = null, bool recordsEntries = false)
     {

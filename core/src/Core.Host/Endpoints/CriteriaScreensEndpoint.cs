@@ -38,10 +38,10 @@ internal static class CriteriaScreensEndpoint
             return PageRedirect.Of(context, $"{ScreenPaths.Criteria}?{RecordedMark}");
         }
 
-        // The gate lets only the curation through: one whose function changed since answers as a route that is not there.
+        // Who left the curation after the gate gets the form as typed, with no decision of the domain read for them.
         if (outcome is CriterionOutcome.NotCuration)
         {
-            return ScreenResult.NotFound(context);
+            return Asking(context, [], draft, CriterionScreen.Problem.NotCuration);
         }
 
         var decisions = await acting.Desk.ReadCriteriaAsync(acting.Author, acting.Domain.Id, context.RequestAborted);
@@ -82,7 +82,12 @@ internal static class CriteriaScreensEndpoint
             [nameof(CriterionScreen.InForce)] = decisions.Where(decision => decision.ReplacedBy is null).ToList(),
             [nameof(CriterionScreen.Recorded)] = HttpMethods.IsGet(context.Request.Method) && context.Request.Query.ContainsKey(RecordedMark),
         });
-        page.StatusCode = problem == CriterionScreen.Problem.NotRecorded ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
+        page.StatusCode = problem switch
+        {
+            CriterionScreen.Problem.NotRecorded => StatusCodes.Status503ServiceUnavailable,
+            CriterionScreen.Problem.NotCuration => StatusCodes.Status403Forbidden,
+            _ => StatusCodes.Status200OK,
+        };
         return page;
     }
 

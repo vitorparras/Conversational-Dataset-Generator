@@ -3,6 +3,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Platform.Startup;
 using Core.Tests.Support.Annotation;
+using Npgsql;
 
 namespace Core.Host.Tests.Annotation;
 
@@ -22,7 +23,7 @@ public sealed class TaxonomyRowsTests
         var row = CodebookParts.RowOf(kept.Of(1)!);
 
         Assert.Equal(
-            new TaxonomyVersionRow(1, "ensaio-1", kept.Of(1)!.Digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente\nfora-da-taxonomia"),
+            new TaxonomyVersionRow(1, "zqx-domain-a", "ensaio-1", kept.Of(1)!.Digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente\nfora-da-taxonomia"),
             row);
     }
 
@@ -34,6 +35,18 @@ public sealed class TaxonomyRowsTests
         var row = CodebookParts.RowOf(kept.Of(2)!);
 
         Assert.Equal((null, "zqx-cat-c", "contexto-insuficiente"), (row.AxisValues, row.Categories, row.UndecidedReasons));
+    }
+
+    [Fact]
+    public async Task DatabaseThatFailsToKeepTheVersionsRefusesTheStartAndNoTaxonomyIsInForce()
+    {
+        var kept = new TaxonomiesInForce();
+        await using var unreachable = NpgsqlDataSource.Create(UnreachableDatabase.ConnectionString);
+
+        var check = await CheckOf(kept, CodebookParts.RecorderOf(unreachable)).RunAsync(Token);
+
+        Assert.Equal((CheckStatus.Failed, "nenhum domínio sobe: o banco não gravou as versões da taxonomia; confira o banco e inicie de novo"), (check.Status, check.Message));
+        Assert.Null(kept.Of(1));
     }
 
     [Fact]
@@ -49,13 +62,15 @@ public sealed class TaxonomyRowsTests
         Assert.Equal(listed, CodebookParts.Versioned(listed, kept: null));
     }
 
+    /// <summary>The check of the start over the two synthetic domains, with the writing of the versions given.</summary>
+    private static TaxonomyCheck CheckOf(TaxonomiesInForce kept, Func<IReadOnlyList<TaxonomyInForce>, CancellationToken, Task<string?>> record) =>
+        new(_ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(1, "zqx-domain-a"), new(2, "zqx-domain-b")]), TaxonomyFiles.Folder, record, kept);
+
     /// <summary>The two synthetic domains as the check of the start loads them.</summary>
     private static async Task<TaxonomiesInForce> LoadedAsync()
     {
         var kept = new TaxonomiesInForce();
-        var check = await new TaxonomyCheck(
-                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(1, "zqx-domain-a"), new(2, "zqx-domain-b")]), TaxonomyFiles.Folder, (_, _) => Task.FromResult<string?>(null), kept)
-            .RunAsync(Token);
+        var check = await CheckOf(kept, (_, _) => Task.FromResult<string?>(null)).RunAsync(Token);
         Assert.Equal(CheckStatus.Passed, check.Status);
         return kept;
     }

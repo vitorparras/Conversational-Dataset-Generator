@@ -264,7 +264,7 @@ public sealed partial class ReadSweepTests
         await SeededAssignments.EveryoneAsync(database, SubmissionWorld.Domain);
         var source = world.Submissions.DataSource;
         Assert.Null(await new TaxonomyVersions(source).RecordAsync(
-            [new TaxonomyVersionRow(SubmissionWorld.Domain, "zqx-varredura-1", new string('b', 64), AnnotationLabels[0], $"{AnnotationLabels[1]}/sim", "zqx-motivo")],
+            [new TaxonomyVersionRow(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain), "zqx-varredura-1", new string('b', 64), AnnotationLabels[0], $"{AnnotationLabels[1]}/sim", "zqx-motivo")],
             TestContext.Current.CancellationToken));
         var recorded = await SeededAnnotations.TryRecordAsync(
             source,

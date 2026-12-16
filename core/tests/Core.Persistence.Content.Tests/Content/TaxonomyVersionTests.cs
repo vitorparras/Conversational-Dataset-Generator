@@ -59,8 +59,29 @@ public sealed class TaxonomyVersionTests
 
         var refused = await versions.RecordAsync([Row(1, "ensaio-1", DigestA), Row(2, "ensaio-1", DigestB)], TestContext.Current.CancellationToken);
 
-        Assert.Contains("domínio 2", refused, StringComparison.Ordinal);
+        Assert.Contains("domínio 'zqx-dominio-2'", refused, StringComparison.Ordinal);
         Assert.Equal((0L, 1L), ((long)(await world.InDomainAsync(1, Count))!, (long)(await world.InDomainAsync(2, Count))!));
+    }
+
+    [DatabaseFact]
+    public async Task StartThatFindsTheSameFileBeingWrittenByAnotherKeepsOneVersion()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var second = await RecordWhileAnotherStartWritesAsync(world, Row(1, "ensaio-1", DigestA), Row(1, "ensaio-1", DigestA));
+
+        Assert.Equal((null, 1L), (second, await world.InDomainAsync(1, Count)));
+    }
+
+    [DatabaseFact]
+    public async Task StartThatFindsTheVersionBeingWrittenByAnotherWithOtherContentIsRefused()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var second = await RecordWhileAnotherStartWritesAsync(world, Row(1, "ensaio-1", DigestA), Row(1, "ensaio-1", DigestB));
+
+        Assert.Contains($"a versão 'ensaio-1' já foi carregada com outro conteúdo (sha256 {DigestA})", second, StringComparison.Ordinal);
+        Assert.Equal(DigestA, await world.InDomainAsync(1, "SELECT digest FROM content.taxonomy_version"));
     }
 
     // The screen of the taxonomy says since when the version is in force: the moment the start first wrote it, read by a person granted the domain, and nothing for a version or a
@@ -83,7 +104,29 @@ public sealed class TaxonomyVersionTests
     }
 
     private static TaxonomyVersionRow Row(int domain, string version, string digest) =>
-        new(domain, version, digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente");
+        new(domain, $"zqx-dominio-{domain}", version, digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente");
+
+    /// <summary>What the second start answers when it reads before the first one commits, and so waits for it to insert.</summary>
+    private static async Task<string?> RecordWhileAnotherStartWritesAsync(ContentWorld world, TaxonomyVersionRow first, TaxonomyVersionRow second)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var writing = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.Taxonomy), first.DomainId, token);
+        await using (var insert = writing.CreateCommand(ContentQueries.InsertTaxonomyVersion))
+        {
+            _ = insert.Parameters.AddWithValue("domain", first.DomainId);
+            _ = insert.Parameters.AddWithValue("version", first.Version);
+            _ = insert.Parameters.AddWithValue("digest", first.Digest);
+            _ = insert.Parameters.AddWithValue("categories", first.Categories);
+            _ = insert.Parameters.AddWithValue("axis_values", first.AxisValues!);
+            _ = insert.Parameters.AddWithValue("undecided_reasons", first.UndecidedReasons);
+            Assert.Equal(1, await insert.ExecuteNonQueryAsync(token));
+        }
+
+        var recording = new TaxonomyVersions(world.DataSource).RecordAsync([second], token);
+        await Contention.UntilSomeoneWaitsAsync(world);
+        await writing.CommitAsync(token);
+        return await recording;
+    }
 
     private static async Task<(string, string, string, string, string)> ReadAsync(ContentWorld world, string statement)
     {

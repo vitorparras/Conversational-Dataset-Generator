@@ -142,7 +142,9 @@
 
     private string? ErrorOf(string field) => errors.Find(error => error.Field == field).Said;
 
-    private bool FocusOn(string field) => field == (errors.Count > 0 ? errors[0].Field : Doubts.Answering is null ? TermField : MeaningField);
+    private string FirstToType => Doubts.Answering is null ? TermField : MeaningField;
+
+    private bool FocusOn(string field) => field == (errors.Count > 0 ? errors[0].Field : FirstToType);
 
     private IReadOnlyList<Field.Option> ReplacedOptions() =>
         [new("", "Nenhum"), .. InForce.Select(entry => new Field.Option(entry.Id.ToString(CultureInfo.InvariantCulture), $"{CriterionScreen.Shortened(entry.Term)} · desde {entry.WrittenAt.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}"))];

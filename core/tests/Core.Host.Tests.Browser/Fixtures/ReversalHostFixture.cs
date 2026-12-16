@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Core.Host.Endpoints;
 
 namespace Core.Host.Tests.Browser.Fixtures;
 
@@ -13,7 +12,7 @@ public sealed class ReversalHostFixture : IAsyncLifetime
 
     internal ScreenHost Host => Case.Host;
 
-    public async ValueTask InitializeAsync() => host = await ReversalCase.StartAsync(ReportScreensEndpoint.Map, CancellationToken.None);
+    public async ValueTask InitializeAsync() => host = await ReversalCase.StartAsync(CancellationToken.None);
 
     public async ValueTask DisposeAsync()
     {

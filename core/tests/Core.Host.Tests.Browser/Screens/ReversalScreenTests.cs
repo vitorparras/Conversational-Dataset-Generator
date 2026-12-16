@@ -116,7 +116,7 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
     }
 
     [Fact]
-    public async Task FiveRequestsOfTheListFitTheFirstFoldOfANotebook()
+    public async Task FiveRequestsOfTheListAndItsFilterFitTheFirstFoldOfANotebook()
     {
         await using var own = await ReversalCase.StartAsync(TestContext.Current.CancellationToken);
         for (var made = 0; made < 5; made++)
@@ -128,8 +128,12 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
         await tab.Page.SetViewportSizeAsync(1366, 768);
 
         await Expect(tab.Page.Locator(".rows a")).ToHaveCountAsync(5);
-        await Expect(tab.Page.Locator(".rows a").First).ToBeInViewportAsync(new() { Ratio = 1 });
-        Assert.Equal(768, await tab.Page.EvaluateAsync<int>("() => document.documentElement.scrollHeight"));
+        await Expect(tab.Page.Locator(".more > summary")).ToHaveTextAsync("Filtrar por situação");
+        await Expect(tab.Page.Locator("#cabecalho-menu .nav a:visible")).ToHaveCountAsync(13);
+        Assert.Equal((0d, 0), (await tab.Page.EvaluateAsync<double>(Scrolled), await tab.Page.EvaluateAsync<int>(EmptyingPages.Overflow)));
+        var ends = await tab.Page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('.rows a, .more > summary')].map(shown => shown.getBoundingClientRect().bottom)");
+        Assert.Equal(6, ends.Length);
+        Assert.All(ends, end => Assert.InRange(end, 1, 768));
     }
 
     [Fact]

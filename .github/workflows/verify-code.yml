@@ -654,7 +654,7 @@ jobs:
   mutation_module:
     name: Mutação (${{ matrix.module }})
     needs: [mutation_modules, database_image]
-    if: ${{ !cancelled() && needs.mutation_modules.result == 'success' && needs.mutation_modules.outputs.modules != '[]' }}
+    if: ${{ !cancelled() && needs.mutation_modules.result == 'success' }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read

@@ -19,7 +19,7 @@ public sealed class TaxonomyConfigurationTests
     [Fact]
     public void AbsoluteFolderIsAccepted()
     {
-        var folder = Path.GetTempPath();
+        var folder = Path.GetFullPath("zqx-taxonomia");
 
         var values = Loaded("--Taxonomy:Folder=" + folder);
 

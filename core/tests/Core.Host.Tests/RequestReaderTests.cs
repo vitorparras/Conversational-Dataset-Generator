@@ -65,7 +65,7 @@ public sealed class RequestReaderTests
 
     [Theory]
     [InlineData("multipart/form-data", "zqx=um")]
-    [InlineData("multipart/form-data; boundary=zqx", "--zqx\r\nContent-Disposition: zqx\r\n\r\num\r\n--zqx--\r\n")]
+    [InlineData("multipart/form-data; boundary=zqx", "--zqx\r\nzqx\r\n\r\num\r\n--zqx--\r\n")]
     public async Task AMalformedFormIsRefusedAsMalformed(string contentType, string body)
     {
         var context = Posted(contentType, body);

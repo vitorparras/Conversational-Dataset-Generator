@@ -6,6 +6,9 @@ public enum GlossaryDoubtOutcome
     /// <summary>The doubt was raised and is open.</summary>
     Raised,
 
+    /// <summary>The person does not annotate in the domain, and nothing was written.</summary>
+    NotAnnotation,
+
     /// <summary>The item is not assigned to the person in the domain, and nothing was written.</summary>
     ItemNotFound,
 

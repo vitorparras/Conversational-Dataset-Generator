@@ -94,6 +94,26 @@ public sealed class GlossaryDoubtGuardsTests
         Assert.Equal(("CE007", "glossary_doubt_by_who_annotates"), (refused.SqlState, refused.ConstraintName));
     }
 
+    [DatabaseTheory]
+    [InlineData("SELECT 1")]
+    [InlineData(
+        "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+        + "VALUES (1, 1, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', 'Curadoria do acervo')")]
+    public async Task WhoLeftTheAnnotationRaisesNoDoubt(string afterTheRevocation)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await world.AssignedItemAsync();
+        var doubt = new NewGlossaryDoubt(item, await world.ClearanceAsync(item), Term);
+        var before = await world.Doubts.MayRaiseAsync(1, Annotator, Token);
+        await world.Database.RunAsOwnerAsync($"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {Annotator} AND domain_id = 1", afterTheRevocation);
+
+        var outcome = await world.Doubts.RaiseAsync(1, Annotator, doubt, Token);
+
+        Assert.Equal((true, false), (before, await world.Doubts.MayRaiseAsync(1, Annotator, Token)));
+        Assert.Equal(GlossaryDoubtOutcome.NotAnnotation, outcome);
+        Assert.Equal(0L, await world.AsSuperuserInDomainAsync(1, Count));
+    }
+
     [DatabaseFact]
     public async Task DoubtIsBornOpen()
     {
@@ -114,6 +134,19 @@ public sealed class GlossaryDoubtGuardsTests
         await using var world = await ContentWorld.CreateAsync();
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.InDomainAsync(1, "UPDATE content.glossary_doubt SET term = NULL"));
+
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, refused.SqlState);
+    }
+
+    [DatabaseFact]
+    public async Task PrivilegeTheDatabaseLacksIsNotTakenForLeavingTheAnnotation()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await world.AssignedItemAsync();
+        var doubt = new NewGlossaryDoubt(item, await world.ClearanceAsync(item), Term);
+        await world.Database.RunAsOwnerAsync("REVOKE INSERT ON content.glossary_doubt FROM app");
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.Doubts.RaiseAsync(1, Annotator, doubt, Token));
 
         Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, refused.SqlState);
     }

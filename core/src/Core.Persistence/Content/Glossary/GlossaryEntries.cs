@@ -1,3 +1,4 @@
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
@@ -131,7 +132,7 @@ public sealed class GlossaryEntries
         return
         [
             new("domain", NpgsqlDbType.Integer, domainId), new("person", NpgsqlDbType.Bigint, personId), new("replaces", NpgsqlDbType.Bigint, draft.Replaces),
-            new("doubts", NpgsqlDbType.Array | NpgsqlDbType.Bigint, draft.Answers.ToArray()),
+            new("doubts", AssignmentWriting.IdentifierArray, draft.Answers.ToArray()),
             Text("term", ContentColumns.GlossaryTerm, draft.Term), Text("meaning", ContentColumns.GlossaryMeaning, draft.Meaning),
             Text("context", ContentColumns.GlossaryContext, draft.Context), Text("example", ContentColumns.GlossaryExample, draft.Example),
             Text("common", ContentColumns.GlossaryCommonMeaning, draft.CommonMeaning), Text("distinction", ContentColumns.GlossaryDistinction, draft.Distinction),

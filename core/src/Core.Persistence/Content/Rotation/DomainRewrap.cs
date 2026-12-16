@@ -19,6 +19,7 @@ public sealed class DomainRewrap
     private static readonly Table Requests = new(ContentQueries.ReadRequestKeysAfter, ContentQueries.RewrapRequestKey);
     private static readonly Table Criteria = new(ContentQueries.ReadCriterionKeysAfter, ContentQueries.RewrapCriterionKey);
     private static readonly Table Glossary = new(ContentQueries.ReadGlossaryKeysAfter, ContentQueries.RewrapGlossaryKey);
+    private static readonly Table Doubts = new(ContentQueries.ReadDoubtKeysAfter, ContentQueries.RewrapDoubtKey);
 
     private readonly NpgsqlDataSource dataSource;
     private readonly int batch;
@@ -58,7 +59,8 @@ public sealed class DomainRewrap
         var shifts = await RewrapTableAsync(plan, keys, Shifts, cancellationToken).ConfigureAwait(false);
         var requests = await RewrapTableAsync(plan, keys, Requests, cancellationToken).ConfigureAwait(false);
         var criteria = await RewrapTableAsync(plan, keys, Criteria, cancellationToken).ConfigureAwait(false);
-        return items + maps + origins + shifts + requests + criteria + await RewrapTableAsync(plan, keys, Glossary, cancellationToken).ConfigureAwait(false);
+        var glossary = await RewrapTableAsync(plan, keys, Glossary, cancellationToken).ConfigureAwait(false);
+        return items + maps + origins + shifts + requests + criteria + glossary + await RewrapTableAsync(plan, keys, Doubts, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<RewrapStatus> StatusPlannedAsync(int domainId, DerivationLabels loaded, CancellationToken cancellationToken)
@@ -71,9 +73,10 @@ public sealed class DomainRewrap
         var (requestsCurrent, requestsBehind) = await CountTableAsync(plan, Requests, cancellationToken).ConfigureAwait(false);
         var (criteriaCurrent, criteriaBehind) = await CountTableAsync(plan, Criteria, cancellationToken).ConfigureAwait(false);
         var (glossaryCurrent, glossaryBehind) = await CountTableAsync(plan, Glossary, cancellationToken).ConfigureAwait(false);
+        var (doubtsCurrent, doubtsBehind) = await CountTableAsync(plan, Doubts, cancellationToken).ConfigureAwait(false);
         return new RewrapStatus(
-            itemsCurrent + mapsCurrent + originsCurrent + shiftsCurrent + requestsCurrent + criteriaCurrent + glossaryCurrent,
-            itemsBehind + mapsBehind + originsBehind + shiftsBehind + requestsBehind + criteriaBehind + glossaryBehind);
+            itemsCurrent + mapsCurrent + originsCurrent + shiftsCurrent + requestsCurrent + criteriaCurrent + glossaryCurrent + doubtsCurrent,
+            itemsBehind + mapsBehind + originsBehind + shiftsBehind + requestsBehind + criteriaBehind + glossaryBehind + doubtsBehind);
     }
 
     private async Task<Plan> PlanAsync(int domainId, DerivationLabels loaded, CancellationToken cancellationToken)

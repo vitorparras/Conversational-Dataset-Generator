@@ -17,7 +17,7 @@ public sealed class DataCopyTests
 {
     private static readonly string[] Files =
     [
-        "configuration.json", "content.annotation.jsonl", "content.annotation_stale.jsonl", "content.annotation_support.jsonl", "content.assignment.jsonl", "content.batch_origin.jsonl", "content.criterion_decision.jsonl", "content.date_shift.jsonl", "content.glossary_entry.jsonl", "content.ingestion_batch.jsonl", "content.item_cleared.jsonl", "content.item_emptied.jsonl",
+        "configuration.json", "content.annotation.jsonl", "content.annotation_stale.jsonl", "content.annotation_support.jsonl", "content.assignment.jsonl", "content.batch_origin.jsonl", "content.criterion_decision.jsonl", "content.date_shift.jsonl", "content.glossary_doubt.jsonl", "content.glossary_entry.jsonl", "content.ingestion_batch.jsonl", "content.item_cleared.jsonl", "content.item_emptied.jsonl",
         "content.item_listing.jsonl", "content.item_marker.jsonl",
         "content.item_text.jsonl", "content.marker_in_use.jsonl", "content.replication_mark.jsonl", "content.replication_occurrence.jsonl", "content.reversal_authorization.jsonl",
         "content.reversal_map.jsonl", "content.reversal_request.jsonl", "content.reversal_revelation.jsonl", "content.sanitization_rerun.jsonl",
@@ -36,7 +36,7 @@ public sealed class DataCopyTests
 
         Assert.Equal(DataCopyOutcome.Made, copied.Result.Outcome);
         Assert.Equal(Files, Directory.GetFiles(copied.Folder).Select(file => Path.GetFileName(file)).Order(StringComparer.Ordinal));
-        Assert.Equal((1, int.Parse(version, CultureInfo.InvariantCulture), 36), ((int)manifest["format"]!, (int)manifest["schemaVersion"]!, manifest["files"]!.AsArray().Count));
+        Assert.Equal((1, int.Parse(version, CultureInfo.InvariantCulture), 37), ((int)manifest["format"]!, (int)manifest["schemaVersion"]!, manifest["files"]!.AsArray().Count));
     }
 
     [DatabaseFact]
@@ -59,6 +59,7 @@ public sealed class DataCopyTests
                 "content.marker_in_use.jsonl", "content.item_marker.jsonl", "content.sanitization_rerun.jsonl", "content.sanitization_rerun_item.jsonl",
                 "content.date_shift.jsonl", "content.reversal_request.jsonl", "content.reversal_authorization.jsonl", "content.reversal_revelation.jsonl",
                 "content.taxonomy_version.jsonl", "content.annotation.jsonl", "content.annotation_stale.jsonl", "content.annotation_support.jsonl", "content.assignment.jsonl", "content.criterion_decision.jsonl", "content.glossary_entry.jsonl",
+                "content.glossary_doubt.jsonl",
             ],
             manifest["files"]!.AsArray().Select(file => (string)file!));
         Assert.Equal("203.0.113.0/24", (string)JsonNode.Parse(Assert.Single(attempts))!["network"]!);

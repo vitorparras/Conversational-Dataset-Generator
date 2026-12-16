@@ -41,7 +41,9 @@ public sealed class GlossaryEntries
         (this.dataSource, this.protectedContent, this.example) = (dataSource, protectedContent, example);
     }
 
-    /// <summary>Records the entry of the person in the domain, in force from now on, once its example was looked for in the material, or says why not.</summary>
+    /// <summary>
+    /// Records the entry of the person in the domain, in force from now on, once its example was looked for in the material, and closes the doubts it answers, or says why not.
+    /// </summary>
     /// <param name="domainId">The domain the entry is for.</param>
     /// <param name="personId">Who writes it.</param>
     /// <param name="draft">What was typed.</param>
@@ -106,7 +108,9 @@ public sealed class GlossaryEntries
     {
         try
         {
-            _ = await ScalarAsync(transaction.AsCustodyScope(), (ContentQueries.InsertGlossaryEntry, entry), cancellationToken).ConfigureAwait(false);
+            var scope = transaction.AsCustodyScope();
+            var written = await ScalarAsync(scope, (ContentQueries.InsertGlossaryEntry, entry), cancellationToken).ConfigureAwait(false);
+            _ = await ScalarAsync(scope, (ContentQueries.CloseGlossaryDoubts, [.. entry, new("entry", NpgsqlDbType.Bigint, written)]), cancellationToken).ConfigureAwait(false);
         }
         catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)
         {
@@ -127,6 +131,7 @@ public sealed class GlossaryEntries
         return
         [
             new("domain", NpgsqlDbType.Integer, domainId), new("person", NpgsqlDbType.Bigint, personId), new("replaces", NpgsqlDbType.Bigint, draft.Replaces),
+            new("doubts", NpgsqlDbType.Array | NpgsqlDbType.Bigint, draft.Answers.ToArray()),
             Text("term", ContentColumns.GlossaryTerm, draft.Term), Text("meaning", ContentColumns.GlossaryMeaning, draft.Meaning),
             Text("context", ContentColumns.GlossaryContext, draft.Context), Text("example", ContentColumns.GlossaryExample, draft.Example),
             Text("common", ContentColumns.GlossaryCommonMeaning, draft.CommonMeaning), Text("distinction", ContentColumns.GlossaryDistinction, draft.Distinction),

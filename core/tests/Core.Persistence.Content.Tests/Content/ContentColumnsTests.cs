@@ -78,6 +78,8 @@ public sealed class ContentColumnsTests
                 new ProtectedColumn("glossary_entry", "common_meaning", LabelPurpose.RawText),
                 new ProtectedColumn("glossary_entry", "distinction", LabelPurpose.RawText),
                 new ProtectedColumn("glossary_entry", "dek_wrapped", LabelPurpose.RawText),
+                new ProtectedColumn("glossary_doubt", "term", LabelPurpose.RawText),
+                new ProtectedColumn("glossary_doubt", "dek_wrapped", LabelPurpose.RawText),
             ],
             ContentColumns.Protected);
 
@@ -311,6 +313,13 @@ public sealed class ContentColumnsTests
                 new ClearColumn("glossary_entry", "written_by", ClearKind.Identifier),
                 new ClearColumn("glossary_entry", "written_at", ClearKind.Moment),
                 new ClearColumn("glossary_entry", "replaces", ClearKind.Identifier),
+                new ClearColumn("glossary_doubt", "id", ClearKind.Identifier),
+                new ClearColumn("glossary_doubt", "domain_id", ClearKind.Domain),
+                new ClearColumn("glossary_doubt", "item_id", ClearKind.Identifier),
+                new ClearColumn("glossary_doubt", "dek_epoch", ClearKind.Epoch),
+                new ClearColumn("glossary_doubt", "raised_by", ClearKind.Identifier),
+                new ClearColumn("glossary_doubt", "raised_at", ClearKind.Moment),
+                new ClearColumn("glossary_doubt", "answered_by", ClearKind.Identifier),
             ],
             ContentColumns.Clear);
 
@@ -328,6 +337,7 @@ public sealed class ContentColumnsTests
                 "protected:deslocamento-datas", "protected:deslocamento-datas", "protected:texto-bruto", "protected:mapa-reversao", "protected:mapa-reversao",
                 "protected:texto-bruto", "protected:texto-bruto", "protected:texto-bruto", "protected:texto-bruto",
                 "protected:texto-bruto", "protected:texto-bruto", "protected:texto-bruto", "protected:texto-bruto", "protected:texto-bruto", "protected:texto-bruto", "protected:texto-bruto",
+                "protected:texto-bruto", "protected:texto-bruto",
             ],
             ContentColumns.Protected.Select(column => column.Mark));
 }

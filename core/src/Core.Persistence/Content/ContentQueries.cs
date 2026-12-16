@@ -222,7 +222,8 @@ public static partial class ContentQueries
     internal const string ReadEpochsInUse =
         "SELECT dek_epoch FROM content.item_text WHERE emptied_at IS NULL UNION SELECT dek_epoch FROM content.reversal_map WHERE emptied_at IS NULL "
         + "UNION SELECT dek_epoch FROM content.batch_origin UNION SELECT dek_epoch FROM content.date_shift UNION SELECT dek_epoch FROM content.reversal_request "
-        + "UNION SELECT dek_epoch FROM content.criterion_decision UNION SELECT dek_epoch FROM content.glossary_entry";
+        + "UNION SELECT dek_epoch FROM content.criterion_decision UNION SELECT dek_epoch FROM content.glossary_entry "
+        + "UNION SELECT dek_epoch FROM content.glossary_doubt WHERE dek_epoch IS NOT NULL";
 
     /// <summary>The state, the sample and the review of the batch of the domain declared, whatever its state.</summary>
     internal const string ReadBatchReview =

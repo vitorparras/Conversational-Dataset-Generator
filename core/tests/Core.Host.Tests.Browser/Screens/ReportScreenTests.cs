@@ -11,7 +11,7 @@ namespace Core.Host.Tests.Browser.Screens;
 
 /// <summary>
 /// The report of personal data in a real Chromium: who annotates makes it with the keyboard alone, in the place of the text and with the marks of the form as they were, and who curates
-/// the domain opens the span by a button and rejects the report on a page of its own.
+/// the domain opens the span by a button and confirms or rejects the report on a page of its own.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class ReportScreenTests(BrowserFixture browser, ReversalHostFixture reversal) : IClassFixture<ReversalHostFixture>
@@ -84,6 +84,28 @@ public sealed class ReportScreenTests(BrowserFixture browser, ReversalHostFixtur
         await page.Locator("#rejeitar").ClickAsync();
         await Expect(page).ToHaveURLAsync(new Regex($"{ScreenPaths.Reports}\\?{ReportsScreen.RejectedMark}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(page.GetByText(ReportsScreen.RejectedNote)).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task ConfirmationSaysWhatWillBeAffectedAndPassesTheAccessibilityCheck()
+    {
+        await SendAsync();
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Reports);
+        var page = tab.Page;
+        await page.Locator("[aria-labelledby=relatos-tabela-legenda] tbody th a").Last.ClickAsync();
+        await page.Locator("#abrir-trecho").ClickAsync();
+
+        await page.Locator("#confirmar").ClickAsync();
+
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = ReportConfirmationScreen.Title, Level = 1 })).ToBeVisibleAsync();
+        await Expect(page.Locator("mark")).ToHaveTextAsync("zqx frase dois.");
+        await Expect(page.GetByText("Nenhuma anotação de trecho fica desatualizada")).ToBeVisibleAsync();
+        await Expect(page.Locator("p.status")).ToContainTextAsync("não se desfaz");
+        await ScreenAccessibility.AssertAccessibleAsync(page, MediaMode.Light, "relato-confirmar");
+        await page.GetByLabel("Entra no lugar").SelectOptionAsync("lugar");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Substituir" }).ClickAsync();
+        await Expect(page).ToHaveURLAsync(new Regex($"{ScreenPaths.Reports}\\?{ReportsScreen.ConfirmedMark}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        await Expect(page.GetByText(ReportsScreen.ConfirmedNote)).ToBeVisibleAsync();
     }
 
     private static ILocator Sentence(IPage page, int at) => page.Locator($"input[name={ReportRegion.PieceField}][value$=':{at.ToString(CultureInfo.InvariantCulture)}']");

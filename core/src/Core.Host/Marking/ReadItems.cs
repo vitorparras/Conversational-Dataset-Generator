@@ -16,6 +16,12 @@ internal sealed class ReadItems
     /// <summary>The pieces of the block last opened to report personal data, the only ones a report takes; none when none was opened, or the opening was lost.</summary>
     internal IReadOnlyList<AnnotationSupport> Reportable { get; set; } = [];
 
+    /// <summary>The items whose words were last listed, each with the clearance of the text they were cut from, the only ones a doubt takes; none when no list was opened, or the opening was lost.</summary>
+    internal IReadOnlyDictionary<long, long?> Doubtable { get; set; } = new Dictionary<long, long?>();
+
+    /// <summary>The block last opened, in the order and of the author it was asked in, which the addresses that show no text do not say; none when none was opened.</summary>
+    internal (int Number, bool ByNewest, string? Author)? Block { get; set; }
+
     /// <summary>The pieces of the item as it was last shown; none when none was offered.</summary>
     internal IReadOnlyList<AnnotationSupport> CutOf(long item) => cuts.GetValueOrDefault(item) ?? [];
 

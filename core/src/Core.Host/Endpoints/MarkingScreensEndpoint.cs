@@ -69,12 +69,30 @@ internal static class MarkingScreensEndpoint
         return Shown(context, shown with { Form = await FormOfAsync(context, sources, target, form: null), Criteria = criteria });
     });
 
-    // The glossary in the place of the text of the item, as the decisions are; what is searched in it is posted, and the form the page already has is then named by the post.
+    // The glossary in the place of the text of the item, as the decisions are; what is searched in it is posted, and the form the page already has is then named by the post. Only the list
+    // of words asked for a doubt opens the texts of the block, and a post of it sent again raises nothing.
     private static Task<IResult> GlossaryAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) => ReachingAsync(id, context, sources, async reached =>
     {
-        var (target, shown) = await ClosedAsync(reached, form: null, context.RequestAborted);
-        var glossary = await GlossaryScreensEndpoint.ConsultedAsync(context, sources.Codebook, target.Domain);
-        return Shown(context, shown with { Form = await FormOfAsync(context, sources, target, await RequestReader.FormAsync(context)), Glossary = glossary });
+        var form = await RequestReader.FormAsync(context);
+        var asked = MarkingDoubt.IsAsked(form);
+        var (target, shown) = await ClosedAsync(reached, asked ? form : null, context.RequestAborted);
+        shown = shown with { Form = await FormOfAsync(context, sources, target, form), Glossary = await GlossaryScreensEndpoint.ConsultedAsync(context, sources.Codebook, target.Domain) };
+        if (!asked || shown.Form is not { } opened)
+        {
+            return Shown(context, shown with { View = MarkingAsked.AtLastBlock(shown.View, shown.Form?.Read), DoubtRaised = context.Request.Query.ContainsKey(MarkingDoubt.RaisedMark) });
+        }
+
+        if (!IsOfThisPage(form!, shown))
+        {
+            return Repeated(context, shown);
+        }
+
+        return await MarkingDoubt.AnsweredAsync(sources, target, opened.Read, form!, context.RequestAborted) switch
+        {
+            null => ScreenResult.NotFound(context),
+            DoubtWords.Standing.Raised => PageRedirect.Of(context, MarkingDoubt.RaisedAddressOf(id, opened.Opening)),
+            { } doubt => await OpenedAsync(context, sources, target, shown with { Doubt = doubt }),
+        };
     });
 
     // The page of the item with no text opened, and whom and what the form of the page is for.
@@ -131,9 +149,11 @@ internal static class MarkingScreensEndpoint
             }
         }
 
-        var seen = long.TryParse(form[MaterialText.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
-        return seen == shown.View.Readings ? await OpenedAsync(context, sources, target, shown) : Repeated(context, shown);
+        return IsOfThisPage(form, shown) ? await OpenedAsync(context, sources, target, shown) : Repeated(context, shown);
     });
+
+    private static bool IsOfThisPage(IFormCollection form, Page shown) =>
+        long.TryParse(form[MaterialText.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var seen) && seen == shown.View.Readings;
 
     // The page stops sending the draft when the form is sent, so what was refused is kept here, as it was marked.
     private static async Task<MarkingFormPost.Posted?> PostedAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection form)
@@ -184,7 +204,7 @@ internal static class MarkingScreensEndpoint
     private static async Task<IResult> OpenedAsync(HttpContext context, MarkingSources sources, ServedForm target, Page shown)
     {
         var (reader, domain, view, desk) = (target.Reader, target.Domain, shown.View, sources.Desk!);
-        var offered = shown.Report is null
+        var offered = shown is { Report: null, Doubt: null }
             ? await MarkingSupport.OfferedAsync(sources, target, view, context.RequestAborted)
             : await MarkingSupport.ClearancesAsync(sources, target, MarkingSupport.ShownIn(view), context.RequestAborted);
         var opened = view.Searched ? view.Parts : MaterialBlocks.In(view.Parts, view.Block);
@@ -193,7 +213,12 @@ internal static class MarkingScreensEndpoint
         var texts = (read?.Items ?? []).ToDictionary(item => item.RowId);
         if (read is not null && shown.Form is { } form)
         {
-            if (shown.Report is null)
+            form.Read.Block = (view.Block, view.ByNewest, view.Author);
+            if (shown.Doubt is not null)
+            {
+                form.Read.Doubtable = offered;
+            }
+            else if (shown.Report is null)
             {
                 MarkingSupport.Show(form.Read, offered, texts);
             }
@@ -239,11 +264,18 @@ internal static class MarkingScreensEndpoint
             [nameof(MarkingScreen.Recorded)] = page.Recorded,
             [nameof(MarkingScreen.Criteria)] = page.Criteria,
             [nameof(MarkingScreen.Glossary)] = page.Glossary,
+            [nameof(MarkingScreen.Doubt)] = page.Doubt,
+            [nameof(MarkingScreen.DoubtRaised)] = page.DoubtRaised,
             [nameof(MarkingScreen.Report)] = page.Report,
             [nameof(MarkingScreen.Reported)] = page.Reported,
         };
         var answer = ScreenResult.Of(context, typeof(MarkingScreen), MarkingScreen.Title, screen);
-        answer.StatusCode = page.Report is { } report ? MarkingReport.StatusOf(report.Standing) : answer.StatusCode;
+        answer.StatusCode = page switch
+        {
+            { Report: { } report } => MarkingReport.StatusOf(report.Standing),
+            { Doubt: { } doubt } => MarkingDoubt.StatusOf(doubt),
+            _ => answer.StatusCode,
+        };
         return answer;
     }
 
@@ -269,6 +301,10 @@ internal static class MarkingScreensEndpoint
         public CriteriaList.View? Criteria { get; init; }
 
         public GlossaryList.View? Glossary { get; init; }
+
+        public DoubtWords.Standing? Doubt { get; init; }
+
+        public bool DoubtRaised { get; init; }
 
         public ReportRegion.Given? Report { get; init; }
 

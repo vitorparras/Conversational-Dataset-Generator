@@ -14,6 +14,10 @@
 {
     <Notice Kind="Notice.Tone.Success">@ReportRegion.Sent</Notice>
 }
+@if (DoubtRaised)
+{
+    <Notice Kind="Notice.Tone.Success">@DoubtWords.Raised</Notice>
+}
 <div class="anotar">
     @if (Criteria is not null)
     {
@@ -21,7 +25,13 @@
     }
     else if (Glossary is not null)
     {
-        <GlossaryRegion Shown="Glossary" Item="View.Target" Opening="@View.Opening"><ReportOpening Shown="View" /></GlossaryRegion>
+        <GlossaryRegion Shown="Glossary" Item="View.Target" Opening="@View.Opening" Focus="@(Texts is null ? null : DoubtWords.WordField)">
+            <ReportOpening Shown="View" />
+            @if (Form is not null)
+            {
+                <DoubtWords Shown="View" Doubt="Doubt" Texts="Texts" Term="@Term" />
+            }
+        </GlossaryRegion>
     }
     else if (Report is not null && Texts is not null && Form is not null)
     {
@@ -71,6 +81,14 @@
     /// <summary>The glossary, consulted in the place of the text; none when the text is shown.</summary>
     [Parameter]
     public GlossaryList.View? Glossary { get; set; }
+
+    /// <summary>Where the doubt about a word stands, beside the glossary; none when the list of words was not asked.</summary>
+    [Parameter]
+    public DoubtWords.Standing? Doubt { get; set; }
+
+    /// <summary>Whether the address says that a doubt was just raised.</summary>
+    [Parameter]
+    public bool DoubtRaised { get; set; }
 
     /// <summary>The report of personal data, made in the place of the text; none when the text is shown.</summary>
     [Parameter]

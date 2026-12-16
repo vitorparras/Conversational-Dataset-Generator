@@ -34,4 +34,13 @@ internal static class MarkingAsked
             Searched = term is not null && string.Equals(Asked(MaterialText.ActKey), MaterialText.SearchAct, StringComparison.Ordinal),
         };
     }
+
+    /// <summary>The material at the block last opened beside the form; as it was when none was.</summary>
+    internal static MaterialText.View AtLastBlock(MaterialText.View view, ReadItems? read) => read?.Block is not var (number, newestFirst, author) ? view : view with
+    {
+        Parts = MaterialBlocks.Ordered(view.Parts, newestFirst, author),
+        Block = number,
+        ByNewest = newestFirst,
+        Author = author,
+    };
 }

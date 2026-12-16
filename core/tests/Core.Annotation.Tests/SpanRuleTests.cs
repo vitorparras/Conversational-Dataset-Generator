@@ -26,6 +26,8 @@ public sealed class SpanRuleTests
     [InlineData(7, 6, AnnotationDefect.SpanOutside)]
     [InlineData(2, 1, AnnotationDefect.SpanInverted)]
     [InlineData(2, 2, AnnotationDefect.SpanInverted)]
+    [InlineData(0, 0, AnnotationDefect.SpanInverted)]
+    [InlineData(6, 6, AnnotationDefect.SpanInverted)]
     [InlineData(3, 5, AnnotationDefect.SpanInsidePair)]
     [InlineData(0, 3, AnnotationDefect.SpanInsidePair)]
     public void ALimitOutOfItsPlaceIsNamed(int start, int end, AnnotationDefect defect) =>

@@ -37,6 +37,10 @@ public sealed class ReadingScopeTests
         Assert.Equal(new ReadingScope(null, null, null, ItemsRead: 5), ReadingScope.OfWhole([40, 10, 30, 20, 70]));
 
     [Fact]
-    public void ItemOutsideTheMaterialHasNoBlock() =>
-        Assert.Throws<ArgumentException>("item", () => ReadingScope.OfBlock(Material, item: 11, [], blockSize: 4));
+    public void ItemOutsideTheMaterialHasNoBlock()
+    {
+        var refused = Assert.Throws<ArgumentException>("item", () => ReadingScope.OfBlock(Material, item: 11, [], blockSize: 4));
+
+        Assert.Contains("not of the material", refused.Message, StringComparison.Ordinal);
+    }
 }

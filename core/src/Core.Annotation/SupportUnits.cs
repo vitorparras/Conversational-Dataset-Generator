@@ -1,4 +1,3 @@
-using System.Buffers;
 using Core.Boundary.Contracts;
 
 namespace Core.Annotation;
@@ -9,17 +8,15 @@ namespace Core.Annotation;
 /// </summary>
 public static class SupportUnits
 {
-    private static readonly SearchValues<char> Stops = SearchValues.Create(".!?…");
+    private const string Stops = ".!?…";
 
-    private static readonly SearchValues<char> Closers = SearchValues.Create("\"'”’»)]");
+    private const string Closers = "\"'”’»)]";
 
     /// <summary>The pieces of the text: the whole alone when it has a single sentence, and none when it is empty.</summary>
     /// <param name="text">The text shown.</param>
     /// <param name="boundaries">The converter of the core.</param>
     public static IReadOnlyList<SupportUnit> Of(string text, ITextBoundaries boundaries)
     {
-        ArgumentNullException.ThrowIfNull(text);
-        ArgumentNullException.ThrowIfNull(boundaries);
         if (text.Length == 0)
         {
             return [];
@@ -91,7 +88,7 @@ public static class SupportUnits
         return end;
     }
 
-    private static int Past(string text, int at, SearchValues<char> run)
+    private static int Past(string text, int at, string run)
     {
         var length = text.AsSpan(at).IndexOfAnyExcept(run);
         return length < 0 ? text.Length : at + length;

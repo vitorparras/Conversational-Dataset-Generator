@@ -13,7 +13,6 @@ public static class ProvenanceRule
     /// <param name="submitted">The label judged against the version in force.</param>
     public static Provenance Of(Suggestion? served, AnnotationLabel submitted)
     {
-        ArgumentNullException.ThrowIfNull(submitted);
         if (served is null || !served.Categories.Intersect(submitted.Categories, StringComparer.Ordinal).Any())
         {
             return Provenance.Created;

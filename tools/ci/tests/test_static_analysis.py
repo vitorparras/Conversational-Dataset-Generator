@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from .. import static_analysis
@@ -125,6 +127,32 @@ class StaticAnalysisScanTests(unittest.TestCase):
 
         self.assertFalse(found.ok)
         self.assertIn(f"{CORE}:2: dispensa proibida em core/src", "\n".join(found.details))
+
+    def test_a_report_with_backslashes_gives_the_result_of_the_one_with_slashes(self) -> None:
+        line = "// nosemgrep: secret-literal-csharp a synthetic value here\n"
+        write(self.root, CORE, line + "x\n" * 40)
+        over = static_analysis.UNPARSED_CORE_SRC_LINES + 2
+        reports = {
+            "clean": scan_report(),
+            "dispensed in core/src": scan_report([result(CORE, 2, "secret-literal-csharp")]),
+            "over the ceiling": scan_report(errors=[partial(CORE, 2, over)]),
+            "unreadable": scan_report(errors=[partial(SERVICE, 1, 3)]),
+        }
+        for name, report in reports.items():
+            with self.subTest(report=name):
+                windows = report.replace("/", "\\\\")
+
+                self.assertNotEqual(windows, report)
+                self.assertEqual(
+                    self.run_step(SemgrepRunner(report=windows)),
+                    self.run_step(SemgrepRunner(report=report)),
+                )
+
+    def test_the_command_runs_in_utf8_whatever_the_code_page_of_the_system(self) -> None:
+        command = [sys.executable, "-c", "import sys; print(sys.flags.utf8_mode)"]
+
+        with unittest.mock.patch.dict("os.environ", {"PYTHONUTF8": "0"}):
+            self.assertEqual(static_analysis.run_process(command, self.root).text.strip(), "1")
 
     def test_a_part_without_any_file_analyzed_fails(self) -> None:
         report = scan_report(scanned=(SERVICE, TOOLS))

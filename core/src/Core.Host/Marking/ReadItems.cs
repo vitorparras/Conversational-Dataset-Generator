@@ -22,7 +22,7 @@ internal sealed class ReadItems
     /// <summary>The block last opened, in the order and of the author it was asked in, which the addresses that show no text do not say; none when none was opened.</summary>
     internal (int Number, bool ByNewest, string? Author)? Block { get; set; }
 
-    /// <summary>Whether the last sending of the draft was not kept, which the next page says; <see cref="Support"/> then stands in the place of the one of the draft.</summary>
+    /// <summary>Whether the last sending of the draft was not kept, or is on its way; <see cref="Support"/> then stands in the place of the one of the draft.</summary>
     internal bool Unkept { get; set; }
 
     /// <summary>The support as it was last sent, or as the draft had it when the form was opened; none when there was none.</summary>

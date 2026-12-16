@@ -94,6 +94,23 @@ public sealed class SupportScreenTests
     public async Task RemovalTakesTheFocusToTheList() =>
         Assert.Equal(SupportList.HeadingId, Assert.Single((await FormAsync(FormWith([]) with { Removed = true })).QuerySelectorAll("[autofocus]")).Id);
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OnlyASendingThatEndedIsSaidNotKept(bool ended)
+    {
+        var form = FormWith([]) with { Unkept = ended };
+        form.Read.Unkept = true;
+
+        var page = await ScreenPattern.DocumentAsync(typeof(MaterialText), new Dictionary<string, object?>
+        {
+            [nameof(MaterialText.Shown)] = new MaterialText.View(7, null, [], 1),
+            [nameof(MaterialText.Form)] = form,
+        });
+
+        Assert.Equal(ended, page.Body!.TextContent.Contains(MaterialText.Unkept, StringComparison.Ordinal));
+    }
+
     /// <summary>A form that showed the pieces of the item and has those given kept as its support.</summary>
     private static MarkingForm.View FormWith(AnnotationSupport[] kept)
     {

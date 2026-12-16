@@ -167,7 +167,7 @@ internal static class MarkingScreensEndpoint
 
         var after = await MarkingDraftEndpoint.LastRecordedAsync(sources, target, refused.Given, context.RequestAborted);
         _ = await MarkingDraftEndpoint.KeepAsync(sources, target, refused.Read, refused.Given, after, context.RequestAborted);
-        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused, context.RequestAborted) };
+        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused with { Unkept = refused.Read.Unkept }, context.RequestAborted) };
     }
 
     private static RazorComponentResult<ScreenFrame> Repeated(HttpContext context, Page shown)

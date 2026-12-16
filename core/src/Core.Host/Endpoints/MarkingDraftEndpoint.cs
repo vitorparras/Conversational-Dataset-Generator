@@ -36,8 +36,15 @@ internal static class MarkingDraftEndpoint
     internal static async Task<long?> LastRecordedAsync(MarkingSources sources, ServedForm target, MarkingForm.Marked given, CancellationToken cancellationToken) =>
         sources.Drafts is { } drafts && target.Item is { } item ? await drafts.LastRecordedAsync(target.Domain, target.Reader, item, given.Whole, cancellationToken) : null;
 
-    /// <summary>Keeps what the form sent as the draft, the support with it; what comes after the recording of its own page is of no draft any more, and counts as kept.</summary>
-    internal static async Task<DraftOutcome?> KeepSentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
+    /// <summary>Keeps what the form sent as the draft, the support with it, in its turn among the sendings of the person on the item; what comes after the recording of its own page is of no
+    /// draft any more, and counts as kept.</summary>
+    internal static Task<DraftOutcome?> KeepSentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
+    {
+        return sources.Opened is { } opened ? opened.KeepingAsync(target, Keep) : Keep();
+        Task<DraftOutcome?> Keep() => KeepInTurnAsync(sources, target, form, cancellationToken);
+    }
+
+    private static async Task<DraftOutcome?> KeepInTurnAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
     {
         if (sources.Opened?.Of(form[MarkingForm.OpeningField].ToString(), target) is { Recorded: true })
         {
@@ -71,6 +78,7 @@ internal static class MarkingDraftEndpoint
         }
 
         await (sources.Opened?.KeptAsync(target, cancellationToken) ?? Task.CompletedTask);
+        form = form with { Unkept = form.Read.Unkept };
         var draft = await drafts.OfAsync(target.Domain, target.Reader, form.Item, cancellationToken);
         var marked = Fitting(draft is null ? MarkingForm.Marked.Nothing : MarkedOf(draft), form.InForce);
         if (form.Read.Unkept)
@@ -90,7 +98,7 @@ internal static class MarkingDraftEndpoint
     // The page waits for no answer, so what was kept answers with no body.
     private static async Task<IResult> PutAsync(long id, HttpContext context, [AsParameters] MarkingSources sources)
     {
-        if (sources is not { Desk: { } desk, Marking: { } marking, Opened: { } opened })
+        if (sources is not { Desk: { } desk, Marking: { } marking, Opened: not null })
         {
             return ScreenResult.Unavailable(context);
         }
@@ -103,7 +111,7 @@ internal static class MarkingDraftEndpoint
         }
 
         var target = new ServedForm(reader, domain, id);
-        switch (await opened.KeepingAsync(target, () => KeepSentAsync(sources, target, form, context.RequestAborted)))
+        switch (await KeepSentAsync(sources, target, form, context.RequestAborted))
         {
             case DraftOutcome.Kept or DraftOutcome.Superseded:
                 return Results.NoContent();

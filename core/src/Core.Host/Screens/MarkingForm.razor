@@ -143,6 +143,9 @@
         /// <summary>Whether the page comes of removing a mark of the support, whose list then takes the focus.</summary>
         public bool Removed { get; init; }
 
+        /// <summary>Whether the last sending of the draft had ended without being kept when the page was put together; one still on its way says nothing yet.</summary>
+        public bool Unkept { get; init; }
+
         /// <summary>What was read under the opening, which the scope shown beside the form comes from.</summary>
         internal ReadItems Read { get; init; } = new();
     }

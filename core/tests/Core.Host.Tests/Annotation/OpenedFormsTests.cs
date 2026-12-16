@@ -117,6 +117,23 @@ public sealed class OpenedFormsTests
     }
 
     [Fact]
+    public async Task DraftWaitsForTheOneBeforeItAfterAnEarlierOneEnds()
+    {
+        var forms = new OpenedForms(clock);
+        var (first, second) = (new TaskCompletionSource<int>(), new TaskCompletionSource<int>());
+        var earlier = forms.KeepingAsync(Target, () => first.Task);
+        var before = forms.KeepingAsync(Target, () => second.Task);
+        first.SetResult(1);
+        _ = await earlier;
+
+        var last = forms.KeepingAsync(Target, () => Task.FromResult(second.Task.IsCompleted));
+        second.SetResult(2);
+
+        Assert.Equal(2, await before);
+        Assert.True(await last);
+    }
+
+    [Fact]
     public void OpeningNeverTellsTheLoad()
     {
         var forms = new OpenedForms(clock);

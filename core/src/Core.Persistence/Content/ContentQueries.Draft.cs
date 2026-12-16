@@ -6,13 +6,22 @@ public static partial class ContentQueries
     /// <summary>The draft <c>d</c> is within its term and was kept since the assignment <c>a</c> was made.</summary>
     private const string DraftStands = "a.made_at <= d.saved_at AND d.saved_at > pg_catalog.now() - @lifetime::interval";
 
-    /// <summary>Keeps the draft of the person declared on an item, in the place of the one before, and counts its term again.</summary>
+    /// <summary>The last annotation the person recorded of the target of a draft: of the item, or of the whole material of it when the draft is of the whole; none when there is none.</summary>
+    internal const string ReadLastRecorded =
+        "SELECT pg_catalog.max(n.id) FROM content.annotation n WHERE n.author_id = @person AND ((n.item_id = @item AND n.target_kind = 'item') "
+        + "OR (@whole AND n.batch_id = (SELECT l.batch_id FROM content.item_listing l WHERE l.item_id = @item)))";
+
+    /// <summary>
+    /// Keeps the draft of the person declared on an item, in the place of the one before, and counts its term again; no row when the person recorded the target since the draft was sent, or
+    /// when the item is emptied.
+    /// </summary>
     internal const string InsertDraft =
         "INSERT INTO content.annotation_draft (domain_id, person_id, item_id, undecided, undecided_reason, categories, principal, principal_tied, axis_values, whole, support) "
-        + "VALUES (@domain, @person, @item, @undecided, @reason, @categories, @principal, @tied, @axes, @whole, @support) "
+        + "SELECT @domain, @person, @item, @undecided, @reason, @categories, @principal, @tied, @axes, @whole, @support "
+        + "WHERE (" + ReadLastRecorded + ") IS NOT DISTINCT FROM @after AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = @item) "
         + "ON CONFLICT ON CONSTRAINT annotation_draft_one_for_each DO UPDATE SET undecided = excluded.undecided, undecided_reason = excluded.undecided_reason, "
         + "categories = excluded.categories, principal = excluded.principal, principal_tied = excluded.principal_tied, axis_values = excluded.axis_values, "
-        + "whole = excluded.whole, support = excluded.support, saved_at = pg_catalog.now()";
+        + "whole = excluded.whole, support = excluded.support, saved_at = pg_catalog.now() RETURNING item_id";
 
     /// <summary>The draft of the person on the item, within its term and kept since the item was last given to them; no row otherwise.</summary>
     internal const string ReadDraft =

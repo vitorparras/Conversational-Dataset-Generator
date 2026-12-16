@@ -116,6 +116,22 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
     }
 
     [DatabaseFact]
+    public async Task SecondChangeOfTheTextLeavesTheSupportAlreadyStaleAsItWas()
+    {
+        const string Marks = "SELECT string_agg(concat_ws('|', span_start, span_end, stale_at), ',' ORDER BY id) FROM content.annotation_support";
+        var rerun = await database.CaseAsync();
+        var (item, author, _) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 6);
+        await SupportedAsync(rerun, author, item, 5);
+        await ChangeTextAsync(rerun);
+        var mark = await AsPersonAsync(rerun, author, Marks);
+
+        await rerun.EmptyAsync(item);
+
+        Assert.StartsWith("0|5|2", mark, StringComparison.Ordinal);
+        Assert.Equal(mark, await AsPersonAsync(rerun, author, Marks));
+    }
+
+    [DatabaseFact]
     public async Task EmptiedItemFailsInSightAndKeepsTheAnnotation()
     {
         var rerun = await database.CaseAsync();

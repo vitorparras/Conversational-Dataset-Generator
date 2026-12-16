@@ -1,5 +1,6 @@
 using System.Globalization;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
@@ -146,6 +147,38 @@ public sealed class AnnotationSupportTests
 
         Assert.Equal((AnnotationOutcome.TextChanged, null), (refused.Outcome, refused.Id));
         Assert.Equal((string.Empty, string.Empty), ((string?)await world.Content.AsSuperuserInDomainAsync(1, Wholes), (string?)await world.Content.AsSuperuserInDomainAsync(1, Spans)));
+    }
+
+    [DatabaseTheory]
+    [InlineData("(0, 6), (0, 6)", PostgresErrorCodes.UniqueViolation + ":annotation_support_once")]
+    [InlineData("(-1, 6)", PostgresErrorCodes.CheckViolation + ":annotation_support_limits")]
+    [InlineData("(6, 6)", PostgresErrorCodes.CheckViolation + ":annotation_support_limits")]
+    public async Task DatabaseRefusesASpanRepeatedOrWithoutLimits(string spans, string refusal)
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await AssignedAsync(world);
+        var supported = Insert(world.First, item, "false") + "; INSERT INTO content.annotation_support (domain_id, annotation_id, item_id, span_start, span_end, span_unit) "
+            + $"SELECT 1, a.id, a.item_id, v.first, v.last, 'code-point' FROM content.annotation a CROSS JOIN (VALUES {spans}) AS v (first, last)";
+
+        Assert.Equal(refusal, await world.RefusalAsync(ContentActor.Person(world.First), supported));
+    }
+
+    [DatabaseFact]
+    public async Task ClearancesAreReadAtOnceAndAnItemWithNoTextToReadIsNotThere()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (item, other, emptied) = (await AssignedAsync(world), await AssignedAsync(world), await AssignedAsync(world));
+        _ = await world.Content.Emptier.EmptyAsync(new ItemEmptying(ContentActor.Person(world.Curator), 1, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
+        var annotations = new Annotations(world.Content.DataSource, TimeProvider.System);
+
+        var read = await annotations.ClearancesOfAsync(world.First, 1, [item, other, emptied, item], Token);
+
+        var expected = new Dictionary<long, long>
+        {
+            [item] = Assert.NotNull(await annotations.ClearanceOfAsync(world.First, 1, item, Token)),
+            [other] = Assert.NotNull(await annotations.ClearanceOfAsync(world.First, 1, other, Token)),
+        };
+        Assert.Equal(expected, read);
     }
 
     [DatabaseFact]

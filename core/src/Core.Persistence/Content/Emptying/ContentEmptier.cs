@@ -11,11 +11,11 @@ namespace Core.Persistence.Content.Emptying;
 
 /// <summary>
 /// The one way an item is emptied: in one serializable transaction the chain records the emptying or its refusal, and only if the event entered are the item and its maps cleared.
-/// Only a person who holds the function of curation empties; an item of another domain is not found, and a refusal to empty is an event too.
+/// It runs again when it meets another writing, as a draft sent meanwhile. Only a person who holds the function of curation empties; an item of another domain is not found, and a refusal to empty is an event too.
 /// </summary>
 public sealed class ContentEmptier
 {
-
+    private static readonly RetryPlan Plan = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(50));
     private readonly NpgsqlDataSource dataSource;
 
     /// <summary>The emptier writes through the data source built with the application's credential.</summary>
@@ -34,7 +34,7 @@ public sealed class ContentEmptier
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.DomainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.ItemId);
         return ProtocolReference.IsValid(request.Reference)
-            ? EmptyingAsync(request, cancellationToken)
+            ? ConflictRetry.RunAsync(() => EmptyingAsync(request, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, Plan, cancellationToken)
             : Task.FromResult(new EmptyingResult { Outcome = EmptyingOutcome.ReferenceRefused });
     }
 

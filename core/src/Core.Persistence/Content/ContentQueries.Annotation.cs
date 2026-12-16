@@ -18,14 +18,20 @@ public static partial class ContentQueries
         + "WHERE @clearance::bigint IS NULL OR EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.id = @clearance AND c.item_id = @item) RETURNING id";
 
     /// <summary>
-    /// Writes a span of the support of an annotation, in the transaction that writes it, only while the clearance its limits were measured under is the one of the item; otherwise no row.
+    /// Writes the spans of the support of an annotation, in the order given and in the transaction that writes it, each only while the clearance its limits were measured under is the one of
+    /// the item, and answers how many were written.
     /// </summary>
     internal const string InsertAnnotationSupport =
-        "INSERT INTO content.annotation_support (domain_id, annotation_id, item_id, span_start, span_end, span_unit) SELECT @domain, @annotation, @item, @start, @end, @unit "
-        + "WHERE @clearance::bigint IS NULL OR EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.id = @clearance AND c.item_id = @item) RETURNING id";
+        "WITH kept AS (INSERT INTO content.annotation_support (domain_id, annotation_id, item_id, span_start, span_end, span_unit) "
+        + "SELECT @domain, @annotation, s.item_id, s.span_start, s.span_end, @unit FROM ROWS FROM (pg_catalog.unnest(@items::bigint[]), pg_catalog.unnest(@starts::integer[]), "
+        + "pg_catalog.unnest(@ends::integer[]), pg_catalog.unnest(@clearances::bigint[])) WITH ORDINALITY AS s (item_id, span_start, span_end, clearance, place) "
+        + "WHERE EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.id = s.clearance AND c.item_id = s.item_id) ORDER BY s.place RETURNING id) SELECT pg_catalog.count(*) FROM kept";
 
     /// <summary>The clearance of the item, written again at each change of its text; no row when nothing of it can be read.</summary>
     internal const string ReadItemClearance = "SELECT id FROM content.item_cleared WHERE item_id = @id";
+
+    /// <summary>The items, among the ones given, that can be read, each with its clearance.</summary>
+    internal const string ReadItemClearances = "SELECT item_id, id FROM content.item_cleared WHERE item_id = ANY (@items)";
 
     /// <summary>The accepted material, when it is annotated as a whole besides item by item: the conversation, and the document in more than one part; no row otherwise.</summary>
     internal const string ReadWholeMaterial =

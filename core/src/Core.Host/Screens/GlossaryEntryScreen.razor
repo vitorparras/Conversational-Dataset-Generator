@@ -7,8 +7,16 @@
 {
     <Notice Kind="Notice.Tone.Success">Verbete registrado; vale a partir de agora. Ele está na <a href="@ScreenPaths.Codebook">Taxonomia</a>, na seção Glossário.</Notice>
 }
+@if (Doubts is { Asked: not null, Open: not null, Answering: null })
+{
+    <Notice Kind="Notice.Tone.Info">@DoubtClosed</Notice>
+}
 <form class="form" method="post" action="@ScreenPaths.Glossary" data-wait="verbete-espera" novalidate>
     <PageDomain />
+    @if (Doubts.Asked is { } doubt)
+    {
+        <input type="hidden" name="@DoubtList.DoubtKey" value="@doubt.ToString(CultureInfo.InvariantCulture)" />
+    }
     @if (Refused == Problem.NotRecorded)
     {
         <Notice Kind="Notice.Tone.Error">o verbete não pôde ser gravado, e nada foi registrado; tente de novo em instantes.</Notice>
@@ -18,7 +26,8 @@
         <Notice Kind="Notice.Tone.Error">@UnopenedSaid, e sem isso não dá para saber se o exemplo veio do material; nada foi registrado.</Notice>
     }
     <p class="field__hint">Escreva sem dado pessoal: quem anota lê este texto.</p>
-    <Field Id="@TermField" Caption="Termo" Value="@Draft.Term" Required="true" Autocomplete="off" Error="@ErrorOf(TermField)" Autofocus="@FocusOn(TermField)" />
+    <Field Id="@TermField" Caption="Termo" Value="@Draft.Term" Required="true" Autocomplete="off"
+           Hint="@(Doubts.Answering is null ? null : "Este termo veio de uma dúvida; o verbete registrado a encerra.")" Error="@ErrorOf(TermField)" Autofocus="@FocusOn(TermField)" />
     <Field Id="@MeaningField" Caption="Sentido no domínio" Rows="3" Value="@Draft.Meaning" Required="true" Error="@ErrorOf(MeaningField)" Autofocus="@FocusOn(MeaningField)" />
     <Field Id="@CommonField" Caption="Sentido no uso comum (opcional)" Rows="2" Value="@Draft.CommonMeaning" Hint="Preencha quando o uso comum dá outro sentido ao termo, junto com a distinção."
            Error="@ErrorOf(CommonField)" Autofocus="@FocusOn(CommonField)" />
@@ -39,6 +48,9 @@
     <p>O verbete vale a partir do momento em que é registrado, e nunca muda. Para corrigir um, registre outro que o substitui: o anterior continua consultável, com a data em que foi registrado.</p>
     <p>Antes de gravar, o sistema procura o exemplo inteiro nos textos dos itens já aceitos do domínio, e recusa o que encontrar. Um trecho alterado ou cortado não é encontrado.</p>
 </details>
+<Panel Id="duvidas" Title="Dúvidas abertas" Boxed="false">
+    <DoubtList Shown="Doubts" />
+</Panel>
 
 @code {
     /// <summary>Why the form came back with nothing recorded.</summary>
@@ -73,6 +85,8 @@
     internal const string ExampleField = "exemplo";
     internal const string ReplacesField = "substitui";
 
+    internal const string DoubtClosed = "Esta dúvida já não está aberta: um verbete a encerrou ou o texto do item mudou.";
+
     private const string BothOrNeither = "Preencha o sentido no uso comum e a distinção juntos, ou deixe os dois em branco.";
 
     private List<(string Field, string Said)> errors = [];
@@ -91,6 +105,10 @@
     /// <summary>The entries in force, which are the ones another can replace.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<GlossaryEntry> InForce { get; set; } = null!;
+
+    /// <summary>The doubts of who annotates, listed under the form, and the one the entry is written from.</summary>
+    [Parameter]
+    public DoubtList.View Doubts { get; set; } = new([], Asked: null);
 
     /// <summary>Whether the address says an entry has just been recorded.</summary>
     [Parameter]
@@ -124,7 +142,7 @@
 
     private string? ErrorOf(string field) => errors.Find(error => error.Field == field).Said;
 
-    private bool FocusOn(string field) => field == (errors.Count > 0 ? errors[0].Field : TermField);
+    private bool FocusOn(string field) => field == (errors.Count > 0 ? errors[0].Field : Doubts.Answering is null ? TermField : MeaningField);
 
     private IReadOnlyList<Field.Option> ReplacedOptions() =>
         [new("", "Nenhum"), .. InForce.Select(entry => new Field.Option(entry.Id.ToString(CultureInfo.InvariantCulture), $"{CriterionScreen.Shortened(entry.Term)} · desde {entry.WrittenAt.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}"))];

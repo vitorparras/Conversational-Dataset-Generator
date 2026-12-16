@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Core.Persistence.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Core.Annotation\Core.Annotation.csproj" />
+    <ProjectReference Include="..\..\src\Core.Persistence\Core.Persistence.csproj" />
+    <ProjectReference Include="..\Core.Tests.Support\Core.Tests.Support.csproj" />
+    <ProjectReference Include="..\Core.Tests.Database\Core.Tests.Database.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Testcontainers" />
+  </ItemGroup>
+
+  <!-- The warm-up is an assembly fixture, which each test assembly must declare for itself; the one source is the module's own project. -->
+  <ItemGroup>
+    <Compile Include="..\Core.Persistence.Tests\Fixtures\DatabaseWarmup.cs" Link="Fixtures\DatabaseWarmup.cs" />
+  </ItemGroup>
+
+  <!-- The worlds and the doubles the test projects of the content share live in the base project, and only there. -->
+  <ItemGroup>
+    <Compile Include="..\Core.Persistence.Content.Tests\**\*.cs"
+             Exclude="..\Core.Persistence.Content.Tests\bin\**;..\Core.Persistence.Content.Tests\obj\**;..\Core.Persistence.Content.Tests\**\*Tests.cs"
+             LinkBase="Shared" />
+  </ItemGroup>
+</Project>

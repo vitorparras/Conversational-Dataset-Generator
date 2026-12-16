@@ -30,7 +30,7 @@ A prova está em três lugares. `BrowserIndexRecordedAndResolvedIsTheSameSelecti
 `core/tests/Core.Tests.Properties/Annotation/SpanRoundTripTests.cs`, falha se a seleção do
 navegador, gravada e resolvida, não devolver o mesmo texto em qualquer escrita, ou se for aceita a
 que parte um caractere ao meio. Em
-`core/tests/Core.Persistence.Content.Tests/Content/AnnotatedSpanTests.cs`,
+`core/tests/Core.Persistence.Content.Reading.Tests/Content/AnnotatedSpanTests.cs`,
 `ChangedTextMarksTheSpanStale` e `RerunMakesTheSpanStaleAndReturnsNoText` falham se o texto que muda
 não deixar a anotação desatualizada ou se ainda vier texto dela, e
 `EmptiedItemFailsInSightAndKeepsTheAnnotation`, se o item esvaziado não falhar à vista ou levar a

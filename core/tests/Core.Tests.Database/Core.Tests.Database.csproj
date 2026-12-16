@@ -27,6 +27,17 @@
     <InternalsVisibleTo Include="Core.Persistence.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.Migrations.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.Content.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Content.Criteria.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Content.Emptying.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Content.Glossary.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Content.Reading.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Content.Reporting.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Content.Rerun.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Content.Reversal.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Content.Rotation.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Content.Sealing.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Content.Writing.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Batches.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.Custody.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.Custody.Verification.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.Custody.Chain.Tests" />

@@ -228,7 +228,7 @@ public sealed partial class ReportRouteTests
         .. pieces.Select(piece => new KeyValuePair<string, string>(ReportRegion.PieceField, piece)),
     ];
 
-    /// <summary>What every form of the region posts: the opening of the form beside it, the first block, the readings the page saw and the act of its button.</summary>
+    /// <summary>What every form of the region posts: the opening its button sends, the first block, the readings the page saw and the act of its button.</summary>
     private static List<KeyValuePair<string, string>> Fields(Reply page, string act) =>
         [new(MaterialText.OpeningKey, OpeningOf(page)), new(MaterialText.BlockKey, "1"), new(MaterialText.SeenKey, Readings().Match(page.Page).Groups[1].Value), new(MaterialText.ActKey, act)];
 
@@ -236,7 +236,7 @@ public sealed partial class ReportRouteTests
 
     private static string FormOf(Reply page) => Assert.Single(ReportForm().Matches(page.Page)).Value;
 
-    [GeneratedRegex("name=\"abertura\" value=\"([0-9a-f]{64})\"")]
+    [GeneratedRegex("<form id=\"relato-abrir\".*?name=\"ficha\" value=\"([0-9a-f]{64})\"", RegexOptions.Singleline)]
     private static partial Regex Opening();
 
     [GeneratedRegex("name=\"leituras\" value=\"([0-9]+)\"")]

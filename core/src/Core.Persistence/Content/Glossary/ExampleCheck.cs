@@ -23,7 +23,8 @@ public sealed class ExampleCheck
 
     // The core runs with the invariant globalization, under which string.Normalize changes nothing, so the letters are joined here.
     // shortcut: only the accented letters of U+00C0 to U+00FF, which cover Portuguese; add the other blocks when a domain has material in a script that needs them.
-    private static readonly (char Mark, string Plain, string Accented)[] Letters =
+    // Made on each call, and not once: the mutation runs the whole suite for each text of a static initializer (039).
+    private static (char Mark, string Plain, string Accented)[] Letters =>
     [
         ('\u0300', "AEIOUaeiou", "ÀÈÌÒÙàèìòù"),
         ('\u0301', "AEIOUYaeiouy", "ÁÉÍÓÚÝáéíóúý"),

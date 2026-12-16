@@ -86,9 +86,10 @@ GRANT SELECT ON content.glossary_entry TO app;
 GRANT INSERT (domain_id, term, meaning, usage_context, example, common_meaning, distinction, dek_epoch, dek_wrapped, written_by, replaces) ON content.glossary_entry TO app;
 GRANT UPDATE (dek_epoch, dek_wrapped) ON content.glossary_entry TO app;
 
--- The chain learns the refusal of an example that occurs in the material: by the person who asked, about the domain, with no reference. The list grows from the 202612151000.
+-- The chain learns the refusal of an example that occurs in the material: by the person who asked, about the domain, with no reference. The list grows from the 202612151000, and the shape of the events about a domain from the 202612140300.
 ALTER TABLE public.custody_event
     DROP CONSTRAINT custody_event_step_listed,
+    DROP CONSTRAINT custody_event_domain_shape,
     ADD CONSTRAINT custody_event_step_listed CHECK (step IN
         ('person_created', 'person_deactivated', 'person_function_changed', 'person_password_set', 'correction',
          'raw_text_read', 'sanitized_text_read', 'reversal_entries_read', 'verify_chain', 'item_emptied', 'item_emptying_refused', 'epoch_rotated',
@@ -102,6 +103,15 @@ ALTER TABLE public.custody_event
          'reversal_revealed', 'reversal_denied', 'pseudonymized_text_read', 'item_cleared', 'domain_granted', 'domain_grant_revoked', 'password_reset_issued',
          'access_refused', 'custodian_declared', 'metrics_read', 'annotation_recorded',
          'assignment_made', 'assignment_removed', 'assignment_refused', 'glossary_example_refused')),
+    ADD CONSTRAINT custody_event_domain_shape CHECK (
+        (step IN ('domain_created', 'domain_label_rotated', 'domain_label_revoked', 'domain_rewrapped'))
+            = (item_kind = 'domain' AND step NOT IN ('reversal_request_refused', 'metrics_read', 'glossary_example_refused'))
+        AND (step NOT IN ('domain_created', 'domain_label_rotated', 'domain_label_revoked', 'domain_rewrapped')
+            OR (actor_system AND reason = 'administrative_act' AND corrects IS NULL))
+        AND (step NOT IN ('domain_created', 'domain_rewrapped') OR reference IS NULL)
+        AND (step <> 'domain_label_rotated' OR coalesce(reference ~ '^v[1-9][0-9]*$', false))
+        AND (step <> 'domain_label_revoked' OR coalesce(reference ~ '^(texto-bruto|mapa-reversao|deslocamento-datas)/[1-9][0-9]*/v[1-9][0-9]*$', false))
+        AND (step <> 'domain_label_revoked' OR split_part(reference, '/', 2) = item_id::text)),
     ADD CONSTRAINT custody_event_glossary_shape CHECK (
         step <> 'glossary_example_refused' OR (item_kind = 'domain' AND actor_person_id IS NOT NULL AND reason = 'administrative_act' AND corrects IS NULL));
 

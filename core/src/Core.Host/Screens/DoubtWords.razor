@@ -6,7 +6,11 @@
 
 <section aria-labelledby="@HeadingId">
     <h3 id="@HeadingId">@Title</h3>
-    @if (Texts is null)
+    @if (Doubt == Standing.FunctionLost)
+    {
+        <Notice Kind="Notice.Tone.Error">@FunctionLost</Notice>
+    }
+    else if (Texts is null)
     {
         if (Shown.Repeated)
         {
@@ -51,6 +55,9 @@
 
         /// <summary>The text or the key could not be read, so nothing was raised.</summary>
         NotRaised,
+
+        /// <summary>The person does not annotate in the domain any more, so nothing was raised and no text is shown.</summary>
+        FunctionLost,
     }
 
     internal const string Title = "Registrar dúvida de termo";
@@ -72,6 +79,8 @@
     internal const string Outdated = "O texto mudou desde que a lista foi aberta, e nada foi registrado: escolha de novo.";
 
     internal const string NotRaised = "A dúvida não foi registrada: tente de novo em instantes.";
+
+    internal const string FunctionLost = "você já não é da Anotação neste domínio, e nada foi registrado.";
 
     private const string HeadingId = "duvida-titulo";
 

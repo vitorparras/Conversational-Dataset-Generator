@@ -42,6 +42,9 @@ else
     {
         /// <summary>The doubt the entry answers; none when it was opened by itself, or when the doubt is not open any more.</summary>
         public GlossaryDoubt? Answering => Open?.FirstOrDefault(doubt => doubt.Records.Any(record => record.Id == Asked));
+
+        /// <summary>Whether the doubts were read and the one the form was opened from is not open any more.</summary>
+        public bool IsClosed => Asked is not null && Open is not null && Answering is null;
     }
 
     /// <summary>The mark, in the address and in the form, of the doubt an entry is written from: its number, never its term.</summary>

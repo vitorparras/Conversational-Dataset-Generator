@@ -91,6 +91,7 @@ internal static class MarkingScreensEndpoint
         {
             null => ScreenResult.NotFound(context),
             DoubtWords.Standing.Raised => PageRedirect.Of(context, MarkingDoubt.RaisedAddressOf(id, opened.Opening)),
+            DoubtWords.Standing.FunctionLost => Shown(context, shown with { Doubt = DoubtWords.Standing.FunctionLost }),
             { } doubt => await OpenedAsync(context, sources, target, shown with { Doubt = doubt }),
         };
     });

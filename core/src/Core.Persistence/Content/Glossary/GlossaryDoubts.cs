@@ -3,6 +3,7 @@ using Core.Persistence.Content.Reversal;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Domains;
 using Core.Platform.Keys;
 using Npgsql;
 using NpgsqlTypes;
@@ -30,7 +31,20 @@ public sealed class GlossaryDoubts
         plan = ReversalAttempts.Plan(time);
     }
 
-    /// <summary>Raises the doubt while the item is assigned to the person and its text is the one the word was cut from, or says why not.</summary>
+    /// <summary>Whether the person annotates in the domain now, which is who raises a doubt there.</summary>
+    /// <param name="domainId">The domain of the item.</param>
+    /// <param name="personId">Who would raise it.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<bool> MayRaiseAsync(int domainId, long personId, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            return await DomainFunction.IsAnnotationAsync(transaction.AsCustodyScope(), personId, domainId, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Raises the doubt while the person annotates in the domain, the item is assigned to them and its text is the one the word was cut from, or says why not.</summary>
     /// <param name="domainId">The domain of the item.</param>
     /// <param name="personId">Who raises it.</param>
     /// <param name="doubt">The word and where it was cut from.</param>
@@ -87,7 +101,10 @@ public sealed class GlossaryDoubts
                     async scope =>
                     {
                         await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
-                        outcome = await RaisedInAsync(scope, doubt, values, cancellationToken).ConfigureAwait(false);
+                        // The transaction reads one snapshot, so the function that passes here is the one the row policy and the trigger of the table see at the insertion.
+                        outcome = await DomainFunction.IsAnnotationAsync(scope, personId, domainId, cancellationToken).ConfigureAwait(false)
+                            ? await RaisedInAsync(scope, doubt, values, cancellationToken).ConfigureAwait(false)
+                            : GlossaryDoubtOutcome.NotAnnotation;
                         return null;
                     },
                     cancellationToken).ConfigureAwait(false);

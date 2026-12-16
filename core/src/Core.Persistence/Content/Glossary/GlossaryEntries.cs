@@ -43,7 +43,7 @@ public sealed class GlossaryEntries
     }
 
     /// <summary>
-    /// Records the entry of the person in the domain, in force from now on, once its example was looked for in the material, and closes the doubts it answers, or says why not.
+    /// Records the entry of the person in the domain, in force from now on, once its example was looked for in the material, and closes every doubt it answers with it, or says why not.
     /// </summary>
     /// <param name="domainId">The domain the entry is for.</param>
     /// <param name="personId">Who writes it.</param>
@@ -80,7 +80,7 @@ public sealed class GlossaryEntries
     // Who does not curate the domain has nothing of it opened; the insertion asks again, since the function may change while the material is read.
     private async Task<GlossaryRecording> RecordCompleteAsync(int domainId, long personId, GlossaryDraft draft, CancellationToken cancellationToken)
     {
-        var allowed = await AsCurationAsync(domainId, personId, entry: null, cancellationToken).ConfigureAwait(false);
+        var allowed = await AsCurationAsync(domainId, personId, draft: null, cancellationToken).ConfigureAwait(false);
         if (allowed != GlossaryOutcome.Recorded)
         {
             return new GlossaryRecording(allowed);
@@ -93,12 +93,12 @@ public sealed class GlossaryEntries
 
         try
         {
-            return new GlossaryRecording(await AsCurationAsync(domainId, personId, Sealed(domainId, personId, draft), cancellationToken).ConfigureAwait(false));
+            return new GlossaryRecording(await AsCurationAsync(domainId, personId, draft, cancellationToken).ConfigureAwait(false));
         }
         catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.InsufficientPrivilege)
         {
             // With no grant left the row policy refuses first, by the code a missing privilege also has: only the function, read again, tells them apart.
-            if (await AsCurationAsync(domainId, personId, entry: null, cancellationToken).ConfigureAwait(false) == GlossaryOutcome.Recorded)
+            if (await AsCurationAsync(domainId, personId, draft: null, cancellationToken).ConfigureAwait(false) == GlossaryOutcome.Recorded)
             {
                 throw;
             }
@@ -107,8 +107,8 @@ public sealed class GlossaryEntries
         }
     }
 
-    // Writes the entry while the person curates the domain; without an entry, only says whether they do.
-    private async Task<GlossaryOutcome> AsCurationAsync(int domainId, long personId, Bound[]? entry, CancellationToken cancellationToken)
+    // Writes the entry while the person curates the domain; without a draft, only says whether they do.
+    private async Task<GlossaryOutcome> AsCurationAsync(int domainId, long personId, GlossaryDraft? draft, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
@@ -118,17 +118,24 @@ public sealed class GlossaryEntries
                 return GlossaryOutcome.NotCuration;
             }
 
-            return entry is null ? GlossaryOutcome.Recorded : await InsertedAsync(transaction, entry, cancellationToken).ConfigureAwait(false);
+            return draft is null ? GlossaryOutcome.Recorded : await InsertedAsync(transaction, (domainId, personId), draft, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private static async Task<GlossaryOutcome> InsertedAsync(ContentTransaction transaction, Bound[] entry, CancellationToken cancellationToken)
+    private async Task<GlossaryOutcome> InsertedAsync(ContentTransaction transaction, (int Domain, long Person) by, GlossaryDraft draft, CancellationToken cancellationToken)
     {
         try
         {
+            var entry = Sealed(by.Domain, by.Person, draft);
             var scope = transaction.AsCustodyScope();
             var written = await ScalarAsync(scope, (ContentQueries.InsertGlossaryEntry, entry), cancellationToken).ConfigureAwait(false);
-            _ = await ScalarAsync(scope, (ContentQueries.CloseGlossaryDoubts, [.. entry, new("entry", NpgsqlDbType.Bigint, written)]), cancellationToken).ConfigureAwait(false);
+            var closed = await RowsAsync(
+                scope, ContentQueries.CloseGlossaryDoubts, [.. entry, new("entry", NpgsqlDbType.Bigint, written)], row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
+            if (closed.Count < draft.Answers.Count)
+            {
+                // Nothing is committed. Who left the curation reads no doubt, so the function tells them apart from a doubt that is not open.
+                return await DomainFunction.IsCurationAsync(scope, by.Person, by.Domain, cancellationToken).ConfigureAwait(false) ? GlossaryOutcome.DoubtNotOpen : GlossaryOutcome.NotCuration;
+            }
         }
         catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)
         {
@@ -138,7 +145,7 @@ public sealed class GlossaryEntries
         {
             return GlossaryOutcome.NotInForce;
         }
-        catch (PostgresException refused) when (refused.ConstraintName == "glossary_entry_written_by_the_curation")
+        catch (PostgresException refused) when (refused.ConstraintName is "glossary_entry_written_by_the_curation" or "glossary_doubt_answered_by_the_curation")
         {
             // The person holds another function in the domain since the check above, and the database is the one that saw it.
             return GlossaryOutcome.NotCuration;

@@ -57,10 +57,20 @@ public sealed class DoubtWordsTests
         Assert.Equal(standing == DoubtWords.Standing.NothingChosen, List(page).HasAttribute("aria-invalid"));
     }
 
+    [Fact]
+    public async Task WhoLeftTheAnnotationIsToldSoAndOfferedNoList()
+    {
+        var page = await RenderAsync(DoubtWords.Standing.FunctionLost, texts: null);
+
+        Assert.Contains("você já não é da Anotação neste domínio, e nada foi registrado", Assert.Single(page.QuerySelectorAll("[role=alert]")).TextContent, StringComparison.Ordinal);
+        Assert.Empty(page.QuerySelectorAll("form, button, select"));
+    }
+
     [Theory]
     [InlineData(DoubtWords.Standing.Asked, StatusCodes.Status200OK)]
     [InlineData(DoubtWords.Standing.NothingChosen, StatusCodes.Status400BadRequest)]
     [InlineData(DoubtWords.Standing.Outdated, StatusCodes.Status400BadRequest)]
+    [InlineData(DoubtWords.Standing.FunctionLost, StatusCodes.Status403Forbidden)]
     [InlineData(DoubtWords.Standing.NotRaised, StatusCodes.Status503ServiceUnavailable)]
     public void EachStandingAnswersWithItsStatus(DoubtWords.Standing standing, int status) => Assert.Equal(status, MarkingDoubt.StatusOf(standing));
 

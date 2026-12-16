@@ -36,7 +36,9 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
 - Sob o formulário, `/glossario` lista as dúvidas abertas do domínio, com termo, item e data. A
   mesma palavra aparece uma vez, sem diferenciar maiúsculas, com o número de registros. Cada dúvida
   abre o formulário já com o termo, e o endereço leva só o número dela. O verbete gravado assim
-  encerra os registros daquela palavra; nada se encerra sozinho. A lista não abre texto de item.
+  encerra os registros daquela palavra, e os dois valem juntos ou nenhum vale; nada se encerra
+  sozinho. Se a dúvida deixou de estar aberta até o envio, nada é gravado: a tela avisa e mantém o
+  digitado, e enviar de novo grava o verbete sem ela. A lista não abre texto de item.
 - Antes de gravar o verbete, o sistema procura o exemplo inteiro no texto original e no
   pseudonimizado dos itens aceitos do domínio no momento da gravação, sem diferenciar maiúsculas,
   espaços nem o acento escrito à parte da letra, e registra cada leitura como sua. O item de lote em

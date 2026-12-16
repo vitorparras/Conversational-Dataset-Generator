@@ -46,7 +46,12 @@ internal static class MarkingDoubt
         var opened = await sources.Desk!.OpenAsync(target.Reader, target.Domain, [item], cancellationToken);
         if (opened?.Outcome is not ContentReadOutcome.Read)
         {
-            return opened?.Outcome is ContentReadOutcome.NotFound ? null : DoubtWords.Standing.NotRaised;
+            return opened?.Outcome switch
+            {
+                ContentReadOutcome.NotFound => await NotFoundAsync(sources, target, cancellationToken),
+                ContentReadOutcome.WithoutGrant => DoubtWords.Standing.FunctionLost,
+                _ => DoubtWords.Standing.NotRaised,
+            };
         }
 
         return TextWords.Of(opened.Items.Single().Text ?? string.Empty).ElementAtOrDefault(word) is { } term
@@ -58,14 +63,25 @@ internal static class MarkingDoubt
     internal static int StatusOf(DoubtWords.Standing standing) => standing switch
     {
         DoubtWords.Standing.Asked => StatusCodes.Status200OK,
+        DoubtWords.Standing.FunctionLost => StatusCodes.Status403Forbidden,
         DoubtWords.Standing.NotRaised => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status400BadRequest,
     };
+
+    // Who lost the grant after the gate has no assignment to be found either, and is told why; none when they still annotate and the item is no longer theirs.
+    private static async Task<DoubtWords.Standing?> NotFoundAsync(MarkingSources sources, ServedForm target, CancellationToken cancellationToken) =>
+        (sources.Codebook is { } desk ? await desk.MayRaiseDoubtAsync(target.Domain, target.Reader, cancellationToken) : null) switch
+        {
+            true => null,
+            false => DoubtWords.Standing.FunctionLost,
+            null => DoubtWords.Standing.NotRaised,
+        };
 
     private static async Task<DoubtWords.Standing?> RaisedAsync(MarkingSources sources, ServedForm target, NewGlossaryDoubt doubt, CancellationToken cancellationToken) =>
         (sources.Codebook is { } desk ? await desk.RaiseDoubtAsync(target.Domain, target.Reader, doubt, cancellationToken) : null) switch
         {
             GlossaryDoubtOutcome.Raised => DoubtWords.Standing.Raised,
+            GlossaryDoubtOutcome.NotAnnotation => DoubtWords.Standing.FunctionLost,
             GlossaryDoubtOutcome.ItemNotFound => null,
             GlossaryDoubtOutcome.TextChanged => DoubtWords.Standing.Outdated,
             _ => DoubtWords.Standing.NotRaised,

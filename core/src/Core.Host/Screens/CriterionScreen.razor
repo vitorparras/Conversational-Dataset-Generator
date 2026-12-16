@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Core.Boundary.Text
 @using Core.Host.Endpoints
 @using Core.Persistence.Content.Criteria
 
@@ -88,5 +89,5 @@
         [new("", "Nenhuma"), .. InForce.Select(decision => new Field.Option(decision.Id.ToString(CultureInfo.InvariantCulture), $"{CriteriaList.NameOf(decision.Id)} · {Shortened(decision.Question)}"))];
 
     /// <summary>The text as the name of a choice, cut when it is long.</summary>
-    internal static string Shortened(string text) => text.Length <= LongestCaption ? text : $"{text[..LongestCaption]}…";
+    internal static string Shortened(string text) => text.Length <= LongestCaption ? text : $"{TextOpening.Of(text, LongestCaption)}…";
 }

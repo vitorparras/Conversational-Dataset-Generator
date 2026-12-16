@@ -559,6 +559,9 @@ public sealed record CustodyEvent
     /// <summary>The event of a report of personal data, by the person who annotates: the item is the report and the reference the item of the text. The span and the motive never go in the event.</summary>
     internal static CustodyEvent ReportRecorded(long personId, long reportId, long itemId) => AboutReport(personId, reportId, itemId, CustodyStep.ReportRecorded);
 
+    /// <summary>The event of a report found to be personal data, whose span was replaced, as <see cref="ReportRecorded"/>.</summary>
+    internal static CustodyEvent ReportConfirmed(long personId, long reportId, long itemId) => AboutReport(personId, reportId, itemId, CustodyStep.ReportConfirmed);
+
     /// <summary>The event of a report found not to be personal data, by the person who curates the domain, as <see cref="ReportRecorded"/>.</summary>
     internal static CustodyEvent ReportRejected(long personId, long reportId, long itemId) => AboutReport(personId, reportId, itemId, CustodyStep.ReportRejected);
 

@@ -8,7 +8,7 @@ namespace Core.Annotation;
 internal static class TaxonomyCoherence
 {
     /// <summary>The keys the screen of the annotation keeps: the blocks before and after, the tie of the principal, the glossary and the criteria.</summary>
-    private const string ReservedKeys = "[]egc";
+    private static string ReservedKeys => "[]egc";
 
     internal static List<string> DefectsOf(Taxonomy taxonomy)
     {

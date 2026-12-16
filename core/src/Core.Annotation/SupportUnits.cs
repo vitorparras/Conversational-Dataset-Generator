@@ -8,9 +8,9 @@ namespace Core.Annotation;
 /// </summary>
 public static class SupportUnits
 {
-    private const string Stops = ".!?…";
+    private static string Stops => ".!?…";
 
-    private const string Closers = "\"'”’»)]";
+    private static string Closers => "\"'”’»)]";
 
     /// <summary>The pieces of the text: the whole alone when it has a single sentence, and none when it is empty.</summary>
     /// <param name="text">The text shown.</param>

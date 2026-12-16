@@ -104,6 +104,7 @@ public sealed class TaxonomyStartTests : IDisposable
         { "\"label\": \"Eixo ZQX\"", "\"label\": null", "eixo 'zqx-eixo' sem rótulo" },
         { "\"label\": \"Valor ZQX alto\"", "\"label\": null", "valor do eixo 'zqx-eixo' 'alto' sem rótulo" },
         { "\"label\": \"Motivo ZQX de fora\"", "\"label\": null", "motivo de não decidir 'fora-da-taxonomia' sem rótulo" },
+        { AxisValues, "[{ \"id\": \"baixo\", \"label\": null }, { \"id\": \"alto\", \"label\": null }]", "valor do eixo 'zqx-eixo' 'alto' sem rótulo" },
         { AxisValues, "[\"baixo\", \"alto\"]", "$.axes[0].values[0]" },
         { Reasons, "[\"contexto-insuficiente\"]", "$.undecided_reasons[0]" },
     };
@@ -275,7 +276,7 @@ public sealed class TaxonomyStartTests : IDisposable
     public async Task LabelMayBeTheSameInAnotherList()
     {
         Write(DomainA, Rehearsal(DomainA)
-            .Replace("\"axes\": [", $"\"axes\": [{{ \"id\": \"zqx-outro\", \"label\": \"Outro eixo ZQX\", \"values\": {AxisValues} }},", StringComparison.Ordinal)
+            .Replace("\"axes\": [", $"\"axes\": [{{ \"id\": \"zqx-outro\", \"label\": \"Eixo ZQX\", \"values\": {AxisValues} }},", StringComparison.Ordinal)
             .Replace("\"Motivo ZQX de fora\"", "\"Valor ZQX alto\"", StringComparison.Ordinal));
 
         var (result, _, _) = await RunAsync(DomainA);

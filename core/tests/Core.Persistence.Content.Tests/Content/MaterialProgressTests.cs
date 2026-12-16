@@ -36,14 +36,18 @@ public sealed class MaterialProgressTests
     }
 
     [DatabaseTheory]
-    [InlineData("conversation", 0, MaterialAnnotationState.WholeOpen)]
-    [InlineData("document", 0, MaterialAnnotationState.WholeOpen)]
-    [InlineData("comment", null, MaterialAnnotationState.Concluded)]
-    [InlineData("labeled_sequence", null, MaterialAnnotationState.Concluded)]
-    public async Task EveryItemDecidedConcludesOnlyTheMaterialNotAnnotatedAsAWhole(string form, int? whole, MaterialAnnotationState state)
+    [InlineData("conversation", 2, 0, MaterialAnnotationState.WholeOpen)]
+    [InlineData("conversation", 1, 0, MaterialAnnotationState.WholeOpen)]
+    [InlineData("document", 2, 0, MaterialAnnotationState.WholeOpen)]
+    [InlineData("document", 1, null, MaterialAnnotationState.Concluded)]
+    [InlineData("comment", 2, null, MaterialAnnotationState.Concluded)]
+    [InlineData("comment", 1, null, MaterialAnnotationState.Concluded)]
+    [InlineData("labeled_sequence", 2, null, MaterialAnnotationState.Concluded)]
+    [InlineData("labeled_sequence", 1, null, MaterialAnnotationState.Concluded)]
+    public async Task EveryItemDecidedConcludesOnlyTheMaterialNotAnnotatedAsAWhole(string form, int parts, int? whole, MaterialAnnotationState state)
     {
         await using var world = await AssignmentWorld.CreateAsync();
-        var (batch, items) = await AssignedAsync(world, form);
+        var (batch, items) = await AssignedAsync(world, form, parts);
         foreach (var item in items)
         {
             _ = await SeededAnnotations.RecordAsync(world.Content.DataSource, 1, world.First, item);
@@ -52,13 +56,16 @@ public sealed class MaterialProgressTests
 
         var counts = await ProgressAsync(world, batch);
 
-        Assert.Equal(new MaterialProgressCounts(Items: 2, ItemsClosed: 2, ItemDecisions: 4, whole), counts);
+        Assert.Equal(new MaterialProgressCounts(Items: parts, ItemsClosed: parts, ItemDecisions: 2 * parts, whole), counts);
         Assert.Equal(state, new MaterialAnnotationProgress(counts!.Items, counts.ItemsClosed, counts.ItemDecisions, counts.WholeDecisions).State);
+
+        // The rule of the core and the statement of the database agree on which material is annotated as a whole.
+        Assert.Equal(whole is not null, WholeMaterialRule.Admits(form, parts));
     }
 
-    private static async Task<(long Batch, IReadOnlyList<long> Items)> AssignedAsync(AssignmentWorld world, string form)
+    private static async Task<(long Batch, IReadOnlyList<long> Items)> AssignedAsync(AssignmentWorld world, string form, int parts = 2)
     {
-        var material = await world.MaterialAsync(form, 2);
+        var material = await world.MaterialAsync(form, parts);
         foreach (var item in material.Items)
         {
             _ = await world.AssignAsync(item, world.First);

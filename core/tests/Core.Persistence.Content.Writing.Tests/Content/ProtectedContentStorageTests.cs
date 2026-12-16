@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace Core.Persistence.Tests.Content;
 
-/// <summary>How the database holds protected content: under the label of the purpose and the domain. That a copy shows none of it is proved by <see cref="OpaqueStorageTests"/>.</summary>
+/// <summary>How the database holds protected content: under the label of the purpose and the domain. That a copy shows none of it is proved by <c>OpaqueStorageTests</c>.</summary>
 [Trait("Category", "Database")]
 public sealed class ProtectedContentStorageTests
 {

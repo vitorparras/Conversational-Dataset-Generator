@@ -1,4 +1,3 @@
-@using System.Globalization
 @using Core.Annotation
 @using Core.Host.Endpoints
 
@@ -13,13 +12,26 @@ else if (Codebook is null)
 }
 else
 {
-    <p class="status">Versão @Codebook.Version@(Since is { } since ? $", vigente desde {since.UtcDateTime.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} (UTC)" : null)</p>
+    <p class="status">Versão @Codebook.Version@if (Since is { } since)
+    {
+        <text>, vigente desde <Moment At="since" /></text>
+    }</p>
+    <nav class="pager" aria-label="Seções da taxonomia">
+        <a href="#categorias-titulo">Categorias</a>
+        <a href="#dimensoes-titulo">Dimensões</a>
+        <a href="#criterios-titulo">Critérios</a>
+        @if (Glossary is not null)
+        {
+            <a href="#glossario-titulo">Glossário</a>
+        }
+    </nav>
 
     <Panel Id="categorias" Title="Categorias" Boxed="false">
         <FactList>
             @foreach (var category in Codebook.Categories)
             {
                 <Fact Term="@category.Label">
+                    <p class="field__hint"><code>@category.Id</code> · tecla <kbd>@category.Key</kbd></p>
                     <p>@category.Definition</p>
                     @if (category.Parent is { } parent)
                     {

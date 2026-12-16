@@ -1,8 +1,10 @@
 using System.Text.RegularExpressions;
 using Core.Host.Screens;
 using Core.Ingestion.Contracts.Reversal;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Criteria;
 using Core.Persistence.Content.Glossary;
+using Core.Persistence.Content.Reading;
 using Core.Persistence.Settings;
 
 namespace Core.Host.Tests;
@@ -45,6 +47,15 @@ public sealed class RequiredFieldsTests
         { typeof(ConfigurationChangeScreen), new() { ["Keys"] = Array.Empty<Field.Option>(), ["Pending"] = Array.Empty<PendingChange>(), ["Actor"] = 1L } },
         { typeof(EmptyingConfirmScreen), new() { ["ItemId"] = 1L, ["Domain"] = "zqx" } },
         { typeof(FirstOperatorScreen), new() },
+        {
+            typeof(ReportRegion), new()
+            {
+                ["Shown"] = new MaterialText.View(1, null, [], 1),
+                ["Report"] = new ReportRegion.Given([], null, ReportRegion.Standing.Asked),
+                ["Pieces"] = new[] { new AnnotationSupport(1, 0, 0, 3, 1) },
+                ["Texts"] = new Dictionary<long, ContentReadResult> { [1] = new() { Outcome = ContentReadOutcome.Read, Text = "zqx" } },
+            }
+        },
         { typeof(ReversalRequestScreen), new() { ["Draft"] = new ReversalRequestDraft(), ["Problems"] = new Dictionary<ReversalRequestField, ReversalRequestScreen.Problem>() } },
     };
 

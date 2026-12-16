@@ -72,6 +72,9 @@ public static class ContentColumns
     /// <summary>The table of the drafts, what a person marked and has not recorded: identifiers of the taxonomy and of the target, never a word of the material.</summary>
     public static string AnnotationDraft => "annotation_draft";
 
+    /// <summary>The table of the reports of personal data: identifiers, limits, a motive of a closed list and the decision, never a word of the material.</summary>
+    public static string PersonalDataReport => "personal_data_report";
+
     /// <summary>The text as it arrived.</summary>
     public static ProtectedColumn RawText => new(ItemText, "raw_text", LabelPurpose.RawText);
 
@@ -387,6 +390,19 @@ public static class ContentColumns
         new(Assignment, "made_at", ClearKind.Moment),
         new(Assignment, "removed_by", ClearKind.Identifier),
         new(Assignment, "removed_at", ClearKind.Moment),
+        new(PersonalDataReport, "id", ClearKind.Identifier),
+        new(PersonalDataReport, "domain_id", ClearKind.Domain),
+        new(PersonalDataReport, "item_id", ClearKind.Identifier),
+        new(PersonalDataReport, "span_start", ClearKind.Epoch),
+        new(PersonalDataReport, "span_end", ClearKind.Epoch),
+        new(PersonalDataReport, "span_unit", ClearKind.Status),
+        new(PersonalDataReport, "clearance", ClearKind.Identifier),
+        new(PersonalDataReport, "motive", ClearKind.Motive),
+        new(PersonalDataReport, "reported_by", ClearKind.Identifier),
+        new(PersonalDataReport, "reported_at", ClearKind.Moment),
+        new(PersonalDataReport, "state", ClearKind.Status),
+        new(PersonalDataReport, "decided_by", ClearKind.Identifier),
+        new(PersonalDataReport, "decided_at", ClearKind.Moment),
         new(AnnotationDraft, "id", ClearKind.Identifier),
         new(AnnotationDraft, "domain_id", ClearKind.Domain),
         new(AnnotationDraft, "person_id", ClearKind.Identifier),

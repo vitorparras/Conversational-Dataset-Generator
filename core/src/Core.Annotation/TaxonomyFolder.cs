@@ -29,15 +29,19 @@ public static class TaxonomyFolder
             return (unnamed, "-", "");
         }
 
-        var path = Path.Combine(folder, file);
-        if (!File.Exists(path))
+        try
         {
-            var absent = TaxonomyReading.Refused([$"arquivo ausente em {folder}"]);
-            return (absent, file, "");
+            var content = File.ReadAllBytes(Path.Combine(folder, file));
+            return (TaxonomyFile.Read(content), file, TaxonomyFile.DigestOf(content));
         }
-
-        var content = File.ReadAllBytes(path);
-        return (TaxonomyFile.Read(content), file, TaxonomyFile.DigestOf(content));
+        catch (Exception absent) when (absent is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return (TaxonomyReading.Refused(["arquivo ausente"]), file, "");
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            return (TaxonomyReading.Refused(["o arquivo não pôde ser lido; confira a permissão de leitura dele"]), file, "");
+        }
     }
 
     /// <summary>The taxonomies of every domain; empty, with the defects of all of them, when any one is refused.</summary>

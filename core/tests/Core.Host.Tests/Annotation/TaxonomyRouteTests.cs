@@ -72,6 +72,19 @@ public sealed class TaxonomyRouteTests
         using var response = await world.Host.GetAsync(CodebookEndpoint.Route, world.Session, encrypted: true, Token);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("", await response.Content.ReadAsStringAsync(Token));
+    }
+
+    [DatabaseFact]
+    public async Task DatabaseThatRefusesTheVersionsRefusesTheStartWithItsCode()
+    {
+        await using var database = await ScratchDatabase.MigratedAsync();
+        await database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Loaded}')", "REVOKE INSERT ON content.taxonomy_version FROM app");
+        await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
+
+        var check = await new TaxonomyCheck(CodebookParts.DomainsOf(source), TaxonomyFiles.Folder, CodebookParts.RecorderOf(source), new TaxonomiesInForce()).RunAsync(Token);
+
+        Assert.Equal((CheckStatus.Failed, "nenhum domínio sobe: o banco não gravou as versões da taxonomia (SQLSTATE 42501); confira o banco e inicie de novo"), (check.Status, check.Message));
     }
 
     /// <summary>Both domains in the database, the taxonomy of the first loaded by the check of the start from the synthetic files, and a person of the function given.</summary>

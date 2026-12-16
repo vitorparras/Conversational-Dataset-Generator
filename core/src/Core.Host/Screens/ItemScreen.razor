@@ -133,7 +133,8 @@ else
     [Parameter]
     public bool Repeated { get; set; }
 
-    private static string Unopened(ContentReadOutcome outcome) => outcome switch
+    /// <summary>Why the text was not opened, in words.</summary>
+    internal static string Unopened(ContentReadOutcome outcome) => outcome switch
     {
         ContentReadOutcome.Withheld => WithheldNote,
         ContentReadOutcome.NotRecorded => "A leitura não pôde ser registrada, e o texto não foi aberto. Tente de novo.",

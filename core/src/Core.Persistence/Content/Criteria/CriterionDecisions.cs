@@ -87,9 +87,33 @@ public sealed class CriterionDecisions
             {
                 return CriterionOutcome.NotInForce;
             }
+            catch (PostgresException refused) when (refused.ConstraintName == "criterion_decided_by_the_curation")
+            {
+                // The person holds another function in the domain since the check above, and the database is the one that saw it.
+                return CriterionOutcome.NotCuration;
+            }
+            catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.InsufficientPrivilege)
+            {
+                // With no grant left the row policy refuses first, by the code a missing privilege also has: only the function, read again, tells them apart.
+                if (await IsCurationAsync(domainId, personId, cancellationToken).ConfigureAwait(false))
+                {
+                    throw;
+                }
+
+                return CriterionOutcome.NotCuration;
+            }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return CriterionOutcome.Recorded;
+        }
+    }
+
+    private async Task<bool> IsCurationAsync(int domainId, long personId, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            return await DomainFunction.IsCurationAsync(transaction.AsCustodyScope(), personId, domainId, cancellationToken).ConfigureAwait(false);
         }
     }
 

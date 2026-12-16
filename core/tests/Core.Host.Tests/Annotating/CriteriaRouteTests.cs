@@ -1,6 +1,7 @@
 using System.Net;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
+using Core.Host.Tests.Submissions;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Tests.Fixtures;
 
@@ -94,6 +95,51 @@ public sealed class CriteriaRouteTests
         Assert.Contains("nada foi registrado", sent.Page, StringComparison.Ordinal);
         Assert.Contains("zqx-decisao-1", sent.Page, StringComparison.Ordinal);
         Assert.Equal("0", await world.ScalarAsync(Count));
+    }
+
+    [DatabaseFact]
+    public async Task WithTheKeyLostAfterARefusalTheTypedComesBackWithTheChoiceMade()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        await RecordAsync(world, Typed(1));
+        var typed = Typed(2, replaces: "1");
+        typed[CriterionScreen.ReasonField] = "";
+        // The refusal reads the key first, and the decisions in force read it again, when it is lost.
+        world.BeforeTheNextKey(() =>
+        {
+            world.BeforeTheNextKey(() =>
+            {
+                world.LoseTheKey();
+                return Task.CompletedTask;
+            });
+            return Task.CompletedTask;
+        });
+
+        var refused = await world.PostAsync(ScreenPaths.Criteria, typed);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.Status);
+        Assert.Contains("nada foi registrado", refused.Page, StringComparison.Ordinal);
+        Assert.Contains("zqx-decisao-2", refused.Page, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"1\" selected>Decisão 0001</option>", refused.Page, StringComparison.Ordinal);
+        Assert.Equal("1", await world.ScalarAsync(Count));
+    }
+
+    [DatabaseFact]
+    public async Task WhoLeavesTheCurationAfterTheGateIsForbiddenAndReadsNoDecision()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        await RecordAsync(world, Typed(1));
+        world.BeforeTheNextKey(() => world.Submissions.Database.RunAsOwnerAsync(
+            $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {world.Curator} AND domain_id = {SubmissionWorld.Domain}"));
+
+        var refused = await world.PostAsync(ScreenPaths.Criteria, Typed(2, replaces: "1"));
+
+        Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
+        Assert.Contains("você já não é da Curadoria do acervo neste domínio, e nada foi registrado", refused.Page, StringComparison.Ordinal);
+        Assert.Contains("zqx-decisao-2", refused.Page, StringComparison.Ordinal);
+        Assert.Contains("<option value=\"1\" selected>Decisão 0001</option>", refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx-pergunta-1", refused.Page, StringComparison.Ordinal);
+        Assert.Equal("1", await world.ScalarAsync(Count));
     }
 
     [DatabaseFact]

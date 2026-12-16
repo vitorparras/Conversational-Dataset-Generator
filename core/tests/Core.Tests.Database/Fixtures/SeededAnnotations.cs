@@ -24,7 +24,7 @@ internal static class SeededAnnotations
     public static async Task VersionAsync(NpgsqlDataSource app, int domainId)
     {
         var refused = await new TaxonomyVersions(app).RecordAsync(
-            [new TaxonomyVersionRow(domainId, Version, new string('a', 64), "zqx-cat-a\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente\nfora-da-taxonomia")],
+            [new TaxonomyVersionRow(domainId, $"zqx-dominio-{domainId}", Version, new string('a', 64), "zqx-cat-a\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente\nfora-da-taxonomia")],
             TestContext.Current.CancellationToken);
         Assert.Null(refused);
     }

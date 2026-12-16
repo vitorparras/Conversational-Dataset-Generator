@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using Core.Platform.Startup;
 using Core.Tests.Support.Annotation;
 
@@ -26,7 +27,7 @@ public sealed class TaxonomyStartTests : IDisposable
 
     public static TheoryData<string, string> MissingMalformedOrRepeated() => new()
     {
-        { "", "arquivo ausente em " },
+        { "", "arquivo ausente" },
         { "{", "não é JSON" },
         { Rehearsal(DomainA).Replace("\"zqx-cat-b\"", "\"zqx-cat-a\"", StringComparison.Ordinal), "identificador de categoria repetido: 'zqx-cat-a'" },
     };
@@ -91,6 +92,55 @@ public sealed class TaxonomyStartTests : IDisposable
         }
 
         await AssertRefusedAsync($"domínio '{DomainA}', arquivo '{FileA}'", defect);
+    }
+
+    [Fact]
+    public async Task MissingFileIsRefusedWithoutThePathOfTheFolder()
+    {
+        File.Delete(Path.Combine(folder, FileA));
+
+        var (result, _, _) = await RunAsync(DomainA);
+
+        Assert.Contains("arquivo ausente", result.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(folder, result.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MissingFolderIsRefusedAsAMissingFile()
+    {
+        Directory.Delete(folder, recursive: true);
+
+        var (result, _, _) = await RunAsync(DomainA);
+        _ = Directory.CreateDirectory(folder);
+
+        Assert.Equal(CheckStatus.Failed, result.Status);
+        Assert.Contains("arquivo ausente", result.Message, StringComparison.Ordinal);
+    }
+
+    // A folder in the place of the file is refused as a file this process may not read, on every system and whoever runs the test.
+    [Fact]
+    public async Task FileWithoutPermissionToReadRefusesStartAndSaysSo()
+    {
+        File.Delete(Path.Combine(folder, FileA));
+        _ = Directory.CreateDirectory(Path.Combine(folder, FileA));
+
+        await AssertRefusedAsync($"domínio '{DomainA}', arquivo '{FileA}'", "o arquivo não pôde ser lido; confira a permissão de leitura dele");
+    }
+
+    [Fact]
+    public async Task FileHeldByAnotherProgramRefusesStartAndSaysSo()
+    {
+        await using var held = new FileStream(Path.Combine(folder, FileA), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        await AssertRefusedAsync($"domínio '{DomainA}', arquivo '{FileA}'", "o arquivo não pôde ser lido");
+    }
+
+    [Fact]
+    public async Task FileWithAByteOrderMarkIsRefusedForTheMark()
+    {
+        await File.WriteAllTextAsync(Path.Combine(folder, FileA), Rehearsal(DomainA), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true), TestContext.Current.CancellationToken);
+
+        await AssertRefusedAsync(FileA, "o arquivo começa com a marca de ordem de bytes (BOM); grave UTF-8 sem ela");
     }
 
     [Theory]

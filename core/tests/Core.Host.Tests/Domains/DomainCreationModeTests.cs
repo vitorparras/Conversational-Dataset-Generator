@@ -94,7 +94,7 @@ public sealed class DomainCreationModeTests
     }
 
     [Theory]
-    [InlineData("zqx-domain-c", "arquivo ausente em")]
+    [InlineData("zqx-domain-c", "arquivo ausente")]
     [InlineData("zqx/domain", "não serve de nome de arquivo")]
     public async Task DomainWithoutAFileOfItsTaxonomyIsRefusedWithoutPrintingTheName(string name, string defect)
     {

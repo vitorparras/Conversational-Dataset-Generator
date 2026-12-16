@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -16,6 +17,11 @@ public static class TaxonomyFile
     /// <param name="content">The bytes of the file.</param>
     public static TaxonomyReading Read(ReadOnlySpan<byte> content)
     {
+        if (content.StartsWith(Encoding.UTF8.Preamble))
+        {
+            return TaxonomyReading.Refused(["o arquivo começa com a marca de ordem de bytes (BOM); grave UTF-8 sem ela"]);
+        }
+
         Taxonomy? declared;
         try
         {

@@ -80,6 +80,7 @@ internal static class CopyTables
             new Table("content.assignment", ContentQueries.ReadCopyAssignment, InDomain: true),
             new Table("content.criterion_decision", ContentQueries.ReadCopyCriterionDecision, InDomain: true),
             new Table("content.glossary_entry", ContentQueries.ReadCopyGlossaryEntry, InDomain: true),
+            new Table("content.personal_data_report", ContentQueries.ReadCopyPersonalDataReport, InDomain: true),
             new Table("content.glossary_doubt", ContentQueries.ReadCopyGlossaryDoubt, InDomain: true),
         };
         return tables;

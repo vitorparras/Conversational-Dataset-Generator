@@ -22,6 +22,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Reading;
+using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Rotation;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
@@ -316,6 +317,9 @@ internal static class CompositionRoot
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new Assignments(source, provider.GetRequiredService<TimeProvider>())
+                : null!)
+            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
+                ? new PersonalDataReports(source, provider.GetRequiredService<TimeProvider>())
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>())

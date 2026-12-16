@@ -1,8 +1,9 @@
 # 017 — Telas de reversão, esvaziamento e relatos
 
 > Descrição. 2026-11-04.
-> Estado no código: R1 a R3 e V1 estão em `core/src/Core.Host/Screens/`; a U2 não existe (#618).
-> As rotas estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: R1 a R3, V1 e U2 estão em `core/src/Core.Host/Screens/`. Na U2 falta confirmar o
+> relato, que substitui o trecho, e os casos acumulados (#131). As rotas estão em
+> `core/src/Core.Host/Endpoints/`.
 
 Atos que mexem no que o sistema guarda ou revela e que exigem registro: reverter um pseudônimo,
 esvaziar um item e decidir um relato de dado pessoal. A reversão é ato de duas pessoas distintas.
@@ -25,6 +26,11 @@ esvaziar um item e decidir um relato de dado pessoal. A reversão é ato de duas
   Curadoria do acervo, como o da #73: a tela aceita só o identificador do item e não
   oferece busca (#617).
 - O relato nasce na tela de anotação (N2, em [018](018-telas-anotacao-e-arbitragem.md)); a fila
-  é a U2, pela [0026](../decisoes/0026-relato-de-dado-pessoal.md).
+  é a U2, decidida pela Curadoria ([0085](../decisoes/0085-a-curadoria-decide-o-relato.md)).
+- A U2 fica em `/relatos`, com abertos, confirmados e rejeitados, do mais antigo ao mais novo. A
+  lista e o detalhe não abrem texto: "Abrir o trecho" é um botão, e cada abertura é uma leitura
+  registrada. O detalhe não diz quem relatou.
+- Rejeitar pede confirmação em página própria, não muda o item e mostra depois quem decidiu. Relato
+  decidido não se decide de novo. O de item esvaziado não abre texto e ainda pode ser rejeitado.
 - O ato de duas pessoas segue o padrão da [0051](../decisoes/0051-navegacao-gestao-e-relatorio.md).
 - Acessibilidade e teste de navegador: #591 e #590.

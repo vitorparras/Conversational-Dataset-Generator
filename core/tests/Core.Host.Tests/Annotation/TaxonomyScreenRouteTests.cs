@@ -44,7 +44,7 @@ public sealed class TaxonomyScreenRouteTests
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains($"<h1>Taxonomia de {Loaded}</h1>", page, StringComparison.Ordinal);
-        Assert.Contains(new[] { before, after }.Select(day => $"<p class=\"status\">Versão ensaio-1, vigente desde {day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} (UTC)</p>"), shown => page.Contains(shown, StringComparison.Ordinal));
+        Assert.Contains(new[] { before, after }.Select(day => $"<p class=\"status\">Versão ensaio-1, vigente desde <time datetime=\"{day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}T"), shown => page.Contains(shown, StringComparison.Ordinal));
         Assert.Contains("<dt>Categoria ZQX A</dt>", page, StringComparison.Ordinal);
         Assert.Contains("Definição sintética de ensaio, sem trecho de material real.", page, StringComparison.Ordinal);
         Assert.Contains("<dt>Subcategoria ZQX A1</dt>", page, StringComparison.Ordinal);

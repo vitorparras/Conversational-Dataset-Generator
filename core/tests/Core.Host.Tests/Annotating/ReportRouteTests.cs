@@ -1,0 +1,190 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Core.Host.Screens;
+using Core.Host.Tests.Annotation;
+using Core.Host.Tests.Submissions;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Host.Tests.Annotating;
+
+/// <summary>
+/// The report of personal data made on the screen of annotation behind the real gates: the sentences the server cuts and offers, the closed list of motives, what is recorded for each
+/// sentence marked, and what is refused with the marks given back and nothing recorded.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed partial class ReportRouteTests
+{
+    private const string Recorded =
+        "SELECT coalesce(string_agg(concat_ws('|', item_id, span_start, span_end, motive, state), ',' ORDER BY id), '') FROM content.personal_data_report";
+
+    private const string Clearances = "SELECT string_agg(concat_ws(':', item_id, id), ',' ORDER BY id) FROM content.item_cleared";
+
+    private static readonly string[] Texts = ["zqx parte 1. zqx fim 1.", "zqx inteiro"];
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task ReportTakesAClosedMotiveAndNoFreeText()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var before = await world.ReadDraftsAsync(Clearances);
+        var asked = await AskedAsync(world, items[0]);
+
+        var typed = await SendAsync(world, items[0], asked, "zqx-texto-livre", $"{items[0]}:2");
+        var afterTyped = await world.ReadDraftsAsync(Recorded);
+        var sent = await SendAsync(world, items[0], typed, "lugar", $"{items[0]}:2");
+
+        var form = FormOf(asked);
+        Assert.Equal(["nome", "lugar", "contexto", "contato", "outro"], Motives().Matches(form).Select(found => found.Groups[1].Value));
+        Assert.DoesNotMatch("<textarea|type=\"text\"|type=\"search\"", form);
+        Assert.Equal((HttpStatusCode.BadRequest, ""), (typed.Status, afterTyped));
+        Assert.Contains(ReportRegion.MotiveMissing, typed.Page, StringComparison.Ordinal);
+        Assert.Contains($"value=\"{items[0]}:2\" checked", typed.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx-texto-livre", typed.Page, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        Assert.Equal($"{items[0]}|13|23|place|open", await world.ReadDraftsAsync(Recorded));
+        Assert.Equal(before, await world.ReadDraftsAsync(Clearances));
+        Assert.NotEmpty(world.Log.Lines);
+        Assert.DoesNotContain(world.Log.Lines, line => line.Contains("zqx fim 1", StringComparison.Ordinal) || line.Contains("zqx-texto-livre", StringComparison.Ordinal));
+    }
+
+    // The whole text of an item of a single sentence is the sentence, so it is offered; where there are sentences, only they are.
+    [DatabaseFact]
+    public async Task EverySentenceOfTheBlockIsOfferedAndEachOneMarkedIsAReport()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var asked = await AskedAsync(world, items[0]);
+        string[] offered = [$"{items[0]}:1", $"{items[0]}:2", $"{items[1]}:0"];
+
+        var sent = await SendAsync(world, items[0], asked, "nome", offered[0], offered[2]);
+        var back = await world.ScreenAsync(items[0], mark: (sent.Location ?? "").Split('?')[^1], leaving: Token);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.SeeOther), (asked.Status, sent.Status));
+        Assert.Equal(offered, Pieces().Matches(FormOf(asked)).Select(found => found.Groups[1].Value));
+        Assert.Equal($"{items[0]}|0|12|name|open,{items[1]}|0|11|name|open", await world.ReadDraftsAsync(Recorded));
+        Assert.Contains(ReportRegion.Sent, back.Page, StringComparison.Ordinal);
+        Assert.Equal(OpeningOf(asked), OpeningOf(back));
+        Assert.DoesNotContain("zqx inteiro", back.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task SameReportSentAgainIsTheFirstOne()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var asked = await AskedAsync(world, items[0]);
+
+        var first = await SendAsync(world, items[0], asked, "contato", $"{items[0]}:1");
+        var again = await SendAsync(world, items[0], asked, "contato", $"{items[0]}:1");
+
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.SeeOther), (first.Status, again.Status));
+        Assert.Equal($"{items[0]}|0|12|contact|open", await world.ReadDraftsAsync(Recorded));
+    }
+
+    [DatabaseFact]
+    public async Task ReportWithNoSentenceOrWithOneTheServerDidNotCutRecordsNothing()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var asked = await AskedAsync(world, items[0]);
+
+        var none = await SendAsync(world, items[0], asked, "nome");
+        var unknown = await SendAsync(world, items[0], none, "nome", $"{items[0]}:1", $"{items[0]}:9");
+
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (none.Status, unknown.Status));
+        Assert.Contains(ReportRegion.NothingMarked, none.Page, StringComparison.Ordinal);
+        Assert.Contains("value=\"nome\" checked", none.Page, StringComparison.Ordinal);
+        Assert.Contains(ReportRegion.Outdated, unknown.Page, StringComparison.Ordinal);
+        Assert.Equal("", await world.ReadDraftsAsync(Recorded));
+    }
+
+    [DatabaseFact]
+    public async Task ReportTheChainDoesNotTakeIsGivenBackWithItsMarks()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var asked = await AskedAsync(world, items[0]);
+        await world.RefuseInTheChainAsync("report_recorded");
+
+        var refused = await SendAsync(world, items[0], asked, "outro", $"{items[0]}:1");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.Status);
+        Assert.Contains(ReportRegion.NotRecorded, refused.Page, StringComparison.Ordinal);
+        Assert.Contains($"value=\"{items[0]}:1\" checked", refused.Page, StringComparison.Ordinal);
+        Assert.Contains("value=\"outro\" checked", refused.Page, StringComparison.Ordinal);
+        Assert.Equal("", await world.ReadDraftsAsync(Recorded));
+    }
+
+    // The button sent again from a page that saw fewer readings answers 409 and opens no text, as a block does.
+    [DatabaseFact]
+    public async Task ReportAskedAgainFromAPageAlreadyAnsweredOpensNoText()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var closed = await world.ScreenAsync(items[0], leaving: Token);
+
+        var first = await world.ScreenAsync(items[0], Fields(closed, ReportRegion.OpenAct), leaving: Token);
+        var again = await world.ScreenAsync(items[0], Fields(closed, ReportRegion.OpenAct), leaving: Token);
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Conflict), (first.Status, again.Status));
+        Assert.DoesNotContain("zqx parte", again.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task OnlyWhoHasTheItemToAnnotateReportsIt()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var curator = await world.SecondPersonAsync("Curadoria do acervo");
+        var asked = await AskedAsync(world, items[0]);
+        var fields = Sent(asked, "nome", $"{items[0]}:1");
+
+        var curating = await world.ScreenAsync(items[0], fields, person: curator, leaving: Token);
+        await world.RemoveAssignmentAsync(items[0]);
+        var taken = await world.ScreenAsync(items[0], fields, leaving: Token);
+
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (curating.Status, taken.Status));
+        Assert.Equal("", await world.ReadDraftsAsync(Recorded));
+    }
+
+    private static async Task<Reply> AskedAsync(MarkingWorld world, long item)
+    {
+        var asked = await world.ScreenAsync(item, Fields(await world.ScreenAsync(item, leaving: Token), ReportRegion.OpenAct), leaving: Token);
+        Assert.Equal(HttpStatusCode.OK, asked.Status);
+        return asked;
+    }
+
+    private static Task<Reply> SendAsync(MarkingWorld world, long item, Reply from, string motive, params string[] pieces) =>
+        world.ScreenAsync(item, Sent(from, motive, pieces), leaving: Token);
+
+    private static List<KeyValuePair<string, string>> Sent(Reply from, string motive, params string[] pieces) =>
+    [
+        .. Fields(from, ReportRegion.SendAct), new(ReportRegion.MotiveField, motive),
+        .. pieces.Select(piece => new KeyValuePair<string, string>(ReportRegion.PieceField, piece)),
+    ];
+
+    /// <summary>What every form of the region posts: the opening of the form beside it, the first block, the readings the page saw and the act of its button.</summary>
+    private static List<KeyValuePair<string, string>> Fields(Reply page, string act) =>
+        [new(MaterialText.OpeningKey, OpeningOf(page)), new(MaterialText.BlockKey, "1"), new(MaterialText.SeenKey, Readings().Match(page.Page).Groups[1].Value), new(MaterialText.ActKey, act)];
+
+    private static string OpeningOf(Reply page) => Assert.Single(Opening().Matches(page.Page)).Groups[1].Value;
+
+    private static string FormOf(Reply page) => Assert.Single(ReportForm().Matches(page.Page)).Value;
+
+    [GeneratedRegex("name=\"abertura\" value=\"([0-9a-f]{64})\"")]
+    private static partial Regex Opening();
+
+    [GeneratedRegex("name=\"leituras\" value=\"([0-9]+)\"")]
+    private static partial Regex Readings();
+
+    [GeneratedRegex("<form id=\"relato-formulario\".*?</form>", RegexOptions.Singleline)]
+    private static partial Regex ReportForm();
+
+    [GeneratedRegex("name=\"relato-trecho\" value=\"([0-9]+:[0-9]+)\"")]
+    private static partial Regex Pieces();
+
+    [GeneratedRegex("type=\"radio\"[^>]* value=\"([a-z]+)\"")]
+    private static partial Regex Motives();
+}

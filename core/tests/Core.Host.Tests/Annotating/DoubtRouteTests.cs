@@ -148,11 +148,49 @@ public sealed partial class DoubtRouteTests
         var fields = Chosen(await ListedAsync(world, items[0]), $"{items[0]}:0");
 
         var curating = await world.GlossaryScreenAsync(items[0], fields, curator);
-        await world.RemoveAssignmentAsync(items[0]);
+        world.Key.Before = () => world.RemoveAssignmentAsync(items[0]);
+        var takenMeanwhile = await world.GlossaryScreenAsync(items[0], fields);
         var taken = await world.GlossaryScreenAsync(items[0], fields);
 
-        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (curating.Status, taken.Status));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (curating.Status, takenMeanwhile.Status, taken.Status));
         Assert.Equal("", await world.ReadDraftsAsync(Raised));
+    }
+
+    // The key is read by the glossary, by the opening of the item and by the recording, in this order.
+    [DatabaseTheory]
+    [InlineData(1, null)]
+    [InlineData(1, "Curadoria do acervo")]
+    [InlineData(2, null)]
+    [InlineData(2, "Curadoria do acervo")]
+    [InlineData(3, null)]
+    [InlineData(3, "Curadoria do acervo")]
+    public async Task WhoLeavesTheAnnotationWhileTheDoubtIsSentIsToldSoAndRaisesNothing(int keyRead, string? nowHolds)
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var listed = await ListedAsync(world, items[0]);
+        var left = false;
+        BeforeTheKey(keyRead);
+
+        var refused = await RaiseAsync(world, items[0], listed, $"{items[0]}:1");
+
+        Assert.True(left);
+        Assert.Equal(HttpStatusCode.Forbidden, refused.Status);
+        Assert.Contains(DoubtWords.FunctionLost, refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqxbeta", refused.Page, StringComparison.Ordinal);
+        Assert.Equal("", await world.ReadDraftsAsync(Raised));
+
+        void BeforeTheKey(int reads) => world.Key.Before = async () =>
+        {
+            if (reads > 1)
+            {
+                BeforeTheKey(reads - 1);
+                return;
+            }
+
+            await SeededGrants.ChangeAsync(world.Submissions.Database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.Domain), nowHolds);
+            left = true;
+        };
     }
 
     // The address of the glossary says no block, so the list is of the one last opened under the form, and not of the one the item is in.

@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Browser.Accessibility;
 using Core.Host.Tests.Browser.Fixtures;
 using Microsoft.Playwright;
+using Npgsql;
 using static Microsoft.Playwright.Assertions;
 
 namespace Core.Host.Tests.Browser.Screens;
@@ -287,6 +289,7 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await tab.RunAndWaitForTheDropAsync(() => tab.Page.Locator(First).CheckAsync());
 
         _ = await tab.Page.GotoAsync("/");
+        await WaitForTheDraftAsync(address, "zqx-cat-a");
         _ = await tab.Page.GotoAsync(address);
 
         await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToBeVisibleAsync();
@@ -312,8 +315,17 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
     public async Task PageReloadedRightAfterTheMarksShowsThem()
     {
         await using var tab = await OpenAsync();
+        var address = tab.Page.Url;
+        var kept = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await tab.Page.RouteAsync(address, async route =>
+        {
+            await kept.Task;
+            await route.ContinueAsync();
+        });
 
         _ = await tab.Page.EvaluateAsync($"() => {{ document.querySelector('{First}').click(); document.querySelector('{Second}').click(); setTimeout(() => location.reload()); }}");
+        await WaitForTheDraftAsync(address, "zqx-cat-a\nzqx-cat-a1");
+        kept.SetResult();
 
         await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToBeVisibleAsync();
         await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
@@ -437,6 +449,22 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         }
 
         return reached;
+    }
+
+    /// <summary>Waits up to ten seconds for the draft of the item of the address to have the categories given, and fails with the ones it has when it does not.</summary>
+    private async Task WaitForTheDraftAsync(string address, string categories)
+    {
+        await using var source = NpgsqlDataSource.Create(reversal.Host.Database.SuperuserConnectionString);
+        await using var command = source.CreateCommand("SELECT categories FROM content.annotation_draft WHERE item_id = @item");
+        _ = command.Parameters.AddWithValue("item", long.Parse(new Uri(address).Segments[^1], CultureInfo.InvariantCulture));
+        var until = DateTimeOffset.UtcNow.AddSeconds(10);
+        string? kept;
+        while ((kept = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string) != categories && DateTimeOffset.UtcNow < until)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(categories, kept);
     }
 
     private async Task<BrowserTab> OpenAsync()

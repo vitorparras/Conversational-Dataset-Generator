@@ -9,7 +9,7 @@ namespace Core.Host.Tests.Browser.Screens;
 
 /// <summary>
 /// The screens of the reversal of a marker (issues 614 and 615) in a real Chromium, over the host with the real gates, the real routes and the desk the root registers: the request is filled and
-/// sent by the keyboard alone, with its button in the first fold of a phone, another person of the curation opens it from the list and authorizes it by the keyboard, and whoever asked
+/// sent by the keyboard alone, with its button in the first fold of a phone and the menu folded there before the script arrives, another person of the curation opens it from the list and authorizes it by the keyboard, and whoever asked
 /// confirms the revelation and reads the identity once, which going back does not show again (issues 105 and 616); every page has no
 /// violation of WCAG 2.1 A and AA, in the light and in the dark, on 1280 px and on the width of a phone.
 /// </summary>
@@ -18,6 +18,7 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
 {
     private const string Ask = "/reversao/pedir";
     private const string RevealWait = "Registrando a revelação. A identidade aparece em seguida, uma só vez.";
+    private const string Scrolled = "() => window.scrollY";
     private const string FocusIsSeen =
         "() => { const s = getComputedStyle(document.activeElement); return document.activeElement.matches(':focus-visible') && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; }";
 
@@ -69,6 +70,49 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
         Assert.Equal(0, await tab.Page.EvaluateAsync<double>("() => window.scrollY"));
         var box = await send.BoundingBoxAsync() ?? throw new InvalidOperationException("The button of the request is not on the page.");
         Assert.True(box.Y + box.Height <= 844, $"The button ends at {box.Y + box.Height} px, past the 844 px of the first fold.");
+    }
+
+    [Fact]
+    public async Task MenuIsFoldedAndThePageStaysAtTheTopOnAPhoneWhileTheScriptIsLate()
+    {
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, Ask);
+        await tab.Page.SetViewportSizeAsync(390, 844);
+        var late = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await tab.Page.RouteAsync("**/screens/client.js", async route =>
+        {
+            await late.Task;
+            await route.ContinueAsync();
+        });
+
+        _ = await tab.Page.ReloadAsync(new() { WaitUntil = WaitUntilState.Commit });
+        await Expect(tab.Page.Locator("#item")).ToBeFocusedAsync();
+        await Expect(tab.Page.Locator("#cabecalho-abrir")).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator("#cabecalho-menu")).ToBeHiddenAsync();
+        var before = await tab.Page.EvaluateAsync<double>(Scrolled);
+        late.SetResult();
+        await tab.Page.WaitForLoadStateAsync(LoadState.Load);
+        var after = await tab.Page.EvaluateAsync<double>(Scrolled);
+        await tab.Page.Locator("#cabecalho-abrir").ClickAsync();
+
+        await Expect(tab.Page.Locator("#cabecalho-menu")).ToBeVisibleAsync();
+        Assert.Equal((0d, 0d), (before, after));
+    }
+
+    [Fact]
+    public async Task MenuIsOpenWithEveryEntryInSightOnAPhoneWithoutScript()
+    {
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, Ask);
+        await tab.Page.SetViewportSizeAsync(390, 844);
+        var devtools = await tab.Page.Context.NewCDPSessionAsync(tab.Page);
+        _ = await devtools.SendAsync("Emulation.setScriptExecutionDisabled", new Dictionary<string, object> { ["value"] = true });
+
+        _ = await tab.Page.ReloadAsync();
+
+        var entries = await tab.Page.Locator("#cabecalho-menu a").CountAsync();
+        Assert.NotEqual(0, entries);
+        await Expect(tab.Page.Locator("#cabecalho-menu a:visible")).ToHaveCountAsync(entries);
+        await Expect(tab.Page.Locator("#sair")).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator("#cabecalho-abrir")).ToBeHiddenAsync();
     }
 
     [Fact]

@@ -17,7 +17,7 @@ namespace Core.Persistence.Content.Rerun;
 /// <summary>
 /// The rerun of one held item over its raw text (issue 97), in one serializable transaction: the item is read, the domain reruns it, and the event item_resanitized, the conclusion in the
 /// queue and the new sanitization are written together or not at all, with the new pseudonymized text and map of an item pseudonymized. An identical text is not written again; an emptied
-/// item, one whose key was declared lost or one never decided is refused with the reason; a transaction the database stopped for another gives the item back without spending a try, and a
+/// item, one whose key was declared lost, one with a report confirmed or one never decided is refused with the reason; a transaction the database stopped for another gives the item back without spending a try, and a
 /// label the installation did not load spends one. What may ask the service is prepared before the transaction, from the item read then, and the transaction only writes: an item
 /// that changed in between is given back without spending a try, and nothing of it is written.
 /// </summary>
@@ -98,6 +98,11 @@ public sealed class ItemResanitizer
         if (found is not [{ } stored])
         {
             return await FinishAsync(scope, hold, now, new RerunResult(RerunOutcome.Refused, Refusal: RerunRefusal.Emptied), null, cancellationToken).ConfigureAwait(false);
+        }
+
+        if (await ScalarAsync(scope, (ContentQueries.ReadConfirmedReportOfItem, [new("item", NpgsqlDbType.Bigint, hold.ItemId)]), cancellationToken).ConfigureAwait(false) is true)
+        {
+            return await FinishAsync(scope, hold, now, new RerunResult(RerunOutcome.Refused, Refusal: RerunRefusal.ReportConfirmed), null, cancellationToken).ConfigureAwait(false);
         }
 
         if (await RerunItemSource.RefusalAsync((dataSource, protectedContent), stored, cancellationToken).ConfigureAwait(false) is { } refused)

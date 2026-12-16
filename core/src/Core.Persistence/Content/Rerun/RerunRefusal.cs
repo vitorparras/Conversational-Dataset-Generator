@@ -17,4 +17,7 @@ public enum RerunRefusal
 
     /// <summary>An occurrence the item holds from before the coreference has no pair in the answer of the service, so nothing gives it its group.</summary>
     PseudonymWithoutPair,
+
+    /// <summary>A report of personal data of the item was confirmed: the rerun would write the words it replaced again, from the raw text.</summary>
+    ReportConfirmed,
 }

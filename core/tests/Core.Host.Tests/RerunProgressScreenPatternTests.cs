@@ -42,13 +42,27 @@ public sealed class RerunProgressScreenPatternTests
         ScreenPattern.IsFolded(await ProgressAsync(RerunProgressScreen.Phase.Superseded), "A versão em uso mudou; esta reexecução não anda mais.");
     }
 
-    private static Task<string> ProgressAsync(RerunProgressScreen.Phase phase) => ScreenPattern.RenderAsync(typeof(RerunProgressScreen), new Dictionary<string, object?>
+    [Fact]
+    public async Task EachRefusalIsToldWithAReasonOfItsOwn()
+    {
+        var refusals = Enum.GetValues<RerunRefusal>();
+        var page = await ProgressAsync(RerunProgressScreen.Phase.Done, [.. refusals.Select(refusal => new RerunItemRefusal(1, 1, refusal))]);
+
+        var reasons = Reason().Matches(page).Select(match => match.Groups[1].Value).ToList();
+
+        Assert.Equal(refusals.Length, reasons.Distinct(StringComparer.Ordinal).Count());
+        Assert.Contains("Um relato de dado pessoal deste item foi confirmado, e a reexecução traria o trecho de volta.", reasons);
+    }
+
+    private static Task<string> ProgressAsync(RerunProgressScreen.Phase phase, params RerunItemRefusal[] refusals) => ScreenPattern.RenderAsync(typeof(RerunProgressScreen), new Dictionary<string, object?>
     {
         ["Id"] = 9L,
         ["Current"] = Current,
-        ["Progress"] = new RerunProgress("zqx-v1", At, 1, 0, 1, 1, 0, 0, At, []),
+        ["Progress"] = new RerunProgress("zqx-v1", At, 1, 0, 1, 1, 0, 0, At, refusals),
         ["Shown"] = phase,
     });
+
+    private static Regex Reason() => new("<td data-header=\"Motivo\"[^>]*>([^<]*)<", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     private static Regex Primary() => new("<(?:a|button) [^>]*class=\"button button--primary\"[^>]*>([^<]*)<", RegexOptions.None, TimeSpan.FromSeconds(1));
 }

@@ -67,6 +67,9 @@ internal sealed class RerunCase
     /// <summary>The database as the application reaches it, for what is written beside the rerun.</summary>
     public NpgsqlDataSource Application => application;
 
+    /// <summary>Seals and opens the texts of the case.</summary>
+    public ProtectedContent Content => custody.Content;
+
     /// <summary>Opens the texts of the items to a person, as production does.</summary>
     public MaterialReader Material => new(application, custody.Content);
 

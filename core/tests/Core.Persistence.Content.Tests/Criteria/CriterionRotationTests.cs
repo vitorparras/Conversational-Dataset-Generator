@@ -1,6 +1,8 @@
 using Core.Persistence.Content;
 using Core.Persistence.Content.Criteria;
 using Core.Persistence.Content.Rotation;
+using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
@@ -61,6 +63,19 @@ public sealed class CriterionRotationTests
 
         Assert.Null(before);
         Assert.Equal(1, await world.InDomainAsync(1, ContentQueries.ReadEpochsInUse));
+    }
+
+    [DatabaseFact]
+    public async Task DecisionWhoseKeyWasDeclaredLostClosesTheReading()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await world.Criteria.RecordAsync(1, 3, Draft, Token);
+        Assert.True(KeyLossScope.TryRead("texto-bruto/1/v1", out var scope));
+
+        var declared = await new CustodyChain(world.DataSource).AppendAsync(CustodyEvent.KeyLossDeclared(scope!, KeyLossAttempts.SafekeepingCopy), Token);
+
+        Assert.Equal(CustodyOutcome.Appended, declared.Outcome);
+        Assert.Null(await world.Criteria.ReadAsync(world.Actor, 1, at: null, Token));
     }
 
     private static async Task AssertReadsAsync(ContentWorld world, SyntheticCustody custody)

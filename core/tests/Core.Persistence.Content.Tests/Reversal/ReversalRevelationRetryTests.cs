@@ -1,3 +1,5 @@
+using Core.Persistence.Content;
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Custody;
 using Core.Persistence.Tests.Content;
@@ -61,6 +63,21 @@ public sealed class ReversalRevelationRetryTests
         Assert.Equal((ReversalOutcome.NotRecorded, null, (CustodyOutcome?)refusal), (revealed.Outcome, revealed.Identity, revealed.Refusal?.Outcome));
         Assert.Equal(attempts, (long)(await world.ScalarAsync(AttemptsInTheChain))!);
         Assert.Equal(0L, await CountOfStepAsync(world, "reversal_entries_read"));
+    }
+
+    [DatabaseFact]
+    public async Task ItemEmptiedAfterTheAuthorizationIsDeniedBeforeAnyRevelationIsRecorded()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var authorized = await AuthorizedAsync(world);
+        var emptied = await world.Emptier.EmptyAsync(
+            new ItemEmptying(ContentActor.Person(3), 1, authorized.Item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
+
+        var revealed = await world.ReversalRevelations.RevealAsync(ByWhoAsked(authorized.Request), Token);
+
+        Assert.Equal((EmptyingOutcome.Emptied, ReversalOutcome.Emptied), (emptied.Outcome, revealed.Outcome));
+        Assert.Equal(0L, await ReversalAsks.CountAsync(world, CountRevelations));
+        Assert.Equal($"reversal_authorization|{authorized.Authorization}|reversal_denied|reversal_emptied||3", await ReversalAsks.LastEventAsync(world));
     }
 
     [DatabaseFact]

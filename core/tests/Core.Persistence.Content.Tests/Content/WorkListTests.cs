@@ -130,7 +130,7 @@ public sealed class WorkListTests
         var after = (await PageAsync(world, world.First, null), await world.Assignments.ProgressAsync(1, items[0], Token));
 
         Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
-        Assert.Equal([(items[0], true), (items[1], false)], kept.Item1.Items.Select(item => (item.ItemId, item.Drafted)));
+        Assert.Equal([(items[0], "conversation", true), (items[1], "conversation", false)], kept.Item1.Items.Select(item => (item.ItemId, item.Form, item.Drafted)));
         Assert.Equal([(items[0], false), (items[1], false)], after.Item1.Items.Select(item => (item.ItemId, item.Drafted)));
         Assert.Equal((new WorkTotals(2, 1), new WorkTotals(2, 0)), (kept.Item1.Totals, after.Item1.Totals));
         Assert.All([kept.Item2, after.Item2], progress => Assert.Equal(new ItemProgressCounts(0, 1), progress));

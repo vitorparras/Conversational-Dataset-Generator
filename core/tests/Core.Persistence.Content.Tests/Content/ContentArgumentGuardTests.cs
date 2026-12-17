@@ -1,0 +1,91 @@
+using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Drafting;
+using Npgsql;
+
+namespace Core.Persistence.Tests.Content;
+
+/// <summary>What is missing or out of its bound on the way into the annotations, the assignments, the drafts and the versions of the taxonomy is refused by name, before any connection opens.</summary>
+public sealed class ContentArgumentGuardTests
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public void ConstructorsRefuseWhatIsMissingByName()
+    {
+        using var dataSource = Unreachable();
+
+        Assert.Equal(
+            ["dataSource", "time", "dataSource", "time", "dataSource", "dataSource"],
+            [
+                Assert.Throws<ArgumentNullException>(() => new Annotations(null!, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Assignments(null!, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Assignments(dataSource, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new WorkList(null!, TimeSpan.FromDays(1))).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new AnnotationDrafts(null!, TimeSpan.FromDays(1))).ParamName,
+            ]);
+    }
+
+    [Fact]
+    public void LifetimeOfADraftThatIsNotPositiveIsRefused()
+    {
+        using var dataSource = Unreachable();
+
+        Assert.Equal(
+            ["lifetime", "lifetime"],
+            [
+                Assert.Throws<ArgumentOutOfRangeException>(() => new WorkList(dataSource, TimeSpan.Zero)).ParamName,
+                Assert.Throws<ArgumentOutOfRangeException>(() => new AnnotationDrafts(dataSource, TimeSpan.Zero)).ParamName,
+            ]);
+    }
+
+    [Fact]
+    public async Task WhatIsAskedOrWrittenIsRefusedByNameWhenItIsMissing()
+    {
+        using var dataSource = Unreachable();
+        var annotations = new Annotations(dataSource, TimeProvider.System);
+        var assignments = new Assignments(dataSource, TimeProvider.System);
+        var versions = new TaxonomyVersions(dataSource);
+
+        Assert.Equal(
+            ["items", "row", "items", "request", "request", "draft", "rows", "version"],
+            [
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => annotations.ClearancesOfAsync(1, 1, null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => annotations.RecordAsync(null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.AreMineAsync(1, 1, null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.AssignAsync(null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => new WorkList(dataSource, TimeSpan.FromDays(1)).PageAsync(1, 1, null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => new AnnotationDrafts(dataSource, TimeSpan.FromDays(1)).KeepAsync(1, 1, 1, null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => versions.RecordAsync(null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => versions.LoadedAtAsync(ContentActor.Person(1), 1, null!, Token))).ParamName,
+            ]);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(101)]
+    public async Task PageOfTheWorkListThatTakesNothingOrMoreThanTheMostIsRefused(int take)
+    {
+        using var dataSource = Unreachable();
+
+        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => new WorkList(dataSource, TimeSpan.FromDays(1)).PageAsync(1, 1, new WorkRequest(Drafted: null, 1, take), Token));
+
+        Assert.Equal(("request.Take", take), (refused.ParamName, refused.ActualValue));
+    }
+
+    [Fact]
+    public void SpansOfTheSupportThatAreMissingAreRefused() =>
+        Assert.Equal("spans", Assert.Throws<ArgumentNullException>(() => AnnotationSupport.LinesOf(null!)).ParamName);
+
+    [Fact]
+    public void WorkThatTheDatabaseDoesNotKnowIsRefusedWithTheReason()
+    {
+        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => ContentActor.Of((SystemWork)99));
+
+        Assert.StartsWith("The work is not one the database knows.", refused.Message, StringComparison.Ordinal);
+    }
+
+    private static NpgsqlDataSource Unreachable() => NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+}

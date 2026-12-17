@@ -19,5 +19,8 @@ public sealed class ExampleComparisonTests
             pair => Assert.Equal(pair[2..], ExampleCheck.Evened(pair[..2])));
 
     [Fact]
+    public void AccentOverALetterThatDoesNotTakeItStaysAsItWasWritten() => Assert.Equal("z\u0303qx a", ExampleCheck.Evened("z\u0303qx  a"));
+
+    [Fact]
     public void LettersThatDifferByTheAccentStayApart() => Assert.NotEqual(ExampleCheck.Evened("pais"), ExampleCheck.Evened("pai\u0301s"));
 }

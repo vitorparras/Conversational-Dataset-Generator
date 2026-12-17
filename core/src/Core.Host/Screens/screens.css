@@ -82,9 +82,9 @@ code { font-family: var(--font-mono); }
 
 /* The menu of the header: on a wide screen its pieces sit in the header as if the box were not there; on a phone, where scripts run, it folds behind the
    button of the menu, so the header keeps one line and covers nothing, and opened it stops following the page, so it never hides what takes the focus.
-   Until the script arrives, and if it never does, the button is a link to the menu, and the address opens it. */
+   Until the script arrives, and if it never does, the button is a link to the menu, and the address opens it; a link back takes the place of the button and closes it. */
 .header__menu { display: contents; }
-.header .header__toggle { display: none; }
+.header :is(.header__toggle, .header__close) { display: none; }
 /* The domain of work in words: alone when there is one, and with two or more only on a phone while the menu that holds the selector is folded. */
 .header__domain { margin: 0; overflow-wrap: anywhere; }
 .header__domain--picked { display: none; }
@@ -98,6 +98,8 @@ code { font-family: var(--font-mono); }
         .header:not([data-open]) .header__menu { display: none; }
         .header .header__toggle:not([aria-expanded]) ~ .header__menu:target { display: flex; }
         .header:not([data-open]) .header__domain--picked { display: block; }
+        .header:has(.header__toggle:not([aria-expanded]) ~ .header__menu:target) :is(.header__toggle, .header__domain--picked) { display: none; }
+        .header:has(.header__toggle:not([aria-expanded]) ~ .header__menu:target) .header__close { display: inline-flex; }
     }
     .header__domain { order: 1; flex-basis: 100%; font-size: var(--text-sm); }
     .header__menu { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); flex-basis: 100%; }
@@ -399,7 +401,7 @@ mark { color: inherit; background: var(--pending-surface); text-decoration: unde
 .rows a::after { content: "\2192" / ""; margin-left: auto; color: var(--accent); }
 
 /* Annotation: the text on the left and its form beside it, one under the other where there is no room; the button that records stays at the foot of the window while the form
-   is in sight, and what takes the focus in the form is never left under it. */
+   is in sight, and in one column over the text too, and what takes the focus in the form is never left under it. */
 .anotar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 25rem); gap: var(--space-5) var(--space-6); align-items: start; }
 .anotar__form h2 { margin-bottom: var(--space-4); }
 .anotar__form .notice { margin-bottom: var(--space-4); }

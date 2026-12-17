@@ -18,11 +18,12 @@
     }
 
     // The markup brings a link to the menu, which opens it by the address when this script does not arrive; here it becomes the button, open if the link was already followed.
-    function takeToggle() {
+    // A page put in place of another starts with the menu folded: the address is still the one of the page before, whose menu the person may have closed.
+    function takeToggle(followed) {
         var toggle = document.querySelector(".header__toggle");
         if (toggle) {
             toggle.setAttribute("role", "button");
-            showMenu(toggle, location.hash === toggle.hash);
+            showMenu(toggle, followed && location.hash === toggle.hash);
         }
     }
 
@@ -31,7 +32,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", measureHeader);
-    document.addEventListener("DOMContentLoaded", takeToggle);
+    document.addEventListener("DOMContentLoaded", function () { takeToggle(true); });
     window.addEventListener("resize", measureHeader);
 
     document.addEventListener("click", function (event) {
@@ -93,7 +94,7 @@
             return;
         }
         document.replaceChild(document.adoptNode(received.documentElement), document.documentElement);
-        takeToggle();
+        takeToggle(false);
         (document.getElementById("content") || document.body).focus();
     }
 

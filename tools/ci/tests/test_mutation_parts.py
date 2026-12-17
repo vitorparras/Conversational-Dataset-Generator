@@ -501,8 +501,8 @@ class RepositoryAreaTests(unittest.TestCase):
         self.assertEqual(areas["Core.Persistence.Content.Sealing"].parts, 5)
         self.assertEqual(areas["Core.Persistence.Content.Rotation"].parts, 3)
         self.assertEqual(areas["Core.Persistence.Content.Reading"].parts, 6)
-        self.assertEqual(areas["Core.Persistence.Ingestion"].parts, 12)
-        self.assertEqual(areas["Core.Persistence.Migrations"].parts, 3)
+        self.assertEqual(areas["Core.Persistence.Ingestion"].parts, 14)
+        self.assertEqual(areas["Core.Persistence.Migrations"].parts, 4)
         self.assertEqual(areas["Core.Ingestion"].parts, 18)
 
     def test_the_analysis_of_the_host_is_mutated_against_a_project_of_its_own(self) -> None:
@@ -617,7 +617,7 @@ class RepositoryAreaTests(unittest.TestCase):
                 [f"Core.Persistence.Content.Writing@{n}/24" for n in range(1, 25)],
                 [f"Core.Persistence.Content.Sealing@{n}/5" for n in range(1, 6)],
                 [f"Core.Persistence.Content.Rotation@{n}/3" for n in range(1, 4)],
-                [f"Core.Persistence.Ingestion@{n}/12" for n in range(1, 13)],
+                [f"Core.Persistence.Ingestion@{n}/14" for n in range(1, 15)],
                 [f"Core.Persistence.Content.Reading@{n}/6" for n in range(1, 7)],
             ),
         )

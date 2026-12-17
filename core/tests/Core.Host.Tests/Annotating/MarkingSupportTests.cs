@@ -1,6 +1,9 @@
+using Core.Annotation;
 using Core.Host.Endpoints;
 using Core.Host.Marking;
+using Core.Host.Screens;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Reading;
 
 namespace Core.Host.Tests.Annotating;
 
@@ -59,6 +62,45 @@ public sealed class MarkingSupportTests
         var before = AnnotationSupport.LinesOf([First[1], First[2]]);
 
         Assert.Equal(AnnotationSupport.LinesOf([First[2]]), MarkingSupport.Merged(before, null, new([7], ["7:2"], null)));
+    }
+
+    // The piece 1 stands marked by another page, and this one shows the box of it as it was.
+    [Fact]
+    public void OnlyThePieceThePageChangedChangesWhatStands()
+    {
+        var standing = AnnotationSupport.LinesOf([First[0], First[1], Elsewhere]);
+
+        Assert.Equal(AnnotationSupport.LinesOf([First[0], First[1], First[2], Elsewhere]), Merged(["7:0", "7:2"]));
+        Assert.Equal(AnnotationSupport.LinesOf([First[1], Elsewhere]), Merged([]));
+        Assert.Equal(standing, Merged(["7:0"]));
+
+        string? Merged(HashSet<string> marked) => MarkingSupport.Merged(standing, Shown(First), new([7], marked, null) { Before = [First[0]] });
+    }
+
+    // The page showed the piece 0 marked, and another unmarked it since.
+    [Fact]
+    public void PieceAnotherPageUnmarkedDoesNotComeBack() => Assert.Null(MarkingSupport.Merged(null, Shown(First), new([7], ["7:0"], null) { Before = [First[0]] }));
+
+    [Fact]
+    public void PiecesAreTheSameWhateverTheTextTheyWereMarkedOver()
+    {
+        var one = AnnotationSupport.LinesOf([First[1], Elsewhere]);
+
+        Assert.True(MarkingSupport.SamePieces(one, AnnotationSupport.LinesOf([Elsewhere, First[1] with { Clearance = 4 }])));
+        Assert.True(MarkingSupport.SamePieces(null, null));
+        Assert.False(MarkingSupport.SamePieces(one, AnnotationSupport.LinesOf([First[1]])));
+    }
+
+    [Fact]
+    public void BlockShownPutsTheMarksOfTheDraftInWhatThePageShows()
+    {
+        var draft = AnnotationSupport.LinesOf([First[1], new(9, 2, 5, 8, 5)]);
+        var showed = MarkingForm.Marked.Nothing with { Principal = "zqx-cat-a", Support = AnnotationSupport.LinesOf([First[0], Elsewhere]) };
+        var form = new MarkingForm.View(7, new Taxonomy("zqx-versao", [], [], []), "zqx-abertura") { Given = MarkingForm.Marked.Nothing with { Support = draft }, Read = new ReadItems { Showed = showed } };
+
+        MarkingSupport.Show(form, new Dictionary<long, long?> { [7] = null }, new Dictionary<long, ContentReadResult>());
+
+        Assert.Equal(showed with { Support = AnnotationSupport.LinesOf([First[1], Elsewhere]) }, form.Read.Showed);
     }
 
     private static ReadItems Shown(params AnnotationSupport[] pieces)

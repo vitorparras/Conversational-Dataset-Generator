@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Core.Host.Screens;
 using Core.Persistence.Content;
 
 namespace Core.Host.Marking;
@@ -27,6 +28,9 @@ internal sealed class ReadItems
 
     /// <summary>The support as it was last sent, or as the draft had it when the form was opened; none when there was none.</summary>
     internal string? Support { get; set; }
+
+    /// <summary>What the page of the opening shows as marked, or sent last, which tells what it changes next; none until it is shown.</summary>
+    internal MarkingForm.Marked? Showed { get; set; }
 
     /// <summary>The order of the sendings of the draft, the same for every form the person has of the item.</summary>
     internal DraftOrder Order { get; set; } = new();

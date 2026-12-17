@@ -37,10 +37,6 @@ internal static class MarkingDraftEndpoint
         return outcome;
     }
 
-    /// <summary>The last annotation the person recorded of what the form marks, which its draft is kept after.</summary>
-    internal static async Task<long?> LastRecordedAsync(MarkingSources sources, ServedForm target, MarkingForm.Marked given, CancellationToken cancellationToken) =>
-        sources.Drafts is { } drafts && target.Item is { } item ? await drafts.LastRecordedAsync(target.Domain, target.Reader, item, given.Whole, cancellationToken) : null;
-
     /// <summary>Keeps what the form sent as the draft, the support with it, in its turn among the sendings of the person on the item, and never over a later one of
     /// its page; what comes after the recording of its own page is of no draft any more, and counts as kept.</summary>
     internal static Task<DraftOutcome?> KeepSentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
@@ -53,6 +49,13 @@ internal static class MarkingDraftEndpoint
     {
         // A sending the page gave up while it waited, for a later one to go in its place, must not be kept over that one.
         cancellationToken.ThrowIfCancellationRequested();
+        var read = ReadOf(sources, target, form);
+        var place = DraftOrder.PlaceOf(form[MarkingForm.OrderField]);
+        if (place is not null)
+        {
+            read.Order.Arrivals.Add(place);
+        }
+
         if (sources.Opened?.Of(form[MarkingForm.OpeningField].ToString(), target) is { Recorded: true })
         {
             return DraftOutcome.Kept;
@@ -63,28 +66,13 @@ internal static class MarkingDraftEndpoint
             return null;
         }
 
-        var read = MarkingSupport.ReadOf(sources, target, form) ?? new ReadItems();
-        var (given, sent) = (MarkingFormPost.GivenOf(form, taxonomy), MarkingSupport.SentOf(form));
-        var taken = read.Order.Take(DraftOrder.PlaceOf(form[MarkingForm.OrderField]), read, given, sent.Seen);
-
-        // A late sending is added to the opening whose marks stand, which may be of a page opened after its own.
-        var standing = taken.Read;
-        var earlier = standing.Unkept;
-        if (taken.Recorded || (taken is { Late: true, Seen.Count: 0 } && !earlier))
-        {
-            return DraftOutcome.Kept;
-        }
-
-        (given, sent) = (taken.Given, sent with { Seen = taken.Seen });
-
-        // Remembered before the database is asked, which may not answer: the page counts this sending as delivered.
-        (standing.Unkept, standing.Support) = (true, MarkingSupport.Merged(standing.Support, read, sent));
-
-        // Read before the support kept, which a recording meanwhile takes with the draft.
-        var after = await LastRecordedAsync(sources, target, given, cancellationToken);
-        var support = earlier ? standing.Support : MarkingSupport.Merged(await MarkingSupport.DraftedAsync(sources, target, cancellationToken), read, sent);
-        return await KeepAsync(sources, target, standing, given with { Support = support }, after, cancellationToken);
+        return (await DraftJoin.JoinedAsync(sources, target, new(place, read, MarkingFormPost.GivenOf(form, taxonomy), MarkingSupport.SentOf(form)) { Cut = read }, cancellationToken)).Outcome;
     }
+
+    // An opening lost in a restart, or past its term, still has its sendings ordered with the ones of the other forms of the person, and takes no mark of theirs away.
+    private static ReadItems ReadOf(MarkingSources sources, ServedForm target, IFormCollection form) =>
+        MarkingSupport.ReadOf(sources, target, form)
+        ?? new ReadItems { Order = sources.Marking?.Forms.OrderOf(target) ?? new(), Showed = MarkingForm.Marked.Nothing };
 
     /// <summary>The form with the draft of the person in it, the one on its way included, when there is one with something the taxonomy in force still has; as it was otherwise. The support
     /// of a sending that was not kept stands in the place of the one of the draft.</summary>
@@ -145,8 +133,8 @@ internal static class MarkingDraftEndpoint
         }
     }
 
-    // Only what the taxonomy has, in its order and once each: what a page of another version, or no page, sent is left out.
-    private static MarkingForm.Marked Fitting(MarkingForm.Marked given, Taxonomy inForce) =>
+    /// <summary>Only what the taxonomy has, in its order and once each: what a page of another version, or no page, sent is left out.</summary>
+    internal static MarkingForm.Marked Fitting(MarkingForm.Marked given, Taxonomy inForce) =>
         new(
             [.. inForce.Categories.Select(category => category.Id).Where(id => given.Choices.Contains(id, StringComparer.Ordinal))],
             given.Principal == MarkingForm.Tie || inForce.Categories.Any(category => category.Id == given.Principal) ? given.Principal : null,

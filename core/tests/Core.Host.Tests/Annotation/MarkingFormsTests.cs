@@ -74,7 +74,7 @@ public sealed class MarkingFormsTests
     public void FormsOfThePersonOnTheItemShareTheOrderOfTheirSendings()
     {
         var forms = new MarkingForms(clock);
-        ServedForm[] served = [new(1, 2, 3), new(1, 2, 3), new(1, 2, 4), new(9, 2, 3)];
+        ServedForm[] served = [new(1, 2, 3), new(1, 2, 3), new(1, 2, 4), new(9, 2, 3), new(1, 5, 3)];
 
         foreach (var form in served)
         {
@@ -84,6 +84,9 @@ public sealed class MarkingFormsTests
         Assert.Same(served[0].Read.Order, served[1].Read.Order);
         Assert.NotSame(served[0].Read.Order, served[2].Read.Order);
         Assert.NotSame(served[0].Read.Order, served[3].Read.Order);
+        Assert.NotSame(served[0].Read.Order, served[4].Read.Order);
+        Assert.Same(served[0].Read.Order, forms.OrderOf(new(1, 2, 3)));
+        Assert.Null(forms.OrderOf(new(1, 5, 4)));
     }
 
     [Fact]
@@ -99,13 +102,14 @@ public sealed class MarkingFormsTests
         Assert.NotNull(forms.Of(ofAnother, another));
     }
 
+    // What one had sent and was not kept is in the draft kept after it.
     [Fact]
-    public void DraftKeptIsHeldByEveryLoadOfThePersonOnTheItemButTheOneWithASendingOfItsOwn()
+    public void DraftKeptIsHeldByEveryLoadOfThePersonOnTheItem()
     {
         var forms = new MarkingForms(clock);
-        ServedForm[] held = [new(1, 2, 3), new(1, 2, 3)];
-        ServedForm[] kept = [new(1, 2, 3) { Read = new ReadItems { Unkept = true } }, new(9, 2, 3), new(1, 2, 9)];
-        foreach (var served in held.Concat(kept))
+        ServedForm[] held = [new(1, 2, 3), new(1, 2, 3) { Read = new ReadItems { Unkept = true } }];
+        ServedForm[] others = [new(9, 2, 3), new(1, 2, 9), new(1, 5, 3)];
+        foreach (var served in held.Concat(others))
         {
             served.Read.Support = "zqx-antes";
             _ = forms.Issue(served);
@@ -113,8 +117,8 @@ public sealed class MarkingFormsTests
 
         forms.DraftHolds(new ServedForm(1, 2, 3), "zqx-depois");
 
-        Assert.All(held, served => Assert.Equal("zqx-depois", served.Read.Support));
-        Assert.All(kept, served => Assert.Equal("zqx-antes", served.Read.Support));
+        Assert.All(held, served => Assert.Equal((false, "zqx-depois"), (served.Read.Unkept, served.Read.Support)));
+        Assert.All(others, served => Assert.Equal("zqx-antes", served.Read.Support));
     }
 
     [Fact]

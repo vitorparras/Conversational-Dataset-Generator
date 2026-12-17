@@ -22,15 +22,13 @@ internal sealed class MarkingForms
     {
         lock (turn)
         {
-            var others = loads.AllOf(form);
-            if (others.Count > 0)
-            {
-                form.Read.Order = others[^1].Form.Read.Order;
-            }
-
+            form.Read.Order = OrderOf(form) ?? form.Read.Order;
             return loads.Keep(form, new Served(form, new RecordedMarkings()));
         }
     }
+
+    /// <summary>The order of the sendings of the draft the person has of the target; none when no form of it is known.</summary>
+    internal DraftOrder? OrderOf(ServedForm target) => loads.AllOf(target) is { Count: > 0 } others ? others[^1].Form.Read.Order : null;
 
     /// <summary>What the load served, of the target asked, when it is known, unexpired, and was served to the same person for that target in the same domain; otherwise none.</summary>
     internal ServedForm? Of(string? load, ServedForm asked) => loads.Of(load, asked) is { Form: var form } ? form with { Item = asked.Item, Batch = asked.Batch } : null;
@@ -38,13 +36,13 @@ internal sealed class MarkingForms
     /// <summary>The answer the same annotation already had, or is about to have, with the load; none when it was not sent with it.</summary>
     internal Task<MarkingAnswer>? RecordedOf(string? load, ServedForm asked, AnnotationRow row, SelectedSpan? selected) => loads.Of(load, asked)?.Markings.Of(row, selected);
 
-    /// <summary>Tells every form the person has of the target what its draft now holds of the support, so that none goes on from an older one when the draft cannot be read; a form whose own
-    /// last sending was not kept goes on from that one.</summary>
+    /// <summary>Tells every form the person has of the target what its draft now holds of the support, so that none goes on from an older one when the draft cannot be read; what a form had
+    /// sent and was not kept is in it, since each sending goes on from the one before.</summary>
     internal void DraftHolds(ServedForm target, string? support)
     {
-        foreach (var read in loads.AllOf(target).Select(served => served.Form.Read).Where(read => !read.Unkept))
+        foreach (var read in loads.AllOf(target).Select(served => served.Form.Read))
         {
-            read.Support = support;
+            (read.Unkept, read.Support) = (false, support);
         }
     }
 

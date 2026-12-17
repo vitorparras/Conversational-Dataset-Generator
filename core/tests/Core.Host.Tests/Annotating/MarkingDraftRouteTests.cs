@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Annotation;
+using Core.Host.Tests.Submissions;
 using Core.Persistence.Tests.Fixtures;
 using Core.Tests.Support.Annotation;
 
@@ -16,6 +17,10 @@ namespace Core.Host.Tests.Annotating;
 public sealed partial class MarkingDraftRouteTests
 {
     private const string Rows = "SELECT count(*)::text FROM content.annotation_draft";
+
+    private const string Annotations = "SELECT categories FROM content.annotation ORDER BY id";
+
+    private const string NotArrived = "As últimas marcas ainda não chegaram; recarregue.";
 
     private const string Kept = "SELECT concat_ws('|', undecided, undecided_reason, categories, principal, principal_tied, axis_values) FROM content.annotation_draft";
 
@@ -173,6 +178,95 @@ public sealed partial class MarkingDraftRouteTests
         Assert.Equal("f|zqx-cat-a|zqx-cat-a|f", await world.ReadDraftsAsync(Kept));
     }
 
+    // The page was loaded again before the network delivered what the one before had sent.
+    [DatabaseFact]
+    public async Task PageLoadedAgainWaitsForTheLastSendingOfTheOneBefore()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var fields = Numbered(1, Marked(await OpeningAsync(world), ["zqx-cat-a"], "zqx-cat-a", "alto"));
+
+        var loading = world.ReloadAsync(world.Item, "zqx-pagina:1");
+        await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
+        var waited = !loading.IsCompleted;
+        _ = await world.KeepDraftAsync(world.Item, fields);
+        var page = (await loading).Page;
+        var again = (await world.ReloadAsync(world.Item, "zqx-pagina:1")).Page;
+
+        Assert.True(waited);
+        Assert.Equal(["zqx-cat-a", "zqx-cat-a", "alto"], CheckedIn(page));
+        Assert.Equal(CheckedIn(page), CheckedIn(again));
+        Assert.DoesNotContain(NotArrived, page + again, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task PageLoadedWithoutTheLastMarksSaysSoAndWhatItMarksIsJoinedToThem()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var before = await OpeningAsync(world);
+        var loaded = await world.ReloadAsync(world.Item, "zqx-pagina:1");
+        _ = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(before, ["zqx-cat-a"], "zqx-cat-a", "alto")));
+
+        _ = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(OpeningOf(loaded), ["zqx-cat-b"], "zqx-cat-b", axis: null), "zqx-outra"));
+
+        Assert.Contains(NotArrived, loaded.Page, StringComparison.Ordinal);
+        Assert.Empty(CheckedIn(loaded.Page));
+        Assert.Equal("f|zqx-cat-a\nzqx-cat-b|zqx-cat-b|f|zqx-eixo/alto", await world.ReadDraftsAsync(Kept));
+    }
+
+    // The same form sent again by a reload of the answer records nothing either: it never showed the marks that came.
+    [DatabaseFact]
+    public async Task FormThatDidNotShowTheMarksOfAnotherPageIsGivenBackWithThemAndRecordedWhenSentAgain()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var before = await OpeningAsync(world);
+        var loaded = await OpeningAsync(world);
+        _ = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(before, ["zqx-cat-a"], "zqx-cat-a", "alto")));
+        var fields = Marked(loaded, ["zqx-cat-b"], "zqx-cat-b", "alto");
+
+        var first = await world.ScreenAsync(world.Item, fields);
+        var same = await world.ScreenAsync(world.Item, fields);
+        var recorded = await world.ReadAsync(Annotations);
+        var second = await world.ScreenAsync(world.Item, Marked(OpeningOf(first), Two, "zqx-cat-b", "alto"));
+
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.Conflict, HttpStatusCode.SeeOther), (first.Status, same.Status, second.Status));
+        Assert.Contains("chegaram marcas de outra página deste item", first.Page, StringComparison.Ordinal);
+        Assert.Equal(["zqx-cat-a", "zqx-cat-b", "zqx-cat-b", "alto"], CheckedIn(first.Page));
+        Assert.Empty(recorded);
+        Assert.Equal(["zqx-cat-a\nzqx-cat-b"], await world.ReadAsync(Annotations));
+    }
+
+    // The annotation is in the database before anything in the server counts it as recorded.
+    [DatabaseFact]
+    public async Task LateSendingBringsNoDraftBackOnceTheDatabaseHasTheAnnotation()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var fields = Marked(await OpeningAsync(world), ["zqx-cat-a"], "zqx-cat-a", "alto");
+        _ = await world.KeepDraftAsync(world.Item, Numbered(2, fields));
+        _ = await world.PostAsync(world.Item, world.Taxonomy.Label(world.Taxonomy.First));
+
+        var late = await world.KeepDraftAsync(world.Item, Numbered(1, fields));
+        var left = await world.ReadDraftsAsync(Rows);
+        _ = await world.KeepDraftAsync(world.Item, Numbered(3, fields));
+
+        _ = Assert.Single(await world.ReadAsync(Annotations));
+        Assert.Equal((HttpStatusCode.NoContent, "0", "1"), (late, left, await world.ReadDraftsAsync(Rows)));
+    }
+
+    [DatabaseFact]
+    public async Task RecordingIsAnsweredWhileASlowSendingOfTheItemIsAhead()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = await OpeningAsync(world);
+        var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var slow = world.Opened.KeepingAsync(SubmissionWorld.Person, world.Item, () => release.Task);
+
+        var recorded = await world.ScreenAsync(world.Item, Marked(opening, ["zqx-cat-a"], "zqx-cat-a", "alto")).WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        Assert.Equal((HttpStatusCode.SeeOther, false), (recorded.Status, slow.IsCompleted));
+        release.SetResult(true);
+        Assert.True(await slow);
+    }
+
     [DatabaseFact]
     public async Task FormRefusedStaysAsTheDraft()
     {
@@ -237,7 +331,9 @@ public sealed partial class MarkingDraftRouteTests
     private static List<KeyValuePair<string, string>> Numbered(int order, List<KeyValuePair<string, string>> fields, string page = "zqx-pagina") =>
         [.. fields, new(MarkingForm.OrderField, $"{page}:{order}")];
 
-    private static async Task<string> OpeningAsync(MarkingWorld world) => Assert.Single(Opening().Matches((await world.ScreenAsync(world.Item)).Page)).Groups[1].Value;
+    private static async Task<string> OpeningAsync(MarkingWorld world) => OpeningOf(await world.ScreenAsync(world.Item));
+
+    private static string OpeningOf(Reply reply) => Assert.Single(Opening().Matches(reply.Page)).Groups[1].Value;
 
     /// <summary>The value of every box and option of the form that comes checked, in the order of the page.</summary>
     private static IEnumerable<string> CheckedIn(string page) =>

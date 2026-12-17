@@ -20,7 +20,7 @@ internal static class MarkingFormPost
             return null;
         }
 
-        var given = GivenOf(form, taxonomy) with { Support = await MarkingSupport.SentAsync(sources, target, form, CancellationToken.None) };
+        var (given, conflicts) = await AgainstAsync(sources, target, form, taxonomy);
         var opening = form[MarkingForm.OpeningField].ToString();
         if (forms.Of(opening, target) is not { } opened)
         {
@@ -32,7 +32,7 @@ internal static class MarkingFormPost
         var parts = new MarkingParts(store, assignments, reading, desk.Forms, taxonomy) { Support = given.Undecided ? null : given.Support };
         var marked = given.Whole ? target with { Item = null, Batch = target.Material } : target;
         var content = ContentOf(given);
-        var unfit = UnfitOf(form, target, given, before);
+        var unfit = before && !IsMalformed(form) ? MarkingForm.Problem.None : UnfitOf(form, target, given, conflicts);
         var answer = unfit == MarkingForm.Problem.None
             ? await opened.RecordOnceAsync(content, () => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None))
             : null;
@@ -46,6 +46,7 @@ internal static class MarkingFormPost
             MarkingForm.Problem.None when answer?.Result?.Outcome == AnnotationOutcome.Recorded => new Posted(before ? MarkingScreen.Outcome.Before : MarkingScreen.Outcome.Now, null),
             MarkingForm.Problem.None => new Posted(null, null),
             MarkingForm.Problem.Expired => Expired(sources, target, given),
+            MarkingForm.Problem.OtherPageMarked => OfOtherPage(sources, target, given, form),
             var problem when desk.Forms.Of(opened.Load, target) is { } served =>
                 new Posted(null, new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Suggestion = served.Suggestion, Read = served.Read, Given = given, Refused = problem }),
             _ => Expired(sources, target, given),
@@ -59,19 +60,69 @@ internal static class MarkingFormPost
     private static Posted Another(MarkingSources sources, ServedForm target, MarkingForm.Marked given, AnnotationRow recorded) =>
         new(null, MarkingFormPage.Open(sources, target) is { } opened ? opened with { Given = given, Refused = MarkingForm.Problem.AnotherRecorded, Recorded = recorded } : null);
 
+    // Under a new opening, since the same page sent again by a reload still goes on from what it had shown; what was read under the old one was read by the same person.
+    private static Posted OfOtherPage(MarkingSources sources, ServedForm target, MarkingForm.Marked given, IFormCollection form)
+    {
+        if (MarkingFormPage.Open(sources, target) is not { } opened)
+        {
+            return new(null, null);
+        }
+
+        if (MarkingSupport.ReadOf(sources, target, form) is { } before)
+        {
+            opened.Read.Add(before.Snapshot());
+            opened.Read.Block = before.Block;
+        }
+
+        return new(null, opened with { Given = given, Refused = MarkingForm.Problem.OtherPageMarked });
+    }
+
+    // What the form marks with the support as it stands, and whether what stands has marks its page never showed, sent by another page of the person.
+    private static async Task<(MarkingForm.Marked Given, bool Conflicts)> AgainstAsync(MarkingSources sources, ServedForm target, IFormCollection form, Taxonomy inForce)
+    {
+        var (read, given, sent) = (MarkingSupport.ReadOf(sources, target, form), GivenOf(form, inForce), MarkingSupport.SentOf(form));
+        var asked = DraftJoin.HeldAsync(sources, target, CancellationToken.None);
+        await ((Task)asked).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (!asked.IsCompletedSuccessfully && read is { Unkept: true })
+        {
+            return (given with { Support = MarkingSupport.Merged(read.Support, read, sent) }, false);
+        }
+
+        var (recordings, draft) = await asked;
+        var standing = read?.Order.StandingAt(recordings, draft is not null);
+        var holder = standing?.Read ?? read;
+        var kept = holder is { Unkept: true } ? holder.Support : draft?.Support;
+        given = given with { Support = MarkingSupport.Merged(kept, read, sent) };
+        if (standing is null || read?.Showed is not { } showed)
+        {
+            return (given, false);
+        }
+
+        // The recording of the whole material leaves a draft of the item alone as it is, and takes nothing of it.
+        var shown = MarkingSupport.Merged(showed.Support, read, sent);
+        if (given.Whole && !standing.Given.Whole)
+        {
+            return (given with { Support = shown }, false);
+        }
+
+        var joined = MarkingSupport.Merged(kept, read, sent with { Before = MarkingSupport.PiecesOf(showed) });
+        return (given, !MarkingSupport.SamePieces(joined, shown) || !MarkingJoin.Same(Fitted(MarkingJoin.Of(showed, given, standing.Given)), Fitted(given)));
+        MarkingForm.Marked Fitted(MarkingForm.Marked marked) => MarkingDraftEndpoint.Fitting(marked, inForce);
+    }
+
     // No page sends more than one reason, nor any other value of the option of not deciding.
     private static bool IsMalformed(IFormCollection form) =>
         form[MarkingForm.ReasonField].Count > 1 || (form.ContainsKey(MarkingForm.UndecidedField) && form[MarkingForm.UndecidedField] != MarkingForm.UndecidedValue);
 
-    // The support of a page already recorded was judged when it was.
-    private static MarkingForm.Problem UnfitOf(IFormCollection form, ServedForm target, MarkingForm.Marked given, bool before)
+    // A page already recorded was judged when it was.
+    private static MarkingForm.Problem UnfitOf(IFormCollection form, ServedForm target, MarkingForm.Marked given, bool conflicts)
     {
         if (IsMalformed(form))
         {
             return MarkingForm.Problem.Unfit;
         }
 
-        return before ? MarkingForm.Problem.None : SupportProblemOf(target, given);
+        return conflicts ? MarkingForm.Problem.OtherPageMarked : SupportProblemOf(target, given);
     }
 
     // Of an item the support is a piece of it; of the material, of any of its items.

@@ -1,0 +1,82 @@
+using Core.Host.Marking;
+using Core.Host.Screens;
+using Core.Persistence.Content.Drafting;
+
+namespace Core.Host.Endpoints;
+
+/// <summary>What a page sent put over what stands of the draft of the person on the item, which another page of them may have marked since: the sending in the background and the form
+/// refused go the same way.</summary>
+internal static class DraftJoin
+{
+    /// <summary>What the database has of the person on the item: what they recorded last, read before the draft, which a recording meanwhile takes with it.</summary>
+    internal static async Task<Held> HeldAsync(MarkingSources sources, ServedForm target, CancellationToken cancellationToken)
+    {
+        if (sources.Drafts is not { } drafts || target.Item is not { } item)
+        {
+            return new(new(null, null), null);
+        }
+
+        var ofItem = await drafts.LastRecordedAsync(target.Domain, target.Reader, item, whole: false, cancellationToken);
+        var ofMaterial = await drafts.LastRecordedAsync(target.Domain, target.Reader, item, whole: true, cancellationToken);
+        return new(new(ofItem, ofMaterial), await drafts.OfAsync(target.Domain, target.Reader, item, cancellationToken));
+    }
+
+    /// <summary>Puts what a page sent over what stands of the draft, in its turn, and keeps what comes of it: the marks of another page the sending did not change stay. What ended with a
+    /// recording is not brought back, and counts as kept.</summary>
+    internal static async Task<Joined> JoinedAsync(MarkingSources sources, ServedForm target, Sending sending, CancellationToken cancellationToken)
+    {
+        var (place, read, given, sent) = sending;
+
+        // Followed before the sending takes its place, since the recording may be in the database and not yet counted here; what the database does not answer is asked again by the next one.
+        var asked = HeldAsync(sources, target, cancellationToken);
+        await ((Task)asked).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        if (asked.IsCompletedSuccessfully)
+        {
+            var known = await asked;
+            read.Order.Follow(known.Recordings, known.Draft is not null);
+        }
+
+        var earlier = read.Order.Last?.Read ?? read;
+        var (unkept, support) = (earlier.Unkept, earlier.Support);
+        var taken = read.Order.Take(place, read, given, sent.Seen);
+        sent = sent with { Seen = taken.Seen };
+        read.Showed = (taken.Late && read.Showed is { } later ? later : given) with { Support = MarkingSupport.Merged(read.Showed?.Support, sending.Cut, sent) };
+        if (taken.Recorded || (taken is { Late: true, Seen.Count: 0 } && !unkept))
+        {
+            return new(taken.Given, DraftOutcome.Kept);
+        }
+
+        // Remembered before the database is waited for, which may not answer: the page counts this sending as delivered.
+        sent = sent with { Before = MarkingSupport.PiecesOf(taken.Before) };
+        (taken.Read.Unkept, taken.Read.Support) = (true, MarkingSupport.Merged(support, sending.Cut, sent));
+        var (recordings, draft) = await asked;
+        var kept = draft is null ? sending.Undrafted : draft.Support;
+        support = unkept ? taken.Read.Support : MarkingSupport.Merged(kept, sending.Cut, sent);
+        var marked = taken.Given with { Support = support };
+        return new(marked, await MarkingDraftEndpoint.KeepAsync(sources, target, taken.Read, marked, recordings.Of(marked.Whole), cancellationToken));
+    }
+
+    /// <summary>What the database has of the person on the item.</summary>
+    /// <param name="Recordings">What they recorded last.</param>
+    /// <param name="Draft">Their draft; none when there is none.</param>
+    internal sealed record Held(DraftOrder.Recordings Recordings, AnnotationDraft? Draft);
+
+    /// <summary>What a page sent to be put over what stands of the draft.</summary>
+    /// <param name="Place">The place the page gave it; none for the form posted whole.</param>
+    /// <param name="Read">What is kept under the opening it counts for.</param>
+    /// <param name="Given">What it marks, the support aside.</param>
+    /// <param name="Sent">What it says of the support.</param>
+    internal sealed record Sending(DraftOrder.Place? Place, ReadItems Read, MarkingForm.Marked Given, MarkingSupport.Sent Sent)
+    {
+        /// <summary>What is kept under the opening the page was shown with, whose cut its pieces are of; none when it is not known.</summary>
+        public ReadItems? Cut { get; init; }
+
+        /// <summary>The support it goes over when the database keeps no draft; none when it goes over nothing.</summary>
+        public string? Undrafted { get; init; }
+    }
+
+    /// <summary>What came of a sending.</summary>
+    /// <param name="Given">What stands marked, the support with it.</param>
+    /// <param name="Outcome">What became of the draft; none when there is nowhere to keep one.</param>
+    internal sealed record Joined(MarkingForm.Marked Given, DraftOutcome? Outcome);
+}

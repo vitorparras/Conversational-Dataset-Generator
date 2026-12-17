@@ -331,6 +331,29 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
     }
 
+    // The two marks come in the same instant, so the clock alone would not tell them apart.
+    [Fact]
+    public async Task EachSendingOfTheDraftSaysItComesAfterTheOneBefore()
+    {
+        await using var tab = await OpenAsync();
+        var sent = new List<string>();
+        tab.Page.Request += (_, request) =>
+        {
+            if (request.Method == "PUT")
+            {
+                sent.Add(request.PostData ?? string.Empty);
+            }
+        };
+
+        _ = await tab.Page.RunAndWaitForResponseAsync(
+            () => tab.Page.EvaluateAsync($"() => {{ document.querySelector('{First}').click(); document.querySelector('{Second}').click(); }}"),
+            response => response.Request.Method == "PUT" && response.Request.PostData?.Contains("zqx-cat-a1", StringComparison.Ordinal) is true);
+
+        var orders = sent.Select(body => long.Parse(System.Web.HttpUtility.ParseQueryString(body)[MarkingForm.OrderField] ?? string.Empty, CultureInfo.InvariantCulture)).ToList();
+        Assert.Equal(2, orders.Count);
+        Assert.True(orders[0] < orders[1], $"{orders[0]} < {orders[1]}");
+    }
+
     [Fact]
     public async Task RecordingAskedWhileTheDraftIsOnItsWayKeepsItsPlaceWhenARegionIsAskedNext()
     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Annotation;
 using Core.Host.Marking;
 using Core.Host.Screens;
@@ -41,8 +42,8 @@ internal static class MarkingDraftEndpoint
     internal static async Task<long?> LastRecordedAsync(MarkingSources sources, ServedForm target, MarkingForm.Marked given, CancellationToken cancellationToken) =>
         sources.Drafts is { } drafts && target.Item is { } item ? await drafts.LastRecordedAsync(target.Domain, target.Reader, item, given.Whole, cancellationToken) : null;
 
-    /// <summary>Keeps what the form sent as the draft, the support with it, in its turn among the sendings of the person on the item; what comes after the recording of its own page is of no
-    /// draft any more, and counts as kept.</summary>
+    /// <summary>Keeps what the form sent as the draft, the support with it, in its turn among the sendings of the person on the item, and never over a later one of
+    /// its page; what comes after the recording of its own page is of no draft any more, and counts as kept.</summary>
     internal static Task<DraftOutcome?> KeepSentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
     {
         return sources.Opened is { } opened ? opened.KeepingAsync(target.Reader, target.Item, Keep) : Keep();
@@ -65,6 +66,13 @@ internal static class MarkingDraftEndpoint
 
         var read = MarkingSupport.ReadOf(sources, target, form) ?? new ReadItems();
         var (given, sent, earlier) = (MarkingFormPost.GivenOf(form, taxonomy), MarkingSupport.SentOf(form), read.Unkept);
+        var taken = read.Order.Take(long.TryParse(form[MarkingForm.OrderField], NumberStyles.None, CultureInfo.InvariantCulture, out var order) ? order : null, given, sent.Seen);
+        if (taken is { Late: true, Seen.Count: 0 } && !earlier)
+        {
+            return DraftOutcome.Kept;
+        }
+
+        (given, sent) = (taken.Given, sent with { Seen = taken.Seen });
 
         // Remembered before the database is asked, which may not answer: the page counts this sending as delivered.
         (read.Unkept, read.Support) = (true, MarkingSupport.Merged(read.Support, read, sent));

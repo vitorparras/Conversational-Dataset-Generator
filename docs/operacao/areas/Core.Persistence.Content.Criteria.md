@@ -12,5 +12,5 @@
   `Core.Persistence.Content` para que cada mutante rode só os testes dela, dentro do teto da 017.
   Projeto de teste próprio: `Core.Persistence.Content.Criteria.Tests`.
   Com 2 partes, levaram 8,2 e 12,0 min (run 50116939949).
-  Mutante equivalente: em `CriterionDecisions.ReadAsync`, o bloco vazio no `catch` que devolve `null`
-  no fim do método, porque o método então devolve o valor padrão, que também é `null`
+  Mutante equivalente: em `CriterionDecisions.ReadAsync`, o bloco vazio no `catch` que devolve
+  `null` no fim do método, porque o método então devolve o valor padrão, que também é `null`

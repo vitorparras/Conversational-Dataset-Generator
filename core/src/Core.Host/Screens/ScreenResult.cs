@@ -61,7 +61,7 @@ internal static class ScreenResult
         return page;
     }
 
-    /// <summary>The page of a reading whose grant ended after the gate let the person in, with 403: no text was opened, and the item and the review answer it alike.</summary>
+    /// <summary>The page of a reading whose grant ended after the gate let the person in, with 403: no text was opened, and the item and the review answer it alike; the report sent answers with the same page and a reason of its own.</summary>
     internal static RazorComponentResult<ScreenFrame> WithoutGrant(HttpContext context, string reason = WithoutGrantScreen.Explained)
     {
         var shown = new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(WithoutGrantScreen.Reason)] = reason };

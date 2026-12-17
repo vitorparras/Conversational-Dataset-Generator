@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Boundary.Text;
 using Core.Host.Marking;
 using Core.Host.Screens;
 using Core.Persistence.Content.Reading;
@@ -20,8 +21,8 @@ internal static class MarkingAsked
         var newestFirst = string.Equals(Asked(MaterialText.OrderKey), MaterialText.NewestFirst, StringComparison.Ordinal);
         var parts = MaterialBlocks.Ordered(outline.Parts, newestFirst, author);
         var asked = int.TryParse(Asked(MaterialText.BlockKey), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0;
-        var search = Asked(MaterialText.SearchKey).Trim();
-        var term = search.Length == 0 ? null : search[..Math.Min(search.Length, LongestSearch)];
+        var search = TextOpening.Of(Asked(MaterialText.SearchKey).Trim(), LongestSearch);
+        var term = search.Length == 0 ? null : search;
         var pressed = string.Equals(Asked(MaterialText.ActKey), MaterialText.SearchAct, StringComparison.Ordinal);
         var keeps = !pressed || (term is not null && MaterialBlocks.IsPastOneSearch(parts));
         var block = keeps && asked >= 1 && asked <= MaterialBlocks.CountOf(parts.Count) ? asked : MaterialBlocks.BlockOf(parts, id);

@@ -105,7 +105,7 @@ internal static class TaxonomyCoherence
         }
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        var labels = new HashSet<string>(StringComparer.Ordinal);
+        var labels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var option in options)
         {
             IdDefects(what, option.Id, ids, defects);
@@ -119,7 +119,7 @@ internal static class TaxonomyCoherence
         {
             defects.Add($"{what} '{id}' sem rótulo");
         }
-        else if (!seen.Add(label))
+        else if (!seen.Add(label.Trim()))
         {
             defects.Add($"rótulo de {what} repetido: '{label}', em '{id}'");
         }

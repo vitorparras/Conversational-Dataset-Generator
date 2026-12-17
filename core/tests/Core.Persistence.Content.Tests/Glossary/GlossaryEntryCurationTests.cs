@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
@@ -88,24 +87,6 @@ public sealed class GlossaryEntryCurationTests
     }
 
     /// <summary>Sends the entry while what it writes is held, so that it passed the check of who curates before, and lets it go after the statement given.</summary>
-    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling test, never input.")]
-    private static async Task<GlossaryRecording> RecordedWhileAsync(ContentWorld world, GlossaryDraft entry, string holding, string beforeLetGo)
-    {
-        await using var holder = await Sql.OpenAsync(world.Database.OwnerConnectionString);
-        await using var held = await holder.BeginTransactionAsync(Token);
-        await using (var hold = new NpgsqlCommand(holding, holder, held))
-        {
-            _ = await hold.ExecuteNonQueryAsync(Token);
-        }
-
-        var recording = world.Glossary.RecordAsync(1, Curator, entry, Token);
-        await Contention.UntilSomeoneWaitsAsync(world, 1);
-        await using (var last = new NpgsqlCommand(beforeLetGo, holder, held))
-        {
-            _ = await last.ExecuteNonQueryAsync(Token);
-        }
-
-        await held.CommitAsync(Token);
-        return await recording;
-    }
+    private static Task<GlossaryRecording> RecordedWhileAsync(ContentWorld world, GlossaryDraft entry, string holding, string beforeLetGo) =>
+        Contention.WhileHeldAsync(world, () => world.Glossary.RecordAsync(1, Curator, entry, Token), holding, beforeLetGo);
 }

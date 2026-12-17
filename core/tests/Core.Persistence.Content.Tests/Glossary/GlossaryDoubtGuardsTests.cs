@@ -108,11 +108,13 @@ public sealed class GlossaryDoubtGuardsTests
         Assert.Equal(("CE007", "glossary_doubt_by_who_annotates"), (refused.SqlState, refused.ConstraintName));
     }
 
+    private const string GiveTheCuration =
+        "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
+        + "VALUES (1, 1, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', 'Curadoria do acervo')";
+
     [DatabaseTheory]
     [InlineData("SELECT 1")]
-    [InlineData(
-        "INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name) "
-        + "VALUES (1, 1, now() + interval '30 days', 'zqx-finalidade: os testes', 'zqx-termo/1', 'Curadoria do acervo')")]
+    [InlineData(GiveTheCuration)]
     public async Task WhoLeftTheAnnotationRaisesNoDoubt(string afterTheRevocation)
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -126,6 +128,24 @@ public sealed class GlossaryDoubtGuardsTests
         Assert.Equal((true, false), (before, await world.Doubts.MayRaiseAsync(1, Annotator, Token)));
         Assert.Equal(GlossaryDoubtOutcome.NotAnnotation, outcome);
         Assert.Equal(0L, await world.AsSuperuserInDomainAsync(1, Count));
+    }
+
+    // The doubt reads one snapshot, taken before the change: the check and the trigger of the table see the same function, and the doubt counts as raised before it.
+    [DatabaseTheory]
+    [InlineData("SELECT 1")]
+    [InlineData(GiveTheCuration)]
+    public async Task DoubtUnderWayWhenTheAnnotationIsLostIsRaisedAsBeforeTheLoss(string afterTheRevocation)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await world.AssignedItemAsync();
+        var doubt = new NewGlossaryDoubt(item, await world.ClearanceAsync(item), Term);
+
+        var outcome = await Contention.WhileHeldAsync(
+            world, () => world.Doubts.RaiseAsync(1, Annotator, doubt, Token), "LOCK TABLE content.glossary_doubt IN SHARE MODE",
+            $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {Annotator} AND domain_id = 1; {afterTheRevocation}");
+
+        Assert.Equal((GlossaryDoubtOutcome.Raised, false), (outcome, await world.Doubts.MayRaiseAsync(1, Annotator, Token)));
+        Assert.Equal(1L, await world.AsSuperuserInDomainAsync(1, Count));
     }
 
     [DatabaseFact]

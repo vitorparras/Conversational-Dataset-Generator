@@ -82,7 +82,7 @@
         /// <summary>Some item could not be opened to look for the example.</summary>
         MaterialNotOpened,
 
-        /// <summary>The doubt it answers, or one of its records, is not open any more; the same form sent again records the entry.</summary>
+        /// <summary>The doubt it answers, or one of its records, is not open any more, perhaps closed by this very form sent twice; the form sent again records the entry.</summary>
         DoubtNotOpen,
 
         /// <summary>The key could not be read or the chain is broken; the same form can be sent again.</summary>
@@ -106,7 +106,8 @@
     internal const string DoubtClosed = "Esta dúvida já não está aberta: um verbete a encerrou ou o texto do item mudou.";
 
     internal const string DoubtNotOpen =
-        "a dúvida mudou desde que o formulário foi aberto: outro verbete a encerrou ou o texto do item mudou. Nada foi registrado; para registrar este verbete mesmo assim, envie de novo.";
+        "a dúvida mudou desde que o formulário foi aberto: um verbete a encerrou ou o texto do item mudou. Este envio não registrou nada. "
+        + "Confira no glossário se este verbete já está lá: se você o enviou duas vezes, ele mesmo pode ter encerrado a dúvida. Se não estiver, envie de novo para registrar.";
 
     private const string BothOrNeither = "Preencha o sentido no uso comum e a distinção juntos, ou deixe os dois em branco.";
 

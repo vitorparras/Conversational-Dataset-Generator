@@ -146,14 +146,14 @@ public sealed class ItemListingTests
     }
 
     [DatabaseFact]
-    public async Task TotalsAndPageComeFromTheSameSnapshotWhenTheStockChangesBetweenThem()
+    public async Task ItemThatComesInAfterTheReaderIsJudgedIsNeitherInTheTotalsNorInThePage()
     {
         await using var world = await ContentWorld.CreateAsync();
         var first = await ItemAsync(world, 1);
         var second = await ItemAsync(world, 1);
         _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment' WHERE item_id = @item", ("item", first));
 
-        // Once the totals are read, another transaction commits a second comment: the page must not hold what the totals did not count.
+        // The pages are asked for once the function of the reader is judged and before the one statement of the totals and the page: the second comment committed there is out of the snapshot.
         var counted = await new ItemListing(world.DataSource).CountedPageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Form = "comment" }, 1, items =>
         {
             _ = world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment' WHERE item_id = @item", ("item", second)).GetAwaiter().GetResult();

@@ -92,6 +92,10 @@ public sealed class MaterialSearchTests
     public async Task SearchOfTheLastBlockAloneNamesItAsOne() =>
         Assert.StartsWith("Nenhuma ocorrência de “zqx” no bloco 51. ", SaidIn(await FindingsAsync(201, 51, found: null)), StringComparison.Ordinal);
 
+    [Fact]
+    public void SearchIsNotCutInTheMiddleOfAnEmoji() =>
+        Assert.Equal(new string('z', 199), Asked(1, 1, (MaterialText.SearchKey, new string('z', 199) + "😀")).Search);
+
     /// <summary>What the screen would show of a conversation of two authors in turns, asked with the fields given from the block given.</summary>
     private static MaterialText.View Asked(int items, int block, params (string Key, string Value)[] fields)
     {

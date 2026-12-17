@@ -81,7 +81,8 @@ code { font-family: var(--font-mono); }
 .header__leave { margin: 0; }
 
 /* The menu of the header: on a wide screen its pieces sit in the header as if the box were not there; on a phone, where scripts run, it folds behind the
-   button of the menu, so the header keeps one line and covers nothing, and opened it stops following the page, so it never hides what takes the focus. */
+   button of the menu, so the header keeps one line and covers nothing, and opened it stops following the page, so it never hides what takes the focus.
+   Until the script arrives, and if it never does, the button is a link to the menu, and the address opens it. */
 .header__menu { display: contents; }
 .header .header__toggle { display: none; }
 /* The domain of work in words: alone when there is one, and with two or more only on a phone while the menu that holds the selector is folded. */
@@ -95,6 +96,7 @@ code { font-family: var(--font-mono); }
     @media (scripting: enabled) {
         .header .header__toggle { display: inline-flex; }
         .header:not([data-open]) .header__menu { display: none; }
+        .header .header__toggle:not([aria-expanded]) ~ .header__menu:target { display: flex; }
         .header:not([data-open]) .header__domain--picked { display: block; }
     }
     .header__domain { order: 1; flex-basis: 100%; font-size: var(--text-sm); }

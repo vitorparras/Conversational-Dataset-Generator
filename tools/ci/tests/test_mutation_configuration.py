@@ -55,11 +55,9 @@ class MutationModuleJobTests(unittest.TestCase):
         self.assertIn('mutate.py --module "$MODULE"', module_job())
         self.assertIn("MODULE: ${{ matrix.module }}", module_job())
 
-    def test_the_job_runs_unless_the_list_declared_that_no_module_is_reached(self) -> None:
+    def test_the_job_runs_when_the_list_was_read(self) -> None:
         self.assertIn(
-            "if: ${{ !cancelled() && needs.mutation_modules.result == 'success' "
-            "&& needs.mutation_modules.outputs.modules != '[]' }}\n",
-            module_job(),
+            "if: ${{ !cancelled() && needs.mutation_modules.result == 'success' }}\n", module_job()
         )
         self.assertNotIn("schedule", module_job().partition("steps:")[0])
 

@@ -86,6 +86,28 @@ public sealed partial class DoubtRouteTests
         Assert.Empty(await world.ReadAsync("SELECT sequence::text FROM public.custody_event e WHERE row_to_json(e)::text ILIKE '%zqxbeta%'"));
     }
 
+    // Both are refused at the recording, when the term was already cut from the text.
+    [DatabaseTheory]
+    [InlineData(false, HttpStatusCode.Forbidden)]
+    [InlineData(true, HttpStatusCode.ServiceUnavailable)]
+    public async Task DoubtTermIsInNoLogWhenTheDoubtIsRefused(bool keyLost, HttpStatusCode said)
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var listed = await ListedAsync(world, items[0]);
+        BeforeTheKey(world, 3, () =>
+        {
+            world.Key.Lost = keyLost;
+            return keyLost ? Task.CompletedTask : SeededGrants.RevokeAsync(world.Submissions.Database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.Domain));
+        });
+
+        var refused = await RaiseAsync(world, items[0], listed, $"{items[0]}:1");
+
+        Assert.Equal((said, ""), (refused.Status, await world.ReadDraftsAsync(Raised)));
+        Assert.NotEmpty(world.Log.Lines);
+        Assert.DoesNotContain(world.Log.Lines, line => line.Contains("zqxbeta", StringComparison.Ordinal));
+    }
+
     // Consulting the glossary opens no text; asking for the list opens every text of the block, and raising the doubt opens the one of its item again.
     [DatabaseFact]
     public async Task ListOfWordsIsAReadingOfEachItemOfTheBlock()
@@ -156,21 +178,25 @@ public sealed partial class DoubtRouteTests
         Assert.Equal("", await world.ReadDraftsAsync(Raised));
     }
 
-    // The key is read by the glossary, by the opening of the item and by the recording, in this order.
+    // The item is opened under whatever grant is in force by then, so who has another function reads it, and the reading stays in the chain though the doubt is refused.
     [DatabaseTheory]
-    [InlineData(1, null)]
-    [InlineData(1, "Curadoria do acervo")]
-    [InlineData(2, null)]
-    [InlineData(2, "Curadoria do acervo")]
-    [InlineData(3, null)]
-    [InlineData(3, "Curadoria do acervo")]
-    public async Task WhoLeavesTheAnnotationWhileTheDoubtIsSentIsToldSoAndRaisesNothing(int keyRead, string? nowHolds)
+    [InlineData(1, null, false)]
+    [InlineData(1, "Curadoria do acervo", true)]
+    [InlineData(2, null, false)]
+    [InlineData(2, "Curadoria do acervo", true)]
+    [InlineData(3, null, true)]
+    [InlineData(3, "Curadoria do acervo", true)]
+    public async Task WhoLeavesTheAnnotationWhileTheDoubtIsSentIsToldSoAndRaisesNothing(int keyRead, string? nowHolds, bool opensTheItem)
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("conversation", Texts);
         var listed = await ListedAsync(world, items[0]);
         var left = false;
-        BeforeTheKey(keyRead);
+        BeforeTheKey(world, keyRead, async () =>
+        {
+            await SeededGrants.ChangeAsync(world.Submissions.Database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.Domain), nowHolds);
+            left = true;
+        });
 
         var refused = await RaiseAsync(world, items[0], listed, $"{items[0]}:1");
 
@@ -179,18 +205,7 @@ public sealed partial class DoubtRouteTests
         Assert.Contains(DoubtWords.FunctionLost, refused.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("zqxbeta", refused.Page, StringComparison.Ordinal);
         Assert.Equal("", await world.ReadDraftsAsync(Raised));
-
-        void BeforeTheKey(int reads) => world.Key.Before = async () =>
-        {
-            if (reads > 1)
-            {
-                BeforeTheKey(reads - 1);
-                return;
-            }
-
-            await SeededGrants.ChangeAsync(world.Submissions.Database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.Domain), nowHolds);
-            left = true;
-        };
+        Assert.Equal($"{items[0]},{items[1]}{(opensTheItem ? $",{items[0]}" : "")}", await world.ReadDraftsAsync(Readings));
     }
 
     // The address of the glossary says no block, so the list is of the one last opened under the form, and not of the one the item is in.
@@ -207,6 +222,13 @@ public sealed partial class DoubtRouteTests
         Assert.Equal(HttpStatusCode.OK, second.Status);
         Assert.Matches("<form id=\"duvida-abrir\"[^~]*?name=\"bloco\" value=\"2\"", consulted);
     }
+
+    /// <summary>Acts right before the reading of the key given: the glossary makes the first, the opening of the item the second and the recording the third.</summary>
+    private static void BeforeTheKey(MarkingWorld world, int reading, Func<Task> act) => world.Key.Before = reading == 1 ? act : () =>
+    {
+        BeforeTheKey(world, reading - 1, act);
+        return Task.CompletedTask;
+    };
 
     private static async Task<IReadOnlyList<GlossaryDoubt>> OpenAsync(MarkingWorld world)
     {

@@ -89,6 +89,9 @@ public sealed class TaxonomyStartTests : IDisposable
         { "\"undecided_reasons\": [", "\"undecided_reasons\": [null,", "null no lugar" },
         { "\"Valor ZQX alto\"", "\"Valor ZQX baixo\"", "rótulo de valor do eixo 'zqx-eixo' repetido: 'Valor ZQX baixo', em 'alto'" },
         { "\"Motivo ZQX de fora\"", "\"Motivo ZQX do contexto\"", "rótulo de motivo de não decidir repetido: 'Motivo ZQX do contexto', em 'fora-da-taxonomia'" },
+        { "\"Valor ZQX alto\"", "\" Valor ZQX baixo \"", "rótulo de valor do eixo 'zqx-eixo' repetido: ' Valor ZQX baixo ', em 'alto'" },
+        { "\"Valor ZQX alto\"", "\"VALOR ZQX BAIXO\"", "rótulo de valor do eixo 'zqx-eixo' repetido: 'VALOR ZQX BAIXO', em 'alto'" },
+        { "\"Motivo ZQX de fora\"", "\" MOTIVO ZQX do contexto\"", "rótulo de motivo de não decidir repetido: ' MOTIVO ZQX do contexto', em 'fora-da-taxonomia'" },
     };
 
     public static TheoryData<string, string, string> WithoutLabel() => new()

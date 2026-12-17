@@ -240,6 +240,17 @@ public sealed class GlossaryRouteTests
     }
 
     [DatabaseFact]
+    public async Task SearchIsNotCutInTheMiddleOfAnEmoji()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var search = new Dictionary<string, string>(StringComparer.Ordinal) { [GlossaryList.TermKey] = new string('z', 199) + "😀" };
+
+        var searched = await world.PostAsync(ScreenPaths.Codebook, search, ReversalScreensWorld.Annotator);
+
+        Assert.Contains($"Nenhum verbete com “{new string('z', 199)}”.", searched.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task TaxonomyLeadsOnlyTheCurationToTheFormThatRecordsAnEntry()
     {
         const string Link = "href=\"/glossario\">Registrar verbete</a>";

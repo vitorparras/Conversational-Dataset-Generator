@@ -1,4 +1,5 @@
 using Core.Persistence.Content;
+using Core.Persistence.Content.Writing;
 
 namespace Core.Persistence.Tests.Content;
 
@@ -7,4 +8,12 @@ public sealed class MapEntryJsonTests
 {
     [Fact]
     public void AMapWrittenAsNoneHasNoEntry() => Assert.Empty(MapEntryJson.Read("null"));
+
+    [Fact]
+    public void AnEntryWrittenIsReadBackAsItWas()
+    {
+        var written = new NewMapEntry("ZQXA-1", "zqx original", true, OccurrenceDestination.Pseudonymize);
+
+        Assert.Equal([written], MapEntryJson.Read(MapEntryJson.Write([written])));
+    }
 }

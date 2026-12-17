@@ -28,4 +28,19 @@ public sealed class GlossaryArgumentGuardTests
                 Assert.Throws<ArgumentNullException>(() => new GlossaryEntries(dataSource, content, null!)).ParamName,
             ]);
     }
+
+    [Fact]
+    public void CheckOfTheExampleRefusesWhatIsMissingByName()
+    {
+        using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+        var reader = new ProtectedContentReader(dataSource, custody.Content, new CustodyChain(dataSource));
+
+        Assert.Equal(
+            ["dataSource", "reader"],
+            [
+                Assert.Throws<ArgumentNullException>(() => new ExampleCheck(null!, reader)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExampleCheck(dataSource, null!)).ParamName,
+            ]);
+    }
 }

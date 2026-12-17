@@ -28,8 +28,8 @@ internal sealed class ReadItems
     /// <summary>The support as it was last sent, or as the draft had it when the form was opened; none when there was none.</summary>
     internal string? Support { get; set; }
 
-    /// <summary>The order of the sendings of the draft of the form.</summary>
-    internal DraftOrder Order { get; } = new();
+    /// <summary>The order of the sendings of the draft, the same for every form the person has of the item.</summary>
+    internal DraftOrder Order { get; set; } = new();
 
     /// <summary>The pieces of the item as it was last shown; none when none was offered.</summary>
     internal IReadOnlyList<AnnotationSupport> CutOf(long item) => cuts.GetValueOrDefault(item) ?? [];

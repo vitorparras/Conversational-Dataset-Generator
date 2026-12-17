@@ -64,9 +64,13 @@ internal static class MarkingDraftEndpoint
         }
 
         var read = MarkingSupport.ReadOf(sources, target, form) ?? new ReadItems();
-        var (given, sent, earlier) = (MarkingFormPost.GivenOf(form, taxonomy), MarkingSupport.SentOf(form), read.Unkept);
-        var taken = read.Order.Take(DraftOrder.PlaceOf(form[MarkingForm.OrderField]), given, sent.Seen);
-        if (taken is { Late: true, Seen.Count: 0 } && !earlier)
+        var (given, sent) = (MarkingFormPost.GivenOf(form, taxonomy), MarkingSupport.SentOf(form));
+        var taken = read.Order.Take(DraftOrder.PlaceOf(form[MarkingForm.OrderField]), read, given, sent.Seen);
+
+        // A late sending is added to the opening whose marks stand, which may be of a page opened after its own.
+        var standing = taken.Read;
+        var earlier = standing.Unkept;
+        if (taken.Recorded || (taken is { Late: true, Seen.Count: 0 } && !earlier))
         {
             return DraftOutcome.Kept;
         }
@@ -74,12 +78,12 @@ internal static class MarkingDraftEndpoint
         (given, sent) = (taken.Given, sent with { Seen = taken.Seen });
 
         // Remembered before the database is asked, which may not answer: the page counts this sending as delivered.
-        (read.Unkept, read.Support) = (true, MarkingSupport.Merged(read.Support, read, sent));
+        (standing.Unkept, standing.Support) = (true, MarkingSupport.Merged(standing.Support, read, sent));
 
         // Read before the support kept, which a recording meanwhile takes with the draft.
         var after = await LastRecordedAsync(sources, target, given, cancellationToken);
-        var support = earlier ? read.Support : MarkingSupport.Merged(await MarkingSupport.DraftedAsync(sources, target, cancellationToken), read, sent);
-        return await KeepAsync(sources, target, read, given with { Support = support }, after, cancellationToken);
+        var support = earlier ? standing.Support : MarkingSupport.Merged(await MarkingSupport.DraftedAsync(sources, target, cancellationToken), read, sent);
+        return await KeepAsync(sources, target, standing, given with { Support = support }, after, cancellationToken);
     }
 
     /// <summary>The form with the draft of the person in it, the one on its way included, when there is one with something the taxonomy in force still has; as it was otherwise. The support

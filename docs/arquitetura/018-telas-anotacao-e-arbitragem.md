@@ -124,8 +124,10 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   envio cujo corpo para de chegar é interrompido pelo servidor antes de tomar a vez.
 - Cada carregamento da página tem um nome próprio e conta os seus envios do rascunho. O que chega
   depois de um mais novo do mesmo carregamento não muda o marcado: só acrescenta o apoio dos itens
-  que nada mais novo mostrou, e a tela não avisa nada. Entre carregamentos, ou quando o servidor já
-  esqueceu a abertura do formulário, vale a ordem de chegada.
+  que nada mais novo mostrou, e a tela não avisa nada. Se, depois desse mais novo, outro
+  carregamento já mandou o seu, o marcado que vale é o dele; se a anotação já foi gravada, o
+  atrasado não deixa rascunho. Nos outros envios de carregamentos diferentes, ou com a abertura já
+  esquecida pelo servidor, vale a ordem de chegada.
 - A página recarregada logo depois de uma marca espera o envio que está sendo guardado.
 
 ## O material inteiro e o escopo na N2 (#129)

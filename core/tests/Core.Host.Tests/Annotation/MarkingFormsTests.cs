@@ -71,6 +71,22 @@ public sealed class MarkingFormsTests
     }
 
     [Fact]
+    public void FormsOfThePersonOnTheItemShareTheOrderOfTheirSendings()
+    {
+        var forms = new MarkingForms(clock);
+        ServedForm[] served = [new(1, 2, 3), new(1, 2, 3), new(1, 2, 4), new(9, 2, 3)];
+
+        foreach (var form in served)
+        {
+            _ = forms.Issue(form);
+        }
+
+        Assert.Same(served[0].Read.Order, served[1].Read.Order);
+        Assert.NotSame(served[0].Read.Order, served[2].Read.Order);
+        Assert.NotSame(served[0].Read.Order, served[3].Read.Order);
+    }
+
+    [Fact]
     public void LoadPastTheLimitDropsTheOldestOfThePersonAlone()
     {
         var forms = new MarkingForms(clock);

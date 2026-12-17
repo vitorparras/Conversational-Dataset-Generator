@@ -1,10 +1,10 @@
-using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
+using static Core.Persistence.Tests.Ingestion.IngestionWorld;
 
 namespace Core.Persistence.Tests.Ingestion;
 
@@ -265,23 +265,4 @@ public sealed class ReplicationTableTests
 
     private static StoredOccurrence Occurrence(long item, int position, char text, char sender) =>
         new(item, position, new string(text, 64), new string(sender, 64), 40, Said.AddMinutes(position));
-
-    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the tests, never input.")]
-    private static async Task<object?> AsSuperuserAsync(ContentWorld world, string statement, bool replica, params (string Name, object Value)[] parameters)
-    {
-        await using var connection = await Sql.OpenAsync(world.Database.SuperuserConnectionString);
-        if (replica)
-        {
-            await using var skip = new NpgsqlCommand("SET session_replication_role = replica", connection);
-            _ = await skip.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
-        }
-
-        await using var command = new NpgsqlCommand(statement, connection);
-        foreach (var (name, value) in parameters.Where(parameter => statement.Contains("@" + parameter.Name, StringComparison.Ordinal)))
-        {
-            _ = command.Parameters.AddWithValue(name, value);
-        }
-
-        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
-    }
 }

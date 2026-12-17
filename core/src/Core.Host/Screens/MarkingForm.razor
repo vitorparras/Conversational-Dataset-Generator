@@ -18,7 +18,7 @@
     else
     {
         <form id="@FormId" method="post" action="@ScreenPaths.MarkingItemOf(Shown.Item)" aria-labelledby="anotacao-titulo" data-wait="anotacao-espera"
-              data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" data-query="@($"{MaterialText.OpeningKey}={Shown.Opening}")" novalidate>
+              data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" data-draft-order="@OrderField" data-query="@($"{MaterialText.OpeningKey}={Shown.Opening}")" novalidate>
             <PageDomain />
             <input type="hidden" name="@OpeningField" value="@Shown.Opening" />
             @if (Shown.Refused != Problem.None)
@@ -187,6 +187,9 @@
     internal const string DimensionsId = "dimensoes";
 
     internal const string OpeningField = "abertura";
+
+    /// <summary>The page and the number it gives each sending of the draft, later ones greater, which the form posted whole does not bring.</summary>
+    internal const string OrderField = "ordem";
 
     internal const string LevelField = "nivel";
 

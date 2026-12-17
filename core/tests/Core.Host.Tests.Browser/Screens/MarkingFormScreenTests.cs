@@ -331,6 +331,33 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
     }
 
+    // Each load of the page counts from the start, so it is told apart by a name of its own.
+    [Fact]
+    public async Task EachSendingOfTheDraftSaysItsPageAndComesAfterTheOneBefore()
+    {
+        await using var tab = await OpenAsync();
+        var sent = new List<string[]>();
+        tab.Page.Request += (_, request) =>
+        {
+            if (request.Method == "PUT")
+            {
+                sent.Add(System.Web.HttpUtility.ParseQueryString(request.PostData ?? string.Empty)[MarkingForm.OrderField]?.Split(':') ?? []);
+            }
+        };
+
+        foreach (var mark in new[] { First, Second })
+        {
+            _ = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.ClickAsync(mark), response => response.Request.Method == "PUT");
+        }
+
+        _ = await tab.Page.ReloadAsync();
+        _ = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.ClickAsync(Second), response => response.Request.Method == "PUT");
+
+        Assert.Equal(["1", "2", "1"], sent.Select(place => place[^1]));
+        Assert.Equal(sent[0][0], sent[1][0]);
+        Assert.NotEqual(sent[0][0], sent[2][0]);
+    }
+
     [Fact]
     public async Task RecordingAskedWhileTheDraftIsOnItsWayKeepsItsPlaceWhenARegionIsAskedNext()
     {

@@ -186,6 +186,42 @@ public sealed partial class AnnotationSupportRouteTests
         Assert.Contains($"item {items[1]}, frase 2", second.Page, StringComparison.Ordinal);
     }
 
+    // As the page is left, what it had of one block and of the next go at once.
+    [DatabaseFact]
+    public async Task LateSendingOfAnotherBlockAddsItsMarksAndChangesNothingElse()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(6));
+        var first = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        var second = await OpenBlockAsync(world, items[0], first, block: 2);
+        var newer = Draft(second, MarkingForm.WholeLevel, items.Skip(4), $"{items[4]}:1");
+        var older = Draft(first, MarkingForm.ItemLevel, items.Take(5), $"{items[1]}:1", $"{items[4]}:2");
+
+        _ = await world.KeepDraftAsync(items[0], [.. newer, new(MarkingForm.OrderField, "zqx-pagina:2")]);
+        _ = await world.KeepDraftAsync(items[0], [.. older, new(MarkingForm.OrderField, "zqx-pagina:1")]);
+
+        var support = await world.ReadDraftsAsync(Kept);
+        Assert.Equal([$"{items[1]}:1", $"{items[4]}:1"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
+        Assert.Equal("true", await world.ReadDraftsAsync("SELECT whole::text FROM content.annotation_draft"));
+    }
+
+    [DatabaseFact]
+    public async Task LateSendingKeepsTheLaterOneThatWasNotKept()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var block = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        await world.Submissions.Database.ExecuteAsSuperuserAsync(RefuseTheDrafts);
+        var newer = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.WholeLevel, items, $"{items[0]}:1"), new(MarkingForm.OrderField, "zqx-pagina:2")]);
+        await world.Submissions.Database.ExecuteAsSuperuserAsync(KeepTheDrafts);
+
+        var older = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.ItemLevel, items), new(MarkingForm.OrderField, "zqx-pagina:1")]);
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.NoContent), (newer, older));
+        Assert.StartsWith($"{items[0]}:1:", await world.ReadDraftsAsync(Kept), StringComparison.Ordinal);
+        Assert.Equal("true", await world.ReadDraftsAsync("SELECT whole::text FROM content.annotation_draft"));
+    }
+
     [DatabaseFact]
     public async Task MarksOfTheDraftStayWhenThePageOpenedAgainSendsOneThatFails()
     {
@@ -236,6 +272,24 @@ public sealed partial class AnnotationSupportRouteTests
         Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
         Assert.Contains(MaterialText.Unkept, refused.Page, StringComparison.Ordinal);
         Assert.Contains($"item {items[1]}, frase 1", refused.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task LateSendingLeavesWhatTheFormRefusedAfterItMarked()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(3));
+        var block = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        var late = Draft(block, MarkingForm.WholeLevel, items.Skip(1), $"{items[1]}:2", $"{items[2]}:2");
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.WholeLevel, [items[0]]), new(MarkingForm.OrderField, "zqx-pagina:9")]);
+        var refused = await world.ScreenAsync(items[0], Marked(block, MarkingForm.ItemLevel, items.Take(2), $"{items[1]}:1"), leaving: Token);
+
+        _ = await world.KeepDraftAsync(items[0], [.. late, new(MarkingForm.OrderField, "zqx-pagina:8")]);
+
+        var support = await world.ReadDraftsAsync(Kept);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Equal([$"{items[1]}:1", $"{items[2]}:2"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
+        Assert.Equal("false", await world.ReadDraftsAsync("SELECT whole::text FROM content.annotation_draft"));
     }
 
     [DatabaseFact]

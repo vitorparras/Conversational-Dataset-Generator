@@ -132,6 +132,47 @@ public sealed partial class MarkingDraftRouteTests
         Assert.Equal("0", await world.ReadDraftsAsync(Rows));
     }
 
+    // The page gave up the older one, which the network delivered last.
+    [DatabaseFact]
+    public async Task SendingThatArrivesAfterALaterOneOfItsPageLeavesTheLaterOne()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = await OpeningAsync(world);
+
+        var newer = await world.KeepDraftAsync(world.Item, Numbered(2, Marked(opening, Two, "zqx-cat-b", "alto")));
+        var older = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(opening, ["zqx-cat-a"], "zqx-cat-a", axis: null)));
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (newer, older));
+        Assert.Equal("f|zqx-cat-a\nzqx-cat-b|zqx-cat-b|f|zqx-eixo/alto", await world.ReadDraftsAsync(Kept));
+    }
+
+    [DatabaseFact]
+    public async Task SendingsInTheirOrderLeaveTheLastOne()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = await OpeningAsync(world);
+
+        _ = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(opening, Two, "zqx-cat-b", "alto")));
+        _ = await world.KeepDraftAsync(world.Item, Numbered(2, Marked(opening, ["zqx-cat-a"], "zqx-cat-a", axis: null)));
+
+        Assert.Equal("f|zqx-cat-a|zqx-cat-a|f", await world.ReadDraftsAsync(Kept));
+    }
+
+    // The page that answers the form refused keeps its opening and counts its own sendings from the start.
+    [DatabaseFact]
+    public async Task SendingOfThePageThatFollowsAFormRefusedIsKeptWhateverItsNumber()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = await OpeningAsync(world);
+        _ = await world.KeepDraftAsync(world.Item, Numbered(9, Marked(opening, Two, "zqx-cat-b", "alto")));
+        var refused = await world.ScreenAsync(world.Item, Marked(opening, Two, principal: null, axis: "alto"));
+
+        _ = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(opening, ["zqx-cat-a"], "zqx-cat-a", axis: null), "zqx-outra"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Equal("f|zqx-cat-a|zqx-cat-a|f", await world.ReadDraftsAsync(Kept));
+    }
+
     [DatabaseFact]
     public async Task FormRefusedStaysAsTheDraft()
     {
@@ -192,6 +233,9 @@ public sealed partial class MarkingDraftRouteTests
         fields.Add(new(MaterialText.ActKey, MarkingForm.RecordAct));
         return fields;
     }
+
+    private static List<KeyValuePair<string, string>> Numbered(int order, List<KeyValuePair<string, string>> fields, string page = "zqx-pagina") =>
+        [.. fields, new(MarkingForm.OrderField, $"{page}:{order}")];
 
     private static async Task<string> OpeningAsync(MarkingWorld world) => Assert.Single(Opening().Matches((await world.ScreenAsync(world.Item)).Page)).Groups[1].Value;
 

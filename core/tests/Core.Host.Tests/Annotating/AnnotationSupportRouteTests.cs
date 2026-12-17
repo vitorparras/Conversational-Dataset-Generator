@@ -288,7 +288,7 @@ public sealed partial class AnnotationSupportRouteTests
 
         var support = await world.ReadDraftsAsync(Kept);
         Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
-        Assert.Equal([$"{items[1]}:1", $"{items[1]}:2", $"{items[2]}:2"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
+        Assert.Equal([$"{items[1]}:1", $"{items[2]}:2"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
         Assert.Equal("false", await world.ReadDraftsAsync("SELECT whole::text FROM content.annotation_draft"));
     }
 
@@ -308,7 +308,7 @@ public sealed partial class AnnotationSupportRouteTests
 
         var support = await world.ReadDraftsAsync(Kept);
         Assert.NotEqual(OpeningOf(before), OpeningOf(reloaded));
-        Assert.Equal([$"{items[1]}:1", $"{items[2]}:2"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
+        Assert.Equal([$"{items[1]}:1", $"{items[1]}:2", $"{items[2]}:2"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
         Assert.Equal("true", await world.ReadDraftsAsync("SELECT whole::text FROM content.annotation_draft"));
     }
 

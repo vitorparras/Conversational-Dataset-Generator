@@ -67,8 +67,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - Cada busca abre até 200 textos. O material que cabe nisso é aberto inteiro. Acima disso, a busca
   abre os blocos que couberem a partir do bloco aberto, e a tela diz em quais procurou e oferece
   seguir dali ou, no fim do material, voltar ao começo. Trocada a ordem ou a autoria junto com a
-  busca, ela parte do primeiro bloco que tem um item do bloco que estava aberto. Com filtro de autoria, valem só os itens do
-  autor, e item esvaziado não conta.
+  busca, ela parte do primeiro bloco que tem um item do bloco que estava aberto. Com filtro de
+  autoria, valem só os itens do autor, e item esvaziado não conta.
 
 ## O formulário da N2 (#127)
 

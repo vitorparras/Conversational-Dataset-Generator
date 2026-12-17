@@ -15,7 +15,7 @@ internal sealed class PreparedAuthorization : IAsyncDisposable
     private readonly string name;
     private bool committed;
 
-    private PreparedAuthorization(string connectionString, string name)
+    internal PreparedAuthorization(string connectionString, string name)
     {
         (this.connectionString, this.name) = (connectionString, name);
     }

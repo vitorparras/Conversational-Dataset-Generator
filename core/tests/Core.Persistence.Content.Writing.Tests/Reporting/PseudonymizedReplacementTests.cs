@@ -2,11 +2,12 @@ using Core.Persistence.Content.Reporting;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Reversal;
 using static Core.Persistence.Tests.Reporting.ReportedWorld;
 
 namespace Core.Persistence.Tests.Reporting;
 
-/// <summary>The replacement writes the text of the item again with a marker in the place of each outermost span, whatever the order they come in, and a text that does not open stays as it was.</summary>
+/// <summary>The replacement writes the text of the item again with a marker in the place of each outermost span, whatever the order they come in, and a text that does not open, or whose reading the chain refuses, stays as it was.</summary>
 [Trait("Category", "Database")]
 public sealed class PseudonymizedReplacementTests
 {
@@ -39,5 +40,18 @@ public sealed class PseudonymizedReplacementTests
         var outcome = await world.DecideAsync(Confirmed(First, 1));
 
         Assert.Equal((CustodyOutcome.Appended, ItemDecisionOutcome.TextUnavailable, before), (declared.Outcome, outcome, await world.EverythingAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task TextWhoseReadingTheChainRefusesIsNotReplaced()
+    {
+        await using var world = await ReportedWorld.CreateAsync();
+        _ = await world.ReportAsync(One);
+        await ReversalReveals.RefuseInTheChainAsync(world.People.Content, "pseudonymized_text_read");
+        var before = await world.EverythingAsync();
+
+        var outcome = await world.DecideAsync(Confirmed(First, 1));
+
+        Assert.Equal((ItemDecisionOutcome.NotRecorded, before), (outcome, await world.EverythingAsync()));
     }
 }

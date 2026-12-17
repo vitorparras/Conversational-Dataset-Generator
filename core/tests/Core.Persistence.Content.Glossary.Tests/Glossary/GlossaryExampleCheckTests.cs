@@ -115,8 +115,9 @@ public sealed class GlossaryExampleCheckTests
         _ = await ItemAsync(world, 1);
         await ReversalReveals.RefuseTheFirstInTheChainAsync(world, "glossary_example_refused", 99, "40001");
 
-        _ = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => RecordAsync(world, "outro texto"));
+        var refused = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => RecordAsync(world, "outro texto"));
 
+        Assert.Equal("A recusa do exemplo não entrou na cadeia de custódia; nada foi gravado.", refused.Message);
         Assert.Equal((0L, 3L), (await world.InDomainAsync(1, Count), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
     }
 

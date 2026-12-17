@@ -2,6 +2,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Reversal;
 using Npgsql;
 using static Core.Persistence.Tests.Reporting.ReportedWorld;
 
@@ -173,10 +174,34 @@ public sealed class ItemReportsRefusalTests
         await world.People.Content.BreakTheChainAsync();
         var before = await world.EverythingAsync();
 
-        var decided = await world.DecideAsync(Confirmed(Marker, 1));
+        var confirmed = await world.DecideAsync(Confirmed(Marker, 1));
+        var rejected = await world.DecideAsync(Rejected(1));
         var reported = await world.ReportAsync(Three);
 
-        Assert.Equal((ItemDecisionOutcome.NotRecorded, ReportOutcome.NotRecorded, before), (decided, reported, await world.EverythingAsync()));
+        Assert.Equal((ItemDecisionOutcome.NotRecorded, ItemDecisionOutcome.NotRecorded, ReportOutcome.NotRecorded), (confirmed, rejected, reported));
+        Assert.Equal(before, await world.EverythingAsync());
+    }
+
+    // The report is closed, with its event, by the time the chain refuses the reading of the text to replace.
+    [DatabaseFact]
+    public async Task ConfirmationWhoseReadingTheChainRefusesIsNotRecorded()
+    {
+        await using var world = await ReportedWorld.CreateAsync();
+        _ = await world.ReportAsync(Two);
+        await ReversalReveals.RefuseInTheChainAsync(world.People.Content, "pseudonymized_text_read");
+        var before = await world.EverythingAsync();
+
+        var outcome = await world.DecideAsync(Confirmed(Marker, 1));
+
+        Assert.Equal((ItemDecisionOutcome.NotRecorded, before), (outcome, await world.EverythingAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task DecisionOnNothingOfAnItemWithoutReportsIsRefused()
+    {
+        await using var world = await ReportedWorld.CreateAsync();
+
+        Assert.Equal(ItemDecisionOutcome.Changed, await world.DecideAsync());
     }
 
     [DatabaseFact]

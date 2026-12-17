@@ -6,7 +6,7 @@
 - Piso: 90 %
 - Crítica: sim
 - Fase: 3
-- Partes da mutação: 12
+- Partes da mutação: 14
 - Motivo: Abre o lote sem conteúdo e o encerra, aceito ou rejeitado, cada passo com o evento da
   cadeia na mesma transação serializável; a rejeição remove o conteúdo do lote nessa transação, e o
   banco recusa a mudança sem o evento (#74). Decide o que vira acervo e o que é descartado, por isso
@@ -19,4 +19,5 @@
   de 82 mutantes testados (job 135605785449), e por isso a área muta em 10 partes. Com o N de M
   e os não tratados da reexecução (#846), a parte 2 de 10 levou 19,6 min, 20,3 min e depois
   passou dos 20 (job 137025580657), e por isso a área muta em 12 partes. As 30 partes da #993
-  vieram da mutação do diff, que a decisão 0082 tirou, e a área volta às 12 da noturna inteira.
+  vieram da mutação do diff, que a decisão 0082 tirou, e a área voltou às 12 da
+  noturna inteira; com 12, a parte 7 passou dos 20 min (run 50043443611), e por isso muta em 14.

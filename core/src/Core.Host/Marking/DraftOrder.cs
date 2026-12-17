@@ -32,7 +32,7 @@ internal sealed class DraftOrder
     internal Taken Take(Place? place, MarkingForm.Marked given, HashSet<long> seen)
     {
         var late = place is not null && last is not null && lastOf.TryGetValue(place.Page, out var later) && later > place.Number;
-        HashSet<long> current = late ? [.. seen.Where(item => !shown.TryGetValue(item, out var by) || (by?.Page == place!.Page && by.Number < place.Number))] : seen;
+        HashSet<long> current = late ? [.. seen.Where(item => !shown.TryGetValue(item, out var by) || (by is not null && by.Page == place!.Page && by.Number < place.Number))] : seen;
         foreach (var item in current)
         {
             shown[item] = place;

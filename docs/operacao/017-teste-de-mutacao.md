@@ -41,8 +41,9 @@ reprova, e o sobrevivente que só teste de outro projeto mataria é do módulo, 
   (`.Custody.Chain.Tests` para `.Custody.Chain.Append`), senão o do projeto do módulo
   (`<Projeto>.Tests`, ou o do projeto em que ele está aninhado), desde que referencie o módulo. As
   suítes transversais (`Core.Tests.Integration`, `Core.Tests.Properties`) não contam. Teste novo de
-  banco entra no projeto da área que ele exercita (`.Migrations.Tests`, `.Content.Tests`,
-  `.Custody.Chain.Tests` ou `.ServerGuarantees.Tests`); o resto fica em `Core.Persistence.Tests`.
+  banco entra no projeto da área que ele exercita (`.Migrations.Tests`, `.Custody.Chain.Tests`,
+  `.ServerGuarantees.Tests`, `.Content.Tests` ou o da subárea do conteúdo, como
+  `.Content.Reading.Tests`); o resto fica em `Core.Persistence.Tests`.
   O apoio comum (contêiner, `ScratchDatabase`) mora em `Core.Tests.Database`, que não é de teste.
   O Stryker.NET roda com um worker em todos os módulos: o veredito de um mutante em inicializador
   estático muda com o número de workers, e o resultado tem de ser o mesmo em duas rodadas. Nenhum

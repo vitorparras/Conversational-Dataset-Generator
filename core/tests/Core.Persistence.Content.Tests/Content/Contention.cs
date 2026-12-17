@@ -9,7 +9,7 @@ internal static class Contention
 {
     private const string Waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname = @database AND wait_event_type = 'Lock'";
 
-    /// <summary>Starts the writing while what it writes is held, so that it passed its checks before, and lets it go after the statement given.</summary>
+    /// <summary>Starts the writing while what it writes is held, so that it passed its checks before, and lets it go after the statement given. Fails at once if the writing ends without waiting.</summary>
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling test, never input.")]
     internal static async Task<T> WhileHeldAsync<T>(ContentWorld world, Func<Task<T>> writing, string holding, string beforeLetGo)
     {
@@ -22,7 +22,7 @@ internal static class Contention
         }
 
         var started = writing();
-        await UntilSomeoneWaitsAsync(world, 1);
+        await UntilSomeoneWaitsAsync(world, 1, started);
         await using (var last = new NpgsqlCommand(beforeLetGo, holder, held))
         {
             _ = await last.ExecuteNonQueryAsync(token);
@@ -32,8 +32,8 @@ internal static class Contention
         return await started;
     }
 
-    /// <summary>Returns once as many sessions of the database of the world as given wait for a lock, and fails if they do not.</summary>
-    internal static async Task UntilSomeoneWaitsAsync(ContentWorld world, int sessions = 1)
+    /// <summary>Returns once as many sessions of the database of the world as given wait for a lock, and fails if they do not, or as soon as the writing given ends without waiting.</summary>
+    internal static async Task UntilSomeoneWaitsAsync(ContentWorld world, int sessions = 1, Task? writing = null)
     {
         var token = TestContext.Current.CancellationToken;
         var server = await PostgresFixture.SharedAsync();
@@ -43,6 +43,11 @@ internal static class Contention
         var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
         while ((long)(await command.ExecuteScalarAsync(token))! < sessions)
         {
+            if (writing is { IsCompleted: true })
+            {
+                Assert.Fail($"The writing ended without waiting for the first: {writing.Exception?.GetBaseException().ToString() ?? writing.Status.ToString()}");
+            }
+
             Assert.True(DateTimeOffset.UtcNow < deadline, "The second writing did not wait for the first.");
             await Task.Delay(50, token);
         }

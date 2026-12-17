@@ -84,13 +84,31 @@ public sealed class MarkingFormsTests
     }
 
     [Fact]
+    public void DraftKeptIsHeldByEveryLoadOfThePersonOnTheItemButTheOneWithASendingOfItsOwn()
+    {
+        var forms = new MarkingForms(clock);
+        ServedForm[] held = [new(1, 2, 3), new(1, 2, 3)];
+        ServedForm[] kept = [new(1, 2, 3) { Read = new ReadItems { Unkept = true } }, new(9, 2, 3), new(1, 2, 9)];
+        foreach (var served in held.Concat(kept))
+        {
+            served.Read.Support = "zqx-antes";
+            _ = forms.Issue(served);
+        }
+
+        forms.DraftHolds(new ServedForm(1, 2, 3), "zqx-depois");
+
+        Assert.All(held, served => Assert.Equal("zqx-depois", served.Read.Support));
+        Assert.All(kept, served => Assert.Equal("zqx-antes", served.Read.Support));
+    }
+
+    [Fact]
     public async Task LoadNoLongerKnownRecordsNothing()
     {
         var forms = new MarkingForms(clock);
         var load = forms.Issue(Served);
         clock.Advance(TimeSpan.FromHours(8));
 
-        var answer = await forms.RecordOnceAsync(load, Served, new AnnotationRow(2, 1, "zqx-versao", 3) { Scope = new(3, 3, false, 0) }, () => throw new InvalidOperationException("The load is expired."));
+        var answer = await forms.RecordOnceAsync(load, Served, new AnnotationRow(2, 1, "zqx-versao", 3) { Scope = new(3, 3, false, 0) }, null, () => throw new InvalidOperationException("The load is expired."));
 
         Assert.Equal(new MarkingAnswer(AnnotationDefect.LoadRefused, null), answer);
     }

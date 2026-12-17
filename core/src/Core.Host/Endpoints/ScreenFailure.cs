@@ -18,11 +18,11 @@ internal static class ScreenFailure
             {
                 await next(context).ConfigureAwait(false);
             }
-            catch (BadHttpRequestException refused) when (refused is { StatusCode: StatusCodes.Status413PayloadTooLarge, InnerException: InvalidDataException } && !context.Response.HasStarted)
+            catch (BadHttpRequestException refused) when (refused is { InnerException: InvalidDataException } && !context.Response.HasStarted)
             {
                 context.Response.Clear();
                 context.Response.StatusCode = refused.StatusCode;
-                if (SessionGate.AsksForPage(context.Request))
+                if (refused.StatusCode == StatusCodes.Status413PayloadTooLarge && SessionGate.AsksForPage(context.Request))
                 {
                     await ScreenResult.TooManyFields(context).ExecuteAsync(context).ConfigureAwait(false);
                 }

@@ -17,24 +17,41 @@ internal sealed class OpenedForm
     /// <summary>Whether an annotation was already recorded from this opening.</summary>
     internal bool Recorded { get; private set; }
 
-    /// <summary>Records, unless a sending of the same page is recording or has recorded, whose answer this one then shares; what wrote nothing can be sent again.</summary>
-    internal Task<MarkingAnswer> RecordOnceAsync(Func<Task<MarkingAnswer>> record)
+    /// <summary>What the page sent with the recording under way or done, by which another sending tells whether the annotation recorded is its own.</summary>
+    internal string? Content { get; private set; }
+
+    /// <summary>Records, unless a sending of the same page is recording or has recorded, whose answer this one then shares, whatever it sent; what wrote nothing or failed can be
+    /// sent again, and is never the answer of a sending of another content.</summary>
+    internal async Task<MarkingAnswer> RecordOnceAsync(string content, Func<Task<MarkingAnswer>> record)
     {
-        lock (turn)
+        while (true)
         {
-            if (recording is null || (recording.IsCompleted && !Recorded))
+            string? sent;
+            Task<MarkingAnswer> sending;
+            lock (turn)
             {
-                recording = RunAsync(record);
+                if (recording is null || (recording.IsCompleted && !Recorded))
+                {
+                    (Content, recording) = (content, RunAsync(record));
+                }
+
+                (sent, sending) = (Content, recording);
             }
 
-            return recording;
+            await ((Task)sending).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (sent == content || (sending.IsCompletedSuccessfully && IsRecorded(await sending)))
+            {
+                return await sending;
+            }
         }
     }
 
     private async Task<MarkingAnswer> RunAsync(Func<Task<MarkingAnswer>> record)
     {
         var answer = await record();
-        Recorded = answer.Result?.Outcome == AnnotationOutcome.Recorded;
+        Recorded = IsRecorded(answer);
         return answer;
     }
+
+    private static bool IsRecorded(MarkingAnswer answer) => answer.Result?.Outcome == AnnotationOutcome.Recorded;
 }

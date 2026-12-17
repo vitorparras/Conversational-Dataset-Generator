@@ -10,7 +10,7 @@ internal sealed class OpenedForms
 {
     private readonly FormTokens<OpenedForm> openings;
 
-    private readonly ConcurrentDictionary<(long Reader, long? Item), Task> keeping = new();
+    private readonly ConcurrentDictionary<(long Reader, long? Item, long? Batch), Task> turns = new();
 
     internal OpenedForms(TimeProvider time) => openings = new FormTokens<OpenedForm>(time);
 
@@ -22,11 +22,25 @@ internal sealed class OpenedForms
 
     /// <summary>Keeps a draft after the ones of the person on the same item that came before it, since each is added to the last; a page reloaded meanwhile waits for it, with
     /// <see cref="KeptAsync"/>.</summary>
-    internal async Task<T> KeepingAsync<T>(long reader, long? item, Func<Task<T>> keep)
+    internal Task<T> KeepingAsync<T>(long reader, long? item, Func<Task<T>> keep) => InTurnAsync((reader, item, null), keep);
+
+    /// <summary>Opens texts of a material after the openings of the person on it that came before, so that a page sent twice at once finds, the second time, the readings of the first.</summary>
+    internal Task<T> ReadingAsync<T>(long reader, long batch, Func<Task<T>> read) => InTurnAsync((reader, null, batch), read);
+
+    /// <summary>Waits for the drafts of the person on the item being kept now, the ones that come meanwhile included, however they end.</summary>
+    internal async Task KeptAsync(ServedForm target, CancellationToken cancellationToken)
+    {
+        while (turns.TryGetValue((target.Reader, target.Item, null), out var kept))
+        {
+            await kept.WaitAsync(cancellationToken);
+        }
+    }
+
+    private async Task<T> InTurnAsync<T>((long Reader, long? Item, long? Batch) of, Func<Task<T>> step)
     {
         var turn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var before = Task.CompletedTask;
-        _ = keeping.AddOrUpdate((reader, item), turn.Task, (_, last) =>
+        _ = turns.AddOrUpdate(of, turn.Task, (_, last) =>
         {
             before = last;
             return turn.Task;
@@ -34,21 +48,12 @@ internal sealed class OpenedForms
         try
         {
             await before;
-            return await keep();
+            return await step();
         }
         finally
         {
-            _ = keeping.TryRemove(new((reader, item), turn.Task));
+            _ = turns.TryRemove(new(of, turn.Task));
             turn.SetResult();
-        }
-    }
-
-    /// <summary>Waits for the drafts of the person on the item being kept now, the ones that come meanwhile included, however they end.</summary>
-    internal async Task KeptAsync(ServedForm target, CancellationToken cancellationToken)
-    {
-        while (keeping.TryGetValue((target.Reader, target.Item), out var kept))
-        {
-            await kept.WaitAsync(cancellationToken);
         }
     }
 }

@@ -27,23 +27,24 @@ internal static class MarkingFormPost
             return Expired(sources, target, given);
         }
 
-        if (opened.Recorded)
-        {
-            return new Posted(MarkingScreen.Outcome.Before, null);
-        }
-
-        // Of an item the support is a piece of it; of the material, of any of its items.
-        var marks = AnnotationSupport.Of(given.Undecided ? null : given.Support);
-        var outside = !given.Whole && marks.Any(mark => mark.ItemId != target.Item);
-
         // A second click aborts the first request of the browser: the recording both share must not be cancelled with it.
+        var before = opened.Recorded;
         var parts = new MarkingParts(store, assignments, reading, desk.Forms, taxonomy) { Support = given.Undecided ? null : given.Support };
         var marked = given.Whole ? target with { Item = null, Batch = target.Material } : target;
-        var answer = outside || marks.Count > MarkingSupport.Most ? null : await opened.RecordOnceAsync(() => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None));
-        var unfit = outside ? MarkingForm.Problem.SupportOutside : MarkingForm.Problem.SupportTooLong;
+        var content = ContentOf(given);
+        var unfit = UnfitOf(form, target, given, before);
+        var answer = unfit == MarkingForm.Problem.None
+            ? await opened.RecordOnceAsync(content, () => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None))
+            : null;
+        if (answer is { Result.Outcome: AnnotationOutcome.Recorded, Row: { } row } && !(opened.Content == content && HoldsSupport(row, given, MarkingSupport.ReadOf(sources, target, form), form)))
+        {
+            return Another(sources, target, given, row);
+        }
+
         return (answer is null ? unfit : ProblemOf(answer)) switch
         {
-            MarkingForm.Problem.None => new Posted(answer?.Result?.Outcome == AnnotationOutcome.Recorded ? MarkingScreen.Outcome.Now : null, null),
+            MarkingForm.Problem.None when answer?.Result?.Outcome == AnnotationOutcome.Recorded => new Posted(before ? MarkingScreen.Outcome.Before : MarkingScreen.Outcome.Now, null),
+            MarkingForm.Problem.None => new Posted(null, null),
             MarkingForm.Problem.Expired => Expired(sources, target, given),
             var problem when desk.Forms.Of(opened.Load, target) is { } served =>
                 new Posted(null, new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Suggestion = served.Suggestion, Read = served.Read, Given = given, Refused = problem }),
@@ -54,13 +55,53 @@ internal static class MarkingFormPost
     private static Posted Expired(MarkingSources sources, ServedForm target, MarkingForm.Marked given) =>
         new(null, MarkingFormPage.Open(sources, target) is { } opened ? opened with { Given = given, Refused = MarkingForm.Problem.Expired } : null);
 
+    // The page recorded another annotation before, or at once, in another tab: what came now goes back under a new opening, beside the one recorded.
+    private static Posted Another(MarkingSources sources, ServedForm target, MarkingForm.Marked given, AnnotationRow recorded) =>
+        new(null, MarkingFormPage.Open(sources, target) is { } opened ? opened with { Given = given, Refused = MarkingForm.Problem.AnotherRecorded, Recorded = recorded } : null);
+
+    // No page sends more than one reason, nor any other value of the option of not deciding.
+    private static bool IsMalformed(IFormCollection form) =>
+        form[MarkingForm.ReasonField].Count > 1 || (form.ContainsKey(MarkingForm.UndecidedField) && form[MarkingForm.UndecidedField] != MarkingForm.UndecidedValue);
+
+    // The support of a page already recorded was judged when it was.
+    private static MarkingForm.Problem UnfitOf(IFormCollection form, ServedForm target, MarkingForm.Marked given, bool before)
+    {
+        if (IsMalformed(form))
+        {
+            return MarkingForm.Problem.Unfit;
+        }
+
+        return before ? MarkingForm.Problem.None : SupportProblemOf(target, given);
+    }
+
+    // Of an item the support is a piece of it; of the material, of any of its items.
+    private static MarkingForm.Problem SupportProblemOf(ServedForm target, MarkingForm.Marked given)
+    {
+        var marks = AnnotationSupport.Of(given.Undecided ? null : given.Support);
+        if (!given.Whole && marks.Any(mark => mark.ItemId != target.Item))
+        {
+            return MarkingForm.Problem.SupportOutside;
+        }
+
+        return marks.Count > MarkingSupport.Most ? MarkingForm.Problem.SupportTooLong : MarkingForm.Problem.None;
+    }
+
+    // What tells two sendings of a page apart, but for the support, which the page sends by the block it shows.
+    private static string ContentOf(MarkingForm.Marked given) => given.Undecided
+        ? string.Join('\n', given.Whole, given.Reason)
+        : string.Join('\n', [$"{given.Whole}", .. given.Choices.Order(StringComparer.Ordinal), $"={given.Principal}", .. given.Axes.OrderBy(axis => axis.Key, StringComparer.Ordinal).Select(axis => $"{axis.Key}/{axis.Value}")]);
+
+    // Whether the annotation recorded has the support this sending marks: put over it, the marks of the block shown change nothing.
+    private static bool HoldsSupport(AnnotationRow recorded, MarkingForm.Marked given, ReadItems? read, IFormCollection form) =>
+        given.Undecided || MarkingSupport.Merged(recorded.Support, read, MarkingSupport.SentOf(form)) == recorded.Support;
+
     /// <summary>What the form carries as marked, judged by nothing; the axes are the ones of the taxonomy in force.</summary>
     internal static MarkingForm.Marked GivenOf(IFormCollection form, Taxonomy inForce)
     {
         var axes = inForce.Axes.Select(axis => (axis.Id, Value: form[MarkingForm.AxisFieldOf(axis.Id)].ToString())).Where(axis => axis.Value.Length > 0);
         return new MarkingForm.Marked(Sent(form, MarkingForm.ChoiceField), Sent(form, MarkingForm.PrincipalField).FirstOrDefault(), axes.ToDictionary(axis => axis.Id, axis => axis.Value, StringComparer.Ordinal))
         {
-            Undecided = form.ContainsKey(MarkingForm.UndecidedField),
+            Undecided = form[MarkingForm.UndecidedField] == MarkingForm.UndecidedValue,
             Reason = Sent(form, MarkingForm.ReasonField).FirstOrDefault(),
             Whole = form[MarkingForm.LevelField] == MarkingForm.WholeLevel,
         };

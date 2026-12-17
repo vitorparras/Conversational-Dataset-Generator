@@ -1,0 +1,59 @@
+@using Core.Host.Endpoints
+@using Core.Host.Marking
+@using Core.Persistence.Content.Reading
+
+<p id="@Id" class="status" role="status">@(Shown.Searched ? Everywhere() : Here(Counts()[Shown.Block - 1]))</p>
+@if (Shown.Searched && IsPartial)
+{
+    <form method="post" action="@ScreenPaths.MarkingItemOf(Shown.Target)" data-swap="@MaterialText.RegionId">
+        <BlockFields Shown="Shown" Block="Next" />
+        <Button Id="busca-seguir" Kind="Button.Look.Secondary" Name="@MaterialText.ActKey" Value="@MaterialText.SearchAct">@(Next == 1 ? FromTheStart : $"Buscar a partir do bloco {Next}")</Button>
+    </form>
+}
+
+@code {
+    internal const string Id = "busca-achados";
+
+    internal const string FromTheStart = "Buscar do começo";
+
+    /// <summary>The material shown, with the term asked of it.</summary>
+    [Parameter, EditorRequired]
+    public MaterialText.View Shown { get; set; } = null!;
+
+    /// <summary>What the reading answered of each item opened, by its identifier.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyDictionary<long, ContentReadResult> Texts { get; set; } = null!;
+
+    private int Count => MaterialBlocks.CountOf(Shown.Parts.Count);
+
+    private bool IsPartial => Shown.Reach.Last - Shown.Reach.First + 1 < Count;
+
+    // The search goes on after the last block it opened, and past the end of the material it starts over.
+    private int Next => Shown.Reach.Last < Count ? Shown.Reach.Last + 1 : 1;
+
+    private IReadOnlyList<int> Counts() =>
+        MaterialBlocks.FoundByBlock(Shown.Parts, Texts.Where(pair => pair.Value.Text is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Text!), Shown.Search!);
+
+    private static string Occurrences(int count) => count == 1 ? "1 ocorrência" : $"{count} ocorrências";
+
+    private string Here(int found) => found == 0 ? $"Nenhuma ocorrência de “{Shown.Search}” neste bloco." : $"{Occurrences(found)} de “{Shown.Search}” neste bloco.";
+
+    private string Everywhere()
+    {
+        var found = Counts();
+        var elsewhere = found.Select((count, at) => (Count: count, Block: at + 1)).Where(block => block.Count > 0 && block.Block != Shown.Block)
+            .Select(block => $"{block.Count} no bloco {block.Block}");
+        var said = found.Sum() is var total and > 0
+            ? string.Join(", ", [$"{Occurrences(total)} de “{Shown.Search}”: {found[Shown.Block - 1]} neste bloco", .. elsewhere]) + "."
+            : $"Nenhuma ocorrência de “{Shown.Search}” {Where()}.";
+        return IsPartial ? $"{said} {Reached()}" : said;
+    }
+
+    private string Where() => IsPartial ? Blocks() : "no material";
+
+    private string Blocks() => Shown.Reach.First == Shown.Reach.Last ? $"no bloco {Shown.Reach.First}" : $"nos blocos {Shown.Reach.First} a {Shown.Reach.Last}";
+
+    private string Reached() =>
+        $"Cada busca abre até {MaterialBlocks.SearchLimit} textos, e esta foi feita {Blocks()} de {Count}. "
+        + (Next == 1 ? "Para procurar nos blocos anteriores, busque do começo." : $"Para procurar no resto, busque a partir do bloco {Next}.");
+}

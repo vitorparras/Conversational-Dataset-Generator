@@ -29,6 +29,11 @@ internal static class MarkingDraftEndpoint
             read.Unkept = false;
         }
 
+        if (outcome is DraftOutcome.Kept)
+        {
+            sources.Marking?.Forms.DraftHolds(target, given.Support);
+        }
+
         return outcome;
     }
 
@@ -105,7 +110,7 @@ internal static class MarkingDraftEndpoint
             return ScreenResult.Unavailable(context);
         }
 
-        // The turn is taken before anything is waited for, so that the page asked next finds this sending on its way.
+        // The turn is taken before anything else is waited for, once the gate has the body, so that the page asked next finds this sending on its way.
         return id > 0 && RequestReader.SessionOf(context) is { } reader ? await opened.KeepingAsync(reader, id, () => InTurnAsync(reader)) : ScreenResult.NotFound(context);
 
         async Task<IResult> InTurnAsync(long person)

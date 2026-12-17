@@ -2,6 +2,7 @@ using System.Text;
 using Core.Host.Endpoints;
 using Core.Platform.Sessions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Primitives;
 
@@ -48,6 +49,28 @@ public sealed class RequestReaderTests
         await aborted.CancelAsync();
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await RequestReader.FormAsync(context));
+    }
+
+    [Fact]
+    public async Task AFormWithTooManyFieldsIsRefusedAsTooLarge()
+    {
+        var context = Posted(FormType, string.Join('&', Enumerable.Repeat("zqx=1", new FormOptions().ValueCountLimit + 1)));
+
+        var refused = await Assert.ThrowsAsync<BadHttpRequestException>(() => RequestReader.FormAsync(context));
+
+        Assert.Equal(StatusCodes.Status413PayloadTooLarge, refused.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("multipart/form-data", "zqx=um")]
+    [InlineData("multipart/form-data; boundary=zqx", "--zqx\r\nzqx\r\n\r\num\r\n--zqx--\r\n")]
+    public async Task AMalformedFormIsRefusedAsMalformed(string contentType, string body)
+    {
+        var context = Posted(contentType, body);
+
+        var refused = await Assert.ThrowsAsync<BadHttpRequestException>(() => RequestReader.FormAsync(context));
+
+        Assert.Equal(StatusCodes.Status400BadRequest, refused.StatusCode);
     }
 
     [Fact]

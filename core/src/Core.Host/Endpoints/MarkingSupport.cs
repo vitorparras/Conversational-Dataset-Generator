@@ -4,6 +4,7 @@ using Core.Boundary.Text;
 using Core.Host.Marking;
 using Core.Host.Screens;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Reading;
 
 namespace Core.Host.Endpoints;
@@ -57,16 +58,26 @@ internal static class MarkingSupport
     internal static ReadItems? ReadOf(MarkingSources sources, ServedForm target, IFormCollection form) =>
         sources.Opened?.Of(form[MarkingForm.OpeningField].ToString(), target) is { } opened ? sources.Marking?.Forms.Of(opened.Load, target)?.Read : null;
 
-    /// <summary>The support as it stands with what the form sent: the marks kept in the draft, or of the last sending when it was not kept, with those of the block the page shows put as they came.</summary>
-    internal static async Task<string?> SentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
+    /// <summary>The support as it stands with what the form sent: the marks kept in the draft, or of the last sending when it was not kept, with those of the block
+    /// the page shows put as they came. With no draft it is the one read before, when there is one: a recording takes the draft with it.</summary>
+    internal static async Task<string?> SentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken, string? before = null)
     {
         var read = ReadOf(sources, target, form);
-        return Merged(read is { Unkept: true } ? read.Support : await DraftedAsync(sources, target, cancellationToken), read, SentOf(form));
+        if (read is { Unkept: true })
+        {
+            return Merged(read.Support, read, SentOf(form));
+        }
+
+        var draft = await DraftOfAsync(sources, target, cancellationToken);
+        return Merged(draft is null ? before : draft.Support, read, SentOf(form));
     }
 
     /// <summary>The support of the draft of the person on the item; none when there is none.</summary>
     internal static async Task<string?> DraftedAsync(MarkingSources sources, ServedForm target, CancellationToken cancellationToken) =>
-        sources.Drafts is { } drafts && target.Item is { } item ? (await drafts.OfAsync(target.Domain, target.Reader, item, cancellationToken))?.Support : null;
+        (await DraftOfAsync(sources, target, cancellationToken))?.Support;
+
+    private static async Task<AnnotationDraft?> DraftOfAsync(MarkingSources sources, ServedForm target, CancellationToken cancellationToken) =>
+        sources.Drafts is { } drafts && target.Item is { } item ? await drafts.OfAsync(target.Domain, target.Reader, item, cancellationToken) : null;
 
     /// <summary>What the form sent of the support, judged by nothing.</summary>
     internal static Sent SentOf(IFormCollection form)

@@ -15,6 +15,7 @@
         <form class="filter" role="search" method="post" action="@Action" data-swap="@RegionId" aria-label="Buscar e ordenar o material">
             <PageDomain />
             <TextFields Shown="Shown" />
+            <input type="hidden" name="@BlockKey" value="@Shown.Block.ToString(CultureInfo.InvariantCulture)" />
             <Field Id="texto-busca" Name="@SearchKey" Type="search" Caption="Buscar no material" Value="@Shown.Search" Autocomplete="off" />
             <Field Id="texto-ordem" Name="@OrderKey" Caption="Ordem" Options="Orders" Value="@(Shown.ByNewest ? NewestFirst : "")" />
             @if (Shown.Authors.Count > 0)
@@ -37,9 +38,9 @@
         }
         else
         {
-            @if (Shown.Search is { } term)
+            @if (Shown.Search is not null)
             {
-                <p class="status" role="status">@Findings(term)</p>
+                <SearchFindings Shown="Shown" Texts="Texts" />
             }
             <Notice Kind="Notice.Tone.Info">@(Term is null ? $"{ReadDone}." : $"{ReadDone}, {Term}.")</Notice>
         }
@@ -116,7 +117,7 @@
     /// <summary>The opening of the form beside the region, posted back so that what is read counts for the annotation recorded from it.</summary>
     internal const string OpeningKey = "ficha";
 
-    /// <summary>The button that posts it, and the one that opens the whole material to search it; the term a block posts only marks that block.</summary>
+    /// <summary>The button that posts it, and the one that searches the material, as many texts at a time as one search opens; the term a block posts only marks that block.</summary>
     internal const string ActKey = "acao";
 
     internal const string SearchAct = "buscar";
@@ -159,8 +160,11 @@
 
         public string? Search { get; init; }
 
-        /// <summary>Whether the button of the search posted the term, which opens the whole material.</summary>
+        /// <summary>Whether the button of the search posted the term, which opens the blocks the search reaches.</summary>
         public bool Searched { get; init; }
+
+        /// <summary>The first and the last block a search opens from the block shown.</summary>
+        internal (int First, int Last) Reach => MaterialBlocks.Reach(Parts, Block);
 
         /// <summary>How many times the person opened the texts of the material, which every form posts back.</summary>
         public long Readings { get; init; }
@@ -216,28 +220,4 @@
         _ when part.Emptied => ItemScreen.NoText,
         _ => "Sem versão pseudonimizada para ler.",
     };
-
-    private static string Occurrences(int count) => count == 1 ? "1 ocorrência" : $"{count} ocorrências";
-
-    // The whole material when the search opened it; the block only when a block was opened with the term.
-    private string Findings(string term)
-    {
-        var texts = (Texts ?? new Dictionary<long, ContentReadResult>()).Where(pair => pair.Value.Text is not null).ToDictionary(pair => pair.Key, pair => pair.Value.Text!);
-        var found = MaterialBlocks.FoundByBlock(Shown.Parts, texts, term);
-        var elsewhere = found.Select((count, at) => (Count: count, Block: at + 1)).Where(block => block.Count > 0 && block.Block != Shown.Block)
-            .Select(block => $"{block.Count} no bloco {block.Block}");
-        if (!Shown.Searched)
-        {
-            var here = found[Shown.Block - 1];
-            return here == 0 ? $"Nenhuma ocorrência de “{term}” neste bloco." : $"{Occurrences(here)} de “{term}” neste bloco.";
-        }
-
-        var total = found.Sum();
-        if (total == 0)
-        {
-            return $"Nenhuma ocorrência de “{term}” no material.";
-        }
-
-        return string.Join(", ", [$"{Occurrences(total)} de “{term}”: {found[Shown.Block - 1]} neste bloco", .. elsewhere]) + ".";
-    }
 }

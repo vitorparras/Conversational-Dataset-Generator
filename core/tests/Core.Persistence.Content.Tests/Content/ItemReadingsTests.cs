@@ -43,6 +43,29 @@ public sealed class ItemReadingsTests
              await readings.CountAsync(ContentActor.Person(curator), 1, [item, other], TestContext.Current.CancellationToken)));
     }
 
+    [DatabaseFact]
+    [Trait("Category", "Database")]
+    public async Task TwoPeopleReadingTheSameMaterialAreCountedEachTheirOwn()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        var curator = await world.PersonAsync("zqx-curator");
+        var item = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), TestContext.Current.CancellationToken);
+        var other = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqy", "sanitizado zqy", "pseudonimizado zqy"), TestContext.Current.CancellationToken);
+        foreach (var (person, read) in new[] { (reader, item), (reader, other), (reader, other), (curator, other) })
+        {
+            var result = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(person), ContentColumns.PseudonymizedText, 1, read), TestContext.Current.CancellationToken);
+            Assert.Equal(ContentReadOutcome.Read, result.Outcome);
+        }
+
+        var readings = new ItemReadings(world.DataSource);
+
+        Assert.Equal(
+            (3L, 1L),
+            (await readings.CountAsync(ContentActor.Person(reader), 1, [item, other], TestContext.Current.CancellationToken),
+             await readings.CountAsync(ContentActor.Person(curator), 1, [item, other], TestContext.Current.CancellationToken)));
+    }
+
     // Each refusal is checked with arguments that would pass the checks after it, so that the one named is the one that refuses.
     [Fact]
     public async Task ActorMissingIsRefused()

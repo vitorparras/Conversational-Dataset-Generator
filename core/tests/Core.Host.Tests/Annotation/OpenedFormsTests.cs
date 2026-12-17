@@ -190,12 +190,12 @@ public sealed class OpenedFormsTests
             return held.Task;
         }
 
-        var first = opened.RecordOnceAsync(RecordAsync);
-        var second = opened.RecordOnceAsync(RecordAsync);
+        var first = opened.RecordOnceAsync("zqx", RecordAsync);
+        var second = opened.RecordOnceAsync("zqx", RecordAsync);
         Assert.False(opened.Recorded);
         held.SetResult(Recorded);
 
-        Assert.Equal([Recorded, Recorded, Recorded], [await first, await second, await opened.RecordOnceAsync(RecordAsync)]);
+        Assert.Equal([Recorded, Recorded, Recorded], [await first, await second, await opened.RecordOnceAsync("zqx", RecordAsync)]);
         Assert.True(opened.Recorded);
         Assert.Equal(1, written);
     }
@@ -205,12 +205,97 @@ public sealed class OpenedFormsTests
     {
         var opened = new OpenedForm("zqx-ficha");
 
-        _ = await opened.RecordOnceAsync(() => Task.FromResult(new MarkingAnswer(AnnotationDefect.PrincipalMissing, null)));
-        _ = await opened.RecordOnceAsync(() => Task.FromResult(new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.NotRecorded))));
-        _ = await Assert.ThrowsAsync<TimeoutException>(() => opened.RecordOnceAsync(() => Task.FromException<MarkingAnswer>(new TimeoutException())));
+        _ = await opened.RecordOnceAsync("zqx", () => Task.FromResult(new MarkingAnswer(AnnotationDefect.PrincipalMissing, null)));
+        _ = await opened.RecordOnceAsync("zqx", () => Task.FromResult(new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.NotRecorded))));
+        _ = await Assert.ThrowsAsync<TimeoutException>(() => opened.RecordOnceAsync("zqx", () => Task.FromException<MarkingAnswer>(new TimeoutException())));
         Assert.False(opened.Recorded);
 
-        Assert.Equal(Recorded, await opened.RecordOnceAsync(() => Task.FromResult(Recorded)));
+        Assert.Equal(Recorded, await opened.RecordOnceAsync("zqx", () => Task.FromResult(Recorded)));
         Assert.True(opened.Recorded);
+    }
+
+    [Fact]
+    public async Task AnotherContentSharesWhatTheFirstRecordedWhichKeepsItsOwnName()
+    {
+        var opened = new OpenedForm("zqx-ficha");
+        var held = new TaskCompletionSource<MarkingAnswer>();
+
+        var first = opened.RecordOnceAsync("zqx-um", () => held.Task);
+        var other = opened.RecordOnceAsync("zqx-dois", () => throw new InvalidOperationException("The opening recorded already."));
+        held.SetResult(Recorded);
+
+        Assert.Equal([Recorded, Recorded], [await first, await other]);
+        Assert.Equal("zqx-um", opened.Content);
+    }
+
+    [Fact]
+    public async Task AnotherContentRecordsItsOwnWhenTheFirstWroteNothing()
+    {
+        var opened = new OpenedForm("zqx-ficha");
+        var held = new TaskCompletionSource<MarkingAnswer>();
+        var refused = new MarkingAnswer(AnnotationDefect.PrincipalMissing, null);
+
+        var first = opened.RecordOnceAsync("zqx-um", () => held.Task);
+        var other = opened.RecordOnceAsync("zqx-dois", () => Task.FromResult(Recorded));
+        held.SetResult(refused);
+
+        Assert.Equal([refused, Recorded], [await first, await other]);
+        Assert.Equal("zqx-dois", opened.Content);
+    }
+
+    [Fact]
+    public async Task ThreeContentsAtOnceNeverShareTheRefusalOfTheFirst()
+    {
+        // Which sending goes on first is up to the runtime, so every order has many chances to happen.
+        for (var round = 0; round < 2000; round++)
+        {
+            var opened = new OpenedForm("zqx-ficha");
+            var held = new TaskCompletionSource<MarkingAnswer>();
+
+            var first = opened.RecordOnceAsync("zqx-um", () => held.Task);
+            var second = opened.RecordOnceAsync("zqx-dois", () => Task.FromResult(Recorded));
+            var third = opened.RecordOnceAsync("zqx-tres", () => Task.FromResult(Recorded));
+            held.SetResult(new MarkingAnswer(AnnotationDefect.PrincipalMissing, null));
+
+            Assert.Equal([Recorded, Recorded], [await second, await third]);
+            Assert.Equal(AnnotationDefect.PrincipalMissing, (await first).Defect);
+        }
+    }
+
+    [Fact]
+    public async Task AnotherContentRecordsItsOwnWhenTheFirstFailed()
+    {
+        var opened = new OpenedForm("zqx-ficha");
+        var held = new TaskCompletionSource<MarkingAnswer>();
+
+        var first = opened.RecordOnceAsync("zqx-um", () => held.Task);
+        var other = opened.RecordOnceAsync("zqx-dois", () => Task.FromResult(Recorded));
+        held.SetException(new TimeoutException());
+
+        Assert.Equal(Recorded, await other);
+        _ = await Assert.ThrowsAsync<TimeoutException>(() => first);
+    }
+
+    [Fact]
+    public async Task ReadingWaitsForTheOneOfThePersonOnTheMaterialAndForNoOther()
+    {
+        var forms = new OpenedForms(clock);
+        var (first, started) = (new TaskCompletionSource<int>(), new List<string>());
+        Task<int> Started(string name, Task<int> read)
+        {
+            started.Add(name);
+            return read;
+        }
+
+        var before = forms.ReadingAsync(1, 3, () => Started("antes", first.Task));
+        var after = forms.ReadingAsync(1, 3, () => Started("depois", Task.FromResult(2)));
+        _ = await forms.ReadingAsync(9, 3, () => Started("outra pessoa", Task.FromResult(0)));
+        _ = await forms.ReadingAsync(1, 9, () => Started("outro material", Task.FromResult(0)));
+        _ = await forms.KeepingAsync(1, 3, () => Started("rascunho", Task.FromResult(0)));
+        Assert.Equal(["antes", "outra pessoa", "outro material", "rascunho"], started);
+
+        first.SetResult(1);
+
+        Assert.Equal((1, 2), (await before, await after));
     }
 }

@@ -63,7 +63,11 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   não foi declarada e segue a ordem de entrada.
 - O texto é cifrado ([0030](../decisoes/0030-qual-texto-fica-em-claro.md)). Cada item aberto, pelo
   bloco ou pela busca, é uma leitura registrada, e o bloco abre tudo ou nada. Só o botão da busca
-  abre o material inteiro; o bloco postado com o termo abre só o bloco e marca os achados dele.
+  abre mais que um bloco; o bloco postado com o termo abre só o bloco e marca os achados dele.
+- Cada busca abre até 200 textos. O material que cabe nisso é aberto inteiro. Acima disso, a busca
+  abre os blocos que couberem a partir do bloco aberto, e a tela diz em quais procurou e oferece
+  seguir dali ou, no fim do material, voltar ao começo. Com filtro de autoria, valem só os itens do
+  autor, e item esvaziado não conta.
 
 ## O formulário da N2 (#127)
 
@@ -82,9 +86,17 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - A sugestão é uma marca ao lado da categoria e nunca vem marcada.
 - Envio incompleto devolve o mesmo formulário com o que foi marcado, o erro no grupo a que ele se
   refere e o foco nesse grupo. Quem decide o que falta é o núcleo, o mesmo da rota JSON.
+- A página que volta de uma recusa traz o contorno do bloco, sem texto aberto, e o que foi marcado.
+  Ela responde 400 quando falta ou não cabe algo, 503 quando o banco não gravou e 409 quando outra
+  aba já gravou. "Abrir o bloco" mostra o texto de novo, e essa leitura é registrada.
 - A página leva só um número de abertura. A ficha do formulário fica no servidor, e a abertura vale
-  por oito horas, só para a pessoa e o item que a abriram. Reenviar a mesma página não grava a
-  segunda anotação, e a tela diz que a primeira já estava gravada.
+  por oito horas, só para a pessoa e o item que a abriram. Vencida, o envio não grava nada, e a tela
+  diz isso e abre um formulário novo. Reenviar a mesma página não grava a segunda anotação, e a tela
+  diz que a primeira já estava gravada.
+- Com a mesma página em duas abas e marcas diferentes, grava a que chega primeiro. A outra recebe um
+  aviso, a lista do que foi gravado e as próprias marcas, e só grava se a pessoa enviar de novo. Dos
+  trechos de apoio voltam os do bloco que ela mostra; os outros saem com o rascunho da gravação.
+- "Anotação gravada" só aparece para a abertura que gravou. O endereço escrito à mão não diz nada.
 - A N2 lê e grava na mesma tela, exceção declarada à regra de um propósito por tela
   ([0058](../decisoes/0058-padrao-de-usabilidade-e-visual.md)): quem anota precisa do texto
   à vista enquanto marca.
@@ -107,7 +119,9 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   bloco ou a gravação recusada. As marcas continuam, e a mudança seguinte manda tudo de novo.
 - O rascunho de um item esvaziado é apagado na transação que o esvazia. O envio que cruza com
   uma gravação do mesmo alvo não deixa rascunho; o que chega depois dela é trabalho novo.
-- Os envios do mesmo item são guardados um de cada vez, na ordem em que chegam.
+- Os envios do mesmo item são guardados um de cada vez, na ordem em que chegam, também o do
+  formulário recusado, que guarda também o apoio que outra aba marcou enquanto ele esperava a vez. O
+  envio cujo corpo para de chegar é interrompido pelo servidor antes de tomar a vez.
 - A página recarregada logo depois de uma marca espera o envio que está sendo guardado.
 
 ## O material inteiro e o escopo na N2 (#129)

@@ -112,11 +112,11 @@ internal static class MarkingScreensEndpoint
         }
 
         var whole = context.Request.Headers["Sec-Fetch-Dest"] != "empty";
-        var awaited = whole && form is null && !await DraftCookie.ArrivedAsync(context, sources, target, view.Read.Order);
+        var awaited = whole && form is null && !await DraftCookie.ArrivedAsync(context, sources, target, view.Read.Orders);
         view = await MarkingDraftEndpoint.ResumedAsync(sources, target, view with { Awaited = awaited }, context.RequestAborted) ?? view;
-        if (whole || view.Read.Showed is null)
+        if (whole || view.Read.Of(view.Read.Whole).Showed is null)
         {
-            view.Read.Showed = view.Given;
+            view.Read.Shows(view.Given);
         }
 
         return view with { Removed = form?.ContainsKey(SupportList.RemoveField) is true };
@@ -190,13 +190,14 @@ internal static class MarkingScreensEndpoint
 
         // A form given back under a new opening goes on from what the page had shown; of one no longer known, every mark is of the page, and none of another page is taken away.
         var before = MarkingSupport.ReadOf(sources, target, form);
-        refused.Read.Showed ??= before?.Showed ?? MarkingForm.Marked.Nothing;
+        refused.Read.GoesOnFrom(before);
 
         // Another tab may have kept marks while this one waited.
         var sending = new DraftJoin.Sending(Place: null, refused.Read, refused.Given, MarkingSupport.SentOf(form)) { Cut = before, Undrafted = refused.Given.Support };
         var joined = await opened.KeepingAsync(target.Reader, target.Item, () => DraftJoin.JoinedAsync(sources, target, sending, context.RequestAborted));
-        refused.Read.Showed = joined.Given;
-        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused with { Given = joined.Given, Unkept = refused.Read.Unkept }, context.RequestAborted) };
+        var read = refused.Read.Of(joined.Given.Whole);
+        read.Showed = joined.Given;
+        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused with { Given = joined.Given, Unkept = read.Unkept }, context.RequestAborted) };
     }
 
     private static RazorComponentResult<ScreenFrame> Repeated(HttpContext context, Page shown)

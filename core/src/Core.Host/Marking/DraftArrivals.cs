@@ -10,13 +10,10 @@ internal sealed class DraftArrivals
     private TaskCompletionSource next = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     /// <summary>Whether the sending of the place given, or a later one of its page, arrived.</summary>
-    internal bool Has(DraftOrder.Place place)
-    {
-        lock (turn)
-        {
-            return lastOf.TryGetValue(place.Page, out var number) && number >= place.Number;
-        }
-    }
+    internal bool Has(DraftOrder.Place place) => LastOf(place.Page) >= place.Number;
+
+    /// <summary>Whether a later sending of its page arrived.</summary>
+    internal bool HasAfter(DraftOrder.Place place) => LastOf(place.Page) > place.Number;
 
     /// <summary>Counts the sending as arrived, whatever becomes of it.</summary>
     internal void Add(DraftOrder.Place place)
@@ -56,6 +53,14 @@ internal sealed class DraftArrivals
             }
 
             await arrival.WaitAsync(ends.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        }
+    }
+
+    private long? LastOf(string page)
+    {
+        lock (turn)
+        {
+            return lastOf.TryGetValue(page, out var number) ? number : null;
         }
     }
 }

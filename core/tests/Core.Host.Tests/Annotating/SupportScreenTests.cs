@@ -100,7 +100,7 @@ public sealed class SupportScreenTests
     public async Task OnlyASendingThatEndedIsSaidNotKept(bool ended)
     {
         var form = FormWith([]) with { Unkept = ended };
-        form.Read.Unkept = true;
+        form.Read.Of(false).Unkept = true;
 
         var page = await ScreenPattern.DocumentAsync(typeof(MaterialText), new Dictionary<string, object?>
         {

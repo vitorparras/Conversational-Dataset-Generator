@@ -16,9 +16,9 @@ internal static class MarkingDraftEndpoint
         _ = endpoints.MapPut(ScreenPaths.MarkingDraft, PutAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
 
     /// <summary>Keeps what was marked as the draft of the person on the item, after the recording given; none when the host keeps no draft or the domain has no taxonomy loaded. What is not
-    /// kept stays under the opening of the form, for its next page to say it and to show the support as it was sent.</summary>
+    /// kept stays under the opening of the form, at its level, for its next page to say it and to show the support as it was sent.</summary>
     internal static async Task<DraftOutcome?> KeepAsync(
-        MarkingSources sources, ServedForm target, ReadItems read, MarkingForm.Marked given, long? after, CancellationToken cancellationToken)
+        MarkingSources sources, ServedForm target, LevelMarks read, MarkingForm.Marked given, long? after, CancellationToken cancellationToken)
     {
         (read.Unkept, read.Support) = (true, given.Support);
         DraftOutcome? outcome = sources is { Drafts: { } drafts, Marking: { } marking } && marking.InForce.Of(target.Domain) is { Taxonomy: var taxonomy } && target.Item is { } item
@@ -31,14 +31,14 @@ internal static class MarkingDraftEndpoint
 
         if (outcome is DraftOutcome.Kept)
         {
-            sources.Marking?.Forms.DraftHolds(target, given.Support);
+            sources.Marking?.Forms.DraftHolds(target, given.Whole, given.Support);
         }
 
         return outcome;
     }
 
     /// <summary>Keeps what the form sent as the draft, the support with it, in its turn among the sendings of the person on the item, and never over a later one of
-    /// its page; what comes after the recording of its own page is of no draft any more, and counts as kept.</summary>
+    /// its page; what comes after the recording of its own page, at the level recorded, is of no draft any more, and counts as kept.</summary>
     internal static Task<DraftOutcome?> KeepSentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken)
     {
         return sources.Opened is { } opened ? opened.KeepingAsync(target.Reader, target.Item, Keep) : Keep();
@@ -53,12 +53,7 @@ internal static class MarkingDraftEndpoint
         var place = DraftOrder.PlaceOf(form[MarkingForm.OrderField]);
         if (place is not null)
         {
-            read.Order.Arrivals.Add(place);
-        }
-
-        if (sources.Opened?.Of(form[MarkingForm.OpeningField].ToString(), target) is { Recorded: true })
-        {
-            return DraftOutcome.Kept;
+            read.Orders.Arrivals.Add(place);
         }
 
         if (sources.Marking?.InForce.Of(target.Domain) is not { Taxonomy: var taxonomy })
@@ -66,16 +61,27 @@ internal static class MarkingDraftEndpoint
             return null;
         }
 
-        return (await DraftJoin.JoinedAsync(sources, target, new(place, read, MarkingFormPost.GivenOf(form, taxonomy), MarkingSupport.SentOf(form)) { Cut = read }, cancellationToken)).Outcome;
+        var given = MarkingFormPost.GivenOf(form, taxonomy);
+        return sources.Opened?.Of(form[MarkingForm.OpeningField].ToString(), target)?.RecordedWhole == given.Whole
+            ? DraftOutcome.Kept
+            : (await DraftJoin.JoinedAsync(sources, target, new(place, read, given, MarkingSupport.SentOf(form)) { Cut = read }, cancellationToken)).Outcome;
     }
 
     // An opening lost in a restart, or past its term, still has its sendings ordered with the ones of the other forms of the person, and takes no mark of theirs away.
-    private static ReadItems ReadOf(MarkingSources sources, ServedForm target, IFormCollection form) =>
-        MarkingSupport.ReadOf(sources, target, form)
-        ?? new ReadItems { Order = sources.Marking?.Forms.OrderOf(target) ?? new(), Showed = MarkingForm.Marked.Nothing };
+    private static ReadItems ReadOf(MarkingSources sources, ServedForm target, IFormCollection form)
+    {
+        if (MarkingSupport.ReadOf(sources, target, form) is { } known)
+        {
+            return known;
+        }
 
-    /// <summary>The form with the draft of the person in it, the one on its way included, when there is one with something the taxonomy in force still has; as it was otherwise. The support
-    /// of a sending that was not kept stands in the place of the one of the draft.</summary>
+        var read = new ReadItems { Orders = sources.Marking?.Forms.OrdersOf(target) ?? new() };
+        read.Shows(MarkingForm.Marked.Nothing);
+        return read;
+    }
+
+    /// <summary>The form with the draft of the person in it, the one on its way included, when there is one with something the taxonomy in force still has; as it was otherwise. A form shown
+    /// before stays at its level, and one shown now takes the draft kept last, of either. The support of a sending that was not kept stands in the place of the one of the draft.</summary>
     internal static async Task<MarkingForm.View?> ResumedAsync(MarkingSources sources, ServedForm target, MarkingForm.View? form, CancellationToken cancellationToken)
     {
         if (form is null || sources.Drafts is not { } drafts)
@@ -84,16 +90,22 @@ internal static class MarkingDraftEndpoint
         }
 
         await (sources.Opened?.KeptAsync(target, cancellationToken) ?? Task.CompletedTask);
-        form = form with { Unkept = form.Read.Unkept };
-        var draft = await drafts.OfAsync(target.Domain, target.Reader, form.Item, cancellationToken);
-        var marked = Fitting(draft is null ? MarkingForm.Marked.Nothing : MarkedOf(draft), form.InForce);
-        if (form.Read.Unkept)
+        var held = await drafts.OfAsync(target.Domain, target.Reader, form.Item, cancellationToken);
+        var whole = form.Read.Of(form.Read.Whole).Showed is null && held is [{ } last, ..] ? last.Whole : form.Read.Whole;
+        foreach (var level in (bool[])[false, true])
         {
-            marked = marked with { Support = form.Read.Support };
+            if (!form.Read.Of(level).Unkept)
+            {
+                form.Read.Of(level).Support = held.FirstOrDefault(one => one.Whole == level)?.Support;
+            }
         }
-        else
+
+        var (draft, read) = (held.FirstOrDefault(one => one.Whole == whole), form.Read.Of(whole));
+        form = form with { Unkept = read.Unkept };
+        var marked = Fitting(draft is null ? MarkingForm.Marked.Nothing : MarkedOf(draft), form.InForce) with { Support = read.Support };
+        if (read.Unkept)
         {
-            form.Read.Support = marked.Support;
+            marked = marked with { Whole = whole };
         }
 
         return marked is { Choices.Count: 0, Principal: null, Axes.Count: 0, Undecided: false, Reason: null, Whole: false, Support: null }

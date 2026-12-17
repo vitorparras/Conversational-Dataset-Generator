@@ -195,7 +195,7 @@ public sealed partial class AnnotationSupportRouteTests
         var first = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
         var second = await OpenBlockAsync(world, items[0], first, block: 2);
         var newer = Draft(second, MarkingForm.WholeLevel, items.Skip(4), $"{items[4]}:1");
-        var older = Draft(first, MarkingForm.ItemLevel, items.Take(5), $"{items[1]}:1", $"{items[4]}:2");
+        var older = Draft(first, MarkingForm.WholeLevel, items.Take(5), $"{items[1]}:1", $"{items[4]}:2");
 
         _ = await world.KeepDraftAsync(items[0], [.. newer, new(MarkingForm.OrderField, "zqx-pagina:2")]);
         _ = await world.KeepDraftAsync(items[0], [.. older, new(MarkingForm.OrderField, "zqx-pagina:1")]);
@@ -215,7 +215,7 @@ public sealed partial class AnnotationSupportRouteTests
         var newer = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.WholeLevel, items, $"{items[0]}:1"), new(MarkingForm.OrderField, "zqx-pagina:2")]);
         await world.Submissions.Database.ExecuteAsSuperuserAsync(KeepTheDrafts);
 
-        var older = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.ItemLevel, items), new(MarkingForm.OrderField, "zqx-pagina:1")]);
+        var older = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.WholeLevel, items), new(MarkingForm.OrderField, "zqx-pagina:1")]);
 
         Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.NoContent), (newer, older));
         Assert.StartsWith($"{items[0]}:1:", await world.ReadDraftsAsync(Kept), StringComparison.Ordinal);
@@ -280,8 +280,8 @@ public sealed partial class AnnotationSupportRouteTests
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("conversation", Parts(3));
         var block = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
-        var late = Draft(block, MarkingForm.WholeLevel, items.Skip(1), $"{items[1]}:2", $"{items[2]}:2");
-        _ = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.WholeLevel, [items[0]]), new(MarkingForm.OrderField, "zqx-pagina:9")]);
+        var late = Draft(block, MarkingForm.ItemLevel, items.Skip(1), $"{items[1]}:2", $"{items[2]}:2");
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.ItemLevel, [items[0]]), new(MarkingForm.OrderField, "zqx-pagina:9")]);
         var refused = await world.ScreenAsync(items[0], Marked(block, MarkingForm.ItemLevel, items.Take(2), $"{items[1]}:1"), leaving: Token);
 
         _ = await world.KeepDraftAsync(items[0], [.. late, new(MarkingForm.OrderField, "zqx-pagina:8")]);
@@ -299,8 +299,8 @@ public sealed partial class AnnotationSupportRouteTests
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("conversation", Parts(3));
         var before = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
-        var late = Draft(before, MarkingForm.ItemLevel, items.Skip(1), $"{items[1]}:2", $"{items[2]}:2");
-        _ = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.ItemLevel, [items[0]]), new(MarkingForm.OrderField, "zqx-pagina:2")]);
+        var late = Draft(before, MarkingForm.WholeLevel, items.Skip(1), $"{items[1]}:2", $"{items[2]}:2");
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.WholeLevel, [items[0]]), new(MarkingForm.OrderField, "zqx-pagina:2")]);
         var reloaded = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
         _ = await world.KeepDraftAsync(items[0], [.. Draft(reloaded, MarkingForm.WholeLevel, items.Take(2), $"{items[1]}:1"), new(MarkingForm.OrderField, "zqx-outra:1")]);
 
@@ -357,13 +357,13 @@ public sealed partial class AnnotationSupportRouteTests
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("conversation", Parts(2));
         var before = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
-        _ = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.ItemLevel, items), new(MarkingForm.OrderField, "zqx-pagina:2")]);
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.WholeLevel, items), new(MarkingForm.OrderField, "zqx-pagina:2")]);
         var reloaded = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
         await world.Submissions.Database.ExecuteAsSuperuserAsync(RefuseTheDrafts);
         var refused = await world.KeepDraftAsync(items[0], [.. Draft(reloaded, MarkingForm.WholeLevel, items, $"{items[0]}:1"), new(MarkingForm.OrderField, "zqx-outra:1")]);
         await world.Submissions.Database.ExecuteAsSuperuserAsync(KeepTheDrafts);
 
-        var late = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.ItemLevel, items, $"{items[0]}:2"), new(MarkingForm.OrderField, "zqx-pagina:1")]);
+        var late = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.WholeLevel, items, $"{items[0]}:2"), new(MarkingForm.OrderField, "zqx-pagina:1")]);
 
         Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.NoContent), (refused, late));
         var support = await world.ReadDraftsAsync(Kept);
@@ -485,9 +485,9 @@ public sealed partial class AnnotationSupportRouteTests
     }
 
     /// <summary>As many texts as asked, each of a sentence of twelve characters and another of ten.</summary>
-    private static string[] Parts(int count) => [.. Enumerable.Range(1, count).Select(part => string.Create(CultureInfo.InvariantCulture, $"zqx parte {part}. zqx fim {part}."))];
+    internal static string[] Parts(int count) => [.. Enumerable.Range(1, count).Select(part => string.Create(CultureInfo.InvariantCulture, $"zqx parte {part}. zqx fim {part}."))];
 
-    private static async Task<Reply> OpenBlockAsync(MarkingWorld world, long item, Reply from, int block)
+    internal static async Task<Reply> OpenBlockAsync(MarkingWorld world, long item, Reply from, int block)
     {
         var opened = await world.ScreenAsync(
             item,
@@ -501,10 +501,10 @@ public sealed partial class AnnotationSupportRouteTests
     }
 
     /// <summary>What the browser sends of the form of the page to record it: the items whose text is shown, the pieces marked and a whole label.</summary>
-    private static List<KeyValuePair<string, string>> Marked(Reply page, string level, IEnumerable<long> seen, params string[] pieces) =>
+    internal static List<KeyValuePair<string, string>> Marked(Reply page, string level, IEnumerable<long> seen, params string[] pieces) =>
         [.. Draft(page, level, seen, pieces), new(MaterialText.ActKey, MarkingForm.RecordAct)];
 
-    private static List<KeyValuePair<string, string>> Draft(Reply page, string level, IEnumerable<long> seen, params string[] pieces) =>
+    internal static List<KeyValuePair<string, string>> Draft(Reply page, string level, IEnumerable<long> seen, params string[] pieces) =>
     [
         new(MarkingForm.OpeningField, OpeningOf(page)),
         new(MarkingForm.LevelField, level),

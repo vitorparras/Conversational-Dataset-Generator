@@ -21,7 +21,7 @@ public sealed class DraftOrderTests
 
     private readonly DraftOrder order = new();
 
-    private readonly ReadItems read = new();
+    private readonly LevelMarks read = new();
 
     [Theory]
     [InlineData("zqx-pagina:1", "zqx-pagina:2")]
@@ -108,7 +108,7 @@ public sealed class DraftOrderTests
     [Fact]
     public void LateSendingIsAddedToTheOpeningWhoseMarksStand()
     {
-        var reloaded = new ReadItems();
+        var reloaded = new LevelMarks();
         _ = order.Take(new(Page, 2), read, Older, [7]);
         _ = order.Take(new(Other, 1), reloaded, Newer, [8]);
 
@@ -122,7 +122,7 @@ public sealed class DraftOrderTests
     [Fact]
     public void SendingOfAPageOpenedBeforeTheMarksOfAnotherIsJoinedToThem()
     {
-        var reloaded = new ReadItems { Showed = MarkingForm.Marked.Nothing };
+        var reloaded = new LevelMarks { Showed = MarkingForm.Marked.Nothing };
         read.Showed = Older;
         _ = order.Take(new(Page, 1), reloaded, Newer, [7]);
 
@@ -162,7 +162,7 @@ public sealed class DraftOrderTests
     [Fact]
     public void WhatThePageShowedOfADraftThatEndedIsAllItsOwnInTheNextOne()
     {
-        var (before, reloaded) = (new ReadItems { Order = order, Showed = Older }, new ReadItems { Order = order });
+        var (before, reloaded) = (new LevelMarks { Order = order, Showed = Older }, new LevelMarks { Order = order });
         _ = order.Take(new(Page, 1), before, Older, [7]);
         order.Follow(new(5, 5), drafted: false);
         _ = order.Take(new(Other, 1), reloaded, MarkingForm.Marked.Nothing with { Reason = "zqx-motivo" }, [7]);

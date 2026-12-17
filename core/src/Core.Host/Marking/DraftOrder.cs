@@ -5,7 +5,7 @@ using Core.Persistence.Content;
 namespace Core.Host.Marking;
 
 /// <summary>
-/// The order each page gave to its sendings of the draft, which the network does not keep, and what stands of the draft once they arrive: each sending puts over what stands only what its page
+/// The order each page gave to its sendings of the draft of one level, which the network does not keep, and what stands of the draft once they arrive: each sending puts over what stands only what its page
 /// changed since it was shown, so that a page opened before the marks of another does not take them away, and a late one adds only the items nothing after it showed in its own page. Every
 /// opening of the person on the item shares it, so that a late sending finds what a page opened meanwhile marked. It is used in the turn of the draft, one sending at a time.
 /// </summary>
@@ -15,16 +15,13 @@ internal sealed class DraftOrder
 
     private readonly Dictionary<string, long> lastOf = [];
 
-    private readonly Dictionary<(ReadItems Read, long Item), Place?> shown = [];
+    private readonly Dictionary<(LevelMarks Read, long Item), Place?> shown = [];
 
     private readonly Dictionary<string, (long Number, Recordings At)> awaited = [];
 
     private Dictionary<string, long> recordedOf = [];
 
     private Recordings? recorded;
-
-    /// <summary>The sendings that arrived, which a page loaded again waits for out of the turn.</summary>
-    internal DraftArrivals Arrivals { get; } = new();
 
     /// <summary>What stands of the draft; none when nothing was sent since it last ended.</summary>
     internal Standing? Last { get; private set; }
@@ -41,7 +38,7 @@ internal sealed class DraftOrder
 
     /// <summary>What stands of the draft under the recordings given; none when one of them took it, or when the database keeps it no more.</summary>
     /// <param name="now">What the person recorded last.</param>
-    /// <param name="drafted">Whether the database keeps a draft of the person on the item.</param>
+    /// <param name="drafted">Whether the database keeps a draft of the person on the item, at the level.</param>
     internal Standing? StandingAt(Recordings now, bool drafted) => Last is { } last && (drafted || last.Read.Unkept) && !last.EndedBy(now) ? last : null;
 
     /// <summary>Ends the draft when a recording took it, read from the database, since a sending may arrive before the server counts the recording: what each page had sent until then is of no
@@ -64,7 +61,7 @@ internal sealed class DraftOrder
     }
 
     /// <summary>The draft the database keeps stands when no sending of it is remembered, as after a restart, so that the next one is joined to it.</summary>
-    internal void Resume(ReadItems read, MarkingForm.Marked draft) => Last ??= new(read, draft, recorded);
+    internal void Resume(LevelMarks read, MarkingForm.Marked draft) => Last ??= new(read, draft, recorded);
 
     /// <summary>The page was loaded again without the sending of the place given, which is of the draft that stood then, and of none after a recording.</summary>
     internal void Await(Place place, Recordings now)
@@ -77,10 +74,10 @@ internal sealed class DraftOrder
 
     /// <summary>What stands once the sending arrived.</summary>
     /// <param name="place">The place the page gave the sending; none when it gave none, as the form posted whole, which comes after all that arrived.</param>
-    /// <param name="read">What was read under the opening the sending came from, with what its page showed as marked before it.</param>
+    /// <param name="read">What is marked at the level under the opening the sending came from, with what its page showed before it.</param>
     /// <param name="given">What the sending marked.</param>
     /// <param name="seen">The items whose pieces the sending shows.</param>
-    internal Taken Take(Place? place, ReadItems read, MarkingForm.Marked given, HashSet<long> seen)
+    internal Taken Take(Place? place, LevelMarks read, MarkingForm.Marked given, HashSet<long> seen)
     {
         if (place is not null && IsRecorded(place, given))
         {
@@ -120,32 +117,32 @@ internal sealed class DraftOrder
 
     /// <summary>What the person recorded last of what a form marks, as the database has it.</summary>
     /// <param name="OfItem">The last annotation of the item; none when there is none.</param>
-    /// <param name="OfMaterial">The last annotation of the item or of the whole material of it; none when there is none.</param>
+    /// <param name="OfMaterial">The last annotation of the whole material of it; none when there is none.</param>
     internal sealed record Recordings(long? OfItem, long? OfMaterial)
     {
         /// <summary>The recording a draft of the level given is kept after.</summary>
         internal long? Of(bool whole) => whole ? OfMaterial : OfItem;
 
-        /// <summary>Whether a draft of the level given, sent after the recordings given, ended since: the one of the item ends with a recording of the item alone.</summary>
+        /// <summary>Whether a draft of the level given, sent after the recordings given, ended since: each ends with a recording of its level alone.</summary>
         internal bool End(Recordings after, bool whole) => Of(whole) != after.Of(whole);
     }
 
     /// <summary>What stands of the draft.</summary>
-    /// <param name="Read">What was read under the opening of the last sending.</param>
+    /// <param name="Read">What is marked at the level under the opening of the last sending.</param>
     /// <param name="Given">What is marked, the support aside.</param>
     /// <param name="After">What the person had recorded when it was sent; none when it could not be read.</param>
-    internal sealed record Standing(ReadItems Read, MarkingForm.Marked Given, Recordings? After)
+    internal sealed record Standing(LevelMarks Read, MarkingForm.Marked Given, Recordings? After)
     {
         /// <summary>Whether one of the recordings given took it.</summary>
         internal bool EndedBy(Recordings now) => After is { } after && now.End(after, Given.Whole);
     }
 
     /// <summary>What stands of the draft after a sending.</summary>
-    /// <param name="Read">What was read under the opening of the last sending.</param>
+    /// <param name="Read">What is marked at the level under the opening of the last sending.</param>
     /// <param name="Given">What is marked, the support aside.</param>
     /// <param name="Seen">The items whose pieces the sending brings.</param>
     /// <param name="Late">Whether the page had made this sending, or a later one, before what stands.</param>
-    internal sealed record Taken(ReadItems Read, MarkingForm.Marked Given, HashSet<long> Seen, bool Late)
+    internal sealed record Taken(LevelMarks Read, MarkingForm.Marked Given, HashSet<long> Seen, bool Late)
     {
         /// <summary>What the page of the sending showed as marked before it, when it was joined to what stood; none when the sending stands by itself.</summary>
         public MarkingForm.Marked? Before { get; init; }

@@ -200,6 +200,22 @@ public sealed class OpenedFormsTests
         Assert.Equal(1, written);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpeningTellsTheLevelItRecorded(bool whole)
+    {
+        var opened = new OpenedForm("zqx-ficha");
+        var row = new AnnotationRow(2, 1, "zqx-versao", whole ? null : 3) { Scope = new(3, 3, false, 0), BatchId = whole ? 7 : null };
+
+        _ = await opened.RecordOnceAsync("zqx", () => Task.FromResult(new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.NotRecorded)) { Row = row }));
+        var before = opened.RecordedWhole;
+        _ = await opened.RecordOnceAsync("zqx", () => Task.FromResult(Recorded with { Row = row }));
+
+        Assert.Null(before);
+        Assert.Equal(whole, opened.RecordedWhole);
+    }
+
     [Fact]
     public async Task WhatWroteNothingOrFailedCanBeSentAgain()
     {

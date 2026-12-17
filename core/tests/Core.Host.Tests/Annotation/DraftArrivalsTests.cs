@@ -39,6 +39,17 @@ public sealed class DraftArrivalsTests
     }
 
     [Fact]
+    public void OnlyALaterSendingOfThePageIsAfterTheOneGiven()
+    {
+        arrivals.Add(Last);
+        arrivals.Add(new("zqx-outra", 9));
+
+        Assert.True(arrivals.HasAfter(Last with { Number = 2 }));
+        Assert.False(arrivals.HasAfter(Last));
+        Assert.False(arrivals.HasAfter(new("zqx-nova", 1)));
+    }
+
+    [Fact]
     public async Task WaitEndsAtTheLimitWithoutTheSending() => Assert.False(await arrivals.WaitAsync(Last, Short, TestContext.Current.CancellationToken));
 
     [Fact]

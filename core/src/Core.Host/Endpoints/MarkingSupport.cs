@@ -52,10 +52,11 @@ internal static class MarkingSupport
             form.Read.Show(item, CutOf(item, clearance, opened.GetValueOrDefault(item)));
         }
 
-        if (form.Read.Showed is { } showed)
+        var marked = form.Read.Of(form.Read.Whole);
+        if (marked.Showed is { } showed)
         {
             var marks = AnnotationSupport.Of(showed.Support).Where(mark => !offered.ContainsKey(mark.ItemId)).Concat(AnnotationSupport.Of(form.Given.Support).Where(mark => offered.ContainsKey(mark.ItemId)));
-            form.Read.Showed = showed with { Support = AnnotationSupport.LinesOf(marks.OrderBy(mark => mark.ItemId).ThenBy(mark => mark.Unit)) };
+            marked.Showed = showed with { Support = AnnotationSupport.LinesOf(marks.OrderBy(mark => mark.ItemId).ThenBy(mark => mark.Unit)) };
         }
     }
 
@@ -87,6 +88,22 @@ internal static class MarkingSupport
             var marked = sent.Marked.Contains(SupportList.NameOf(piece));
             return sent.Before is { } before && before.Contains(piece) == marked ? marks.Contains(piece) : marked;
         }
+    }
+
+    /// <summary>The support kept at a level with what its page marked at the other since, which the page takes along when it changes its level.</summary>
+    /// <param name="kept">What is kept at the level.</param>
+    /// <param name="before">What the page showed at the level when it left it.</param>
+    /// <param name="now">What the page shows as it comes back to it.</param>
+    internal static string? Carried(string? kept, MarkingForm.Marked? before, MarkingForm.Marked? now)
+    {
+        if (before?.Support == now?.Support)
+        {
+            return kept;
+        }
+
+        var (left, here) = (AnnotationSupport.Of(before?.Support), AnnotationSupport.Of(now?.Support));
+        var marks = here.Except(left).Concat(AnnotationSupport.Of(kept).Except(left.Except(here))).DistinctBy(SupportList.NameOf);
+        return AnnotationSupport.LinesOf(marks.OrderBy(mark => mark.ItemId).ThenBy(mark => mark.Unit));
     }
 
     /// <summary>The pieces of what a page showed as marked; none when what it showed is not known.</summary>

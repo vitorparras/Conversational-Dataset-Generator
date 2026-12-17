@@ -183,14 +183,15 @@ public sealed partial class MarkingDraftRouteTests
     public async Task PageLoadedAgainWaitsForTheLastSendingOfTheOneBefore()
     {
         await using var world = await MarkingWorld.CreateAsync();
-        var fields = Numbered(1, Marked(await OpeningAsync(world), ["zqx-cat-a"], "zqx-cat-a", "alto"));
+        var shown = await world.ScreenAsync(world.Item);
+        var fields = Numbered(1, Marked(OpeningOf(shown), ["zqx-cat-a"], "zqx-cat-a", "alto"));
 
-        var loading = world.ReloadAsync(world.Item, "zqx-pagina:1");
+        var loading = world.ReloadAsync(world.Item, CookieOf(shown, "zqx-pagina:1"));
         await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
         var waited = !loading.IsCompleted;
         _ = await world.KeepDraftAsync(world.Item, fields);
         var page = (await loading).Page;
-        var again = (await world.ReloadAsync(world.Item, "zqx-pagina:1")).Page;
+        var again = (await world.ReloadAsync(world.Item, CookieOf(shown, "zqx-pagina:1"))).Page;
 
         Assert.True(waited);
         Assert.Equal(["zqx-cat-a", "zqx-cat-a", "alto"], CheckedIn(page));
@@ -202,8 +203,9 @@ public sealed partial class MarkingDraftRouteTests
     public async Task PageLoadedWithoutTheLastMarksSaysSoAndWhatItMarksIsJoinedToThem()
     {
         await using var world = await MarkingWorld.CreateAsync();
-        var before = await OpeningAsync(world);
-        var loaded = await world.ReloadAsync(world.Item, "zqx-pagina:1");
+        var shown = await world.ScreenAsync(world.Item);
+        var before = OpeningOf(shown);
+        var loaded = await world.ReloadAsync(world.Item, CookieOf(shown, "zqx-pagina:1"));
         _ = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(before, ["zqx-cat-a"], "zqx-cat-a", "alto")));
 
         _ = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(OpeningOf(loaded), ["zqx-cat-b"], "zqx-cat-b", axis: null), "zqx-outra"));
@@ -211,6 +213,22 @@ public sealed partial class MarkingDraftRouteTests
         Assert.Contains(NotArrived, loaded.Page, StringComparison.Ordinal);
         Assert.Empty(CheckedIn(loaded.Page));
         Assert.Equal("f|zqx-cat-a\nzqx-cat-b|zqx-cat-b|f|zqx-eixo/alto", await world.ReadDraftsAsync(Kept));
+    }
+
+    // The cookie one person left in the browser names a sending the page of the next who enters in it does not wait for.
+    [DatabaseFact]
+    public async Task PageOfAnotherPersonInTheSameBrowserSaysNothingOfTheMarksOfTheOneBefore()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var other = await world.SecondPersonAsync();
+        var left = CookieOf(await world.ScreenAsync(world.Item), "zqx-pagina:1");
+
+        var own = (await world.ReloadAsync(world.Item, left)).Page;
+        var page = (await world.ReloadAsync(world.Item, left, other)).Page;
+
+        Assert.Contains(NotArrived, own, StringComparison.Ordinal);
+        Assert.DoesNotContain(NotArrived, page, StringComparison.Ordinal);
+        Assert.NotEqual(CookieOf(await world.ScreenAsync(world.Item), "zqx-pagina:1"), CookieOf(await world.ScreenAsync(world.Item, person: other), "zqx-pagina:1"));
     }
 
     // The same form sent again by a reload of the answer records nothing either: it never showed the marks that came.
@@ -349,12 +367,18 @@ public sealed partial class MarkingDraftRouteTests
 
     private static string OpeningOf(Reply reply) => Assert.Single(Opening().Matches(reply.Page)).Groups[1].Value;
 
+    /// <summary>The cookie the page would write as it sends the draft at the place given.</summary>
+    private static string CookieOf(Reply reply, string place) => $"{Assert.Single(DraftCookieName().Matches(reply.Page)).Groups[1].Value}={place}";
+
     /// <summary>The value of every box and option of the form that comes checked, in the order of the page.</summary>
     private static IEnumerable<string> CheckedIn(string page) =>
         Choices().Matches(page[page.IndexOf($"id=\"{MarkingForm.Id}\"", StringComparison.Ordinal)..])
             .Select(choice => choice.Value)
             .Where(choice => choice.Contains(" checked", StringComparison.Ordinal))
             .Select(choice => ValueIn().Match(choice).Groups[1].Value);
+
+    [GeneratedRegex("data-draft-cookie=\"(__Host-rascunho-[0-9a-f]{32})\"")]
+    private static partial Regex DraftCookieName();
 
     [GeneratedRegex("name=\"abertura\" value=\"([0-9a-f]{64})\"")]
     private static partial Regex Opening();

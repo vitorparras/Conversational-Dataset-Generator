@@ -58,7 +58,8 @@ internal static class MarkingScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        return await step(new Reached(desk, new ServedForm(reader, domain, id), outline));
+        var cookie = await desk.DraftCookieAsync(reader, id, context.RequestAborted) ?? DraftCookie.Unread();
+        return await step(new Reached(desk, new ServedForm(reader, domain, id) { DraftCookie = cookie }, outline));
     }
 
     // The decisions of criterion in force now, in the place of the text of the item, which this address never opens; the form beside them is the one the page already has.

@@ -218,8 +218,8 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal Task<Reply> GlossaryScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null) =>
         AnsweredAsync(ScreenPaths.MarkingGlossaryOf(item), fields, person, Token);
 
-    /// <summary>The screen of the item given, loaded again by a browser whose last sending of the draft took the place given.</summary>
-    internal Task<Reply> ReloadAsync(long item, string last) => AnsweredAsync(ScreenPaths.MarkingItemOf(item), fields: null, person: null, Token, $"{DraftCookie.NameOf(item)}={last}");
+    /// <summary>The screen of the item given, loaded again by a browser that holds the cookie given, as the person of the session unless another is given.</summary>
+    internal Task<Reply> ReloadAsync(long item, string cookie, long? person = null) => AnsweredAsync(ScreenPaths.MarkingItemOf(item), fields: null, person, Token, cookie);
 
     private async Task<Reply> AnsweredAsync(string address, IEnumerable<KeyValuePair<string, string>>? fields, long? person, CancellationToken leaving, string? cookie = null)
     {

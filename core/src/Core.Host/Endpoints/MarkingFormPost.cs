@@ -55,7 +55,7 @@ internal static class MarkingFormPost
             MarkingForm.Problem.Expired => Expired(sources, target, given),
             MarkingForm.Problem.OtherPageMarked => OfOtherPage(sources, target, given, form),
             var problem when desk.Forms.Of(opened.Load, target) is { } served =>
-                new Posted(null, new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Suggestion = served.Suggestion, Read = served.Read, Given = given, Refused = problem }),
+                new Posted(null, new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Suggestion = served.Suggestion, Read = served.Read, DraftCookie = target.DraftCookie, Given = given, Refused = problem }),
             _ => Expired(sources, target, given),
         };
     }

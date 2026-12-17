@@ -22,7 +22,7 @@
     else
     {
         <form id="@FormId" method="post" action="@ScreenPaths.MarkingItemOf(Shown.Item)" aria-labelledby="anotacao-titulo" data-wait="anotacao-espera"
-              data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" data-draft-order="@OrderField" data-draft-cookie="@DraftCookie.NameOf(Shown.Item)" data-draft-apart="@LevelField"
+              data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" data-draft-order="@OrderField" data-draft-cookie="@Shown.DraftCookie" data-draft-apart="@LevelField"
               data-query="@($"{MaterialText.OpeningKey}={Shown.Opening}")" novalidate>
             <PageDomain />
             <input type="hidden" name="@OpeningField" value="@Shown.Opening" />
@@ -166,6 +166,9 @@
 
         /// <summary>Whether the page was put together without the last sending the browser made of the draft, which had not arrived.</summary>
         public bool Awaited { get; init; }
+
+        /// <summary>The name of the cookie the page writes the place of its last sending of the draft in.</summary>
+        public string? DraftCookie { get; init; }
 
         /// <summary>What was read under the opening, which the scope shown beside the form comes from.</summary>
         internal ReadItems Read { get; init; } = new();

@@ -60,6 +60,9 @@ internal sealed class MarkingForms
 /// <param name="Batch">The conversation the form is of, which is a batch; none when it is of an item.</param>
 internal sealed record ServedForm(long Reader, int Domain, long? Item, long? Batch = null)
 {
+    /// <summary>The name of the cookie of the draft of the person and the item, which the screen gives; none from anywhere else.</summary>
+    public string? DraftCookie { get; init; }
+
     /// <summary>The clearance of the text of the item when the form was opened, which a span is written with; none when there was no text to read.</summary>
     public long? Clearance { get; init; }
 

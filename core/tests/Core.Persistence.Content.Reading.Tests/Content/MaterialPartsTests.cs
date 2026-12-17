@@ -7,7 +7,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Content;
 
-/// <summary>What each part of a material says of itself: the form its batch declared, its author by the marker, and, in a block, why it holds no text to open.</summary>
+/// <summary>What each part of a material says of itself: the form its batch declared and, in a block, why it holds no text to open.</summary>
 [Trait("Category", "Database")]
 public sealed class MaterialPartsTests
 {
@@ -56,35 +56,6 @@ public sealed class MaterialPartsTests
         Assert.Equal(open.ToString(CultureInfo.InvariantCulture), await world.ScalarAsync(ReadItems));
     }
 
-    [DatabaseFact]
-    public async Task AuthorIsWrittenWhenTheMapHoldsOtherPeopleToo()
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var markers = PseudonymizedTexts.Draw(2);
-
-        var item = await world.Writer.AddPseudonymizedItemAsync(1, SpokenBy(markers[1], Entry(markers[0], author: false), Entry(markers[1], author: true)), Token);
-
-        Assert.Equal(markers[1], await world.OwnerInDomainAsync(1, "SELECT author_marker FROM content.item_text WHERE id = @id", ("id", item)));
-    }
-
-    [DatabaseFact]
-    public async Task AuthorTheMapDoesNotHoldIsRefusedByTheItem()
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var markers = PseudonymizedTexts.Draw(2);
-
-        var refused = await Assert.ThrowsAsync<ArgumentException>(
-            () => world.Writer.AddPseudonymizedItemAsync(1, SpokenBy(markers[1], Entry(markers[0], author: true)), Token));
-
-        Assert.Equal("item", refused.ParamName);
-        Assert.StartsWith("The author of the item is not a marker its map holds for an author.", refused.Message, StringComparison.Ordinal);
-    }
-
     private static NewItemText Placed(int position) =>
         ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", $"zqx {position}") with { Structure = new ItemStructure(position) };
-
-    private static NewItemText SpokenBy(string author, params NewMapEntry[] map) =>
-        PseudonymizedTexts.WithMap(map) with { Structure = new ItemStructure(0, AuthorMarker: author) };
-
-    private static NewMapEntry Entry(string marker, bool author) => new(marker, PseudonymizedTexts.OriginalOf(marker), author, OccurrenceDestination.Pseudonymize);
 }

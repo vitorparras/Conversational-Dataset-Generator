@@ -1,5 +1,7 @@
 using Core.Persistence.Content;
 using Core.Persistence.Content.Reporting;
+using Core.Persistence.Content.Writing;
+using Core.Persistence.Tests.Content;
 using Npgsql;
 
 namespace Core.Persistence.Tests.Reporting;
@@ -23,6 +25,23 @@ public sealed class ReportGuardTests
                     () => new PersonalDataReports(dataSource, TimeProvider.System).RecordAsync(null!, TestContext.Current.CancellationToken))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(
                     () => new PersonalDataReports(dataSource, TimeProvider.System).PageAsync(ContentActor.Person(1), 1, null!, TestContext.Current.CancellationToken))).ParamName,
+            ]);
+    }
+
+    [Fact]
+    public async Task DecisionWithoutItsPartsIsRefusedByName()
+    {
+        using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+        var reports = new ItemReports(dataSource, TimeProvider.System);
+        var replacement = new PseudonymizedReplacement(dataSource, custody.Content, text => [text]);
+        var token = TestContext.Current.CancellationToken;
+
+        Assert.Equal(
+            ["replacement", "decision"],
+            [
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => reports.DecideAsync(null!, new ItemDecision(1, 1, 1, []), token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => reports.DecideAsync(replacement, null!, token))).ParamName,
             ]);
     }
 

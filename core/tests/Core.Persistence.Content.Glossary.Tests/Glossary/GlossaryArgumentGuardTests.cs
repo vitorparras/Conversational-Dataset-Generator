@@ -43,4 +43,20 @@ public sealed class GlossaryArgumentGuardTests
                 Assert.Throws<ArgumentNullException>(() => new ExampleCheck(dataSource, null!)).ParamName,
             ]);
     }
+
+    [Fact]
+    public async Task DoubtWithoutATermIsRefusedByName()
+    {
+        using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+        var doubts = new GlossaryDoubts(dataSource, custody.Content, TimeProvider.System);
+        var token = TestContext.Current.CancellationToken;
+
+        Assert.Equal(
+            ["doubt", "doubt.Term"],
+            [
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => doubts.RaiseAsync(1, 1, null!, token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentException>(() => doubts.RaiseAsync(1, 1, new NewGlossaryDoubt(1, 1, " "), token))).ParamName,
+            ]);
+    }
 }

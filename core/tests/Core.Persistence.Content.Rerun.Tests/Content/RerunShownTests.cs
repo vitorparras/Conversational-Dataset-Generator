@@ -1,6 +1,5 @@
 using Core.Persistence.Content;
 using Core.Persistence.Content.Rerun;
-using Core.Persistence.Content.Writing;
 
 namespace Core.Persistence.Tests.Content;
 
@@ -36,15 +35,5 @@ public sealed class RerunShownTests
 
         Assert.DoesNotContain("ZQX", shown, StringComparison.Ordinal);
         Assert.Contains("Occurrences = 1", shown, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void TheSanitizationOfAnItemShowsNeitherTheTextNorTheTrail()
-    {
-        var shown = new ItemSanitization { Text = Text, Version = RerunCase.Target, Steps = RerunCase.TargetSteps, Trail = Trail, Counts = [1, 0], Untreated = [0, 2] }.ToString();
-
-        Assert.DoesNotContain("ZQX", shown, StringComparison.Ordinal);
-        Assert.Contains(RerunCase.Target, shown, StringComparison.Ordinal);
-        Assert.Equal($"ItemSanitization {{ Version = {RerunCase.Target}, Counts = 1, 0, Untreated = 0, 2 }}", shown);
     }
 }

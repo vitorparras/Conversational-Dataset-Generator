@@ -156,4 +156,16 @@ public sealed class ProtectedContentReadingTests
 
         Assert.Equal(("request", true), (refused.ParamName, refused.Message.StartsWith("The column has no first reading.", StringComparison.Ordinal)));
     }
+
+    [DatabaseFact]
+    public async Task SanitizedTextOfAnItemNotClearedIsWithheld()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("bruto zqx", "sanitizado zqx"), TestContext.Current.CancellationToken);
+        Assert.Equal(1, await world.AsSuperuserAsync("DELETE FROM content.item_cleared WHERE item_id = @id", ("id", item)));
+
+        var read = await world.Reader.ReadAsync(new ContentRead(world.Actor, ContentColumns.SanitizedText, 1, item), TestContext.Current.CancellationToken);
+
+        Assert.Equal((ContentReadOutcome.Withheld, null), (read.Outcome, read.Text));
+    }
 }

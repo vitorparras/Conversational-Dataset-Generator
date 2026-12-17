@@ -1,8 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
+using Npgsql;
 
 namespace Core.Persistence.Tests.Ingestion;
 
@@ -67,4 +69,24 @@ internal static class IngestionWorld
     /// <summary>The batch of the domain of the tests, closed by the system as rejected for the motive.</summary>
     public static Task<BatchResult> RejectAsync(ContentWorld world, long batch, string motive) =>
         BatchesOf(world).RejectAsync(new BatchClosing(Domain, batch, CustodyAuthor.System) { Submitter = Person }, motive, TestContext.Current.CancellationToken);
+
+    /// <summary>Runs the statement as the superuser, with the ordinary triggers off when it goes as a replica, and answers its first value.</summary>
+    [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]
+    public static async Task<object?> AsSuperuserAsync(ContentWorld world, string statement, bool replica, params (string Name, object Value)[] parameters)
+    {
+        await using var connection = await Sql.OpenAsync(world.Database.SuperuserConnectionString);
+        if (replica)
+        {
+            await using var skip = new NpgsqlCommand("SET session_replication_role = replica", connection);
+            _ = await skip.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using var command = new NpgsqlCommand(statement, connection);
+        foreach (var (name, value) in parameters.Where(parameter => statement.Contains("@" + parameter.Name, StringComparison.Ordinal)))
+        {
+            _ = command.Parameters.AddWithValue(name, value);
+        }
+
+        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+    }
 }

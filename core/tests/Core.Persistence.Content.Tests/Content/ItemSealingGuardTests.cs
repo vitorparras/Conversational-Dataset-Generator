@@ -26,4 +26,15 @@ public sealed class ItemSealingGuardTests
 
         Assert.Equal("text", refused.ParamName);
     }
+
+    [Fact]
+    public void AColumnOfAnotherPurposeIsRefusedWithTheReason()
+    {
+        using var custody = SyntheticCustody.Holding("texto-bruto/7/v1");
+        using var sealing = custody.Content.Begin(ContentColumns.ItemKey, 7);
+
+        var refused = Assert.Throws<ArgumentException>(() => sealing.Seal(ContentColumns.Entries, "texto sintetico"));
+
+        Assert.Equal("The key of the row was not drawn for the purpose of the column. (Parameter 'column')", refused.Message);
+    }
 }

@@ -7,12 +7,17 @@ namespace Core.Persistence.Tests.Content;
 
 /// <summary>
 /// An annotation is written only while its target is assigned to its author, judged in the transaction that writes it: an item, or a conversation by at least one of its items. A removal
-/// that commits while the annotation is being written leaves nothing of the annotation, and a broken chain lets neither of the two be written.
+/// that commits while the annotation is being written leaves nothing of the annotation, a broken chain lets neither of the two be written, and an assignment undone at its commit is not told as made.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AnnotationAssignmentTests
 {
     private const string Written = "SELECT (SELECT count(*) FROM content.annotation) + (SELECT count(*) FROM public.custody_event WHERE step = 'annotation_recorded')";
+
+    private const string ConflictAtTheCommit =
+        "CREATE FUNCTION public.zqx_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '40001'; END $f$; "
+        + "CREATE CONSTRAINT TRIGGER zqx_refuses AFTER INSERT ON public.custody_event DEFERRABLE INITIALLY DEFERRED "
+        + "FOR EACH ROW WHEN (NEW.step = 'assignment_made') EXECUTE FUNCTION public.zqx_refuses()";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -89,6 +94,19 @@ public sealed class AnnotationAssignmentTests
         Assert.Equal((AssignmentOutcome.NotRecorded, CustodyOutcome.ChainBroken), (assigned.Outcome, assigned.Refusal?.Outcome));
         Assert.Equal(0L, await world.AsAsync(ContentActor.Of(SystemWork.Assignment), Written));
         Assert.Empty(await world.MineAsync(world.Second));
+    }
+
+    [DatabaseFact]
+    public async Task AssignmentThatMeetsAConflictAtTheCommitIsNotRecorded()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await world.ItemAsync();
+        _ = await world.Content.AsSuperuserAsync(ConflictAtTheCommit);
+
+        var assigned = await world.AssignAsync(item, world.First);
+
+        Assert.Equal((AssignmentOutcome.NotRecorded, CustodyOutcome.Conflict), (assigned.Outcome, assigned.Refusal?.Outcome));
+        Assert.Empty(await world.MineAsync(world.First));
     }
 
     private static Task<AnnotationResult> RecordAsync(AssignmentWorld world, AnnotationRow row) => SeededAnnotations.TryRecordAsync(world.Content.DataSource, row);

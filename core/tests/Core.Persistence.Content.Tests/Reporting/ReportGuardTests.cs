@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Reporting;
 using Npgsql;
 
@@ -12,12 +13,16 @@ public sealed class ReportGuardTests
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
 
         Assert.Equal(
-            ["dataSource", "time", "request"],
+            ["dataSource", "time", "dataSource", "time", "request", "page"],
             [
                 Assert.Throws<ArgumentNullException>(() => new ItemReports(null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new ItemReports(dataSource, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new PersonalDataReports(null!, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new PersonalDataReports(dataSource, null!)).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(
                     () => new PersonalDataReports(dataSource, TimeProvider.System).RecordAsync(null!, TestContext.Current.CancellationToken))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(
+                    () => new PersonalDataReports(dataSource, TimeProvider.System).PageAsync(ContentActor.Person(1), 1, null!, TestContext.Current.CancellationToken))).ParamName,
             ]);
     }
 

@@ -278,9 +278,11 @@ public sealed class CriterionDecisionsTests
     public async Task NothingIsDecidedWithTheChainBroken()
     {
         await using var world = await ContentWorld.CreateAsync();
+        var annotates = await world.PersonAsync("zqx-active");
         await world.BreakTheChainAsync();
 
         _ = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => world.Criteria.RecordAsync(1, Curator, First, Token));
+        Assert.Equal(CriterionOutcome.NotCuration, await world.Criteria.RecordAsync(1, annotates, First, Token));
 
         Assert.Equal(0L, await world.InDomainAsync(1, Count));
     }

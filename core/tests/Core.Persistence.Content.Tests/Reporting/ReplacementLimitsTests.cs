@@ -23,6 +23,7 @@ public sealed class ReplacementLimitsTests
         var missing = await PseudonymizedReplacement.HoldAsync(transaction.AsCustodyScope(), (1, without), Token);
 
         Assert.Equal((world.Item, null), (held?.ItemId, missing));
+        Assert.Null(await PseudonymizedReplacement.HoldAsync(transaction.AsCustodyScope(), (1, long.MaxValue), Token));
     }
 
     [DatabaseFact]

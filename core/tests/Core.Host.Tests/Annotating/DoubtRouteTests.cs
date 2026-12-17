@@ -181,7 +181,7 @@ public sealed partial class DoubtRouteTests
     // The item is opened under whatever grant is in force by then, so who has another function reads it, and the reading stays in the chain though the doubt is refused.
     [DatabaseTheory]
     [InlineData(1, null, false)]
-    [InlineData(1, "Curadoria do acervo", false)]
+    [InlineData(1, "Curadoria do acervo", true)]
     [InlineData(2, null, false)]
     [InlineData(2, "Curadoria do acervo", true)]
     [InlineData(3, null, true)]

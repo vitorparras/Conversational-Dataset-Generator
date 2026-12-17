@@ -62,6 +62,42 @@ public sealed class AnnotationScreenTests(BrowserFixture browser, ReversalHostFi
         Assert.Equal("same page", await tab.Page.EvaluateAsync<string>("() => window.zqxMark"));
     }
 
+    [Fact]
+    public async Task ScopeChangesItsWordsInTheSamePlaceWhenABlockIsSwappedIn()
+    {
+        var items = await reversal.Case.ConversationAsync(Messages);
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.MarkingItemOf(items[0]));
+        var scope = tab.Page.Locator($"#{ScopeNote.Id}");
+        await Expect(scope).ToContainTextAsync("0 de 9 itens lidos");
+        _ = await scope.EvaluateAsync("said => { said.dataset.mark = 'zqx-marcado'; }");
+
+        await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Abrir o bloco" }).ClickAsync();
+
+        await Expect(scope).ToContainTextAsync("4 de 9 itens lidos");
+        await Expect(scope).ToHaveAttributeAsync("data-mark", "zqx-marcado");
+    }
+
+    [Fact]
+    public async Task MenuClosedOnAPhoneStaysClosedWhenTheAnswerTakesTheWholePage()
+    {
+        var items = await reversal.Case.ConversationAsync(Messages);
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Annotator, ScreenPaths.MarkingItemOf(items[0]));
+        await tab.Page.SetViewportSizeAsync(EmptyingPages.PhoneWidth, EmptyingPages.PhoneHeight);
+        _ = await tab.Page.EvaluateAsync("() => { location.hash = 'cabecalho-menu'; }");
+        _ = await tab.Page.ReloadAsync();
+        await Expect(tab.Page.Locator("#cabecalho-abrir")).ToHaveAttributeAsync("aria-expanded", "true");
+        await tab.Page.Locator("#cabecalho-abrir").ClickAsync();
+        await Expect(tab.Page.Locator("#cabecalho-menu")).ToBeHiddenAsync();
+        await using var account = await tab.Page.Context.APIRequest.GetAsync(ScreenPaths.Account);
+        await tab.Page.RouteAsync($"**{ScreenPaths.MarkingItemOf(items[0])}", route => route.FulfillAsync(new() { Response = account }));
+
+        await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Abrir o bloco" }).ClickAsync();
+
+        await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = AccountScreen.Title, Level = 1 })).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator("#cabecalho-abrir")).ToHaveAttributeAsync("aria-expanded", "false");
+        await Expect(tab.Page.Locator("#cabecalho-menu")).ToBeHiddenAsync();
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

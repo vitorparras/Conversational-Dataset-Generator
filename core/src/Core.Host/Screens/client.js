@@ -74,6 +74,16 @@
         target.focus();
     }
 
+    // What the page says in place outside the region changes only its words, since a screen reader says the change of a text it already had and not a new one.
+    function sayInPlace(received) {
+        document.querySelectorAll("[data-live]").forEach(function (said) {
+            var now = received.getElementById(said.id);
+            if (now && now.textContent !== said.textContent) {
+                said.textContent = now.textContent;
+            }
+        });
+    }
+
     function swapIn(id, received) {
         var region = received.getElementById(id);
         var current = document.getElementById(id);
@@ -83,6 +93,7 @@
         current.replaceWith(document.adoptNode(region));
         draft.page += 1;
         focusIn(region);
+        sayInPlace(received);
         return true;
     }
 

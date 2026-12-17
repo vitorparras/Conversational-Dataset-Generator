@@ -246,16 +246,20 @@ public sealed class OpenedFormsTests
     [Fact]
     public async Task ThreeContentsAtOnceNeverShareTheRefusalOfTheFirst()
     {
-        var opened = new OpenedForm("zqx-ficha");
-        var held = new TaskCompletionSource<MarkingAnswer>();
+        // Which sending goes on first is up to the runtime, so every order has many chances to happen.
+        for (var round = 0; round < 2000; round++)
+        {
+            var opened = new OpenedForm("zqx-ficha");
+            var held = new TaskCompletionSource<MarkingAnswer>();
 
-        var first = opened.RecordOnceAsync("zqx-um", () => held.Task);
-        var second = opened.RecordOnceAsync("zqx-dois", () => Task.FromResult(Recorded));
-        var third = opened.RecordOnceAsync("zqx-tres", () => Task.FromResult(Recorded));
-        held.SetResult(new MarkingAnswer(AnnotationDefect.PrincipalMissing, null));
+            var first = opened.RecordOnceAsync("zqx-um", () => held.Task);
+            var second = opened.RecordOnceAsync("zqx-dois", () => Task.FromResult(Recorded));
+            var third = opened.RecordOnceAsync("zqx-tres", () => Task.FromResult(Recorded));
+            held.SetResult(new MarkingAnswer(AnnotationDefect.PrincipalMissing, null));
 
-        Assert.Equal([Recorded, Recorded], [await second, await third]);
-        Assert.Equal(AnnotationDefect.PrincipalMissing, (await first).Defect);
+            Assert.Equal([Recorded, Recorded], [await second, await third]);
+            Assert.Equal(AnnotationDefect.PrincipalMissing, (await first).Defect);
+        }
     }
 
     [Fact]

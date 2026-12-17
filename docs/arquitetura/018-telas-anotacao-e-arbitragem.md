@@ -121,7 +121,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   uma gravação do mesmo alvo não deixa rascunho; o que chega depois dela é trabalho novo.
 - Os envios do mesmo item são guardados um de cada vez, na ordem em que chegam, também o do
   formulário recusado, que guarda também o apoio que outra aba marcou enquanto ele esperava a vez. O
-  envio cujo corpo para de chegar é recusado com 408 pelo servidor antes de tomar a vez.
+  envio cujo corpo para de chegar é interrompido pelo servidor antes de tomar a vez.
 - A página recarregada logo depois de uma marca espera o envio que está sendo guardado.
 
 ## O material inteiro e o escopo na N2 (#129)

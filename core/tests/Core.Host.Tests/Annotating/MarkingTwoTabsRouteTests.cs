@@ -100,7 +100,7 @@ public sealed partial class MarkingTwoTabsRouteTests
     public async Task ItemEmptiedAfterTheFormWasOpenedIsRecordedWithoutSupportAndRefusedWithIt()
     {
         await using var world = await MarkingWorld.CreateAsync();
-        var (_, items) = await world.MaterialAsync("conversation", ["zqx parte um.", "zqx parte dois."]);
+        var (_, items) = await world.MaterialAsync("conversation", ["zqx parte um. zqx fim.", "zqx parte dois."]);
         var page = await world.ScreenAsync(items[0], leaving: Token);
         var block = await world.ScreenAsync(items[0], [new(MaterialText.OpeningKey, OpeningOf(page)), new(MaterialText.BlockKey, "1"), new(MaterialText.SeenKey, "0")], leaving: Token);
         var opening = OpeningOf(block);
@@ -113,6 +113,7 @@ public sealed partial class MarkingTwoTabsRouteTests
         var whole = await world.ScreenAsync(items[0], [.. Marked(opening, "zqx-cat-a"), new(SupportList.SeenField, items[0].ToString(CultureInfo.InvariantCulture))], leaving: Token);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.BadRequest, HttpStatusCode.SeeOther), (block.Status, supported.Status, whole.Status));
+        Assert.Contains(piece, block.Page, StringComparison.Ordinal);
         Assert.Empty(refused);
         Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
     }

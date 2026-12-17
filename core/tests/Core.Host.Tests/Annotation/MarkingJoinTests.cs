@@ -62,7 +62,7 @@ public sealed class MarkingJoinTests
                 Standing with { Axes = Axes(("zqx-eixo", "zqx-dois")) },
                 Standing with { Axes = Axes(("zqx-eixo", "zqx-um"), ("zqx-outro", "zqx-um")) },
             ],
-            other => Assert.False(MarkingJoin.Same(Standing, other)));
+            other => Assert.Equal((false, false), (MarkingJoin.Same(Standing, other), MarkingJoin.Same(other, Standing))));
     }
 
     private static MarkingForm.Marked Marked(IReadOnlyList<string> choices, string? principal, params (string Axis, string Value)[] axes) => new(choices, principal, Axes(axes));

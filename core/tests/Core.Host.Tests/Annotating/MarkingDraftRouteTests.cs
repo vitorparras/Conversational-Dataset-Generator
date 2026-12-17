@@ -293,6 +293,20 @@ public sealed partial class MarkingDraftRouteTests
         Assert.Equal("1", await world.ReadDraftsAsync(Rows));
     }
 
+    // Neither the openings nor what stood of the draft are remembered: only the database has the marks of the other page.
+    [DatabaseFact]
+    public async Task SendingAfterARestartTakesNoMarkOfAnotherPageAway()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (one, other) = (await OpeningAsync(world), await OpeningAsync(world));
+        _ = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(other, ["zqx-cat-a"], "zqx-cat-a", "alto"), "zqx-outra"));
+        world.Restart();
+
+        _ = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(one, ["zqx-cat-b"], "zqx-cat-b", axis: null)));
+
+        Assert.Equal("f|zqx-cat-a\nzqx-cat-b|zqx-cat-b|f|zqx-eixo/alto", await world.ReadDraftsAsync(Kept));
+    }
+
     [DatabaseFact]
     public async Task DraftReopenedUnderAnotherVersionOfTheTaxonomyComesBackWithoutTheValueAndTheReasonItDoesNotHave()
     {

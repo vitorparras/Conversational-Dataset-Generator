@@ -127,8 +127,13 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   que esse carregamento não mostrou depois dele.
 - O envio de uma página se junta ao que outra página do mesmo item marcou: muda só o que ela mudou
   desde o que mostrou. Com a abertura já esquecida pelo servidor, ele só acrescenta, sem desmarcar.
+  Depois de uma gravação, a página que ficou aberta leva ao rascunho novo tudo o que ela marca.
 - A gravação encerra o rascunho do seu alvo, e o envio atrasado de antes dela não o traz de volta. A
-  do material inteiro deixa o rascunho da mensagem como está, e o atrasado se soma a ele.
+  do material inteiro deixa como está o rascunho que ainda é da mensagem, e o atrasado se soma
+  a ele.
+- Há um rascunho só por pessoa e item. Escolher "material inteiro" numa página já o envia nesse
+  nível, com o que outra página marcou na mensagem, e a gravação do material o encerra; antes dela,
+  o formulário volta com as marcas que a página não mostrou.
 - Se chegaram marcas que a página não mostrou, a gravação não grava na primeira vez: o formulário
   volta com as marcas das duas páginas e o aviso, e o segundo envio grava. A gravação do material
   inteiro não é barrada por marcas do rascunho da mensagem.

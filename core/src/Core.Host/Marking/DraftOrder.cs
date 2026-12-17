@@ -29,6 +29,9 @@ internal sealed class DraftOrder
     /// <summary>What stands of the draft; none when nothing was sent since it last ended.</summary>
     internal Standing? Last { get; private set; }
 
+    /// <summary>How many drafts ended so far, which tells a page shown with one of them from the pages of the one that stands.</summary>
+    internal int Ends { get; private set; }
+
     /// <summary>The place the sending says it has; none when it says none, or one that is not understood.</summary>
     internal static Place? PlaceOf(string? sent)
     {
@@ -56,8 +59,12 @@ internal sealed class DraftOrder
         {
             recordedOf = new(lastOf);
             shown.Clear();
+            Ends++;
         }
     }
+
+    /// <summary>The draft the database keeps stands when no sending of it is remembered, as after a restart, so that the next one is joined to it.</summary>
+    internal void Resume(ReadItems read, MarkingForm.Marked draft) => Last ??= new(read, draft, recorded);
 
     /// <summary>The page was loaded again without the sending of the place given, which is of the draft that stood then, and of none after a recording.</summary>
     internal void Await(Place place, Recordings now)

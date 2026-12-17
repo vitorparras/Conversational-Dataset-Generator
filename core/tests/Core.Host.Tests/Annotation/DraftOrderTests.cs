@@ -144,6 +144,35 @@ public sealed class DraftOrderTests
         Assert.Null(taken.Before);
     }
 
+    // The server started again: the marks another page left in the database stay.
+    [Fact]
+    public void SendingIsJoinedToTheDraftOfTheDatabaseWhenNoneIsRemembered()
+    {
+        read.Showed = MarkingForm.Marked.Nothing;
+        order.Follow(Nothing, drafted: true);
+        order.Resume(read, Older);
+
+        var taken = order.Take(new(Page, 1), read, MarkingForm.Marked.Nothing with { Reason = "zqx-motivo" }, [7]);
+        order.Resume(read, Newer);
+
+        Assert.Equal((Older.Principal, "zqx-motivo"), (taken.Given.Principal, taken.Given.Reason));
+        Assert.Same(taken.Given, order.Last?.Given);
+    }
+
+    [Fact]
+    public void WhatThePageShowedOfADraftThatEndedIsAllItsOwnInTheNextOne()
+    {
+        var (before, reloaded) = (new ReadItems { Order = order, Showed = Older }, new ReadItems { Order = order });
+        _ = order.Take(new(Page, 1), before, Older, [7]);
+        order.Follow(new(5, 5), drafted: false);
+        _ = order.Take(new(Other, 1), reloaded, MarkingForm.Marked.Nothing with { Reason = "zqx-motivo" }, [7]);
+
+        var taken = order.Take(new(Page, 2), before, Older, [7]);
+
+        Assert.Equal((Older.Principal, "zqx-motivo"), (taken.Given.Principal, taken.Given.Reason));
+        Assert.Equal(1, order.Ends);
+    }
+
     // The page sends again, with the number it had, what the connection dropped.
     [Theory]
     [InlineData(1)]

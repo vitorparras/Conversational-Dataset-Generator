@@ -31,7 +31,7 @@ Na recarga, o servidor espera por até 2 segundos o envio que o cookie nomeia; s
 página abre com o aviso. O servidor confere sessão, função, domínio e atribuição, guarda só
 identificador da taxonomia em vigor e junta o que cada página mudou ao que outra marcou. A gravação
 que encontra marcas que a página não mostrou devolve o formulário com tudo junto e grava no segundo
-envio. A do material inteiro não encerra o rascunho de uma mensagem. O resto da
+envio. A do material inteiro não encerra o rascunho que ainda é de uma mensagem. O resto da
 [0010](0010-tecnologia-da-interface.md) e da [0052](0052-montagem-das-telas.md) continua valendo.
 
 ## Alternativas recusadas
@@ -49,8 +49,9 @@ Toda mudança vira um pedido e uma escrita no banco. Sem script não há rascunh
 piora: fora da gravação, o envio falha em silêncio, e o marcado desde o último envio aceito se perde
 se a página fechar. A recarga com envio perdido demora até 2 segundos a mais e repete o aviso até
 outro envio chegar ou o cookie vencer, também sem falta de marca se o servidor reiniciou. Ela espera
-só o último envio, não os anteriores de outro bloco. A marca que chega entre a conferência e a
-gravação some com o rascunho.
+só o último envio, não os anteriores de outro bloco, e não avisa do que chegou e o banco recusou. A
+marca que chega entre a conferência e a gravação some com o rascunho. O rascunho é um por pessoa e
+item: escolher "material inteiro" numa página leva para esse nível o que outra marcou na mensagem.
 
 ## O que reabre esta decisão
 

@@ -332,15 +332,15 @@ public sealed partial class AnnotationSupportRouteTests
         Assert.Equal([$"{items[0]}", $"{items[1]}"], (await world.ReadAsync(Supports)).Select(mark => mark.Split('|')[0]));
     }
 
-    // One tab marks the message, and the other records the whole material.
+    // One tab marks the message, and the other, which never showed those marks, records the whole material.
     [DatabaseFact]
     public async Task RecordingOfTheWholeLeavesTheDraftOfTheItemAndALateSendingIsAddedToIt()
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("conversation", Parts(2));
         var one = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
-        _ = await world.KeepDraftAsync(items[0], [.. Draft(one, MarkingForm.ItemLevel, [items[0]], $"{items[0]}:1"), new(MarkingForm.OrderField, "zqx-pagina:2")]);
         var other = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(one, MarkingForm.ItemLevel, [items[0]], $"{items[0]}:1"), new(MarkingForm.OrderField, "zqx-pagina:2")]);
         var recorded = await world.ScreenAsync(items[0], Marked(other, MarkingForm.WholeLevel, items), leaving: Token);
 
         _ = await world.KeepDraftAsync(items[0], [.. Draft(one, MarkingForm.ItemLevel, items, $"{items[1]}:1"), new(MarkingForm.OrderField, "zqx-pagina:1")]);

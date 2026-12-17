@@ -160,7 +160,7 @@ internal static class MarkingDraftEndpoint
         AxisValues = Lines(marked.Axes.Select(axis => $"{axis.Key}/{axis.Value}")),
     };
 
-    private static MarkingForm.Marked MarkedOf(AnnotationDraft draft) =>
+    internal static MarkingForm.Marked MarkedOf(AnnotationDraft draft) =>
         new(
             draft.Categories?.Split('\n') ?? [],
             draft.PrincipalTied ? MarkingForm.Tie : draft.Principal,

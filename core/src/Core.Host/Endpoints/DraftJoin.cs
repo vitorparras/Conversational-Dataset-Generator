@@ -34,6 +34,10 @@ internal static class DraftJoin
         {
             var known = await asked;
             read.Order.Follow(known.Recordings, known.Draft is not null);
+            if (known.Draft is { } found && sources.Marking?.InForce.Of(target.Domain) is { Taxonomy: var taxonomy })
+            {
+                read.Order.Resume(read, MarkingDraftEndpoint.Fitting(MarkingDraftEndpoint.MarkedOf(found), taxonomy));
+            }
         }
 
         var earlier = read.Order.Last?.Read ?? read;

@@ -11,6 +11,8 @@ internal sealed class ReadItems
 
     private readonly ConcurrentDictionary<long, IReadOnlyList<AnnotationSupport>> cuts = new();
 
+    private (MarkingForm.Marked? Marks, int Ends) showed;
+
     /// <summary>The items read so far, each once.</summary>
     internal IReadOnlyCollection<long> Snapshot() => [.. items.Keys];
 
@@ -29,8 +31,13 @@ internal sealed class ReadItems
     /// <summary>The support as it was last sent, or as the draft had it when the form was opened; none when there was none.</summary>
     internal string? Support { get; set; }
 
-    /// <summary>What the page of the opening shows as marked, or sent last, which tells what it changes next; none until it is shown.</summary>
-    internal MarkingForm.Marked? Showed { get; set; }
+    /// <summary>What the page of the opening shows as marked, or sent last, which tells what it changes next; none until it is shown. Of a draft that ended since, nothing: what the page
+    /// still marks is then all its own, and goes whole into the next draft.</summary>
+    internal MarkingForm.Marked? Showed
+    {
+        get => showed.Marks is null || showed.Ends == Order.Ends ? showed.Marks : MarkingForm.Marked.Nothing;
+        set => showed = (value, Order.Ends);
+    }
 
     /// <summary>The order of the sendings of the draft, the same for every form the person has of the item.</summary>
     internal DraftOrder Order { get; set; } = new();

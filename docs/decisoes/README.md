@@ -100,7 +100,8 @@ deliberada e justificada.
 | [0083](0083-principal-derivada-gravada-como-valor.md) | A principal derivada do empate é gravada como valor | Decisão vigente |
 | [0084](0084-o-que-a-camada-de-cliente-faz.md) | O que a camada de cliente faz, com o envio do rascunho | Substituída por 0086 |
 | [0085](0085-a-curadoria-decide-o-relato.md) | A Curadoria decide o relato de dado pessoal | Decisão vigente |
-| [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) | O que a camada de cliente faz, com o cookie do último envio do rascunho | Decisão vigente |
+| [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) | O que a camada de cliente faz, com o cookie do último envio do rascunho | Substituída por 0087 quanto ao rascunho único da pessoa no item |
+| [0087](0087-rascunho-por-nivel.md) | O rascunho da anotação é um por pessoa, item e nível | Decisão vigente |
 
 ## Formato
 

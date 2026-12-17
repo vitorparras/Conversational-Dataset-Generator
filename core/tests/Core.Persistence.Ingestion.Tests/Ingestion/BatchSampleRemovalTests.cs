@@ -95,6 +95,7 @@ public sealed class BatchSampleRemovalTests
             var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
             while ((long)(await world.AsSuperuserAsync(Waiting))! == 0)
             {
+                ChainContention.FailIfEnded(running);
                 Assert.True(DateTimeOffset.UtcNow < deadline, "The step did not wait for the turn of the batch.");
                 await Task.Delay(50, TestContext.Current.CancellationToken);
             }

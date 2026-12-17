@@ -6,7 +6,7 @@
 - Piso: 90 %
 - Crítica: sim
 - Fase: 7
-- Partes da mutação: 6
+- Partes da mutação: 10
 - Motivo: Guarda as entradas e as dúvidas do glossário, seladas e só de inclusão, e recusa a entrada
   cujo exemplo aparece inteiro no material do domínio; cada leitura dessa busca é um evento da
   cadeia antes de o texto ser aberto (requisito 019); separada de

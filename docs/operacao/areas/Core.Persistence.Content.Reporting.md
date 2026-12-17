@@ -6,7 +6,7 @@
 - Piso: 90 %
 - Crítica: sim
 - Fase: 7
-- Partes da mutação: 2
+- Partes da mutação: 4
 - Motivo: Guarda a fila dos relatos de dado pessoal e, na confirmação, troca o trecho por um
   marcador e fecha os relatos do item, com os eventos na mesma transação (requisito 019); separada
   de `Core.Persistence.Content` para que cada mutante rode só os testes dela, dentro do teto da 017.

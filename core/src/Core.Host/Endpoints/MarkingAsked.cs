@@ -12,7 +12,8 @@ internal static class MarkingAsked
     private const int LongestSearch = 200;
 
     /// <summary>What the post asks, kept only when it holds: a block past the last, an author the material does not hold or a blank search is as if not asked. The address asks nothing.</summary>
-    // Only the button of the search opens more than a block; the term a block posts only marks the findings of that block. The search starts from the block open only when it cannot open every item.
+    // Only the button of the search opens more than a block; the term a block posts only marks the findings of that block. The search starts from the block open only when it cannot open every item,
+    // and in another order or of another author that block is the first one with an item of it.
     internal static MaterialText.View ViewOf(long id, MaterialOutline outline, IFormCollection? form)
     {
         string Asked(string key) => form?[key].ToString() ?? string.Empty;
@@ -20,7 +21,8 @@ internal static class MarkingAsked
         var author = authors.FirstOrDefault(marker => string.Equals(marker, Asked(MaterialText.AuthorKey), StringComparison.Ordinal));
         var newestFirst = string.Equals(Asked(MaterialText.OrderKey), MaterialText.NewestFirst, StringComparison.Ordinal);
         var parts = MaterialBlocks.Ordered(outline.Parts, newestFirst, author);
-        var asked = int.TryParse(Asked(MaterialText.BlockKey), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0;
+        var open = form?[MaterialText.OpenKey].OfType<string>().ToHashSet(StringComparer.Ordinal) ?? [];
+        var asked = MaterialBlocks.FirstOf(parts, open) ?? (int.TryParse(Asked(MaterialText.BlockKey), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0);
         var search = TextOpening.Of(Asked(MaterialText.SearchKey).Trim(), LongestSearch);
         var term = search.Length == 0 ? null : search;
         var pressed = string.Equals(Asked(MaterialText.ActKey), MaterialText.SearchAct, StringComparison.Ordinal);

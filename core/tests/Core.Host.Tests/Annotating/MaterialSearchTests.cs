@@ -57,6 +57,27 @@ public sealed class MaterialSearchTests
     public void SearchKeepsTheBlockOpenOnlyWhenItCannotOpenEveryItem(int items, string term, int block) =>
         Assert.Equal(block, Asked(items, 3, (MaterialText.SearchKey, term), (MaterialText.ActKey, MaterialText.SearchAct)).Block);
 
+    // Block 3 holds the items 108 to 111: from the newest, the last of them is the first of block 48, whatever number the page had.
+    [Theory]
+    [InlineData(MaterialText.NewestFirst, "", 48)]
+    [InlineData("", "", 3)]
+    [InlineData("", Second, 2)]
+    public void SearchInAnotherOrderOrOfAnotherAuthorStartsFromWhatWasOpen(string order, string author, int block)
+    {
+        (string, string)[] asked = [(MaterialText.SearchKey, "zqx"), (MaterialText.ActKey, MaterialText.SearchAct), (MaterialText.OrderKey, order), (MaterialText.AuthorKey, author)];
+
+        Assert.Equal(block, Asked(author.Length == 0 ? 201 : 402, 3, ["108", "109", "110", "111"], asked).Block);
+    }
+
+    [Fact]
+    public async Task SearchPostsTheItemsOfTheBlockItIsAskedFrom()
+    {
+        var page = await ScreenPattern.DocumentAsync(
+            typeof(MaterialText), new Dictionary<string, object?> { [nameof(MaterialText.Shown)] = new MaterialText.View(100, "conversation", Parts(201), 3) });
+
+        Assert.Equal(["108", "109", "110", "111"], page.QuerySelectorAll($"[role=search] input[name={MaterialText.OpenKey}]").Select(item => item.GetAttribute("value")));
+    }
+
     [Fact]
     public async Task SearchThatOpensEveryItemSaysNothingOfALimit()
     {
@@ -97,9 +118,12 @@ public sealed class MaterialSearchTests
         Assert.Equal(new string('z', 199), Asked(1, 1, (MaterialText.SearchKey, new string('z', 199) + "😀")).Search);
 
     /// <summary>What the screen would show of a conversation of two authors in turns, asked with the fields given from the block given.</summary>
-    private static MaterialText.View Asked(int items, int block, params (string Key, string Value)[] fields)
+    private static MaterialText.View Asked(int items, int block, params (string Key, string Value)[] fields) => Asked(items, block, [], fields);
+
+    private static MaterialText.View Asked(int items, int block, string[] open, (string Key, string Value)[] fields)
     {
         var form = fields.Append((Key: MaterialText.BlockKey, Value: block.ToString(CultureInfo.InvariantCulture))).ToDictionary(field => field.Key, field => new StringValues(field.Value));
+        form[MaterialText.OpenKey] = open;
         return MarkingAsked.ViewOf(100, new MaterialOutline(9, Parts(items)), new FormCollection(form));
     }
 

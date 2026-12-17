@@ -104,7 +104,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 ## O rascunho da N2 (#128)
 
 - A cada mudança, a página envia o formulário em segundo plano para `/anotar/itens/{id}/rascunho`,
-  por PUT, sem esperar resposta ([0084](../decisoes/0084-o-que-a-camada-de-cliente-faz.md)). O
+  por PUT, sem esperar resposta ([0086](../decisoes/0086-cookie-do-ultimo-envio-do-rascunho.md)). O
   servidor guarda um rascunho por pessoa e item: só identificadores da taxonomia, a opção de não
   decidir e a posição dos trechos de apoio, nunca texto do material. O formulário
   recusado também fica como rascunho.
@@ -124,11 +124,23 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   envio cujo corpo para de chegar é interrompido pelo servidor antes de tomar a vez.
 - Cada carregamento da página tem um nome próprio e conta os seus envios do rascunho. O que chega
   depois de um mais novo do mesmo carregamento não muda o marcado: só acrescenta o apoio dos itens
-  que nada mais novo mostrou, e a tela não avisa nada. Se, depois desse mais novo, outro
-  carregamento já mandou o seu, o marcado que vale é o dele; se a anotação já foi gravada, o
-  atrasado não deixa rascunho. Nos outros envios de carregamentos diferentes, ou com a abertura já
-  esquecida pelo servidor, vale a ordem de chegada.
-- A página recarregada logo depois de uma marca espera o envio que está sendo guardado.
+  que esse carregamento não mostrou depois dele.
+- O envio de uma página se junta ao que outra página do mesmo item marcou: muda só o que ela mudou
+  desde o que mostrou. Com a abertura já esquecida pelo servidor, ele só acrescenta, sem desmarcar.
+  Depois de uma gravação, a página que ficou aberta leva ao rascunho novo tudo o que ela marca.
+- A gravação encerra o rascunho do seu alvo, e o envio atrasado de antes dela não o traz de volta. A
+  do material inteiro deixa como está o rascunho que ainda é da mensagem, e o atrasado se soma
+  a ele.
+- Há um rascunho só por pessoa e item. Escolher "material inteiro" numa página já o envia nesse
+  nível, com o que outra página marcou na mensagem, e a gravação do material o encerra; antes dela,
+  o formulário volta com as marcas que a página não mostrou.
+- Se chegaram marcas que a página não mostrou, a gravação não grava na primeira vez: o formulário
+  volta com as marcas das duas páginas e o aviso, e o segundo envio grava. A gravação do material
+  inteiro não é barrada por marcas do rascunho da mensagem.
+- A página recarregada logo depois de uma marca espera por até 2 segundos o último envio da
+  anterior, que um cookie nomeia sem levar marca. Se ele não chega, ela abre com o aviso "As últimas
+  marcas ainda não chegaram; recarregue."
+- A gravação não espera os envios do rascunho que estão à frente dela.
 
 ## O material inteiro e o escopo na N2 (#129)
 
@@ -177,7 +189,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 ## Observações
 
 - O atalho por categoria é a razão da camada de cliente, que não tem regra de decisão; a lista do
-  que ela faz está na [0084](../decisoes/0084-o-que-a-camada-de-cliente-faz.md). É o que o teste de
+  que ela faz está na [0086](../decisoes/0086-cookie-do-ultimo-envio-do-rascunho.md). É o que o teste de
   navegador (#590) protege.
 - A troca de região nunca recria o formulário em andamento, para consultar o manual sem perder o
   que não foi submetido (requisito 033).

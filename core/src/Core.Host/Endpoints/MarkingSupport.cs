@@ -4,7 +4,6 @@ using Core.Boundary.Text;
 using Core.Host.Marking;
 using Core.Host.Screens;
 using Core.Persistence.Content;
-using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Reading;
 
 namespace Core.Host.Endpoints;
@@ -45,39 +44,24 @@ internal static class MarkingSupport
             ? [.. SupportUnits.Of(text, new TextBoundaries()).Select(unit => new AnnotationSupport(item, unit.Number, unit.Start, unit.End, current))]
             : [];
 
-    /// <summary>Keeps the cut of each item offered under the opening of the form: the last one shown is the one its marks are read against.</summary>
-    internal static void Show(ReadItems read, IReadOnlyDictionary<long, long?> offered, IReadOnlyDictionary<long, ContentReadResult> opened)
+    /// <summary>Keeps the cut of each item offered under the opening of the form: the last one shown is the one its marks are read against, and its boxes show the marks of the draft now.</summary>
+    internal static void Show(MarkingForm.View form, IReadOnlyDictionary<long, long?> offered, IReadOnlyDictionary<long, ContentReadResult> opened)
     {
         foreach (var (item, clearance) in offered)
         {
-            read.Show(item, CutOf(item, clearance, opened.GetValueOrDefault(item)));
+            form.Read.Show(item, CutOf(item, clearance, opened.GetValueOrDefault(item)));
+        }
+
+        if (form.Read.Showed is { } showed)
+        {
+            var marks = AnnotationSupport.Of(showed.Support).Where(mark => !offered.ContainsKey(mark.ItemId)).Concat(AnnotationSupport.Of(form.Given.Support).Where(mark => offered.ContainsKey(mark.ItemId)));
+            form.Read.Showed = showed with { Support = AnnotationSupport.LinesOf(marks.OrderBy(mark => mark.ItemId).ThenBy(mark => mark.Unit)) };
         }
     }
 
     /// <summary>What was read under the opening the form names; none when the opening is not known.</summary>
     internal static ReadItems? ReadOf(MarkingSources sources, ServedForm target, IFormCollection form) =>
         sources.Opened?.Of(form[MarkingForm.OpeningField].ToString(), target) is { } opened ? sources.Marking?.Forms.Of(opened.Load, target)?.Read : null;
-
-    /// <summary>The support as it stands with what the form sent: the marks kept in the draft, or of the last sending when it was not kept, with those of the block
-    /// the page shows put as they came. With no draft it is the one read before, when there is one: a recording takes the draft with it.</summary>
-    internal static async Task<string?> SentAsync(MarkingSources sources, ServedForm target, IFormCollection form, CancellationToken cancellationToken, string? before = null)
-    {
-        var read = ReadOf(sources, target, form);
-        if (read is { Unkept: true })
-        {
-            return Merged(read.Support, read, SentOf(form));
-        }
-
-        var draft = await DraftOfAsync(sources, target, cancellationToken);
-        return Merged(draft is null ? before : draft.Support, read, SentOf(form));
-    }
-
-    /// <summary>The support of the draft of the person on the item; none when there is none.</summary>
-    internal static async Task<string?> DraftedAsync(MarkingSources sources, ServedForm target, CancellationToken cancellationToken) =>
-        (await DraftOfAsync(sources, target, cancellationToken))?.Support;
-
-    private static async Task<AnnotationDraft?> DraftOfAsync(MarkingSources sources, ServedForm target, CancellationToken cancellationToken) =>
-        sources.Drafts is { } drafts && target.Item is { } item ? await drafts.OfAsync(target.Domain, target.Reader, item, cancellationToken) : null;
 
     /// <summary>What the form sent of the support, judged by nothing.</summary>
     internal static Sent SentOf(IFormCollection form)
@@ -86,17 +70,31 @@ internal static class MarkingSupport
         return new([.. seen], [.. form[SupportList.Field].OfType<string>()], form[SupportList.RemoveField]);
     }
 
-    /// <summary>The marks kept with those sent: of an item the page shows, the pieces of its cut that came marked; of any other, as they were. A mark whose text changed since is in no
-    /// cut, so it stays until it is removed or its piece is marked again; with the cut lost in a restart, what was kept and is still marked stays.</summary>
+    /// <summary>The marks kept with those sent: of an item the page shows, the pieces of its cut that came marked, or only the ones it changed when what it showed before is known; of any
+    /// other, as they were. A mark whose text changed since is in no cut, so it stays until it is removed or its piece is marked again; with the cut lost in a restart, what was kept and is
+    /// still marked stays.</summary>
     internal static string? Merged(string? kept, ReadItems? read, Sent sent)
     {
-        bool IsMarked(AnnotationSupport piece) => sent.Marked.Contains(SupportList.NameOf(piece));
+        var marks = AnnotationSupport.Of(kept);
         var cuts = sent.Seen.ToDictionary(item => item, item => read?.CutOf(item) ?? []);
-        var fresh = cuts.Values.SelectMany(cut => cut).Where(IsMarked);
-        var stays = AnnotationSupport.Of(kept).Where(mark => !cuts.TryGetValue(mark.ItemId, out var cut) || (cut.Count > 0 ? !cut.Contains(mark) : IsMarked(mark)));
+        var fresh = cuts.Values.SelectMany(cut => cut).Where(Stands);
+        var stays = marks.Where(mark => !cuts.TryGetValue(mark.ItemId, out var cut) || (cut.Count > 0 ? !cut.Contains(mark) : Stands(mark)));
         var standing = fresh.Concat(stays).DistinctBy(SupportList.NameOf).Where(mark => SupportList.NameOf(mark) != sent.Removed);
         return AnnotationSupport.LinesOf(standing.OrderBy(mark => mark.ItemId).ThenBy(mark => mark.Unit));
+
+        bool Stands(AnnotationSupport piece)
+        {
+            var marked = sent.Marked.Contains(SupportList.NameOf(piece));
+            return sent.Before is { } before && before.Contains(piece) == marked ? marks.Contains(piece) : marked;
+        }
     }
+
+    /// <summary>The pieces of what a page showed as marked; none when what it showed is not known.</summary>
+    internal static IReadOnlyList<AnnotationSupport>? PiecesOf(MarkingForm.Marked? showed) => showed is null ? null : AnnotationSupport.Of(showed.Support);
+
+    /// <summary>Whether the two lists name the same pieces, whatever the text each was marked over.</summary>
+    internal static bool SamePieces(string? one, string? other) =>
+        AnnotationSupport.Of(one).Select(SupportList.NameOf).ToHashSet().SetEquals(AnnotationSupport.Of(other).Select(SupportList.NameOf));
 
     /// <summary>The form with the marks whose text changed since they were kept told apart, as the recording would refuse them.</summary>
     internal static async Task<MarkingForm.View> CheckedAsync(MarkingSources sources, ServedForm target, MarkingForm.View form, CancellationToken cancellationToken)
@@ -115,5 +113,9 @@ internal static class MarkingSupport
     /// <param name="Seen">The items whose pieces the page shows.</param>
     /// <param name="Marked">The names of the pieces that came marked.</param>
     /// <param name="Removed">The name of the piece removed from the list; none when none was.</param>
-    internal sealed record Sent(HashSet<long> Seen, HashSet<string> Marked, string? Removed);
+    internal sealed record Sent(HashSet<long> Seen, HashSet<string> Marked, string? Removed)
+    {
+        /// <summary>The pieces the page showed as marked before, so that only what it changed counts; none when it is not known, and the boxes count as they came.</summary>
+        public IReadOnlyList<AnnotationSupport>? Before { get; init; }
+    }
 }

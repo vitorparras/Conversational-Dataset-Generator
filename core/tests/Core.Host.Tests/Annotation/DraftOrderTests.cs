@@ -3,7 +3,10 @@ using Core.Host.Screens;
 
 namespace Core.Host.Tests.Annotation;
 
-/// <summary>The order of the sendings of a draft: what the last one marked stands whatever arrives late from its page, and a late one adds only the items nothing after it showed.</summary>
+/// <summary>
+/// The order of the sendings of a draft: what the last one marked stands whatever arrives late from its page, a late one adds only the items nothing after it showed in its page, and two
+/// pages of the item have their marks joined until a recording ends the draft.
+/// </summary>
 public sealed class DraftOrderTests
 {
     private const string Page = "zqx-pagina";
@@ -13,6 +16,8 @@ public sealed class DraftOrderTests
     private static readonly MarkingForm.Marked Older = MarkingForm.Marked.Nothing with { Principal = "zqx-cat-a" };
 
     private static readonly MarkingForm.Marked Newer = MarkingForm.Marked.Nothing with { Principal = "zqx-cat-b" };
+
+    private static readonly DraftOrder.Recordings Nothing = new(null, null);
 
     private readonly DraftOrder order = new();
 
@@ -111,7 +116,61 @@ public sealed class DraftOrderTests
 
         Assert.Same(reloaded, taken.Read);
         Assert.Equal((Newer, true, false), (taken.Given, taken.Late, taken.Recorded));
-        Assert.Equal([9], taken.Seen);
+        Assert.Equal([8, 9], taken.Seen);
+    }
+
+    [Fact]
+    public void SendingOfAPageOpenedBeforeTheMarksOfAnotherIsJoinedToThem()
+    {
+        var reloaded = new ReadItems { Showed = MarkingForm.Marked.Nothing };
+        read.Showed = Older;
+        _ = order.Take(new(Page, 1), reloaded, Newer, [7]);
+
+        var taken = order.Take(new(Other, 1), read, Older with { Reason = "zqx-motivo" }, [7]);
+
+        Assert.Equal((Newer.Principal, "zqx-motivo"), (taken.Given.Principal, taken.Given.Reason));
+        Assert.Same(Older, taken.Before);
+        Assert.Equal(taken.Given, order.Last?.Given);
+    }
+
+    [Fact]
+    public void FirstSendingOfADraftStandsAsItCame()
+    {
+        read.Showed = Older;
+
+        var taken = order.Take(new(Page, 1), read, Newer, [7]);
+
+        Assert.Same(Newer, taken.Given);
+        Assert.Null(taken.Before);
+    }
+
+    // The server started again: the marks another page left in the database stay.
+    [Fact]
+    public void SendingIsJoinedToTheDraftOfTheDatabaseWhenNoneIsRemembered()
+    {
+        read.Showed = MarkingForm.Marked.Nothing;
+        order.Follow(Nothing, drafted: true);
+        order.Resume(read, Older);
+
+        var taken = order.Take(new(Page, 1), read, MarkingForm.Marked.Nothing with { Reason = "zqx-motivo" }, [7]);
+        order.Resume(read, Newer);
+
+        Assert.Equal((Older.Principal, "zqx-motivo"), (taken.Given.Principal, taken.Given.Reason));
+        Assert.Same(taken.Given, order.Last?.Given);
+    }
+
+    [Fact]
+    public void WhatThePageShowedOfADraftThatEndedIsAllItsOwnInTheNextOne()
+    {
+        var (before, reloaded) = (new ReadItems { Order = order, Showed = Older }, new ReadItems { Order = order });
+        _ = order.Take(new(Page, 1), before, Older, [7]);
+        order.Follow(new(5, 5), drafted: false);
+        _ = order.Take(new(Other, 1), reloaded, MarkingForm.Marked.Nothing with { Reason = "zqx-motivo" }, [7]);
+
+        var taken = order.Take(new(Page, 2), before, Older, [7]);
+
+        Assert.Equal((Older.Principal, "zqx-motivo"), (taken.Given.Principal, taken.Given.Reason));
+        Assert.Equal(1, order.Ends);
     }
 
     // The page sends again, with the number it had, what the connection dropped.
@@ -120,8 +179,9 @@ public sealed class DraftOrderTests
     [InlineData(2)]
     public void SendingOfAPageFromBeforeTheRecordingIsOfNoDraft(long number)
     {
+        order.Follow(Nothing, drafted: false);
         _ = order.Take(new(Page, 2), read, Older, [7]);
-        order.Close();
+        order.Follow(new(5, 5), drafted: true);
         _ = order.Take(new(Other, 1), read, Newer, [7]);
 
         var taken = order.Take(new(Page, number), read, Older, [9]);
@@ -134,9 +194,10 @@ public sealed class DraftOrderTests
     [Fact]
     public void PageThatMarksAfterTheRecordingStartsAnotherDraft()
     {
+        order.Follow(Nothing, drafted: false);
         _ = order.Take(new(Page, 2), read, Older, [7]);
         _ = order.Take(new(Other, 1), read, Older, [9]);
-        order.Close();
+        order.Follow(new(5, 5), drafted: false);
 
         var next = order.Take(new(Page, 4), read, Newer, [7]);
         var late = order.Take(new(Page, 3), read, Older, [7, 9]);
@@ -147,6 +208,79 @@ public sealed class DraftOrderTests
         Assert.Equal([9], late.Seen);
         Assert.True(before.Recorded);
         Assert.Empty(before.Seen);
+    }
+
+    // The annotation of the whole material, recorded in another tab, takes the draft of the whole and leaves the one of the item.
+    [Theory]
+    [InlineData(false, null, 9L, true)]
+    [InlineData(true, null, 9L, false)]
+    [InlineData(false, 9L, 9L, false)]
+    [InlineData(true, 9L, 9L, false)]
+    [InlineData(true, null, null, true)]
+    public void DraftEndsWithARecordingOfItsLevel(bool whole, long? ofItem, long? ofMaterial, bool stands)
+    {
+        order.Follow(Nothing, drafted: false);
+        _ = order.Take(new(Page, 2), read, Older with { Whole = whole }, [7]);
+
+        order.Follow(new(ofItem, ofMaterial), drafted: true);
+        var late = order.Take(new(Page, 1), read, Older, [9]);
+
+        Assert.Equal((stands, !stands), (order.Last is not null, late.Recorded));
+        Assert.Equal(stands ? [9] : [], late.Seen);
+    }
+
+    // The draft past its term, or of an assignment that ended, is not brought back by what the server remembers of it; one that was not kept is.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void DraftTheDatabaseKeepsNoMoreEndsUnlessItWasNotKept(bool unkept, bool stands)
+    {
+        order.Follow(Nothing, drafted: false);
+        _ = order.Take(new(Page, 1), read, Older, [7]);
+        read.Unkept = unkept;
+
+        order.Follow(Nothing, drafted: false);
+
+        Assert.Equal(stands, order.Last is not null);
+    }
+
+    [Fact]
+    public void DraftSentWhenTheRecordingsCouldNotBeReadEndsWithTheNextOne()
+    {
+        _ = order.Take(new(Page, 1), read, Older, [7]);
+
+        order.Follow(new(5, 5), drafted: true);
+        var first = order.Last;
+        order.Follow(new(6, 6), drafted: true);
+
+        Assert.NotNull(first);
+        Assert.Null(order.Last);
+    }
+
+    // The page was loaded without the last sending of the one before, and recorded: that sending comes only then.
+    [Fact]
+    public void SendingAwaitedBeforeTheRecordingIsOfNoDraftAfterIt()
+    {
+        order.Follow(Nothing, drafted: false);
+        order.Await(new(Page, 2), Nothing);
+        order.Follow(new(5, 5), drafted: false);
+        order.Await(new(Page, 2), new(5, 5));
+
+        Assert.True(order.Take(new(Page, 1), read, Older, [7]).Recorded);
+        Assert.True(order.Take(new(Page, 2), read, Older, [7]).Recorded);
+        Assert.False(order.Take(new(Page, 3), read, Newer, [7]).Recorded);
+    }
+
+    [Fact]
+    public void SendingAwaitedWithNothingRecordedSinceIsOfTheDraft()
+    {
+        order.Follow(Nothing, drafted: false);
+        order.Await(new(Page, 2), Nothing);
+        _ = order.Take(new(Other, 1), new(), Newer, [7]);
+        order.Follow(new(null, 9), drafted: true);
+
+        Assert.False(order.Take(new(Page, 1), read, Older, [7]).Recorded);
+        Assert.Equal([7], order.Take(new(Page, 2), read, Older, [7]).Seen);
     }
 
     [Fact]

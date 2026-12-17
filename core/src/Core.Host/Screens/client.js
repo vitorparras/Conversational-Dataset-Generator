@@ -1,4 +1,4 @@
-// The client layer of the screens (decision 0084): swaps a region the markup declares, moves the focus after it,
+// The client layer of the screens (decision 0086): swaps a region the markup declares, moves the focus after it,
 // fires a shortcut the markup declares and sends the draft of a form where the markup says. It decides nothing: every rule of the system answers on the server.
 (function () {
     "use strict";
@@ -228,6 +228,13 @@
         }
     }
 
+    // The page loaded next waits for the sending the cookie of the item names, its load and its number and never a mark, for as long as it may still be on its way.
+    var AWAITED = 600;
+
+    function nameSending(sent, seconds) {
+        document.cookie = sent.cookie + "; Path=/; Max-Age=" + seconds + "; Secure; SameSite=Strict";
+    }
+
     function sendDraft() {
         if (draft.sending || !draft.waiting.length) {
             return;
@@ -256,8 +263,14 @@
         };
         sending.page = next.page;
         draft.sending = sending;
+        nameSending(next, AWAITED);
         fetch(next.url, { method: "PUT", body: next.body, credentials: "same-origin", keepalive: true, signal: sending.signal }).then(
-            function () { settle(false); },
+            function (answer) {
+                if (answer.ok && document.cookie.split("; ").indexOf(next.cookie) >= 0) {
+                    nameSending(next, 0);
+                }
+                settle(false);
+            },
             function () { settle(true); });
     }
 
@@ -272,8 +285,9 @@
         }
         draft.order += 1;
         var body = new URLSearchParams(new FormData(form));
-        body.set(form.getAttribute("data-draft-order"), draft.name + ":" + draft.order);
-        draft.waiting.push({ url: form.getAttribute("data-draft"), body: body, page: draft.page });
+        var place = draft.name + ":" + draft.order;
+        body.set(form.getAttribute("data-draft-order"), place);
+        draft.waiting.push({ url: form.getAttribute("data-draft"), body: body, page: draft.page, cookie: form.getAttribute("data-draft-cookie") + "=" + place });
         sendDraft();
     });
 

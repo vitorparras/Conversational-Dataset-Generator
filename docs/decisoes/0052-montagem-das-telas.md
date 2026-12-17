@@ -1,6 +1,6 @@
 # 0052 — Montagem das telas e base do sistema de design
 
-> Decisão substituída por [0084](0084-o-que-a-camada-de-cliente-faz.md) quanto à lista do que a
+> Decisão substituída por [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) quanto à lista do que a
 > camada de cliente faz. 2026-11-06, issues #590, #591 e #658.
 
 ## Contexto

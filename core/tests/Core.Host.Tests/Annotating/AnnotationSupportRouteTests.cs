@@ -308,8 +308,47 @@ public sealed partial class AnnotationSupportRouteTests
 
         var support = await world.ReadDraftsAsync(Kept);
         Assert.NotEqual(OpeningOf(before), OpeningOf(reloaded));
-        Assert.Equal([$"{items[1]}:1", $"{items[2]}:2"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
+        Assert.Equal([$"{items[1]}:1", $"{items[1]}:2", $"{items[2]}:2"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
         Assert.Equal("true", await world.ReadDraftsAsync("SELECT whole::text FROM content.annotation_draft"));
+    }
+
+    [DatabaseFact]
+    public async Task MarkOfTheBlockShownThatComesLateIsShownBeforeTheRecording()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var before = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        var reloaded = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.WholeLevel, items, $"{items[1]}:2"), new(MarkingForm.OrderField, "zqx-pagina:1")]);
+
+        var first = await world.ScreenAsync(items[0], Marked(reloaded, MarkingForm.WholeLevel, items, $"{items[0]}:1"), leaving: Token);
+        var recorded = await world.ReadAsync(Supports);
+        var second = await world.ScreenAsync(items[0], Marked(first, MarkingForm.WholeLevel, items, $"{items[0]}:1", $"{items[1]}:2"), leaving: Token);
+
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.SeeOther), (first.Status, second.Status));
+        Assert.Contains($"item {items[0]}, frase 1", first.Page, StringComparison.Ordinal);
+        Assert.Contains($"item {items[1]}, frase 2", first.Page, StringComparison.Ordinal);
+        Assert.Empty(recorded);
+        Assert.Equal([$"{items[0]}", $"{items[1]}"], (await world.ReadAsync(Supports)).Select(mark => mark.Split('|')[0]));
+    }
+
+    // One tab marks the message, and the other, which never showed those marks, records the whole material.
+    [DatabaseFact]
+    public async Task RecordingOfTheWholeLeavesTheDraftOfTheItemAndALateSendingIsAddedToIt()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var one = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        var other = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(one, MarkingForm.ItemLevel, [items[0]], $"{items[0]}:1"), new(MarkingForm.OrderField, "zqx-pagina:2")]);
+        var recorded = await world.ScreenAsync(items[0], Marked(other, MarkingForm.WholeLevel, items), leaving: Token);
+
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(one, MarkingForm.ItemLevel, items, $"{items[1]}:1"), new(MarkingForm.OrderField, "zqx-pagina:1")]);
+
+        Assert.Equal(HttpStatusCode.SeeOther, recorded.Status);
+        var support = await world.ReadDraftsAsync(Kept);
+        Assert.Equal([$"{items[0]}:1", $"{items[1]}:1"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
+        Assert.Equal("false", await world.ReadDraftsAsync("SELECT whole::text FROM content.annotation_draft"));
     }
 
     [DatabaseFact]

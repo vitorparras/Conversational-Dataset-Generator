@@ -101,11 +101,25 @@ internal static class MarkingScreensEndpoint
         return (asked with { Material = WholeMaterialRule.Admits(view.Form, view.Total) ? view.BatchId : null }, new Page(view, null, all));
     }
 
-    // The form the page already has, named by what either of its forms posts or by the address a region is swapped by, with the draft kept of it.
-    private static Task<MarkingForm.View?> FormOfAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection? form)
+    // The form the page already has, named by what either of its forms posts or by the address a region is swapped by, with the draft kept of it; a page loaded by its address waits for the
+    // last sending the browser made of the item. A swap asked by the script takes only the region, and the boxes of the page stay as they were.
+    private static async Task<MarkingForm.View?> FormOfAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection? form)
     {
         var opening = form is null ? context.Request.Query[MaterialText.OpeningKey].FirstOrDefault() : form[MaterialText.OpeningKey].Concat(form[MarkingForm.OpeningField]).FirstOrDefault();
-        return MarkingDraftEndpoint.ResumedAsync(sources, target, MarkingFormPage.Reopen(sources, target, opening), context.RequestAborted);
+        if (MarkingFormPage.Reopen(sources, target, opening) is not { } view)
+        {
+            return null;
+        }
+
+        var whole = context.Request.Headers["Sec-Fetch-Dest"] != "empty";
+        var awaited = whole && form is null && !await DraftCookie.ArrivedAsync(context, sources, target, view.Read.Order);
+        view = await MarkingDraftEndpoint.ResumedAsync(sources, target, view with { Awaited = awaited }, context.RequestAborted) ?? view;
+        if (whole || view.Read.Showed is null)
+        {
+            view.Read.Showed = view.Given;
+        }
+
+        return view with { Removed = form?.ContainsKey(SupportList.RemoveField) is true };
     }
 
     // A post whose page saw fewer readings than the chain holds was sent again, by a reload or a resubmission: it answers 409 with the outline and the button, and reads nothing.
@@ -124,8 +138,7 @@ internal static class MarkingScreensEndpoint
             return ScreenResult.Unavailable(context);
         }
 
-        var resumed = await FormOfAsync(context, sources, target, form);
-        shown = shown with { Form = resumed is null ? null : resumed with { Removed = removed } };
+        shown = shown with { Form = await FormOfAsync(context, sources, target, form) };
         if (form is null || removed)
         {
             var address = context.Request.Query;
@@ -170,31 +183,20 @@ internal static class MarkingScreensEndpoint
     private static async Task<MarkingFormPost.Posted?> PostedAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection form)
     {
         var posted = await MarkingFormPost.RecordAsync(sources, target, form);
-        if (posted is { Recorded: MarkingScreen.Outcome.Now } && MarkingSupport.ReadOf(sources, target, form) is { Order: var order })
-        {
-            _ = await sources.Opened!.KeepingAsync(target.Reader, target.Item, () =>
-            {
-                order.Close();
-                return Task.FromResult(true);
-            });
-        }
-
         if (posted?.Refused is not { } refused || sources.Opened is not { } opened)
         {
             return posted;
         }
 
-        _ = await opened.KeepingAsync(target.Reader, target.Item, async () =>
-        {
-            var after = await MarkingDraftEndpoint.LastRecordedAsync(sources, target, refused.Given, context.RequestAborted);
+        // A form given back under a new opening goes on from what the page had shown; of one no longer known, every mark is of the page, and none of another page is taken away.
+        var before = MarkingSupport.ReadOf(sources, target, form);
+        refused.Read.Showed ??= before?.Showed ?? MarkingForm.Marked.Nothing;
 
-            // Another tab may have kept marks of another block while this one waited.
-            var support = await MarkingSupport.SentAsync(sources, target, form, context.RequestAborted, refused.Given.Support);
-            refused = refused with { Given = refused.Given with { Support = support } };
-            _ = refused.Read.Order.Take(place: null, refused.Read, refused.Given, MarkingSupport.SentOf(form).Seen);
-            return await MarkingDraftEndpoint.KeepAsync(sources, target, refused.Read, refused.Given, after, context.RequestAborted);
-        });
-        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused with { Unkept = refused.Read.Unkept }, context.RequestAborted) };
+        // Another tab may have kept marks while this one waited.
+        var sending = new DraftJoin.Sending(Place: null, refused.Read, refused.Given, MarkingSupport.SentOf(form)) { Cut = before, Undrafted = refused.Given.Support };
+        var joined = await opened.KeepingAsync(target.Reader, target.Item, () => DraftJoin.JoinedAsync(sources, target, sending, context.RequestAborted));
+        refused.Read.Showed = joined.Given;
+        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused with { Given = joined.Given, Unkept = refused.Read.Unkept }, context.RequestAborted) };
     }
 
     private static RazorComponentResult<ScreenFrame> Repeated(HttpContext context, Page shown)
@@ -227,7 +229,7 @@ internal static class MarkingScreensEndpoint
         page.StatusCode = refused.Refused switch
         {
             MarkingForm.Problem.NotRecorded => StatusCodes.Status503ServiceUnavailable,
-            MarkingForm.Problem.AnotherRecorded => StatusCodes.Status409Conflict,
+            MarkingForm.Problem.AnotherRecorded or MarkingForm.Problem.OtherPageMarked => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest,
         };
         return page;
@@ -255,7 +257,7 @@ internal static class MarkingScreensEndpoint
             }
             else if (shown.Report is null)
             {
-                MarkingSupport.Show(form.Read, offered, texts);
+                MarkingSupport.Show(form, offered, texts);
             }
             else
             {

@@ -218,10 +218,18 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal Task<Reply> GlossaryScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null) =>
         AnsweredAsync(ScreenPaths.MarkingGlossaryOf(item), fields, person, Token);
 
-    private async Task<Reply> AnsweredAsync(string address, IEnumerable<KeyValuePair<string, string>>? fields, long? person, CancellationToken leaving)
+    /// <summary>The screen of the item given, loaded again by a browser whose last sending of the draft took the place given.</summary>
+    internal Task<Reply> ReloadAsync(long item, string last) => AnsweredAsync(ScreenPaths.MarkingItemOf(item), fields: null, person: null, Token, $"{DraftCookie.NameOf(item)}={last}");
+
+    private async Task<Reply> AnsweredAsync(string address, IEnumerable<KeyValuePair<string, string>>? fields, long? person, CancellationToken leaving, string? cookie = null)
     {
         using var request = new HttpRequestMessage(fields is null ? HttpMethod.Get : HttpMethod.Post, new Uri(address, UriKind.Relative));
         request.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", cookie);
+        }
+
         request.Content = fields is null ? null : new FormUrlEncodedContent(fields);
         using var response = await Host.SendAsync(request, person is { } other ? Host.Sessions.Open(other) : session, encrypted: true, leaving == default ? Token : leaving);
         return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));

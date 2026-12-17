@@ -11,6 +11,10 @@
         <StateMark Kind="StateMark.Tone.Waiting">@Draft</StateMark>
         <Notice Kind="Notice.Tone.Info">Rascunho retomado de <Moment At="savedAt" />; ainda não foi gravado.</Notice>
     }
+    @if (Shown is { Awaited: true })
+    {
+        <Notice Kind="Notice.Tone.Pending">As últimas marcas ainda não chegaram; recarregue.</Notice>
+    }
     @if (Shown is null)
     {
         <Notice Kind="Notice.Tone.Info">@NothingInForce</Notice>
@@ -18,7 +22,8 @@
     else
     {
         <form id="@FormId" method="post" action="@ScreenPaths.MarkingItemOf(Shown.Item)" aria-labelledby="anotacao-titulo" data-wait="anotacao-espera"
-              data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" data-draft-order="@OrderField" data-query="@($"{MaterialText.OpeningKey}={Shown.Opening}")" novalidate>
+              data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" data-draft-order="@OrderField" data-draft-cookie="@DraftCookie.NameOf(Shown.Item)"
+              data-query="@($"{MaterialText.OpeningKey}={Shown.Opening}")" novalidate>
             <PageDomain />
             <input type="hidden" name="@OpeningField" value="@Shown.Opening" />
             @if (Shown.Refused != Problem.None)
@@ -129,6 +134,9 @@
 
         /// <summary>The page had already recorded another annotation, sent from another tab.</summary>
         AnotherRecorded,
+
+        /// <summary>Another page of the person marked the item since this one was shown, and the form comes back with the marks of both.</summary>
+        OtherPageMarked,
     }
 
     /// <summary>The form of one item: the taxonomy in force, the opening the page is sent back with, and what it gives back when it was refused.</summary>
@@ -155,6 +163,9 @@
 
         /// <summary>Whether the last sending of the draft had ended without being kept when the page was put together; one still on its way says nothing yet.</summary>
         public bool Unkept { get; init; }
+
+        /// <summary>Whether the page was put together without the last sending the browser made of the draft, which had not arrived.</summary>
+        public bool Awaited { get; init; }
 
         /// <summary>What was read under the opening, which the scope shown beside the form comes from.</summary>
         internal ReadItems Read { get; init; } = new();
@@ -245,7 +256,7 @@
     internal static string AxisFieldOf(string axis) => $"eixo-{axis}";
 
     // A refusal no group answers takes the focus to the title, right above the notice that says it.
-    private bool Unplaced => Shown?.Refused is Problem.Unfit or Problem.Expired or Problem.NotRecorded or Problem.SupportChanged or Problem.SupportOutside or Problem.SupportTooLong or Problem.AnotherRecorded;
+    private bool Unplaced => Shown?.Refused is Problem.Unfit or Problem.Expired or Problem.NotRecorded or Problem.SupportChanged or Problem.SupportOutside or Problem.SupportTooLong or Problem.AnotherRecorded or Problem.OtherPageMarked;
 
     private string Refusal => Shown!.Refused switch
     {
@@ -256,6 +267,7 @@
         Problem.SupportOutside => "Nada foi gravado: o apoio marcado em outro item só vale para o material inteiro. Tire-o da lista ou mude o alvo.",
         Problem.SupportTooLong => $"Nada foi gravado: o apoio passa de {MarkingSupport.Most} trechos. Tire alguns da lista e grave de novo.",
         Problem.AnotherRecorded => AnotherRecorded,
+        Problem.OtherPageMarked => "Nada foi gravado: chegaram marcas de outra página deste item; confira e grave de novo.",
         _ => "Nada foi gravado: corrija o campo apontado.",
     };
 

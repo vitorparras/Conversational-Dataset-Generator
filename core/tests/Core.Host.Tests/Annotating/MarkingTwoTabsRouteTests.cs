@@ -118,7 +118,7 @@ public sealed partial class MarkingTwoTabsRouteTests
         Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
     }
 
-    // The one on its way marked a piece of the text, which the form refused does not show: the two stay.
+    // The one on its way marked a category and a piece of the text, which the form refused does not show: the marks of the two stay.
     [DatabaseFact]
     public async Task FormRefusedIsKeptAsADraftAfterTheOneOnItsWayWithTheMarksOfIt()
     {
@@ -142,7 +142,7 @@ public sealed partial class MarkingTwoTabsRouteTests
         Assert.Equal(DraftOutcome.Kept, await underWay);
         Assert.Equal(HttpStatusCode.BadRequest, (await sending).Status);
         Assert.Null(meanwhile);
-        Assert.Equal($"zqx-cat-b|{piece}", await world.ReadDraftsAsync(Kept));
+        Assert.Equal($"zqx-cat-a\nzqx-cat-b|{piece}", await world.ReadDraftsAsync(Kept));
     }
 
     private static async Task EmptyAsync(MarkingWorld world, long item)

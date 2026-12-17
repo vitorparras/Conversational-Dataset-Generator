@@ -140,6 +140,16 @@ public sealed class MarkingFormTests
         Assert.Empty(page.QuerySelectorAll("input[checked]"));
     }
 
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task PageThatDidNotGetTheLastMarksSaysSo(bool awaited, int said)
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Awaited = awaited });
+
+        Assert.Equal(said, page.QuerySelectorAll(".notice").Count(notice => notice.TextContent.Contains("As últimas marcas ainda não chegaram; recarregue.", StringComparison.Ordinal)));
+    }
+
     [Fact]
     public async Task PageCarriesTheOpeningAndNothingOfTheLoad()
     {
@@ -175,6 +185,7 @@ public sealed class MarkingFormTests
     [InlineData(MarkingForm.Problem.NotRecorded, "A anotação não foi gravada.")]
     [InlineData(MarkingForm.Problem.Unfit, "não cabe na taxonomia em vigor")]
     [InlineData(MarkingForm.Problem.AnotherRecorded, MarkingForm.AnotherRecorded)]
+    [InlineData(MarkingForm.Problem.OtherPageMarked, "Nada foi gravado: chegaram marcas de outra página deste item; confira e grave de novo.")]
     public async Task RefusalOfNoGroupIsSaidAtTheTopWhichTakesTheFocus(MarkingForm.Problem refused, string said)
     {
         var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = AllThree, Refused = refused });

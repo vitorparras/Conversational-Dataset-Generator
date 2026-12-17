@@ -1,6 +1,7 @@
 # 0084 — O que a camada de cliente faz, com o envio do rascunho
 
-> Decisão vigente. 2026-12-15. Substitui a 0052 e a 0010 quanto à lista do que a camada faz.
+> Decisão substituída por [0086](0086-cookie-do-ultimo-envio-do-rascunho.md). 2026-12-15. Substitui a 0052 e a
+> 0010 quanto à lista do que a camada faz.
 
 ## Contexto
 

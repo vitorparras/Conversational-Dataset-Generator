@@ -331,6 +331,48 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
     }
 
+    // The network holds the sending until the page is asked again.
+    [Fact]
+    public async Task SendingThatArrivesAfterThePageIsAskedAgainIsShownByItAndNamedWithNoMark()
+    {
+        await using var tab = await OpenAsync();
+        var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var named = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        tab.Page.Request += (_, request) => _ = request.IsNavigationRequest && asked.TrySetResult();
+        await tab.Page.RouteAsync("**/rascunho", async route =>
+        {
+            await asked.Task;
+            _ = named.TrySetResult((await tab.Page.Context.CookiesAsync()).Single(cookie => cookie.Name.Contains("-rascunho-", StringComparison.Ordinal)).Value);
+            await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken);
+            await route.ContinueAsync();
+        });
+
+        _ = await tab.Page.EvaluateAsync($"() => {{ document.querySelector('{First}').click(); setTimeout(() => location.reload()); }}");
+
+        await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        Assert.Matches("^[0-9]+(-[0-9]+){3}:1$", await named.Task);
+    }
+
+    [Fact]
+    public async Task PageLoadedAgainWithoutTheLastMarksSaysSoUntilOneArrives()
+    {
+        await using var tab = await OpenAsync();
+        var warning = tab.Page.GetByText("As últimas marcas ainda não chegaram; recarregue.");
+        await tab.DropAsync("**/rascunho");
+        await tab.Page.Locator(First).CheckAsync();
+
+        _ = await tab.Page.ReloadAsync();
+        await Expect(warning).ToBeVisibleAsync();
+        await tab.Page.UnrouteAsync("**/rascunho");
+        _ = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.Locator(Second).CheckAsync(), response => response.Request.Method == "PUT");
+        _ = await tab.Page.WaitForFunctionAsync("() => !document.cookie.includes('-rascunho-')");
+        _ = await tab.Page.ReloadAsync();
+
+        await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
+        await Expect(warning).ToHaveCountAsync(0);
+    }
+
     // Each load of the page counts from the start, so it is told apart by a name of its own.
     [Fact]
     public async Task EachSendingOfTheDraftSaysItsPageAndComesAfterTheOneBefore()

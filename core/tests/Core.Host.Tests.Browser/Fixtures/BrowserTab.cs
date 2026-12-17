@@ -56,10 +56,13 @@ internal sealed class BrowserTab : IAsyncDisposable
     }
 
     /// <summary>Drops the first request to the address given, and no other, as a connection that fails and is back at once, which the page is not told of.</summary>
-    public Task DropFirstAsync(string address)
+    public Task DropFirstAsync(string address) => DropAsync(address, new() { Times = 1 });
+
+    /// <summary>Drops every request to the address given, as a connection that fails, until the test takes the route away.</summary>
+    public Task DropAsync(string address, PageRouteOptions? options = null)
     {
         disconnected = true;
-        return Page.RouteAsync(address, route => route.AbortAsync(RequestAbortErrorCode.InternetDisconnected), new() { Times = 1 });
+        return Page.RouteAsync(address, route => route.AbortAsync(RequestAbortErrorCode.InternetDisconnected), options);
     }
 
     /// <summary>Does what is given and waits until the draft it sends is dropped.</summary>

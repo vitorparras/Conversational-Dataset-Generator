@@ -24,7 +24,7 @@ deliberada e justificada.
 | [0007](0007-garantia-de-qualidade.md) | A garantia de qualidade dos testes | Substituída por 0059 em onde a mutação roda sobre o módulo inteiro e por 0065 no bloqueio pela mutação |
 | [0008](0008-requisito-no-repositorio-tarefa-na-issue.md) | Requisito no repositório, tarefa na issue | Decisão vigente |
 | [0009](0009-licenca-do-software-e-dos-dados.md) | Licença do software e licença dos dados | Substituída por 0069 na versão da licença |
-| [0010](0010-tecnologia-da-interface.md) | A tecnologia da interface | Substituída por 0084 na lista do que a camada de cliente faz |
+| [0010](0010-tecnologia-da-interface.md) | A tecnologia da interface | Substituída por 0086 na lista do que a camada de cliente faz |
 | [0011](0011-protocolo-com-o-servico-de-linguagem.md) | O protocolo com o serviço de linguagem | Substituída por 0018 na resposta, por 0041 na distribuição e por 0043 na autenticação |
 | [0012](0012-pseudonimizacao-reversivel.md) | Pseudonimização reversível, não anonimização | Decisão vigente |
 | [0013](0013-chave-de-cifra-por-dominio.md) | Chave de cifra por domínio | Decisão vigente |
@@ -66,7 +66,7 @@ deliberada e justificada.
 | [0049](0049-chave-por-item-e-epoca.md) | Cada item tem a chave dele, e uma época a embrulha | Decisão vigente |
 | [0050](0050-banco-amarra-a-mudanca-do-conteudo-a-um-evento.md) | O banco amarra a mudança do conteúdo a um evento da cadeia | Decisão vigente |
 | [0051](0051-navegacao-gestao-e-relatorio.md) | Navegação, gestão e relatório: padrões comuns, acessibilidade e teste de navegador | Decisão vigente |
-| [0052](0052-montagem-das-telas.md) | Montagem das telas e base do sistema de design | Substituída por 0084 na lista do que a camada de cliente faz |
+| [0052](0052-montagem-das-telas.md) | Montagem das telas e base do sistema de design | Substituída por 0086 na lista do que a camada de cliente faz |
 | [0053](0053-configuracao-alterada-pela-tela.md) | Configuração alterada pela tela, com aprovação de outra pessoa | Decisão vigente |
 | [0054](0054-teto-por-fatia-e-migracao-por-data.md) | Teto do PR por fatia e migração nomeada por data e hora | Substituída por 0066 quanto a reprovar pelo teto |
 | [0055](0055-recusas-da-revisao-em-contrato-da-ingestao.md) | Recusas da revisão por amostra em `Core.Ingestion.Contracts` | Decisão vigente |
@@ -98,8 +98,9 @@ deliberada e justificada.
 | [0081](0081-um-dominio-por-agora.md) | O projeto entrega um domínio, por agora | Decisão vigente |
 | [0082](0082-mutacao-so-do-modulo-inteiro.md) | A mutação muta só o módulo inteiro | Decisão vigente |
 | [0083](0083-principal-derivada-gravada-como-valor.md) | A principal derivada do empate é gravada como valor | Decisão vigente |
-| [0084](0084-o-que-a-camada-de-cliente-faz.md) | O que a camada de cliente faz, com o envio do rascunho | Decisão vigente |
+| [0084](0084-o-que-a-camada-de-cliente-faz.md) | O que a camada de cliente faz, com o envio do rascunho | Substituída por 0086 |
 | [0085](0085-a-curadoria-decide-o-relato.md) | A Curadoria decide o relato de dado pessoal | Decisão vigente |
+| [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) | O que a camada de cliente faz, com o cookie do último envio do rascunho | Decisão vigente |
 
 ## Formato
 

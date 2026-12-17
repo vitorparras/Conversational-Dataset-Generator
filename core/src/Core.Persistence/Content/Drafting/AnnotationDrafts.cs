@@ -46,7 +46,7 @@ public sealed class AnnotationDrafts
     }
 
     /// <summary>
-    /// Keeps what the person marked on an item they have, in the place of what they had marked before. The transaction is serializable, as the recording and the emptying are, so a draft that
+    /// Keeps what the person marked on an item they have, in the place of what they had marked before at the same level. The transaction is serializable, as the recording and the emptying are, so a draft that
     /// crosses one of them is either removed by it or never written; it runs again when it meets another writing.
     /// </summary>
     /// <param name="domainId">The domain of the session.</param>
@@ -61,18 +61,18 @@ public sealed class AnnotationDrafts
             () => OnceAsync(domainId, personId, itemId, draft, cancellationToken), outcome => outcome == DraftOutcome.Conflicted, Plan, cancellationToken);
     }
 
-    /// <summary>The draft of the person on the item; none when there is none, when it is past its term, or when the item left them since.</summary>
+    /// <summary>The drafts of the person on the item, of the item and of the whole material of it, the last one kept first; one past its term, or from before the item left them, is not given.</summary>
     /// <param name="domainId">The domain of the session.</param>
     /// <param name="personId">The person of the session, who reads their own.</param>
     /// <param name="itemId">The item.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<AnnotationDraft?> OfAsync(int domainId, long personId, long itemId, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<AnnotationDraft>> OfAsync(int domainId, long personId, long itemId, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            return (await RowsAsync(
-                transaction.AsCustodyScope(), ContentQueries.ReadDraft, [.. TargetOf(personId, itemId), LifetimeOf()], Read, cancellationToken).ConfigureAwait(false)).SingleOrDefault();
+            return await RowsAsync(
+                transaction.AsCustodyScope(), ContentQueries.ReadDraft, [.. TargetOf(personId, itemId), LifetimeOf()], Read, cancellationToken).ConfigureAwait(false);
         }
     }
 

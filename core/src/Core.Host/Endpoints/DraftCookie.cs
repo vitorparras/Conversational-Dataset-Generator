@@ -16,9 +16,9 @@ internal static class DraftCookie
     internal static string NameOf(long? item) => string.Create(CultureInfo.InvariantCulture, $"__Host-rascunho-{item}");
 
     /// <summary>Whether what the browser says it sent last of the item arrived, waited for up to the limit; a browser that says nothing has nothing on its way.</summary>
-    internal static async Task<bool> ArrivedAsync(HttpContext context, MarkingSources sources, ServedForm target, DraftOrder order)
+    internal static async Task<bool> ArrivedAsync(HttpContext context, MarkingSources sources, ServedForm target, DraftOrders orders)
     {
-        if (DraftOrder.PlaceOf(context.Request.Cookies[NameOf(target.Item)]) is not { } place || sources.Opened is not { } opened || await order.Arrivals.WaitAsync(place, Limit, context.RequestAborted))
+        if (DraftOrder.PlaceOf(context.Request.Cookies[NameOf(target.Item)]) is not { } place || sources.Opened is not { } opened || await orders.Arrivals.WaitAsync(place, Limit, context.RequestAborted))
         {
             return true;
         }
@@ -26,12 +26,12 @@ internal static class DraftCookie
         // One that came behind a slow sending of the item is there only once its turn comes.
         return await opened.KeepingAsync(target.Reader, target.Item, async () =>
         {
-            if (order.Arrivals.Has(place))
+            if (orders.Arrivals.Has(place))
             {
                 return true;
             }
 
-            order.Await(place, (await DraftJoin.HeldAsync(sources, target, context.RequestAborted)).Recordings);
+            orders.Await(place, (await DraftJoin.HeldAsync(sources, target, context.RequestAborted)).Recordings);
             return false;
         });
     }

@@ -15,7 +15,10 @@ internal sealed class OpenedForm
     internal string Load { get; }
 
     /// <summary>Whether an annotation was already recorded from this opening.</summary>
-    internal bool Recorded { get; private set; }
+    internal bool Recorded => RecordedWhole is not null;
+
+    /// <summary>Whether the annotation recorded from this opening is of the whole material, and not of the item; none while none was recorded.</summary>
+    internal bool? RecordedWhole { get; private set; }
 
     /// <summary>What the page sent with the recording under way or done, by which another sending tells whether the annotation recorded is its own.</summary>
     internal string? Content { get; private set; }
@@ -49,7 +52,7 @@ internal sealed class OpenedForm
     private async Task<MarkingAnswer> RunAsync(Func<Task<MarkingAnswer>> record)
     {
         var answer = await record();
-        Recorded = IsRecorded(answer);
+        RecordedWhole = IsRecorded(answer) ? answer.Row?.BatchId is not null : null;
         return answer;
     }
 

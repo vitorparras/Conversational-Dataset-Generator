@@ -22,7 +22,7 @@
     else
     {
         <form id="@FormId" method="post" action="@ScreenPaths.MarkingItemOf(Shown.Item)" aria-labelledby="anotacao-titulo" data-wait="anotacao-espera"
-              data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" data-draft-order="@OrderField" data-draft-cookie="@DraftCookie.NameOf(Shown.Item)"
+              data-draft="@ScreenPaths.MarkingDraftOf(Shown.Item)" data-draft-order="@OrderField" data-draft-cookie="@DraftCookie.NameOf(Shown.Item)" data-draft-apart="@LevelField"
               data-query="@($"{MaterialText.OpeningKey}={Shown.Opening}")" novalidate>
             <PageDomain />
             <input type="hidden" name="@OpeningField" value="@Shown.Opening" />

@@ -4,7 +4,7 @@ using Core.Persistence.Content.Drafting;
 
 namespace Core.Host.Endpoints;
 
-/// <summary>What a page sent put over what stands of the draft of the person on the item, which another page of them may have marked since: the sending in the background and the form
+/// <summary>What a page sent put over what stands of the draft of the person on the item, at the level it was sent at, which another page of them may have marked since: the sending in the background and the form
 /// refused go the same way.</summary>
 internal static class DraftJoin
 {
@@ -13,7 +13,7 @@ internal static class DraftJoin
     {
         if (sources.Drafts is not { } drafts || target.Item is not { } item)
         {
-            return new(new(null, null), null);
+            return new(new(null, null), []);
         }
 
         var ofItem = await drafts.LastRecordedAsync(target.Domain, target.Reader, item, whole: false, cancellationToken);
@@ -25,7 +25,8 @@ internal static class DraftJoin
     /// recording is not brought back, and counts as kept.</summary>
     internal static async Task<Joined> JoinedAsync(MarkingSources sources, ServedForm target, Sending sending, CancellationToken cancellationToken)
     {
-        var (place, read, given, sent) = sending;
+        var (place, items, given, sent) = sending;
+        var read = items.Of(given.Whole);
 
         // Followed before the sending takes its place, since the recording may be in the database and not yet counted here; what the database does not answer is asked again by the next one.
         var asked = HeldAsync(sources, target, cancellationToken);
@@ -33,15 +34,23 @@ internal static class DraftJoin
         if (asked.IsCompletedSuccessfully)
         {
             var known = await asked;
-            read.Order.Follow(known.Recordings, known.Draft is not null);
-            if (known.Draft is { } found && sources.Marking?.InForce.Of(target.Domain) is { Taxonomy: var taxonomy })
+            read.Order.Follow(known.Recordings, known.Of(given.Whole) is not null);
+            if (known.Of(given.Whole) is { } found && sources.Marking?.InForce.Of(target.Domain) is { Taxonomy: var taxonomy })
             {
                 read.Order.Resume(read, MarkingDraftEndpoint.Fitting(MarkingDraftEndpoint.MarkedOf(found), taxonomy));
             }
         }
 
+        // A page that changes its level takes there the support of the blocks it does not show, and leaves the draft of the level it was at as it is.
+        var (was, newest) = (read.Showed, place is null || !items.Orders.Arrivals.HasAfter(place));
+        if (newest)
+        {
+            (read.Showed, items.Whole) = (items.ShowedAt(given.Whole), given.Whole);
+        }
+
+        var now = read.Showed;
         var earlier = read.Order.Last?.Read ?? read;
-        var (unkept, support) = (earlier.Unkept, earlier.Support);
+        var (unkept, support) = (earlier.Unkept, MarkingSupport.Carried(earlier.Support, was, now));
         var taken = read.Order.Take(place, read, given, sent.Seen);
         sent = sent with { Seen = taken.Seen };
         read.Showed = (taken.Late && read.Showed is { } later ? later : given) with { Support = MarkingSupport.Merged(read.Showed?.Support, sending.Cut, sent) };
@@ -53,17 +62,21 @@ internal static class DraftJoin
         // Remembered before the database is waited for, which may not answer: the page counts this sending as delivered.
         sent = sent with { Before = MarkingSupport.PiecesOf(taken.Before) };
         (taken.Read.Unkept, taken.Read.Support) = (true, MarkingSupport.Merged(support, sending.Cut, sent));
-        var (recordings, draft) = await asked;
-        var kept = draft is null ? sending.Undrafted : draft.Support;
+        var held = await asked;
+        var kept = MarkingSupport.Carried(held.Of(given.Whole) is { } draft ? draft.Support : sending.Undrafted, was, now);
         support = unkept ? taken.Read.Support : MarkingSupport.Merged(kept, sending.Cut, sent);
         var marked = taken.Given with { Support = support };
-        return new(marked, await MarkingDraftEndpoint.KeepAsync(sources, target, taken.Read, marked, recordings.Of(marked.Whole), cancellationToken));
+        return new(marked, await MarkingDraftEndpoint.KeepAsync(sources, target, taken.Read, marked, held.Recordings.Of(given.Whole), cancellationToken));
     }
 
     /// <summary>What the database has of the person on the item.</summary>
     /// <param name="Recordings">What they recorded last.</param>
-    /// <param name="Draft">Their draft; none when there is none.</param>
-    internal sealed record Held(DraftOrder.Recordings Recordings, AnnotationDraft? Draft);
+    /// <param name="Drafts">Their drafts, one for each level at most.</param>
+    internal sealed record Held(DraftOrder.Recordings Recordings, IReadOnlyList<AnnotationDraft> Drafts)
+    {
+        /// <summary>The draft of the level given; none when there is none.</summary>
+        internal AnnotationDraft? Of(bool whole) => Drafts.FirstOrDefault(draft => draft.Whole == whole);
+    }
 
     /// <summary>What a page sent to be put over what stands of the draft.</summary>
     /// <param name="Place">The place the page gave it; none for the form posted whole.</param>

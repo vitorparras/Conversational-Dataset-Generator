@@ -81,33 +81,30 @@ internal static class MarkingFormPost
     private static async Task<(MarkingForm.Marked Given, bool Conflicts)> AgainstAsync(MarkingSources sources, ServedForm target, IFormCollection form, Taxonomy inForce)
     {
         var (read, given, sent) = (MarkingSupport.ReadOf(sources, target, form), GivenOf(form, inForce), MarkingSupport.SentOf(form));
+        var (level, showed) = (read?.Of(given.Whole), read?.ShowedAt(given.Whole));
         var asked = DraftJoin.HeldAsync(sources, target, CancellationToken.None);
         await ((Task)asked).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        if (!asked.IsCompletedSuccessfully && read is { Unkept: true })
+        if (!asked.IsCompletedSuccessfully && level is { Unkept: true })
         {
-            return (given with { Support = MarkingSupport.Merged(read.Support, read, sent) }, false);
+            return (given with { Support = MarkingSupport.Merged(Carried(level.Support), read, sent) }, false);
         }
 
-        var (recordings, draft) = await asked;
-        var standing = read?.Order.StandingAt(recordings, draft is not null);
-        var holder = standing?.Read ?? read;
-        var kept = holder is { Unkept: true } ? holder.Support : draft?.Support;
+        var held = await asked;
+        var draft = held.Of(given.Whole);
+        var standing = level?.Order.StandingAt(held.Recordings, draft is not null);
+        var holder = standing?.Read ?? level;
+        var kept = Carried(holder is { Unkept: true } ? holder.Support : draft?.Support);
         given = given with { Support = MarkingSupport.Merged(kept, read, sent) };
-        if (standing is null || read?.Showed is not { } showed)
+        if (standing is null || showed is null)
         {
             return (given, false);
         }
 
-        // The recording of the whole material leaves a draft of the item alone as it is, and takes nothing of it.
         var shown = MarkingSupport.Merged(showed.Support, read, sent);
-        if (given.Whole && !standing.Given.Whole)
-        {
-            return (given with { Support = shown }, false);
-        }
-
         var joined = MarkingSupport.Merged(kept, read, sent with { Before = MarkingSupport.PiecesOf(showed) });
         return (given, !MarkingSupport.SamePieces(joined, shown) || !MarkingJoin.Same(Fitted(MarkingJoin.Of(showed, given, standing.Given)), Fitted(given)));
         MarkingForm.Marked Fitted(MarkingForm.Marked marked) => MarkingDraftEndpoint.Fitting(marked, inForce);
+        string? Carried(string? support) => MarkingSupport.Carried(support, level?.Showed, showed);
     }
 
     // No page sends more than one reason, nor any other value of the option of not deciding.

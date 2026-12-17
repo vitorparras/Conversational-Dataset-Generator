@@ -9,7 +9,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// The drafts of the annotation: one for each person and item, which nobody else reaches, gone when the annotation is recorded or when its term passes, and never counted as a decision.
+/// The drafts of the annotation: one for each person, item and level, which nobody else reaches, gone when the annotation is recorded or when its term passes, and never counted as a decision.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AnnotationDraftsTests
@@ -48,6 +48,49 @@ public sealed class AnnotationDraftsTests
         Assert.Equal((Decided, NotDecided), (await ReadAsync(drafts, world.First, item), await ReadAsync(drafts, world.Second, item)));
         Assert.Null(await ReadAsync(drafts, world.First, other));
         Assert.Equal(2L, await StoredAsync(world));
+    }
+
+    [DatabaseFact]
+    public async Task EachLevelOfTheItemHasItsDraftAndTheLastOneKeptComesFirst()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (item, drafts) = (await AssignedAsync(world), Lasting(world));
+        var ofWhole = Decided with { Whole = true, Principal = null };
+
+        _ = await drafts.KeepAsync(1, world.First, item, Decided, Token);
+        _ = await drafts.KeepAsync(1, world.First, item, ofWhole, Token);
+        var wholeLast = await KeptAsync(drafts, world.First, item);
+        _ = await drafts.KeepAsync(1, world.First, item, NotDecided, Token);
+
+        Assert.Equal([ofWhole, Decided], wholeLast);
+        Assert.Equal([NotDecided, ofWhole], await KeptAsync(drafts, world.First, item));
+        Assert.Equal(2L, await StoredAsync(world));
+    }
+
+    [DatabaseTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RecordingOfOneLevelLeavesTheDraftOfTheOtherUntilItIsRecordedToo(bool wholeFirst)
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (batch, items) = await world.MaterialAsync("conversation", 2);
+        var (item, drafts, ofWhole) = (items[0], Lasting(world), Decided with { Whole = true });
+        _ = await world.AssignAsync(item, world.First);
+        _ = await drafts.KeepAsync(1, world.First, item, NotDecided, Token);
+        _ = await drafts.KeepAsync(1, world.First, item, ofWhole, Token);
+
+        await RecordAsync(wholeFirst);
+        var left = await KeptAsync(drafts, world.First, item);
+        var last = await drafts.LastRecordedAsync(1, world.First, item, whole: !wholeFirst, Token);
+        var outcome = await drafts.KeepAsync(1, world.First, item, wholeFirst ? Decided : ofWhole, Token);
+        await RecordAsync(!wholeFirst);
+
+        Assert.Equal([wholeFirst ? NotDecided : ofWhole], left);
+        Assert.Equal((null, DraftOutcome.Kept), (last, outcome));
+        Assert.Equal(0L, await StoredAsync(world));
+
+        async Task RecordAsync(bool whole) => Assert.Equal(AnnotationOutcome.Recorded, (await SeededAnnotations.TryRecordAsync(
+            world.Content.DataSource, whole ? SeededAnnotations.Row(1, world.First, item: null) with { BatchId = batch } : SeededAnnotations.Row(1, world.First, item))).Outcome);
     }
 
     [DatabaseFact]
@@ -128,11 +171,11 @@ public sealed class AnnotationDraftsTests
         var item = await AssignedAsync(world);
         var drafts = Lasting(world);
         _ = await drafts.KeepAsync(1, world.First, item, Decided, Token);
-        var first = await drafts.OfAsync(1, world.First, item, Token);
+        var first = Assert.Single(await drafts.OfAsync(1, world.First, item, Token));
 
         _ = await drafts.KeepAsync(1, world.First, item, Decided, Token);
 
-        Assert.True((await drafts.OfAsync(1, world.First, item, Token))!.SavedAt > first!.SavedAt);
+        Assert.True(Assert.Single(await drafts.OfAsync(1, world.First, item, Token)).SavedAt > first.SavedAt);
     }
 
     [DatabaseFact]
@@ -190,7 +233,7 @@ public sealed class AnnotationDraftsTests
             world.Content.DataSource, SeededAnnotations.Row(1, world.First, item: null) with { BatchId = batch });
 
         Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
-        Assert.Equal((null, Decided, null), (await ReadAsync(drafts, world.First, items[0]), await ReadAsync(drafts, world.First, items[1]), await ReadAsync(drafts, world.First, items[2])));
+        Assert.Equal((null, Decided, Decided), (await ReadAsync(drafts, world.First, items[0]), await ReadAsync(drafts, world.First, items[1]), await ReadAsync(drafts, world.First, items[2])));
         Assert.Equal((ofWhole, ofWhole), (await ReadAsync(drafts, world.First, elsewhere), await ReadAsync(drafts, world.Second, items[0])));
     }
 
@@ -254,6 +297,7 @@ public sealed class AnnotationDraftsTests
         await using var world = await AssignmentWorld.CreateAsync();
         var (item, other, drafts) = (await AssignedAsync(world), await AssignedAsync(world), Lasting(world));
         _ = await drafts.KeepAsync(1, world.First, item, Decided, Token);
+        _ = await drafts.KeepAsync(1, world.First, item, Decided with { Whole = true }, Token);
         _ = await drafts.KeepAsync(1, world.Second, item, NotDecided, Token);
         _ = await drafts.KeepAsync(1, world.Second, other, NotDecided, Token);
 
@@ -348,8 +392,10 @@ public sealed class AnnotationDraftsTests
     }
 
     // The moment is the database's, so what was kept is compared without it.
-    private static async Task<AnnotationDraft?> ReadAsync(AnnotationDrafts drafts, long person, long item) =>
-        await drafts.OfAsync(1, person, item, Token) is { SavedAt: not null } kept ? kept with { SavedAt = null } : null;
+    private static async Task<AnnotationDraft?> ReadAsync(AnnotationDrafts drafts, long person, long item) => (await KeptAsync(drafts, person, item)).SingleOrDefault();
+
+    private static async Task<IReadOnlyList<AnnotationDraft>> KeptAsync(AnnotationDrafts drafts, long person, long item) =>
+        [.. (await drafts.OfAsync(1, person, item, Token)).Where(kept => kept.SavedAt is not null).Select(kept => kept with { SavedAt = null })];
 
     private static async Task<long> StoredAsync(AssignmentWorld world) => (long)(await world.Content.AsSuperuserInDomainAsync(1, Count))!;
 

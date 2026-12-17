@@ -81,12 +81,12 @@ public sealed class MarkingFormsTests
             _ = forms.Issue(form);
         }
 
-        Assert.Same(served[0].Read.Order, served[1].Read.Order);
-        Assert.NotSame(served[0].Read.Order, served[2].Read.Order);
-        Assert.NotSame(served[0].Read.Order, served[3].Read.Order);
-        Assert.NotSame(served[0].Read.Order, served[4].Read.Order);
-        Assert.Same(served[0].Read.Order, forms.OrderOf(new(1, 2, 3)));
-        Assert.Null(forms.OrderOf(new(1, 5, 4)));
+        Assert.Same(served[0].Read.Orders, served[1].Read.Orders);
+        Assert.NotSame(served[0].Read.Orders, served[2].Read.Orders);
+        Assert.NotSame(served[0].Read.Orders, served[3].Read.Orders);
+        Assert.NotSame(served[0].Read.Orders, served[4].Read.Orders);
+        Assert.Same(served[0].Read.Orders, forms.OrdersOf(new(1, 2, 3)));
+        Assert.Null(forms.OrdersOf(new(1, 5, 4)));
     }
 
     [Fact]
@@ -103,22 +103,31 @@ public sealed class MarkingFormsTests
     }
 
     // What one had sent and was not kept is in the draft kept after it.
-    [Fact]
-    public void DraftKeptIsHeldByEveryLoadOfThePersonOnTheItem()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DraftKeptIsHeldAtItsLevelByEveryLoadOfThePersonOnTheItem(bool whole)
     {
         var forms = new MarkingForms(clock);
-        ServedForm[] held = [new(1, 2, 3), new(1, 2, 3) { Read = new ReadItems { Unkept = true } }];
+        ServedForm[] held = [new(1, 2, 3), new(1, 2, 3)];
         ServedForm[] others = [new(9, 2, 3), new(1, 2, 9), new(1, 5, 3)];
         foreach (var served in held.Concat(others))
         {
-            served.Read.Support = "zqx-antes";
+            foreach (var level in (bool[])[false, true])
+            {
+                (served.Read.Of(level).Unkept, served.Read.Of(level).Support) = (true, "zqx-antes");
+            }
+
             _ = forms.Issue(served);
         }
 
-        forms.DraftHolds(new ServedForm(1, 2, 3), "zqx-depois");
+        forms.DraftHolds(new ServedForm(1, 2, 3), whole, "zqx-depois");
 
-        Assert.All(held, served => Assert.Equal((false, "zqx-depois"), (served.Read.Unkept, served.Read.Support)));
-        Assert.All(others, served => Assert.Equal("zqx-antes", served.Read.Support));
+        Assert.All(held, served => Assert.Equal((false, "zqx-depois"), StateOf(served, whole)));
+        Assert.All(held, served => Assert.Equal((true, "zqx-antes"), StateOf(served, !whole)));
+        Assert.All(others, served => Assert.Equal((true, "zqx-antes"), StateOf(served, whole)));
+
+        static (bool, string?) StateOf(ServedForm served, bool level) => (served.Read.Of(level).Unkept, served.Read.Of(level).Support);
     }
 
     [Fact]

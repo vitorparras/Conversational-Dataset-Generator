@@ -105,9 +105,10 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 
 - A cada mudança, a página envia o formulário em segundo plano para `/anotar/itens/{id}/rascunho`,
   por PUT, sem esperar resposta ([0086](../decisoes/0086-cookie-do-ultimo-envio-do-rascunho.md)). O
-  servidor guarda um rascunho por pessoa e item: só identificadores da taxonomia, a opção de não
-  decidir e a posição dos trechos de apoio, nunca texto do material. O formulário
-  recusado também fica como rascunho.
+  servidor guarda um rascunho por pessoa, item e nível, a mensagem ou o material inteiro
+  ([0087](../decisoes/0087-rascunho-por-nivel.md)): só identificadores da taxonomia, a opção de não
+  decidir e a posição dos trechos de apoio, nunca texto do material. O formulário recusado também
+  fica como rascunho.
 - Aberto o item de novo, o marcado volta, com "Rascunho, não gravado" junto ao título e o aviso com
   o momento da última mudança. Volta só o que a taxonomia em vigor ainda tem.
 - Só quem marcou alcança o rascunho. Ele não entra em progresso, estado do item, cópia nem
@@ -128,15 +129,15 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - O envio de uma página se junta ao que outra página do mesmo item marcou: muda só o que ela mudou
   desde o que mostrou. Com a abertura já esquecida pelo servidor, ele só acrescenta, sem desmarcar.
   Depois de uma gravação, a página que ficou aberta leva ao rascunho novo tudo o que ela marca.
-- A gravação encerra o rascunho do seu alvo, e o envio atrasado de antes dela não o traz de volta. A
-  do material inteiro deixa como está o rascunho que ainda é da mensagem, e o atrasado se soma
-  a ele.
-- Há um rascunho só por pessoa e item. Escolher "material inteiro" numa página já o envia nesse
-  nível, com o que outra página marcou na mensagem, e a gravação do material o encerra; antes dela,
-  o formulário volta com as marcas que a página não mostrou.
+- A gravação encerra só o rascunho do nível gravado, e o envio atrasado de antes dela não o traz de
+  volta. O rascunho do outro nível fica como está, e o atrasado dele se soma a ele.
+- O formulário abre com o rascunho salvo por último. O do outro nível continua guardado e volta
+  quando a pessoa abre o item depois de gravar esse.
+- Trocar de nível na página deixa guardado o rascunho do nível anterior e segue com o que está
+  marcado nela, também o apoio dos blocos que ela não mostra.
 - Se chegaram marcas que a página não mostrou, a gravação não grava na primeira vez: o formulário
-  volta com as marcas das duas páginas e o aviso, e o segundo envio grava. A gravação do material
-  inteiro não é barrada por marcas do rascunho da mensagem.
+  volta com as marcas das duas páginas e o aviso, e o segundo envio grava. Só contam as marcas do
+  nível gravado.
 - A página recarregada logo depois de uma marca espera por até 2 segundos o último envio da
   anterior, que um cookie nomeia sem levar marca. Se ele não chega, ela abre com o aviso "As últimas
   marcas ainda não chegaram; recarregue."
@@ -152,7 +153,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - Os itens lidos são os que o servidor abriu nesta abertura do formulário. Trocar de bloco ou buscar
   conserva a conta, também depois do Voltar e do Avançar do navegador; abrir o endereço de novo
   começa outra, do zero.
-- O rascunho guarda o nível marcado.
+- Cada nível tem o seu rascunho.
 
 ## A marcação de apoio na N2 (#130)
 

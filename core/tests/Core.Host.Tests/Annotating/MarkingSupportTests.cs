@@ -96,11 +96,28 @@ public sealed class MarkingSupportTests
     {
         var draft = AnnotationSupport.LinesOf([First[1], new(9, 2, 5, 8, 5)]);
         var showed = MarkingForm.Marked.Nothing with { Principal = "zqx-cat-a", Support = AnnotationSupport.LinesOf([First[0], Elsewhere]) };
-        var form = new MarkingForm.View(7, new Taxonomy("zqx-versao", [], [], []), "zqx-abertura") { Given = MarkingForm.Marked.Nothing with { Support = draft }, Read = new ReadItems { Showed = showed } };
+        var form = new MarkingForm.View(7, new Taxonomy("zqx-versao", [], [], []), "zqx-abertura") { Given = MarkingForm.Marked.Nothing with { Support = draft } };
+        form.Read.Shows(showed);
 
         MarkingSupport.Show(form, new Dictionary<long, long?> { [7] = null }, new Dictionary<long, ContentReadResult>());
 
-        Assert.Equal(showed with { Support = AnnotationSupport.LinesOf([First[1], Elsewhere]) }, form.Read.Showed);
+        Assert.Equal(showed with { Support = AnnotationSupport.LinesOf([First[1], Elsewhere]) }, form.Read.Of(false).Showed);
+        Assert.Equal(MarkingForm.Marked.Nothing, form.Read.Of(true).Showed);
+    }
+
+    // The page was at the other level meanwhile, where it marked one piece and unmarked another.
+    [Fact]
+    public void SupportChangedAtTheOtherLevelGoesWithThePageToTheOneItTakes()
+    {
+        var kept = AnnotationSupport.LinesOf([First[0], First[1]]);
+        var (before, now) = (Supported(First[0]), Supported(Elsewhere));
+
+        Assert.Equal(AnnotationSupport.LinesOf([First[1], Elsewhere]), MarkingSupport.Carried(kept, before, now));
+        Assert.Equal(AnnotationSupport.LinesOf([Elsewhere]), MarkingSupport.Carried(null, null, now));
+        Assert.Equal(kept, MarkingSupport.Carried(kept, before, before));
+        Assert.Null(MarkingSupport.Carried(null, before, before));
+
+        static MarkingForm.Marked Supported(AnnotationSupport piece) => MarkingForm.Marked.Nothing with { Support = AnnotationSupport.LinesOf([piece]) };
     }
 
     private static ReadItems Shown(params AnnotationSupport[] pieces)

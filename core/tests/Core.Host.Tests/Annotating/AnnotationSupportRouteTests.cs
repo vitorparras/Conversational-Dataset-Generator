@@ -332,6 +332,25 @@ public sealed partial class AnnotationSupportRouteTests
         Assert.Equal([$"{items[0]}", $"{items[1]}"], (await world.ReadAsync(Supports)).Select(mark => mark.Split('|')[0]));
     }
 
+    // Once another tab recorded, a tab whose next sending fails goes on from no draft, and not from the one that ended.
+    [DatabaseFact]
+    public async Task SendingThatFailsAfterAnotherTabRecordedBringsNothingOfTheDraftThatEnded()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(6));
+        var one = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        var other = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], Draft(one, MarkingForm.WholeLevel, [items[0]], $"{items[0]}:1"));
+        var recorded = await world.ScreenAsync(items[0], Marked(other, MarkingForm.WholeLevel, [items[0], items[2]], $"{items[2]}:1"), leaving: Token);
+        var failed = await FailingAsync(world, items[0], Draft(one, MarkingForm.WholeLevel, [items[1]], $"{items[1]}:2"));
+
+        var shown = await world.ScreenAsync(items[0], mark: $"{MaterialText.OpeningKey}={OpeningOf(one)}", leaving: Token);
+
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.InternalServerError), (recorded.Status, failed));
+        Assert.Contains($"item {items[1]}, frase 2", shown.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain($"item {items[0]}, frase 1", shown.Page, StringComparison.Ordinal);
+    }
+
     // One tab marks the message, and the other, which never showed those marks, records the whole material.
     [DatabaseFact]
     public async Task RecordingOfTheWholeLeavesTheDraftOfTheItemAndALateSendingIsAddedToIt()

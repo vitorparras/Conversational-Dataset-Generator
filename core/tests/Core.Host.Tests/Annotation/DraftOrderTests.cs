@@ -284,6 +284,23 @@ public sealed class DraftOrderTests
         Assert.Equal([7], order.Take(new(Page, 2), read, Older, [7]).Seen);
     }
 
+    [Fact]
+    public void SendingAwaitedLongestAgoIsForgottenBeyondTheLimit()
+    {
+        order.Follow(Nothing, drafted: false);
+        order.Await(new(Page, 2), Nothing);
+        order.Await(new(Other, 2), Nothing);
+        foreach (var page in Enumerable.Range(0, RecentPages<long>.Limit - 1))
+        {
+            order.Await(new(string.Create(CultureInfo.InvariantCulture, $"zqx-mais-{page}"), 1), Nothing);
+        }
+
+        order.Follow(new(5, 5), drafted: false);
+
+        Assert.True(order.Take(new(Other, 1), read, Older, [7]).Recorded);
+        Assert.False(order.Take(new(Page, 1), read, Older, [7]).Recorded);
+    }
+
     // Only the pages that sent most lately are remembered, so a person who loads the item again and again keeps no more of them.
     [Fact]
     public void PageThatSentLongestAgoIsForgottenBeyondTheLimit()

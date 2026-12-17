@@ -182,7 +182,7 @@ internal static class MarkingScreensEndpoint
             // Another tab may have kept marks of another block while this one waited.
             var support = await MarkingSupport.SentAsync(sources, target, form, context.RequestAborted, refused.Given.Support);
             refused = refused with { Given = refused.Given with { Support = support } };
-            _ = refused.Read.Order.Take(order: null, refused.Given, []);
+            _ = refused.Read.Order.Take(place: null, refused.Given, MarkingSupport.SentOf(form).Seen);
             return await MarkingDraftEndpoint.KeepAsync(sources, target, refused.Read, refused.Given, after, context.RequestAborted);
         });
         return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused with { Unkept = refused.Read.Unkept }, context.RequestAborted) };

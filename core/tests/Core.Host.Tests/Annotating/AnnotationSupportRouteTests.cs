@@ -197,8 +197,8 @@ public sealed partial class AnnotationSupportRouteTests
         var newer = Draft(second, MarkingForm.WholeLevel, items.Skip(4), $"{items[4]}:1");
         var older = Draft(first, MarkingForm.ItemLevel, items.Take(5), $"{items[1]}:1", $"{items[4]}:2");
 
-        _ = await world.KeepDraftAsync(items[0], [.. newer, new(MarkingForm.OrderField, "2")]);
-        _ = await world.KeepDraftAsync(items[0], [.. older, new(MarkingForm.OrderField, "1")]);
+        _ = await world.KeepDraftAsync(items[0], [.. newer, new(MarkingForm.OrderField, "zqx-pagina:2")]);
+        _ = await world.KeepDraftAsync(items[0], [.. older, new(MarkingForm.OrderField, "zqx-pagina:1")]);
 
         var support = await world.ReadDraftsAsync(Kept);
         Assert.Equal([$"{items[1]}:1", $"{items[4]}:1"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
@@ -212,10 +212,10 @@ public sealed partial class AnnotationSupportRouteTests
         var (_, items) = await world.MaterialAsync("conversation", Parts(2));
         var block = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
         await world.Submissions.Database.ExecuteAsSuperuserAsync(RefuseTheDrafts);
-        var newer = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.WholeLevel, items, $"{items[0]}:1"), new(MarkingForm.OrderField, "2")]);
+        var newer = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.WholeLevel, items, $"{items[0]}:1"), new(MarkingForm.OrderField, "zqx-pagina:2")]);
         await world.Submissions.Database.ExecuteAsSuperuserAsync(KeepTheDrafts);
 
-        var older = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.ItemLevel, items), new(MarkingForm.OrderField, "1")]);
+        var older = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.ItemLevel, items), new(MarkingForm.OrderField, "zqx-pagina:1")]);
 
         Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.NoContent), (newer, older));
         Assert.StartsWith($"{items[0]}:1:", await world.ReadDraftsAsync(Kept), StringComparison.Ordinal);

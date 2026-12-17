@@ -158,7 +158,8 @@
     // Nothing on the page waits for the answer. What the connection dropped waits for the next change, for the connection to be back or for the page to close. The form itself
     // leaves only after its last change arrived: leaving with the connection down would take the page away, and with it what was marked since.
     // Each change takes the place of the one before it that shows the same boxes; once a region was swapped, the one before still goes first, with the boxes only it has.
-    var draft = { waiting: [], sending: null, held: null, page: 0, order: 0 };
+    // Two sendings may reach the server in any order, so each says its own: a count, under a name no other load of the page has, since every load counts from the start.
+    var draft = { waiting: [], sending: null, held: null, page: 0, order: 0, name: crypto.getRandomValues(new Uint32Array(4)).join("-") };
 
     // How long a sending may take, in milliseconds.
     var SENDING_LIMIT = 10000;
@@ -241,10 +242,9 @@
         if (draft.waiting.length && draft.waiting[draft.waiting.length - 1].page === draft.page) {
             draft.waiting.pop();
         }
-        // Two sendings may reach the server in any order, so each says its own: the clock goes on from one page of the form to the next, and two changes at once still differ.
-        draft.order = Math.max(draft.order + 1, Date.now());
+        draft.order += 1;
         var body = new URLSearchParams(new FormData(form));
-        body.set(form.getAttribute("data-draft-order"), draft.order);
+        body.set(form.getAttribute("data-draft-order"), draft.name + ":" + draft.order);
         draft.waiting.push({ url: form.getAttribute("data-draft"), body: body, page: draft.page });
         sendDraft();
     });

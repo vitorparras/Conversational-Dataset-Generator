@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
@@ -159,7 +158,7 @@ public sealed partial class MarkingDraftRouteTests
         Assert.Equal("f|zqx-cat-a|zqx-cat-a|f", await world.ReadDraftsAsync(Kept));
     }
 
-    // The page that answers the form refused keeps its opening and numbers its own sendings.
+    // The page that answers the form refused keeps its opening and counts its own sendings from the start.
     [DatabaseFact]
     public async Task SendingOfThePageThatFollowsAFormRefusedIsKeptWhateverItsNumber()
     {
@@ -168,7 +167,7 @@ public sealed partial class MarkingDraftRouteTests
         _ = await world.KeepDraftAsync(world.Item, Numbered(9, Marked(opening, Two, "zqx-cat-b", "alto")));
         var refused = await world.ScreenAsync(world.Item, Marked(opening, Two, principal: null, axis: "alto"));
 
-        _ = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(opening, ["zqx-cat-a"], "zqx-cat-a", axis: null)));
+        _ = await world.KeepDraftAsync(world.Item, Numbered(1, Marked(opening, ["zqx-cat-a"], "zqx-cat-a", axis: null), "zqx-outra"));
 
         Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
         Assert.Equal("f|zqx-cat-a|zqx-cat-a|f", await world.ReadDraftsAsync(Kept));
@@ -235,8 +234,8 @@ public sealed partial class MarkingDraftRouteTests
         return fields;
     }
 
-    private static List<KeyValuePair<string, string>> Numbered(int order, List<KeyValuePair<string, string>> fields) =>
-        [.. fields, new(MarkingForm.OrderField, order.ToString(CultureInfo.InvariantCulture))];
+    private static List<KeyValuePair<string, string>> Numbered(int order, List<KeyValuePair<string, string>> fields, string page = "zqx-pagina") =>
+        [.. fields, new(MarkingForm.OrderField, $"{page}:{order}")];
 
     private static async Task<string> OpeningAsync(MarkingWorld world) => Assert.Single(Opening().Matches((await world.ScreenAsync(world.Item)).Page)).Groups[1].Value;
 

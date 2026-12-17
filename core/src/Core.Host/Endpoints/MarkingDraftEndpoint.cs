@@ -1,4 +1,3 @@
-using System.Globalization;
 using Core.Annotation;
 using Core.Host.Marking;
 using Core.Host.Screens;
@@ -66,7 +65,7 @@ internal static class MarkingDraftEndpoint
 
         var read = MarkingSupport.ReadOf(sources, target, form) ?? new ReadItems();
         var (given, sent, earlier) = (MarkingFormPost.GivenOf(form, taxonomy), MarkingSupport.SentOf(form), read.Unkept);
-        var taken = read.Order.Take(long.TryParse(form[MarkingForm.OrderField], NumberStyles.None, CultureInfo.InvariantCulture, out var order) ? order : null, given, sent.Seen);
+        var taken = read.Order.Take(DraftOrder.PlaceOf(form[MarkingForm.OrderField]), given, sent.Seen);
         if (taken is { Late: true, Seen.Count: 0 } && !earlier)
         {
             return DraftOutcome.Kept;

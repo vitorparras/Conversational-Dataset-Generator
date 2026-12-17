@@ -331,28 +331,31 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
     }
 
-    // The two marks come in the same instant, so the clock alone would not tell them apart; it is what puts them after those of the page before, which a count from one would not.
+    // Each load of the page counts from the start, so it is told apart by a name of its own.
     [Fact]
-    public async Task EachSendingOfTheDraftSaysItComesAfterTheOneBefore()
+    public async Task EachSendingOfTheDraftSaysItsPageAndComesAfterTheOneBefore()
     {
         await using var tab = await OpenAsync();
-        var start = await tab.Page.EvaluateAsync<double>("() => Date.now()");
-        var sent = new List<string>();
+        var sent = new List<string[]>();
         tab.Page.Request += (_, request) =>
         {
             if (request.Method == "PUT")
             {
-                sent.Add(request.PostData ?? string.Empty);
+                sent.Add(System.Web.HttpUtility.ParseQueryString(request.PostData ?? string.Empty)[MarkingForm.OrderField]?.Split(':') ?? []);
             }
         };
 
-        _ = await tab.Page.RunAndWaitForResponseAsync(
-            () => tab.Page.EvaluateAsync($"() => {{ document.querySelector('{First}').click(); document.querySelector('{Second}').click(); }}"),
-            response => response.Request.Method == "PUT" && response.Request.PostData?.Contains("zqx-cat-a1", StringComparison.Ordinal) is true);
+        foreach (var mark in new[] { First, Second })
+        {
+            _ = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.ClickAsync(mark), response => response.Request.Method == "PUT");
+        }
 
-        var orders = sent.Select(body => long.Parse(System.Web.HttpUtility.ParseQueryString(body)[MarkingForm.OrderField] ?? string.Empty, CultureInfo.InvariantCulture)).ToList();
-        Assert.Equal(2, orders.Count);
-        Assert.True(start <= orders[0] && orders[0] < orders[1], $"{start} <= {orders[0]} < {orders[1]}");
+        _ = await tab.Page.ReloadAsync();
+        _ = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.ClickAsync(Second), response => response.Request.Method == "PUT");
+
+        Assert.Equal(["1", "2", "1"], sent.Select(place => place[^1]));
+        Assert.Equal(sent[0][0], sent[1][0]);
+        Assert.NotEqual(sent[0][0], sent[2][0]);
     }
 
     [Fact]

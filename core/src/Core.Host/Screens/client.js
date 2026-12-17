@@ -186,6 +186,7 @@
     // Nothing on the page waits for the answer. What the connection dropped waits for the next change, for the connection to be back or for the page to close. The form itself
     // leaves only after its last change arrived: leaving with the connection down would take the page away, and with it what was marked since.
     // Each change takes the place of the one before it that shows the same boxes; once a region was swapped, the one before still goes first, with the boxes only it has.
+    // So it does once the field the form names changes, since what is marked from then on goes to another draft.
     // Two sendings may reach the server in any order, so each says its own: a count, under a name no other load of the page has, since every load counts from the start.
     var draft = { waiting: [], sending: null, held: null, page: 0, order: 0, name: crypto.getRandomValues(new Uint32Array(4)).join("-") };
 
@@ -279,6 +280,9 @@
         var form = event.target.form;
         if (!form || !form.hasAttribute("data-draft")) {
             return;
+        }
+        if (event.target.name === form.getAttribute("data-draft-apart")) {
+            draft.page += 1;
         }
         if (draft.waiting.length && draft.waiting[draft.waiting.length - 1].page === draft.page) {
             draft.waiting.pop();

@@ -310,6 +310,27 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
     }
 
+    // The network holds the first sending, and the second mark waits behind it when the person changes to the whole conversation.
+    [Fact]
+    public async Task MarkThatWaitsWhenTheLevelChangesIsKeptInTheDraftOfTheMessage()
+    {
+        await using var tab = await OpenAsync();
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await tab.Page.RouteAsync("**/rascunho", async route =>
+        {
+            await changed.Task;
+            await route.ContinueAsync();
+        });
+
+        await tab.Page.Locator(First).CheckAsync();
+        await tab.Page.Locator(Second).CheckAsync();
+        await tab.Page.GetByRole(AriaRole.Radio, new() { Name = "Conversa inteira" }).CheckAsync();
+        changed.SetResult();
+
+        await WaitForTheDraftAsync(tab.Page.Url, "zqx-cat-a\nzqx-cat-a1", whole: true);
+        await WaitForTheDraftAsync(tab.Page.Url, "zqx-cat-a\nzqx-cat-a1");
+    }
+
     [Fact]
     public async Task PageReloadedRightAfterTheMarksShowsThem()
     {
@@ -519,12 +540,13 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         return reached;
     }
 
-    /// <summary>Waits up to ten seconds for the draft of the item of the address to have the categories given, and fails with the ones it has when it does not.</summary>
-    private async Task WaitForTheDraftAsync(string address, string categories)
+    /// <summary>Waits up to ten seconds for the draft of the item of the address, at the level given, to have the categories given, and fails with the ones it has when it does not.</summary>
+    private async Task WaitForTheDraftAsync(string address, string categories, bool whole = false)
     {
         await using var source = NpgsqlDataSource.Create(reversal.Host.Database.SuperuserConnectionString);
-        await using var command = source.CreateCommand("SELECT categories FROM content.annotation_draft WHERE item_id = @item");
+        await using var command = source.CreateCommand("SELECT categories FROM content.annotation_draft WHERE item_id = @item AND whole = @whole");
         _ = command.Parameters.AddWithValue("item", long.Parse(new Uri(address).Segments[^1], CultureInfo.InvariantCulture));
+        _ = command.Parameters.AddWithValue("whole", whole);
         var until = DateTimeOffset.UtcNow.AddSeconds(10);
         string? kept;
         while ((kept = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string) != categories && DateTimeOffset.UtcNow < until)

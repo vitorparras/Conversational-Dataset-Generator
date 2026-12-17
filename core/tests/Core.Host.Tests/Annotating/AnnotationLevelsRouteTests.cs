@@ -92,6 +92,23 @@ public sealed class AnnotationLevelsRouteTests
         AssertShows(after.Page, whole: false, shown: $"item {items[0]}, frase 1", absent: $"item {items[4]}, frase 2");
     }
 
+    // The annotation of the whole is the first thing the server hears of the change, as when the page runs no script, and takes the support of the block the page no longer shows.
+    [DatabaseFact]
+    public async Task WholeRecordedWithNoSendingOfItBeforeLeavesTheDraftOfTheItem()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(6));
+        var first = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], Draft(first, MarkingForm.ItemLevel, items.Take(4), $"{items[0]}:1"));
+        var second = await OpenBlockAsync(world, items[0], first, block: 2);
+
+        var recorded = await world.ScreenAsync(items[0], Marked(second, MarkingForm.WholeLevel, items.Skip(4), $"{items[4]}:2"), leaving: Token);
+
+        Assert.Equal(HttpStatusCode.SeeOther, recorded.Status);
+        Assert.Equal([$"{items[0]}|0|12", $"{items[4]}|13|23"], await world.ReadAsync(Supports));
+        Assert.Equal([$"{items[0]}:1"], await MarksAsync(world, whole: false));
+    }
+
     // As the page is left, what it had at one level and at the other go at once.
     [DatabaseFact]
     public async Task LateSendingOfTheOtherLevelIsKeptAtItsOwn()

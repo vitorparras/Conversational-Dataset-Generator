@@ -65,7 +65,7 @@ public sealed class IngestionBatchRaceTests
             }
 
             var closing = close();
-            await WaitUntilSomeoneWaitsAsync(world);
+            await WaitUntilSomeoneWaitsAsync(world, closing);
             await writer.CommitAsync(token);
             return await closing;
         }
@@ -75,7 +75,7 @@ public sealed class IngestionBatchRaceTests
     /// Waits, as the superuser (who is the one that sees what the sessions of other roles wait for), until the update that closes the batch waits on a lock.
     /// The only lock it can wait on is the turn of the batch that the writer holds.
     /// </summary>
-    private static async Task WaitUntilSomeoneWaitsAsync(BatchesWorld world)
+    private static async Task WaitUntilSomeoneWaitsAsync(BatchesWorld world, Task closing)
     {
         var server = await PostgresFixture.SharedAsync();
         await using var connection = new NpgsqlConnection(server.SuperuserConnectionString);
@@ -85,6 +85,7 @@ public sealed class IngestionBatchRaceTests
         var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
         while ((long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))! == 0)
         {
+            ChainContention.FailIfEnded(closing);
             Assert.True(DateTimeOffset.UtcNow < deadline, "The closing never waited on the writer.");
             await Task.Delay(50, TestContext.Current.CancellationToken);
         }

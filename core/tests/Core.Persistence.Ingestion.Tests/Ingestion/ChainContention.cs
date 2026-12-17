@@ -32,13 +32,29 @@ internal static class ChainContention
             token);
         await started.Task;
         var writing = write();
-        await WaitUntilSomeoneWaitsAsync(world);
-        release.SetResult();
-        _ = await holder;
+        try
+        {
+            await WaitUntilSomeoneWaitsAsync(world, writing);
+        }
+        finally
+        {
+            release.SetResult();
+            _ = await holder;
+        }
+
         return await writing;
     }
 
-    private static async Task WaitUntilSomeoneWaitsAsync(BatchesWorld world)
+    /// <summary>Fails with the reason when what should be waiting has already ended, so that the test does not wait for what will not come.</summary>
+    internal static void FailIfEnded(Task waiting)
+    {
+        if (waiting.IsCompleted)
+        {
+            Assert.Fail($"It ended without waiting: {waiting.Exception?.GetBaseException().ToString() ?? waiting.Status.ToString()}");
+        }
+    }
+
+    private static async Task WaitUntilSomeoneWaitsAsync(BatchesWorld world, Task writing)
     {
         var server = await PostgresFixture.SharedAsync();
         await using var connection = new NpgsqlConnection(server.SuperuserConnectionString);
@@ -48,6 +64,7 @@ internal static class ChainContention
         var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
         while ((long)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))! == 0)
         {
+            FailIfEnded(writing);
             Assert.True(DateTimeOffset.UtcNow < deadline, "The write never waited on the pending event.");
             await Task.Delay(50, TestContext.Current.CancellationToken);
         }

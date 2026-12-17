@@ -1,6 +1,7 @@
 using Core.Persistence.Custody;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
+using Xunit.Sdk;
 
 namespace Core.Persistence.Tests.Ingestion;
 
@@ -14,6 +15,7 @@ public sealed class IngestionBatchCollisionTests
     private const int Simultaneous = 8;
     private const string BatchesOfTheDomain = "SELECT count(*)::text FROM content.ingestion_batch";
     private const string ChainInOrder = "SELECT (count(*) = max(sequence) AND min(sequence) = 1)::text FROM public.custody_event";
+    private const string PendingEvents = "SELECT count(*)::text FROM public.custody_event WHERE step = 'person_created' AND item_id = 9000001";
     private const string RejectedMotive = "SELECT motive FROM content.ingestion_batch WHERE id = @batch";
 
     [DatabaseFact]
@@ -53,6 +55,17 @@ public sealed class IngestionBatchCollisionTests
 
         var motive = await world.InDomainAsync(IngestionWorld.Domain, RejectedMotive, ("batch", batch)) as string;
         Assert.Equal((BatchOutcome.Rejected, false, "concurrent_submission"), (rejected.Outcome, rejected.Collided, motive));
+    }
+
+    [DatabaseFact]
+    public async Task WriteThatEndsWithoutWaitingEndsTheWaitAndLetsThePendingEventGo()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+
+        var failure = await Assert.ThrowsAsync<FailException>(() => ChainContention.WhilePendingAsync(world, () => Task.FromResult(1)));
+
+        Assert.Equal("It ended without waiting: RanToCompletion", failure.Message);
+        Assert.Equal("1", await world.AsSuperuserAsync(PendingEvents) as string);
     }
 
     [DatabaseFact]

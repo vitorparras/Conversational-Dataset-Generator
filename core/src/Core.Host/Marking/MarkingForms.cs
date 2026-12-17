@@ -11,12 +11,26 @@ namespace Core.Host.Marking;
 /// </summary>
 internal sealed class MarkingForms
 {
+    private readonly Lock turn = new();
+
     private readonly FormTokens<Served> loads;
 
     internal MarkingForms(TimeProvider time) => loads = new FormTokens<Served>(time);
 
-    /// <summary>Keeps what the form served and gives the load that names it.</summary>
-    internal string Issue(ServedForm form) => loads.Keep(form, new Served(form, new RecordedMarkings()));
+    /// <summary>Keeps what the form served and gives the load that names it; the sendings of its draft are ordered with the ones of the other forms the person has of the target.</summary>
+    internal string Issue(ServedForm form)
+    {
+        lock (turn)
+        {
+            var others = loads.AllOf(form);
+            if (others.Count > 0)
+            {
+                form.Read.Order = others[^1].Form.Read.Order;
+            }
+
+            return loads.Keep(form, new Served(form, new RecordedMarkings()));
+        }
+    }
 
     /// <summary>What the load served, of the target asked, when it is known, unexpired, and was served to the same person for that target in the same domain; otherwise none.</summary>
     internal ServedForm? Of(string? load, ServedForm asked) => loads.Of(load, asked) is { Form: var form } ? form with { Item = asked.Item, Batch = asked.Batch } : null;

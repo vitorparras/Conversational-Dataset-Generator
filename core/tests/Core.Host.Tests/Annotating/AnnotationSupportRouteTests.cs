@@ -292,6 +292,62 @@ public sealed partial class AnnotationSupportRouteTests
         Assert.Equal("false", await world.ReadDraftsAsync("SELECT whole::text FROM content.annotation_draft"));
     }
 
+    // The page was loaded again and marked another thing before the sending the network held arrived.
+    [DatabaseFact]
+    public async Task LateSendingOfThePageBeforeLeavesWhatTheReloadedOneMarked()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(3));
+        var before = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        var late = Draft(before, MarkingForm.ItemLevel, items.Skip(1), $"{items[1]}:2", $"{items[2]}:2");
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.ItemLevel, [items[0]]), new(MarkingForm.OrderField, "zqx-pagina:2")]);
+        var reloaded = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(reloaded, MarkingForm.WholeLevel, items.Take(2), $"{items[1]}:1"), new(MarkingForm.OrderField, "zqx-outra:1")]);
+
+        _ = await world.KeepDraftAsync(items[0], [.. late, new(MarkingForm.OrderField, "zqx-pagina:1")]);
+
+        var support = await world.ReadDraftsAsync(Kept);
+        Assert.NotEqual(OpeningOf(before), OpeningOf(reloaded));
+        Assert.Equal([$"{items[1]}:1", $"{items[2]}:2"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
+        Assert.Equal("true", await world.ReadDraftsAsync("SELECT whole::text FROM content.annotation_draft"));
+    }
+
+    [DatabaseFact]
+    public async Task LateSendingOfThePageBeforeTakesWithItWhatTheReloadedOneCouldNotKeep()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var before = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.ItemLevel, items), new(MarkingForm.OrderField, "zqx-pagina:2")]);
+        var reloaded = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        await world.Submissions.Database.ExecuteAsSuperuserAsync(RefuseTheDrafts);
+        var refused = await world.KeepDraftAsync(items[0], [.. Draft(reloaded, MarkingForm.WholeLevel, items, $"{items[0]}:1"), new(MarkingForm.OrderField, "zqx-outra:1")]);
+        await world.Submissions.Database.ExecuteAsSuperuserAsync(KeepTheDrafts);
+
+        var late = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.ItemLevel, items, $"{items[0]}:2"), new(MarkingForm.OrderField, "zqx-pagina:1")]);
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, HttpStatusCode.NoContent), (refused, late));
+        var support = await world.ReadDraftsAsync(Kept);
+        Assert.Equal([$"{items[0]}:1"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
+        Assert.Equal("true", await world.ReadDraftsAsync("SELECT whole::text FROM content.annotation_draft"));
+    }
+
+    [DatabaseFact]
+    public async Task LateSendingOfThePageBeforeBringsNoDraftBackAfterTheRecording()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(3));
+        var before = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.WholeLevel, [items[0]]), new(MarkingForm.OrderField, "zqx-pagina:2")]);
+        var reloaded = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        var recorded = await world.ScreenAsync(items[0], Marked(reloaded, MarkingForm.WholeLevel, items.Take(1), $"{items[0]}:1"), leaving: Token);
+
+        var late = await world.KeepDraftAsync(items[0], [.. Draft(before, MarkingForm.WholeLevel, items.Skip(1), $"{items[1]}:2"), new(MarkingForm.OrderField, "zqx-pagina:1")]);
+
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.NoContent), (recorded.Status, late));
+        Assert.Equal("0", await world.ReadDraftsAsync("SELECT count(*)::text FROM content.annotation_draft"));
+    }
+
     [DatabaseFact]
     public async Task RecordingTakesTheMarksOfADraftNotKept()
     {

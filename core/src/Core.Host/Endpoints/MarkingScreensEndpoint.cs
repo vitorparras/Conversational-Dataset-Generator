@@ -170,6 +170,15 @@ internal static class MarkingScreensEndpoint
     private static async Task<MarkingFormPost.Posted?> PostedAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection form)
     {
         var posted = await MarkingFormPost.RecordAsync(sources, target, form);
+        if (posted is { Recorded: MarkingScreen.Outcome.Now } && MarkingSupport.ReadOf(sources, target, form) is { Order: var order })
+        {
+            _ = await sources.Opened!.KeepingAsync(target.Reader, target.Item, () =>
+            {
+                order.Close();
+                return Task.FromResult(true);
+            });
+        }
+
         if (posted?.Refused is not { } refused || sources.Opened is not { } opened)
         {
             return posted;
@@ -182,7 +191,7 @@ internal static class MarkingScreensEndpoint
             // Another tab may have kept marks of another block while this one waited.
             var support = await MarkingSupport.SentAsync(sources, target, form, context.RequestAborted, refused.Given.Support);
             refused = refused with { Given = refused.Given with { Support = support } };
-            _ = refused.Read.Order.Take(place: null, refused.Given, MarkingSupport.SentOf(form).Seen);
+            _ = refused.Read.Order.Take(place: null, refused.Read, refused.Given, MarkingSupport.SentOf(form).Seen);
             return await MarkingDraftEndpoint.KeepAsync(sources, target, refused.Read, refused.Given, after, context.RequestAborted);
         });
         return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused with { Unkept = refused.Read.Unkept }, context.RequestAborted) };

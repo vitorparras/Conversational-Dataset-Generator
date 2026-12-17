@@ -88,10 +88,10 @@ public sealed class DraftOrderTests
     [InlineData(null)]
     public void LateSendingOfThePageBeforeLeavesWhatCameAfterIt(string? after)
     {
-        _ = order.Take(new(Page, 2), Older, [7]);
+        _ = order.Take(new(Page, 3), Older, [7]);
         _ = order.Take(DraftOrder.PlaceOf(after), Newer, [9]);
 
-        var taken = order.Take(new(Page, 1), Older, [9, 11]);
+        var taken = order.Take(new(Page, 2), Older, [9, 11]);
 
         Assert.Equal((Newer, true), (taken.Given, taken.Late));
         Assert.Equal([11], taken.Seen);

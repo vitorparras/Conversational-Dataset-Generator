@@ -275,6 +275,24 @@ public sealed partial class AnnotationSupportRouteTests
     }
 
     [DatabaseFact]
+    public async Task LateSendingLeavesWhatTheFormRefusedAfterItMarked()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(3));
+        var block = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        var late = Draft(block, MarkingForm.WholeLevel, items.Skip(1), $"{items[1]}:2", $"{items[2]}:2");
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(block, MarkingForm.WholeLevel, [items[0]]), new(MarkingForm.OrderField, "zqx-pagina:9")]);
+        var refused = await world.ScreenAsync(items[0], Marked(block, MarkingForm.ItemLevel, items.Take(2), $"{items[1]}:1"), leaving: Token);
+
+        _ = await world.KeepDraftAsync(items[0], [.. late, new(MarkingForm.OrderField, "zqx-pagina:8")]);
+
+        var support = await world.ReadDraftsAsync(Kept);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Equal([$"{items[1]}:1", $"{items[2]}:2"], support?.Split('\n').Select(mark => string.Join(':', mark.Split(':').Take(2))));
+        Assert.Equal("false", await world.ReadDraftsAsync("SELECT whole::text FROM content.annotation_draft"));
+    }
+
+    [DatabaseFact]
     public async Task RecordingTakesTheMarksOfADraftNotKept()
     {
         await using var world = await MarkingWorld.CreateAsync();

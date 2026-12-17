@@ -123,8 +123,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   formulário recusado, que guarda também o apoio que outra aba marcou enquanto ele esperava a vez. O
   envio cujo corpo para de chegar é interrompido pelo servidor antes de tomar a vez.
 - Cada carregamento da página tem um nome próprio e conta os seus envios do rascunho. O que chega
-  depois de um mais novo do mesmo carregamento não muda o marcado: só acrescenta o apoio dos itens que
-  nada mais novo mostrou, e a tela não avisa nada. Entre carregamentos, ou quando o servidor já
+  depois de um mais novo do mesmo carregamento não muda o marcado: só acrescenta o apoio dos itens
+  que nada mais novo mostrou, e a tela não avisa nada. Entre carregamentos, ou quando o servidor já
   esqueceu a abertura do formulário, vale a ordem de chegada.
 - A página recarregada logo depois de uma marca espera o envio que está sendo guardado.
 

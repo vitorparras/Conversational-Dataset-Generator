@@ -124,7 +124,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   envio cujo corpo para de chegar é interrompido pelo servidor antes de tomar a vez.
 - A página numera os envios do rascunho. O que chega depois de um mais novo da mesma abertura do
   formulário não muda o marcado: só acrescenta o apoio dos itens que nenhum envio mais novo mostrou,
-  e a tela não avisa nada.
+  e a tela não avisa nada. Quando o servidor já esqueceu a abertura, vale a ordem de chegada.
 - A página recarregada logo depois de uma marca espera o envio que está sendo guardado.
 
 ## O material inteiro e o escopo na N2 (#129)

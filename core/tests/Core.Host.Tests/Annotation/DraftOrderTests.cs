@@ -39,6 +39,18 @@ public sealed class DraftOrderTests
     }
 
     [Fact]
+    public void LateSendingDoesNotMakeRoomForAnotherLateOne()
+    {
+        _ = order.Take(3, Newer, [7]);
+        _ = order.Take(1, Older, [7]);
+
+        var taken = order.Take(2, Older, [7]);
+
+        Assert.Equal((Newer, true), (taken.Given, taken.Late));
+        Assert.Empty(taken.Seen);
+    }
+
+    [Fact]
     public void LateSendingBringsOnlyTheItemsNoLaterOneShowed()
     {
         _ = order.Take(3, Newer, [7]);

@@ -331,11 +331,12 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await Expect(tab.Page.Locator(Second)).ToBeCheckedAsync();
     }
 
-    // The two marks come in the same instant, so the clock alone would not tell them apart.
+    // The two marks come in the same instant, so the clock alone would not tell them apart; it is what puts them after those of the page before, which a count from one would not.
     [Fact]
     public async Task EachSendingOfTheDraftSaysItComesAfterTheOneBefore()
     {
         await using var tab = await OpenAsync();
+        var start = await tab.Page.EvaluateAsync<double>("() => Date.now()");
         var sent = new List<string>();
         tab.Page.Request += (_, request) =>
         {
@@ -351,7 +352,7 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
 
         var orders = sent.Select(body => long.Parse(System.Web.HttpUtility.ParseQueryString(body)[MarkingForm.OrderField] ?? string.Empty, CultureInfo.InvariantCulture)).ToList();
         Assert.Equal(2, orders.Count);
-        Assert.True(orders[0] < orders[1], $"{orders[0]} < {orders[1]}");
+        Assert.True(start <= orders[0] && orders[0] < orders[1], $"{start} <= {orders[0]} < {orders[1]}");
     }
 
     [Fact]

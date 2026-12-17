@@ -187,7 +187,22 @@ public sealed partial class ReadSweepTests
 
         Assert.Equal(HttpStatusCode.OK, opened.Status);
         Assert.NotEmpty(ReadSweepWorld.Marker().Matches(opened.Page));
-        Assert.Empty(from answer in read from label in AnnotationLabels where (answer.Reply.Page + answer.Reply.Location).Contains(label, StringComparison.Ordinal) select $"{answer.Name}: {label}");
+        Assert.Empty(LabelsIn(read));
+    }
+
+    [DatabaseFact]
+    public async Task ReadPlantedToReturnTheAnnotationOfAnotherFailsTheSweep()
+    {
+        SubmissionWorld? submissions = null;
+        await using var world = await ReadSweepWorld.StartAsync(routes => _ = routes.MapGet(
+            Planted, async () => string.Join('\n', await submissions!.StoredAsync("SELECT categories || ' ' || axis_values FROM content.annotation")))
+            .WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Curation)));
+        submissions = world.Submissions;
+        await AnnotatedByAnotherAsync(world);
+
+        var found = LabelsIn(await ReadsAsync(world, [Planted]));
+
+        Assert.Equal(from way in new[] { "page", "interface" } from label in AnnotationLabels select $"GET {Planted} ({way}): {label}", found);
     }
 
     // The curator who sweeps reads these addresses as ones that do not exist, so they are read here by who annotates, with the block opened too.
@@ -245,12 +260,17 @@ public sealed partial class ReadSweepTests
         return read;
     }
 
+    /// <summary>Each label of the annotation swept that an answer holds, in its body or in the address it leads to, named by the read and the label.</summary>
+    private static List<string> LabelsIn(IEnumerable<(string Name, Reply Reply)> read) => Found(read, AnnotationLabels);
+
     /// <summary>Each seeded original an answer holds, in its body or in the address it leads to, named by the read and the original.</summary>
-    private static List<string> Leaks(IEnumerable<(string Name, Reply Reply)> read) =>
+    private static List<string> Leaks(IEnumerable<(string Name, Reply Reply)> read) => Found(read, ReadSweepWorld.Seeded);
+
+    private static List<string> Found(IEnumerable<(string Name, Reply Reply)> read, IEnumerable<string> sought) =>
         [.. from answer in read
-            from seeded in ReadSweepWorld.Seeded
-            where (answer.Reply.Page + answer.Reply.Location).Contains(seeded, StringComparison.Ordinal)
-            select $"{answer.Name}: {seeded}"];
+            from value in sought
+            where (answer.Reply.Page + answer.Reply.Location).Contains(value, StringComparison.Ordinal)
+            select $"{answer.Name}: {value}"];
 
     /// <summary>
     /// The text of the item of the collection opened by the button of its screen, which posts and is no address the sweep reads, by the person given, with the readings the page

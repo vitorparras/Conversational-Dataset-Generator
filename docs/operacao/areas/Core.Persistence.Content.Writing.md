@@ -19,4 +19,4 @@
   levou 19,8 min e outra passou dos 20, porque os membros por onde passa todo item gravado custam
   perto de um minuto por mutante; com 24, cada parte fica com metade deles; #991: as 68 partes
   vieram da mutação do diff, que a decisão 0082 tirou, e a área volta às 24 da noturna inteira).
-  Sem projeto de teste próprio: roda os testes de `Core.Persistence.Content.Tests`
+  Projeto de teste próprio: `Core.Persistence.Content.Writing.Tests`

@@ -13,4 +13,4 @@
   mutação de cada uma fique dentro do teto da 017 (#557; #801: inteira, com 28 mutantes de 70 a
   95 s, a suíte inteira, passou dos 20 min; com 3 partes, a 2 e a 3 passaram em
   noturnas (#918) e a 3 levou 14,6 min na última (run 47271850234); com 5, de 8,0 a 13,4 min, run
-  47360605408). Sem projeto de teste próprio: roda os testes de `Core.Persistence.Content.Tests`
+  47360605408). Projeto de teste próprio: `Core.Persistence.Content.Sealing.Tests`

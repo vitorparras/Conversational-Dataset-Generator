@@ -73,7 +73,7 @@ basta um. Na perna sem banco, `tools/ci/core_test_reports.sh` confere que cada p
 projeto só com testes de banco reprova ali. A escolha por marca lê o texto: teste marcado
 `Category=Database` ou `Category=RealService` fora de arquivo com `[Fact]` ou `[Theory]`, como numa
 classe base, não roda em perna nenhuma; hoje os projetos escolhidos coincidem com os que têm esses
-testes (8 com banco, 3 com o serviço real). Cada perna escreve Cobertura e TRX na pasta de
+testes. Cada perna escreve Cobertura e TRX na pasta de
 `.verify-code/` que o job `dotnet` junta. O `tools/ci/ai_attribution.sh` lê as
 mensagens dos commits entre a base e o HEAD e reprova o trailer `Co-authored-by` de assistente de IA
 e a linha "Generated with", nomeando o hash e a linha; co-autoria humana e `dependabot[bot]` passam.

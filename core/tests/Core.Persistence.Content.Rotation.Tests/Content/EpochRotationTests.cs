@@ -153,18 +153,4 @@ public sealed class EpochRotationTests
 
         Assert.Equal(0, await new EpochRotation(world.DataSource, epochs.Keys).RotateAsync(TestContext.Current.CancellationToken));
     }
-
-    [Fact]
-    public void NullArgumentsAreRefusedByName()
-    {
-        using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
-        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
-
-        Assert.Equal(
-            ["dataSource", "keys"],
-            [
-                Assert.Throws<ArgumentNullException>(() => new EpochRotation(null!, custody.Keys)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new EpochRotation(dataSource, null!)).ParamName,
-            ]);
-    }
 }

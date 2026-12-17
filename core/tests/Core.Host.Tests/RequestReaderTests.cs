@@ -61,7 +61,19 @@ public sealed class RequestReaderTests
         Assert.Equal(StatusCodes.Status413PayloadTooLarge, refused.StatusCode);
     }
 
+    [Fact]
+    public async Task ALimitTheFrameworkSaysInOtherWordsIsStillRefusedAsTooLarge()
+    {
+        var context = Posted(FormType, "zqx=um");
+        context.Features.Set<IFormFeature>(new RefusingForm("zqx"));
+
+        var refused = await Assert.ThrowsAsync<BadHttpRequestException>(() => RequestReader.FormAsync(context));
+
+        Assert.Equal(StatusCodes.Status413PayloadTooLarge, refused.StatusCode);
+    }
+
     [Theory]
+    [InlineData(FormType, "zqx=%00")]
     [InlineData("multipart/form-data", "zqx=um")]
     [InlineData("multipart/form-data; boundary=zqx", "--zqx\r\nzqx\r\n\r\num\r\n--zqx--\r\n")]
     public async Task AMalformedFormIsRefusedAsMalformed(string contentType, string body)
@@ -118,5 +130,17 @@ public sealed class RequestReaderTests
         context.Request.ContentType = contentType;
         context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(body));
         return context;
+    }
+
+    /// <summary>A form whose reading the framework refuses, as it does past a limit, with the words given.</summary>
+    private sealed class RefusingForm(string words) : IFormFeature
+    {
+        public bool HasFormContentType => true;
+
+        public IFormCollection? Form { get; set; }
+
+        public IFormCollection ReadForm() => throw new InvalidDataException(words);
+
+        public Task<IFormCollection> ReadFormAsync(CancellationToken cancellationToken) => Task.FromException<IFormCollection>(new InvalidDataException(words));
     }
 }

@@ -16,9 +16,9 @@ internal static class RequestReader
         {
             return CarriesForm(context.Request) ? await context.Request.ReadFormAsync(context.RequestAborted).ConfigureAwait(false) : null;
         }
-        catch (InvalidDataException past) when (past.Message.EndsWith("exceeded.", StringComparison.Ordinal))
+        catch (InvalidDataException past) when (past.InnerException is null && IsEncoded(context.Request))
         {
-            // The framework tells a limit from a malformed body by nothing but these words.
+            // Of an encoded form the framework refuses the limits and the characters it cannot decode, which come with the failure of the decoding inside.
             throw new BadHttpRequestException("The form is past the limits of the host.", StatusCodes.Status413PayloadTooLarge, past);
         }
         catch (InvalidDataException malformed)
@@ -26,6 +26,9 @@ internal static class RequestReader
             throw new BadHttpRequestException("The form is malformed.", StatusCodes.Status400BadRequest, malformed);
         }
     }
+
+    // A form in parts is sent only with a file, to a route that reads it by itself: one that reaches here is malformed, whatever it was refused for.
+    private static bool IsEncoded(HttpRequest request) => request.ContentType?.StartsWith("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase) is true;
 
     /// <summary>Whether the body of the request is a form; the only question about the body that is not a read.</summary>
     internal static bool CarriesForm(HttpRequest request) => request.HasFormContentType;

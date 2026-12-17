@@ -8,8 +8,8 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal static class RequestReader
 {
-    /// <summary>The form the request carries, read with the token of the request, or nothing when the body is not a form; one past the limits of the host is refused with 413, and one that
-    /// is malformed with 400.</summary>
+    /// <summary>The form the request carries, read with the token of the request, or nothing when the body is not a form; an encoded one past the limits of the host is refused with 413,
+    /// and any other that cannot be read with 400.</summary>
     internal static async Task<IFormCollection?> FormAsync(HttpContext context)
     {
         try

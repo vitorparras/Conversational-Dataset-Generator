@@ -67,8 +67,9 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - Cada busca abre até 200 textos. O material que cabe nisso é aberto inteiro. Acima disso, a busca
   abre os blocos que couberem a partir do bloco aberto, e a tela diz em quais procurou e oferece
   seguir dali ou, no fim do material, voltar ao começo. Trocada a ordem ou a autoria junto com a
-  busca, ela parte do primeiro bloco que tem um item do bloco que estava aberto. Com filtro de
-  autoria, valem só os itens do autor, e item esvaziado não conta.
+  busca, ela parte do primeiro bloco que tem um item do bloco que estava aberto; se o autor
+  escolhido não tem item nele, do bloco do item anotado. Com filtro de autoria, valem só os itens do
+  autor, e item esvaziado não conta.
 
 ## O formulário da N2 (#127)
 
@@ -149,8 +150,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - Na conversa, e no documento com mais de uma parte, o formulário começa por "Alvo": a mensagem ou a
   seção aberta, que vem marcada, ou o material inteiro. A escolha não pede bloco. Comentário e
   sequência rotulada não têm essa escolha, e a gravação deles no nível do material é recusada.
-- O escopo é um texto no alto da região, nunca um campo: o bloco do item, se o contexto vizinho foi
-  consultado e quantos itens foram lidos. Ele acompanha cada bloco ou busca que a pessoa abre.
+- O escopo é um texto logo acima da região, nunca um campo: o bloco do item, se o contexto vizinho
+  foi consultado e quantos itens foram lidos. Ele acompanha cada bloco ou busca que a pessoa abre.
 - Os itens lidos são os que o servidor abriu nesta abertura do formulário. Trocar de bloco ou buscar
   conserva a conta, também depois do Voltar e do Avançar do navegador; abrir o endereço de novo
   começa outra, do zero.

@@ -13,7 +13,7 @@ internal static class MarkingAsked
 
     /// <summary>What the post asks, kept only when it holds: a block past the last, an author the material does not hold or a blank search is as if not asked. The address asks nothing.</summary>
     // Only the button of the search opens more than a block; the term a block posts only marks the findings of that block. The search starts from the block open only when it cannot open every item,
-    // and in another order or of another author that block is the first one with an item of it.
+    // and in another order or of another author that block is the first one with an item of it, or the one of the item annotated when none has.
     internal static MaterialText.View ViewOf(long id, MaterialOutline outline, IFormCollection? form)
     {
         string Asked(string key) => form?[key].ToString() ?? string.Empty;
@@ -22,7 +22,8 @@ internal static class MarkingAsked
         var newestFirst = string.Equals(Asked(MaterialText.OrderKey), MaterialText.NewestFirst, StringComparison.Ordinal);
         var parts = MaterialBlocks.Ordered(outline.Parts, newestFirst, author);
         var open = form?[MaterialText.OpenKey].OfType<string>().ToHashSet(StringComparer.Ordinal) ?? [];
-        var asked = MaterialBlocks.FirstOf(parts, open) ?? (int.TryParse(Asked(MaterialText.BlockKey), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0);
+        var numbered = int.TryParse(Asked(MaterialText.BlockKey), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0;
+        var asked = open.Count == 0 ? numbered : MaterialBlocks.FirstOf(parts, open) ?? 0;
         var search = TextOpening.Of(Asked(MaterialText.SearchKey).Trim(), LongestSearch);
         var term = search.Length == 0 ? null : search;
         var pressed = string.Equals(Asked(MaterialText.ActKey), MaterialText.SearchAct, StringComparison.Ordinal);

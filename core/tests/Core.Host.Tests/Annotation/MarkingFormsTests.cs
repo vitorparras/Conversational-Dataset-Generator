@@ -130,6 +130,27 @@ public sealed class MarkingFormsTests
         static (bool, string?) StateOf(ServedForm served, bool level) => (served.Read.Of(level).Unkept, served.Read.Of(level).Support);
     }
 
+    // Once one form is recorded, no other goes on from the support of the draft that ended, should the draft no longer be read.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DraftEndedLeavesTheFormGivenApartAsItWas(bool whole)
+    {
+        var forms = new MarkingForms(clock);
+        ServedForm recorded = new(1, 2, 3);
+        ServedForm other = new(1, 2, 3);
+        foreach (var served in (ServedForm[])[recorded, other])
+        {
+            (served.Read.Of(whole).Unkept, served.Read.Of(whole).Support) = (true, "zqx-antes");
+            _ = forms.Issue(served);
+        }
+
+        forms.DraftHolds(new ServedForm(1, 2, 3), whole, support: null, recorded.Read);
+
+        Assert.Equal((false, (string?)null), (other.Read.Of(whole).Unkept, other.Read.Of(whole).Support));
+        Assert.Equal((true, "zqx-antes"), (recorded.Read.Of(whole).Unkept, recorded.Read.Of(whole).Support));
+    }
+
     [Fact]
     public async Task LoadNoLongerKnownRecordsNothing()
     {

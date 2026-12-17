@@ -36,6 +36,13 @@ internal static class MarkingFormPost
         var answer = unfit == MarkingForm.Problem.None
             ? await opened.RecordOnceAsync(content, () => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None))
             : null;
+
+        // The draft of the level recorded is over for the other forms of the person; the one recorded keeps what it held, which the same form sent again is judged by.
+        if (answer is { Result.Outcome: AnnotationOutcome.Recorded })
+        {
+            desk.Forms.DraftHolds(target, given.Whole, support: null, desk.Forms.Of(opened.Load, target)?.Read);
+        }
+
         if (answer is { Result.Outcome: AnnotationOutcome.Recorded, Row: { } row } && !(opened.Content == content && HoldsSupport(row, given, MarkingSupport.ReadOf(sources, target, form), form)))
         {
             return Another(sources, target, given, row);

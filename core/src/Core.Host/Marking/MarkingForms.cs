@@ -37,10 +37,10 @@ internal sealed class MarkingForms
     internal Task<MarkingAnswer>? RecordedOf(string? load, ServedForm asked, AnnotationRow row, SelectedSpan? selected) => loads.Of(load, asked)?.Markings.Of(row, selected);
 
     /// <summary>Tells every form the person has of the target what its draft of the level given now holds of the support, so that none goes on from an older one when the draft cannot be read; what a form had
-    /// sent and was not kept is in it, since each sending goes on from the one before.</summary>
-    internal void DraftHolds(ServedForm target, bool whole, string? support)
+    /// sent and was not kept is in it, since each sending goes on from the one before. The form given apart, when one is, is left as it was.</summary>
+    internal void DraftHolds(ServedForm target, bool whole, string? support, ReadItems? apart = null)
     {
-        foreach (var read in loads.AllOf(target).Select(served => served.Form.Read.Of(whole)))
+        foreach (var read in loads.AllOf(target).Where(served => !ReferenceEquals(served.Form.Read, apart)).Select(served => served.Form.Read.Of(whole)))
         {
             (read.Unkept, read.Support) = (false, support);
         }

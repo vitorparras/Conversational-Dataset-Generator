@@ -359,7 +359,7 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
     {
         await using var tab = await OpenAsync();
         var warning = tab.Page.GetByText("As últimas marcas ainda não chegaram; recarregue.");
-        await tab.Page.RouteAsync("**/rascunho", route => route.AbortAsync());
+        await tab.DropAsync("**/rascunho");
         await tab.Page.Locator(First).CheckAsync();
 
         _ = await tab.Page.ReloadAsync();

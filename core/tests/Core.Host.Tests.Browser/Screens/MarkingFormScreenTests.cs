@@ -21,12 +21,12 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
 
     private const string Second = "#categoria-zqx-cat-a1";
 
-    /// <summary>What has the focus, and whether the bar that records is drawn over any of it; nothing when the focus is in the bar or out of the form.</summary>
+    /// <summary>What has the focus, and whether the bar that records is drawn over any of it; nothing when the focus is in the bar or out of the text and the form.</summary>
     private const string FocusInSight = """
         () => {
           const focused = document.activeElement;
           const bar = document.querySelector('.anotar__acoes');
-          if (!bar.closest('form').contains(focused) || bar.contains(focused)) { return null; }
+          if (!bar.closest('.anotar').contains(focused) || bar.contains(focused)) { return null; }
           const box = (focused.closest('label') ?? focused).getBoundingClientRect();
           const inSight = box.top >= 0 && box.bottom <= bar.getBoundingClientRect().top;
           return `${inSight ? 'in sight' : 'covered'}: ${focused.name ?? focused.tagName} ${focused.value ?? ''}`;
@@ -209,7 +209,7 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
     {
         await using var tab = await OpenAsync();
         await tab.Page.SetViewportSizeAsync(EmptyingPages.PhoneWidth, EmptyingPages.PhoneHeight);
-        await tab.Page.Locator(First).FocusAsync();
+        await tab.Page.GetByRole(AriaRole.Searchbox, new() { Name = "Buscar no material" }).FocusAsync();
 
         var reached = await FocusedAsync(tab.Page, "Tab");
         await tab.Page.Locator("#gravar").FocusAsync();
@@ -437,7 +437,7 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
     /// <summary>The reasons the page shows; those it hides have no role to be found by.</summary>
     private static ILocator Reasons(IPage page) => page.GetByRole(AriaRole.Radiogroup, new() { Name = "Motivo" }).GetByRole(AriaRole.Radio);
 
-    /// <summary>What takes the focus in the form from where it is, with the key given, until the focus leaves the fields.</summary>
+    /// <summary>What takes the focus in the text and the form from where it is, with the key given, until the focus leaves them.</summary>
     private static async Task<List<string>> FocusedAsync(IPage page, string key)
     {
         var reached = new List<string>();

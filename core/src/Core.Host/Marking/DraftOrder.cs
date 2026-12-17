@@ -13,11 +13,11 @@ internal sealed class DraftOrder
 {
     private const int LongestPage = 64;
 
-    private readonly Dictionary<string, long> lastOf = [];
+    private readonly RecentPages<long> lastOf = new();
 
     private readonly Dictionary<(LevelMarks Read, long Item), Place?> shown = [];
 
-    private readonly Dictionary<string, (long Number, Recordings At)> awaited = [];
+    private readonly RecentPages<(long Number, Recordings At)> awaited = new();
 
     private Dictionary<string, long> recordedOf = [];
 
@@ -54,7 +54,7 @@ internal sealed class DraftOrder
         Last = StandingAt(now, drafted) is { } standing ? standing with { After = standing.After ?? now } : null;
         if (Last is null)
         {
-            recordedOf = new(lastOf);
+            recordedOf = lastOf.Copy();
             shown.Clear();
             Ends++;
         }
@@ -68,7 +68,7 @@ internal sealed class DraftOrder
     {
         if (!awaited.TryGetValue(place.Page, out var before) || before.Number < place.Number)
         {
-            awaited[place.Page] = (place.Number, now);
+            awaited.Set(place.Page, (place.Number, now));
         }
     }
 
@@ -99,7 +99,7 @@ internal sealed class DraftOrder
 
         if (place is not null)
         {
-            lastOf[place.Page] = place.Number;
+            lastOf.Set(place.Page, place.Number);
         }
 
         Last = new(read, before is null ? given : MarkingJoin.Of(before, given, Last!.Given), recorded);

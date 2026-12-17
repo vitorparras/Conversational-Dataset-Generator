@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Host.Marking;
 
 namespace Core.Host.Tests.Annotation;
@@ -22,6 +23,19 @@ public sealed class DraftArrivalsTests
         arrivals.Add(Last with { Number = 1 });
 
         Assert.True(await arrivals.WaitAsync(Last, TimeSpan.Zero, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void PageThatSentLongestAgoIsForgottenBeyondTheLimit()
+    {
+        arrivals.Add(Last);
+        foreach (var page in Enumerable.Range(0, RecentPages<long>.Limit))
+        {
+            arrivals.Add(new(string.Create(CultureInfo.InvariantCulture, $"zqx-mais-{page}"), 1));
+        }
+
+        Assert.False(arrivals.Has(Last));
+        Assert.True(arrivals.Has(new("zqx-mais-0", 1)));
     }
 
     [Fact]

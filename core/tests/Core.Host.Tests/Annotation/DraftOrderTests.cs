@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Host.Marking;
 using Core.Host.Screens;
 
@@ -281,6 +282,21 @@ public sealed class DraftOrderTests
 
         Assert.False(order.Take(new(Page, 1), read, Older, [7]).Recorded);
         Assert.Equal([7], order.Take(new(Page, 2), read, Older, [7]).Seen);
+    }
+
+    // Only the pages that sent most lately are remembered, so a person who loads the item again and again keeps no more of them.
+    [Fact]
+    public void PageThatSentLongestAgoIsForgottenBeyondTheLimit()
+    {
+        _ = order.Take(new(Page, 2), read, Newer, [7]);
+        _ = order.Take(new(Other, 2), read, Newer, [8]);
+        foreach (var page in Enumerable.Range(0, RecentPages<long>.Limit - 1))
+        {
+            _ = order.Take(new(string.Create(CultureInfo.InvariantCulture, $"zqx-mais-{page}"), 1), read, Newer, [9]);
+        }
+
+        Assert.True(order.Take(new(Other, 1), read, Older, [8]).Late);
+        Assert.False(order.Take(new(Page, 1), read, Older, [7]).Late);
     }
 
     [Fact]

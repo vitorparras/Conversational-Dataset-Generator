@@ -31,6 +31,9 @@ No núcleo, em todos os módulos, a verificação não conta **o mutante `false`
 construção e não entra como gerado nem como sobrevivente. A regra vale só para ele; as demais
 mutações da linha, como a remoção da instrução ou do bloco que a contém, contam como as outras.
 
+O mutante equivalente que não é esse fica na conta, como sobrevivente, e é registrado no Motivo do
+arquivo da área: o membro em que ele está, a mutação e por que nenhum teste a distingue.
+
 ## Qual suíte conta
 
 Em cada módulo conta só a suíte do projeto dele, nas duas linguagens; módulo sem teste assim

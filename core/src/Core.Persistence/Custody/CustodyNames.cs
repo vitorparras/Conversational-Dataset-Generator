@@ -97,6 +97,7 @@ internal static class CustodyNames
         [CustodyStep.ReportRecorded] = "report_recorded",
         [CustodyStep.ReportConfirmed] = "report_confirmed",
         [CustodyStep.ReportRejected] = "report_rejected",
+        [CustodyStep.TaxonomyChangeDeclared] = "taxonomy_change_declared",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyReason, string> Reasons = new Dictionary<CustodyReason, string>

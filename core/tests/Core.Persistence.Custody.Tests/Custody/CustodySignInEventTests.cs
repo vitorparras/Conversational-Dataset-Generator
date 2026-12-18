@@ -14,12 +14,12 @@ public sealed class CustodySignInEventTests
         + "and the access of the clearance to an item, "
         + "the request of a reversal, its refusal, its authorization, the refusal of it, its decline, its revelation and the denial of it, "
         + "the submission of a change of configuration, the decision on it and its being in force and its never being applied, "
-        + "the grant of a domain and its revocation, the reset of a password by a link, the refusal of a route, the declaration of a custodian, the reading of counts, the recording of an annotation, the assignment of items, its removal and its refusal and the report of personal data and the decision on it have an event of their own; "
+        + "the grant of a domain and its revocation, the reset of a password by a link, the refusal of a route, the declaration of a custodian, the reading of counts, the recording of an annotation, the assignment of items, its removal and its refusal, the report of personal data and the decision on it and the declaration of a change of the taxonomy have an event of their own; "
         + "use Correction, Verification, Emptied, EmptyingRefused, EpochRotated, DomainCreated, DomainLabelRotated, DomainLabelRevoked, DomainRewrapped, SealRecorded, SignInAccepted, "
         + "SignInRefused, KeyLossDeclared, RecoveryRehearsed, GuaranteesVerified, OwnerWindowOpened, OwnerWindowClosed, Restored, RestoreRehearsed, BatchOpened, BatchAccepted, "
         + "BatchRejected, BatchSampled, BatchReviewed, BatchSanitized, BatchPseudonymized, SanitizationRerun, ItemResanitized, ItemCleared, "
         + "ReversalRequested, ReversalRequestRefused, ReversalRequestRefusedByScope, ReversalAuthorized, ReversalAuthorizationRefused, ReversalDeclined, ReversalRevealed, ReversalDenied, "
-        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead, AnnotationRecorded, AssignmentMade, AssignmentRemoved, AssignmentRefused, ReportRecorded or ReportRejected.";
+        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead, AnnotationRecorded, AssignmentMade, AssignmentRemoved, AssignmentRefused, ReportRecorded, ReportRejected or TaxonomyChangeDeclared.";
 
     [Fact]
     public void AcceptedEntryIsThePersonsAboutThatAttemptForAcceptedCredentials()

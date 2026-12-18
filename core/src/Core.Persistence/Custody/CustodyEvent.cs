@@ -646,6 +646,15 @@ public sealed record CustodyEvent
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.DomainRewrapped, CustodyReason.AdministrativeAct);
     }
 
+    /// <summary>The event of a change of the taxonomy a new version declared, by the system: the item is the domain, and the reference says the change and never the text of the category.</summary>
+    /// <param name="domainId">The identifier of the domain.</param>
+    /// <param name="change">The kind of the change and the identifier of the category, as the version keeps them.</param>
+    internal static CustodyEvent TaxonomyChangeDeclared(int domainId, string change)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.TaxonomyChangeDeclared, CustodyReason.AdministrativeAct) { Reference = change };
+    }
+
     private static CustodyEvent AboutReport(long personId, long reportId, long itemId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Report, reportId), step, CustodyReason.AdministrativeAct)
         {

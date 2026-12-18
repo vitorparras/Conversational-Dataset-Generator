@@ -131,6 +131,8 @@ public sealed class TaxonomyVersionTests
             _ = insert.Parameters.AddWithValue("categories", first.Categories);
             _ = insert.Parameters.AddWithValue("axis_values", first.AxisValues!);
             _ = insert.Parameters.AddWithValue("undecided_reasons", first.UndecidedReasons);
+            _ = insert.Parameters.AddWithValue("category_digests", DBNull.Value);
+            _ = insert.Parameters.AddWithValue("declared_changes", DBNull.Value);
             Assert.Equal(1, await insert.ExecuteNonQueryAsync(token));
         }
 

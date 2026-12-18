@@ -47,12 +47,16 @@ internal sealed class AssignmentWorld : IAsyncDisposable
         return new AssignmentWorld(world, people);
     }
 
-    /// <summary>An accepted item of the first domain, assigned to nobody.</summary>
-    internal Task<long> ItemAsync() =>
-        Content.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
+    /// <summary>An accepted item of the first domain, in the campaign open and assigned to nobody.</summary>
+    internal async Task<long> ItemAsync()
+    {
+        var item = await Content.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
+        await SeededCampaigns.CoverAsync(Content.Database.AppConnectionString, 1);
+        return item;
+    }
 
-    /// <summary>An accepted material of the first domain in the form given, with so many items assigned to nobody.</summary>
-    internal async Task<(long Batch, IReadOnlyList<long> Items)> MaterialAsync(string form, int count)
+    /// <summary>An accepted material of the first domain in the form given, with so many items assigned to nobody, which the campaign open covers unless the test is about opening one.</summary>
+    internal async Task<(long Batch, IReadOnlyList<long> Items)> MaterialAsync(string form, int count, bool covered = true)
     {
         await Content.Database.RunAsOwnerAsync(SeededBatches.StatementsOfForm(1, form));
         var batch = (long)(await Content.OwnerInDomainAsync(1, "SELECT max(id) FROM content.ingestion_batch"))!;
@@ -61,6 +65,11 @@ internal sealed class AssignmentWorld : IAsyncDisposable
         {
             var written = await Content.Writer.Inner.AddPseudonymizedItemAsync(1, batch, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
             items.Add(Assert.NotNull(written.ItemId));
+        }
+
+        if (covered)
+        {
+            await SeededCampaigns.CoverAsync(Content.Database.AppConnectionString, 1);
         }
 
         return (batch, items);

@@ -51,6 +51,24 @@ public sealed class TaxonomyVersionTests
     }
 
     [DatabaseFact]
+    public async Task AnotherVersionWaitsForTheCampaignToClose()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var versions = new TaxonomyVersions(world.DataSource);
+        Assert.Null(await versions.RecordAsync([Row(1, "ensaio-1", DigestA)], TestContext.Current.CancellationToken));
+        await SeededCampaigns.CoverAsync(world.Database.AppConnectionString, 1);
+
+        var refused = await versions.RecordAsync([Row(1, "ensaio-2", DigestB)], TestContext.Current.CancellationToken);
+        var same = await versions.RecordAsync([Row(1, "ensaio-1", DigestA), Row(2, "ensaio-2", DigestB)], TestContext.Current.CancellationToken);
+        var kept = (long)(await world.InDomainAsync(1, Count))!;
+        await SeededCampaigns.CloseAsync(world.Database.AppConnectionString, 1);
+        var afterwards = await versions.RecordAsync([Row(1, "ensaio-2", DigestB)], TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("domínio 'zqx-dominio-1': há campanha aberta na versão 'ensaio-1' da taxonomia, e a versão 'ensaio-2'", refused, StringComparison.Ordinal);
+        Assert.Equal((null, 1L, null), (same, kept, afterwards));
+    }
+
+    [DatabaseFact]
     public async Task OneRefusedDomainWritesNoVersionOfAnyDomain()
     {
         await using var world = await ContentWorld.CreateAsync();

@@ -1,0 +1,26 @@
+namespace Core.Persistence.Content.Campaigning;
+
+/// <summary>A campaign as it was declared, which never changes, with when it opened and closed and how far its reading went.</summary>
+/// <param name="Id">The identifier of the campaign.</param>
+/// <param name="Number">Its number among the campaigns of the domain, from one.</param>
+/// <param name="TaxonomyVersion">The version of the taxonomy it froze.</param>
+/// <param name="Declared">What was declared.</param>
+public sealed record Campaign(long Id, int Number, string TaxonomyVersion, CampaignDeclaration Declared)
+{
+    /// <summary>When it was opened.</summary>
+    public required DateTimeOffset OpenedAt { get; init; }
+
+    /// <summary>When it was closed, or null while it is open.</summary>
+    public DateTimeOffset? ClosedAt { get; init; }
+
+    /// <summary>Who annotates in it, by name.</summary>
+    public IReadOnlyList<CampaignPerson> People { get; init; } = [];
+
+    /// <summary>How far its reading went.</summary>
+    public CampaignProgress Progress { get; init; } = new(0, 0);
+
+    /// <summary>Whether what was declared to end it has happened, at the closing or at the moment given.</summary>
+    /// <param name="now">The moment it is asked, for a campaign still open.</param>
+    public bool ReachedStop(DateTimeOffset now) =>
+        Declared.StopOn is { } day ? DateOnly.FromDateTime((ClosedAt ?? now).UtcDateTime) >= day : Progress.Lacking == 0;
+}

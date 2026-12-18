@@ -23,6 +23,10 @@ else
             <span>@CampaignFacts.Number(Latest.Progress.Decided) de @CampaignFacts.ItemsOf(Latest.Progress.Items) @(Latest.Progress.Items == 1 ? "decidido" : "decididos")</span>
         }
     </p>
+    @if (Latest.ClosedAt is null)
+    {
+        <p>@HowToChange</p>
+    }
     <div class="actions">
         @if (Latest.ClosedAt is null)
         {
@@ -39,6 +43,9 @@ else
 @code {
     /// <summary>The title of the page and of its entry in the menu.</summary>
     internal const string Title = "Campanha";
+
+    /// <summary>The only way to change what is declared, said while the campaign is open.</summary>
+    internal const string HowToChange = "Para mudar o que foi declarado, encerre esta campanha e declare outra.";
 
     /// <summary>The campaign open in the domain, or the last one closed; none when the domain never had one.</summary>
     [Parameter]

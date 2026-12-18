@@ -73,6 +73,7 @@ public sealed class CampaignRouteTests
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Campaign), (opened.Status, opened.Location));
         Assert.Contains($"Aberta em {await world.ScalarAsync(Today)}", shown.Page, StringComparison.Ordinal);
         Assert.Contains("0 de 3 itens decididos", shown.Page, StringComparison.Ordinal);
+        Assert.Contains(CampaignScreen.HowToChange, shown.Page, StringComparison.Ordinal);
         AssertDeclared(shown.Page);
         Assert.DoesNotContain($"method=\"post\" action=\"{ScreenPaths.Campaign}", shown.Page, StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Campaign), (again.Status, again.Location));

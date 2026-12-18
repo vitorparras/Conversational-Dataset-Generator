@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace Core.Agreement;
 
 /// <summary>What one person said of one item, in codes.</summary>
@@ -7,4 +9,8 @@ namespace Core.Agreement;
 /// <param name="Principal">The principal category; none when undecided.</param>
 /// <param name="PrincipalDerived">Whether the tie derived the principal, instead of the person choosing it.</param>
 /// <param name="FirstOccurrence">The number of the item where the same message first appears; none when it is not replicated.</param>
-public sealed record ItemReading(long? Item, string Person, IReadOnlyList<string> Categories, string? Principal, bool PrincipalDerived, long? FirstOccurrence);
+public sealed record ItemReading(long? Item, string Person, IReadOnlyList<string> Categories, string? Principal, bool PrincipalDerived, long? FirstOccurrence)
+{
+    /// <summary>The value given along each dimension, both in codes; the dimension with no value is absent.</summary>
+    public IReadOnlyDictionary<string, string> Dimensions { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+}

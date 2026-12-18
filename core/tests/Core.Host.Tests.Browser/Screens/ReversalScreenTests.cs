@@ -161,6 +161,44 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
         Assert.All(ends, end => Assert.InRange(end, 1, 768));
     }
 
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public async Task AuthorizeAndDeclineFitTheFirstFoldOfANotebook(string mode)
+    {
+        // Two lines each, as a real request has: with one line the buttons fit even with the block of who asked above them.
+        var twoLines = string.Join(' ', Enumerable.Repeat("zqx", 45));
+        var (asked, _, _) = await reversal.Case.AskedAsync(twoLines, twoLines);
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Second, $"/reversao/autorizar/{asked}");
+        await MediaMode.Named(mode).ApplyAsync(tab.Page);
+        await tab.Page.SetViewportSizeAsync(1366, 768);
+
+        await Expect(tab.Page.Locator("#autorizar")).ToHaveTextAsync("Autorizar");
+        await Expect(tab.Page.Locator("#recusar")).ToHaveTextAsync("Recusar");
+        await Expect(tab.Page.Locator("#cabecalho-menu .nav a:visible")).ToHaveCountAsync(13);
+        Assert.Equal((0d, 0), (await tab.Page.EvaluateAsync<double>(Scrolled), await tab.Page.EvaluateAsync<int>(EmptyingPages.Overflow)));
+        var ends = await tab.Page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('#autorizar, #recusar')].map(shown => shown.getBoundingClientRect().bottom)");
+        Assert.Equal(2, ends.Length);
+        Assert.All(ends, end => Assert.InRange(end, 1, 768));
+        await CaptureAsync(tab.Page, "reversao-decisao-duas-linhas");
+    }
+
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(320, 640)]
+    public async Task DecisionFitsANarrowWidthWithoutScrollingSideways(int width, int height)
+    {
+        var (asked, _, _) = await reversal.Case.AskedAsync();
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Second, $"/reversao/autorizar/{asked}");
+        await tab.Page.SetViewportSizeAsync(width, height);
+        _ = await tab.Page.ReloadAsync();
+
+        await Expect(tab.Page.Locator("#autorizar")).ToBeVisibleAsync();
+        var overflow = await tab.Page.EvaluateAsync<int>(EmptyingPages.Overflow);
+
+        Assert.True(overflow <= 0, $"The page is {overflow} px wider than the {width} px it has.");
+    }
+
     [Fact]
     public async Task AuthorizationIsConfirmedByKeyboardAndPassesTheAccessibilityCheck()
     {

@@ -38,10 +38,6 @@
                 <Fact Term="O que fará">@text.Use</Fact>
                 <Fact Term="Prazo pedido">@ReversalScreen.DaysOf(Request.TermDays)</Fact>
             </FactList>
-            <details class="more">
-                <summary>Quem pediu e quando</summary>
-                <p>@Requester, em @ReversalMark.DayOf(Request.RequestedAt).</p>
-            </details>
             <form class="form" method="post" action="@ScreenPaths.ReversalDecideOf(Request.Id)" novalidate>
                 <PageDomain />
                 <Field Id="validade" Name="@ReversalDecisionEndpoint.UntilField" Caption="Autorizar este pedido até (opcional)" Type="date" Value="@Until"
@@ -53,6 +49,10 @@
                     <a href="@ScreenPaths.ReversalAuthorize">Voltar</a>
                 </div>
             </form>
+            <details class="more">
+                <summary>Quem pediu e quando</summary>
+                <p>@Requester, em @ReversalMark.DayOf(Request.RequestedAt).</p>
+            </details>
         }
         else
         {

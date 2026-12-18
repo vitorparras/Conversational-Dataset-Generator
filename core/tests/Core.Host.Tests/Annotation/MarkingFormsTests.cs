@@ -141,7 +141,11 @@ public sealed class MarkingFormsTests
         ServedForm other = new(1, 2, 3);
         foreach (var served in (ServedForm[])[recorded, other])
         {
-            (served.Read.Of(whole).Unkept, served.Read.Of(whole).Support) = (true, "zqx-antes");
+            foreach (var level in (bool[])[false, true])
+            {
+                (served.Read.Of(level).Unkept, served.Read.Of(level).Support) = (true, "zqx-antes");
+            }
+
             _ = forms.Issue(served);
         }
 
@@ -149,6 +153,7 @@ public sealed class MarkingFormsTests
 
         Assert.Equal((false, (string?)null), (other.Read.Of(whole).Unkept, other.Read.Of(whole).Support));
         Assert.Equal((true, "zqx-antes"), (recorded.Read.Of(whole).Unkept, recorded.Read.Of(whole).Support));
+        Assert.All((ServedForm[])[recorded, other], served => Assert.Equal((true, "zqx-antes"), (served.Read.Of(!whole).Unkept, served.Read.Of(!whole).Support)));
     }
 
     [Fact]

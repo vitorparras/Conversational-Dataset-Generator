@@ -11,6 +11,11 @@ internal sealed record MeasuredItems(AgreementBase Base, IReadOnlyList<IReadOnly
             throw new ArgumentException("An item has two readings of the same person.", nameof(readings));
         }
 
+        if (items.Exists(item => item.DistinctBy(reading => reading.FirstOccurrence).Count() != 1))
+        {
+            throw new ArgumentException("The readings of an item name more than one first occurrence.", nameof(readings));
+        }
+
         if (readings.Any(reading => reading.Principal is null != IsUndecided(reading)))
         {
             throw new ArgumentException("A reading has a principal exactly when it is decided.", nameof(readings));

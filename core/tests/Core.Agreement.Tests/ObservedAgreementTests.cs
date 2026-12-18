@@ -101,8 +101,21 @@ public sealed class ObservedAgreementTests
     }
 
     [Fact]
+    public void PairOfChosenAgainstTiedStaysOutOfTheMeanOfItsItem()
+    {
+        var measured = Measure(Reading(1, "P1", "a", "b"), Reading(1, "P2", "a", "b"), Reading(1, "P3", "a", "b") with { Principal = "b" }, Tied(1, "P4"));
+
+        var principal = measured.Principal;
+        Assert.Equal((1, Fraction.Of(1, 3), 1, 0), (principal.Observed.Items, principal.Observed.Value, principal.Tied, principal.ChosenAgainstTied));
+    }
+
+    [Fact]
     public void SamePersonTwiceOnAnItemIsRefused() =>
         Assert.Throws<ArgumentException>(() => Measure(Reading(1, "P1", "a"), Reading(1, "P1", "b")));
+
+    [Fact]
+    public void ReadingsThatDisagreeOnTheFirstOccurrenceAreRefused() =>
+        Assert.Throws<ArgumentException>(() => Measure(Reading(2, "P1", "a"), Reading(2, "P2", "a") with { FirstOccurrence = 1 }));
 
     [Theory]
     [InlineData(null, "a")]

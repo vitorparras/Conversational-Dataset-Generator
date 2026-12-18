@@ -11,16 +11,9 @@ public sealed class KnownAnswerTests
     {
         var known = KnownAnswers.Of(name);
 
-        var measured = known.Measured();
+        var measured = known.MeasuredValues();
 
-        var (total, partial, principal) = (known.Expected.Total, known.Expected.Partial, known.Expected.Principal);
-        Assert.Equal(
-            [
-                (KnownAnswers.Exact(total.Credit), known.Expected.Base.Items, KnownAnswers.Exact(total.Value)),
-                (KnownAnswers.Exact(partial.Credit), known.Expected.Base.Items, KnownAnswers.Exact(partial.Value)),
-                (KnownAnswers.Exact(principal.Credit), principal.Items, KnownAnswers.Exact(principal.Value)),
-            ],
-            new[] { measured.Total, measured.Partial, measured.Principal.Observed }.Select(observed => ((Fraction?)observed.Credit, observed.Items, observed.Value)));
+        Assert.Equal(known.Expected.Values(), measured);
     }
 
     [Theory]
@@ -35,5 +28,17 @@ public sealed class KnownAnswerTests
         Assert.Equal(
             (new AgreementBase(known.Counting, expected.Items, expected.SingleReading, expected.Undecided, expected.Replicated, expected.WholeMaterial), principal.Tied, principal.ChosenAgainstTied),
             (measured.Base, measured.Principal.Tied, measured.Principal.ChosenAgainstTied));
+    }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void WhatLacksAValueOrIsStaleIsCounted(string name)
+    {
+        var known = KnownAnswers.Of(name);
+
+        var (dimensions, boundary) = (known.MeasuredDimensions(), known.MeasuredBoundary());
+
+        Assert.Equal((known.Expected.Dimensions ?? []).Select(dimension => dimension.WithoutValue), dimensions.Axes.Select(result => result.WithoutValue));
+        Assert.Equal(known.Expected.Boundary?.Stale, boundary?.Stale);
     }
 }

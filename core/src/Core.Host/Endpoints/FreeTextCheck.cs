@@ -12,10 +12,20 @@ namespace Core.Host.Endpoints;
 /// Looks for personal data in what the curation writes freely, with the recognition the material that enters goes through: the names the service finds, whatever their kind, and the closed
 /// forms of identifier. It says the field and the kind, never the words found, so that nothing of the text reaches a log, an address or the chain.
 /// </summary>
-/// <param name="recognizer">The recognizer, asked for at each check, since the service may have started again since the last one.</param>
-/// <param name="identifiers">Finds the documents, the accounts, the telephones and the addresses.</param>
-internal sealed class FreeTextCheck(Func<IRecognizer> recognizer, IdentifierStep identifiers)
+internal sealed class FreeTextCheck
 {
+    private readonly Func<IRecognizer> recognizer;
+    private readonly IdentifierStep identifiers;
+
+    /// <summary>The check over the recognizer and the closed forms.</summary>
+    /// <param name="recognizer">The recognizer, asked for at each check, since the service may have started again since the last one.</param>
+    /// <param name="identifiers">Finds the documents, the accounts, the telephones and the addresses.</param>
+    internal FreeTextCheck(Func<IRecognizer> recognizer, IdentifierStep identifiers)
+    {
+        this.recognizer = recognizer;
+        this.identifiers = identifiers;
+    }
+
     /// <summary>What looks like personal data in the fields of the form; none when the service could not say, and then nothing may be recorded.</summary>
     /// <param name="form">The form as sent.</param>
     /// <param name="fields">The names of the fields of free text, in the order of the screen.</param>
@@ -30,16 +40,16 @@ internal sealed class FreeTextCheck(Func<IRecognizer> recognizer, IdentifierStep
         }
 
         List<PersonalDataConfirmation.Finding> found =
-        [
-            .. written.Select((text, index) => new PersonalDataConfirmation.Finding(
-                text.Field, [.. Named(response, index).Concat(Identified(text.Text)).Distinct(StringComparer.Ordinal)])).Where(finding => finding.Kinds.Count > 0),
-        ];
+            [.. written.Select((text, index) => new PersonalDataConfirmation.Finding(text.Field, KindsIn(response, index, text.Text))).Where(finding => finding.Kinds.Count > 0)];
         var shown = SealOf(written, found);
         return new PersonalDataConfirmation.View(found, shown)
         {
             Confirmed = found.Count > 0 && form.ContainsKey(PersonalDataConfirmation.ConfirmedField) && form[PersonalDataConfirmation.ShownField] == shown,
         };
     }
+
+    private IReadOnlyList<string> KindsIn(ItemAnalysisResponse response, int index, string text) =>
+        [.. Named(response, index).Concat(Identified(text)).Distinct(StringComparer.Ordinal)];
 
     private static IEnumerable<string> Named(ItemAnalysisResponse response, int index) =>
         response.Occurrences.Where(occurrence => occurrence.TextIndex == index).Select(occurrence => occurrence.Kind switch

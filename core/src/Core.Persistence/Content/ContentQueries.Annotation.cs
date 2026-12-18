@@ -15,7 +15,7 @@ public static partial class ContentQueries
         + "SELECT @domain, @author, @version, CASE WHEN @batch::bigint IS NOT NULL THEN 'batch' WHEN @start::integer IS NOT NULL THEN 'span' ELSE 'item' END, @item, @batch, @start, "
         + "@end, @unit, CASE WHEN @reason::text IS NULL THEN 'decided' ELSE 'undecided' END, @reason, @categories, @principal, @derived, "
         + "@axes, @provenance, @suggestion, @corrects, @corrects::bigint IS NOT NULL, @first, @last, @neighbour, @read, @whole, "
-        + "(SELECT o.id FROM content.campaign o WHERE o.taxonomy_version = @version AND o.closed_at IS NULL) "
+        + "@campaign "
         + "WHERE @clearance::bigint IS NULL OR EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.id = @clearance AND c.item_id = @item) RETURNING id";
 
     /// <summary>
@@ -41,7 +41,7 @@ public static partial class ContentQueries
     /// <summary>The batch is an accepted material of the domain declared, annotated as a whole, with at least one item assigned to the person declared; no row otherwise.</summary>
     internal const string ReadConversationReached =
         "SELECT true FROM (" + ReadWholeMaterial + ") b WHERE EXISTS (SELECT 1 FROM content.assignment a "
-        + "JOIN content.item_listing l ON l.item_id = a.item_id WHERE l.batch_id = b.id AND a.person_id = public.declared_person() AND " + InForce + ")";
+        + "JOIN content.item_listing l ON l.item_id = a.item_id WHERE l.batch_id = b.id AND a.person_id = public.declared_person() AND " + InForce + "AND " + OfLastCampaign + ")";
 
     /// <summary>The item, the limits of the span and whether it is stale, of an annotation of a span the actor reaches.</summary>
     internal const string ReadAnnotatedSpan = "SELECT a.item_id, a.span_start, a.span_end, EXISTS (SELECT 1 FROM content.annotation_stale s WHERE s.annotation_id = a.id) "

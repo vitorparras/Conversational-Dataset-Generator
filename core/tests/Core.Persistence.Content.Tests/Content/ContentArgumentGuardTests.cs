@@ -2,6 +2,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
+using Core.Persistence.Tests.Campaigning;
 using Npgsql;
 
 namespace Core.Persistence.Tests.Content;
@@ -17,14 +18,15 @@ public sealed class ContentArgumentGuardTests
         using var dataSource = Unreachable();
 
         Assert.Equal(
-            ["dataSource", "time", "dataSource", "time", "dataSource", "time", "dataSource", "dataSource"],
+            ["dataSource", "time", "dataSource", "time", "dataSource", "time", "drawing", "dataSource", "dataSource"],
             [
                 Assert.Throws<ArgumentNullException>(() => new Annotations(null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Assignments(null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Assignments(dataSource, null!)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Campaigns(null!, TimeProvider.System)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Campaigns(null!, TimeProvider.System, CampaignCase.Drawing)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, null!, CampaignCase.Drawing)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, TimeProvider.System, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new WorkList(null!, TimeSpan.FromDays(1))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new AnnotationDrafts(null!, TimeSpan.FromDays(1))).ParamName,
             ]);
@@ -56,7 +58,7 @@ public sealed class ContentArgumentGuardTests
             [
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => annotations.ClearancesOfAsync(1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => annotations.RecordAsync(null!, Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.AreMineAsync(1, 1, null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.AreReachedAsync(1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.AssignAsync(null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => new WorkList(dataSource, TimeSpan.FromDays(1)).PageAsync(1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => new AnnotationDrafts(dataSource, TimeSpan.FromDays(1)).KeepAsync(1, 1, 1, null!, Token))).ParamName,
@@ -69,14 +71,14 @@ public sealed class ContentArgumentGuardTests
     public async Task CampaignIsAskedOnlyWithEverythingItNeeds()
     {
         using var dataSource = Unreachable();
-        var campaigns = new Campaigns(dataSource, TimeProvider.System);
+        var campaigns = new Campaigns(dataSource, TimeProvider.System, CampaignCase.Drawing);
         var (act, declared, setting) = (new CampaignAct(1, 1), new CampaignDeclaration(), new CampaignSetting(TaxonomyVersion: null, Suggests: false));
 
         Assert.Equal(
             ["act", "act", "act", "declared", "setting", "act", "declared", "ground"],
             [
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => campaigns.GroundAsync(null!, null, setting, Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => campaigns.SuggestsAsync(null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => campaigns.CurrentAsync(null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => campaigns.OpenAsync(null!, declared, setting, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => campaigns.OpenAsync(act, null!, setting, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => campaigns.OpenAsync(act, declared, null!, Token))).ParamName,

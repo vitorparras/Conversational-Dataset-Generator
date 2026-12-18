@@ -11,7 +11,7 @@ namespace Core.Persistence.Content.Assigning;
 
 /// <summary>
 /// The assignments of the items: whether a person has one, how far it is, and the assignment and the removal a person asks for, each written with its event in one serializable
-/// transaction, again after a pause while it conflicts with another, up to three times. The assignment by the rule of the domain runs inside the act that causes it.
+/// transaction, again after a pause while it conflicts with another, up to three times. The draw of a campaign and the end of a grant write theirs inside the act that causes them.
 /// </summary>
 public sealed class Assignments
 {
@@ -31,7 +31,7 @@ public sealed class Assignments
         plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
     }
 
-    /// <summary>Assigns the item to the person. Whether who asks may assign is for the caller to judge.</summary>
+    /// <summary>Assigns an item of the campaign open to a person of it, after the ones they have. Whether who asks may assign is for the caller to judge.</summary>
     /// <param name="request">The item, the person and who asks.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
     public Task<AssignmentResult> AssignAsync(AssignmentRequest request, CancellationToken cancellationToken) => WritingAsync(request, AssignInAsync, cancellationToken);
@@ -77,18 +77,20 @@ public sealed class Assignments
             ContentActor.Person(personId), domainId, (ContentQueries.ReadAssignmentsInForce, [PersonOf(personId), ItemOf(itemId)]), row => row.GetInt64(0), cancellationToken)
             .ConfigureAwait(false)).Count > 0;
 
-    /// <summary>Whether every one of the items is assigned to the person, so that a block of a material is opened whole or not at all.</summary>
+    /// <summary>
+    /// Whether every one of the items is of a material the person has at least one item of, so that a block of a material is opened whole or not at all. Which of them is theirs is not told.
+    /// </summary>
     /// <param name="domainId">The domain.</param>
     /// <param name="personId">The person, who reads their own.</param>
     /// <param name="items">The items.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<bool> AreMineAsync(int domainId, long personId, IReadOnlyList<long> items, CancellationToken cancellationToken)
+    public async Task<bool> AreReachedAsync(int domainId, long personId, IReadOnlyList<long> items, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(items);
         Bound[] values = [PersonOf(personId), new("items", AssignmentWriting.IdentifierArray, items.ToArray())];
-        var mine = await ReadingAsync(
-            ContentActor.Person(personId), domainId, (ContentQueries.ReadAssignedAmong, values), row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
-        return !items.Except(mine).Any();
+        var reached = await ReadingAsync(
+            ContentActor.Person(personId), domainId, (ContentQueries.ReadItemsReached, values), row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
+        return !items.Except(reached).Any();
     }
 
     /// <summary>How far the item is, for who curates the domain; never for who annotates, who sees only their own part. Null for an item the domain does not hold.</summary>
@@ -165,8 +167,15 @@ public sealed class Assignments
             return Answered(await CustodyAppend.AppendAsync(scope, refused, cancellationToken).ConfigureAwait(false), AssignmentOutcome.WithoutGrant);
         }
 
-        var made = await AssignmentWriting.MakeAsync(scope, ActOf(request), cancellationToken).ConfigureAwait(false);
-        return made is null ? new AssignmentResult(AssignmentOutcome.AlreadyAssigned) : Answered(made, AssignmentOutcome.Assigned);
+        Bound[] asked = [PersonOf(request.PersonId), ItemOf(request.ItemId)];
+        if (await ScalarAsync(scope, (ContentQueries.ReadCampaignOfItem, asked), cancellationToken).ConfigureAwait(false) is not long campaign)
+        {
+            return new AssignmentResult(AssignmentOutcome.ItemNotFound);
+        }
+
+        return await ScalarAsync(scope, (ContentQueries.ReadAssignmentsInForce, asked), cancellationToken).ConfigureAwait(false) is null
+            ? Answered(await AssignmentWriting.MakeAsync(scope, ActOf(request), campaign, [request.ItemId], cancellationToken).ConfigureAwait(false), AssignmentOutcome.Assigned)
+            : new AssignmentResult(AssignmentOutcome.AlreadyAssigned);
     }
 
     private static async Task<AssignmentResult> RemoveInAsync(CustodyScope scope, AssignmentRequest request, CancellationToken cancellationToken)

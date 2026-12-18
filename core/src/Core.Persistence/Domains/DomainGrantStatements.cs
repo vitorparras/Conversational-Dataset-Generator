@@ -80,13 +80,6 @@ internal static class DomainGrantStatements
         ORDER BY (g.revoked_at IS NULL AND g.expires_at > now()) DESC, g.expires_at, g.id
         """;
 
-    /// <summary>Every person who holds the function in the domain by a grant in force there.</summary>
-    internal const string HoldersOfFunction = """
-        SELECT DISTINCT g.person_id FROM public.domain_grant g
-        WHERE g.domain_id = @domain AND public.function_in(g.person_id, g.domain_id) = @function
-        ORDER BY g.person_id
-        """;
-
     // shortcut: every grant that ever ended is looked at in each round, keep the rounds done when they are thousands.
     /// <summary>The last grant past its end of each person in each domain where they do not annotate any more.</summary>
     internal const string EndedGrants = """

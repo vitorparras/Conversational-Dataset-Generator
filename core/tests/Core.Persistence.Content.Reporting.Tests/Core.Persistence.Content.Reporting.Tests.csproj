@@ -24,7 +24,7 @@
   <!-- The worlds and the doubles the test projects of the content share live in the base project, and only there. -->
   <ItemGroup>
     <Compile Include="..\Core.Persistence.Content.Tests\**\*.cs"
-             Exclude="..\Core.Persistence.Content.Tests\bin\**;..\Core.Persistence.Content.Tests\obj\**;..\Core.Persistence.Content.Tests\**\*Tests.cs"
+             Exclude="..\Core.Persistence.Content.Tests\bin\**;..\Core.Persistence.Content.Tests\obj\**;..\Core.Persistence.Content.Tests\**\*Tests.cs;..\Core.Persistence.Content.Tests\Campaigning\**"
              LinkBase="Shared" />
   </ItemGroup>
 </Project>

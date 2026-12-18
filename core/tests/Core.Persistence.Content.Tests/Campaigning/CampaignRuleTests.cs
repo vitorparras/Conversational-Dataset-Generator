@@ -92,6 +92,22 @@ public sealed class CampaignRuleTests
         Assert.Empty(CampaignRule.DefectsOf(alone with { PairPercent = 0 }, Ground));
     }
 
+    [Theory]
+    [InlineData(33, true)]
+    [InlineData(34, false)]
+    public void PairsAreRefusedOnlyPastTheLargestShareThatTwoPeopleCanRead(int typed, bool opens) =>
+        Assert.Equal(opens ? [] : [CampaignDefect.TooFewToPair], CampaignRule.DefectsOf(Whole with { PairPercent = typed }, Ground with { LargestShare = 33 }));
+
+    [Fact]
+    public void LackOfItemsForThePairsIsNamedOnlyWhereThereAreItemsAndTwoPeople()
+    {
+        var nothingToPair = Ground with { LargestShare = 0 };
+
+        Assert.Equal([CampaignDefect.NoItems], CampaignRule.DefectsOf(Whole, nothingToPair with { Items = 0 }));
+        Assert.Equal([CampaignDefect.PairNeedsTwoPeople], CampaignRule.DefectsOf(Whole with { People = [1] }, nothingToPair));
+        Assert.Empty(CampaignRule.DefectsOf(Whole with { PairPercent = 0 }, nothingToPair));
+    }
+
     [Fact]
     public void SuggestionNeedsItsMechanismOnlyWhenShown()
     {

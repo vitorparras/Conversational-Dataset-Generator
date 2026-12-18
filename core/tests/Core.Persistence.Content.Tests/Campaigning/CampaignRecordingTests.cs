@@ -23,11 +23,12 @@ public sealed class CampaignRecordingTests
     {
         await using var ready = await CampaignCase.CreateAsync();
 
-        var never = await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.First);
+        var never = await CampaignCase.RecordAsync(ready.World, SeededAnnotations.Row(1, ready.World.First, ready.Comments[0]));
         _ = await ready.CloseAsync((await ready.OpenedAsync()).Id);
-        var closed = await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.First);
+        var closed = await CampaignCase.RecordAsync(ready.World, SeededAnnotations.Row(1, ready.World.First, ready.Comments[0]));
 
-        Assert.Equal((AnnotationOutcome.NoOpenCampaign, AnnotationOutcome.NoOpenCampaign), (never, closed));
+        // Nothing is of anyone before the first campaign; what the closed one gave is still the person's, and no longer annotated.
+        Assert.Equal((AnnotationOutcome.ItemNotFound, AnnotationOutcome.NoOpenCampaign), (never.Outcome, closed.Outcome));
         Assert.Equal(0L, await CountAsync(ready.World));
         Assert.Empty(await ready.World.Content.Database.FirstColumnAsOwnerAsync("SELECT sequence::text FROM public.custody_event WHERE step = 'annotation_recorded'"));
     }
@@ -41,7 +42,7 @@ public sealed class CampaignRecordingTests
         Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.First));
 
         Assert.Equal(
-            $"{opened.Id}|ensaio-1|comment|20|5|7|true|false|true|0|jaccard|nominal|third_person_one_reading_or_undecidable_with_reason|false|2031-03-04|70|{ready.World.Curator}",
+            $"{opened.Id}|ensaio-1|comment|100|5|7|true|false|true|0|jaccard|nominal|third_person_one_reading_or_undecidable_with_reason|false|2031-03-04|70|{ready.World.Curator}",
             await ready.World.Content.InDomainAsync(
                 1,
                 "SELECT concat_ws('|', c.id, c.taxonomy_version, c.form, c.pair_percent, c.repeat_percent, c.repeat_days, c.counts_categories::text, c.counts_principal::text, "
@@ -55,19 +56,20 @@ public sealed class CampaignRecordingTests
         await using var ready = await CampaignCase.CreateAsync();
         Assert.Equal(CampaignOutcome.Done, (await ready.OpenAsync(ready.Declared with { People = [ready.World.First], PairPercent = 0 })).Outcome);
 
-        var anotherItem = await CampaignCase.AnnotateAsync(ready.World, ready.Document, ready.World.First);
-        var anotherPerson = await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.Second);
+        var anotherItem = await CampaignCase.RecordAsync(ready.World, SeededAnnotations.Row(1, ready.World.First, ready.Document));
+        var anotherPerson = await CampaignCase.RecordAsync(ready.World, SeededAnnotations.Row(1, ready.World.Second, ready.Comments[0]));
 
         var (conversation, parts) = await ready.World.MaterialAsync("conversation", 1, covered: false);
-        Assert.Equal(AssignmentOutcome.Assigned, (await ready.World.AssignAsync(parts[0], ready.World.First)).Outcome);
         var whole = SeededAnnotations.Row(1, ready.World.First, item: null) with { BatchId = conversation };
-        var anotherMaterial = await new Annotations(ready.World.Content.DataSource, TimeProvider.System).RecordAsync(whole, Token);
+        var anotherMaterial = await CampaignCase.RecordAsync(ready.World, whole);
 
-        Assert.Equal((AnnotationOutcome.ItemNotFound, AnnotationOutcome.ItemNotFound), (anotherItem, anotherPerson));
+        Assert.Equal((AnnotationOutcome.ItemNotFound, AnnotationOutcome.ItemNotFound), (anotherItem.Outcome, anotherPerson.Outcome));
         Assert.Equal(AnnotationOutcome.ItemNotFound, anotherMaterial.Outcome);
         Assert.Equal(0L, await CountAsync(ready.World));
 
-        // The same material is recorded once the campaign has its item.
+        // The same material is recorded once the campaign has its item and gives it to the person.
+        await SeededCampaigns.CoverAsync(ready.World.Content.Database.AppConnectionString, 1);
+        Assert.Equal(AssignmentOutcome.Assigned, (await ready.World.AssignAsync(parts[0], ready.World.First)).Outcome);
         Assert.Equal(AnnotationOutcome.Recorded, (await SeededAnnotations.TryRecordAsync(ready.World.Content.DataSource, whole)).Outcome);
     }
 
@@ -78,14 +80,14 @@ public sealed class CampaignRecordingTests
         await using var ready = await CampaignCase.CreateAsync();
         var opened = await ready.OpenedAsync();
         Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.Second));
-        Assert.Equal(AssignmentOutcome.Assigned, (await ready.World.AssignAsync(ready.Comments[0], ready.World.First)).Outcome);
+        var marked = await SeededAnnotations.InOpenCampaignAsync(ready.World.Content.DataSource, SeededAnnotations.Row(1, ready.World.First, ready.Comments[0]));
         Task<AnnotationResult> recording;
         Task<CampaignOutcome> closing;
         await using (var holding = await ContentTransaction.BeginAsync(ready.World.Content.DataSource, ready.World.Content.Actor, 1, IsolationLevel.Serializable, Token))
         {
             await using var held = holding.CreateCommand(HeldEvent);
             _ = await held.ExecuteNonQueryAsync(Token);
-            recording = new Annotations(ready.World.Content.DataSource, TimeProvider.System).RecordAsync(SeededAnnotations.Row(1, ready.World.First, ready.Comments[0]), Token);
+            recording = new Annotations(ready.World.Content.DataSource, TimeProvider.System).RecordAsync(marked, Token);
             await Contention.UntilSomeoneWaitsAsync(ready.World.Content);
             closing = ready.CloseAsync(opened.Id);
             await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2);
@@ -104,8 +106,8 @@ public sealed class CampaignRecordingTests
     public async Task RecordingThatCrossesTheClosingIsRefused()
     {
         await using var ready = await CampaignCase.CreateAsync();
-        Assert.Equal(AssignmentOutcome.Assigned, (await ready.World.AssignAsync(ready.Comments[0], ready.World.First)).Outcome);
         var opened = await ready.OpenedAsync();
+        var marked = await SeededAnnotations.InOpenCampaignAsync(ready.World.Content.DataSource, SeededAnnotations.Row(1, ready.World.First, ready.Comments[0]));
         await using var closing = await ContentTransaction.BeginAsync(ready.World.Content.DataSource, ContentActor.Person(ready.World.Curator), 1, Token);
         await using var closure = closing.CreateCommand(
             "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) VALUES (@curator, 'campaign', @campaign, 'campaign_closed', 'administrative_act'); "
@@ -114,7 +116,7 @@ public sealed class CampaignRecordingTests
         _ = closure.Parameters.AddWithValue("campaign", opened.Id);
         _ = await closure.ExecuteNonQueryAsync(Token);
 
-        var recording = new Annotations(ready.World.Content.DataSource, TimeProvider.System).RecordAsync(SeededAnnotations.Row(1, ready.World.First, ready.Comments[0]), Token);
+        var recording = new Annotations(ready.World.Content.DataSource, TimeProvider.System).RecordAsync(marked, Token);
         await Contention.UntilSomeoneWaitsAsync(ready.World.Content, writing: recording);
         await closing.CommitAsync(Token);
 
@@ -122,13 +124,11 @@ public sealed class CampaignRecordingTests
         Assert.Equal(0L, await CountAsync(ready.World));
     }
 
-    [DatabaseTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task LabelledSequenceWithoutASpanIsRefused(bool withCampaign)
+    [DatabaseFact]
+    public async Task LabelledSequenceWithoutASpanIsRefused()
     {
         await using var world = await AssignmentWorld.CreateAsync();
-        var (_, items) = await world.MaterialAsync("labeled_sequence", 1, covered: withCampaign);
+        var (_, items) = await world.MaterialAsync("labeled_sequence", 1);
 
         Assert.Equal(AnnotationOutcome.SpanRequired, await CampaignCase.AnnotateAsync(world, items[0], world.First));
         Assert.Equal(0L, await CountAsync(world));

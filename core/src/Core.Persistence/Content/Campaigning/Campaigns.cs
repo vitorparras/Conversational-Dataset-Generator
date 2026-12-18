@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Domains;
@@ -17,34 +15,37 @@ namespace Core.Persistence.Content.Campaigning;
 public sealed class Campaigns
 {
     private const int Attempts = 3;
-    private const int SeedSize = 32;
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly NpgsqlDataSource dataSource;
     private readonly RetryPlan plan;
+    private readonly CampaignOpening opening;
 
     /// <summary>The campaigns over the source with the credential of the application.</summary>
     /// <param name="dataSource">The source of the connections.</param>
     /// <param name="time">The clock the pause before another attempt is measured by.</param>
-    public Campaigns(NpgsqlDataSource dataSource, TimeProvider time)
+    /// <param name="drawing">The arithmetic of the draw.</param>
+    public Campaigns(NpgsqlDataSource dataSource, TimeProvider time, CampaignDrawing drawing)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(drawing);
         this.dataSource = dataSource;
+        opening = new CampaignOpening(drawing);
         plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
     }
 
-    /// <summary>What the domain has now for a campaign of the form to open on.</summary>
+    /// <summary>What the domain has now for the campaign declared to open on.</summary>
     /// <param name="act">Who asks, and where.</param>
-    /// <param name="form">The form of the material, or null before it is chosen.</param>
+    /// <param name="declared">What is declared, or null before anything is.</param>
     /// <param name="setting">What the running system has in force in the domain.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<CampaignGround> GroundAsync(CampaignAct act, string? form, CampaignSetting setting, CancellationToken cancellationToken)
+    public async Task<CampaignGround> GroundAsync(CampaignAct act, CampaignDeclaration? declared, CampaignSetting setting, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(act);
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            return await GroundInAsync(transaction.AsCustodyScope(), act.DomainId, form, setting, cancellationToken).ConfigureAwait(false);
+            return await opening.GroundAsync(transaction.AsCustodyScope(), act, declared, setting, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -73,20 +74,22 @@ public sealed class Campaigns
         }
     }
 
-    /// <summary>Whether the campaign open in the domain shows a suggestion to who annotates; null with none open.</summary>
+    /// <summary>The campaign open in the domain, for who annotates; null with none open.</summary>
     /// <param name="act">Who annotates, and where.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<bool?> SuggestsAsync(CampaignAct act, CancellationToken cancellationToken)
+    public async Task<OpenCampaign?> CurrentAsync(CampaignAct act, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(act);
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            return (bool?)await ScalarAsync(transaction.AsCustodyScope(), (ContentQueries.ReadCampaignSuggestion, []), cancellationToken).ConfigureAwait(false);
+            return (await RowsAsync(
+                transaction.AsCustodyScope(), ContentQueries.ReadOpenCampaign, [], row => new OpenCampaign(row.GetInt64(0), row.GetBoolean(1)), cancellationToken)
+                .ConfigureAwait(false)).SingleOrDefault();
         }
     }
 
-    /// <summary>Opens the campaign declared, with its people and every item of its form, or says everything that keeps it from opening.</summary>
+    /// <summary>Opens the campaign declared, with its people, every item of its form and who annotates each, or says everything that keeps it from opening.</summary>
     /// <param name="act">Who opens it, and where.</param>
     /// <param name="declared">What is declared.</param>
     /// <param name="setting">What the running system has in force in the domain.</param>
@@ -97,15 +100,22 @@ public sealed class Campaigns
         ArgumentNullException.ThrowIfNull(declared);
         ArgumentNullException.ThrowIfNull(setting);
         IReadOnlyList<CampaignDefect> defects = [];
+        CustodyResult? refused = null;
         return WritingAsync(
             act,
             async scope =>
             {
-                var ground = await GroundInAsync(scope, act.DomainId, declared.Form, setting, cancellationToken).ConfigureAwait(false);
+                var ground = await opening.GroundAsync(scope, act, declared, setting, cancellationToken).ConfigureAwait(false);
                 defects = CampaignRule.DefectsOf(declared, ground);
-                return defects.Count > 0 ? null : CustodyEvent.CampaignOpened(act.PersonId, await WrittenAsync(scope, act, declared, setting, cancellationToken).ConfigureAwait(false));
+                if (defects.Count > 0)
+                {
+                    return null;
+                }
+
+                (var campaign, refused) = await opening.WriteAsync(scope, act, declared, ground, cancellationToken).ConfigureAwait(false);
+                return refused is null ? CustodyEvent.CampaignOpened(act.PersonId, campaign) : null;
             },
-            () => new CampaignResult(CampaignOutcome.Defective) { Defects = defects },
+            () => defects.Count > 0 ? new CampaignResult(CampaignOutcome.Defective) { Defects = defects } : new CampaignResult(CampaignOutcome.NotRecorded) { Refusal = refused },
             cancellationToken);
     }
 
@@ -168,37 +178,9 @@ public sealed class Campaigns
         }
     }
 
-    private static async Task<long> WrittenAsync(CustodyScope scope, CampaignAct act, CampaignDeclaration declared, CampaignSetting setting, CancellationToken cancellationToken)
-    {
-        var campaign = (long)(await ScalarAsync(scope, (ContentQueries.InsertCampaign, Values(act, declared, setting)), cancellationToken).ConfigureAwait(false))!;
-        Bound[] of = [DomainOf(act.DomainId), new("campaign", NpgsqlDbType.Bigint, campaign)];
-        Bound people = new("people", AssignmentWriting.IdentifierArray, declared.People.Distinct().ToArray());
-        _ = await ScalarAsync(scope, (ContentQueries.InsertCampaignPeople, [.. of, people]), cancellationToken).ConfigureAwait(false);
-        var taken = await RowsAsync(scope, ContentQueries.ReadItemsToAnnotate, [FormOf(declared.Form)], row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
-        Bound items = new("items", AssignmentWriting.IdentifierArray, taken.ToArray());
-        _ = await ScalarAsync(scope, (ContentQueries.InsertCampaignItems, [.. of, items]), cancellationToken).ConfigureAwait(false);
-        return campaign;
-    }
-
-    private static async Task<CampaignGround> GroundInAsync(CustodyScope scope, int domainId, string? form, CampaignSetting setting, CancellationToken cancellationToken) => new(
-        setting,
-        await RowsAsync(scope, ContentQueries.ReadAnnotators, [DomainOf(domainId), Annotation], PersonOf, cancellationToken).ConfigureAwait(false),
-        await ScalarAsync(scope, (ContentQueries.ReadItemCountToAnnotate, [FormOf(form)]), cancellationToken).ConfigureAwait(false) is long count ? count : 0,
-        await ScalarAsync(scope, (ContentQueries.ReadCampaignIsOpen, []), cancellationToken).ConfigureAwait(false) is true);
-
     private static async Task<CampaignProgress> ProgressAsync(CustodyScope scope, Bound campaign, CancellationToken cancellationToken) =>
         (await RowsAsync(scope, ContentQueries.ReadCampaignProgress, [campaign, Annotation], row => new CampaignProgress(row.GetInt32(0), row.GetInt32(1)), cancellationToken)
             .ConfigureAwait(false)).SingleOrDefault() ?? new CampaignProgress(0, 0);
-
-    private static Bound[] Values(CampaignAct act, CampaignDeclaration declared, CampaignSetting setting) =>
-    [
-        DomainOf(act.DomainId), new("version", NpgsqlDbType.Text, setting.TaxonomyVersion), FormOf(declared.Form), new("pair", NpgsqlDbType.Integer, declared.PairPercent),
-        new("repeat", NpgsqlDbType.Integer, declared.RepeatPercent), new("days", NpgsqlDbType.Integer, declared.RepeatDays),
-        new("categories", NpgsqlDbType.Boolean, declared.CountsCategories), new("principal", NpgsqlDbType.Boolean, declared.CountsPrincipal),
-        new("axes", NpgsqlDbType.Boolean, declared.CountsAxes), new("suggestion", NpgsqlDbType.Boolean, declared.Suggestion),
-        new("until", NpgsqlDbType.Date, declared.Stop is CampaignStop.OnDate ? declared.StopOn : null), new("floor", NpgsqlDbType.Integer, declared.FloorPercent),
-        new("seed", NpgsqlDbType.Text, Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(SeedSize))), new("person", NpgsqlDbType.Bigint, act.PersonId)
-    ];
 
     private static Campaign CampaignOf(NpgsqlDataReader row)
     {
@@ -226,10 +208,6 @@ public sealed class Campaigns
     }
 
     private static CampaignPerson PersonOf(NpgsqlDataReader row) => new(row.GetInt64(0), row.GetString(1));
-
-    private static Bound DomainOf(int domainId) => new("domain", NpgsqlDbType.Integer, domainId);
-
-    private static Bound FormOf(string? form) => new("form", NpgsqlDbType.Text, form);
 
     private static Bound Annotation => new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation);
 }

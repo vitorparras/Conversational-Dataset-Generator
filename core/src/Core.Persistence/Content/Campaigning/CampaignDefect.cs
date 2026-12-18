@@ -27,6 +27,9 @@ public enum CampaignDefect
     /// <summary>Part of the items is read by two people, and fewer than two were chosen.</summary>
     PairNeedsTwoPeople,
 
+    /// <summary>Fewer items than the share asks were left unread by two of the people chosen.</summary>
+    TooFewToPair,
+
     /// <summary>The share read by two people is missing or is not from 0 to 100.</summary>
     PairPercent,
 

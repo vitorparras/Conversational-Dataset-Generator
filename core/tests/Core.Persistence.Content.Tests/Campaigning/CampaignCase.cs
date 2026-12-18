@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Core.Agreement;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
@@ -14,11 +15,13 @@ internal sealed class CampaignCase : IAsyncDisposable
 
     internal static readonly CampaignSetting Setting = new(SeededAnnotations.Version, Suggests: true);
 
+    internal static readonly CampaignDrawing Drawing = new(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare);
+
     private CampaignCase(AssignmentWorld world, IReadOnlyList<long> comments, long document)
     {
         World = world;
         (Comments, Document) = (comments, document);
-        Campaigns = new Campaigns(world.Content.DataSource, TimeProvider.System);
+        Campaigns = new Campaigns(world.Content.DataSource, TimeProvider.System, Drawing);
     }
 
     internal AssignmentWorld World { get; }
@@ -33,12 +36,12 @@ internal sealed class CampaignCase : IAsyncDisposable
 
     internal CampaignAct Curator => new(1, World.Curator);
 
-    /// <summary>A declaration with nothing missing, about the comments and with both who annotate.</summary>
+    /// <summary>A declaration with nothing missing, about the comments, each of them read by both who annotate.</summary>
     internal CampaignDeclaration Declared => new()
     {
         Form = "comment",
         People = [World.First, World.Second],
-        PairPercent = 20,
+        PairPercent = 100,
         RepeatPercent = 5,
         RepeatDays = 7,
         CountsCategories = true,
@@ -60,12 +63,16 @@ internal sealed class CampaignCase : IAsyncDisposable
         return new CampaignCase(world, comments, documents[0]);
     }
 
-    /// <summary>Assigns the item to the person, who then annotates it by the piece of production alone, which opens no campaign.</summary>
+    /// <summary>Assigns the item to the person, if the draw did not, who then annotates it by the piece of production alone, which opens no campaign.</summary>
     internal static async Task<AnnotationOutcome> AnnotateAsync(AssignmentWorld world, long item, long person)
     {
         Assert.True((await world.AssignAsync(item, person)).Outcome is AssignmentOutcome.Assigned or AssignmentOutcome.AlreadyAssigned);
-        return (await new Annotations(world.Content.DataSource, TimeProvider.System).RecordAsync(SeededAnnotations.Row(1, person, item), Token)).Outcome;
+        return (await RecordAsync(world, SeededAnnotations.Row(1, person, item))).Outcome;
     }
+
+    /// <summary>Records the annotation given, in the campaign open if there is one, by the piece of production alone.</summary>
+    internal static async Task<AnnotationResult> RecordAsync(AssignmentWorld world, AnnotationRow row) =>
+        await new Annotations(world.Content.DataSource, TimeProvider.System).RecordAsync(await SeededAnnotations.InOpenCampaignAsync(world.Content.DataSource, row), Token);
 
     internal Task<CampaignResult> OpenAsync(CampaignDeclaration declared) => Campaigns.OpenAsync(Curator, declared, Setting, Token);
 
@@ -82,7 +89,7 @@ internal sealed class CampaignCase : IAsyncDisposable
 
     /// <summary>The events of the campaigns the chain holds, in order: the campaign, the step, the reason and who acted.</summary>
     internal Task<IReadOnlyList<string>> EventsAsync() => World.Content.Database.FirstColumnAsOwnerAsync(
-        "SELECT concat_ws('|', item_id, step, reason, actor_person_id) FROM public.custody_event WHERE item_kind = 'campaign' ORDER BY sequence");
+        "SELECT concat_ws('|', item_id, step, reason, actor_person_id) FROM public.custody_event WHERE step IN ('campaign_opened', 'campaign_closed') ORDER BY sequence");
 
     public ValueTask DisposeAsync() => World.DisposeAsync();
 }

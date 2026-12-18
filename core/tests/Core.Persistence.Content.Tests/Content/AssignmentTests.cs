@@ -10,7 +10,7 @@ namespace Core.Persistence.Tests.Content;
 
 /// <summary>
 /// The assignment of the items: two people hold the same item and neither learns of the other, what a person decided leaves their list and nobody else's, how far an item is
-/// comes from its decisions, only who annotates in the domain is assigned, and the end of the grant takes the assignments and never an annotation.
+/// comes from its decisions, only who annotates in the domain is assigned, a grant assigns nothing by itself, and its end takes the assignments and never an annotation.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AssignmentTests
@@ -100,8 +100,24 @@ public sealed class AssignmentTests
 
         Assert.Equal(($"{waiting}", $"{decided},{waiting}"), (await world.MineAsync(world.First), await world.MineAsync(world.Second)));
         Assert.True(await world.Assignments.IsMineAsync(1, world.First, decided, Token));
-        Assert.True(await world.Assignments.AreMineAsync(1, world.First, [decided, waiting], Token));
-        Assert.False(await world.Assignments.AreMineAsync(1, world.First, [decided, waiting, await world.ItemAsync()], Token));
+    }
+
+    [DatabaseFact]
+    public async Task MaterialIsReachedByWhoHasOneItemOfIt()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", 2);
+        var (_, others) = await world.MaterialAsync("conversation", 1);
+        _ = await world.AssignAsync(items[0], world.First);
+
+        bool[] reached =
+        [
+            await world.Assignments.AreReachedAsync(1, world.First, items, Token), await world.Assignments.AreReachedAsync(1, world.First, [items[1]], Token),
+            await world.Assignments.AreReachedAsync(1, world.First, [.. items, .. others], Token), await world.Assignments.AreReachedAsync(1, world.Second, items, Token),
+            await world.Assignments.IsMineAsync(1, world.First, items[1], Token),
+        ];
+
+        Assert.Equal([true, true, false, false, false], reached);
     }
 
     // The superuser makes the annotation of the item one of an excerpt, so that the same annotation is seen deciding the item and then not.
@@ -132,7 +148,7 @@ public sealed class AssignmentTests
         _ = await world.AssignAsync(item, world.Second);
 
         var undecided = new AnnotationRow(1, world.First, SeededAnnotations.Version, item) { UndecidedReason = "contexto-insuficiente", Scope = SeededAnnotations.ScopeOf(item) };
-        var recorded = await new Annotations(world.Content.DataSource, TimeProvider.System).RecordAsync(undecided, Token);
+        var recorded = await SeededAnnotations.TryRecordAsync(world.Content.DataSource, undecided);
 
         Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
         Assert.Equal((string.Empty, $"{item}"), (await world.MineAsync(world.First), await world.MineAsync(world.Second)));
@@ -182,10 +198,10 @@ public sealed class AssignmentTests
     }
 
     [DatabaseFact]
-    public async Task GrantOfAnnotationReceivesEveryAcceptedItemOfTheDomain()
+    public async Task GrantOfAnnotationAssignsNothing()
     {
         await using var world = await AssignmentWorld.CreateAsync();
-        var items = new[] { await world.ItemAsync(), await world.ItemAsync() };
+        _ = await world.ItemAsync();
         await world.Content.Database.RunAsOwnerAsync(
             "INSERT INTO public.person (name, function_name) VALUES ('zqx-nova', 'Anotação'), ('zqx-nova-b', 'Anotação'), ('zqx-nova-arbitra', 'Arbitragem')");
         var (byCommand, byCurator) = (await world.Content.PersonAsync("zqx-nova"), await world.Content.PersonAsync("zqx-nova-b"));
@@ -201,11 +217,9 @@ public sealed class AssignmentTests
 
         Assert.All(outcomes, outcome => Assert.Equal(DomainGrantOutcome.Granted, outcome));
         await SeededCampaigns.CoverAsync(world.Content.Database.AppConnectionString, 1);
-        var all = string.Join(',', items);
-        Assert.Equal((all, all), (await world.MineAsync(byCommand), await world.MineAsync(byCurator)));
-        Assert.Equal(string.Empty, await world.MineAsync(await world.Content.PersonAsync("zqx-nova-arbitra")));
-        var written = (await world.EventsAsync()).Select(line => line.Split('|')).Select(part => (part[0], part[2], part[4], part[5]));
-        Assert.Equal([("domain_grant", "assignment_made", $"pessoa/{byCommand}", "system"), ("domain_grant", "assignment_made", $"pessoa/{byCurator}", "system")], written);
+        Assert.Equal((string.Empty, string.Empty), (await world.MineAsync(byCommand), await world.MineAsync(byCurator)));
+        Assert.Empty(await world.EventsAsync());
+        Assert.Equal(0L, await world.AsAsync(ContentActor.Of(SystemWork.Assignment), "SELECT count(*) FROM content.assignment"));
 
         static DomainGrantTerms Terms(string function) =>
             new(DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30)), "zqx-finalidade: os testes", "zqx-termo/1", function);

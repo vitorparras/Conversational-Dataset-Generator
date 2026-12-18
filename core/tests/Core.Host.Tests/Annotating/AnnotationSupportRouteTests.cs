@@ -341,12 +341,13 @@ public sealed partial class AnnotationSupportRouteTests
         var one = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
         var other = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
         _ = await world.KeepDraftAsync(items[0], Draft(one, MarkingForm.WholeLevel, [items[0]], $"{items[0]}:1"));
-        var recorded = await world.ScreenAsync(items[0], Marked(other, MarkingForm.WholeLevel, [items[0], items[2]], $"{items[2]}:1"), leaving: Token);
+        var refused = await world.ScreenAsync(items[0], Marked(other, MarkingForm.WholeLevel, [items[0], items[2]], $"{items[2]}:1"), leaving: Token);
+        var recorded = await world.ScreenAsync(items[0], Marked(refused, MarkingForm.WholeLevel, [items[0], items[2]], $"{items[2]}:1"), leaving: Token);
         var failed = await FailingAsync(world, items[0], Draft(one, MarkingForm.WholeLevel, [items[1]], $"{items[1]}:2"));
 
         var shown = await world.ScreenAsync(items[0], mark: $"{MaterialText.OpeningKey}={OpeningOf(one)}", leaving: Token);
 
-        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.InternalServerError), (recorded.Status, failed));
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.SeeOther, HttpStatusCode.InternalServerError), (refused.Status, recorded.Status, failed));
         Assert.Contains($"item {items[1]}, frase 2", shown.Page, StringComparison.Ordinal);
         Assert.DoesNotContain($"item {items[0]}, frase 1", shown.Page, StringComparison.Ordinal);
     }

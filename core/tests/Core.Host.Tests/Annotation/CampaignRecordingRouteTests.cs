@@ -46,6 +46,28 @@ public sealed partial class CampaignRecordingRouteTests
         Assert.Equal(["0"], await world.ReadAsync(Count));
     }
 
+    [DatabaseTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ScreenAndJsonRouteRefuseALabelledSequenceWithoutASpan(bool campaign)
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, item) = await world.MaterialAsync("labeled_sequence", "zqx um");
+        if (!campaign)
+        {
+            await CloseAsync(world);
+        }
+
+        var (status, body) = await world.PostAsync(item, LabelOf(world));
+        var refused = await world.ScreenAsync(item, Marked(await world.ScreenAsync(item, leaving: Token)), leaving: Token);
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "SpanMissing"), (status, body.GetProperty(MarkingEndpoint.Defect).GetString()));
+        Assert.Contains("sequência rotulada se anota por trecho", body.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Contains("este item se anota por trecho", refused.Page, StringComparison.Ordinal);
+        Assert.Equal(["0"], await world.ReadAsync(Count));
+    }
+
     private static Task CloseAsync(MarkingWorld world) => SeededCampaigns.CloseAsync(world.Submissions.Database.AppConnectionString, SubmissionWorld.Domain);
 
     private static string LabelOf(MarkingWorld world) => world.Taxonomy.Label(world.Taxonomy.First);

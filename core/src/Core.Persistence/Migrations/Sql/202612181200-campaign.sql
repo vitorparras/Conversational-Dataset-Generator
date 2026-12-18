@@ -196,7 +196,7 @@ $required$;
 CREATE INDEX annotation_by_campaign ON content.annotation (campaign_id, item_id);
 GRANT INSERT (campaign_id) ON content.annotation TO app;
 
--- An annotation is recorded while its campaign is open, by a person of it and on an item of it, or on a
+-- A labelled sequence is annotated on a span of it, with a campaign or without one. An annotation is recorded while its campaign is open, by a person of it and on an item of it, or on a
 -- material that has one. The campaign is held while the transaction runs, so that a closing waits for the annotation or makes it run again and be refused.
 CREATE FUNCTION public.refuse_annotation_outside_its_campaign() RETURNS trigger
 LANGUAGE plpgsql
@@ -204,6 +204,13 @@ AS $refuse$
 BEGIN
     IF public.restore_window_is_open() THEN
         RETURN NEW;
+    END IF;
+
+    IF NEW.target_kind = 'item' AND EXISTS (
+        SELECT 1 FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id
+        WHERE l.item_id = NEW.item_id AND coalesce(l.accommodated_into, b.declared_form) = 'labeled_sequence') THEN
+        RAISE EXCEPTION 'a labelled sequence is annotated on a span of it'
+            USING ERRCODE = 'CE007', CONSTRAINT = 'annotation_labeled_sequence_needs_span', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
     END IF;
 
     -- An annotation without a campaign is the check's to refuse.

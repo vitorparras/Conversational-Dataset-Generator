@@ -231,6 +231,7 @@ internal static class MarkingFormPost
         { Result.Outcome: AnnotationOutcome.TextChanged } => MarkingForm.Problem.SupportChanged,
         { Result.Outcome: AnnotationOutcome.NotRecorded } => MarkingForm.Problem.NotRecorded,
         { Result.Outcome: AnnotationOutcome.NoOpenCampaign } => MarkingForm.Problem.NoCampaign,
+        { Result.Outcome: AnnotationOutcome.SpanRequired } => MarkingForm.Problem.SpanMissing,
         _ => throw new InvalidOperationException($"The recording ended in {answer.Result?.Outcome}, which a form of the screen never asks for."),
     };
 

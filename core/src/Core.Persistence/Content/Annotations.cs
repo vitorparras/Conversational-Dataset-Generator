@@ -196,6 +196,7 @@ public sealed class Annotations
         (PostgresErrorCodes.CheckViolation, "annotation_campaign_required") => AnnotationOutcome.NoOpenCampaign,
         (CustodyStatements.ReversalSqlState, "annotation_of_open_campaign") => AnnotationOutcome.NoOpenCampaign,
         (CustodyStatements.ReversalSqlState, "annotation_within_its_campaign") => AnnotationOutcome.ItemNotFound,
+        (CustodyStatements.ReversalSqlState, "annotation_labeled_sequence_needs_span") => AnnotationOutcome.SpanRequired,
         _ => null,
     };
 }

@@ -6,7 +6,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Campaigning;
 
-/// <summary>An annotation is recorded while a campaign is open, by a person of it and on an item of it, and leads to what was declared.</summary>
+/// <summary>An annotation is recorded while a campaign is open, by a person of it and on an item of it, and leads to what was declared; a labelled sequence is annotated only on a span.</summary>
 [Trait("Category", "Database")]
 public sealed class CampaignRecordingTests
 {
@@ -78,6 +78,31 @@ public sealed class CampaignRecordingTests
 
         Assert.Equal(AnnotationOutcome.NoOpenCampaign, (await recording.WaitAsync(TimeSpan.FromSeconds(30), Token)).Outcome);
         Assert.Equal(0L, await CountAsync(ready.World));
+    }
+
+    [DatabaseTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LabelledSequenceWithoutASpanIsRefused(bool withCampaign)
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("labeled_sequence", 1, covered: withCampaign);
+
+        Assert.Equal(AnnotationOutcome.SpanRequired, await CampaignCase.AnnotateAsync(world, items[0], world.First));
+        Assert.Equal(0L, await CountAsync(world));
+    }
+
+    [DatabaseTheory]
+    [InlineData("conversation")]
+    [InlineData("comment")]
+    [InlineData("document")]
+    public async Task OtherFormsStillRecordOnTheItem(string form)
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync(form, 1);
+
+        Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(world, items[0], world.First));
+        Assert.Equal(1L, await CountAsync(world));
     }
 
     private static Task<object?> CountAsync(AssignmentWorld world) => world.AsAsync(ContentActor.Of(SystemWork.GuaranteeCheck), Recorded);

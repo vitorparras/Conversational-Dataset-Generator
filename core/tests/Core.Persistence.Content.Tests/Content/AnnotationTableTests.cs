@@ -154,7 +154,7 @@ public sealed class AnnotationTableTests
         var independent = await Assert.ThrowsAsync<PostgresException>(
             () => world.InDomainAsync(1, Correcting, [.. label, ("author", author), ("independent", false)]));
         var ofAnother = await Assert.ThrowsAsync<PostgresException>(
-            () => world.InDomainAsync(1, Correcting, [.. label, ("author", other), ("independent", true)]));
+            () => world.InDomainAsync(ContentActor.Person(other), 1, Correcting, [.. label, ("author", other), ("independent", true)]));
         var missing = await annotations.RecordAsync(first with { Corrects = correction + 100 }, TestContext.Current.CancellationToken);
 
         Assert.Equal(

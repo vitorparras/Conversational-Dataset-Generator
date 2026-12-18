@@ -125,6 +125,8 @@ public sealed class AssignmentAroundGrantTests
             }
 
             await Task.WhenAll(acts).WaitAsync(TimeSpan.FromSeconds(30), Token);
+            await SeededAnnotations.VersionAsync(world.DataSource, IngestionWorld.Domain);
+            await SeededCampaigns.CoverAsync(world.Database.AppConnectionString, IngestionWorld.Domain);
             var work = new WorkList(world.DataSource, TimeSpan.FromDays(7));
             var mine = await work.PageAsync(IngestionWorld.Domain, await world.PersonAsync("zqx-nova"), new WorkRequest(null, 1, 50), Token);
             return mine.Items.Select(item => item.ItemId);

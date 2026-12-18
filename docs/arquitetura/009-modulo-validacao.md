@@ -1,7 +1,8 @@
 # 009 — Módulo de validação e métricas
 
 > Descrição. 2026-10-04.
-> Estado no código: o módulo não existe em `core/src`. Ver a [concordância](../roadmap/008-concordancia.md).
+> Estado no código: `core/src/Core.Agreement` calcula a concordância observada, total, parcial e da
+> principal, e nada ainda a chama. O resto vem com a [concordância](../roadmap/008-concordancia.md).
 
 Este módulo responde a uma pergunta: este recorte de anotação está bom o suficiente para sair? Ele
 não melhora nada — mede, aponta divergência, e deixa a decisão para quem tem autoridade sobre o
@@ -36,6 +37,12 @@ Métrica por domínio, e comparável entre domínios
 mesma medida ([0004](../decisoes/0004-taxonomia-configuravel.md)): o cálculo recusa, em vez de somar
 o que não se soma. Quais métricas, calculadas como, é assunto de metodologia — ver
 [pesquisa](../pesquisa/).
+
+A concordância observada sai em duas leituras do conjunto de categorias. A total só dá crédito ao
+conjunto idêntico; a parcial dá às categorias comuns sobre todas as marcadas pelas duas pessoas. A
+principal se mede à parte, com denominador próprio. Cada item vale um, e com três leituras ou mais o
+seu crédito é a média dos pares. O resultado leva consigo o que comparou, a função de crédito, essa
+convenção, o denominador e o que ficou fora dele, contado por motivo.
 
 ## Divergência não é defeito
 

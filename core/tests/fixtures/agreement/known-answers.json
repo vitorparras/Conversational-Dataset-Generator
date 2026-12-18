@@ -1,0 +1,479 @@
+{
+  "cases": [
+    {
+      "name": "everyone-agrees",
+      "why": [
+        "Three items, the same set and the same principal in each: every credit is 1.",
+        "Kappa: both use a 2/3 and c 1/3, chance (2/3)^2 + (1/3)^2 = 5/9, (1 - 5/9) / (1 - 5/9) = 1.",
+        "Alpha: six sets, two of each of {a}, {a,b}, {c}. Uniform chance: 30 ordered pairs less 6 equal, 24/30 = 4/5. Overlap chance: {a}-{a,b} is 1/2, the others 1, 2(4/2 + 4 + 4)/30 = 2/3."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 1, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 2, "person": "P1", "categories": ["a", "b"], "principal": "a"},
+        {"item": 2, "person": "P2", "categories": ["a", "b"], "principal": "a"},
+        {"item": 3, "person": "P1", "categories": ["c"], "principal": "c"},
+        {"item": 3, "person": "P2", "categories": ["c"], "principal": "c"}
+      ],
+      "expected": {
+        "base": {"items": 3, "singleReading": 0, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "3", "value": "1"},
+        "partial": {"credit": "3", "value": "1"},
+        "principal": {"credit": "3", "items": 3, "value": "1", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 3, "observed": "1", "chance": "5/9", "value": "1"}],
+        "alphaUniform": {"observedDisagreement": "0", "chanceDisagreement": "4/5", "value": "1"},
+        "alphaOverlap": {"observedDisagreement": "0", "chanceDisagreement": "2/3", "value": "1"}
+      }
+    },
+    {
+      "name": "nobody-agrees",
+      "why": [
+        "Two items, disjoint sets, crossed: every credit is 0.",
+        "Kappa: both use a and b half the time, chance 1/2, (0 - 1/2) / (1/2) = -1: below chance, so negative.",
+        "Alpha: two a and two b, 8 unequal ordered pairs of 12 = 2/3, 1 - 1/(2/3) = -1/2. Single categories overlap all or nothing, so both distances give the same."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 1, "person": "P2", "categories": ["b"], "principal": "b"},
+        {"item": 2, "person": "P1", "categories": ["b"], "principal": "b"},
+        {"item": 2, "person": "P2", "categories": ["a"], "principal": "a"}
+      ],
+      "expected": {
+        "base": {"items": 2, "singleReading": 0, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "0", "value": "0"},
+        "partial": {"credit": "0", "value": "0"},
+        "principal": {"credit": "0", "items": 2, "value": "0", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 2, "observed": "0", "chance": "1/2", "value": "-1"}],
+        "alphaUniform": {"observedDisagreement": "1", "chanceDisagreement": "2/3", "value": "-1/2"},
+        "alphaOverlap": {"observedDisagreement": "1", "chanceDisagreement": "2/3", "value": "-1/2"}
+      }
+    },
+    {
+      "name": "partial-overlap",
+      "why": [
+        "Item 1: {a,b} and {a,b,c} share 2 of 3 marked, credit 2/3. Item 2: equal, 1. Item 3: {b,c} and {c,d} share 1 of 3, 1/3. Total 1 of 3, partial 2 of 3.",
+        "The principal is the same in all three though two of the sets differ: 3 of 3. Kappa: a 2/3 and c 1/3 for both, chance 5/9.",
+        "Alpha uniform: observed 2/3; the only equal pair is {a}-{a}, chance 28/30 = 14/15; 1 - (2/3)(15/14) = 2/7.",
+        "Alpha overlap: observed 1 - 2/3 = 1/3; the fifteen distances add up to 121/12, chance 2(121/12)/30 = 121/180; 1 - (1/3)(180/121) = 61/121."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a", "b"], "principal": "a"},
+        {"item": 1, "person": "P2", "categories": ["a", "b", "c"], "principal": "a"},
+        {"item": 2, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 2, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 3, "person": "P1", "categories": ["b", "c"], "principal": "c"},
+        {"item": 3, "person": "P2", "categories": ["c", "d"], "principal": "c"}
+      ],
+      "expected": {
+        "base": {"items": 3, "singleReading": 0, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "1", "value": "1/3"},
+        "partial": {"credit": "2", "value": "2/3"},
+        "principal": {"credit": "3", "items": 3, "value": "1", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 3, "observed": "1", "chance": "5/9", "value": "1"}],
+        "alphaUniform": {"observedDisagreement": "2/3", "chanceDisagreement": "14/15", "value": "2/7"},
+        "alphaOverlap": {"observedDisagreement": "1/3", "chanceDisagreement": "121/180", "value": "61/121"}
+      }
+    },
+    {
+      "name": "dominant-category",
+      "why": [
+        "Ten items, eight a-a, one a-b, one b-a: they coincide in 8 of 10, and a is 9 of 10 for each person.",
+        "Kappa: chance 81/100 + 1/100 = 41/50, (4/5 - 41/50) / (9/50) = -1/9: high coincidence, low coefficient.",
+        "Alpha: eighteen a and two b, 72 unequal ordered pairs of 380 = 18/95, 1 - (1/5)(95/18) = -1/18."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 1, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 2, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 2, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 3, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 3, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 4, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 4, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 5, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 5, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 6, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 6, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 7, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 7, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 8, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 8, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 9, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 9, "person": "P2", "categories": ["b"], "principal": "b"},
+        {"item": 10, "person": "P1", "categories": ["b"], "principal": "b"},
+        {"item": 10, "person": "P2", "categories": ["a"], "principal": "a"}
+      ],
+      "expected": {
+        "base": {"items": 10, "singleReading": 0, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "8", "value": "4/5"},
+        "partial": {"credit": "8", "value": "4/5"},
+        "principal": {"credit": "8", "items": 10, "value": "4/5", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 10, "observed": "4/5", "chance": "41/50", "value": "-1/9"}],
+        "alphaUniform": {"observedDisagreement": "1/5", "chanceDisagreement": "18/95", "value": "-1/18"},
+        "alphaOverlap": {"observedDisagreement": "1/5", "chanceDisagreement": "18/95", "value": "-1/18"}
+      }
+    },
+    {
+      "name": "item-of-one-reading",
+      "why": [
+        "Items 1 and 2 have two readings; items 3 and 4 have one and stay out, counted. Taken as perfect agreement they would give 3/4 instead of 1/2.",
+        "Kappa: P1 uses only a, P2 a and b by half, chance 1/2, (1/2 - 1/2) = 0.",
+        "Alpha: three a and one b among the items of two readings, 6 of 12 = 1/2, 1 - 1 = 0."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 1, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 2, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 2, "person": "P2", "categories": ["b"], "principal": "b"},
+        {"item": 3, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 4, "person": "P2", "categories": ["b"], "principal": "b"}
+      ],
+      "expected": {
+        "base": {"items": 2, "singleReading": 2, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "1", "value": "1/2"},
+        "partial": {"credit": "1", "value": "1/2"},
+        "principal": {"credit": "1", "items": 2, "value": "1/2", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 2, "observed": "1/2", "chance": "1/2", "value": "0"}],
+        "alphaUniform": {"observedDisagreement": "1/2", "chanceDisagreement": "1/2", "value": "0"},
+        "alphaOverlap": {"observedDisagreement": "1/2", "chanceDisagreement": "1/2", "value": "0"}
+      }
+    },
+    {
+      "name": "same-set-another-principal",
+      "why": [
+        "Item 1: the same set with principals a and b. Item 2: {c} twice. The set agrees in both items, the principal in one of two.",
+        "Kappa: only c is used by both, 1/2 each, chance 1/4, (1/2 - 1/4) / (3/4) = 1/3.",
+        "Alpha looks at the set and sees no disagreement: 1. Chance: two {a,b} and two {c}, 8/12 = 2/3."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a", "b"], "principal": "a"},
+        {"item": 1, "person": "P2", "categories": ["a", "b"], "principal": "b"},
+        {"item": 2, "person": "P1", "categories": ["c"], "principal": "c"},
+        {"item": 2, "person": "P2", "categories": ["c"], "principal": "c"}
+      ],
+      "expected": {
+        "base": {"items": 2, "singleReading": 0, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "2", "value": "1"},
+        "partial": {"credit": "2", "value": "1"},
+        "principal": {"credit": "1", "items": 2, "value": "1/2", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 2, "observed": "1/2", "chance": "1/4", "value": "1/3"}],
+        "alphaUniform": {"observedDisagreement": "0", "chanceDisagreement": "2/3", "value": "1"},
+        "alphaOverlap": {"observedDisagreement": "0", "chanceDisagreement": "2/3", "value": "1"}
+      }
+    },
+    {
+      "name": "principal-of-a-tie",
+      "why": [
+        "Item 1: {a,b} twice, both tied, a and a: agrees. Items 2 and 3: {a,b} twice, one chose (b, then a) and the other tied (a): out of the base of the principal, even where the category is the same. Item 4: {a,b} and {b,c}, both tied, a and b: disagrees. Item 5: {c} twice, chosen.",
+        "The set: total 4 of 5; partial 4 + 1/3 = 13/3 of 5 = 13/15. The principal: items 1, 4 and 5, 2 of 3, two of them tied.",
+        "Kappa over those three: P1 a, a, c and P2 a, b, c, chance 2/9 + 1/9 = 1/3, (2/3 - 1/3) / (2/3) = 1/2.",
+        "Alpha uniform: seven {a,b}, one {b,c}, two {c}: 46 of 90 = 23/45, 1 - (1/5)(45/23) = 14/23.",
+        "Alpha overlap: {a,b}-{b,c} 2/3 seven times, {a,b}-{c} 1 fourteen times, {b,c}-{c} 1/2 twice, 59/3 in all, chance 59/135, 1 - (2/15)(135/59) = 41/59."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a", "b"], "principal": "a", "principalDerived": true},
+        {"item": 1, "person": "P2", "categories": ["a", "b"], "principal": "a", "principalDerived": true},
+        {"item": 2, "person": "P1", "categories": ["a", "b"], "principal": "b"},
+        {"item": 2, "person": "P2", "categories": ["a", "b"], "principal": "a", "principalDerived": true},
+        {"item": 3, "person": "P1", "categories": ["a", "b"], "principal": "a"},
+        {"item": 3, "person": "P2", "categories": ["a", "b"], "principal": "a", "principalDerived": true},
+        {"item": 4, "person": "P1", "categories": ["a", "b"], "principal": "a", "principalDerived": true},
+        {"item": 4, "person": "P2", "categories": ["b", "c"], "principal": "b", "principalDerived": true},
+        {"item": 5, "person": "P1", "categories": ["c"], "principal": "c"},
+        {"item": 5, "person": "P2", "categories": ["c"], "principal": "c"}
+      ],
+      "expected": {
+        "base": {"items": 5, "singleReading": 0, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "4", "value": "4/5"},
+        "partial": {"credit": "13/3", "value": "13/15"},
+        "principal": {"credit": "2", "items": 3, "value": "2/3", "tied": 2, "chosenAgainstTied": 2},
+        "kappa": [{"people": ["P1", "P2"], "items": 3, "observed": "2/3", "chance": "1/3", "value": "1/2"}],
+        "alphaUniform": {"observedDisagreement": "1/5", "chanceDisagreement": "23/45", "value": "14/23"},
+        "alphaOverlap": {"observedDisagreement": "2/15", "chanceDisagreement": "59/135", "value": "41/59"}
+      }
+    },
+    {
+      "name": "someone-did-not-decide",
+      "why": [
+        "Items 1 and 2 agree. In item 3 one did not decide, in item 4 neither did: both out and counted. Taken as one more category, item 3 would disagree and the total would be 3/4. Item 5 has one reading, undecided, and there is nothing to compare: it counts as a single reading.",
+        "Kappa: a and b by half for both, chance 1/2, 1. Alpha: two a and two b, chance 2/3, 1."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 1, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 2, "person": "P1", "categories": ["b"], "principal": "b"},
+        {"item": 2, "person": "P2", "categories": ["b"], "principal": "b"},
+        {"item": 3, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 3, "person": "P2", "categories": []},
+        {"item": 4, "person": "P1", "categories": []},
+        {"item": 4, "person": "P2", "categories": []},
+        {"item": 5, "person": "P1", "categories": []}
+      ],
+      "expected": {
+        "base": {"items": 2, "singleReading": 1, "undecided": 2, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "2", "value": "1"},
+        "partial": {"credit": "2", "value": "1"},
+        "principal": {"credit": "2", "items": 2, "value": "1", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 2, "observed": "1", "chance": "1/2", "value": "1"}],
+        "alphaUniform": {"observedDisagreement": "0", "chanceDisagreement": "2/3", "value": "1"},
+        "alphaOverlap": {"observedDisagreement": "0", "chanceDisagreement": "2/3", "value": "1"}
+      }
+    },
+    {
+      "name": "dimension-without-value",
+      "why": [
+        "The categories agree in the three items. The axis tone has a value in every reading: low-low, low-high, high-high, 2 of 3. The axis threat has both values only in item 1; item 2 lacks one and item 3 both, so 1 of 1 with two items out.",
+        "The two axes are never added up, and the cases that declare no axis have no result of dimension, which is not a result of zero.",
+        "Kappa: a 2/3 and b 1/3 for both, chance 5/9, 1. Alpha: four a and two b, 16/30 = 8/15, 1."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a", "dimensions": {"tone": "low", "threat": "yes"}},
+        {"item": 1, "person": "P2", "categories": ["a"], "principal": "a", "dimensions": {"tone": "low", "threat": "yes"}},
+        {"item": 2, "person": "P1", "categories": ["a"], "principal": "a", "dimensions": {"tone": "low", "threat": "no"}},
+        {"item": 2, "person": "P2", "categories": ["a"], "principal": "a", "dimensions": {"tone": "high"}},
+        {"item": 3, "person": "P1", "categories": ["b"], "principal": "b", "dimensions": {"tone": "high"}},
+        {"item": 3, "person": "P2", "categories": ["b"], "principal": "b", "dimensions": {"tone": "high"}}
+      ],
+      "expected": {
+        "base": {"items": 3, "singleReading": 0, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "3", "value": "1"},
+        "partial": {"credit": "3", "value": "1"},
+        "principal": {"credit": "3", "items": 3, "value": "1", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 3, "observed": "1", "chance": "5/9", "value": "1"}],
+        "alphaUniform": {"observedDisagreement": "0", "chanceDisagreement": "8/15", "value": "1"},
+        "alphaOverlap": {"observedDisagreement": "0", "chanceDisagreement": "8/15", "value": "1"},
+        "dimensions": [{"axis": "tone", "credit": "2", "items": 3, "value": "2/3", "withoutValue": 0}, {"axis": "threat", "credit": "1", "items": 1, "value": "1", "withoutValue": 2}]
+      }
+    },
+    {
+      "name": "item-of-three-readings",
+      "why": [
+        "Item 1: {a}, {a} and {a,b}. Of its three pairs one has equal sets, credit 1/3 in the total; the overlaps are 1, 1/2 and 1/2, credit 2/3 in the partial. Item 2: {b} twice, 1 in both.",
+        "The credit of an item is the mean of its pairs and every item counts one: total (1/3 + 1)/2 = 2/3, partial (2/3 + 1)/2 = 5/6. Counted by reading, three against two, they would be 3/5 and 4/5.",
+        "Kappa: P1-P2 over both items, a and b by half, chance 1/2, 1. P3 read only item 1, where everybody used a: chance 1, no value.",
+        "Alpha over five readings, two {a}, one {a,b}, two {b}. Uniform: observed (4/2 + 0)/5 = 2/5, chance 16/20 = 4/5, 1/2. Overlap: observed (2/2 + 0)/5 = 1/5, chance 2(1 + 4 + 1)/20 = 3/5, 2/3."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 1, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 1, "person": "P3", "categories": ["a", "b"], "principal": "a"},
+        {"item": 2, "person": "P1", "categories": ["b"], "principal": "b"},
+        {"item": 2, "person": "P2", "categories": ["b"], "principal": "b"}
+      ],
+      "expected": {
+        "base": {"items": 2, "singleReading": 0, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "4/3", "value": "2/3"},
+        "partial": {"credit": "5/3", "value": "5/6"},
+        "principal": {"credit": "2", "items": 2, "value": "1", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 2, "observed": "1", "chance": "1/2", "value": "1"}, {"people": ["P1", "P3"], "items": 1, "observed": "1", "chance": "1", "value": null}, {"people": ["P2", "P3"], "items": 1, "observed": "1", "chance": "1", "value": null}],
+        "alphaUniform": {"observedDisagreement": "2/5", "chanceDisagreement": "4/5", "value": "1/2"},
+        "alphaOverlap": {"observedDisagreement": "1/5", "chanceDisagreement": "3/5", "value": "2/3"}
+      }
+    },
+    {
+      "name": "three-people-with-items-missing",
+      "why": [
+        "Item 1 was read by the three: a, a, b; one of its three pairs agrees, credit 1/3. Item 2: {a} and {a,c}, total 0, partial 1/2. Item 3: b and b. Item 4: a and b. Item 5: one reading. Nobody missing counts as a disagreement.",
+        "An item counts once whatever the number of readings. Total (1/3 + 0 + 1 + 0)/4 = 1/3; partial (1/3 + 1/2 + 1 + 0)/4 = 11/24; principal (1/3 + 1 + 1 + 0)/4 = 7/12.",
+        "Kappa per pair of people: P1-P2 over items 1 and 2, only a on both sides, chance 1, no value. P1-P3 over 1 and 4, a against b, observed 0 and chance 0, 0. P2-P3 over 1 and 3, observed 1/2, chance 1/2, 0.",
+        "Alpha over nine readings, four a, four b, one {a,c}; an item of m readings gives its ordered disagreements over m - 1. Uniform: (2 + 2 + 0 + 2)/9 = 2/3, chance 48/72 = 2/3, 0. Overlap: (2 + 1 + 0 + 2)/9 = 5/9, chance 2(16 + 4/2 + 4)/72 = 11/18, 1 - (5/9)(18/11) = 1/11."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 1, "person": "P2", "categories": ["a"], "principal": "a"},
+        {"item": 1, "person": "P3", "categories": ["b"], "principal": "b"},
+        {"item": 2, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 2, "person": "P2", "categories": ["a", "c"], "principal": "a"},
+        {"item": 3, "person": "P2", "categories": ["b"], "principal": "b"},
+        {"item": 3, "person": "P3", "categories": ["b"], "principal": "b"},
+        {"item": 4, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 4, "person": "P3", "categories": ["b"], "principal": "b"},
+        {"item": 5, "person": "P3", "categories": ["a"], "principal": "a"}
+      ],
+      "expected": {
+        "base": {"items": 4, "singleReading": 1, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "4/3", "value": "1/3"},
+        "partial": {"credit": "11/6", "value": "11/24"},
+        "principal": {"credit": "7/3", "items": 4, "value": "7/12", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 2, "observed": "1", "chance": "1", "value": null}, {"people": ["P1", "P3"], "items": 2, "observed": "0", "chance": "0", "value": "0"}, {"people": ["P2", "P3"], "items": 2, "observed": "1/2", "chance": "1/2", "value": "0"}],
+        "alphaUniform": {"observedDisagreement": "2/3", "chanceDisagreement": "2/3", "value": "0"},
+        "alphaOverlap": {"observedDisagreement": "5/9", "chanceDisagreement": "11/18", "value": "1/11"}
+      }
+    },
+    {
+      "name": "replicated-message-counted-once",
+      "why": [
+        "Items 10, 11 and 12 carry the same message. Item 10 has one reading and is no pair; of the pairs, 11 has the smallest number and stands for the message, and 12 stays out. Items 30 and 31 carry another: 30 is the first pair and stands for it though somebody did not decide, so 31 stays out and 30 counts as undecided.",
+        "Items 11 and 20 are measured, and both agree. Kappa: a and b by half, chance 1/2, 1. Alpha: two a and two b, chance 2/3, 1."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 10, "person": "P1", "categories": ["a"], "principal": "a", "firstOccurrence": 10},
+        {"item": 11, "person": "P1", "categories": ["a"], "principal": "a", "firstOccurrence": 10},
+        {"item": 11, "person": "P2", "categories": ["a"], "principal": "a", "firstOccurrence": 10},
+        {"item": 12, "person": "P1", "categories": ["a"], "principal": "a", "firstOccurrence": 10},
+        {"item": 12, "person": "P2", "categories": ["b"], "principal": "b", "firstOccurrence": 10},
+        {"item": 20, "person": "P1", "categories": ["b"], "principal": "b"},
+        {"item": 20, "person": "P2", "categories": ["b"], "principal": "b"},
+        {"item": 30, "person": "P1", "categories": [], "firstOccurrence": 30},
+        {"item": 30, "person": "P2", "categories": ["a"], "principal": "a", "firstOccurrence": 30},
+        {"item": 31, "person": "P1", "categories": ["a"], "principal": "a", "firstOccurrence": 30},
+        {"item": 31, "person": "P2", "categories": ["a"], "principal": "a", "firstOccurrence": 30}
+      ],
+      "expected": {
+        "base": {"items": 2, "singleReading": 1, "undecided": 1, "replicated": 2, "wholeMaterial": 0},
+        "total": {"credit": "2", "value": "1"},
+        "partial": {"credit": "2", "value": "1"},
+        "principal": {"credit": "2", "items": 2, "value": "1", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 2, "observed": "1", "chance": "1/2", "value": "1"}],
+        "alphaUniform": {"observedDisagreement": "0", "chanceDisagreement": "2/3", "value": "1"},
+        "alphaOverlap": {"observedDisagreement": "0", "chanceDisagreement": "2/3", "value": "1"}
+      }
+    },
+    {
+      "name": "replicated-message-counted-every-time",
+      "why": [
+        "The same readings, every occurrence counted: items 11, 12, 20 and 31 are measured and 12 disagrees, 3 of 4.",
+        "Kappa: P1 a, a, b, a and P2 a, b, b, a, chance 3/8 + 1/8 = 1/2, 1/2. Alpha: five a and three b, 30/56 = 15/28, 1 - (1/4)(28/15) = 8/15."
+      ],
+      "replicatedCounting": "every",
+      "readings": [
+        {"item": 10, "person": "P1", "categories": ["a"], "principal": "a", "firstOccurrence": 10},
+        {"item": 11, "person": "P1", "categories": ["a"], "principal": "a", "firstOccurrence": 10},
+        {"item": 11, "person": "P2", "categories": ["a"], "principal": "a", "firstOccurrence": 10},
+        {"item": 12, "person": "P1", "categories": ["a"], "principal": "a", "firstOccurrence": 10},
+        {"item": 12, "person": "P2", "categories": ["b"], "principal": "b", "firstOccurrence": 10},
+        {"item": 20, "person": "P1", "categories": ["b"], "principal": "b"},
+        {"item": 20, "person": "P2", "categories": ["b"], "principal": "b"},
+        {"item": 30, "person": "P1", "categories": [], "firstOccurrence": 30},
+        {"item": 30, "person": "P2", "categories": ["a"], "principal": "a", "firstOccurrence": 30},
+        {"item": 31, "person": "P1", "categories": ["a"], "principal": "a", "firstOccurrence": 30},
+        {"item": 31, "person": "P2", "categories": ["a"], "principal": "a", "firstOccurrence": 30}
+      ],
+      "expected": {
+        "base": {"items": 4, "singleReading": 1, "undecided": 1, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "3", "value": "3/4"},
+        "partial": {"credit": "3", "value": "3/4"},
+        "principal": {"credit": "3", "items": 4, "value": "3/4", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 4, "observed": "3/4", "chance": "1/2", "value": "1/2"}],
+        "alphaUniform": {"observedDisagreement": "1/4", "chanceDisagreement": "15/28", "value": "8/15"},
+        "alphaOverlap": {"observedDisagreement": "1/4", "chanceDisagreement": "15/28", "value": "8/15"}
+      }
+    },
+    {
+      "name": "limits-in-and-out-of-the-tolerance",
+      "why": [
+        "Tolerance of 2 characters, at each limit. Item 1: starts 2 apart, the tolerance itself, agrees. Item 2: ends 3 apart, disagrees in the boundary and not in the category. Item 3: same span, another category, disagrees in the category and not in the boundary. Item 4: disagrees in both. Item 5: one span is stale, so it stays out of the boundary and is counted.",
+        "Boundary: 2 of 4. Categories: items 1, 2 and 5 agree, 3 of 5.",
+        "Kappa: P1 a 4/5, c 1/5; P2 a 2/5, b 2/5, c 1/5; chance 8/25 + 1/25 = 9/25, (15/25 - 9/25) / (16/25) = 3/8.",
+        "Alpha: six a, two b, two c, 56 of 90 = 28/45, 1 - (2/5)(45/28) = 5/14."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a", "span": {"start": 0, "end": 10}},
+        {"item": 1, "person": "P2", "categories": ["a"], "principal": "a", "span": {"start": 2, "end": 10}},
+        {"item": 2, "person": "P1", "categories": ["a"], "principal": "a", "span": {"start": 5, "end": 15}},
+        {"item": 2, "person": "P2", "categories": ["a"], "principal": "a", "span": {"start": 5, "end": 18}},
+        {"item": 3, "person": "P1", "categories": ["a"], "principal": "a", "span": {"start": 0, "end": 4}},
+        {"item": 3, "person": "P2", "categories": ["b"], "principal": "b", "span": {"start": 0, "end": 4}},
+        {"item": 4, "person": "P1", "categories": ["a"], "principal": "a", "span": {"start": 0, "end": 4}},
+        {"item": 4, "person": "P2", "categories": ["b"], "principal": "b", "span": {"start": 10, "end": 14}},
+        {"item": 5, "person": "P1", "categories": ["c"], "principal": "c", "span": {"start": 3, "end": 9}},
+        {"item": 5, "person": "P2", "categories": ["c"], "principal": "c", "span": {"start": 3, "end": 9, "stale": true}}
+      ],
+      "expected": {
+        "base": {"items": 5, "singleReading": 0, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "3", "value": "3/5"},
+        "partial": {"credit": "3", "value": "3/5"},
+        "principal": {"credit": "3", "items": 5, "value": "3/5", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 5, "observed": "3/5", "chance": "9/25", "value": "3/8"}],
+        "alphaUniform": {"observedDisagreement": "2/5", "chanceDisagreement": "28/45", "value": "5/14"},
+        "alphaOverlap": {"observedDisagreement": "2/5", "chanceDisagreement": "28/45", "value": "5/14"},
+        "boundary": {"tolerance": 2, "credit": "2", "items": 4, "value": "1/2", "stale": 1}
+      }
+    },
+    {
+      "name": "accepted-suggestion",
+      "why": [
+        "Item 1: both accepted the suggestion. Item 2: one accepted and the other created the same. Item 3: {a} created and {a,b} corrected. Item 4: both created. All in: total 3 of 4, partial 7/2 of 4 = 7/8.",
+        "Without the accepted labels items 1 and 2 no longer have two readings: total 1 of 2, partial 3/2 of 2 = 3/4. The accepted ones had raised the number.",
+        "Kappa, all in: a 3/4 and b 1/4 for both, chance 5/8, 1.",
+        "Alpha uniform: five a, one {a,b}, two b, 34/56 = 17/28, 1 - (1/4)(28/17) = 10/17. Overlap: {a}-{a,b} 1/2 five times, a-b 1 ten times, {a,b}-{b} 1/2 twice, 27/2 in all, chance 27/56, 1 - (1/8)(56/27) = 20/27."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a", "provenance": "accepted"},
+        {"item": 1, "person": "P2", "categories": ["a"], "principal": "a", "provenance": "accepted"},
+        {"item": 2, "person": "P1", "categories": ["a"], "principal": "a", "provenance": "accepted"},
+        {"item": 2, "person": "P2", "categories": ["a"], "principal": "a", "provenance": "created"},
+        {"item": 3, "person": "P1", "categories": ["a"], "principal": "a", "provenance": "created"},
+        {"item": 3, "person": "P2", "categories": ["a", "b"], "principal": "a", "provenance": "corrected"},
+        {"item": 4, "person": "P1", "categories": ["b"], "principal": "b", "provenance": "created"},
+        {"item": 4, "person": "P2", "categories": ["b"], "principal": "b", "provenance": "created"}
+      ],
+      "expected": {
+        "base": {"items": 4, "singleReading": 0, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "3", "value": "3/4"},
+        "partial": {"credit": "7/2", "value": "7/8"},
+        "principal": {"credit": "4", "items": 4, "value": "1", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 4, "observed": "1", "chance": "5/8", "value": "1"}],
+        "alphaUniform": {"observedDisagreement": "1/4", "chanceDisagreement": "17/28", "value": "10/17"},
+        "alphaOverlap": {"observedDisagreement": "1/8", "chanceDisagreement": "27/56", "value": "20/27"},
+        "withoutAccepted": {"items": 2, "total": "1/2", "partial": "3/4", "principal": "1"}
+      }
+    },
+    {
+      "name": "annotation-of-the-whole-material",
+      "why": [
+        "Item 1 disagrees. The two annotations of the whole material are equal, but nobody drew them: they are counted and not measured. Measured, they would raise the total to 1/2.",
+        "Kappa: a against b, observed 0 and chance 0, 0. Alpha: one a and one b, chance 1, 1 - 1 = 0."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": 1, "person": "P2", "categories": ["b"], "principal": "b"},
+        {"item": null, "person": "P1", "categories": ["a"], "principal": "a"},
+        {"item": null, "person": "P2", "categories": ["a"], "principal": "a"}
+      ],
+      "expected": {
+        "base": {"items": 1, "singleReading": 0, "undecided": 0, "replicated": 0, "wholeMaterial": 2},
+        "total": {"credit": "0", "value": "0"},
+        "partial": {"credit": "0", "value": "0"},
+        "principal": {"credit": "0", "items": 1, "value": "0", "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [{"people": ["P1", "P2"], "items": 1, "observed": "0", "chance": "0", "value": "0"}],
+        "alphaUniform": {"observedDisagreement": "1", "chanceDisagreement": "1", "value": "0"},
+        "alphaOverlap": {"observedDisagreement": "1", "chanceDisagreement": "1", "value": "0"}
+      }
+    },
+    {
+      "name": "nothing-to-compare",
+      "why": [
+        "One reading only: the base is empty and there is no number, which is neither zero nor one."
+      ],
+      "replicatedCounting": "once",
+      "readings": [
+        {"item": 1, "person": "P1", "categories": ["a"], "principal": "a"}
+      ],
+      "expected": {
+        "base": {"items": 0, "singleReading": 1, "undecided": 0, "replicated": 0, "wholeMaterial": 0},
+        "total": {"credit": "0", "value": null},
+        "partial": {"credit": "0", "value": null},
+        "principal": {"credit": "0", "items": 0, "value": null, "tied": 0, "chosenAgainstTied": 0},
+        "kappa": [],
+        "alphaUniform": null,
+        "alphaOverlap": null
+      }
+    }
+  ]
+}

@@ -5,7 +5,8 @@
 > julga a anotação de um item, de um trecho ou de uma conversa antes de gravá-la, com a procedência
 > derivada do que o formulário serviu; a tabela `content.annotation` guarda a anotação com o evento
 > na cadeia, a `content.annotation_support`, os trechos que a apoiam, a `content.annotation_stale`,
-> a de trecho cujo texto mudou, a `content.assignment`, quem anota cada item, a
+> a de trecho cujo texto mudou, a `content.assignment`, quem anota cada item, a `content.campaign`,
+> a campanha declarada, com as pessoas e os itens dela, a
 > `content.annotation_draft`, o marcado e ainda não gravado, a `content.criterion_decision`, as
 > decisões de critério, a `content.glossary_doubt`, as dúvidas de termo de quem anota, e a
 > `content.glossary_entry`, os verbetes do glossário, as decisões e os verbetes com data,
@@ -37,6 +38,27 @@ da versão, a alteração e a remoção, e a gravação sem o seu evento na cade
 
 Fala com a validação, que mede o que foi produzido aqui, com o controle de acesso, que decide quem
 alcança qual domínio, e com a custódia.
+
+## A campanha que cobre a anotação
+
+Só se grava anotação com uma campanha aberta no domínio, por pessoa e em item dela, e a anotação
+aponta a campanha. Sem campanha aberta, a tela e a rota JSON recusam, e a lista de trabalho diz por
+quê. O que foi anotado antes de existir campanha fica como ensaio, sem campanha.
+
+A Curadoria declara tudo antes e confere numa tela o que congela: a forma do material, quem anota, o
+que se lê em dupla, a reapresentação, o que conta como divergência, a sugestão, o critério de parada
+e o piso, que só informa. Entram os itens aceitos, com texto e da forma escolhida no momento da
+abertura, e vale a versão da taxonomia em vigor. Ponto que falta é recusado pelo nome. Declarar quem
+anota é afirmar que a pessoa foi treinada e qualificada.
+
+Cada domínio tem uma campanha aberta por vez. Aberta, ela não muda: o banco recusa por gatilho a
+alteração, a remoção e a entrada de pessoa ou item, e a única mudança é encerrar, uma vez. Abrir e
+encerrar gravam o seu evento na cadeia. Enquanto ela está aberta, o núcleo não parte com outra
+versão da taxonomia do domínio ([0016](../decisoes/0016-mudanca-de-taxonomia-com-anotacao-existente.md)).
+A gravação que cruza o encerramento espera por ele e é recusada.
+
+O critério de parada avisa, e quem encerra é a Curadoria, que vê antes quantos itens faltam. A
+atribuição ainda não sorteia a dupla: todo item vai a todas as pessoas que anotam.
 
 ## Quem anota cada item
 
@@ -119,8 +141,9 @@ os rótulos continuam todos lá, bem formados, apontando para outra coisa.
 
 O material inteiro é um alvo próprio, na conversa e no documento com mais de uma parte, e nunca se
 confunde com a mensagem de mesmo número. O material tem a sua rota de ficha; na tela, a ficha aberta
-para o item grava também o material dele, e nenhum outro. Só a sequência rotulada aceita trecho; nas
-outras formas a gravação é recusada antes de abrir o texto.
+para o item grava também o material dele, e nenhum outro. Só a sequência rotulada aceita trecho, e
+só trecho: sem ele a gravação é recusada com o motivo, na tela, na rota JSON e no banco. Nas outras
+formas, o trecho é recusado antes de abrir o texto.
 
 O navegador conta unidades de UTF-16, e o núcleo, pontos de código. A conversão acontece só na
 gravação, sobre o texto do item, pela mesma convenção que serve ao reconhecimento

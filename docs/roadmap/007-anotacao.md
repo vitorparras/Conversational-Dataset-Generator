@@ -43,8 +43,9 @@ verde em `552e36bd` e os alertas do CodeQL, do Dependabot e do SonarCloud zerado
 V3.7.2 e V15.3.3 entraram na [lista ASVS](../arquitetura/024-lista-asvs-nivel-2.md), cada um com o teste
 que o prova.
 
-A anotação de trecho grava pela rota JSON; selecionar o trecho na tela ainda não existe
-([008](../arquitetura/008-modulo-anotacao.md)). Ficaram para a [fase 8](008-concordancia.md): #1411,
+A sequência rotulada ainda é gravada sobre o item, e não sobre o trecho, na tela e na rota JSON sem
+trecho (#1473, [fase 8](008-concordancia.md)); só a rota JSON com trecho grava o alvo certo. Falta a
+tela de marcar o trecho (#1474, [fase 9](009-exportacao.md)). Ficaram também para a fase 8: #1411,
 #1463, #1464 e #1465.
 
 ## O que destrava

@@ -1,3 +1,4 @@
+using System.Data;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
@@ -11,6 +12,9 @@ namespace Core.Persistence.Tests.Campaigning;
 public sealed class CampaignRecordingTests
 {
     private const string Recorded = "SELECT count(*) FROM content.annotation";
+
+    private const string HeldEvent =
+        "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason) VALUES (true, 'person', 1, 'person_created', 'administrative_act')";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -65,6 +69,35 @@ public sealed class CampaignRecordingTests
 
         // The same material is recorded once the campaign has its item.
         Assert.Equal(AnnotationOutcome.Recorded, (await SeededAnnotations.TryRecordAsync(ready.World.Content.DataSource, whole)).Outcome);
+    }
+
+    /// <summary>Both begin while the chain is held: whichever commits first, what is written as lacking is what the annotations of the closed campaign say.</summary>
+    [DatabaseFact]
+    public async Task ClosingThatCrossesARecordingCountsIt()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        var opened = await ready.OpenedAsync();
+        Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.Second));
+        Assert.Equal(AssignmentOutcome.Assigned, (await ready.World.AssignAsync(ready.Comments[0], ready.World.First)).Outcome);
+        Task<AnnotationResult> recording;
+        Task<CampaignOutcome> closing;
+        await using (var holding = await ContentTransaction.BeginAsync(ready.World.Content.DataSource, ready.World.Content.Actor, 1, IsolationLevel.Serializable, Token))
+        {
+            await using var held = holding.CreateCommand(HeldEvent);
+            _ = await held.ExecuteNonQueryAsync(Token);
+            recording = new Annotations(ready.World.Content.DataSource, TimeProvider.System).RecordAsync(SeededAnnotations.Row(1, ready.World.First, ready.Comments[0]), Token);
+            await Contention.UntilSomeoneWaitsAsync(ready.World.Content);
+            closing = ready.CloseAsync(opened.Id);
+            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2);
+            await holding.CommitAsync(Token);
+        }
+
+        var recorded = (await recording.WaitAsync(TimeSpan.FromSeconds(30), Token)).Outcome;
+        Assert.Equal(CampaignOutcome.Done, await closing.WaitAsync(TimeSpan.FromSeconds(30), Token));
+        var closed = await ready.LatestAsync();
+
+        Assert.Contains(recorded, new[] { AnnotationOutcome.Recorded, AnnotationOutcome.NoOpenCampaign });
+        Assert.Equal(closed.Progress.Lacking, closed.LackedAtClosing);
     }
 
     [DatabaseFact]

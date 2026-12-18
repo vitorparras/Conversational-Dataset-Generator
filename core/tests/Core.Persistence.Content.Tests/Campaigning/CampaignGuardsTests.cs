@@ -108,6 +108,20 @@ public sealed class CampaignGuardsTests
     }
 
     [DatabaseTheory]
+    [InlineData("credit")]
+    [InlineData("distance")]
+    [InlineData("arbitration")]
+    [InlineData("boundary_tolerance")]
+    public async Task WhoOpensDoesNotWriteWhatIsFixed(string column)
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+
+        var refused = await ready.World.RefusalAsync(ContentActor.Person(ready.World.Curator), $"INSERT INTO content.campaign (domain_id, {column}) VALUES (1, DEFAULT)");
+
+        Assert.Equal($"{PostgresErrorCodes.InsufficientPrivilege}:", refused);
+    }
+
+    [DatabaseTheory]
     [InlineData("opened_at")]
     [InlineData("closed_at")]
     [InlineData("credit")]

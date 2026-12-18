@@ -143,10 +143,10 @@ public sealed partial class FreeTextCheckRouteTests
     // The box marked on the page shown, with the hidden mark that page carries.
     private static Dictionary<string, string> Confirming(Dictionary<string, string> typed, Reply shown) => new(typed, StringComparer.Ordinal)
     {
-        [PersonalDataConfirmation.ConfirmedField] = "true",
-        [PersonalDataConfirmation.ShownField] = ShownMark().Match(shown.Page).Groups["mark"].Value,
+        [FreeTextFindings.ConfirmedField] = "true",
+        [FreeTextFindings.ShownField] = ShownMark().Match(shown.Page).Groups["mark"].Value,
     };
 
-    [GeneratedRegex("name=\"" + PersonalDataConfirmation.ShownField + "\" value=\"(?<mark>[^\"]+)\"", RegexOptions.ExplicitCapture, 1000)]
+    [GeneratedRegex("name=\"" + FreeTextFindings.ShownField + "\" value=\"(?<mark>[^\"]+)\"", RegexOptions.ExplicitCapture, 1000)]
     private static partial Regex ShownMark();
 }

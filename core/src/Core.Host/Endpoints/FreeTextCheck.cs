@@ -15,12 +15,12 @@ namespace Core.Host.Endpoints;
 internal sealed class FreeTextCheck
 {
     private readonly Func<IRecognizer> recognizer;
-    private readonly IdentifierStep identifiers;
+    private readonly Sanitizer identifiers;
 
-    /// <summary>The check over the recognizer and the closed forms.</summary>
+    /// <summary>The check over the recognizer and the sanitizer.</summary>
     /// <param name="recognizer">The recognizer, asked for at each check, since the service may have started again since the last one.</param>
-    /// <param name="identifiers">Finds the documents, the accounts, the telephones and the addresses.</param>
-    internal FreeTextCheck(Func<IRecognizer> recognizer, IdentifierStep identifiers)
+    /// <param name="identifiers">Finds the documents, the accounts, the telephones and the addresses, by their closed forms.</param>
+    internal FreeTextCheck(Func<IRecognizer> recognizer, Sanitizer identifiers)
     {
         this.recognizer = recognizer;
         this.identifiers = identifiers;
@@ -30,7 +30,7 @@ internal sealed class FreeTextCheck
     /// <param name="form">The form as sent.</param>
     /// <param name="fields">The names of the fields of free text, in the order of the screen.</param>
     /// <param name="cancellationToken">Cancels the check.</param>
-    internal async Task<PersonalDataConfirmation.View?> OfAsync(IFormCollection form, IReadOnlyList<string> fields, CancellationToken cancellationToken)
+    internal async Task<FreeTextFindings.View?> OfAsync(IFormCollection form, IReadOnlyList<string> fields, CancellationToken cancellationToken)
     {
         List<(string Field, string Text)> written = [.. fields.Select(field => (Field: field, Text: form[field].ToString().Trim())).Where(text => text.Text.Length > 0)];
         var outcome = await recognizer().RecognizeItemAsync(SubmissionAnalysis.RequestOf([.. written.Select(text => new ItemText(text.Text, Author: null))]), cancellationToken).ConfigureAwait(false);
@@ -39,12 +39,12 @@ internal sealed class FreeTextCheck
             return null;
         }
 
-        List<PersonalDataConfirmation.Finding> found =
-            [.. written.Select((text, index) => new PersonalDataConfirmation.Finding(text.Field, KindsIn(response, index, text.Text))).Where(finding => finding.Kinds.Count > 0)];
+        List<FreeTextFindings.Finding> found =
+            [.. written.Select((text, index) => new FreeTextFindings.Finding(text.Field, KindsIn(response, index, text.Text))).Where(finding => finding.Kinds.Count > 0)];
         var shown = SealOf(written, found);
-        return new PersonalDataConfirmation.View(found, shown)
+        return new FreeTextFindings.View(found, shown)
         {
-            Confirmed = found.Count > 0 && form.ContainsKey(PersonalDataConfirmation.ConfirmedField) && form[PersonalDataConfirmation.ShownField] == shown,
+            Confirmed = found.Count > 0 && form.ContainsKey(FreeTextFindings.ConfirmedField) && form[FreeTextFindings.ShownField] == shown,
         };
     }
 
@@ -61,10 +61,11 @@ internal sealed class FreeTextCheck
         });
 
     private IEnumerable<string> Identified(string text) =>
-        identifiers.Edits(new StepInput(text, [])).Select(edit => edit.Marker == SanitizationMarker.Contact ? "telefone ou endereço eletrônico" : "número de identificação");
+        identifiers.Sanitize(text, []).Sanitized!.Report.SelectMany(step => step.Edits)
+            .Select(edit => edit.Marker == SanitizationMarker.Contact ? "telefone ou endereço eletrônico" : "número de identificação");
 
     // Each part goes with its length, so that no text moved from one field to the next gives the digest of another form.
-    private static string SealOf(IEnumerable<(string Field, string Text)> written, IEnumerable<PersonalDataConfirmation.Finding> found)
+    private static string SealOf(IEnumerable<(string Field, string Text)> written, IEnumerable<FreeTextFindings.Finding> found)
     {
         var parts = written.SelectMany(text => new[] { text.Field, text.Text }).Concat(found.SelectMany(finding => finding.Kinds.Prepend(finding.Field)));
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(

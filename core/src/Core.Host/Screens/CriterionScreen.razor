@@ -25,13 +25,13 @@
     <p class="field__hint">Escreva sem dado pessoal: quem anota lê este texto.</p>
     <Field Id="@QuestionField" Caption="Pergunta" Rows="2" Value="@Draft.Question" Required="true" Error="@ErrorOf(QuestionField, Draft.Question, "Diga a pergunta que a decisão responde.")"
            Autofocus="@(FirstRefused is null or QuestionField)" />
-    <PersonalDataConfirmation Below="@QuestionField" Found="Boxed" />
+    <FreeTextFindings Below="@QuestionField" Found="Boxed" />
     <Field Id="@DecisionField" Caption="Decisão" Rows="3" Value="@Draft.Decision" Required="true" Error="@ErrorOf(DecisionField, Draft.Decision, "Diga o que foi decidido.")"
            Autofocus="@(FirstRefused is DecisionField)" />
-    <PersonalDataConfirmation Below="@DecisionField" Found="Boxed" />
+    <FreeTextFindings Below="@DecisionField" Found="Boxed" />
     <Field Id="@ReasonField" Caption="Razão" Rows="3" Value="@Draft.Reason" Required="true" Error="@ErrorOf(ReasonField, Draft.Reason, "Diga por que foi decidido assim.")"
            Autofocus="@(FirstRefused is ReasonField)" />
-    <PersonalDataConfirmation Below="@ReasonField" Found="Boxed" />
+    <FreeTextFindings Below="@ReasonField" Found="Boxed" />
     <Field Id="@ReplacesField" Caption="Substitui (opcional)" Options="ReplacedOptions()" Value="@Draft.Replaces?.ToString(CultureInfo.InvariantCulture)"
            Error="@(Refused == Problem.NotInForce ? "Esta decisão já não está em vigor; escolha outra ou nenhuma." : null)" Autofocus="@(FirstRefused is ReplacesField)" />
     <WaitNotice Id="criterio-espera" Text="Conferindo o texto e registrando a decisão; a resposta pode levar alguns segundos." />
@@ -58,7 +58,7 @@
         NotInForce,
 
         /// <summary>Some text looks like it has personal data, and who wrote it did not confirm, on this very text, that it has none.</summary>
-        PersonalData,
+        Unconfirmed,
 
         /// <summary>The service that looks for personal data could not answer; the same form can be sent again.</summary>
         NotChecked,
@@ -96,10 +96,10 @@
 
     /// <summary>What looks like personal data in the texts, when that is why the form came back.</summary>
     [Parameter]
-    public PersonalDataConfirmation.View Check { get; set; } = PersonalDataConfirmation.View.Clean;
+    public FreeTextFindings.View Check { get; set; } = FreeTextFindings.View.Clean;
 
     // The box only under what it is about: refused for another reason, the fields say nothing of personal data, and only a confirmation already given goes back.
-    private PersonalDataConfirmation.View Boxed => Refused is Problem.PersonalData || Check.Confirmed ? Check : PersonalDataConfirmation.View.Clean;
+    private FreeTextFindings.View Boxed => Refused is Problem.Unconfirmed || Check.Confirmed ? Check : FreeTextFindings.View.Clean;
 
     /// <summary>Whether the address says a decision has just been recorded.</summary>
     [Parameter]
@@ -108,7 +108,7 @@
     private string? FirstRefused => Refused switch
     {
         Problem.NotInForce => ReplacesField,
-        Problem.PersonalData => Check.Found[0].Field,
+        Problem.Unconfirmed => Check.Found[0].Field,
         Problem.Incomplete when string.IsNullOrWhiteSpace(Draft.Question) => QuestionField,
         Problem.Incomplete when string.IsNullOrWhiteSpace(Draft.Decision) => DecisionField,
         Problem.Incomplete => ReasonField,
@@ -118,7 +118,7 @@
     private string? ErrorOf(string field, string? typed, string missing) => Refused switch
     {
         Problem.Incomplete when string.IsNullOrWhiteSpace(typed) => missing,
-        Problem.PersonalData => Check.SaidOf(field),
+        Problem.Unconfirmed => Check.SaidOf(field),
         _ => null,
     };
 

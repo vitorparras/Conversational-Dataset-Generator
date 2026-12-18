@@ -48,10 +48,10 @@ internal static class GlossaryScreensEndpoint
         }
 
         var doubts = await DoubtsAsync(context, acting, context.Request.Query[DoubtList.DoubtKey]);
-        return Asking(context, (entries, doubts, PersonalDataConfirmation.View.Clean), new GlossaryDraft(doubts.Answering?.Term, null, null, null), GlossaryEntryScreen.Problem.None);
+        return Asking(context, (entries, doubts, FreeTextFindings.View.Clean), new GlossaryDraft(doubts.Answering?.Term, null, null, null), GlossaryEntryScreen.Problem.None);
     });
 
-    private static Task<IResult> RecordAsync(HttpContext context, [FromServices] CodebookDesk? desk) => CriteriaScreensEndpoint.ActingAsync(context, desk, async acting =>
+    private static Task<IResult> RecordAsync(HttpContext context, [FromServices] CodebookDesk? desk, [FromServices] FreeTextCheck texts) => CriteriaScreensEndpoint.ActingAsync(context, desk, async acting =>
     {
         var form = await RequestReader.FormAsync(context) ?? FormCollection.Empty;
         var doubts = await DoubtsAsync(context, acting, form[DoubtList.DoubtKey]);
@@ -60,8 +60,8 @@ internal static class GlossaryScreensEndpoint
         // Without the doubts read, the entry would be recorded and the doubt it answers left open.
         var unread = doubts is { Asked: not null, Open: null };
         var check = draft.IsComplete && !unread
-            ? await acting.Desk.CheckAsync(form, GlossaryEntryScreen.Texts, context.RequestAborted)
-            : PersonalDataConfirmation.View.Clean;
+            ? await texts.OfAsync(form, GlossaryEntryScreen.Texts, context.RequestAborted)
+            : FreeTextFindings.View.Clean;
         var recording = check is { Allows: true } && !unread
             ? await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft with { Confirmed = check.Confirmed }, context.RequestAborted)
             : null;
@@ -73,7 +73,7 @@ internal static class GlossaryScreensEndpoint
         // Who left the curation after the gate gets the form as typed, with no entry nor doubt of the domain shown to them.
         if (recording?.Outcome is GlossaryOutcome.NotCuration)
         {
-            return Asking(context, ([], doubts with { Open = null }, PersonalDataConfirmation.View.Clean), draft, GlossaryEntryScreen.Problem.NotCuration);
+            return Asking(context, ([], doubts with { Open = null }, FreeTextFindings.View.Clean), draft, GlossaryEntryScreen.Problem.NotCuration);
         }
 
         if (recording?.Outcome is GlossaryOutcome.DoubtNotOpen)
@@ -83,7 +83,7 @@ internal static class GlossaryScreensEndpoint
 
         var entries = await acting.Desk.ReadGlossaryAsync(acting.Author, acting.Domain.Id, context.RequestAborted);
         var problem = entries is null ? GlossaryEntryScreen.Problem.NotRecorded : ProblemOf(check, recording?.Outcome);
-        return Asking(context, (entries ?? [], doubts, check ?? PersonalDataConfirmation.View.Clean), draft, problem, recording?.Unopened ?? 0);
+        return Asking(context, (entries ?? [], doubts, check ?? FreeTextFindings.View.Clean), draft, problem, recording?.Unopened ?? 0);
     });
 
     private static async Task<DoubtList.View> DoubtsAsync(HttpContext context, CriteriaScreensEndpoint.Acting acting, string? asked) => new(
@@ -97,10 +97,10 @@ internal static class GlossaryScreensEndpoint
         _ => [],
     };
 
-    private static GlossaryEntryScreen.Problem ProblemOf(PersonalDataConfirmation.View? check, GlossaryOutcome? outcome) => (check, outcome) switch
+    private static GlossaryEntryScreen.Problem ProblemOf(FreeTextFindings.View? check, GlossaryOutcome? outcome) => (check, outcome) switch
     {
         (null, _) => GlossaryEntryScreen.Problem.NotChecked,
-        ({ Allows: false }, _) => GlossaryEntryScreen.Problem.PersonalData,
+        ({ Allows: false }, _) => GlossaryEntryScreen.Problem.Unconfirmed,
         (_, null) => GlossaryEntryScreen.Problem.NotRecorded,
         (_, GlossaryOutcome.NotInForce) => GlossaryEntryScreen.Problem.NotInForce,
         (_, GlossaryOutcome.ExampleInTheMaterial) => GlossaryEntryScreen.Problem.ExampleInTheMaterial,
@@ -119,7 +119,7 @@ internal static class GlossaryScreensEndpoint
 
     private static RazorComponentResult<ScreenFrame> Asking(
         HttpContext context,
-        (IReadOnlyList<GlossaryEntry> Entries, DoubtList.View Doubts, PersonalDataConfirmation.View Check) read,
+        (IReadOnlyList<GlossaryEntry> Entries, DoubtList.View Doubts, FreeTextFindings.View Check) read,
         GlossaryDraft draft,
         GlossaryEntryScreen.Problem problem,
         int unopened = 0)

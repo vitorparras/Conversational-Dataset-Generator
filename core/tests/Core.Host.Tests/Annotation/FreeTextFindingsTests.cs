@@ -5,7 +5,7 @@ using Core.Persistence.Content.Glossary;
 namespace Core.Host.Tests.Annotation;
 
 /// <summary>The refusal of a text that looks like personal data, rendered as the server renders it in each of the two forms: the error under each field, one box under the last of them, and the notice of the service stopped.</summary>
-public sealed class PersonalDataConfirmationTests
+public sealed class FreeTextFindingsTests
 {
     private const string Mark = "zqx-marca";
 
@@ -19,11 +19,11 @@ public sealed class PersonalDataConfirmationTests
         Assert.Equal("Parece ter nome de pessoa. Reescreva, ou confirme que não é.", page.QuerySelector($"#{first}-erro")?.TextContent);
         Assert.Equal("Parece ter nome de lugar. Reescreva, ou confirme que não é.", page.QuerySelector($"#{last}-erro")?.TextContent);
         Assert.Equal(first, Assert.Single(page.QuerySelectorAll("[autofocus]")).Id);
-        var box = Assert.Single(page.QuerySelectorAll($"input[type='checkbox'][name='{PersonalDataConfirmation.ConfirmedField}']"));
+        var box = Assert.Single(page.QuerySelectorAll($"input[type='checkbox'][name='{FreeTextFindings.ConfirmedField}']"));
         Assert.False(box.HasAttribute("checked"));
         Assert.Contains($"{last}-erro", box.GetAttribute("aria-describedby"), StringComparison.Ordinal);
         Assert.Equal("Conferi: não é dado pessoal", box.ParentElement?.TextContent.Trim());
-        Assert.Equal(Mark, Assert.Single(page.QuerySelectorAll($"input[name='{PersonalDataConfirmation.ShownField}']")).GetAttribute("value"));
+        Assert.Equal(Mark, Assert.Single(page.QuerySelectorAll($"input[name='{FreeTextFindings.ShownField}']")).GetAttribute("value"));
     }
 
     [Theory]
@@ -42,7 +42,7 @@ public sealed class PersonalDataConfirmationTests
 
         Assert.Equal("true", page.QuerySelector($"#{field}")?.GetAttribute("aria-invalid"));
         Assert.Equal(field, Assert.Single(page.QuerySelectorAll("[autofocus]")).Id);
-        Assert.Single(page.QuerySelectorAll($"#{PersonalDataConfirmation.ConfirmedField}"));
+        Assert.Single(page.QuerySelectorAll($"#{FreeTextFindings.ConfirmedField}"));
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class PersonalDataConfirmationTests
         var page = await ScreenPattern.DocumentAsync(screen, parameters);
 
         Assert.Empty(page.QuerySelectorAll(".field__error"));
-        Assert.Empty(page.QuerySelectorAll($"[name='{PersonalDataConfirmation.ConfirmedField}'], [name='{PersonalDataConfirmation.ShownField}']"));
+        Assert.Empty(page.QuerySelectorAll($"[name='{FreeTextFindings.ConfirmedField}'], [name='{FreeTextFindings.ShownField}']"));
     }
 
     [Theory]
@@ -72,10 +72,10 @@ public sealed class PersonalDataConfirmationTests
     [InlineData(typeof(GlossaryEntryScreen))]
     public async Task StoppedServiceIsSaidWithNoBoxToConfirm(Type screen)
     {
-        var page = await ScreenPattern.DocumentAsync(screen, Refused(screen, PersonalDataConfirmation.View.Clean, checkedText: false));
+        var page = await ScreenPattern.DocumentAsync(screen, Refused(screen, FreeTextFindings.View.Clean, checkedText: false));
 
         Assert.Contains("não foi possível conferir se o texto tem dado pessoal, e nada foi registrado", page.QuerySelector("[role='alert']")?.TextContent, StringComparison.Ordinal);
-        Assert.Empty(page.QuerySelectorAll($"#{PersonalDataConfirmation.ConfirmedField}"));
+        Assert.Empty(page.QuerySelectorAll($"#{FreeTextFindings.ConfirmedField}"));
         Assert.Empty(page.QuerySelectorAll(".field__error"));
     }
 
@@ -90,28 +90,28 @@ public sealed class PersonalDataConfirmationTests
 
         var page = await ScreenPattern.DocumentAsync(screen, parameters);
 
-        Assert.True(Assert.Single(page.QuerySelectorAll($"#{PersonalDataConfirmation.ConfirmedField}")).HasAttribute("checked"));
+        Assert.True(Assert.Single(page.QuerySelectorAll($"#{FreeTextFindings.ConfirmedField}")).HasAttribute("checked"));
         Assert.Empty(page.QuerySelectorAll(".field__error"));
     }
 
     private static async Task<IEnumerable<string?>> WrittenFreelyInAsync(Type screen)
     {
-        var page = await ScreenPattern.DocumentAsync(screen, Refused(screen, PersonalDataConfirmation.View.Clean, checkedText: false));
+        var page = await ScreenPattern.DocumentAsync(screen, Refused(screen, FreeTextFindings.View.Clean, checkedText: false));
         return page.QuerySelectorAll("form textarea, form input[type='text']").Select(field => field.GetAttribute("name"));
     }
 
-    private static Dictionary<string, object?> Refused(Type screen, PersonalDataConfirmation.View found, bool checkedText = true) => screen == typeof(CriterionScreen)
+    private static Dictionary<string, object?> Refused(Type screen, FreeTextFindings.View found, bool checkedText = true) => screen == typeof(CriterionScreen)
         ? new(StringComparer.Ordinal)
         {
             [nameof(CriterionScreen.Draft)] = new CriterionDraft("zqx-pergunta", "zqx-decisao", "zqx-razao"),
-            [nameof(CriterionScreen.Refused)] = checkedText ? CriterionScreen.Problem.PersonalData : CriterionScreen.Problem.NotChecked,
+            [nameof(CriterionScreen.Refused)] = checkedText ? CriterionScreen.Problem.Unconfirmed : CriterionScreen.Problem.NotChecked,
             [nameof(CriterionScreen.InForce)] = Array.Empty<CriterionDecision>(),
             [nameof(CriterionScreen.Check)] = found,
         }
         : new(StringComparer.Ordinal)
         {
             [nameof(GlossaryEntryScreen.Draft)] = new GlossaryDraft("zqx-termo", "zqx-sentido", "zqx-contexto", "zqx-exemplo"),
-            [nameof(GlossaryEntryScreen.Refused)] = checkedText ? GlossaryEntryScreen.Problem.PersonalData : GlossaryEntryScreen.Problem.NotChecked,
+            [nameof(GlossaryEntryScreen.Refused)] = checkedText ? GlossaryEntryScreen.Problem.Unconfirmed : GlossaryEntryScreen.Problem.NotChecked,
             [nameof(GlossaryEntryScreen.InForce)] = Array.Empty<GlossaryEntry>(),
             [nameof(GlossaryEntryScreen.Doubts)] = new DoubtList.View([], Asked: null),
             [nameof(GlossaryEntryScreen.Check)] = found,

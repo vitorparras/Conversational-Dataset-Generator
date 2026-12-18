@@ -1,10 +1,8 @@
 using Core.Boundary.Contracts;
-using Core.Boundary.Text;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Analysis;
 using Core.Host.Tests.Submissions;
-using Core.Ingestion.Sanitizing;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 
@@ -114,7 +112,7 @@ public sealed class FreeTextCheckTests
     {
         var shown = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Person), Typed(Seeded, ""));
         var form = Typed(Seeded, "", shown.Shown);
-        _ = form.Remove(PersonalDataConfirmation.ConfirmedField);
+        _ = form.Remove(FreeTextFindings.ConfirmedField);
 
         var again = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Person), form);
 
@@ -131,9 +129,9 @@ public sealed class FreeTextCheckTests
 
     private static GroupTableRecognizer Finding(string word, string kind) => new() { Words = { new(word, kind, 0) } };
 
-    private static FreeTextCheck CheckWith(IRecognizer recognizer) => new(() => recognizer, new IdentifierStep(new TextBoundaries()));
+    private static FreeTextCheck CheckWith(IRecognizer recognizer) => new(() => recognizer, CompositionRoot.FormsOf());
 
-    private static async Task<PersonalDataConfirmation.View> CheckedAsync(IRecognizer recognizer, Dictionary<string, StringValues> form)
+    private static async Task<FreeTextFindings.View> CheckedAsync(IRecognizer recognizer, Dictionary<string, StringValues> form)
     {
         var found = await CheckWith(recognizer).OfAsync(new FormCollection(form), [First, Second], Token);
         Assert.NotNull(found);
@@ -144,5 +142,5 @@ public sealed class FreeTextCheckTests
         new(StringComparer.Ordinal) { [First] = first, [Second] = second };
 
     private static Dictionary<string, StringValues> Typed(string first, string second, string shown) =>
-        new(Typed(first, second), StringComparer.Ordinal) { [PersonalDataConfirmation.ConfirmedField] = "true", [PersonalDataConfirmation.ShownField] = shown };
+        new(Typed(first, second), StringComparer.Ordinal) { [FreeTextFindings.ConfirmedField] = "true", [FreeTextFindings.ShownField] = shown };
 }

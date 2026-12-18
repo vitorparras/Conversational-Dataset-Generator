@@ -11,4 +11,10 @@ public enum AgreementKind
 
     /// <summary>The principal category.</summary>
     Principal,
+
+    /// <summary>The value along one dimension.</summary>
+    Dimension,
+
+    /// <summary>The limits of the stretch marked.</summary>
+    Boundary,
 }

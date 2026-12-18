@@ -2,8 +2,10 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
 using Core.Annotation;
+using Core.Boundary.Contracts;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
+using Core.Host.Tests.Analysis;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Reporting;
@@ -90,8 +92,9 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
 
     /// <summary>The world over a database of its own, with the people, the batch and the grants seeded.</summary>
     /// <param name="refusals">Whether the refusals go to the chain, as the root of the host sends them; off, a test counts only the events of what it does.</param>
+    /// <param name="recognizer">The recognizer the free text goes through; none given finds nothing.</param>
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions and the host it is given and lets go of them with itself.")]
-    internal static async Task<ReversalScreensWorld> StartAsync(bool refusals = false)
+    internal static async Task<ReversalScreensWorld> StartAsync(bool refusals = false, IRecognizer? recognizer = null)
     {
         var submissions = await SubmissionWorld.CreateAsync(labels: Labels);
         var database = submissions.Database;
@@ -112,6 +115,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
         var host = await SessionedHost.StartAsync(
             services => services
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(key).BuildServiceProvider())
+                .AddSingleton(recognizer ?? AnsweringRecognizer.Finding())
                 .AddSingleton<TimeProvider>(clock).AddSingleton<RecordedLog>().AddSingleton<ILoggerProvider>(provider => provider.GetRequiredService<RecordedLog>())
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))

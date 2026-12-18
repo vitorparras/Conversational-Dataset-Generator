@@ -18,16 +18,23 @@
     {
         <Notice Kind="Notice.Tone.Error">você já não é da Curadoria do acervo neste domínio, e nada foi registrado.</Notice>
     }
+    else if (Refused == Problem.NotChecked)
+    {
+        <Notice Kind="Notice.Tone.Error">não foi possível conferir se o texto tem dado pessoal, e nada foi registrado; tente de novo em instantes.</Notice>
+    }
     <p class="field__hint">Escreva sem dado pessoal: quem anota lê este texto.</p>
-    <Field Id="@QuestionField" Caption="Pergunta" Rows="2" Value="@Draft.Question" Required="true" Error="@MissingIn(Draft.Question, "Diga a pergunta que a decisão responde.")"
+    <Field Id="@QuestionField" Caption="Pergunta" Rows="2" Value="@Draft.Question" Required="true" Error="@ErrorOf(QuestionField, Draft.Question, "Diga a pergunta que a decisão responde.")"
            Autofocus="@(FirstRefused is null or QuestionField)" />
-    <Field Id="@DecisionField" Caption="Decisão" Rows="3" Value="@Draft.Decision" Required="true" Error="@MissingIn(Draft.Decision, "Diga o que foi decidido.")"
+    <PersonalDataConfirmation Below="@QuestionField" Found="Check" />
+    <Field Id="@DecisionField" Caption="Decisão" Rows="3" Value="@Draft.Decision" Required="true" Error="@ErrorOf(DecisionField, Draft.Decision, "Diga o que foi decidido.")"
            Autofocus="@(FirstRefused is DecisionField)" />
-    <Field Id="@ReasonField" Caption="Razão" Rows="3" Value="@Draft.Reason" Required="true" Error="@MissingIn(Draft.Reason, "Diga por que foi decidido assim.")"
+    <PersonalDataConfirmation Below="@DecisionField" Found="Check" />
+    <Field Id="@ReasonField" Caption="Razão" Rows="3" Value="@Draft.Reason" Required="true" Error="@ErrorOf(ReasonField, Draft.Reason, "Diga por que foi decidido assim.")"
            Autofocus="@(FirstRefused is ReasonField)" />
+    <PersonalDataConfirmation Below="@ReasonField" Found="Check" />
     <Field Id="@ReplacesField" Caption="Substitui (opcional)" Options="ReplacedOptions()" Value="@Draft.Replaces?.ToString(CultureInfo.InvariantCulture)"
            Error="@(Refused == Problem.NotInForce ? "Esta decisão já não está em vigor; escolha outra ou nenhuma." : null)" Autofocus="@(FirstRefused is ReplacesField)" />
-    <WaitNotice Id="criterio-espera" Text="Registrando a decisão; a resposta pode levar alguns segundos." />
+    <WaitNotice Id="criterio-espera" Text="Conferindo o texto e registrando a decisão; a resposta pode levar alguns segundos." />
     <div class="actions">
         <Button Id="registrar" Kind="Button.Look.Primary">Registrar decisão</Button>
     </div>
@@ -35,6 +42,7 @@
 <details class="more">
     <summary>Como funciona</summary>
     <p>A decisão vale a partir do momento em que é registrada, e nunca muda. Para corrigir uma, registre outra que a substitui: a anterior continua consultável, com a data em que deixou de valer.</p>
+    <p>Antes de gravar, o sistema procura dado pessoal no texto, com o mesmo reconhecimento do material que entra. Quando aponta algo que não é, marque que conferiu; mudou o texto, ele confere de novo.</p>
 </details>
 
 @code {
@@ -48,6 +56,12 @@
 
         /// <summary>The decision to be replaced is not in force any more.</summary>
         NotInForce,
+
+        /// <summary>Some text looks like it has personal data, and who wrote it did not confirm, on this very text, that it has none.</summary>
+        PersonalData,
+
+        /// <summary>The service that looks for personal data could not answer; the same form can be sent again.</summary>
+        NotChecked,
 
         /// <summary>The key could not be read or the chain is broken; the same form can be sent again.</summary>
         NotRecorded,
@@ -64,6 +78,9 @@
     internal const string ReasonField = "razao";
     internal const string ReplacesField = "substitui";
 
+    /// <summary>The fields of free text, in the order of the form.</summary>
+    internal static IReadOnlyList<string> Texts => [QuestionField, DecisionField, ReasonField];
+
     private const int LongestCaption = 80;
 
     /// <summary>The decision as typed, given back when the server refuses it.</summary>
@@ -77,6 +94,10 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<CriterionDecision> InForce { get; set; } = null!;
 
+    /// <summary>What looks like personal data in the texts, when that is why the form came back.</summary>
+    [Parameter]
+    public PersonalDataConfirmation.View Check { get; set; } = PersonalDataConfirmation.View.Clean;
+
     /// <summary>Whether the address says a decision has just been recorded.</summary>
     [Parameter]
     public bool Recorded { get; set; }
@@ -84,13 +105,19 @@
     private string? FirstRefused => Refused switch
     {
         Problem.NotInForce => ReplacesField,
+        Problem.PersonalData => Check.Found[0].Field,
         Problem.Incomplete when string.IsNullOrWhiteSpace(Draft.Question) => QuestionField,
         Problem.Incomplete when string.IsNullOrWhiteSpace(Draft.Decision) => DecisionField,
         Problem.Incomplete => ReasonField,
         _ => null,
     };
 
-    private string? MissingIn(string? typed, string said) => Refused == Problem.Incomplete && string.IsNullOrWhiteSpace(typed) ? said : null;
+    private string? ErrorOf(string field, string? typed, string missing) => Refused switch
+    {
+        Problem.Incomplete when string.IsNullOrWhiteSpace(typed) => missing,
+        Problem.PersonalData => Check.SaidOf(field),
+        _ => null,
+    };
 
     private IReadOnlyList<Field.Option> ReplacedOptions() =>
         [new("", "Nenhuma"), .. ChosenNotRead(), .. InForce.Select(decision => new Field.Option(decision.Id.ToString(CultureInfo.InvariantCulture), $"{CriteriaList.NameOf(decision.Id)} · {Shortened(decision.Question)}"))];

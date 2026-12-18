@@ -1,0 +1,137 @@
+using Core.Boundary.Contracts;
+using Core.Boundary.Text;
+using Core.Host.Endpoints;
+using Core.Host.Screens;
+using Core.Host.Tests.Analysis;
+using Core.Host.Tests.Submissions;
+using Core.Ingestion.Sanitizing;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
+
+namespace Core.Host.Tests.Annotating;
+
+/// <summary>The check of personal data in the free text, with no route nor database: what it says of each field and kind, what a confirmation is worth, and what it answers with the service stopped.</summary>
+public sealed class FreeTextCheckTests
+{
+    private const string First = "zqx-campo-a";
+    private const string Second = "zqx-campo-b";
+    private const string Seeded = "zqx-semeado";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [Theory]
+    [InlineData("PERSON", "nome de pessoa")]
+    [InlineData("LOCATION", "nome de lugar")]
+    [InlineData("ORGANIZATION", "nome de organização")]
+    [InlineData("ZQX", "dado pessoal")]
+    public async Task NameFoundIsSaidByItsFieldAndItsKind(string kind, string said)
+    {
+        var found = await CheckedAsync(Finding(Seeded, kind), Typed("zqx-livre", $"zqx {Seeded}"));
+
+        Assert.Null(found.SaidOf(First));
+        Assert.Equal($"Parece ter {said}. Reescreva, ou confirme que não é.", found.SaidOf(Second));
+        Assert.False(found.Allows);
+    }
+
+    [Theory]
+    [InlineData("000.000.000-00", "número de identificação")]
+    [InlineData("zqx@exemplo.invalid", "telefone ou endereço eletrônico")]
+    public async Task IdentifierIsFoundWithNoNameInTheText(string written, string said)
+    {
+        var found = await CheckedAsync(AnsweringRecognizer.Finding(), Typed($"zqx {written} zqx", "zqx-livre"));
+
+        Assert.Equal($"Parece ter {said}. Reescreva, ou confirme que não é.", found.SaidOf(First));
+        Assert.Null(found.SaidOf(Second));
+    }
+
+    [Fact]
+    public async Task KindsOfOneFieldAreSaidOnceEach()
+    {
+        var recognizer = Finding(Seeded, OccurrenceKinds.Person);
+        recognizer.Words.Add(new("zqx-lugar", OccurrenceKinds.Location, 1));
+
+        var found = await CheckedAsync(recognizer, Typed($"{Seeded} zqx-lugar {Seeded}", ""));
+
+        Assert.Equal("Parece ter nome de pessoa e nome de lugar. Reescreva, ou confirme que não é.", found.SaidOf(First));
+    }
+
+    [Fact]
+    public async Task CleanTextIsAllowedAndConfirmsNothingEvenWithTheBoxMarked()
+    {
+        var clean = await CheckedAsync(AnsweringRecognizer.Finding(), Typed("zqx-livre", ""));
+
+        var marked = await CheckedAsync(AnsweringRecognizer.Finding(), Typed("zqx-livre", "", clean.Shown));
+
+        Assert.Equal((true, false), (marked.Allows, marked.Confirmed));
+    }
+
+    [Fact]
+    public async Task ConfirmationIsWorthForTheTextShown()
+    {
+        var shown = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Person), Typed(Seeded, "zqx-livre"));
+
+        var confirmed = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Person), Typed(Seeded, "zqx-livre", shown.Shown));
+
+        Assert.Equal((true, true), (confirmed.Allows, confirmed.Confirmed));
+    }
+
+    [Theory]
+    [InlineData(Seeded + " zqx", "zqx-livre")]
+    [InlineData(Seeded, "zqx-livre-mudado")]
+    [InlineData("zqx-livre", Seeded)]
+    public async Task ConfirmationIsNotWorthForAnotherText(string first, string second)
+    {
+        var shown = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Person), Typed(Seeded, "zqx-livre"));
+
+        var again = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Person), Typed(first, second, shown.Shown));
+
+        Assert.Equal((false, false), (again.Allows, again.Confirmed));
+    }
+
+    [Fact]
+    public async Task ConfirmationIsNotWorthForAKindThatWasNotShown()
+    {
+        var shown = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Location), Typed(Seeded, ""));
+
+        var again = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Person), Typed(Seeded, "", shown.Shown));
+
+        Assert.False(again.Allows);
+    }
+
+    [Fact]
+    public async Task MarkOfTheTextWithTheBoxNotMarkedConfirmsNothing()
+    {
+        var shown = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Person), Typed(Seeded, ""));
+        var form = Typed(Seeded, "", shown.Shown);
+        _ = form.Remove(PersonalDataConfirmation.ConfirmedField);
+
+        var again = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Person), form);
+
+        Assert.False(again.Allows);
+    }
+
+    [Fact]
+    public async Task StoppedServiceSaysNothingOfTheText()
+    {
+        var check = CheckWith(AnsweringRecognizer.Unavailable(UnavailabilityReason.ConnectionRefused));
+
+        Assert.Null(await check.OfAsync(new FormCollection(Typed("000.000.000-00", "")), [First, Second], Token));
+    }
+
+    private static GroupTableRecognizer Finding(string word, string kind) => new() { Words = { new(word, kind, 0) } };
+
+    private static FreeTextCheck CheckWith(IRecognizer recognizer) => new(() => recognizer, new IdentifierStep(new TextBoundaries()));
+
+    private static async Task<PersonalDataConfirmation.View> CheckedAsync(IRecognizer recognizer, Dictionary<string, StringValues> form)
+    {
+        var found = await CheckWith(recognizer).OfAsync(new FormCollection(form), [First, Second], Token);
+        Assert.NotNull(found);
+        return found;
+    }
+
+    private static Dictionary<string, StringValues> Typed(string first, string second) =>
+        new(StringComparer.Ordinal) { [First] = first, [Second] = second };
+
+    private static Dictionary<string, StringValues> Typed(string first, string second, string shown) =>
+        new(Typed(first, second), StringComparer.Ordinal) { [PersonalDataConfirmation.ConfirmedField] = "true", [PersonalDataConfirmation.ShownField] = shown };
+}

@@ -1,3 +1,4 @@
+using Core.Host.Screens;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Criteria;
 using Core.Persistence.Content.Glossary;
@@ -18,9 +19,10 @@ internal sealed class CodebookDesk
     private readonly IServiceProvider startup;
     private readonly NpgsqlDataSource source;
     private readonly DomainListing domains;
+    private readonly FreeTextCheck check;
 
-    private CodebookDesk(IServiceProvider startup, NpgsqlDataSource source, TimeProvider time) =>
-        (this.startup, this.source, domains, Time) = (startup, source, new DomainListing(source), time);
+    private CodebookDesk(IServiceProvider startup, NpgsqlDataSource source, TimeProvider time, FreeTextCheck check) =>
+        (this.startup, this.source, domains, Time, this.check) = (startup, source, new DomainListing(source), time, check);
 
     /// <summary>The clock of the host, which says the moment they were read.</summary>
     internal TimeProvider Time { get; }
@@ -30,7 +32,9 @@ internal sealed class CodebookDesk
     internal static CodebookDesk Of(IServiceProvider provider)
     {
         var startup = provider.GetService<ServiceProvider>();
-        return startup?.GetService<NpgsqlDataSource>() is { } source ? new CodebookDesk(startup, source, provider.GetRequiredService<TimeProvider>()) : null!;
+        return startup?.GetService<NpgsqlDataSource>() is { } source
+            ? new CodebookDesk(startup, source, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<FreeTextCheck>())
+            : null!;
     }
 
     /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>
@@ -47,6 +51,10 @@ internal sealed class CodebookDesk
     /// <summary>Every doubt of the domain no entry answered, the newest first; none when the key, or one of the doubts, cannot be opened.</summary>
     internal Task<IReadOnlyList<GlossaryDoubt>?> ReadDoubtsAsync(long reader, int domainId, CancellationToken cancellationToken) =>
         OverTheKeyAsync(content => CompositionRoot.DoubtsOf(source, content, Time).ReadOpenAsync(ContentActor.Person(reader), domainId, cancellationToken), cancellationToken);
+
+    /// <summary>What looks like personal data in the free text of the form, looked for before anything is recorded; none when the service could not say.</summary>
+    internal Task<PersonalDataConfirmation.View?> CheckAsync(IFormCollection form, IReadOnlyList<string> fields, CancellationToken cancellationToken) =>
+        check.OfAsync(form, fields, cancellationToken);
 
     /// <summary>Records the decision of the person and says what became of it; none when the key cannot be read or the chain is broken, and then nothing was recorded.</summary>
     internal Task<CriterionOutcome?> RecordAsync(int domainId, long author, CriterionDraft draft, CancellationToken cancellationToken) => OverTheChainAsync<CriterionOutcome?>(

@@ -34,20 +34,30 @@
     {
         <Notice Kind="Notice.Tone.Error">@DoubtNotOpen</Notice>
     }
+    else if (Refused == Problem.NotChecked)
+    {
+        <Notice Kind="Notice.Tone.Error">não foi possível conferir se o texto tem dado pessoal, e nada foi registrado; tente de novo em instantes.</Notice>
+    }
     <p class="field__hint">Escreva sem dado pessoal: quem anota lê este texto.</p>
     <Field Id="@TermField" Caption="Termo" Value="@Draft.Term" Required="true" Autocomplete="off"
            Hint="@(Doubts.Answering is null ? null : "Este termo veio de uma dúvida; o verbete registrado a encerra.")" Error="@ErrorOf(TermField)" Autofocus="@FocusOn(TermField)" />
+    <PersonalDataConfirmation Below="@TermField" Found="Check" />
     <Field Id="@MeaningField" Caption="Sentido no domínio" Rows="3" Value="@Draft.Meaning" Required="true" Error="@ErrorOf(MeaningField)" Autofocus="@FocusOn(MeaningField)" />
+    <PersonalDataConfirmation Below="@MeaningField" Found="Check" />
     <Field Id="@CommonField" Caption="Sentido no uso comum (opcional)" Rows="2" Value="@Draft.CommonMeaning" Hint="Preencha quando o uso comum dá outro sentido ao termo, junto com a distinção."
            Error="@ErrorOf(CommonField)" Autofocus="@FocusOn(CommonField)" />
+    <PersonalDataConfirmation Below="@CommonField" Found="Check" />
     <Field Id="@DistinctionField" Caption="Distinção (opcional)" Rows="2" Value="@Draft.Distinction" Hint="O que separa um sentido do outro."
            Error="@ErrorOf(DistinctionField)" Autofocus="@FocusOn(DistinctionField)" />
+    <PersonalDataConfirmation Below="@DistinctionField" Found="Check" />
     <Field Id="@ContextField" Caption="Contexto em que aparece" Rows="2" Value="@Draft.Context" Required="true" Error="@ErrorOf(ContextField)" Autofocus="@FocusOn(ContextField)" />
+    <PersonalDataConfirmation Below="@ContextField" Found="Check" />
     <Field Id="@ExampleField" Caption="Exemplo" Rows="2" Value="@Draft.Example" Required="true" Hint="Escreva um exemplo sintético, nunca um trecho do material."
            Error="@ErrorOf(ExampleField)" Autofocus="@FocusOn(ExampleField)" />
+    <PersonalDataConfirmation Below="@ExampleField" Found="Check" />
     <Field Id="@ReplacesField" Caption="Substitui (opcional)" Options="ReplacedOptions()" Value="@Draft.Replaces?.ToString(CultureInfo.InvariantCulture)"
            Error="@ErrorOf(ReplacesField)" Autofocus="@FocusOn(ReplacesField)" />
-    <WaitNotice Id="verbete-espera" Text="Conferindo o exemplo no material e registrando o verbete; não feche a página." />
+    <WaitNotice Id="verbete-espera" Text="Conferindo o texto e o exemplo e registrando o verbete; não feche a página." />
     <div class="actions">
         <Button Id="registrar" Kind="Button.Look.Primary">Registrar verbete</Button>
     </div>
@@ -56,6 +66,7 @@
     <summary>Como funciona</summary>
     <p>O verbete vale a partir do momento em que é registrado, e nunca muda. Para corrigir um, registre outro que o substitui: o anterior continua consultável, com a data em que foi registrado.</p>
     <p>Antes de gravar, o sistema procura o exemplo inteiro nos textos dos itens já aceitos do domínio, e recusa o que encontrar. Um trecho alterado ou cortado não é encontrado.</p>
+    <p>Antes de gravar, o sistema procura dado pessoal no texto, com o mesmo reconhecimento do material que entra. Quando aponta algo que não é, marque que conferiu; mudou o texto, ele confere de novo.</p>
 </details>
 @if (Refused != Problem.NotCuration)
 {
@@ -85,6 +96,12 @@
         /// <summary>The doubt it answers, or one of its records, is not open any more, perhaps closed by this very form sent twice; the form sent again records the entry.</summary>
         DoubtNotOpen,
 
+        /// <summary>Some text looks like it has personal data, and who wrote it did not confirm, on this very text, that it has none.</summary>
+        PersonalData,
+
+        /// <summary>The service that looks for personal data could not answer; the same form can be sent again.</summary>
+        NotChecked,
+
         /// <summary>The key could not be read or the chain is broken; the same form can be sent again.</summary>
         NotRecorded,
 
@@ -102,6 +119,9 @@
     internal const string ContextField = "contexto";
     internal const string ExampleField = "exemplo";
     internal const string ReplacesField = "substitui";
+
+    /// <summary>The fields of free text, in the order of the form.</summary>
+    internal static IReadOnlyList<string> Texts => [TermField, MeaningField, CommonField, DistinctionField, ContextField, ExampleField];
 
     internal const string DoubtClosed = "Esta dúvida já não está aberta: um verbete a encerrou ou o texto do item mudou.";
 
@@ -132,6 +152,10 @@
     [Parameter]
     public DoubtList.View Doubts { get; set; } = new([], Asked: null);
 
+    /// <summary>What looks like personal data in the texts, when that is why the form came back.</summary>
+    [Parameter]
+    public PersonalDataConfirmation.View Check { get; set; } = PersonalDataConfirmation.View.Clean;
+
     /// <summary>Whether the address says an entry has just been recorded.</summary>
     [Parameter]
     public bool Recorded { get; set; }
@@ -141,6 +165,7 @@
     protected override void OnParametersSet() => errors = Refused switch
     {
         Problem.Incomplete => [.. Missing()],
+        Problem.PersonalData => [.. Check.Found.Select(finding => (finding.Field, Check.SaidOf(finding.Field)!))],
         Problem.NotInForce => [(ReplacesField, "Este verbete já não está em vigor; escolha outro ou nenhum.")],
         Problem.ExampleInTheMaterial => [(ExampleField, "Este exemplo ocorre no material do domínio; escreva um exemplo sintético.")],
         _ => [],

@@ -97,6 +97,7 @@ internal static class CompositionRoot
             .AddSingleton(configuration)
             .AddSingleton(ItemEmptyingServices.GrantsOf)
             .AddSingleton(ItemEmptyingServices.DeskOf)
+            .AddSingleton(host => new FreeTextCheck(host.GetRequiredService<IRecognizer>, new IdentifierStep(new TextBoundaries())))
             .AddSingleton(CodebookDesk.Of)
             .AddSingleton(RerunDesk.Of)
             .AddSingleton(ReversalDesk.Of)

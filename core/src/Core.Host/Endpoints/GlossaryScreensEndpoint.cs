@@ -48,7 +48,7 @@ internal static class GlossaryScreensEndpoint
         }
 
         var doubts = await DoubtsAsync(context, acting, context.Request.Query[DoubtList.DoubtKey]);
-        return Asking(context, (entries, doubts), new GlossaryDraft(doubts.Answering?.Term, null, null, null), GlossaryEntryScreen.Problem.None);
+        return Asking(context, (entries, doubts, PersonalDataConfirmation.View.Clean), new GlossaryDraft(doubts.Answering?.Term, null, null, null), GlossaryEntryScreen.Problem.None);
     });
 
     private static Task<IResult> RecordAsync(HttpContext context, [FromServices] CodebookDesk? desk) => CriteriaScreensEndpoint.ActingAsync(context, desk, async acting =>
@@ -58,7 +58,13 @@ internal static class GlossaryScreensEndpoint
         var draft = DraftOf(form) with { Answers = AnswersOf(doubts) };
 
         // Without the doubts read, the entry would be recorded and the doubt it answers left open.
-        var recording = doubts is { Asked: not null, Open: null } ? null : await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft, context.RequestAborted);
+        var unread = doubts is { Asked: not null, Open: null };
+        var check = draft.IsComplete && !unread
+            ? await acting.Desk.CheckAsync(form, GlossaryEntryScreen.Texts, context.RequestAborted)
+            : PersonalDataConfirmation.View.Clean;
+        var recording = check is { Allows: true } && !unread
+            ? await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft with { Confirmed = check.Confirmed }, context.RequestAborted)
+            : null;
         if (recording?.Outcome is GlossaryOutcome.Recorded)
         {
             return PageRedirect.Of(context, $"{ScreenPaths.Glossary}?{RecordedMark}");
@@ -67,7 +73,7 @@ internal static class GlossaryScreensEndpoint
         // Who left the curation after the gate gets the form as typed, with no entry nor doubt of the domain shown to them.
         if (recording?.Outcome is GlossaryOutcome.NotCuration)
         {
-            return Asking(context, ([], doubts with { Open = null }), draft, GlossaryEntryScreen.Problem.NotCuration);
+            return Asking(context, ([], doubts with { Open = null }, PersonalDataConfirmation.View.Clean), draft, GlossaryEntryScreen.Problem.NotCuration);
         }
 
         if (recording?.Outcome is GlossaryOutcome.DoubtNotOpen)
@@ -76,7 +82,8 @@ internal static class GlossaryScreensEndpoint
         }
 
         var entries = await acting.Desk.ReadGlossaryAsync(acting.Author, acting.Domain.Id, context.RequestAborted);
-        return Asking(context, (entries ?? [], doubts), draft, entries is null ? GlossaryEntryScreen.Problem.NotRecorded : ProblemOf(recording?.Outcome), recording?.Unopened ?? 0);
+        var problem = entries is null ? GlossaryEntryScreen.Problem.NotRecorded : ProblemOf(check, recording?.Outcome);
+        return Asking(context, (entries ?? [], doubts, check ?? PersonalDataConfirmation.View.Clean), draft, problem, recording?.Unopened ?? 0);
     });
 
     private static async Task<DoubtList.View> DoubtsAsync(HttpContext context, CriteriaScreensEndpoint.Acting acting, string? asked) => new(
@@ -90,13 +97,15 @@ internal static class GlossaryScreensEndpoint
         _ => [],
     };
 
-    private static GlossaryEntryScreen.Problem ProblemOf(GlossaryOutcome? outcome) => outcome switch
+    private static GlossaryEntryScreen.Problem ProblemOf(PersonalDataConfirmation.View? check, GlossaryOutcome? outcome) => (check, outcome) switch
     {
-        null => GlossaryEntryScreen.Problem.NotRecorded,
-        GlossaryOutcome.NotInForce => GlossaryEntryScreen.Problem.NotInForce,
-        GlossaryOutcome.ExampleInTheMaterial => GlossaryEntryScreen.Problem.ExampleInTheMaterial,
-        GlossaryOutcome.DoubtNotOpen => GlossaryEntryScreen.Problem.DoubtNotOpen,
-        GlossaryOutcome.MaterialNotOpened => GlossaryEntryScreen.Problem.MaterialNotOpened,
+        (null, _) => GlossaryEntryScreen.Problem.NotChecked,
+        ({ Allows: false }, _) => GlossaryEntryScreen.Problem.PersonalData,
+        (_, null) => GlossaryEntryScreen.Problem.NotRecorded,
+        (_, GlossaryOutcome.NotInForce) => GlossaryEntryScreen.Problem.NotInForce,
+        (_, GlossaryOutcome.ExampleInTheMaterial) => GlossaryEntryScreen.Problem.ExampleInTheMaterial,
+        (_, GlossaryOutcome.DoubtNotOpen) => GlossaryEntryScreen.Problem.DoubtNotOpen,
+        (_, GlossaryOutcome.MaterialNotOpened) => GlossaryEntryScreen.Problem.MaterialNotOpened,
         _ => GlossaryEntryScreen.Problem.Incomplete,
     };
 
@@ -109,7 +118,11 @@ internal static class GlossaryScreensEndpoint
     };
 
     private static RazorComponentResult<ScreenFrame> Asking(
-        HttpContext context, (IReadOnlyList<GlossaryEntry> Entries, DoubtList.View Doubts) read, GlossaryDraft draft, GlossaryEntryScreen.Problem problem, int unopened = 0)
+        HttpContext context,
+        (IReadOnlyList<GlossaryEntry> Entries, DoubtList.View Doubts, PersonalDataConfirmation.View Check) read,
+        GlossaryDraft draft,
+        GlossaryEntryScreen.Problem problem,
+        int unopened = 0)
     {
         var page = ScreenResult.Of(context, typeof(GlossaryEntryScreen), GlossaryEntryScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
@@ -118,11 +131,12 @@ internal static class GlossaryScreensEndpoint
             [nameof(GlossaryEntryScreen.Unopened)] = unopened,
             [nameof(GlossaryEntryScreen.InForce)] = read.Entries.Where(entry => entry.ReplacedBy is null).ToList(),
             [nameof(GlossaryEntryScreen.Doubts)] = read.Doubts,
+            [nameof(GlossaryEntryScreen.Check)] = read.Check,
             [nameof(GlossaryEntryScreen.Recorded)] = HttpMethods.IsGet(context.Request.Method) && context.Request.Query.ContainsKey(RecordedMark),
         });
         page.StatusCode = problem switch
         {
-            GlossaryEntryScreen.Problem.NotRecorded => StatusCodes.Status503ServiceUnavailable,
+            GlossaryEntryScreen.Problem.NotRecorded or GlossaryEntryScreen.Problem.NotChecked => StatusCodes.Status503ServiceUnavailable,
             GlossaryEntryScreen.Problem.NotCuration => StatusCodes.Status403Forbidden,
             _ => StatusCodes.Status200OK,
         };

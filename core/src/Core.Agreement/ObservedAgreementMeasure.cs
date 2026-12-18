@@ -7,7 +7,7 @@ public static class ObservedAgreementMeasure
     private static readonly Fraction Full = Fraction.Of(1, 1);
 
     /// <summary>The agreement of the readings, in whatever order they come.</summary>
-    /// <exception cref="ArgumentException">A person reads an item twice, the readings of an item name different first occurrences, or a principal is missing from a decision or present without one.</exception>
+    /// <exception cref="ArgumentException">A person reads an item twice, the readings of an item name different first occurrences, or a principal is missing from a decision, present without one or out of its categories.</exception>
     public static CampaignAgreement Of(IReadOnlyCollection<ItemReading> readings, ReplicatedCounting counting)
     {
         var measured = MeasuredItems.Select(readings, counting);

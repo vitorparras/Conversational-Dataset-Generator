@@ -123,6 +123,10 @@ public sealed class ObservedAgreementTests
     public void PrincipalWithoutADecisionOrADecisionWithoutItIsRefused(string? principal, params string[] categories) =>
         Assert.Throws<ArgumentException>(() => Measure(new ItemReading(1, "P1", categories, principal, PrincipalDerived: false, FirstOccurrence: null)));
 
+    [Fact]
+    public void PrincipalOutsideItsCategoriesIsRefused() =>
+        Assert.Throws<ArgumentException>(() => Measure(Reading(1, "P1", "a", "b") with { Principal = "c" }));
+
     private static CampaignAgreement Measure(params ItemReading[] readings) => ObservedAgreementMeasure.Of(readings, ReplicatedCounting.Once);
 
     private static ItemReading Reading(long item, string person, params string[] categories) =>

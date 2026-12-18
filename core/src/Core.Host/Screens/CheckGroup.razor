@@ -1,0 +1,52 @@
+<fieldset class="choices choices--inline" aria-describedby="@DescribedBy">
+    <legend class="field__label">
+        @Legend
+    </legend>
+    @foreach (var option in Options)
+    {
+        <label class="choices__option">
+            <input type="checkbox" name="@Name" value="@option.Value" checked="@Chosen(option.Value)" autofocus="@(Autofocus && option == Options[0])" aria-invalid="@(Error is null ? null : "true")" />
+            @option.Caption
+        </label>
+    }
+    @if (Options.Count == 0)
+    {
+        <p class="field__hint">@Nothing</p>
+    }
+    @if (Error is not null)
+    {
+        <p id="@ErrorId" class="field__error" role="alert">@Error</p>
+    }
+</fieldset>
+
+@code {
+    /// <summary>The name the form sends every choice under, which also names the error.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Legend { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ChoiceGroup.Option> Options { get; set; } = [];
+
+    /// <summary>Whether the choice was made, given back when the server refuses the form.</summary>
+    [Parameter, EditorRequired]
+    public Func<string, bool> Chosen { get; set; } = null!;
+
+    /// <summary>What is said where there is nothing to choose.</summary>
+    [Parameter]
+    public string? Nothing { get; set; }
+
+    /// <summary>What the server refused about the choices, bound to the group and announced.</summary>
+    [Parameter]
+    public string? Error { get; set; }
+
+    /// <summary>Whether the group takes the focus, on its first choice.</summary>
+    [Parameter]
+    public bool Autofocus { get; set; }
+
+    private string ErrorId => $"{Name}-erro";
+
+    private string? DescribedBy => Error is null ? null : ErrorId;
+}

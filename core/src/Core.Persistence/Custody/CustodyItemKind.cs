@@ -56,4 +56,7 @@ public enum CustodyItemKind
 
     /// <summary>A report of personal data, by its identifier: what its recording and its decision are about.</summary>
     Report,
+
+    /// <summary>A campaign, by its identifier: what its opening and its closing are about.</summary>
+    Campaign,
 }

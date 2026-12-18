@@ -2,12 +2,16 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
 using Core.Annotation;
+using Core.Annotation.Suggesting;
 using Core.Boundary.Contracts;
 using Core.Host.Endpoints;
+using Core.Host.Marking;
 using Core.Host.Operators;
 using Core.Host.Tests.Analysis;
+using Core.Host.Tests.Annotation;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
@@ -19,6 +23,8 @@ using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
 using Core.Platform.Sessions;
+using Core.Platform.Startup;
+using Core.Tests.Support.Annotation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -121,6 +127,8 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other, people.Curator])))
                 .AddSingleton(new DomainListing(source)).AddSingleton(new TaxonomyVersions(source)).AddSingleton(new TaxonomiesInForce())
+                .AddSingleton(new Campaigns(source, clock))
+                .AddSingleton(provider => new MarkingDesk(provider.GetRequiredService<TaxonomiesInForce>(), SuggestionMechanism.Exercise, new MarkingForms(clock)))
                 .AddSingleton(new ItemListing(source)).AddSingleton(new PersonRegistry(source)).AddSingleton(new PersonalDataReports(source, clock)).AddSingleton(new ItemReports(source, clock)).AddSingleton(new AccessSeries(source))
                 .AddSingleton(provider => refusals ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>()) : null!),
             routes =>
@@ -131,6 +139,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 MarkingScreensEndpoint.Map(routes);
                 CodebookScreensEndpoint.Map(routes);
                 EventsScreensEndpoint.Map(routes);
+                CampaignScreensEndpoint.Map(routes);
             },
             Token);
         return new ReversalScreensWorld(submissions, host, people, clock, key);
@@ -224,7 +233,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
         return await SendAsync(request, person);
     }
 
-    internal async Task<Reply> PostAsync(string route, IReadOnlyDictionary<string, string> fields, long? person = null)
+    internal async Task<Reply> PostAsync(string route, IEnumerable<KeyValuePair<string, string>> fields, long? person = null)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative)) { Content = new FormUrlEncodedContent(fields) };
         return await SendAsync(request, person);
@@ -282,6 +291,16 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
 
     /// <summary>From now on the gate lets the person given into the first domain, as it does the annotator of the world.</summary>
     internal void LetIn(long person) => ((GrantedTo)Host.Services.GetRequiredService<DomainGrants>()).Add(SubmissionWorld.Domain, person);
+
+    /// <summary>Loads and records the rehearsal taxonomy of the first domain, as the check of a start does, after which it is the one in force.</summary>
+    internal async Task LoadTaxonomyAsync()
+    {
+        var check = await new TaxonomyCheck(
+                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]),
+                new RehearsalTaxonomy(RehearsalFolders.First).Folder, CodebookParts.RecorderOf(Submissions.DataSource), Host.Services.GetRequiredService<TaxonomiesInForce>())
+            .RunAsync(Token);
+        Assert.Equal(CheckStatus.Passed, check.Status);
+    }
 
     /// <summary>From now on the key reads as unreadable, as a file damaged after the start would.</summary>
     internal void LoseTheKey() => key.Lost = true;

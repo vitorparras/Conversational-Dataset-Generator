@@ -9,6 +9,7 @@ namespace Core.Persistence.Content;
 /// Writes the versions of the taxonomy the start loaded, every domain in one transaction, all or none: a version already written with the same digest is left as it is,
 /// so the same file loaded at every start keeps one row; the same version with another digest is refused, since a changed file must declare a new version.
 /// A version recorded before the digests of the categories takes them from its own file, and the changes a new one declares go to the chain in the same transaction.
+/// A version other than the one the campaign open in the domain froze is refused, since what is annotated in it is measured against that one.
 /// </summary>
 public sealed class TaxonomyVersions
 {
@@ -109,6 +110,11 @@ public sealed class TaxonomyVersions
     private static async Task<string?> WriteAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
     {
         await transaction.ChangeDomainAsync(row.DomainId, cancellationToken).ConfigureAwait(false);
+        if (await OfCampaignAsync(transaction, row, cancellationToken).ConfigureAwait(false) is { } frozen && frozen != row.Version)
+        {
+            return $"domínio '{row.DomainName}': há campanha aberta na versão '{frozen}' da taxonomia, e a versão '{row.Version}' só entra depois que ela for encerrada; volte o arquivo anterior";
+        }
+
         if (await WrittenAsync(transaction, row, cancellationToken).ConfigureAwait(false) is { } written)
         {
             // Only when they are missing: a writing, even of no row, is refused while the chain is broken, and the same file must still start.
@@ -169,6 +175,16 @@ public sealed class TaxonomyVersions
     private static string? RefusalOf(TaxonomyVersionRow row, string? written) => written == row.Digest
         ? null
         : $"domínio '{row.DomainName}': a versão '{row.Version}' já foi carregada com outro conteúdo (sha256 {written}); um arquivo mudado declara versão nova";
+
+    private static async Task<string?> OfCampaignAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
+    {
+        var read = transaction.CreateCommand(ContentQueries.ReadCampaignVersion);
+        await using (read.ConfigureAwait(false))
+        {
+            _ = read.Parameters.AddWithValue("domain", row.DomainId);
+            return (string?)await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
 
     private static async Task<(string Digest, bool HasCategoryDigests)?> WrittenAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
     {

@@ -187,10 +187,12 @@ public sealed partial class TaxonomyChangeRecordTests
     private static TaxonomyVersionRow Row(string version, char digest) =>
         new(1, "zqx-dominio-1", version, new string(digest, 64), "zqx-cat-a\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente");
 
+    /// <summary>One annotation under the first version, with the campaign it was made in closed, since an open one holds the version.</summary>
     private static async Task AnnotateAsync(ContentWorld world)
     {
         await SeededAnnotations.VersionAsync(world.DataSource, 1);
         _ = await SeededAnnotations.RecordAsync(world.DataSource, 1, await world.PersonAsync("zqx-active"), await world.AssignedItemAsync());
+        await SeededCampaigns.CloseAsync(world.Database.AppConnectionString, 1);
     }
 
     private static async Task<string> RefusedAsync(ContentWorld world, string statement) =>

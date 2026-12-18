@@ -22,7 +22,7 @@ internal static class MarkingFormPage
             return null;
         }
 
-        var suggestion = desk.Mechanism.Suggest(taxonomy);
+        var suggestion = target.Suggests ? desk.Mechanism.Suggest(taxonomy) : null;
         var served = target with { Suggestion = suggestion, Version = suggestion is null ? null : desk.Mechanism.Version, Read = new ReadItems() };
         return new MarkingForm.View(target.Item ?? 0, taxonomy, forms.Open(target, desk.Forms.Issue(served))) { Suggestion = suggestion, Read = served.Read, DraftCookie = target.DraftCookie };
     }

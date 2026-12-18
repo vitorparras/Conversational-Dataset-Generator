@@ -65,4 +65,7 @@ public enum AnnotationDefect
 
     /// <summary>Support sent where no unit of the text is offered to be marked: the annotation is recorded there with the whole as its support.</summary>
     SupportNotAdmitted = 20,
+
+    /// <summary>The annotation of an item of a form annotated only by span, sent with no span.</summary>
+    SpanMissing = 21,
 }

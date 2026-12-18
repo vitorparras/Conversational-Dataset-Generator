@@ -74,7 +74,10 @@ internal sealed record ServedForm(long Reader, int Domain, long? Item, long? Bat
     /// <summary>The clearance of the text of the item when the form was opened, which a span is written with; none when there was no text to read.</summary>
     public long? Clearance { get; init; }
 
-    /// <summary>The suggestion shown; none when the mechanism suggested nothing.</summary>
+    /// <summary>Whether the campaign open in the domain shows a suggestion; not with none open.</summary>
+    public bool Suggests { get; init; }
+
+    /// <summary>The suggestion shown; none when the campaign shows none or the mechanism suggested nothing.</summary>
     public Suggestion? Suggestion { get; init; }
 
     /// <summary>The version of the mechanism that suggested; none when nothing was suggested.</summary>

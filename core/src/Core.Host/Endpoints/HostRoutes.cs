@@ -33,6 +33,7 @@ internal static class HostRoutes
         BatchRoutes.Map(app);
         ReportScreensEndpoint.Map(app);
         WorkListScreensEndpoint.Map(app);
+        CampaignScreensEndpoint.Map(app);
         MarkingScreensEndpoint.Map(app);
         MarkingDraftEndpoint.Map(app);
         ProgressScreensEndpoint.Map(app);

@@ -38,6 +38,10 @@ internal static class ScreenPaths
     internal const string OperatorReset = "/pessoas/{id}/reposicao";
     internal const string LinkDefine = "/senha/definir";
     internal const string Notices = "/avisos";
+    internal const string Campaign = "/campanha";
+    internal const string CampaignNew = "/campanha/nova";
+    internal const string CampaignReview = "/campanha/conferir";
+    internal const string CampaignClose = "/campanha/encerrar";
     internal const string Criteria = "/criterios";
     internal const string Glossary = "/glossario";
     internal const string Emptying = "/esvaziamento";

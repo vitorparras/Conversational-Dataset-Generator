@@ -21,6 +21,11 @@ internal sealed record MeasuredItems(AgreementBase Base, IReadOnlyList<IReadOnly
             throw new ArgumentException("A reading has a principal exactly when it is decided.", nameof(readings));
         }
 
+        if (readings.Any(reading => reading.Principal is not null && !reading.Categories.Contains(reading.Principal)))
+        {
+            throw new ArgumentException("The principal of a reading is not among its categories.", nameof(readings));
+        }
+
         var compared = items.Where(item => item.Count > 1).ToList();
         var kept = counting == ReplicatedCounting.Every ? compared : [.. compared.GroupBy(Message).Select(Representative)];
         var decided = kept.Where(item => !item.Exists(IsUndecided)).ToList();

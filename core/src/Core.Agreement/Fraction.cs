@@ -26,5 +26,12 @@ public sealed record Fraction
     public static Fraction Sum(IEnumerable<Fraction> terms) =>
         terms.Aggregate(Of(0, 1), (sum, term) => Of((sum.Numerator * term.Denominator) + (term.Numerator * sum.Denominator), sum.Denominator * term.Denominator));
 
-    public Fraction DividedBy(int divisor) => Of(Numerator, Denominator * divisor);
+    public Fraction Minus(Fraction other) => Of((Numerator * other.Denominator) - (other.Numerator * Denominator), Denominator * other.Denominator);
+
+    public Fraction Times(BigInteger factor) => Of(Numerator * factor, Denominator);
+
+    public Fraction DividedBy(BigInteger divisor) => Of(Numerator, Denominator * divisor);
+
+    /// <summary>The quotient by a positive fraction.</summary>
+    public Fraction DividedBy(Fraction divisor) => Of(Numerator * divisor.Denominator, Denominator * divisor.Numerator);
 }

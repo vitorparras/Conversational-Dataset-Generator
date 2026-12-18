@@ -20,4 +20,10 @@ public enum AnnotationOutcome
 
     /// <summary>The text of the item changed after the limits of the span were measured, so nothing was written.</summary>
     TextChanged = 5,
+
+    /// <summary>No campaign is open in the domain on the version of the taxonomy the annotation was made under, so nothing was written.</summary>
+    NoOpenCampaign = 6,
+
+    /// <summary>The item is a labelled sequence, which is annotated on a span of it, so nothing was written.</summary>
+    SpanRequired = 7,
 }

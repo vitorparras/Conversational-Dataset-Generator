@@ -1,0 +1,41 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Campaigning
+
+<h1>Encerrar a campanha @Open.Number?</h1>
+@if (NotRecorded)
+{
+    <Notice Kind="Notice.Tone.Error">o encerramento não pôde ser gravado, e a campanha continua aberta; tente de novo em instantes.</Notice>
+}
+<p class="status">Ninguém mais anota nela. Não se reabre.</p>
+<FactList>
+    <Fact Term="Itens sem todas as leituras">@CampaignFacts.Number(Open.Progress.Lacking)</Fact>
+    <Fact Term="Critério de término">@(Reached ? "atingido" : "não atingido")</Fact>
+</FactList>
+<form class="form" method="post" action="@ScreenPaths.CampaignClose" data-wait="encerrar-espera">
+    <PageDomain />
+    <input type="hidden" name="@CampaignField" value="@Open.Id.ToString(CultureInfo.InvariantCulture)" />
+    <WaitNotice Id="encerrar-espera" Text="Encerrando a campanha; a resposta pode levar alguns segundos." />
+    <div class="actions">
+        <Button Id="encerrar" Kind="Button.Look.Danger">Encerrar</Button>
+        <Button Href="@ScreenPaths.Campaign" Kind="Button.Look.Quiet">Voltar</Button>
+    </div>
+</form>
+
+@code {
+    internal const string Title = "Encerrar a campanha";
+
+    /// <summary>The campaign the page was about, so that a page left behind never closes another.</summary>
+    internal const string CampaignField = "campanha";
+
+    [Parameter, EditorRequired]
+    public Campaign Open { get; set; } = null!;
+
+    /// <summary>Whether what was declared to end the campaign has happened.</summary>
+    [Parameter, EditorRequired]
+    public bool Reached { get; set; }
+
+    /// <summary>Whether the closing could not be recorded.</summary>
+    [Parameter]
+    public bool NotRecorded { get; set; }
+}

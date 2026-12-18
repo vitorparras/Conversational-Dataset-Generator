@@ -1,5 +1,5 @@
 -- The chain learns the confirmation that a text of the curation is not personal data: by a person, about the domain, with no reference, so that the event says neither which text nor
--- what was found in it. Only the lists grow, from the 202612181200 (steps and events about a domain) and the 202612152200 (the shape the refusal of an example already has).
+-- what was found in it. Only the lists grow, from the 202612181300 (steps), the 202612181200 (events about a domain) and the 202612152200 (the shape the refusal of an example already has).
 ALTER TABLE public.custody_event
     DROP CONSTRAINT custody_event_step_listed,
     DROP CONSTRAINT custody_event_domain_shape,
@@ -17,7 +17,8 @@ ALTER TABLE public.custody_event
          'reversal_revealed', 'reversal_denied', 'pseudonymized_text_read', 'item_cleared', 'domain_granted', 'domain_grant_revoked', 'password_reset_issued',
          'access_refused', 'custodian_declared', 'metrics_read', 'annotation_recorded',
          'assignment_made', 'assignment_removed', 'assignment_refused', 'glossary_example_refused',
-         'report_recorded', 'report_confirmed', 'report_rejected', 'taxonomy_change_declared', 'free_text_confirmed')),
+         'report_recorded', 'report_confirmed', 'report_rejected', 'taxonomy_change_declared',
+         'campaign_opened', 'campaign_closed', 'free_text_confirmed')),
     ADD CONSTRAINT custody_event_domain_shape CHECK (
         (step IN ('domain_created', 'domain_label_rotated', 'domain_label_revoked', 'domain_rewrapped', 'taxonomy_change_declared'))
             = (item_kind = 'domain' AND step NOT IN ('reversal_request_refused', 'metrics_read', 'glossary_example_refused', 'free_text_confirmed'))

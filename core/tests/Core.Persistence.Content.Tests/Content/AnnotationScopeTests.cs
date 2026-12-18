@@ -79,7 +79,7 @@ public sealed class AnnotationScopeTests
     private static async Task InsertAsync(AssignmentWorld world, long item, string kind, string scope, string recordedAt) => _ = await world.Content.AsSuperuserAsync(
         "ALTER TABLE content.annotation DISABLE TRIGGER USER; "
         + "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, batch_id, outcome, undecided_reason, provenance, recorded_at, scope_first_item, "
-        + $"scope_last_item, scope_neighbour_read, scope_items_read) SELECT 1, {world.First}, '{SeededAnnotations.Version}', k.kind, CASE WHEN k.kind = 'item' THEN {item} END, "
-        + $"CASE WHEN k.kind = 'batch' THEN 1 END, 'undecided', 'contexto-insuficiente', 'created', {recordedAt}, {scope} FROM (SELECT {kind} AS kind) k; "
+        + $"scope_last_item, scope_neighbour_read, scope_items_read, campaign_id) SELECT 1, {world.First}, '{SeededAnnotations.Version}', k.kind, CASE WHEN k.kind = 'item' THEN {item} END, "
+        + $"CASE WHEN k.kind = 'batch' THEN 1 END, 'undecided', 'contexto-insuficiente', 'created', {recordedAt}, {scope}, {SeededAnnotations.OpenCampaign} FROM (SELECT {kind} AS kind) k; "
         + "ALTER TABLE content.annotation ENABLE TRIGGER USER");
 }

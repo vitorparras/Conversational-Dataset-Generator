@@ -1,0 +1,53 @@
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Campaigning
+
+<h1>@(Latest is null ? Title : $"{Title} {Latest.Number}")</h1>
+@if (Latest is null)
+{
+    <EmptyState Title="Nenhuma campanha aberta."><p>Sem campanha, ninguém anota neste domínio.</p></EmptyState>
+    <div class="actions"><Button Href="@ScreenPaths.CampaignNew" Kind="Button.Look.Primary">Declarar campanha</Button></div>
+}
+else
+{
+    <p class="status">
+        @if (Latest.ClosedAt is { } closed)
+        {
+            <StateMark Kind="StateMark.Tone.Good">Encerrada em @ReversalMark.DayOf(closed)</StateMark>
+            <span>aberta em @ReversalMark.DayOf(Latest.OpenedAt)</span>
+            <span>critério @(Latest.ReachedStop(closed) ? "atingido" : "não atingido")</span>
+            <span>@CampaignFacts.ItemsOf(Latest.LackedAtClosing ?? 0) sem todas as leituras no encerramento</span>
+        }
+        else
+        {
+            <StateMark Kind="StateMark.Tone.Waiting">Aberta em @ReversalMark.DayOf(Latest.OpenedAt)</StateMark>
+            <span>@CampaignFacts.Number(Latest.Progress.Decided) de @CampaignFacts.ItemsOf(Latest.Progress.Items) @(Latest.Progress.Items == 1 ? "decidido" : "decididos")</span>
+        }
+    </p>
+    @if (Latest.ClosedAt is null)
+    {
+        <p>@HowToChange</p>
+    }
+    <div class="actions">
+        @if (Latest.ClosedAt is null)
+        {
+            <Button Href="@ScreenPaths.CampaignClose" Kind="Button.Look.Secondary">Encerrar</Button>
+        }
+        else
+        {
+            <Button Href="@ScreenPaths.CampaignNew" Kind="Button.Look.Primary">Declarar outra campanha</Button>
+        }
+    </div>
+    <CampaignFacts Declared="Latest.Declared" Version="@Latest.TaxonomyVersion" Items="Latest.Progress.Items" Who="[.. Latest.People.Select(person => person.Name)]" Folded />
+}
+
+@code {
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Campanha";
+
+    /// <summary>The only way to change what is declared, said while the campaign is open.</summary>
+    internal const string HowToChange = "Para mudar o que foi declarado, encerre esta campanha e declare outra.";
+
+    /// <summary>The campaign open in the domain, or the last one closed; none when the domain never had one.</summary>
+    [Parameter]
+    public Campaign? Latest { get; set; }
+}

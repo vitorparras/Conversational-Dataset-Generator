@@ -1,8 +1,8 @@
 # 019 — Telas de campanha, avaliação e parecer
 
 > Descrição. 2026-11-04.
-> Estado no código: só o andamento existe, em `/andamento`; as rotas estão em
-> `core/src/Core.Host/Endpoints/`.
+> Estado no código: existem a campanha, em `/campanha`, e o andamento, em `/andamento`; as rotas
+> estão em `core/src/Core.Host/Endpoints/`.
 
 Campanha de anotação, andamento, concordância e parecer do recorte. Nenhuma tela mostra texto:
 a métrica é sem texto (requisito 029) e consultá-la fica registrado como acesso.
@@ -19,7 +19,10 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 
 - A M1 tem duas telas: o andamento nasce na fase 6 e a concordância, na 8 (requisitos 013 e 016).
 - O andamento mostra itens por condição, do domínio ou de um lote (`?lote=N`), e lotes por estado,
-  só do domínio. Até a fase 8 não há campanha, e a tela diz isso no lugar do estado dela.
+  só do domínio. O estado da campanha ainda não aparece nele.
+- A campanha são quatro telas: a situação (`/campanha`), a declaração (`/campanha/nova`), a
+  conferência do que congela (`/campanha/conferir`) e o encerramento (`/campanha/encerrar`), que diz
+  quantos itens faltam. Declarar e abrir são um ato só, e cada domínio tem uma aberta por vez.
 - O que o andamento esconde segue a [0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md).
 - A campanha congelada não se edita: mudar a regra é declarar outra (decisão
   [0017](../decisoes/0017-dupla-anotacao-e-arbitragem.md)).

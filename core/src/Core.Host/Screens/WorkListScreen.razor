@@ -27,9 +27,13 @@ else
     }
 
     <Panel Id="itens" Title="Itens a fazer" Boxed="false">
-        @if (Work.Totals.Items == 0)
+        @if (WithoutCampaign)
         {
-            <EmptyState Title="@Nothing"><p>Os itens chegam quando um lote do domínio é aceito.</p></EmptyState>
+            <EmptyState Title="@NoCampaign"><p>Sem campanha, ninguém anota neste domínio. A curadoria é quem abre.</p></EmptyState>
+        }
+        else if (Work.Totals.Items == 0)
+        {
+            <EmptyState Title="@Nothing"><p>Os itens chegam quando uma campanha de que você faz parte abre.</p></EmptyState>
         }
         else if (Work.Items.Count == 0)
         {
@@ -85,6 +89,9 @@ else
     /// <summary>What the list and the start say to whom has nothing to annotate.</summary>
     internal const string Nothing = "Nenhum item para você agora.";
 
+    /// <summary>What the list says while the domain has no campaign open.</summary>
+    internal const string NoCampaign = "Nenhuma campanha aberta.";
+
     private const string ToDoKey = "a-fazer";
     private const string DraftKey = "rascunho";
     private const string NoForm = "Não declarada";
@@ -98,6 +105,10 @@ else
     /// <summary>The page of the items and the totals without the filter; none when the one who entered holds no domain, and the list is then empty and says why.</summary>
     [Parameter]
     public WorkPage? Work { get; set; }
+
+    /// <summary>Whether no campaign is open in the domain, outside of which nobody annotates.</summary>
+    [Parameter]
+    public bool WithoutCampaign { get; set; }
 
     /// <summary>The filter as it is in the address, given back to its field.</summary>
     [Parameter]

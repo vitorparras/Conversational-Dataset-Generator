@@ -1,6 +1,7 @@
 using System.Globalization;
 using Core.Host.Screens;
 using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Mvc;
@@ -18,9 +19,9 @@ internal static class WorkListScreensEndpoint
     internal static void Map(IEndpointRouteBuilder endpoints) =>
         _ = endpoints.MapGet(ScreenPaths.WorkList, ShowAsync).WithMetadata(ScreenAccess.OfFunction(WorkListScreen.Title, Place, PersonFunctions.Annotation));
 
-    private static async Task<IResult> ShowAsync(HttpContext context, [FromServices] WorkList? work, [FromServices] DomainListing? listing)
+    private static async Task<IResult> ShowAsync(HttpContext context, [FromServices] WorkList? work, [FromServices] Campaigns? campaigns, [FromServices] DomainListing? listing)
     {
-        if (work is null || listing is null)
+        if (work is null || campaigns is null || listing is null)
         {
             return ScreenResult.Unavailable(context);
         }
@@ -34,6 +35,8 @@ internal static class WorkListScreensEndpoint
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(WorkListScreen.Work)] = page,
+            [nameof(WorkListScreen.WithoutCampaign)] =
+                domain is not null && await campaigns.SuggestsAsync(new CampaignAct(domain.Id, RequestReader.ReaderOf(context)), context.RequestAborted) is null,
             [nameof(WorkListScreen.Situation)] = situation,
         };
         return ScreenResult.Of(context, typeof(WorkListScreen), WorkListScreen.Title, screen);

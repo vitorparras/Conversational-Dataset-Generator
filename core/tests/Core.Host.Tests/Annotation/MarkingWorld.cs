@@ -138,14 +138,26 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal async Task BringIntoForceAsync(string rehearsal)
     {
         Taxonomy = new RehearsalTaxonomy(rehearsal);
-        await SeededCampaigns.CloseAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
-        var check = await new TaxonomyCheck(
-                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), Taxonomy.Folder,
-                CodebookParts.RecorderOf(submissions.DataSource), kept)
-            .RunAsync(Token);
-        Assert.Equal(CheckStatus.Passed, check.Status);
+        Assert.Equal(CheckStatus.Passed, (await StartAsync(Taxonomy.Folder)).Status);
         await SeededCampaigns.CoverAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
     }
+
+    /// <summary>The check of the start over the folder given, which loads, compares and records the taxonomy of the domain of the session; the campaign open is closed first, since it holds the version.</summary>
+    internal async Task<CheckResult> StartAsync(string folder)
+    {
+        await SeededCampaigns.CloseAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
+        return await new TaxonomyCheck(
+                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), folder,
+                CodebookParts.RecorderOf(submissions.DataSource), kept)
+            .RunAsync(Token);
+    }
+
+    /// <summary>Takes the digests of the categories from the versions recorded, as one recorded before they were kept; only the owner can, without the trigger that keeps a version.</summary>
+    internal Task ForgetTheDigestsAsync() => submissions.Database.RunAsOwnerAsync(
+        $"SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '{SubmissionWorld.Domain}', true)",
+        "ALTER TABLE content.taxonomy_version DISABLE TRIGGER taxonomy_version_is_written_once",
+        "UPDATE content.taxonomy_version SET category_digests = NULL",
+        "ALTER TABLE content.taxonomy_version ENABLE ALWAYS TRIGGER taxonomy_version_is_written_once");
 
     /// <summary>Loses every load and every opening of the form, as a restart of the host does.</summary>
     internal void Restart() => (Forms, Opened) = (new MarkingForms(Clock), new OpenedForms(Clock));

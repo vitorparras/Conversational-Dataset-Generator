@@ -1,0 +1,30 @@
+using System.Numerics;
+
+namespace Core.Agreement;
+
+/// <summary>An exact quotient in lowest terms, so that equal values are equal and no sum depends on its order.</summary>
+public sealed record Fraction
+{
+    private Fraction(BigInteger numerator, BigInteger denominator)
+    {
+        Numerator = numerator;
+        Denominator = denominator;
+    }
+
+    public BigInteger Numerator { get; }
+
+    /// <summary>Always positive.</summary>
+    public BigInteger Denominator { get; }
+
+    public static Fraction Of(BigInteger numerator, BigInteger denominator)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(denominator, BigInteger.Zero);
+        var divisor = BigInteger.GreatestCommonDivisor(numerator, denominator);
+        return new Fraction(numerator / divisor, denominator / divisor);
+    }
+
+    public static Fraction Sum(IEnumerable<Fraction> terms) =>
+        terms.Aggregate(Of(0, 1), (sum, term) => Of((sum.Numerator * term.Denominator) + (term.Numerator * sum.Denominator), sum.Denominator * term.Denominator));
+
+    public Fraction DividedBy(int divisor) => Of(Numerator, Denominator * divisor);
+}

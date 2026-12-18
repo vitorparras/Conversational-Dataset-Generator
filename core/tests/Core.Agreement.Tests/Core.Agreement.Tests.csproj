@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Core.Agreement\Core.Agreement.csproj" />
+  </ItemGroup>
+
+  <!-- The synthetic set whose answers were worked out by hand, copied beside the tests. -->
+  <ItemGroup>
+    <None Include="..\fixtures\agreement\*.json" Link="agreement\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

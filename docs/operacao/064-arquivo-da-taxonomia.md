@@ -52,6 +52,8 @@ sai da custódia, vai para o repositório e para a tela. Exemplos são escritos 
   sem valores é recusado, e não há valor por padrão.
 - **undecided_reasons:** a lista fechada dos motivos de não decidir, com pelo menos um, cada um com
   `id` e `label`.
+- **changes:** a única chave opcional: o que mudou nas categorias desde a versão gravada antes
+  desta, como diz a seção seguinte.
 
 Todo `label` é obrigatório e não fica em branco; `"label": null` conta como rótulo que falta. A tela
 mostra o rótulo, e a anotação grava o identificador. O rótulo não se repete entre os valores de um
@@ -60,6 +62,37 @@ que só diferem em maiúsculas ou em espaço nas pontas contam como repetidos.
 
 Versão e identificadores são de letras minúsculas, algarismos, `.`, `_` e `-`, começam por letra ou
 algarismo e têm até 64 caracteres. Os identificadores não se repetem dentro da sua lista.
+
+## Subir uma versão nova com anotação já feita
+
+A partida compara cada versão nova com a última gravada do domínio. Categoria nova e `label`
+diferente passam. Se o domínio já tem anotação, a categoria que sumiu, ou cuja `definition`,
+`includes` ou `excludes` mudou, precisa estar em `changes`, com o `id` e o tipo da mudança:
+
+```json
+"changes": [
+  {"category": "categoria-a", "kind": "redefinida"},
+  {"category": "categoria-b", "kind": "removida"}
+]
+```
+
+| `kind` | Quando usar | Vale para |
+|---|---|---|
+| `esclarecida` | O texto mudou, o sentido não | categoria que continua no arquivo |
+| `redefinida` | A categoria passa a cobrir outra coisa | categoria que continua no arquivo |
+| `removida` | A categoria deixou de existir | categoria que saiu do arquivo |
+| `dividida` | O que ela cobria foi repartido | as duas situações |
+
+A partida confere se a mudança foi declarada e se o tipo cabe, e não julga se o tipo escolhido é o
+justo. As anotações anteriores ficam como estão, na versão em que foram feitas. Cada mudança
+declarada vira um evento da cadeia de custódia, com o tipo e o `id` da categoria, nunca o texto. Na
+versão seguinte, troque `changes` pelas mudanças dela, ou tire a chave. Sem anotação no domínio,
+nada precisa ser declarado. Sem versão anterior, ou com a anterior sem resumo e o domínio sem
+anotação, não há com o que comparar: o que `changes` trouxer é gravado sem conferência.
+
+Para comparar, o banco guarda um resumo SHA-256 do texto de cada categoria, e não o texto. A versão
+gravada antes de esse resumo existir o recebe na primeira partida com o próprio arquivo dela. Com a
+cadeia de custódia quebrada, essa partida é recusada até a cadeia ser verificada.
 
 ## O que a partida recusa
 
@@ -71,7 +104,13 @@ A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
   `$.categories[2].colour`;
 - qualquer regra da seção anterior é quebrada. O rótulo que falta é nomeado pelo identificador de
   quem o perdeu, como `eixo 'eixo-a' sem rótulo`. O repetido é nomeado com o identificador da
-  segunda opção, como `rótulo de valor do eixo 'eixo-a' repetido: 'ROTULO_VALOR_1', em 'valor-2'`.
+  segunda opção, como `rótulo de valor do eixo 'eixo-a' repetido: 'ROTULO_VALOR_1', em 'valor-2'`;
+- falta em `changes` uma mudança, o tipo não cabe, ou a categoria declarada não mudou: a recusa traz
+  todas as categorias de uma vez, com os tipos que servem;
+- o domínio tem anotação, o arquivo é de versão nova e a última gravada ainda não tem o resumo das
+  categorias: a recusa diz a versão gravada. Suba uma vez com o arquivo dela, e depois com o novo;
+- o domínio tem campanha aberta em outra versão: a recusa diz qual. Volte o arquivo anterior e só
+  suba o novo depois de encerrar a campanha.
 
 Com um domínio recusado, nenhum sobe. A partida que carrega diz, por domínio, a versão, o arquivo e
 o resumo, e a rota `GET /taxonomy` ([060](060-configuracao-do-nucleo.md)) devolve o que carregou.
@@ -82,4 +121,5 @@ Domínio criado com o núcleo no ar fica sem taxonomia até a partida seguinte.
 Até a #1396, valores e motivos eram textos soltos, e o eixo não tinha `label`. A partida recusa esse
 formato pelo caminho, como `$.axes[0].values[0]`. Para atualizar, escreva os rótulos, mantenha os
 identificadores e declare versão nova em `version`. A versão já gravada continua como está, e as
-anotações feitas com ela também: o banco guarda só identificadores, e nunca guardou rótulo.
+anotações feitas com ela também: o banco guarda só identificadores, e nunca guardou rótulo. Se o
+domínio já tem anotação, leia antes o limite descrito na [060](060-configuracao-do-nucleo.md).

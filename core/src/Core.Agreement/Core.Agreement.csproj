@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Only the arithmetic of the agreement: it gets codes and numbers and references no project, so neither the database nor the text can reach it. -->
+</Project>

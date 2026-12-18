@@ -243,7 +243,8 @@ $refuse$;
 CREATE TRIGGER annotation_is_of_its_campaign BEFORE INSERT ON content.annotation FOR EACH ROW EXECUTE FUNCTION public.refuse_annotation_outside_its_campaign();
 ALTER TABLE content.annotation ENABLE ALWAYS TRIGGER annotation_is_of_its_campaign;
 
--- The chain learns the campaign: opened and closed, always by a person, with the reason of an act and no reference. Only the lists grow, from the 202612152300.
+-- The chain learns the campaign: opened and closed, always by a person, with the reason of an act and no reference.
+-- Only the lists grow, from the 202612152300 (kinds of item) and the 202612181200 (steps).
 ALTER TABLE public.custody_event
     DROP CONSTRAINT custody_event_item_kind_listed,
     DROP CONSTRAINT custody_event_step_listed,
@@ -263,7 +264,7 @@ ALTER TABLE public.custody_event
          'reversal_revealed', 'reversal_denied', 'pseudonymized_text_read', 'item_cleared', 'domain_granted', 'domain_grant_revoked', 'password_reset_issued',
          'access_refused', 'custodian_declared', 'metrics_read', 'annotation_recorded',
          'assignment_made', 'assignment_removed', 'assignment_refused', 'glossary_example_refused',
-         'report_recorded', 'report_confirmed', 'report_rejected',
+         'report_recorded', 'report_confirmed', 'report_rejected', 'taxonomy_change_declared',
          'campaign_opened', 'campaign_closed')),
     ADD CONSTRAINT custody_event_campaign_shape CHECK (
         (step IN ('campaign_opened', 'campaign_closed')) = (item_kind = 'campaign')

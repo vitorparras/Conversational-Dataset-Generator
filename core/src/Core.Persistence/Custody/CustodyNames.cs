@@ -98,6 +98,7 @@ internal static class CustodyNames
         [CustodyStep.ReportRecorded] = "report_recorded",
         [CustodyStep.ReportConfirmed] = "report_confirmed",
         [CustodyStep.ReportRejected] = "report_rejected",
+        [CustodyStep.TaxonomyChangeDeclared] = "taxonomy_change_declared",
         [CustodyStep.CampaignOpened] = "campaign_opened",
         [CustodyStep.CampaignClosed] = "campaign_closed",
     }.ToFrozenDictionary();

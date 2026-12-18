@@ -36,8 +36,31 @@ public sealed class CampaignScreenTests(BrowserFixture browser, ReversalHostFixt
         await page.Keyboard.PressAsync("Enter");
 
         await Expect(page.GetByText("Aberta em")).ToBeVisibleAsync();
+        await page.Locator(".more > summary").ClickAsync();
         await Expect(page.GetByText("0,70")).ToBeVisibleAsync();
         Assert.Equal(ScreenPaths.Campaign, new Uri(page.Url).AbsolutePath);
+    }
+
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public async Task CampaignOpenAndClosedFitsTheFirstFoldOfANotebookWithItsAction(string named)
+    {
+        await using var tab = await DeclaringAsync();
+        var page = tab.Page;
+        await MediaMode.Named(named).ApplyAsync(page);
+        await page.SetViewportSizeAsync(1366, 768);
+        await FillAsync(page);
+        await page.Locator("#conferir").ClickAsync();
+
+        await page.Locator("#abrir").ClickAsync();
+        await Expect(page.GetByText("Aberta em")).ToBeVisibleAsync();
+        await AssertFitsTheFoldAsync(page, "Encerrar");
+
+        _ = await page.GotoAsync(ScreenPaths.CampaignClose);
+        await page.Locator("#encerrar").ClickAsync();
+        await Expect(page.GetByText("Encerrada em")).ToBeVisibleAsync();
+        await AssertFitsTheFoldAsync(page, "Declarar outra campanha");
     }
 
     [Theory]
@@ -118,6 +141,16 @@ public sealed class CampaignScreenTests(BrowserFixture browser, ReversalHostFixt
         }
 
         Assert.Fail($"The keyboard did not reach {stop}.");
+    }
+
+    /// <summary>The whole page, with every entry of the menu and what is folded still folded, ends before the fold, and so does its action.</summary>
+    private static async Task AssertFitsTheFoldAsync(IPage page, string action)
+    {
+        await Expect(page.Locator("#cabecalho-menu .nav a:visible")).ToHaveCountAsync(14);
+        await Expect(page.Locator(".more > summary")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = action, Exact = true })).ToBeInViewportAsync(new() { Ratio = 1 });
+        Assert.Equal(0, await page.EvaluateAsync<int>(EmptyingPages.Overflow));
+        Assert.InRange(await page.EvaluateAsync<int>("() => document.documentElement.scrollHeight"), 1, 768);
     }
 
     private static async Task AssertAccessibleAsync(IPage page, MediaMode mode, string capture)

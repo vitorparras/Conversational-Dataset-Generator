@@ -6,16 +6,17 @@
     <Fact Term="Taxonomia">versão @Version</Fact>
     <Fact Term="Forma">@BatchDetailTexts.FormNameOf(Declared.Form!)</Fact>
     <Fact Term="Itens">@Number(Items)</Fact>
-    <Fact Term="Quem anota">@Who.Count @(Who.Count == 1 ? "pessoa, treinada e qualificada" : "pessoas, treinadas e qualificadas"): @string.Join(", ", Who)</Fact>
-    <Fact Term="Em dupla">@Share(Declared.PairPercent)</Fact>
-    <Fact Term="Voltam à mesma pessoa">@Share(Declared.RepeatPercent)@(Declared.RepeatPercent > 0 ? $", depois de {Days(Declared.RepeatDays)}" : null)</Fact>
-    <Fact Term="Conta como divergência">@string.Join(", ", Counted())</Fact>
-    <Fact Term="Sugestão na tela">@(Declared.Suggestion is true ? "Sim" : "Não")</Fact>
-    <Fact Term="Termina">@(Declared.StopOn is { } day ? $"Em {GrantLine.Shown(day)}" : "Com todos os itens decididos")</Fact>
-    <Fact Term="Piso de concordância">@((Declared.FloorPercent!.Value / 100m).ToString("0.00", Format)), só informativo</Fact>
+    @if (!Folded)
+    {
+        @Rules
+    }
 </FactList>
 <details class="more">
-    <summary>Como as contas e a arbitragem são feitas</summary>
+    <summary>@(Folded ? "Quem anota e as regras declaradas" : "Como as contas e a arbitragem são feitas")</summary>
+    @if (Folded)
+    {
+        <FactList>@Rules</FactList>
+    }
     <p>Coincidência parcial vale a parte comum dividida pelo total marcado. Toda discordância pesa igual. Dois trechos só coincidem com os mesmos limites.</p>
     <p>Na divergência, uma terceira pessoa escolhe uma das leituras, inteira, ou declara o item não decidível, sempre com motivo.</p>
 </details>
@@ -37,6 +38,20 @@
     /// <summary>Who annotates, by name.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<string> Who { get; set; } = [];
+
+    /// <summary>Whether who annotates and the rules wait folded, so that the page of the campaign fits the first fold; the review, read before they freeze, shows them all.</summary>
+    [Parameter]
+    public bool Folded { get; set; }
+
+    private RenderFragment Rules => @<text>
+        <Fact Term="Quem anota">@Who.Count @(Who.Count == 1 ? "pessoa, treinada e qualificada" : "pessoas, treinadas e qualificadas"): @string.Join(", ", Who)</Fact>
+        <Fact Term="Em dupla">@Share(Declared.PairPercent)</Fact>
+        <Fact Term="Voltam à mesma pessoa">@Share(Declared.RepeatPercent)@(Declared.RepeatPercent > 0 ? $", depois de {Days(Declared.RepeatDays)}" : null)</Fact>
+        <Fact Term="Conta como divergência">@string.Join(", ", Counted())</Fact>
+        <Fact Term="Sugestão na tela">@(Declared.Suggestion is true ? "Sim" : "Não")</Fact>
+        <Fact Term="Termina">@(Declared.StopOn is { } day ? $"Em {GrantLine.Shown(day)}" : "Com todos os itens decididos")</Fact>
+        <Fact Term="Piso de concordância">@((Declared.FloorPercent!.Value / 100m).ToString("0.00", Format)), só informativo</Fact>
+    </text>;
 
     /// <summary>A count as the screens of the campaign write it.</summary>
     internal static string Number(long count) => count.ToString("N0", Format);

@@ -23,7 +23,6 @@ else
             <span>@CampaignFacts.Number(Latest.Progress.Decided) de @CampaignFacts.ItemsOf(Latest.Progress.Items) @(Latest.Progress.Items == 1 ? "decidido" : "decididos")</span>
         }
     </p>
-    <CampaignFacts Declared="Latest.Declared" Version="@Latest.TaxonomyVersion" Items="Latest.Progress.Items" Who="[.. Latest.People.Select(person => person.Name)]" />
     <div class="actions">
         @if (Latest.ClosedAt is null)
         {
@@ -34,6 +33,7 @@ else
             <Button Href="@ScreenPaths.CampaignNew" Kind="Button.Look.Primary">Declarar outra campanha</Button>
         }
     </div>
+    <CampaignFacts Declared="Latest.Declared" Version="@Latest.TaxonomyVersion" Items="Latest.Progress.Items" Who="[.. Latest.People.Select(person => person.Name)]" Folded />
 }
 
 @code {

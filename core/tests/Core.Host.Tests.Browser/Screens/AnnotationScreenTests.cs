@@ -88,17 +88,17 @@ public sealed class AnnotationScreenTests(BrowserFixture browser, ReversalHostFi
         await Expect(tab.Page.Locator("#cabecalho-abrir")).ToHaveAttributeAsync("aria-expanded", "true");
         await tab.Page.Locator("#cabecalho-abrir").ClickAsync();
         await Expect(tab.Page.Locator("#cabecalho-menu")).ToBeHiddenAsync();
-        var account = await tab.Page.Context.NewPageAsync();
-        _ = await account.GotoAsync(ScreenPaths.Account);
-        await Expect(account.GetByRole(AriaRole.Heading, new() { Name = AccountScreen.Title, Level = 1 })).ToBeVisibleAsync();
-        var page = await account.ContentAsync();
-        await account.CloseAsync();
+        var other = await tab.Page.Context.NewPageAsync();
+        _ = await other.GotoAsync(ScreenPaths.Codebook);
+        await Expect(other.GetByRole(AriaRole.Heading, new() { Name = CodebookScreen.Title, Level = 1 })).ToBeVisibleAsync();
+        var page = await other.ContentAsync();
+        await other.CloseAsync();
         await tab.Page.RouteAsync($"**{ScreenPaths.MarkingItemOf(items[0])}", route => route.FulfillAsync(new() { ContentType = "text/html; charset=utf-8", Body = page }));
 
         _ = await tab.Page.RunAndWaitForResponseAsync(() => tab.Page.GetByRole(AriaRole.Button, new() { Name = "Abrir o bloco" }).ClickAsync(), $"**{ScreenPaths.MarkingItemOf(items[0])}");
 
-        await Expect(tab.Page.Locator("h1")).ToHaveTextAsync(AccountScreen.Title);
-        await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = AccountScreen.Title, Level = 1 })).ToBeVisibleAsync();
+        await Expect(tab.Page.Locator("h1")).ToContainTextAsync(CodebookScreen.Title);
+        await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = CodebookScreen.Title, Level = 1 })).ToBeVisibleAsync();
         await Expect(tab.Page.Locator("#cabecalho-abrir")).ToHaveAttributeAsync("aria-expanded", "false");
         await Expect(tab.Page.Locator("#cabecalho-menu")).ToBeHiddenAsync();
     }

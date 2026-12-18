@@ -89,7 +89,8 @@ public sealed class AnnotationScreenTests(BrowserFixture browser, ReversalHostFi
         await tab.Page.Locator("#cabecalho-abrir").ClickAsync();
         await Expect(tab.Page.Locator("#cabecalho-menu")).ToBeHiddenAsync();
         await using var account = await tab.Page.Context.APIRequest.GetAsync(ScreenPaths.Account);
-        await tab.Page.RouteAsync($"**{ScreenPaths.MarkingItemOf(items[0])}", route => route.FulfillAsync(new() { Response = account }));
+        var page = await account.TextAsync();
+        await tab.Page.RouteAsync($"**{ScreenPaths.MarkingItemOf(items[0])}", route => route.FulfillAsync(new() { ContentType = "text/html; charset=utf-8", Body = page }));
 
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Abrir o bloco" }).ClickAsync();
 

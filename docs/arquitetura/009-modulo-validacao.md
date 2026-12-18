@@ -1,8 +1,9 @@
 # 009 — Módulo de validação e métricas
 
 > Descrição. 2026-10-04.
-> Estado no código: `core/src/Core.Agreement` calcula a concordância observada, total, parcial e da
-> principal, e nada ainda a chama. O resto vem com a [concordância](../roadmap/008-concordancia.md).
+> Estado no código: `core/src/Core.Agreement` calcula a concordância observada, por dimensão e de
+> fronteira, o kappa de cada par de pessoas e o alfa da campanha, e nada ainda o chama.
+> O resto vem com a [concordância](../roadmap/008-concordancia.md).
 
 Este módulo responde a uma pergunta: este recorte de anotação está bom o suficiente para sair? Ele
 não melhora nada — mede, aponta divergência, e deixa a decisão para quem tem autoridade sobre o
@@ -43,6 +44,18 @@ conjunto idêntico; a parcial dá às categorias comuns sobre todas as marcadas 
 principal se mede à parte, com denominador próprio. Cada item vale um, e com três leituras ou mais o
 seu crédito é a média dos pares. O resultado leva consigo o que comparou, a função de crédito, essa
 convenção, o denominador e o que ficou fora dele, contado por motivo.
+
+Cada dimensão tem o seu resultado, nunca somado a outro: o item sem valor nela em alguma leitura sai
+e é contado, e o domínio sem dimensões diz que não as tem. A fronteira do trecho também é medida à
+parte da categoria: concorda quando o início e o fim diferem no máximo a tolerância da campanha, que
+sai junto do número, e a anotação cujo texto mudou fica fora e é contada.
+
+Descontam o acaso dois coeficientes. O kappa é de cada par de pessoas e só sobre a principal; fora
+disso o cálculo recusa e diz a condição que faltou. Ele vem com a concordância observada, as
+categorias que cada pessoa usou e o peso da mais usada, e o valor negativo leva o aviso de que
+costuma indicar defeito de instrução ou de mapeamento de rótulo. O alfa é da campanha, com qualquer
+número de leituras por item, e sai duas vezes: com a distância uniforme e com a da sobreposição da
+parcial, cada um com o seu nome. Quando o acaso sozinho explica tudo, o coeficiente fica sem valor.
 
 ## Divergência não é defeito
 

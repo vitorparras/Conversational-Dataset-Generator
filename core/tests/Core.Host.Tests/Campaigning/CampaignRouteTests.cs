@@ -133,6 +133,8 @@ public sealed class CampaignRouteTests
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Campaign), (closed.Status, closed.Location));
         Assert.Equal("1", await world.ScalarAsync(Closed));
         Assert.Contains("Encerrada em", shown.Page, StringComparison.Ordinal);
+        Assert.Contains("critério não atingido", shown.Page, StringComparison.Ordinal);
+        Assert.Contains("3 itens sem todas as leituras no encerramento", shown.Page, StringComparison.Ordinal);
         Assert.Contains("Declarar outra campanha", shown.Page, StringComparison.Ordinal);
     }
 
@@ -205,6 +207,7 @@ public sealed class CampaignRouteTests
         Assert.Contains("<dt>Taxonomia</dt>", page, StringComparison.Ordinal);
         Assert.Contains("Coincidência parcial vale a parte comum dividida pelo total marcado.", page, StringComparison.Ordinal);
         Assert.Contains("Dois trechos só coincidem com os mesmos limites.", page, StringComparison.Ordinal);
+        Assert.Contains("uma terceira pessoa escolhe uma das leituras, inteira, ou declara o item não decidível, sempre com motivo.", page, StringComparison.Ordinal);
     }
 
     private static void AssertFact(string term, string said, string page) =>

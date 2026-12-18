@@ -98,8 +98,10 @@ internal static class MarkingEndpoint
         AnnotationOutcome.TextChanged => Refused(AnnotationDefect.TextChanged),
         AnnotationOutcome.SpanRequired => Refused(AnnotationDefect.SpanMissing),
         AnnotationOutcome.NoOpenCampaign => Results.Problem("nenhuma campanha está aberta no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status409Conflict),
+        AnnotationOutcome.OtherCampaign => Results.Problem(
+            "o formulário foi aberto em outra campanha; abra o formulário de novo, nada foi gravado", statusCode: StatusCodes.Status409Conflict),
         AnnotationOutcome.CorrectedNotFound => Results.Problem(
-            "a anotação a corrigir não existe neste alvo do domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
+            "a anotação a corrigir não existe neste alvo da campanha aberta; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
         AnnotationOutcome.AlreadyCorrected => Results.Problem("a anotação a corrigir já foi corrigida; nada foi gravado", statusCode: StatusCodes.Status409Conflict),
         AnnotationOutcome.NotRecorded => Results.Problem(
             "a cadeia de custódia não aceitou o evento da gravação; nada foi gravado, e a gravação pode ser repetida", statusCode: StatusCodes.Status503ServiceUnavailable),

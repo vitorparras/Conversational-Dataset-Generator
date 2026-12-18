@@ -43,7 +43,7 @@ internal static class CampaignScreensEndpoint
     {
         var typed = CampaignTyped.Of(await RequestReader.FormAsync(context) ?? FormCollection.Empty);
         var declared = typed.Declared();
-        var ground = await acting.GroundAsync(declared.Form, context.RequestAborted);
+        var ground = await acting.GroundAsync(declared, context.RequestAborted);
         var defects = CampaignRule.DefectsOf(declared, ground);
         return defects.Count > 0
             ? Asking(context, typed, ground, defects)
@@ -74,7 +74,7 @@ internal static class CampaignScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var page = Asking(context, typed, await acting.GroundAsync(declared.Form, context.RequestAborted), result?.Defects ?? [], result?.Outcome is CampaignOutcome.NotRecorded);
+        var page = Asking(context, typed, await acting.GroundAsync(declared, context.RequestAborted), result?.Defects ?? [], result?.Outcome is CampaignOutcome.NotRecorded);
         page.StatusCode = result?.Outcome is CampaignOutcome.NotRecorded ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
         return page;
     });
@@ -112,6 +112,7 @@ internal static class CampaignScreensEndpoint
             [nameof(CampaignFormScreen.Typed)] = typed,
             [nameof(CampaignFormScreen.Readers)] = ground.Annotators,
             [nameof(CampaignFormScreen.Defects)] = defects,
+            [nameof(CampaignFormScreen.LargestShare)] = ground.LargestShare,
             [nameof(CampaignFormScreen.NotRecorded)] = notRecorded,
         });
 
@@ -146,6 +147,6 @@ internal static class CampaignScreensEndpoint
 
     private sealed record Acting(Campaigns Campaigns, CampaignAct Act, CampaignSetting Setting, DateTimeOffset Now)
     {
-        internal Task<CampaignGround> GroundAsync(string? form, CancellationToken cancellationToken) => Campaigns.GroundAsync(Act, form, Setting, cancellationToken);
+        internal Task<CampaignGround> GroundAsync(CampaignDeclaration? declared, CancellationToken cancellationToken) => Campaigns.GroundAsync(Act, declared, Setting, cancellationToken);
     }
 }

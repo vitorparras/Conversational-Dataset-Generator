@@ -46,6 +46,27 @@ public sealed partial class CampaignRecordingRouteTests
         Assert.Equal(["0"], await world.ReadAsync(Count));
     }
 
+    [DatabaseFact]
+    public async Task FormOfAnotherCampaignIsRefusedAndGivesBackWhatWasMarked()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var page = await world.ScreenAsync(world.Item, leaving: Token);
+        var (_, form) = await world.OpenAsync(world.Item);
+        await CloseAsync(world);
+        await SeededCampaigns.CoverAsync(world.Submissions.Database.AppConnectionString, SubmissionWorld.Domain);
+
+        var refused = await world.ScreenAsync(world.Item, Marked(page), leaving: Token);
+        var (status, body) = await world.PostWithAsync(world.Item, LabelOf(world), form.GetProperty("load").GetString());
+        var before = Assert.Single(await world.ReadAsync(Count));
+        var again = await world.ScreenAsync(world.Item, Marked(refused), leaving: Token);
+
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.Conflict, "0"), (refused.Status, status, before));
+        Assert.Contains("a campanha em que você abriu este item já não é a aberta", refused.Page, StringComparison.Ordinal);
+        Assert.Contains("value=\"zqx-cat-a\" checked", refused.Page, StringComparison.Ordinal);
+        Assert.Contains("aberto em outra campanha", body.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Equal((HttpStatusCode.SeeOther, "1"), (again.Status, Assert.Single(await world.ReadAsync(Count))));
+    }
+
     [DatabaseTheory]
     [InlineData(true)]
     [InlineData(false)]

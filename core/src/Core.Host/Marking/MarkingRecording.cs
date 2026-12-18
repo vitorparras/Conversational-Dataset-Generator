@@ -77,6 +77,7 @@ internal static class MarkingRecording
         return new(served.Domain, served.Reader, version, served.Item)
         {
             BatchId = served.Batch,
+            Campaign = served.Campaign,
             Scope = RecordedMarkings.AnyScope,
             Categories = judged.Categories.Count == 0 ? null : string.Join('\n', judged.Categories),
             Principal = judged.Principal,

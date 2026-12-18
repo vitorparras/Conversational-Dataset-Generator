@@ -71,13 +71,14 @@ internal static class MarkingFormEndpoint
         }
 
         var clearance = asked.Item is null ? null : await store.ClearanceOfAsync(target.Reader, target.Domain, asked.Item.Value, context.RequestAborted);
-        var suggests = await campaigns.SuggestsAsync(new CampaignAct(target.Domain, target.Reader), context.RequestAborted) is true;
-        var suggestion = suggests ? desk.Mechanism.Suggest(loaded.Taxonomy) : null;
+        var open = await campaigns.CurrentAsync(new CampaignAct(target.Domain, target.Reader), context.RequestAborted);
+        var suggestion = open is { Suggests: true } ? desk.Mechanism.Suggest(loaded.Taxonomy) : null;
         var load = desk.Forms.Issue(target with
         {
             Suggestion = suggestion,
             Version = suggestion is null ? null : desk.Mechanism.Version,
-            Clearance = clearance
+            Clearance = clearance,
+            Campaign = open?.Id,
         });
         return Results.Ok(new OpenedMarking(load, suggestion));
     }

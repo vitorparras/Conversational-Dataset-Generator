@@ -17,7 +17,7 @@
                 Nothing="Ninguém tem a função Anotação neste domínio." Autofocus="@Leads(CampaignTyped.WhoField)"
                 Error="@ErrorIn(CampaignDefect.PeopleMissing, CampaignDefect.PersonNotAnnotating, CampaignDefect.PairNeedsTwoPeople)" />
     <div class="pair">
-        @Number(CampaignTyped.PairField, "Itens em dupla (%)", CampaignDefect.PairPercent)
+        @Number(CampaignTyped.PairField, "Itens em dupla (%)", CampaignDefect.PairPercent, CampaignDefect.TooFewToPair)
         @Number(CampaignTyped.FloorField, "Piso de concordância", CampaignDefect.Floor)
     </div>
     <div class="pair">
@@ -63,6 +63,10 @@
     [Parameter]
     public IReadOnlyList<CampaignDefect> Defects { get; set; } = [];
 
+    /// <summary>The largest percentage of the items two of the people chosen can read.</summary>
+    [Parameter]
+    public int LargestShare { get; set; }
+
     /// <summary>Whether the declaration could not be recorded, though nothing of it was wrong.</summary>
     [Parameter]
     public bool NotRecorded { get; set; }
@@ -82,9 +86,9 @@
 
     private Func<string, bool> Has(string field) => choice => Typed.Has(field, choice);
 
-    private RenderFragment Number(string field, string caption, CampaignDefect defect) =>
-        @<Field Id="@field" Caption="@caption" InputMode="@(defect == CampaignDefect.Floor ? "decimal" : "numeric")" Autocomplete="off" Value="@Typed[field]" Required="true"
-                Error="@ErrorIn(defect)" Autofocus="@Leads(field)" />;
+    private RenderFragment Number(string field, string caption, params CampaignDefect[] defects) =>
+        @<Field Id="@field" Caption="@caption" InputMode="@(defects.Contains(CampaignDefect.Floor) ? "decimal" : "numeric")" Autocomplete="off" Value="@Typed[field]" Required="true"
+                Error="@ErrorIn(defects)" Autofocus="@Leads(field)" />;
 
     private bool Leads(string field) => Defects.Select(FieldOf).FirstOrDefault(refused => refused is not null) == field;
 
@@ -95,7 +99,7 @@
         CampaignDefect.AnotherOpen or CampaignDefect.TaxonomyMissing => null,
         CampaignDefect.FormMissing or CampaignDefect.LabeledSequence or CampaignDefect.NoItems => CampaignTyped.FormField,
         CampaignDefect.PeopleMissing or CampaignDefect.PersonNotAnnotating or CampaignDefect.PairNeedsTwoPeople => CampaignTyped.WhoField,
-        CampaignDefect.PairPercent => CampaignTyped.PairField,
+        CampaignDefect.PairPercent or CampaignDefect.TooFewToPair => CampaignTyped.PairField,
         CampaignDefect.Floor => CampaignTyped.FloorField,
         CampaignDefect.RepeatPercent => CampaignTyped.RepeatField,
         CampaignDefect.RepeatDays => CampaignTyped.DaysField,
@@ -105,7 +109,7 @@
         _ => CampaignTyped.StopOnField,
     };
 
-    private static string SaidOf(CampaignDefect defect) => defect switch
+    private string SaidOf(CampaignDefect defect) => defect switch
     {
         CampaignDefect.FormMissing => "Escolha a forma do material.",
         CampaignDefect.LabeledSequence => "Esta forma só abre quando a tela de anotação marcar trecho.",
@@ -114,6 +118,8 @@
         CampaignDefect.PersonNotAnnotating => "Uma das pessoas já não anota neste domínio; confira a escolha.",
         CampaignDefect.PairNeedsTwoPeople => "Escolha ao menos duas pessoas, porque há dupla.",
         CampaignDefect.PairPercent or CampaignDefect.RepeatPercent => "Diga a porcentagem, de 0 a 100.",
+        CampaignDefect.TooFewToPair =>
+            $"Faltam itens que duas das pessoas escolhidas não leram: a maior porcentagem possível é {LargestShare}. Baixe a porcentagem, inclua mais uma pessoa ou acrescente material.",
         CampaignDefect.Floor => "Diga o piso, de 0 a 1, com até duas casas, como 0,70.",
         CampaignDefect.RepeatDays => "Diga os dias, de 0 a 365.",
         CampaignDefect.DivergenceMissing => "Escolha ao menos um.",

@@ -59,8 +59,9 @@ internal static class MarkingScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var suggests = sources.Campaigns is { } campaigns && await campaigns.SuggestsAsync(new CampaignAct(domain, reader), context.RequestAborted) is true;
-        return await step(new Reached(desk, new ServedForm(reader, domain, id) { DraftCookie = DraftCookie.NameOf(reader, id), Suggests = suggests }, outline));
+        var open = sources.Campaigns is { } campaigns ? await campaigns.CurrentAsync(new CampaignAct(domain, reader), context.RequestAborted) : null;
+        var target = new ServedForm(reader, domain, id) { DraftCookie = DraftCookie.NameOf(reader, id), Campaign = open?.Id, Suggests = open is { Suggests: true } };
+        return await step(new Reached(desk, target, outline));
     }
 
     // The decisions of criterion in force now, in the place of the text of the item, which this address never opens; the form beside them is the one the page already has.
@@ -232,7 +233,7 @@ internal static class MarkingScreensEndpoint
         page.StatusCode = refused.Refused switch
         {
             MarkingForm.Problem.NotRecorded => StatusCodes.Status503ServiceUnavailable,
-            MarkingForm.Problem.AnotherRecorded or MarkingForm.Problem.OtherPageMarked or MarkingForm.Problem.NoCampaign => StatusCodes.Status409Conflict,
+            MarkingForm.Problem.AnotherRecorded or MarkingForm.Problem.OtherPageMarked or MarkingForm.Problem.NoCampaign or MarkingForm.Problem.OtherCampaign => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest,
         };
         return page;

@@ -1,0 +1,114 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Core.Host.Endpoints;
+using Core.Host.Screens;
+using Core.Host.Tests.Annotation;
+using Core.Host.Tests.Submissions;
+using Core.Persistence.Content.Assigning;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Host.Tests.Assigning;
+
+/// <summary>
+/// What the draw lets a person see and mark: an item two people have answers byte for byte as one only the person has, a conversation opens to who has one item of it, and the other items
+/// of the conversation are read there and never marked.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed partial class DrawnItemTests
+{
+    private const string Annotations = "SELECT count(*)::text FROM content.annotation";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task DrawnAndUndrawnItemAnswerTheSameBytes()
+    {
+        await using var drawn = await MarkingWorld.CreateAsync();
+        await using var undrawn = await MarkingWorld.CreateAsync();
+        var (other, removed) = (await drawn.SecondPersonAsync(), await undrawn.SecondPersonAsync());
+        await RemoveAsync(undrawn, undrawn.Item, removed);
+        _ = await SeededAnnotations.RecordAsync(drawn.Submissions.DataSource, SubmissionWorld.Domain, other, drawn.Item);
+
+        var (ofTheDrawn, ofTheUndrawn) = (await AnswersAsync(drawn), await AnswersAsync(undrawn));
+
+        Assert.Equal(ofTheUndrawn, ofTheDrawn);
+        Assert.Equal(("2", "1"), (Assert.Single(await drawn.ReadAsync(Annotations)), Assert.Single(await undrawn.ReadAsync(Annotations))));
+    }
+
+    [DatabaseFact]
+    public async Task ConversationOpensToWhoHasOneItemOfIt()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", 3);
+        await RemoveAsync(world, items[1], SubmissionWorld.Person);
+        await RemoveAsync(world, items[2], SubmissionWorld.Person);
+
+        var opened = await world.ScreenAsync(items[0], [new(MaterialText.SeenKey, "0")], leaving: Token);
+
+        Assert.Equal(HttpStatusCode.OK, opened.Status);
+        Assert.All(["zqx-parte-1", "zqx-parte-2", "zqx-parte-3"], text => Assert.Contains(text, opened.Page, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task ItemOfAnotherIsNeverMarked()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", 2);
+        await RemoveAsync(world, items[1], SubmissionWorld.Person);
+        var (label, mine) = (world.Taxonomy.Label(world.Taxonomy.First), await world.ScreenAsync(items[0], leaving: Token));
+        var (_, form) = await world.OpenAsync(items[0]);
+        var load = form.GetProperty("load").GetString();
+
+        var (page, missing) = (await world.ScreenAsync(items[1], leaving: Token), await world.ScreenAsync(999_999, leaving: Token));
+        var posted = await world.ScreenAsync(items[1], Marked(mine), leaving: Token);
+        var (opening, _) = await world.OpenAsync(items[1]);
+        var (recording, _) = await world.PostWithAsync(items[1], label, load);
+
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (missing.Status, page.Status));
+        Assert.Equal(Without(missing.Page, 999_999), Without(page.Page, items[1]));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (posted.Status, opening, recording));
+        Assert.Equal("0", Assert.Single(await world.ReadAsync(Annotations)));
+    }
+
+    // Every answer the person gets about the item, from its page to the annotation recorded, with the tokens drawn for each opening taken out.
+    private static async Task<string[]> AnswersAsync(MarkingWorld world)
+    {
+        var page = await world.ScreenAsync(world.Item, leaving: Token);
+        var block = await world.ScreenAsync(world.Item, [new(MaterialText.SeenKey, "0")], leaving: Token);
+        var (status, form) = await world.OpenAsync(world.Item);
+        var (criteria, glossary) = (await world.CriteriaAsync(world.Item, string.Empty), await world.GlossaryAsync(world.Item, string.Empty));
+        var recorded = await world.ScreenAsync(world.Item, Marked(page), leaving: Token);
+        var after = await world.ScreenAsync(world.Item, leaving: Token);
+        return
+        [
+            .. new[]
+            {
+                $"{page.Status} {page.Page}", $"{block.Status} {block.Page}", $"{status} {form.GetRawText()}", criteria, glossary, $"{recorded.Status} {recorded.Location} {recorded.Page}",
+                $"{after.Status} {after.Page}",
+            }.Select(answer => Drawn().Replace(answer, "zqx")),
+        ];
+    }
+
+    private static List<KeyValuePair<string, string>> Marked(Reply page) =>
+    [
+        new(MarkingForm.OpeningField, Assert.Single(Opening().Matches(page.Page)).Groups[1].Value),
+        new(MaterialText.ActKey, MarkingForm.RecordAct),
+        new(MarkingForm.ChoiceField, "zqx-cat-a"),
+        new(MarkingForm.PrincipalField, "zqx-cat-a"),
+        new(MarkingForm.AxisFieldOf("zqx-eixo"), "alto"),
+    ];
+
+    private static async Task RemoveAsync(MarkingWorld world, long item, long person)
+    {
+        var removed = await new Assignments(world.Submissions.DataSource, TimeProvider.System).RemoveAsync(new AssignmentRequest(SubmissionWorld.Domain, item, person, SubmissionWorld.Person), Token);
+        Assert.Equal(AssignmentOutcome.Removed, removed.Outcome);
+    }
+
+    private static string Without(string page, long item) => page.Replace(ScreenPaths.MarkingItemOf(item), "/zqx", StringComparison.Ordinal);
+
+    [GeneratedRegex("name=\"abertura\" value=\"([0-9a-f]{64})\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex Opening();
+
+    [GeneratedRegex("[0-9a-f]{64}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex Drawn();
+}

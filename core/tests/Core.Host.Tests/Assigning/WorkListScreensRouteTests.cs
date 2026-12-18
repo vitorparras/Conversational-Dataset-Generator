@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using Core.Agreement;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Screens;
@@ -46,11 +47,28 @@ public sealed partial class WorkListScreensRouteTests
 
         Assert.Equal(["1"], Items(page));
         Assert.Contains($"href=\"{ScreenPaths.MarkingItemOf(1)}\"", page, StringComparison.Ordinal);
-        Assert.Matches(new Regex("data-header=\"Atribuído em\"[^>]*><time datetime=", RegexOptions.None, TimeSpan.FromSeconds(1)), page);
         Assert.Equal([WorkListScreen.ToDo], States(page));
         Assert.Contains("<p class=\"status\">1 item a fazer</p>", page, StringComparison.Ordinal);
         Assert.Contains("Você tem 1 item a fazer.", start, StringComparison.Ordinal);
         Assert.Contains($"<a class=\"destinations__link\" href=\"{ScreenPaths.WorkList}\">{WorkListScreen.Title}</a>", start, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task ListFollowsTheDrawnOrderAndShowsNoDate()
+    {
+        await using var world = await WorldAsync(items: 3);
+        foreach (var item in new[] { 3, 1, 2 })
+        {
+            await AssignAsync(world, item, world.Annotator);
+        }
+
+        await using var host = await StartAsync(world);
+
+        var page = await PageAsync(host, ScreenPaths.WorkList, world.Annotator);
+
+        Assert.Equal(["3", "1", "2"], Items(page));
+        Assert.DoesNotContain("<time", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Atribuído em", page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -228,7 +246,7 @@ public sealed partial class WorkListScreensRouteTests
                 .AddSingleton(grants ?? new RegisteredDomainGrants(world.Source))
                 .AddSingleton(new ItemListing(world.Source))
                 .AddSingleton(new PersonRegistry(world.Source))
-                .AddSingleton(new Campaigns(world.Source, TimeProvider.System))
+                .AddSingleton(new Campaigns(world.Source, TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
                 .AddSingleton(new WorkList(world.Source, DraftLifetime))
                 .AddSingleton(new DomainListing(world.Source)),
             routes =>

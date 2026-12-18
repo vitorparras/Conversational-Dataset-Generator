@@ -433,6 +433,9 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "core.agreement": {
+        "type": "Project"
+      },
       "core.annotation": {
         "type": "Project",
         "dependencies": {
@@ -455,6 +458,7 @@
       "core.host": {
         "type": "Project",
         "dependencies": {
+          "Core.Agreement": "[0.1.0, )",
           "Core.Annotation": "[0.1.0, )",
           "Core.Boundary": "[0.1.0, )",
           "Core.Ingestion": "[0.1.0, )",

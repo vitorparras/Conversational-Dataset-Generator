@@ -2,7 +2,7 @@ namespace Core.Annotation;
 
 /// <summary>
 /// What a taxonomy read from its file must hold to be loaded: identifiers of a closed form, none repeated; a parent declared before its child, so no category descends from itself;
-/// one key per category, of one character, neither repeated nor one the screen of the annotation keeps for itself; every axis with values; a label for each category, axis, value and reason, not repeated among the values of one axis nor among the reasons; at least one category and one reason.
+/// one key per category, of one character, neither repeated nor one the screen of the annotation keeps for itself; every axis with values; a label for each category, axis, value and reason, not repeated among the values of one axis nor among the reasons; at least one category and one reason; no category with two changes declared, nor a change of two kinds.
 /// An empty list of axes is a domain with no dimension, and is accepted.
 /// </summary>
 internal static class TaxonomyCoherence
@@ -26,6 +26,16 @@ internal static class TaxonomyCoherence
         CategoryDefects(taxonomy.Categories, defects);
         AxisDefects(taxonomy.Axes, defects);
         OptionDefects("motivo de não decidir", taxonomy.UndecidedReasons, defects);
+        var changed = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var change in taxonomy.Changes ?? [])
+        {
+            IdDefects("mudança da categoria", change.Category, changed, defects);
+            if (!Enum.IsDefined(change.Kind))
+            {
+                defects.Add($"mudança da categoria '{change.Category}' com mais de um tipo em \"kind\"; declare um só");
+            }
+        }
+
         return defects;
     }
 
@@ -33,7 +43,8 @@ internal static class TaxonomyCoherence
     private static bool HasNull(Taxonomy taxonomy) =>
         taxonomy.Categories.Any(category => category is null || category.Includes.Any(text => text is null) || category.Excludes.Any(text => text is null))
         || taxonomy.Axes.Any(axis => axis is null || axis.Values.Any(value => value is null))
-        || taxonomy.UndecidedReasons.Any(reason => reason is null);
+        || taxonomy.UndecidedReasons.Any(reason => reason is null)
+        || taxonomy.Changes?.Any(change => change is null) == true;
 
     /// <summary>The closed form of an identifier, as the defects name it.</summary>
     private const string IdForm = "^[a-z0-9][a-z0-9._-]{0,63}$";

@@ -1,16 +1,16 @@
 # 008 — Módulo de anotação
 
 > Descrição. 2026-10-04.
-> Estado no código: `core/src/Core.Annotation` carrega a taxonomia de cada domínio na partida e
-> julga a anotação de um item, de um trecho ou de uma conversa antes de gravá-la, com a procedência
-> derivada do que o formulário serviu; a tabela `content.annotation` guarda a anotação com o evento
-> na cadeia, a `content.annotation_support`, os trechos que a apoiam, a `content.annotation_stale`,
-> a de trecho cujo texto mudou, a `content.assignment`, quem anota cada item, a
-> `content.annotation_draft`, o marcado e ainda não gravado, a `content.criterion_decision`, as
-> decisões de critério, a `content.glossary_doubt`, as dúvidas de termo de quem anota, e a
-> `content.glossary_entry`, os verbetes do glossário, as decisões e os verbetes com data,
-> autor e o que cada registro substitui. A `content.personal_data_report` guarda os relatos de dado
-> pessoal e a decisão de cada um.
+> Estado no código: `core/src/Core.Annotation` carrega a taxonomia de cada domínio na partida,
+> compara a versão nova com a última gravada e julga a anotação de um item, de um trecho ou de uma
+> conversa antes de gravá-la, com a procedência derivada do que o formulário serviu; a tabela
+> `content.annotation` guarda a anotação com o evento na cadeia, a `content.annotation_support`, os
+> trechos que a apoiam, a `content.annotation_stale`, a de trecho cujo texto mudou, a
+> `content.assignment`, quem anota cada item, a `content.annotation_draft`, o marcado e ainda não
+> gravado, a `content.criterion_decision`, as decisões de critério, a `content.glossary_doubt`, as
+> dúvidas de termo de quem anota, e a `content.glossary_entry`, os verbetes do glossário, as
+> decisões e os verbetes com data, autor e o que cada registro substitui. A
+> `content.personal_data_report` guarda os relatos de dado pessoal e a decisão de cada um.
 > Da sugestão só existe o mecanismo de exercício, e a seleção de um trecho a anotar, na tela, ainda
 > não existe. Ver a [anotação](../roadmap/007-anotacao.md).
 

@@ -8,5 +8,7 @@ namespace Core.Persistence.Content;
 /// <param name="Categories">The identifiers of the categories in the order of the file, each after its parent and a slash when it has one.</param>
 /// <param name="AxisValues">The values of the axes as axis/value; null when the domain has no axis.</param>
 /// <param name="UndecidedReasons">The reasons for not deciding.</param>
+/// <param name="CategoryDigests">The digest of the text of each category, as id=sha256; null in a version recorded before they were kept.</param>
+/// <param name="DeclaredChanges">The changes since the version before, as kind/category; null when the file declares none.</param>
 public sealed record TaxonomyVersionRow(
-    int DomainId, string DomainName, string Version, string Digest, string Categories, string? AxisValues, string UndecidedReasons);
+    int DomainId, string DomainName, string Version, string Digest, string Categories, string? AxisValues, string UndecidedReasons, string? CategoryDigests = null, string? DeclaredChanges = null);

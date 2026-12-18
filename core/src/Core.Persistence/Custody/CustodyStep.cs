@@ -220,4 +220,7 @@ public enum CustodyStep
 
     /// <summary>A report of personal data was found not to be one, by who curates the domain, with the same reference; the text stays as it was.</summary>
     ReportRejected,
+
+    /// <summary>A new version of the taxonomy declared what became of a category: by the system, about the domain, with the kind of the change and the category as the reference.</summary>
+    TaxonomyChangeDeclared,
 }

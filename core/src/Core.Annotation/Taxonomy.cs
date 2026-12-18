@@ -8,4 +8,10 @@ namespace Core.Annotation;
 /// <param name="Categories">The categories, in the order of the file.</param>
 /// <param name="Axes">The axes of the dimensions; empty when the domain has none.</param>
 /// <param name="UndecidedReasons">The reasons for "it was not possible to decide".</param>
-public sealed record Taxonomy(string Version, IReadOnlyList<TaxonomyCategory> Categories, IReadOnlyList<DimensionAxis> Axes, IReadOnlyList<TaxonomyOption> UndecidedReasons);
+/// <param name="Changes">What became of the categories of the version before that changed or are gone; null when the file declares nothing of it.</param>
+public sealed record Taxonomy(
+    string Version,
+    IReadOnlyList<TaxonomyCategory> Categories,
+    IReadOnlyList<DimensionAxis> Axes,
+    IReadOnlyList<TaxonomyOption> UndecidedReasons,
+    IReadOnlyList<TaxonomyChange>? Changes = null);

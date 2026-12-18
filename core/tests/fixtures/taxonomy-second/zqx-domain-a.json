@@ -63,5 +63,10 @@
     { "id": "zqx-ilegivel", "label": "Motivo ZQX ilegível" },
     { "id": "zqx-outro-caso", "label": "Motivo ZQX de outro caso" },
     { "id": "zqx-sem-contexto", "label": "Motivo ZQX sem contexto" }
+  ],
+  "changes": [
+    { "category": "zqx-cat-a", "kind": "removida" },
+    { "category": "zqx-cat-a1", "kind": "removida" },
+    { "category": "zqx-cat-b", "kind": "removida" }
   ]
 }

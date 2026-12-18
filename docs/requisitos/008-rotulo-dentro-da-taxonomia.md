@@ -45,6 +45,14 @@ de versão das taxonomias de ensaio aparecer em `core/src`, no texto ou no nome 
 palavra `cdg-ensaio-1`, que abre a prova da chave e o recibo da recuperação, fica fora da procura:
 ela contém a versão de ensaio por acaso.
 
+Mudar a taxonomia depois de haver anotação também tem prova. Em
+`core/tests/Core.Host.Tests/Annotation/TaxonomyChangeStartTests.cs`,
+`UndeclaredRedefinitionRefusesStartNamingTheCategory` falha se a partida aceitar uma categoria
+redefinida sem declaração. Em
+`core/tests/Core.Persistence.Content.Tests/Content/TaxonomyChangeRecordTests.cs`,
+`AnnotationsStayUnderTheirVersion` e `NoStatementRewritesALabel` falham se uma anotação mudar com a
+versão nova, ou se algum comando da aplicação reescrever um rótulo.
+
 ## O que não exige
 
 Não exige que domínios compartilhem taxonomia — cada um tem a sua. Não exige que a taxonomia seja

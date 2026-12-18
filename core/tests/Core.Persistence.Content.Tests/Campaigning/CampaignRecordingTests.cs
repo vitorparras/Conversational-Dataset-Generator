@@ -37,11 +37,11 @@ public sealed class CampaignRecordingTests
         Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.First));
 
         Assert.Equal(
-            $"{opened.Id}|ensaio-1|comment|20|5|7|true|false|true|0|jaccard|nominal|false|2031-03-04|70|{ready.World.Curator}",
+            $"{opened.Id}|ensaio-1|comment|20|5|7|true|false|true|0|jaccard|nominal|third_person_one_reading_or_undecidable_with_reason|false|2031-03-04|70|{ready.World.Curator}",
             await ready.World.Content.InDomainAsync(
                 1,
                 "SELECT concat_ws('|', c.id, c.taxonomy_version, c.form, c.pair_percent, c.repeat_percent, c.repeat_days, c.counts_categories::text, c.counts_principal::text, "
-                + "c.counts_axes::text, c.boundary_tolerance, c.credit, c.distance, c.suggestion::text, c.stop_on, c.floor_percent, c.opened_by) "
+                + "c.counts_axes::text, c.boundary_tolerance, c.credit, c.distance, c.arbitration, c.suggestion::text, c.stop_on, c.floor_percent, c.opened_by) "
                 + "FROM content.annotation n JOIN content.campaign c ON c.id = n.campaign_id AND c.taxonomy_version = n.taxonomy_version"));
     }
 
@@ -54,8 +54,17 @@ public sealed class CampaignRecordingTests
         var anotherItem = await CampaignCase.AnnotateAsync(ready.World, ready.Document, ready.World.First);
         var anotherPerson = await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.Second);
 
+        var (conversation, parts) = await ready.World.MaterialAsync("conversation", 1, covered: false);
+        Assert.Equal(AssignmentOutcome.Assigned, (await ready.World.AssignAsync(parts[0], ready.World.First)).Outcome);
+        var whole = SeededAnnotations.Row(1, ready.World.First, item: null) with { BatchId = conversation };
+        var anotherMaterial = await new Annotations(ready.World.Content.DataSource, TimeProvider.System).RecordAsync(whole, Token);
+
         Assert.Equal((AnnotationOutcome.ItemNotFound, AnnotationOutcome.ItemNotFound), (anotherItem, anotherPerson));
+        Assert.Equal(AnnotationOutcome.ItemNotFound, anotherMaterial.Outcome);
         Assert.Equal(0L, await CountAsync(ready.World));
+
+        // The same material is recorded once the campaign has its item.
+        Assert.Equal(AnnotationOutcome.Recorded, (await SeededAnnotations.TryRecordAsync(ready.World.Content.DataSource, whole)).Outcome);
     }
 
     [DatabaseFact]
@@ -67,7 +76,7 @@ public sealed class CampaignRecordingTests
         await using var closing = await ContentTransaction.BeginAsync(ready.World.Content.DataSource, ContentActor.Person(ready.World.Curator), 1, Token);
         await using var closure = closing.CreateCommand(
             "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) VALUES (@curator, 'campaign', @campaign, 'campaign_closed', 'administrative_act'); "
-            + "UPDATE content.campaign SET closed_by = @curator WHERE id = @campaign");
+            + "UPDATE content.campaign SET closed_by = @curator, lacking = 2 WHERE id = @campaign");
         _ = closure.Parameters.AddWithValue("curator", ready.World.Curator);
         _ = closure.Parameters.AddWithValue("campaign", opened.Id);
         _ = await closure.ExecuteNonQueryAsync(Token);

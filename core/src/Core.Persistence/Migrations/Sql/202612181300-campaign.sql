@@ -1,5 +1,5 @@
 -- The campaign: what was declared before anyone annotated, frozen when it opens. The row keeps the version of the taxonomy, the form of the material, how much is read twice and read again,
--- what counts as a divergence and how it is weighed, whether a suggestion is shown, when it ends, the floor, which only informs, and the seed of every draw. One is open per domain; of an
+-- what counts as a divergence, how it is weighed and how it is arbitrated, whether a suggestion is shown, when it ends, the floor, which only informs, and the seed of every draw. One is open per domain; of an
 -- open one only the closing changes, once. The people and the items of it are written with it and never after.
 SELECT public.create_content_table('campaign',
     $columns$taxonomy_version text NOT NULL,
@@ -13,6 +13,7 @@ SELECT public.create_content_table('campaign',
      boundary_tolerance integer NOT NULL DEFAULT 0,
      credit text NOT NULL DEFAULT 'jaccard',
      distance text NOT NULL DEFAULT 'nominal',
+     arbitration text NOT NULL DEFAULT 'third_person_one_reading_or_undecidable_with_reason',
      suggestion boolean NOT NULL,
      stop text NOT NULL,
      stop_on date,
@@ -22,6 +23,7 @@ SELECT public.create_content_table('campaign',
      opened_at timestamptz NOT NULL DEFAULT pg_catalog.clock_timestamp(),
      closed_by bigint REFERENCES public.person (id),
      closed_at timestamptz,
+     lacking integer,
      CONSTRAINT campaign_id_domain UNIQUE (id, domain_id),
      CONSTRAINT campaign_id_version UNIQUE (id, domain_id, taxonomy_version),
      CONSTRAINT campaign_of_version FOREIGN KEY (domain_id, taxonomy_version) REFERENCES content.taxonomy_version (domain_id, version),
@@ -30,9 +32,11 @@ SELECT public.create_content_table('campaign',
      CONSTRAINT campaign_repeat_days CHECK (repeat_days BETWEEN 0 AND 365),
      CONSTRAINT campaign_counts_something CHECK (counts_categories OR counts_principal OR counts_axes),
      CONSTRAINT campaign_weighing CHECK (boundary_tolerance = 0 AND credit = 'jaccard' AND distance = 'nominal'),
+     CONSTRAINT campaign_arbitration CHECK (arbitration = 'third_person_one_reading_or_undecidable_with_reason'),
      CONSTRAINT campaign_stop CHECK (stop IN ('all_decided', 'date') AND (stop = 'date') = (stop_on IS NOT NULL)),
      CONSTRAINT campaign_seed_form CHECK (seed ~ '^[0-9a-f]{64}$'),
-     CONSTRAINT campaign_closing_whole CHECK ((closed_by IS NULL) = (closed_at IS NULL))$columns$);
+     CONSTRAINT campaign_closing_whole CHECK ((closed_by IS NULL) = (closed_at IS NULL) AND (closed_at IS NULL) = (lacking IS NULL)),
+     CONSTRAINT campaign_lacking CHECK (lacking >= 0)$columns$);
 
 CREATE UNIQUE INDEX campaign_open_once ON content.campaign (domain_id) WHERE closed_at IS NULL;
 
@@ -54,7 +58,7 @@ SELECT public.create_content_table('campaign_item',
 GRANT SELECT ON content.campaign, content.campaign_person, content.campaign_item TO app;
 GRANT INSERT (domain_id, taxonomy_version, form, pair_percent, repeat_percent, repeat_days, counts_categories, counts_principal, counts_axes, suggestion, stop, stop_on, floor_percent,
               seed, opened_by) ON content.campaign TO app;
-GRANT UPDATE (closed_by) ON content.campaign TO app;
+GRANT UPDATE (closed_by, lacking) ON content.campaign TO app;
 GRANT INSERT (domain_id, campaign_id, person_id) ON content.campaign_person TO app;
 GRANT INSERT (domain_id, campaign_id, item_id) ON content.campaign_item TO app;
 
@@ -84,14 +88,14 @@ BEGIN
 END
 $refuse$;
 
--- A campaign closes once, by who curates the domain and in their own name; nothing else of it, of its people or of its items ever changes.
+-- A campaign closes once, by who curates the domain and in their own name, with how many items still lacked a reading; nothing else of it, of its people or of its items ever changes.
 CREATE FUNCTION public.refuse_campaign_change() RETURNS trigger
 LANGUAGE plpgsql
 AS $refuse$
 BEGIN
     IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'campaign' THEN
         IF OLD.closed_by IS NULL AND NEW.closed_by IS NOT NULL AND NEW.closed_at IS NULL
-            AND pg_catalog.to_jsonb(NEW) - 'closed_by' = pg_catalog.to_jsonb(OLD) - 'closed_by' THEN
+            AND pg_catalog.to_jsonb(NEW) - 'closed_by' - 'lacking' = pg_catalog.to_jsonb(OLD) - 'closed_by' - 'lacking' THEN
             IF NEW.closed_by IS DISTINCT FROM public.declared_person() OR public.function_in(NEW.closed_by, NEW.domain_id) IS DISTINCT FROM 'Curadoria do acervo' THEN
                 RAISE EXCEPTION 'a campaign is closed by who curates the domain, in their own name'
                     USING ERRCODE = 'CE007', CONSTRAINT = 'campaign_closed_by_the_curation', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;

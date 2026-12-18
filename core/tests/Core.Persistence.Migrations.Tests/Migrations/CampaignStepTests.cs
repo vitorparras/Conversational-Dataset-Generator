@@ -10,7 +10,7 @@ namespace Core.Persistence.Tests.Migrations;
 [Trait("Category", "Database")]
 public sealed class CampaignStepTests
 {
-    private const string Step = "202612181200-campaign";
+    private const string Step = "202612181300-campaign";
 
     /// <summary>An annotation of an item, written as the superuser with the references and the guards of the insert set aside, as the load of a copy puts it back.</summary>
     private const string Annotated =

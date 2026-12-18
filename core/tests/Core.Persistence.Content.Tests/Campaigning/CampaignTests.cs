@@ -111,6 +111,25 @@ public sealed class CampaignTests
     }
 
     [DatabaseFact]
+    public async Task ClosingBeforeTheStopStaysWrittenWhoeverLeavesLater()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        Assert.Equal(CampaignOutcome.Done, (await ready.OpenAsync(ready.Declared with { Stop = CampaignStop.AllDecided, StopOn = null })).Outcome);
+        foreach (var comment in ready.Comments)
+        {
+            await ReadAsync(ready, comment, ready.World.First);
+        }
+
+        await ReadAsync(ready, ready.Comments[0], ready.World.Second);
+        Assert.Equal(CampaignOutcome.Done, await ready.CloseAsync((await ready.LatestAsync()).Id));
+        await SeededGrants.RevokeAsync(ready.World.Content.Database, ready.World.Second, "zqx-domain-a");
+
+        var closed = await ready.LatestAsync();
+
+        Assert.Equal((1, 0, false), (closed.LackedAtClosing, closed.Progress.Lacking, closed.ReachedStop(DateTimeOffset.UtcNow)));
+    }
+
+    [DatabaseFact]
     public async Task SuggestionFollowsTheCampaignOpen()
     {
         await using var ready = await CampaignCase.CreateAsync();

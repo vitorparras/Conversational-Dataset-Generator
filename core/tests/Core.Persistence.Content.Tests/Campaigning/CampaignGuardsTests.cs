@@ -24,6 +24,7 @@ public sealed class CampaignGuardsTests
     [InlineData("UPDATE content.campaign SET opened_at = opened_at - interval '1 day'")]
     [InlineData("UPDATE content.campaign SET closed_by = opened_by, pair_percent = 10")]
     [InlineData("UPDATE content.campaign SET closed_by = opened_by, closed_at = opened_at")]
+    [InlineData("UPDATE content.campaign SET lacking = 0")]
     [InlineData("DELETE FROM content.campaign")]
     [InlineData("TRUNCATE content.campaign CASCADE")]
     [InlineData("UPDATE content.campaign_person SET person_id = 2")]
@@ -45,6 +46,7 @@ public sealed class CampaignGuardsTests
     [DatabaseTheory]
     [InlineData("UPDATE content.campaign SET closed_by = NULL, closed_at = NULL")]
     [InlineData("UPDATE content.campaign SET closed_by = closed_by")]
+    [InlineData("UPDATE content.campaign SET lacking = 9")]
     public async Task ClosedCampaignIsNeverReopened(string statement)
     {
         await using var ready = await CampaignCase.CreateAsync();
@@ -75,7 +77,7 @@ public sealed class CampaignGuardsTests
 
         Assert.Equal("CE007:campaign_closed_by_the_curation", await ready.World.RefusalAsync(annotator, $"UPDATE content.campaign SET closed_by = {ready.World.First}"));
         Assert.Equal("CE007:campaign_closed_by_the_curation", await ready.World.RefusalAsync(curator, $"UPDATE content.campaign SET closed_by = {ready.World.First}"));
-        Assert.Equal(WithoutEvent, await ready.World.RefusalAsync(curator, $"UPDATE content.campaign SET closed_by = {ready.World.Curator}"));
+        Assert.Equal(WithoutEvent, await ready.World.RefusalAsync(curator, $"UPDATE content.campaign SET closed_by = {ready.World.Curator}, lacking = 0"));
     }
 
     [DatabaseFact]
@@ -110,6 +112,7 @@ public sealed class CampaignGuardsTests
     [InlineData("closed_at")]
     [InlineData("credit")]
     [InlineData("distance")]
+    [InlineData("arbitration")]
     [InlineData("boundary_tolerance")]
     [InlineData("form")]
     [InlineData("taxonomy_version")]

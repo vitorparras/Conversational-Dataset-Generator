@@ -22,7 +22,7 @@ public static partial class ContentQueries
     /// <summary>The campaign open in the domain declared or, with none open, the last one closed; its number counts the campaigns of the domain.</summary>
     internal const string ReadLatestCampaign =
         "SELECT c.id, (SELECT pg_catalog.count(*) FROM content.campaign o WHERE o.id <= c.id)::integer, c.taxonomy_version, c.form, c.pair_percent, c.repeat_percent, c.repeat_days, "
-        + "c.counts_categories, c.counts_principal, c.counts_axes, c.suggestion, c.stop_on, c.floor_percent, c.opened_at, c.closed_at FROM content.campaign c ORDER BY c.id DESC LIMIT 1";
+        + "c.counts_categories, c.counts_principal, c.counts_axes, c.suggestion, c.stop_on, c.floor_percent, c.opened_at, c.closed_at, c.lacking FROM content.campaign c ORDER BY c.id DESC LIMIT 1";
 
     /// <summary>The people of the campaign, by name.</summary>
     internal const string ReadCampaignPeople =
@@ -60,8 +60,8 @@ public static partial class ContentQueries
     /// <summary>Writes the items of the campaign, in the transaction that opens it.</summary>
     internal const string InsertCampaignItems = "INSERT INTO content.campaign_item (domain_id, campaign_id, item_id) SELECT @domain, @campaign, i.item_id FROM (" + ItemsToAnnotate + ") i";
 
-    /// <summary>Closes the campaign open under the identifier; no row when it is not open.</summary>
-    internal const string CloseCampaign = "UPDATE content.campaign c SET closed_by = @person WHERE c.id = @campaign AND c.closed_at IS NULL RETURNING c.id";
+    /// <summary>Closes the campaign open under the identifier, with how many items still lacked a reading; no row when it is not open.</summary>
+    internal const string CloseCampaign = "UPDATE content.campaign c SET closed_by = @person, lacking = @lacking WHERE c.id = @campaign AND c.closed_at IS NULL RETURNING c.id";
 
     /// <summary>Every campaign of the domain declared, for the copy of the data.</summary>
     internal const string ReadCopyCampaign = "SELECT pg_catalog.to_jsonb(t)::text FROM content.campaign t ORDER BY id";

@@ -119,5 +119,9 @@ public sealed class CampaignRuleTests
         Assert.False((dated with { ClosedAt = opened }).ReachedStop(opened.AddDays(3)));
         Assert.False(counted.ReachedStop(opened));
         Assert.True((counted with { Progress = new CampaignProgress(2, 2) }).ReachedStop(opened));
+
+        // What lacked when it was closed stands, whatever is counted later.
+        Assert.False((counted with { ClosedAt = opened, LackedAtClosing = 1, Progress = new CampaignProgress(2, 2) }).ReachedStop(opened));
+        Assert.True((counted with { ClosedAt = opened, LackedAtClosing = 0 }).ReachedStop(opened));
     }
 }

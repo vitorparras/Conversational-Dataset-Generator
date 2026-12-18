@@ -52,7 +52,7 @@ internal static class SeededCampaigns
     public static async Task CloseAsync(string connectionString, int domain)
     {
         await using var connection = await OwnerAsync(connectionString, domain);
-        await UnguardedAsync(connection, "UPDATE content.campaign SET closed_by = opened_by, closed_at = clock_timestamp() WHERE closed_at IS NULL");
+        await UnguardedAsync(connection, "UPDATE content.campaign SET closed_by = opened_by, closed_at = clock_timestamp(), lacking = 0 WHERE closed_at IS NULL");
     }
 
     private static async Task<NpgsqlConnection> OwnerAsync(string connectionString, int domain)

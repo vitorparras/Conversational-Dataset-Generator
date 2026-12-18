@@ -68,8 +68,7 @@ public sealed class Campaigns
             {
                 People = people,
                 Declared = latest.Declared with { People = people.ConvertAll(person => person.Id) },
-                Progress = (await RowsAsync(
-                    scope, ContentQueries.ReadCampaignProgress, [campaign, Annotation], row => new CampaignProgress(row.GetInt32(0), row.GetInt32(1)), cancellationToken).ConfigureAwait(false)).Single(),
+                Progress = await ProgressAsync(scope, campaign, cancellationToken).ConfigureAwait(false),
             };
         }
     }
@@ -117,12 +116,20 @@ public sealed class Campaigns
     public Task<CampaignResult> CloseAsync(CampaignAct act, long campaign, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(act);
-        Bound[] values = [new("person", NpgsqlDbType.Bigint, act.PersonId), new("campaign", NpgsqlDbType.Bigint, campaign)];
+        Bound closing = new("campaign", NpgsqlDbType.Bigint, campaign);
         return WritingAsync(
             act,
-            async scope => await ScalarAsync(scope, (ContentQueries.CloseCampaign, values), cancellationToken).ConfigureAwait(false) is long
-                ? CustodyEvent.CampaignClosed(act.PersonId, campaign)
-                : null,
+            async scope =>
+            {
+                // The system counts, since an annotation of another is hidden from a person, and the person closes.
+                await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Of(SystemWork.Assignment), act.DomainId, cancellationToken).ConfigureAwait(false);
+                var progress = await ProgressAsync(scope, closing, cancellationToken).ConfigureAwait(false);
+                await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
+                Bound[] values = [closing, new("person", NpgsqlDbType.Bigint, act.PersonId), new("lacking", NpgsqlDbType.Integer, progress.Lacking)];
+                return await ScalarAsync(scope, (ContentQueries.CloseCampaign, values), cancellationToken).ConfigureAwait(false) is long
+                    ? CustodyEvent.CampaignClosed(act.PersonId, campaign)
+                    : null;
+            },
             () => new CampaignResult(CampaignOutcome.NotOpen),
             cancellationToken);
     }
@@ -177,6 +184,10 @@ public sealed class Campaigns
         (long)(await ScalarAsync(scope, (ContentQueries.ReadItemsToAnnotate, [FormOf(form)]), cancellationToken).ConfigureAwait(false))!,
         await ScalarAsync(scope, (ContentQueries.ReadCampaignIsOpen, []), cancellationToken).ConfigureAwait(false) is true);
 
+    private static async Task<CampaignProgress> ProgressAsync(CustodyScope scope, Bound campaign, CancellationToken cancellationToken) =>
+        (await RowsAsync(scope, ContentQueries.ReadCampaignProgress, [campaign, Annotation], row => new CampaignProgress(row.GetInt32(0), row.GetInt32(1)), cancellationToken)
+            .ConfigureAwait(false)).Single();
+
     private static Bound[] Values(CampaignAct act, CampaignDeclaration declared, CampaignSetting setting) =>
     [
         DomainOf(act.DomainId), new("version", NpgsqlDbType.Text, setting.TaxonomyVersion), FormOf(declared.Form), new("pair", NpgsqlDbType.Integer, declared.PairPercent),
@@ -208,6 +219,7 @@ public sealed class Campaigns
         {
             OpenedAt = row.GetFieldValue<DateTimeOffset>(13),
             ClosedAt = row.IsDBNull(14) ? null : row.GetFieldValue<DateTimeOffset>(14),
+            LackedAtClosing = row.IsDBNull(15) ? null : row.GetInt32(15),
         };
     }
 

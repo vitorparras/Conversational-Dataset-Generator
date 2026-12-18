@@ -11,6 +11,7 @@ using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Writing;
@@ -115,7 +116,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(new AnnotationDrafts(source, DraftLifetime))
-                .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System))
+                .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System)).AddSingleton(new Campaigns(source, TimeProvider.System))
                 .AddSingleton(new PersonalDataReports(source, TimeProvider.System)).AddSingleton(new ItemReports(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
                 .AddTransient(_ => new MarkingDesk(world.kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened)
@@ -137,11 +138,13 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal async Task BringIntoForceAsync(string rehearsal)
     {
         Taxonomy = new RehearsalTaxonomy(rehearsal);
+        await SeededCampaigns.CloseAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
         var check = await new TaxonomyCheck(
                 _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), Taxonomy.Folder,
                 CodebookParts.RecorderOf(submissions.DataSource), kept)
             .RunAsync(Token);
         Assert.Equal(CheckStatus.Passed, check.Status);
+        await SeededCampaigns.CoverAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
     }
 
     /// <summary>Loses every load and every opening of the form, as a restart of the host does.</summary>

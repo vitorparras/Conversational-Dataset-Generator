@@ -355,6 +355,8 @@ h1 + .lead { margin-top: 0; }
 
 /* Options in a row, as a segmented group: each a box of its own, the one chosen marked by its border and not by colour alone. */
 .choices--inline { display: flex; flex-wrap: wrap; gap: var(--space-2); max-width: none; }
+/* What is asked of a whole group and refused takes the line under its choices. */
+.choices > .field__error { flex-basis: 100%; }
 .choices--inline .choices__option { gap: var(--space-2); padding: 0 var(--space-3); border: var(--line) solid var(--edge); border-radius: var(--radius-sm); }
 .choices--inline .choices__option:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 var(--line) var(--accent); }
 
@@ -417,6 +419,9 @@ mark { color: inherit; background: var(--pending-surface); text-decoration: unde
 .anotar__acoes { position: sticky; bottom: 0; padding: var(--space-3) 0; border-top: var(--line) solid var(--edge-soft); background: var(--canvas); }
 .anotar__acoes > .wait { margin: 0; }
 .anotar__acoes > .wait:not(:empty) { margin-bottom: var(--space-2); }
+/* The actions of a long form stay at the foot of the window, and what takes the focus is never left under them. */
+.form:has(> .actions--foot) :is(a, button, input, select, textarea, summary) { scroll-margin-bottom: 6rem; }
+.actions--foot { position: sticky; bottom: 0; z-index: 1; padding: var(--space-3) 0; border-top: var(--line) solid var(--edge-soft); background: var(--canvas); }
 /* Support: each piece of the text is a box with its words, and the one marked is underlined besides the box, so it reads without colour. */
 .unidades { display: grid; gap: var(--space-1); list-style: none; }
 .unidade { display: flex; gap: var(--space-3); align-items: baseline; cursor: pointer; }

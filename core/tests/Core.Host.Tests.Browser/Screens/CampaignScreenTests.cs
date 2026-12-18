@@ -1,0 +1,128 @@
+using Core.Host.Campaigning;
+using Core.Host.Endpoints;
+using Core.Host.Screens;
+using Core.Host.Tests.Browser.Accessibility;
+using Core.Host.Tests.Browser.Fixtures;
+using Core.Persistence.Tests.Fixtures;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace Core.Host.Tests.Browser.Screens;
+
+/// <summary>
+/// The campaign in a real Chromium: the curation declares, reviews and opens it without the mouse, the button of each step in sight on arrival, and every screen of the way is accessible in
+/// both modes, on the desktop and on the phone.
+/// </summary>
+[Trait("Category", "Browser")]
+public sealed class CampaignScreenTests(BrowserFixture browser, ReversalHostFixture reversal) : IClassFixture<ReversalHostFixture>
+{
+    private const int MostStops = 80;
+    private const string Stop = "() => document.activeElement.id || document.activeElement.name || ''";
+
+    [Fact]
+    public async Task CampaignIsOpenedByKeyboardInTheFirstFold()
+    {
+        await using var tab = await DeclaringAsync();
+        var page = tab.Page;
+        await Expect(page.Locator("#conferir")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Expect(page.Locator($"input[name={CampaignTyped.FormField}]").First).ToBeFocusedAsync();
+
+        await FillAsync(page);
+        await page.Keyboard.PressAsync("Enter");
+
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = CampaignReviewScreen.Title })).ToBeVisibleAsync();
+        await Expect(page.Locator("#abrir")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await ReachAsync(page, "abrir");
+        await page.Keyboard.PressAsync("Enter");
+
+        await Expect(page.GetByText("Aberta em")).ToBeVisibleAsync();
+        await Expect(page.GetByText("0,70")).ToBeVisibleAsync();
+        Assert.Equal(ScreenPaths.Campaign, new Uri(page.Url).AbsolutePath);
+    }
+
+    [Theory]
+    [InlineData("Light")]
+    [InlineData("Dark")]
+    public async Task EveryScreenOfTheCampaignIsAccessible(string named)
+    {
+        var mode = MediaMode.Named(named);
+        await using var tab = await DeclaringAsync();
+        var page = tab.Page;
+        await page.Locator("#conferir").ClickAsync();
+        await Expect(page.Locator(".field__error").First).ToBeVisibleAsync();
+        await AssertAccessibleAsync(page, mode, "campanha-recusada");
+
+        await FillAsync(page);
+        await AssertAccessibleAsync(page, mode, "campanha-declarar");
+        await page.Locator("#conferir").ClickAsync();
+        await Expect(page.Locator("#abrir")).ToBeVisibleAsync();
+        await AssertAccessibleAsync(page, mode, "campanha-conferir");
+
+        await page.Locator("#abrir").ClickAsync();
+        await Expect(page.GetByText("Aberta em")).ToBeVisibleAsync();
+        await AssertAccessibleAsync(page, mode, "campanha-aberta");
+
+        _ = await page.GotoAsync(ScreenPaths.CampaignClose);
+        await Expect(page.Locator("#encerrar")).ToBeVisibleAsync();
+        await AssertAccessibleAsync(page, mode, "campanha-encerrar");
+
+        await page.Locator("#encerrar").ClickAsync();
+        await Expect(page.GetByText("Encerrada em")).ToBeVisibleAsync();
+        await AssertAccessibleAsync(page, mode, "campanha-encerrada");
+    }
+
+    /// <summary>The screen that declares, on the desktop, in a domain with items to annotate and no campaign open.</summary>
+    private async Task<BrowserTab> DeclaringAsync()
+    {
+        _ = await reversal.Case.ConversationAsync("zqx mensagem um");
+        await SeededCampaigns.CloseAsync(reversal.Host.Database.AppConnectionString, 1);
+        return await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.CampaignNew);
+    }
+
+    /// <summary>Fills the declaration by the keyboard alone, from the field that has the focus, and stops on the last choice.</summary>
+    private static async Task FillAsync(IPage page)
+    {
+        await page.Locator($"input[name={CampaignTyped.FormField}]").First.FocusAsync();
+        await page.Keyboard.PressAsync("Space");
+        await CheckAsync(page, CampaignTyped.PeopleField);
+        await TypeAsync(page, CampaignTyped.PairField, "0");
+        await TypeAsync(page, CampaignTyped.FloorField, "0,70");
+        await TypeAsync(page, CampaignTyped.RepeatField, "0");
+        await TypeAsync(page, CampaignTyped.DaysField, "0");
+        await CheckAsync(page, CampaignTyped.CountsField);
+        await CheckAsync(page, CampaignTyped.SuggestionField);
+        await CheckAsync(page, CampaignTyped.StopField);
+    }
+
+    private static async Task CheckAsync(IPage page, string field)
+    {
+        await ReachAsync(page, field);
+        await page.Keyboard.PressAsync("Space");
+    }
+
+    private static async Task TypeAsync(IPage page, string field, string value)
+    {
+        await ReachAsync(page, field);
+        await page.Keyboard.TypeAsync(value);
+    }
+
+    private static async Task ReachAsync(IPage page, string stop)
+    {
+        for (var pressed = 0; pressed < MostStops; pressed++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+            if (await page.EvaluateAsync<string>(Stop) == stop)
+            {
+                return;
+            }
+        }
+
+        Assert.Fail($"The keyboard did not reach {stop}.");
+    }
+
+    private static async Task AssertAccessibleAsync(IPage page, MediaMode mode, string capture)
+    {
+        await ScreenAccessibility.AssertAccessibleAsync(page, mode, capture);
+        await ModeCapture.SaveAsync(page, $"{mode.Slug}-celular", capture);
+    }
+}

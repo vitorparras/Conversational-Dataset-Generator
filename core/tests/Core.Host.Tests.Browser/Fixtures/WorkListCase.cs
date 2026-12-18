@@ -3,6 +3,7 @@ using System.Globalization;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
@@ -34,7 +35,8 @@ internal static class WorkListCase
         Services = (services, _) => services
             .AddSingleton<DomainGrants>(provider => new RegisteredDomainGrants(provider.GetRequiredService<NpgsqlDataSource>()))
             .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
-            .AddSingleton(provider => new WorkList(provider.GetRequiredService<NpgsqlDataSource>(), DraftLifetime)),
+            .AddSingleton(provider => new WorkList(provider.GetRequiredService<NpgsqlDataSource>(), DraftLifetime))
+            .AddSingleton(provider => new Campaigns(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System)),
         Screens = WorkListScreensEndpoint.Map,
         Prepare = async database =>
         {
@@ -49,8 +51,9 @@ internal static class WorkListCase
         var found = await started.Database.FirstColumnAsOwnerAsync($"SELECT id::text FROM public.person WHERE name = '{started.Annotator}'");
         var annotator = long.Parse(found[0], CultureInfo.InvariantCulture);
         await SeededGrants.GrantAsync(started.Database, annotator, Granted, PersonFunctions.Annotation);
-        await SeededAssignments.EveryoneAsync(started.Database, 1);
         await using var source = NpgsqlDataSource.Create(started.Database.AppConnectionString);
+        await SeededAnnotations.VersionAsync(source, 1);
+        await SeededAssignments.EveryoneAsync(started.Database, 1);
         var drafts = new AnnotationDrafts(source, DraftLifetime);
         for (var item = 1; item <= Drafted; item++)
         {

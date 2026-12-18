@@ -95,6 +95,7 @@ internal static class MarkingEndpoint
         AnnotationOutcome.Recorded when row is not null => Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, row.Principal, row.PrincipalDerived)),
         AnnotationOutcome.ItemNotFound => TargetNotFound(),
         AnnotationOutcome.TextChanged => Refused(AnnotationDefect.TextChanged),
+        AnnotationOutcome.NoOpenCampaign => Results.Problem("nenhuma campanha está aberta no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status409Conflict),
         AnnotationOutcome.CorrectedNotFound => Results.Problem(
             "a anotação a corrigir não existe neste alvo do domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
         AnnotationOutcome.AlreadyCorrected => Results.Problem("a anotação a corrigir já foi corrigida; nada foi gravado", statusCode: StatusCodes.Status409Conflict),

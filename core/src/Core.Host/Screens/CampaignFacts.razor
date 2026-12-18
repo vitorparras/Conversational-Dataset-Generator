@@ -1,0 +1,56 @@
+@using System.Globalization
+@using Core.Host.Domains
+@using Core.Persistence.Content.Campaigning
+
+<FactList>
+    <Fact Term="Taxonomia">versão @Version</Fact>
+    <Fact Term="Forma">@BatchDetailTexts.FormNameOf(Declared.Form!)</Fact>
+    <Fact Term="Itens">@Number(Items)</Fact>
+    <Fact Term="Quem anota">@People.Count @(People.Count == 1 ? "pessoa, treinada e qualificada" : "pessoas, treinadas e qualificadas"): @string.Join(", ", People)</Fact>
+    <Fact Term="Em dupla">@Share(Declared.PairPercent)</Fact>
+    <Fact Term="Voltam à mesma pessoa">@Share(Declared.RepeatPercent)@(Declared.RepeatPercent > 0 ? $", depois de {Days(Declared.RepeatDays)}" : null)</Fact>
+    <Fact Term="Conta como divergência">@string.Join(", ", Counted())</Fact>
+    <Fact Term="Sugestão na tela">@(Declared.Suggestion is true ? "Sim" : "Não")</Fact>
+    <Fact Term="Termina">@(Declared.StopOn is { } day ? $"Em {GrantLine.Shown(day)}" : "Com todos os itens decididos")</Fact>
+    <Fact Term="Piso de concordância">@((Declared.FloorPercent!.Value / 100m).ToString("0.00", Format)), só informativo</Fact>
+</FactList>
+<details class="more">
+    <summary>Como as contas são feitas</summary>
+    <p>Coincidência parcial vale a parte comum dividida pelo total marcado. Toda discordância pesa igual. Dois trechos só coincidem com os mesmos limites.</p>
+</details>
+
+@code {
+    private static readonly NumberFormatInfo Format = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
+
+    /// <summary>What is declared, whole: no point of it is missing here.</summary>
+    [Parameter, EditorRequired]
+    public CampaignDeclaration Declared { get; set; } = null!;
+
+    /// <summary>The version of the taxonomy the campaign freezes.</summary>
+    [Parameter, EditorRequired]
+    public string Version { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public long Items { get; set; }
+
+    /// <summary>Who annotates, by name.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> People { get; set; } = [];
+
+    /// <summary>A count as the screens of the campaign write it.</summary>
+    internal static string Number(long count) => count.ToString("N0", Format);
+
+    /// <summary>How many items, in words.</summary>
+    internal static string ItemsOf(long count) => count == 1 ? "1 item" : $"{Number(count)} itens";
+
+    // A share that does not give whole items takes one more.
+    private string Share(int? percent) => percent is > 0 and var share ? $"{share}%: {ItemsOf(((Items * share) + 99) / 100)}" : "Nenhum item";
+
+    private static string Days(int? days) => days == 1 ? "1 dia" : $"{days} dias";
+
+    private IEnumerable<string> Counted()
+    {
+        (bool Counts, string Name)[] points = [(Declared.CountsCategories, "categorias"), (Declared.CountsPrincipal, "principal"), (Declared.CountsAxes, "dimensões")];
+        return points.Where(point => point.Counts).Select(point => point.Name);
+    }
+}

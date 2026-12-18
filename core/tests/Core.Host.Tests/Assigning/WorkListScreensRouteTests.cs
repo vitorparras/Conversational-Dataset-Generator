@@ -5,6 +5,7 @@ using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Screens;
 using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
@@ -110,11 +111,25 @@ public sealed partial class WorkListScreensRouteTests
         var filtered = await PageAsync(host, $"{ScreenPaths.WorkList}?{WorkListScreen.SituationKey}=rascunho", world.Annotator);
 
         Assert.Contains($"<p class=\"empty-state__title\">{WorkListScreen.Nothing}</p>", nothing, StringComparison.Ordinal);
-        Assert.Contains("Os itens chegam quando um lote do domínio é aceito.", nothing, StringComparison.Ordinal);
+        Assert.Contains("Os itens chegam quando uma campanha de que você faz parte abre.", nothing, StringComparison.Ordinal);
         Assert.DoesNotContain("<form class=\"filter\"", nothing, StringComparison.Ordinal);
         Assert.Contains(WorkListScreen.Nothing, start, StringComparison.Ordinal);
         Assert.Contains("Nenhum item com esse filtro.", filtered, StringComparison.Ordinal);
         Assert.Contains("Filtrar (filtro em uso)", filtered, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task WithoutCampaignTheListIsEmptyAndSaysSo()
+    {
+        await using var world = await WorldAsync(items: 1);
+        await AssignAsync(world, 1, world.Annotator);
+        await SeededCampaigns.CloseAsync(world.Database.AppConnectionString, 1);
+        await using var host = await StartAsync(world);
+
+        var page = await PageAsync(host, ScreenPaths.WorkList, world.Annotator);
+
+        Assert.Contains(WorkListScreen.NoCampaign, page, StringComparison.Ordinal);
+        Assert.Empty(Items(page));
     }
 
     [DatabaseFact]
@@ -194,6 +209,7 @@ public sealed partial class WorkListScreensRouteTests
         }
 
         await SeededAnnotations.VersionAsync(world.Source, 1);
+        await SeededCampaigns.CoverAsync(world.Database.AppConnectionString, 1);
         return world;
     }
 
@@ -212,6 +228,7 @@ public sealed partial class WorkListScreensRouteTests
                 .AddSingleton(grants ?? new RegisteredDomainGrants(world.Source))
                 .AddSingleton(new ItemListing(world.Source))
                 .AddSingleton(new PersonRegistry(world.Source))
+                .AddSingleton(new Campaigns(world.Source, TimeProvider.System))
                 .AddSingleton(new WorkList(world.Source, DraftLifetime))
                 .AddSingleton(new DomainListing(world.Source)),
             routes =>

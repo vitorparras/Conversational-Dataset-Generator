@@ -2,6 +2,7 @@ using System.Globalization;
 using Core.Annotation;
 using Core.Host.Marking;
 using Core.Host.Screens;
+using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.People;
@@ -58,7 +59,8 @@ internal static class MarkingScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        return await step(new Reached(desk, new ServedForm(reader, domain, id) { DraftCookie = DraftCookie.NameOf(reader, id) }, outline));
+        var suggests = sources.Campaigns is { } campaigns && await campaigns.SuggestsAsync(new CampaignAct(domain, reader), context.RequestAborted) is true;
+        return await step(new Reached(desk, new ServedForm(reader, domain, id) { DraftCookie = DraftCookie.NameOf(reader, id), Suggests = suggests }, outline));
     }
 
     // The decisions of criterion in force now, in the place of the text of the item, which this address never opens; the form beside them is the one the page already has.
@@ -230,7 +232,7 @@ internal static class MarkingScreensEndpoint
         page.StatusCode = refused.Refused switch
         {
             MarkingForm.Problem.NotRecorded => StatusCodes.Status503ServiceUnavailable,
-            MarkingForm.Problem.AnotherRecorded or MarkingForm.Problem.OtherPageMarked => StatusCodes.Status409Conflict,
+            MarkingForm.Problem.AnotherRecorded or MarkingForm.Problem.OtherPageMarked or MarkingForm.Problem.NoCampaign => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest,
         };
         return page;

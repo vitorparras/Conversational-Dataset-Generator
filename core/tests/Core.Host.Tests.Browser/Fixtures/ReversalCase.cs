@@ -7,6 +7,7 @@ using Core.Host.Marking;
 using Core.Ingestion.Contracts.Reversal;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Reversal;
@@ -86,6 +87,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                         .AddSingleton(new OpenedForms(TimeProvider.System))
                         .AddSingleton(provider => new Annotations(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
+                        .AddSingleton(provider => new Campaigns(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new PersonalDataReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new ItemReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new AnnotationDrafts(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromDays(7))),
@@ -95,6 +97,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                     MarkingScreensEndpoint.Map(routes);
                     MarkingDraftEndpoint.Map(routes);
                     CodebookScreensEndpoint.Map(routes);
+                    CampaignScreensEndpoint.Map(routes);
                     ReportScreensEndpoint.Map(routes);
                     GrantScreensEndpoint.Map(routes);
                     DomainScreensEndpoint.Map(routes);

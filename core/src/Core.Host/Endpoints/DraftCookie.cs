@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using Core.Host.Marking;
-using Core.Platform.Keys;
 
 namespace Core.Host.Endpoints;
 
@@ -16,15 +16,17 @@ internal static class DraftCookie
     /// <summary>How long the page waits for the sending.</summary>
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(2);
 
-    /// <summary>
-    /// The name of the cookie of the person and the item, one for each, since two tabs may mark two items at once and two people may use the same browser; a digest under the key of the
-    /// installation, so the browser shows neither who nor what item.
-    /// </summary>
-    internal static string NameOf(KeyDerivation derivation, long reader, long item) =>
-        Prefix + derivation.Digest("rascunho-cookie", string.Create(CultureInfo.InvariantCulture, $"{reader}/{item}"))[..32];
+    /// <summary>Drawn when the server starts, as the sessions and the sendings awaited live only until it stops; reading the key of the installation for it would cost each page one reading.</summary>
+    private static readonly byte[] Secret = RandomNumberGenerator.GetBytes(32);
 
-    /// <summary>A name of a cookie that no page reads again, for when the key cannot be read: no page then waits for a sending.</summary>
-    internal static string Unread() => Prefix + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+    /// <summary>
+    /// The name of the cookie of the person and the item, one for each, since two tabs may mark two items at once and two people may use the same browser; a digest under a secret of the
+    /// server, so the browser shows neither who nor what item.
+    /// </summary>
+    internal static string NameOf(long reader, long item) => NameOf(Secret, reader, item);
+
+    internal static string NameOf(byte[] secret, long reader, long item) =>
+        Prefix + Convert.ToHexStringLower(HMACSHA256.HashData(secret, Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{reader}/{item}"))))[..32];
 
     /// <summary>Whether what the browser says it sent last of the item arrived, waited for up to the limit; a browser that says nothing has nothing on its way.</summary>
     internal static async Task<bool> ArrivedAsync(HttpContext context, MarkingSources sources, ServedForm target, DraftOrders orders)

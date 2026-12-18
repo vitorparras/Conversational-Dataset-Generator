@@ -45,18 +45,6 @@ internal sealed class ReadingDesk
     internal Task<long> ReadingsAsync(long reader, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken) =>
         new ItemReadings(source).CountAsync(ContentActor.Person(reader), domainId, items, cancellationToken);
 
-    /// <summary>The name of the cookie of the draft of the person and the item; none when the key cannot be read.</summary>
-    internal async Task<string?> DraftCookieAsync(long reader, long item, CancellationToken cancellationToken)
-    {
-        if (startup.GetService<IMasterKeySource>() is not { } keys)
-        {
-            return null;
-        }
-
-        using var reading = await keys.ReadAsync(cancellationToken).ConfigureAwait(false);
-        return reading.Failure is null ? DraftCookie.NameOf(CompositionRoot.DerivationOf(reading), reader, item) : null;
-    }
-
     /// <summary>
     /// The texts of the items given, opened all or nothing, as items that do not exist when one of them is not assigned to the person; none when the key cannot be read, and then
     /// nothing was read.

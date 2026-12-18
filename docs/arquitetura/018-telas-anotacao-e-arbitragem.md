@@ -142,8 +142,9 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   nível gravado.
 - A página recarregada logo depois de uma marca espera por até 2 segundos o último envio da
   anterior, que um cookie da pessoa e do item nomeia sem levar marca. O nome do cookie é um resumo
-  sob a chave da instalação, que não mostra a pessoa nem o item a quem usa o mesmo navegador. Se o
-  envio não chega, ela abre com o aviso "As últimas marcas ainda não chegaram; recarregue."
+  sob um segredo que o servidor sorteia ao iniciar, que não mostra a pessoa nem o item a quem usa o
+  mesmo navegador. Se o envio não chega, ela abre com o aviso "As últimas marcas ainda não
+  chegaram; recarregue."
 - A gravação não espera os envios do rascunho que estão à frente dela.
 
 ## O material inteiro e o escopo na N2 (#129)

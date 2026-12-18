@@ -2,7 +2,8 @@
 
 > Descrição. 2026-10-04.
 > Estado no código: `core/src/Core.Agreement` calcula a concordância observada, por dimensão e de
-> fronteira, o kappa de cada par de pessoas e o alfa da campanha, e nada ainda o chama.
+> fronteira, o kappa de cada par de pessoas e o alfa da campanha, e nada ainda chama essas medidas;
+> o sorteio da dupla, também dele, roda ao abrir a campanha.
 > O resto vem com a [concordância](../roadmap/008-concordancia.md).
 
 Este módulo responde a uma pergunta: este recorte de anotação está bom o suficiente para sair? Ele

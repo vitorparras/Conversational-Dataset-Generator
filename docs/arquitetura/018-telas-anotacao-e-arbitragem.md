@@ -14,7 +14,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 
 | ID | Tela | Função | Mostra | Faz | Fase | Issue |
 |---|---|---|---|---|---|---|
-| N1 | Lista de trabalho | Anotação | Itens atribuídos a quem entrou, com forma, atribuição e situação; rascunhos marcados | Filtra; abre o item | 7 | #619 (dado em #135) |
+| N1 | Lista de trabalho | Anotação | Itens atribuídos a quem entrou, na ordem sorteada, com forma e situação; rascunhos marcados | Filtra; abre o item | 7 | #619 (dado em #135) |
 | N2 | Anotar | Anotação | Texto pseudonimizado, categorias, principal, dimensões, apoio, rascunho, glossário, critérios | Grava a anotação; relata dado pessoal | 7 | #126–#133 |
 | B1 | Fila de arbitragem | Arbitragem | Divergências abertas do domínio | Abre | 8 | #620 (regra #149) |
 | B2 | Arbitrar | Arbitragem | As duas anotações lado a lado, marcações de apoio, sem saber de quem | Resolve; os originais ficam | 8 | #150 |
@@ -29,8 +29,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 
 - `/lista`, só da Anotação do domínio de trabalho; outra função recebe o endereço que não existe.
   Sem domínio concedido, a lista vem vazia e diz por quê.
-- Só os itens atribuídos a quem entrou e ainda não gravados por essa pessoa, o atribuído há mais
-  tempo no alto, 50 por página, cortados no servidor. O filtro (todos, a fazer, rascunho) e a página
+- Só os itens atribuídos a quem entrou e ainda não gravados por essa pessoa, na ordem sorteada para
+  ela, sem data, 50 por página, cortados no servidor. O filtro (todos, a fazer, rascunho) e a página
   ficam no endereço.
 - O item com rascunho dentro do prazo diz "Rascunho" e continua contado entre os itens a fazer. No
   acervo, ele segue sem anotação.
@@ -45,7 +45,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 
 - `/anotar/itens/{id}`, só da Anotação do domínio de trabalho; outra função, item não atribuído a
   quem abre e item fora do acervo aceito do domínio recebem o endereço que não existe. O item que a
-  pessoa já anotou segue aberto a ela.
+  pessoa já anotou segue aberto a ela. A conversa abre inteira a quem tem ao menos um item dela; os
+  itens de outra pessoa são só leitura.
 - A tela tem três peças: a página, a região do texto (`texto`) e o formulário ao lado, fora da
   região. O endereço mostra o contorno do bloco e não abre texto. Bloco, busca, ordem e autoria vão
   por POST, como no acervo, e a região é trocada. O POST reenviado responde 409 e não lê nada.

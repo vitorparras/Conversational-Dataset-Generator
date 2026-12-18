@@ -48,12 +48,13 @@ divergência, que pode ter resolução: outra anotação, com autoria própria, 
 A **campanha** é de um domínio: o que se declarou antes de anotar — a forma do material, as pessoas,
 a dupla, a reapresentação, o que conta como divergência e como ela se arbitra, a sugestão, a parada
 e o piso —, a versão da taxonomia e os itens que entraram. Depois de aberta só muda para encerrada,
-com quantos itens faltavam. A anotação aponta a campanha sob a qual foi feita; a que é anterior a
-qualquer campanha não aponta nenhuma.
+com quantos itens faltavam. Guarda o código sorteado de cada pessoa e de quantos itens a dupla pôde
+sair. A anotação aponta a campanha sob a qual foi feita; a que é anterior a qualquer campanha não
+aponta nenhuma.
 
-A **atribuição** liga uma pessoa a um item que ela anota: quem atribuiu, quando, e quando foi
-removida. O estado do item não é entidade nem campo; sai da contagem de atribuições e anotações —
-ver [anotação](008-modulo-anotacao.md).
+A **atribuição** liga uma pessoa a um item que ela anota numa campanha: a posição na ordem dela, a
+semente do sorteio, quem atribuiu, quando, e quando foi removida. O estado do item não é entidade
+nem campo; sai da contagem de atribuições e anotações — ver [anotação](008-modulo-anotacao.md).
 
 A **decisão de critério** é de um domínio: a pergunta que surgiu ao anotar, o que se decidiu, a
 razão, quem decidiu e o instante em que o banco a gravou, que é quando passa a valer. Não muda nem

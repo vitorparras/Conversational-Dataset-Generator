@@ -34,6 +34,7 @@ public sealed class FreeTextCheckTests
     [Theory]
     [InlineData("000.000.000-00", "número de identificação")]
     [InlineData("zqx@exemplo.invalid", "telefone ou endereço eletrônico")]
+    [InlineData("000.000.000-00\num\fzqx 000.000.000-00\ndois\fzqx 000.000.000-00\ntrês", "número de identificação")]
     public async Task IdentifierIsFoundWithNoNameInTheText(string written, string said)
     {
         var found = await CheckedAsync(AnsweringRecognizer.Finding(), Typed($"zqx {written} zqx", "zqx-livre"));

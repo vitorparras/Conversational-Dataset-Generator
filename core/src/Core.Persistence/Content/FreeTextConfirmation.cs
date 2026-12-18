@@ -40,6 +40,7 @@ internal static class FreeTextConfirmation
         }
     }
 
+    // Two writers at one link repeat its sequence as well as the previous digest, and the server names whichever it checks first.
     private static bool IsConflict(PostgresException refused) =>
-        refused.ConstraintName == CustodyStatements.PreviousDigestConstraint || refused.SqlState == PostgresErrorCodes.SerializationFailure;
+        refused is { SqlState: PostgresErrorCodes.UniqueViolation, TableName: "custody_event" } or { SqlState: PostgresErrorCodes.SerializationFailure };
 }

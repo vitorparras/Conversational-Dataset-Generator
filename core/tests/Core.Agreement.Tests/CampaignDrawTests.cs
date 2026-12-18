@@ -1,0 +1,143 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Core.Agreement.Tests;
+
+/// <summary>Who annotates what in a campaign (docs/arquitetura/008-modulo-anotacao.md): the pairs, the share of each person and the order each one works in.</summary>
+public sealed class CampaignDrawTests
+{
+    private const string Seed = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+    private const string OtherSeed = "ff112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+
+    [Fact]
+    public void SameSeedGivesTheSameDraw()
+    {
+        var first = CampaignDraw.Of(Seed, People(3), Unread(40), 25);
+        var again = CampaignDraw.Of(Seed, People(3), Unread(40), 25);
+        var other = CampaignDraw.Of(OtherSeed, People(3), Unread(40), 25);
+
+        Assert.Equal(first, again);
+        Assert.NotEqual(first, other);
+    }
+
+    [Fact]
+    public void AnyoneRedoesTheDrawFromTheSeed()
+    {
+        var drawn = CampaignDraw.Of(Seed, People(3), Unread(40), 25);
+
+        var pairs = Enumerable.Range(1, 40).OrderBy(item => Digest("pair", item), StringComparer.Ordinal).Take(10).Select(item => (long)item).Order();
+        Assert.Equal(pairs, Paired(drawn));
+        Assert.Equal(drawn[2].OrderBy(item => Digest("order/BBB-222", item), StringComparer.Ordinal), drawn[2]);
+    }
+
+    [Theory]
+    [InlineData(10, 20, 2)]
+    [InlineData(11, 20, 3)]
+    [InlineData(101, 1, 2)]
+    [InlineData(10, 0, 0)]
+    [InlineData(10, 100, 10)]
+    public void ShareIsRoundedUp(int items, int percent, int pairs)
+    {
+        var drawn = CampaignDraw.Of(Seed, People(3), Unread(items), percent);
+
+        Assert.Equal(pairs, Paired(drawn).Count());
+    }
+
+    [Theory]
+    [InlineData(2, 41, 33)]
+    [InlineData(3, 40, 25)]
+    [InlineData(4, 43, 50)]
+    [InlineData(5, 7, 100)]
+    public void NobodyGetsOverOneItemMoreThanAnother(int people, int items, int percent)
+    {
+        var loads = CampaignDraw.Of(Seed, People(people), Unread(items), percent).Values.Select(own => own.Count).ToList();
+
+        Assert.InRange(loads.Max() - loads.Min(), 0, 1);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void PairsAlternate(int people)
+    {
+        var drawn = CampaignDraw.Of(Seed, People(people), Unread(50), 100);
+
+        var together = (from one in drawn.Keys from other in drawn.Keys where one < other select drawn[one].Intersect(drawn[other]).Count()).ToList();
+        Assert.InRange(together.Max() - together.Min(), 0, 1);
+    }
+
+    [Fact]
+    public void EveryItemIsAnnotatedAndNobodyGetsOneTwice()
+    {
+        var drawn = CampaignDraw.Of(Seed, People(3), Unread(40), 25);
+
+        Assert.Equal(Unread(40).Keys.Order(), drawn.Values.SelectMany(own => own).Distinct().Order());
+        Assert.All(drawn.Values, own => Assert.Equal(own.Count, own.Distinct().Count()));
+    }
+
+    [Fact]
+    public void PairsComeOnlyFromItemsTwoPeopleHaveNotRead()
+    {
+        var items = Unread(20);
+        foreach (var item in Enumerable.Range(1, 8))
+        {
+            items[item] = new HashSet<long> { 1, 2 };
+        }
+
+        items[9] = new HashSet<long> { 1 };
+
+        var drawn = CampaignDraw.Of(Seed, People(3), items, 60);
+
+        Assert.Equal(Enumerable.Range(9, 12).Select(item => (long)item), Paired(drawn));
+        Assert.DoesNotContain(9, drawn[1]);
+    }
+
+    [Fact]
+    public void ItemAlreadyReadGoesOnceAndToWhoHasNotReadIt()
+    {
+        var items = Unread(6);
+        items[1] = new HashSet<long> { 1, 2 };
+        items[2] = new HashSet<long> { 1, 2, 3 };
+
+        var drawn = CampaignDraw.Of(Seed, People(3), items, 50);
+
+        Assert.Equal([3], drawn.Where(person => person.Value.Contains(1)).Select(person => person.Key));
+        Assert.Single(drawn, person => person.Value.Contains(2));
+    }
+
+    [Theory]
+    [InlineData(7, 3)]
+    [InlineData(10, 10)]
+    [InlineData(300, 1)]
+    [InlineData(5, 0)]
+    public void LargestPossibleShareIsTheOneThatOpens(int count, int pairable)
+    {
+        var items = Unread(count);
+        foreach (var item in Enumerable.Range(pairable + 1, count - pairable))
+        {
+            items[item] = new HashSet<long> { 1, 2 };
+        }
+
+        var largest = CampaignDraw.LargestShare(CampaignDraw.Pairable(3, items), count);
+
+        Assert.Equal(pairable, CampaignDraw.Pairable(3, items));
+        Assert.InRange(Paired(CampaignDraw.Of(Seed, People(3), items, largest)).Count(), 0, pairable);
+        Assert.Throws<ArgumentOutOfRangeException>(() => CampaignDraw.Of(Seed, People(3), items, largest + 1));
+    }
+
+    [Fact]
+    public void NothingToAnnotateAllowsNoShare() => Assert.Equal(0, CampaignDraw.LargestShare(0, 0));
+
+    private static Dictionary<long, string> People(int count) =>
+        new Dictionary<long, string> { [1] = "CCC-333", [2] = "BBB-222", [3] = "AAA-444", [4] = "EEE-555", [5] = "DDD-666" }.Take(count).ToDictionary();
+
+    private static Dictionary<long, IReadOnlySet<long>> Unread(int count) =>
+        Enumerable.Range(1, count).ToDictionary(item => (long)item, IReadOnlySet<long> (_) => new HashSet<long>());
+
+    private static IEnumerable<long> Paired(IReadOnlyDictionary<long, IReadOnlyList<long>> drawn) =>
+        drawn.Values.SelectMany(own => own).CountBy(item => item).Where(times => times.Value == 2).Select(times => times.Key).Order();
+
+    private static string Digest(string purpose, long item) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{Seed}/{purpose}/{item}"))));
+}

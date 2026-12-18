@@ -196,6 +196,22 @@ public sealed class ItemReportsRefusalTests
         Assert.Equal((ItemDecisionOutcome.NotRecorded, before), (outcome, await world.EverythingAsync()));
     }
 
+    // The report is closed in the transaction by the time the chain refuses the event that closes it.
+    [DatabaseTheory]
+    [InlineData("report_confirmed")]
+    [InlineData("report_rejected")]
+    public async Task ClosingOfTheReportThatTheChainRefusesIsNotRecorded(string step)
+    {
+        await using var world = await ReportedWorld.CreateAsync();
+        _ = await world.ReportAsync(Two);
+        await ReversalReveals.RefuseInTheChainAsync(world.People.Content, step);
+        var before = await world.EverythingAsync();
+
+        var outcome = await world.DecideAsync(step == "report_confirmed" ? Confirmed(Marker, 1) : Rejected(1));
+
+        Assert.Equal((ItemDecisionOutcome.NotRecorded, before), (outcome, await world.EverythingAsync()));
+    }
+
     [DatabaseFact]
     public async Task DecisionOnNothingOfAnItemWithoutReportsIsRefused()
     {

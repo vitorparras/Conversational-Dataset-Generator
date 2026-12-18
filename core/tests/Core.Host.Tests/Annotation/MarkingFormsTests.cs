@@ -1,6 +1,7 @@
 using Core.Annotation;
 using Core.Annotation.Suggesting;
 using Core.Host.Marking;
+using Core.Host.Screens;
 using Core.Persistence.Content;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -130,7 +131,7 @@ public sealed class MarkingFormsTests
         static (bool, string?) StateOf(ServedForm served, bool level) => (served.Read.Of(level).Unkept, served.Read.Of(level).Support);
     }
 
-    // Once one form is recorded, no other goes on from the support of the draft that ended, should the draft no longer be read.
+    // Once one form is recorded, no other goes on from the support of the draft that ended, nor any sending from what was sent of it, should the draft no longer be read.
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -149,9 +150,15 @@ public sealed class MarkingFormsTests
             _ = forms.Issue(served);
         }
 
-        forms.DraftHolds(new ServedForm(1, 2, 3), whole, support: null, recorded.Read);
+        foreach (var level in (bool[])[false, true])
+        {
+            _ = recorded.Read.Of(level).Order.Take(null, recorded.Read.Of(level), MarkingForm.Marked.Nothing with { Whole = level }, [7]);
+        }
+
+        forms.DraftEnded(new ServedForm(1, 2, 3), whole, recorded.Read);
 
         Assert.Equal((false, (string?)null), (other.Read.Of(whole).Unkept, other.Read.Of(whole).Support));
+        Assert.Equal((true, false), (other.Read.Of(whole).Order.Last is null, other.Read.Of(!whole).Order.Last is null));
         Assert.Equal((true, "zqx-antes"), (recorded.Read.Of(whole).Unkept, recorded.Read.Of(whole).Support));
         Assert.All((ServedForm[])[recorded, other], served => Assert.Equal((true, "zqx-antes"), (served.Read.Of(!whole).Unkept, served.Read.Of(!whole).Support)));
     }

@@ -258,6 +258,20 @@ public sealed class DraftOrderTests
         Assert.Null(order.Last);
     }
 
+    // The person recorded at the level, and the draft is over before the database is read again: what each page sent until then is of none.
+    [Fact]
+    public void DraftEndedAtOnceTakesWhatEachPageSentUntilThen()
+    {
+        order.End();
+        _ = order.Take(new(Page, 1), read, Older, [7]);
+
+        order.End();
+
+        Assert.Equal(((DraftOrder.Standing?)null, 1), (order.Last, order.Ends));
+        Assert.True(order.Take(new(Page, 1), read, Newer, [7]).Recorded);
+        Assert.Equal((false, Newer), (order.Take(new(Page, 2), read, Newer, [7]).Recorded, order.Last?.Given));
+    }
+
     // The page was loaded without the last sending of the one before, and recorded: that sending comes only then.
     [Fact]
     public void SendingAwaitedBeforeTheRecordingIsOfNoDraftAfterIt()

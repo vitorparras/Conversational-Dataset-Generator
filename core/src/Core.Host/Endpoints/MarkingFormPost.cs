@@ -37,10 +37,15 @@ internal static class MarkingFormPost
             ? await opened.RecordOnceAsync(content, () => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None))
             : null;
 
-        // The draft of the level recorded is over for the other forms of the person; the one recorded keeps what it held, which the same form sent again is judged by.
+        // The draft of the level recorded is over, in the turn of its sendings, which the page asked next waits for; the recording does not wait for one held on the way.
         if (answer is { Result.Outcome: AnnotationOutcome.Recorded })
         {
-            desk.Forms.DraftHolds(target, given.Whole, support: null, desk.Forms.Of(opened.Load, target)?.Read);
+            var recorded = desk.Forms.Of(opened.Load, target)?.Read;
+            _ = forms.KeepingAsync(target.Reader, target.Item, () =>
+            {
+                desk.Forms.DraftEnded(target, given.Whole, recorded);
+                return Task.FromResult(true);
+            });
         }
 
         if (answer is { Result.Outcome: AnnotationOutcome.Recorded, Row: { } row } && !(opened.Content == content && HoldsSupport(row, given, MarkingSupport.ReadOf(sources, target, form), form)))

@@ -46,18 +46,27 @@ internal sealed class DraftOrder
     internal void Follow(Recordings now, bool drafted)
     {
         recorded = now;
+        if (StandingAt(now, drafted) is { } standing)
+        {
+            Last = standing with { After = standing.After ?? now };
+        }
+        else
+        {
+            End();
+        }
+    }
+
+    /// <summary>Ends the draft at once, as the person recorded at its level: what each page had sent until then is of no draft any more.</summary>
+    internal void End()
+    {
         if (Last is null)
         {
             return;
         }
 
-        Last = StandingAt(now, drafted) is { } standing ? standing with { After = standing.After ?? now } : null;
-        if (Last is null)
-        {
-            recordedOf = lastOf.Copy();
-            shown.Clear();
-            Ends++;
-        }
+        (Last, recordedOf) = (null, lastOf.Copy());
+        shown.Clear();
+        Ends++;
     }
 
     /// <summary>The draft the database keeps stands when no sending of it is remembered, as after a restart, so that the next one is joined to it.</summary>

@@ -46,6 +46,14 @@ internal sealed class MarkingForms
         }
     }
 
+    /// <summary>Ends the draft of the level given, as the person recorded at it: no form goes on from its support, nor any sending from what was sent of it, should the draft no
+    /// longer be read. The form recorded keeps what it held, which the same form sent again is judged by.</summary>
+    internal void DraftEnded(ServedForm target, bool whole, ReadItems? recorded)
+    {
+        DraftHolds(target, whole, support: null, recorded);
+        recorded?.Of(whole).Order.End();
+    }
+
     /// <summary>Records the annotation once for the load, however many times the same one is sent with it; a load no longer known is refused.</summary>
     internal Task<MarkingAnswer> RecordOnceAsync(string? load, ServedForm asked, AnnotationRow row, SelectedSpan? selected, Func<Task<MarkingAnswer>> record) =>
         loads.Of(load, asked) is { } served ? served.Markings.RecordOnceAsync(row, selected, record) : Task.FromResult(new MarkingAnswer(AnnotationDefect.LoadRefused, null));

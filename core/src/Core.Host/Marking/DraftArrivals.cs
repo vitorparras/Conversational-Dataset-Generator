@@ -5,7 +5,7 @@ internal sealed class DraftArrivals
 {
     private readonly Lock turn = new();
 
-    private readonly Dictionary<string, long> lastOf = [];
+    private readonly RecentPages<long> lastOf = new();
 
     private TaskCompletionSource next = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -21,7 +21,7 @@ internal sealed class DraftArrivals
         TaskCompletionSource arrived;
         lock (turn)
         {
-            lastOf[place.Page] = Math.Max(place.Number, lastOf.GetValueOrDefault(place.Page));
+            lastOf.Set(place.Page, lastOf.TryGetValue(place.Page, out var before) ? Math.Max(place.Number, before) : place.Number);
             (arrived, next) = (next, new(TaskCreationOptions.RunContinuationsAsynchronously));
         }
 

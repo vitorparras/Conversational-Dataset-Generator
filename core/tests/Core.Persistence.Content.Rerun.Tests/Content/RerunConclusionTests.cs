@@ -46,6 +46,25 @@ public sealed class RerunConclusionTests : IClassFixture<RerunDatabase>
         Assert.Null(await rerun.Queue.ProgressAsync(ContentActor.Of(SystemWork.GuaranteeCheck), rerun.DomainId, long.MaxValue, Token));
     }
 
+    [DatabaseFact]
+    public async Task RefusalAtTheLastHoldThatTheChainDoesNotTakeLeavesTheItemNotRefused()
+    {
+        await using var own = new RerunDatabase();
+        var rerun = await own.CaseAsync();
+        _ = await rerun.ItemAsync(Sanitized);
+        var requested = await rerun.RequestAsync();
+        for (var hold = 0; hold < SanitizationReruns.Tries; hold++)
+        {
+            _ = await rerun.TakenAsync();
+            rerun.Clock.Advance(SanitizationReruns.Hold + TimeSpan.FromSeconds(1));
+        }
+
+        await rerun.ResanitizationsAlwaysConflictAsync();
+
+        Assert.Null(await rerun.Queue.TakeAsync(rerun.DomainId, RerunCase.Target, Token));
+        Assert.Empty((await rerun.ProgressAsync(requested.RerunId!.Value)).Refusals);
+    }
+
     // The chain breaks after the item was read for the service, so the refusal comes from the event of the end and not from the one of the reading.
     [DatabaseFact]
     public async Task EndTheChainRefusesAfterTheItemWasReadIsNotRecordedAndWritesNothing()

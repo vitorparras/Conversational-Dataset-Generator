@@ -39,9 +39,12 @@ internal static class ChainContention
         finally
         {
             release.SetResult();
-            _ = await holder;
+
+            // It ends the event without throwing, which would take the place of what the wait failed with.
+            _ = await Task.WhenAny(holder);
         }
 
+        _ = await holder;
         return await writing;
     }
 

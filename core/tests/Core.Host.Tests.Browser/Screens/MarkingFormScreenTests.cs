@@ -204,11 +204,14 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "anotacao-sem-motivo");
     }
 
-    [Fact]
-    public async Task BarNeverCoversWhatHasTheFocusOnThePhone()
+    // Below 30rem of height, as on a phone on its side or with the keyboard open, the bar stays in the form instead of at the foot of the window.
+    [Theory]
+    [InlineData(EmptyingPages.PhoneHeight)]
+    [InlineData(440)]
+    public async Task BarNeverCoversWhatHasTheFocusOnThePhone(int height)
     {
         await using var tab = await OpenAsync();
-        await tab.Page.SetViewportSizeAsync(EmptyingPages.PhoneWidth, EmptyingPages.PhoneHeight);
+        await tab.Page.SetViewportSizeAsync(EmptyingPages.PhoneWidth, height);
         await tab.Page.GetByRole(AriaRole.Searchbox, new() { Name = "Buscar no material" }).FocusAsync();
 
         var reached = await FocusedAsync(tab.Page, "Tab");

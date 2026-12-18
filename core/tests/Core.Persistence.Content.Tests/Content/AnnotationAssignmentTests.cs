@@ -2,6 +2,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
+using Npgsql;
 
 namespace Core.Persistence.Tests.Content;
 
@@ -13,11 +14,6 @@ namespace Core.Persistence.Tests.Content;
 public sealed class AnnotationAssignmentTests
 {
     private const string Written = "SELECT (SELECT count(*) FROM content.annotation) + (SELECT count(*) FROM public.custody_event WHERE step = 'annotation_recorded')";
-
-    private const string ConflictAtTheCommit =
-        "CREATE FUNCTION public.zqx_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '40001'; END $f$; "
-        + "CREATE CONSTRAINT TRIGGER zqx_refuses AFTER INSERT ON public.custody_event DEFERRABLE INITIALLY DEFERRED "
-        + "FOR EACH ROW WHEN (NEW.step = 'assignment_made') EXECUTE FUNCTION public.zqx_refuses()";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -96,18 +92,39 @@ public sealed class AnnotationAssignmentTests
         Assert.Empty(await world.MineAsync(world.Second));
     }
 
-    [DatabaseFact]
-    public async Task AssignmentThatMeetsAConflictAtTheCommitIsNotRecorded()
+    [DatabaseTheory]
+    [InlineData("40001", CustodyOutcome.Conflict)]
+    [InlineData("CE002", CustodyOutcome.ChainBroken)]
+    public async Task AssignmentTheChainRefusesAtTheCommitIsNotRecorded(string sqlState, CustodyOutcome refusal)
     {
         await using var world = await AssignmentWorld.CreateAsync();
         var item = await world.ItemAsync();
-        _ = await world.Content.AsSuperuserAsync(ConflictAtTheCommit);
+        _ = await world.Content.AsSuperuserAsync(RefusedAtTheCommit(sqlState));
 
         var assigned = await world.AssignAsync(item, world.First);
 
-        Assert.Equal((AssignmentOutcome.NotRecorded, CustodyOutcome.Conflict), (assigned.Outcome, assigned.Refusal?.Outcome));
+        Assert.Equal((AssignmentOutcome.NotRecorded, refusal), (assigned.Outcome, assigned.Refusal?.Outcome));
         Assert.Empty(await world.MineAsync(world.First));
     }
+
+    [DatabaseFact]
+    public async Task AssignmentTheDatabaseRefusesForAnotherReasonIsNotToldAsABrokenChain()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await world.ItemAsync();
+        _ = await world.Content.AsSuperuserAsync(RefusedAtTheCommit(PostgresErrorCodes.CheckViolation));
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AssignAsync(item, world.First));
+
+        Assert.Equal(PostgresErrorCodes.CheckViolation, refused.SqlState);
+        Assert.Empty(await world.MineAsync(world.First));
+    }
+
+    private static string RefusedAtTheCommit(string sqlState) =>
+        "CREATE FUNCTION public.zqx_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + $"BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '{sqlState}'; END $f$; "
+        + "CREATE CONSTRAINT TRIGGER zqx_refuses AFTER INSERT ON public.custody_event DEFERRABLE INITIALLY DEFERRED "
+        + "FOR EACH ROW WHEN (NEW.step = 'assignment_made') EXECUTE FUNCTION public.zqx_refuses()";
 
     private static Task<AnnotationResult> RecordAsync(AssignmentWorld world, AnnotationRow row) => SeededAnnotations.TryRecordAsync(world.Content.DataSource, row);
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Persistence.Content.Reading;
 
 namespace Core.Host.Marking;
@@ -34,6 +35,14 @@ internal static class MaterialBlocks
         ArgumentNullException.ThrowIfNull(parts);
         var at = parts.ToList().FindIndex(part => part.ItemId == item);
         return at < 0 ? 1 : (at / Size) + 1;
+    }
+
+    /// <summary>The first block that holds any of the items; nothing when the items shown hold none of them.</summary>
+    internal static int? FirstOf(IReadOnlyList<MaterialPart> parts, IReadOnlySet<string> items)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        var at = parts.ToList().FindIndex(part => items.Contains(part.ItemId.ToString(CultureInfo.InvariantCulture)));
+        return at < 0 ? null : (at / Size) + 1;
     }
 
     /// <summary>Whether the items hold more texts than one search opens; an emptied item is not opened, so it does not count.</summary>

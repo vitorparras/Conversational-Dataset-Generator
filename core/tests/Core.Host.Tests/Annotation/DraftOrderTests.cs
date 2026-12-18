@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Host.Marking;
 using Core.Host.Screens;
 
@@ -257,6 +258,20 @@ public sealed class DraftOrderTests
         Assert.Null(order.Last);
     }
 
+    // The person recorded at the level, and the draft is over before the database is read again: what each page sent until then is of none.
+    [Fact]
+    public void DraftEndedAtOnceTakesWhatEachPageSentUntilThen()
+    {
+        order.End();
+        _ = order.Take(new(Page, 1), read, Older, [7]);
+
+        order.End();
+
+        Assert.Equal(((DraftOrder.Standing?)null, 1), (order.Last, order.Ends));
+        Assert.True(order.Take(new(Page, 1), read, Newer, [7]).Recorded);
+        Assert.Equal((false, Newer), (order.Take(new(Page, 2), read, Newer, [7]).Recorded, order.Last?.Given));
+    }
+
     // The page was loaded without the last sending of the one before, and recorded: that sending comes only then.
     [Fact]
     public void SendingAwaitedBeforeTheRecordingIsOfNoDraftAfterIt()
@@ -281,6 +296,38 @@ public sealed class DraftOrderTests
 
         Assert.False(order.Take(new(Page, 1), read, Older, [7]).Recorded);
         Assert.Equal([7], order.Take(new(Page, 2), read, Older, [7]).Seen);
+    }
+
+    [Fact]
+    public void SendingAwaitedLongestAgoIsForgottenBeyondTheLimit()
+    {
+        order.Follow(Nothing, drafted: false);
+        order.Await(new(Page, 2), Nothing);
+        order.Await(new(Other, 2), Nothing);
+        foreach (var page in Enumerable.Range(0, RecentPages<long>.Limit - 1))
+        {
+            order.Await(new(string.Create(CultureInfo.InvariantCulture, $"zqx-mais-{page}"), 1), Nothing);
+        }
+
+        order.Follow(new(5, 5), drafted: false);
+
+        Assert.True(order.Take(new(Other, 1), read, Older, [7]).Recorded);
+        Assert.False(order.Take(new(Page, 1), read, Older, [7]).Recorded);
+    }
+
+    // Only the pages that sent most lately are remembered, so a person who loads the item again and again keeps no more of them.
+    [Fact]
+    public void PageThatSentLongestAgoIsForgottenBeyondTheLimit()
+    {
+        _ = order.Take(new(Page, 2), read, Newer, [7]);
+        _ = order.Take(new(Other, 2), read, Newer, [8]);
+        foreach (var page in Enumerable.Range(0, RecentPages<long>.Limit - 1))
+        {
+            _ = order.Take(new(string.Create(CultureInfo.InvariantCulture, $"zqx-mais-{page}"), 1), read, Newer, [9]);
+        }
+
+        Assert.True(order.Take(new(Other, 1), read, Older, [8]).Late);
+        Assert.False(order.Take(new(Page, 1), read, Older, [7]).Late);
     }
 
     [Fact]

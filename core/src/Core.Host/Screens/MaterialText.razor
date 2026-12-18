@@ -6,7 +6,6 @@
 <Region Id="@RegionId" Focus="@($"#{HeadingId}")">
     <section aria-labelledby="@HeadingId">
         <h2 id="@HeadingId" tabindex="-1">Bloco @Shown.Block de @Count</h2>
-        <ScopeNote Shown="Shown.Scope" />
         @if (Form?.Unkept is true)
         {
             <Notice Kind="Notice.Tone.Error">@Unkept</Notice>
@@ -16,6 +15,10 @@
             <PageDomain />
             <TextFields Shown="Shown" />
             <input type="hidden" name="@BlockKey" value="@Shown.Block.ToString(CultureInfo.InvariantCulture)" />
+            @foreach (var part in Block)
+            {
+                <input type="hidden" name="@OpenKey" value="@part.ItemId.ToString(CultureInfo.InvariantCulture)" />
+            }
             <Field Id="texto-busca" Name="@SearchKey" Type="search" Caption="Buscar no material" Value="@Shown.Search" Autocomplete="off" />
             <Field Id="texto-ordem" Name="@OrderKey" Caption="Ordem" Options="Orders" Value="@(Shown.ByNewest ? NewestFirst : "")" />
             @if (Shown.Authors.Count > 0)
@@ -107,6 +110,10 @@
     internal const string RegionId = "texto";
 
     internal const string BlockKey = "bloco";
+
+    /// <summary>The items of the block the search is asked from, which another order or author puts in another block.</summary>
+    internal const string OpenKey = "aberto";
+
     internal const string SearchKey = "busca";
     internal const string OrderKey = "ordem";
     internal const string AuthorKey = "autor";

@@ -115,6 +115,12 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
 
         await Expect(tab.Page.Locator("#sair")).ToBeInViewportAsync(new() { Ratio = 1 });
         await Expect(tab.Page.Locator("#cabecalho-menu .header__account")).ToBeInViewportAsync(new() { Ratio = 1 });
+
+        await tab.Page.Locator("#cabecalho-fechar").ClickAsync();
+
+        await Expect(tab.Page.Locator("#cabecalho-menu")).ToBeHiddenAsync();
+        await Expect(tab.Page.Locator("#cabecalho-fechar")).ToBeHiddenAsync();
+        await Expect(tab.Page.Locator("#cabecalho-abrir")).ToBeInViewportAsync(new() { Ratio = 1 });
     }
 
     [Fact]

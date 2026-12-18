@@ -37,13 +37,21 @@ internal sealed class MarkingForms
     internal Task<MarkingAnswer>? RecordedOf(string? load, ServedForm asked, AnnotationRow row, SelectedSpan? selected) => loads.Of(load, asked)?.Markings.Of(row, selected);
 
     /// <summary>Tells every form the person has of the target what its draft of the level given now holds of the support, so that none goes on from an older one when the draft cannot be read; what a form had
-    /// sent and was not kept is in it, since each sending goes on from the one before.</summary>
-    internal void DraftHolds(ServedForm target, bool whole, string? support)
+    /// sent and was not kept is in it, since each sending goes on from the one before. The form given apart, when one is, is left as it was.</summary>
+    internal void DraftHolds(ServedForm target, bool whole, string? support, ReadItems? apart = null)
     {
-        foreach (var read in loads.AllOf(target).Select(served => served.Form.Read.Of(whole)))
+        foreach (var read in loads.AllOf(target).Where(served => !ReferenceEquals(served.Form.Read, apart)).Select(served => served.Form.Read.Of(whole)))
         {
             (read.Unkept, read.Support) = (false, support);
         }
+    }
+
+    /// <summary>Ends the draft of the level given, as the person recorded at it: no form goes on from its support, nor any sending from what was sent of it, should the draft no
+    /// longer be read. The form recorded keeps what it held, which the same form sent again is judged by.</summary>
+    internal void DraftEnded(ServedForm target, bool whole, ReadItems? recorded)
+    {
+        DraftHolds(target, whole, support: null, recorded);
+        recorded?.Of(whole).Order.End();
     }
 
     /// <summary>Records the annotation once for the load, however many times the same one is sent with it; a load no longer known is refused.</summary>
@@ -60,6 +68,9 @@ internal sealed class MarkingForms
 /// <param name="Batch">The conversation the form is of, which is a batch; none when it is of an item.</param>
 internal sealed record ServedForm(long Reader, int Domain, long? Item, long? Batch = null)
 {
+    /// <summary>The name of the cookie of the draft of the person and the item, which the screen gives; none from anywhere else.</summary>
+    public string? DraftCookie { get; init; }
+
     /// <summary>The clearance of the text of the item when the form was opened, which a span is written with; none when there was no text to read.</summary>
     public long? Clearance { get; init; }
 

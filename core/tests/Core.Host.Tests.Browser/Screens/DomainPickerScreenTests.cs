@@ -69,7 +69,7 @@ public sealed class DomainPickerScreenTests(BrowserFixture browser, DomainWorkHo
                 const style = getComputedStyle(header);
                 const edge = header.getBoundingClientRect().right - parseFloat(style.paddingRight);
                 const pieces = [...document.querySelectorAll('.header > *, .header__menu > *')]
-                    .filter(piece => !piece.matches('.header__menu, .nav, .header__name, .header__toggle, .header__demo') && piece.getClientRects().length > 0)
+                    .filter(piece => !piece.matches('.header__menu, .nav, .header__name, .header__toggle, .header__close, .header__demo') && piece.getClientRects().length > 0)
                     .map(piece => piece.getBoundingClientRect());
                 const lines = new Map();
                 for (const box of pieces) {
@@ -100,6 +100,23 @@ public sealed class DomainPickerScreenTests(BrowserFixture browser, DomainWorkHo
         await Expect(said).ToHaveTextAsync($"Domínio: {DomainWorkCase.Annotated}");
         Assert.True(await tab.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
         await RealBackgroundContrast.AssertAaAsync(tab.Page);
+
+        await tab.Page.Locator("#cabecalho-abrir").ClickAsync();
+
+        await Expect(tab.Page.Locator("#dominio")).ToBeVisibleAsync();
+        await Expect(said).ToBeHiddenAsync();
+    }
+
+    // Opened by the address, as it is when the script does not arrive, the menu shows the selector, and the words give it the place.
+    [Fact]
+    public async Task ActiveDomainIsSaidOnceInTheMenuOfAPhoneWhenTheScriptNeverArrives()
+    {
+        await using var tab = await SignedInAsync(work.Host.Annotator);
+        await tab.Page.SetViewportSizeAsync(390, 844);
+        await tab.DropFirstAsync("**/screens/client.js");
+        _ = await tab.Page.ReloadAsync();
+        var said = tab.Page.Locator("#cabecalho-dominio");
+        await Expect(said).ToBeVisibleAsync();
 
         await tab.Page.Locator("#cabecalho-abrir").ClickAsync();
 

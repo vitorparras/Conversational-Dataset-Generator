@@ -11,7 +11,7 @@ internal static class MarkingFormPage
         opening is not null
         && sources is { Marking: { } desk, Opened: { } forms } && desk.InForce.Of(target.Domain) is { Taxonomy: var taxonomy }
         && forms.Of(opening, target) is { Recorded: false } opened && desk.Forms.Of(opened.Load, target) is { } served
-            ? new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Suggestion = served.Suggestion, Read = served.Read }
+            ? new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Suggestion = served.Suggestion, Read = served.Read, DraftCookie = target.DraftCookie }
             : Open(sources, target);
 
     /// <summary>A form opened now for the person, the domain and the item given; none when the domain has no taxonomy loaded.</summary>
@@ -24,6 +24,6 @@ internal static class MarkingFormPage
 
         var suggestion = desk.Mechanism.Suggest(taxonomy);
         var served = target with { Suggestion = suggestion, Version = suggestion is null ? null : desk.Mechanism.Version, Read = new ReadItems() };
-        return new MarkingForm.View(target.Item ?? 0, taxonomy, forms.Open(target, desk.Forms.Issue(served))) { Suggestion = suggestion, Read = served.Read };
+        return new MarkingForm.View(target.Item ?? 0, taxonomy, forms.Open(target, desk.Forms.Issue(served))) { Suggestion = suggestion, Read = served.Read, DraftCookie = target.DraftCookie };
     }
 }

@@ -2,11 +2,12 @@
 
 @if (Shown is { } view)
 {
-    <p id="@Id" class="status" role="status">@Said(view)</p>
+    <p id="@Id" class="status" role="status" data-live>@Said(view)</p>
 }
 
 @code {
-    /// <summary>The scope the core would record for the block of the item and for the whole material, which the person reads and never fills.</summary>
+    /// <summary>The scope the core would record for the block of the item and for the whole material, which the person reads and never fills. It stands outside the region of the text, so
+    /// that a swap changes its words in place and a screen reader says them.</summary>
     internal const string Id = "texto-escopo";
 
     internal const string NeighbourRead = "contexto vizinho consultado";

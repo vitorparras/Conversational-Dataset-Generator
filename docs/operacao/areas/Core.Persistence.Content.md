@@ -44,3 +44,6 @@
   texto neles não se marca entre si e a marca chega no próximo lote, sem falha nem duplicata
   (`ON CONFLICT DO NOTHING`). O tamanho gravado, `Length`, e o instante, `SaidAt`, valem em
   pontos de código e em microssegundos.
+  Mutantes equivalentes: em `ContentActor.Person`, a guarda do identificador, porque
+  `CustodyAuthor.Person` faz a mesma, com o mesmo nome; em `Annotations.RefusalOf`, a chave
+  estrangeira da corrigida, porque o gatilho de inserção da anotação recusa antes dela

@@ -13,3 +13,7 @@
   teto da 017. Projeto de teste próprio: `Core.Persistence.Content.Reading.Tests`.
   Inteira, passou dos 20 min na noturna (run 46761149086): 11,3 min de preparo, 7 deles na
   cobertura dos 711 testes, e 72 mutantes de uns 19 s; com 6 partes, cada uma fica com uns 12.
+  Mutantes equivalentes: em `AnnotatedSpanReader.ResolvedAsync` e `MaterialOutlineReader.ReadAsync`,
+  a guarda de `actor` nulo, porque `ContentTransaction.BeginAsync` recusa o mesmo argumento com o
+  mesmo nome; em `ProtectedContentReader.AccommodationOfAsync`, o `<` no lugar do `<=`, porque
+  nenhuma consulta tem a contagem de colunas que os separa

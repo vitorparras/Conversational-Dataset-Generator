@@ -220,4 +220,10 @@ public enum CustodyStep
 
     /// <summary>A report of personal data was found not to be one, by who curates the domain, with the same reference; the text stays as it was.</summary>
     ReportRejected,
+
+    /// <summary>A campaign was declared and opened by who curates the domain; the item is the campaign.</summary>
+    CampaignOpened,
+
+    /// <summary>The open campaign was closed by who curates the domain; the item is the campaign.</summary>
+    CampaignClosed,
 }

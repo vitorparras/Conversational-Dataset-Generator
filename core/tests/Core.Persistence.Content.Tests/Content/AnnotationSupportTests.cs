@@ -260,8 +260,8 @@ public sealed class AnnotationSupportTests
     private static string Insert(long author, long item, string whole) => string.Create(
         CultureInfo.InvariantCulture,
         $"INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance, "
-        + $"scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read, support_whole) VALUES (1, {author}, '{SeededAnnotations.Version}', 'item', {item}, 'decided', "
-        + $"'zqx-cat-a', 'zqx-cat-a', false, 'zqx-eixo/alto', 'created', {item}, {item}, false, 1, {whole}); "
+        + $"scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read, support_whole, campaign_id) VALUES (1, {author}, '{SeededAnnotations.Version}', 'item', {item}, 'decided', "
+        + $"'zqx-cat-a', 'zqx-cat-a', false, 'zqx-eixo/alto', 'created', {item}, {item}, false, 1, {whole}, {SeededAnnotations.OpenCampaign}); "
         + $"INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) "
         + $"SELECT {author}, 'annotation', max(id), 'annotation_recorded', 'administrative_act' FROM content.annotation");
 }

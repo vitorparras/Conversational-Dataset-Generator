@@ -72,6 +72,15 @@ public static class ContentColumns
     /// <summary>The table of the drafts, what a person marked and has not recorded: identifiers of the taxonomy and of the target, never a word of the material.</summary>
     public static string AnnotationDraft => "annotation_draft";
 
+    /// <summary>The table of the campaigns, what each declared and when it opened and closed: numbers and words of closed lists, never a word of the material.</summary>
+    public static string Campaign => "campaign";
+
+    /// <summary>The table of who annotates in each campaign.</summary>
+    public static string CampaignPerson => "campaign_person";
+
+    /// <summary>The table of the items of each campaign.</summary>
+    public static string CampaignItem => "campaign_item";
+
     /// <summary>The table of the reports of personal data: identifiers, limits, a motive of a closed list and the decision, never a word of the material.</summary>
     public static string PersonalDataReport => "personal_data_report";
 
@@ -370,6 +379,37 @@ public static class ContentColumns
         new(Annotation, "scope_neighbour_read", ClearKind.Flag),
         new(Annotation, "scope_items_read", ClearKind.Epoch),
         new(Annotation, "support_whole", ClearKind.Flag),
+        new(Annotation, "campaign_id", ClearKind.Identifier),
+        new(Campaign, "id", ClearKind.Identifier),
+        new(Campaign, "domain_id", ClearKind.Domain),
+        new(Campaign, "taxonomy_version", ClearKind.Motive),
+        new(Campaign, "form", ClearKind.Status),
+        new(Campaign, "pair_percent", ClearKind.Epoch),
+        new(Campaign, "repeat_percent", ClearKind.Epoch),
+        new(Campaign, "repeat_days", ClearKind.Epoch),
+        new(Campaign, "counts_categories", ClearKind.Flag),
+        new(Campaign, "counts_principal", ClearKind.Flag),
+        new(Campaign, "counts_axes", ClearKind.Flag),
+        new(Campaign, "boundary_tolerance", ClearKind.Epoch),
+        new(Campaign, "credit", ClearKind.Status),
+        new(Campaign, "distance", ClearKind.Status),
+        new(Campaign, "suggestion", ClearKind.Flag),
+        new(Campaign, "stop", ClearKind.Status),
+        new(Campaign, "stop_on", ClearKind.Day),
+        new(Campaign, "floor_percent", ClearKind.Epoch),
+        new(Campaign, "seed", ClearKind.Motive),
+        new(Campaign, "opened_by", ClearKind.Identifier),
+        new(Campaign, "opened_at", ClearKind.Moment),
+        new(Campaign, "closed_by", ClearKind.Identifier),
+        new(Campaign, "closed_at", ClearKind.Moment),
+        new(CampaignPerson, "id", ClearKind.Identifier),
+        new(CampaignPerson, "domain_id", ClearKind.Domain),
+        new(CampaignPerson, "campaign_id", ClearKind.Identifier),
+        new(CampaignPerson, "person_id", ClearKind.Identifier),
+        new(CampaignItem, "id", ClearKind.Identifier),
+        new(CampaignItem, "domain_id", ClearKind.Domain),
+        new(CampaignItem, "campaign_id", ClearKind.Identifier),
+        new(CampaignItem, "item_id", ClearKind.Identifier),
         new(AnnotationStale, "id", ClearKind.Identifier),
         new(AnnotationStale, "domain_id", ClearKind.Domain),
         new(AnnotationStale, "annotation_id", ClearKind.Identifier),

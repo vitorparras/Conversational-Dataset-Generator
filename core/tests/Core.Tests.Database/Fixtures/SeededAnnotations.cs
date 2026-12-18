@@ -12,10 +12,13 @@ internal static class SeededAnnotations
     /// <summary>The name of the version every annotation of these worlds labels with.</summary>
     public const string Version = "ensaio-1";
 
+    /// <summary>The campaign open in the domain declared, as a value of the insertion of an annotation.</summary>
+    public const string OpenCampaign = "(SELECT c.id FROM content.campaign c WHERE c.closed_at IS NULL)";
+
     private const string Insert =
         "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance, "
-        + "scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read, support_whole) "
-        + "VALUES (@domain, @author, '" + Version + "', 'item', @item, 'decided', @category, @category, false, 'zqx-eixo/alto', 'created', @item, @item, false, 1, true) RETURNING id";
+        + "scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read, support_whole, campaign_id) "
+        + "VALUES (@domain, @author, '" + Version + "', 'item', @item, 'decided', @category, @category, false, 'zqx-eixo/alto', 'created', @item, @item, false, 1, true, " + OpenCampaign + ") RETURNING id";
 
     private const string Event =
         "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) VALUES (@author, 'annotation', @annotation, 'annotation_recorded', 'administrative_act')";
@@ -29,10 +32,11 @@ internal static class SeededAnnotations
         Assert.Null(refused);
     }
 
-    /// <summary>Records, as its author, the annotation of the item with the category given, and answers its identifier.</summary>
+    /// <summary>Records, as its author, the annotation of the item with the category given, in the campaign that covers it, and answers its identifier.</summary>
     public static async Task<long> RecordAsync(NpgsqlDataSource app, int domainId, long author, long item, string category = "zqx-cat-a")
     {
         var token = TestContext.Current.CancellationToken;
+        await SeededCampaigns.CoverAsync(app.ConnectionString, domainId);
         await using var transaction = await ContentTransaction.BeginAsync(app, ContentActor.Person(author), domainId, token);
         await using var insert = transaction.CreateCommand(Insert);
         _ = insert.Parameters.AddWithValue("domain", domainId);
@@ -62,7 +66,11 @@ internal static class SeededAnnotations
     /// <summary>The scope of who opened the item alone, a block of its own; of the whole material, with one item read, when no item is given.</summary>
     public static AnnotationScope ScopeOf(long? item) => new(item, item, item is null ? null : false, ItemsRead: 1);
 
-    /// <summary>Records the annotation given by the piece of production, which asks for the assignment of its target, and answers what became of it.</summary>
-    public static Task<AnnotationResult> TryRecordAsync(NpgsqlDataSource app, AnnotationRow row) =>
-        new Annotations(app, TimeProvider.System).RecordAsync(row, TestContext.Current.CancellationToken);
+    /// <summary>Records the annotation given, in the campaign that covers it, by the piece of production, which asks for the assignment of its target, and answers what became of it.</summary>
+    public static async Task<AnnotationResult> TryRecordAsync(NpgsqlDataSource app, AnnotationRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        await SeededCampaigns.CoverAsync(app.ConnectionString, row.DomainId);
+        return await new Annotations(app, TimeProvider.System).RecordAsync(row, TestContext.Current.CancellationToken);
+    }
 }

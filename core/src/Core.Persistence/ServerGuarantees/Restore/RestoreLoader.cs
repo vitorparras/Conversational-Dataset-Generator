@@ -31,7 +31,8 @@ public sealed class RestoreLoader
         .Append("content.replication_occurrence").Append("content.replication_mark")
         .Append("content.marker_in_use").Append("content.item_marker").Append("content.sanitization_rerun").Append("content.sanitization_rerun_item")
         .Append("content.date_shift").Append("content.reversal_request").Append("content.reversal_authorization").Append("content.reversal_revelation")
-        .Append("content.taxonomy_version").Append("content.annotation").Append("content.annotation_stale").Append("content.annotation_support").Append("content.assignment")
+        .Append("content.taxonomy_version").Append("content.campaign").Append("content.campaign_person").Append("content.campaign_item")
+        .Append("content.annotation").Append("content.annotation_stale").Append("content.annotation_support").Append("content.assignment")
         .Append("content.criterion_decision").Append("content.glossary_entry").Append("content.personal_data_report")
         .Append("content.glossary_doubt");
 

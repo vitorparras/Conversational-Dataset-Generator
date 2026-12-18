@@ -17,8 +17,8 @@ public sealed class AnnotationTableTests
     private const string WrittenOnce = "CE006";
     private const string WithoutEvent = "CE005";
 
-    private const string ScopeColumns = "scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read, support_whole) ";
-    private const string ScopeValues = "@item, @item, false, 1, true) ";
+    private const string ScopeColumns = "scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read, support_whole, campaign_id) ";
+    private const string ScopeValues = "@item, @item, false, 1, true, " + SeededAnnotations.OpenCampaign + ") ";
 
     private const string Decided =
         "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance, "

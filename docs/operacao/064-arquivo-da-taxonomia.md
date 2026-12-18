@@ -87,10 +87,12 @@ A partida confere se a mudança foi declarada e se o tipo cabe, e não julga se 
 justo. As anotações anteriores ficam como estão, na versão em que foram feitas. Cada mudança
 declarada vira um evento da cadeia de custódia, com o tipo e o `id` da categoria, nunca o texto. Na
 versão seguinte, troque `changes` pelas mudanças dela, ou tire a chave. Sem anotação no domínio,
-nada precisa ser declarado.
+nada precisa ser declarado. Sem versão anterior, ou com a anterior sem resumo e o domínio sem
+anotação, não há com o que comparar: o que `changes` trouxer é gravado sem conferência.
 
 Para comparar, o banco guarda um resumo SHA-256 do texto de cada categoria, e não o texto. A versão
-gravada antes de esse resumo existir o recebe na primeira partida com o próprio arquivo dela.
+gravada antes de esse resumo existir o recebe na primeira partida com o próprio arquivo dela. Com a
+cadeia de custódia quebrada, essa partida é recusada até a cadeia ser verificada.
 
 ## O que a partida recusa
 

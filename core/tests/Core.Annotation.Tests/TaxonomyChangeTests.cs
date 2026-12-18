@@ -132,6 +132,8 @@ public sealed class TaxonomyChangeTests
     [InlineData("[null]", "null no lugar de uma categoria, de um eixo ou de um item de lista")]
     [InlineData("""[{"category":"Zqx","kind":"removida"}]""", "mudança da categoria 'Zqx' fora da forma")]
     [InlineData("""[{"category":"zqx-cat-b","kind":"removida"},{"category":"zqx-cat-b","kind":"dividida"}]""", "identificador de mudança da categoria repetido: 'zqx-cat-b'")]
+    [InlineData("""[{"category":"zqx-cat-b","kind":"removida, redefinida"}]""", "mudança da categoria 'zqx-cat-b' com mais de um tipo")]
+    [InlineData("""[{"category":"zqx-cat-b","kind":"esclarecida, redefinida"}]""", "mudança da categoria 'zqx-cat-b' com mais de um tipo")]
     public void DeclarationWrittenWrongIsADefectOfTheFile(string changes, string defect)
     {
         var file = First();

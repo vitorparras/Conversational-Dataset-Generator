@@ -23,8 +23,21 @@ public sealed class TaxonomyRowsTests
         var row = CodebookParts.RowOf(kept.Of(1)!);
 
         Assert.Equal(
-            new TaxonomyVersionRow(1, "zqx-domain-a", "ensaio-1", kept.Of(1)!.Digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente\nfora-da-taxonomia"),
+            new TaxonomyVersionRow(1, "zqx-domain-a", "ensaio-1", kept.Of(1)!.Digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente\nfora-da-taxonomia", TaxonomyComparison.DigestsOf(kept.Of(1)!.Taxonomy)),
             row);
+    }
+
+    [Fact]
+    public async Task RowKeepsEachDeclaredChangeByItsKindAndItsCategory()
+    {
+        var loaded = (await LoadedAsync()).Of(1)!;
+        TaxonomyChange[] changes =
+            [new("zqx-um", TaxonomyChangeKind.Clarified), new("zqx-dois", TaxonomyChangeKind.Redefined), new("zqx-tres", TaxonomyChangeKind.Removed), new("zqx-quatro", TaxonomyChangeKind.Split)];
+
+        var row = CodebookParts.RowOf(loaded with { Taxonomy = loaded.Taxonomy with { Changes = changes } });
+
+        Assert.Equal("clarified/zqx-um\nredefined/zqx-dois\nremoved/zqx-tres\nsplit/zqx-quatro", row.DeclaredChanges);
+        Assert.Null(CodebookParts.RowOf(loaded with { Taxonomy = loaded.Taxonomy with { Changes = [] } }).DeclaredChanges);
     }
 
     [Fact]

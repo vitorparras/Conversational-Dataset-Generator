@@ -1881,6 +1881,16 @@
               "$ref": "#/components/schemas/TaxonomyOption"
             },
             "description": "The reasons for \"it was not possible to decide\"."
+          },
+          "changes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyChange"
+            },
+            "description": "What became of the categories of the version before that changed or are gone; null when the file declares nothing of it."
           }
         },
         "additionalProperties": false,
@@ -1937,6 +1947,34 @@
         },
         "additionalProperties": false,
         "description": "One category of a taxonomy: a subcategory is a category with a parent, and marking it does not mark the parent."
+      },
+      "TaxonomyChange": {
+        "required": [
+          "category",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "The identifier of the category, which is not in the file any more when it was removed."
+          },
+          "kind": {
+            "description": "What became of it.",
+            "$ref": "#/components/schemas/TaxonomyChangeKind"
+          }
+        },
+        "additionalProperties": false,
+        "description": "A change the file of a new version declares of a category the version before had."
+      },
+      "TaxonomyChangeKind": {
+        "enum": [
+          "esclarecida",
+          "redefinida",
+          "removida",
+          "dividida"
+        ],
+        "description": "What became of a category since the version before, as the file declares it, in the words of whoever writes the taxonomy."
       },
       "TaxonomyDomain": {
         "required": [

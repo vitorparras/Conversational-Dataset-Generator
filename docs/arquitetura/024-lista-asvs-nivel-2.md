@@ -1,11 +1,11 @@
 # 024 — Lista ASVS nível 2
 
-> Descrição. 2026-12-14.
+> Descrição. 2026-12-18.
 > Estado no código: os testes citados estão em `core/tests` e `tools/ci/tests`.
 
 O projeto usa o OWASP ASVS 5.0.0, nível 2, como lista de verificação. Cada item abaixo está coberto
 pelo teste citado ao lado; item sem teste não entra. O nível 2 tem 253 itens (os 70 do nível 1 e
-183 próprios): 48 estão aqui e faltam 205. A lista fica completa antes da versão, com cada item
+183 próprios): 50 estão aqui e faltam 203. A lista fica completa antes da versão, com cada item
 coberto por teste ou com o motivo de não se aplicar, e a
 [revisão de segurança da fase](../operacao/063-revisao-de-seguranca-da-fase.md) acrescenta os que
 cada fase fecha. As ameaças que esses testes respondem estão no
@@ -22,6 +22,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V3.4.4 | nosniff em toda resposta | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader` |
 | V3.4.5 | Referrer-Policy em toda resposta | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader` |
 | V3.4.6 | frame-ancestors em toda resposta | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader` |
+| V3.7.2 | A volta depois da entrada só leva a caminho local: outro host, duas barras, barra invertida, quebra de linha ou caractere fora do ASCII são ignorados | `OriginWithAnotherHostOrTwoSlashesIsIgnored` |
 | V5.2.1 | Arquivo acima do limite é recusado | `AContentPastTheLimitIsRefusedAtTheFirstByteExceedingAndNothingMoreIsRead`; `FileFarPastTheLimitIsRecordedAsTooLargeAndAnsweredByTheScreen` |
 | V5.2.2 | O conteúdo confirma o formato | `AFormatTheContentDoesNotConfirmIsRefusedWhateverTheNameSays` |
 | V5.3.2 | Nome do arquivo não vira caminho | Exemplos da regra em `tools/ci/tests/semgrep/path.cs` e `tools/ci/tests/semgrep/path.py` |
@@ -54,6 +55,7 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V13.3.2 | Arquivo da chave só do dono | `AnyBitOfGroupOrOthersIsRefusedNamingTheModeInOctal`; `FileOnWindowsOpenToUsersIsRefusedByTheSourceNamingTheFile` |
 | V14.2.2 | Identidade revelada fora de cache | `RevealedValueIsInNoTableLogOrCache` |
 | V14.3.2 | `Cache-Control: no-store` em toda resposta | `AnAnswerOfARouteCarriesEveryHeader`; `ARefusalOfTheGateCarriesEveryHeader`; `AnAddressThatLeadsNowhereCarriesEveryHeader` |
+| V15.3.3 | A gravação da anotação, pelo JSON e pelo formulário, ignora a procedência e o escopo enviados e grava os que o núcleo deriva | `ProvenanceSentByTheClientIsIgnored`; `ScopeSentByTheClientIsIgnored` |
 | V16.2.5 | Segredo do link fora do log e da cadeia; endereço de e-mail e link fora do log; caminho pedido fora da cadeia | `SecretIsInNoLogNorEvent`; `FailedSendingOffersManualDeliveryAndLogsNoAddressNorLink`; `RefusalEventCarriesTheTemplateNeverThePath` |
 | V16.3.1 | Entrada aceita e recusada registradas | `AnAcceptedAttemptIsARowAndAnEventAuthoredByThePersonWhoSignedIn`; `ARefusalForAWrongPasswordIsAuthoredByThePerson` |
 | V16.3.2 | Acesso negado registrado na cadeia, com quem pediu; a recusa concorrente do mesmo minuto é admitida quando a primeira não chegou à cadeia, e desiste depois do prazo da espera | `ExpiredGrantAttemptIsRecordedWithWho`; `RouteThatDeclaresNoAccessIsRecordedWithItsReason`; `EveryMappedRouteDeniesASessionWithoutGrant`; `OfTwoRefusalsWaitingOnAFirstNotTakenOnlyOneGoes`; `ARefusalThatWaitsOnAWritingThatNeverEndsGivesUpAtTheDeadlineWithoutTheChain` |

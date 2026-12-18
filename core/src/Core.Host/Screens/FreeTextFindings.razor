@@ -1,0 +1,47 @@
+@* Under the last field that looks like it has personal data: the box that says it has not, and the mark of the text the box is about. *@
+@if (Found.Last == Below)
+{
+    <input type="hidden" name="@ShownField" value="@Found.Shown" />
+    <Checkbox Id="@ConfirmedField" Caption="Conferi: não é dado pessoal" Hint="A confirmação fica registrada, sem o texto." Checked="@Found.Confirmed"
+              ErrorOf="@(Found.Confirmed ? null : $"{Below}-erro")" />
+}
+
+@code {
+    /// <summary>What looks like personal data in one field.</summary>
+    /// <param name="Field">The name of the field.</param>
+    /// <param name="Kinds">The words for each kind found in it, never the words found.</param>
+    public sealed record Finding(string Field, IReadOnlyList<string> Kinds);
+
+    /// <summary>What was found in the fields of a form, in their order, and whether who sent it confirmed it is not personal data.</summary>
+    /// <param name="Found">The fields with something found; none when the text is clean.</param>
+    /// <param name="Shown">The digest of the text and of what was found in it, which goes with the form so that a confirmation is worth only for the text it was given on.</param>
+    public sealed record View(IReadOnlyList<Finding> Found, string Shown)
+    {
+        /// <summary>Nothing found, as before any check.</summary>
+        internal static View Clean => new([], string.Empty);
+
+        /// <summary>Whether the box was marked on this very text.</summary>
+        public bool Confirmed { get; init; }
+
+        /// <summary>Whether the text may be recorded: nothing was found, or what was found was confirmed not to be personal data.</summary>
+        public bool Allows => Found.Count == 0 || Confirmed;
+
+        /// <summary>The last field with something found, which the box stands under.</summary>
+        public string? Last => Found.Count == 0 ? null : Found[^1].Field;
+
+        /// <summary>What to say under the field; none when nothing was found in it.</summary>
+        public string? SaidOf(string field) =>
+            Found.FirstOrDefault(finding => finding.Field == field) is { } finding ? $"Parece ter {string.Join(" e ", finding.Kinds)}. Reescreva, ou confirme que não é." : null;
+    }
+
+    internal const string ConfirmedField = "confere";
+
+    internal const string ShownField = "conferido";
+
+    /// <summary>The field this place is under.</summary>
+    [Parameter, EditorRequired]
+    public string Below { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public View Found { get; set; } = null!;
+}

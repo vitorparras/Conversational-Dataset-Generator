@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
+using Core.Boundary.Contracts;
 using Core.Host.Endpoints;
 using Core.Host.Marking;
 using Core.Ingestion.Contracts.Reversal;
@@ -82,6 +83,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                             .AddSingleton<IMasterKeySource>(new SyntheticKey()).BuildServiceProvider())
                         .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
                         .AddSingleton(provider => new TaxonomyVersions(provider.GetRequiredService<NpgsqlDataSource>()))
+                        .AddSingleton<IRecognizer>(new NamedPersonRecognizer())
                         .AddSingleton(kept)
                         .AddSingleton(new MarkingDesk(kept, SuggestionMechanism.Exercise, new MarkingForms(TimeProvider.System)))
                         .AddSingleton(new OpenedForms(TimeProvider.System))

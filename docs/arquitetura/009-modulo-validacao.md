@@ -54,8 +54,9 @@ Descontam o acaso dois coeficientes. O kappa é de cada par de pessoas e só sob
 disso o cálculo recusa e diz a condição que faltou. Ele vem com a concordância observada, as
 categorias que cada pessoa usou e o peso da mais usada, e o valor negativo leva o aviso de que
 costuma indicar defeito de instrução ou de mapeamento de rótulo. O alfa é da campanha, com qualquer
-número de leituras por item, e sai duas vezes: com a distância uniforme e com a da sobreposição da
-parcial, cada um com o seu nome. Quando o acaso sozinho explica tudo, o coeficiente fica sem valor.
+número de leituras por item; nele, ao contrário da concordância observada, o item pesa pelo número
+de leituras. Sai duas vezes: com a distância uniforme e com a da sobreposição da parcial, cada um
+com o seu nome. Quando o acaso sozinho explica tudo, o coeficiente fica sem valor.
 
 ## Divergência não é defeito
 

@@ -11,13 +11,16 @@ namespace Core.Host.Marking;
 /// </summary>
 internal sealed class DraftOrder
 {
+    /// <summary>How many items the sendings remember what showed them, as many as the pages kept show at once, a block each.</summary>
+    internal const int ShownLimit = RecentPages<string, long>.Limit * MaterialBlocks.Size;
+
     private const int LongestPage = 64;
 
-    private readonly RecentPages<long> lastOf = new();
+    private readonly RecentPages<string, long> lastOf = new();
 
-    private readonly Dictionary<(LevelMarks Read, long Item), Place?> shown = [];
+    private readonly RecentPages<(LevelMarks Read, long Item), Place?> shown = new(ShownLimit);
 
-    private readonly RecentPages<(long Number, Recordings At)> awaited = new();
+    private readonly RecentPages<string, (long Number, Recordings At)> awaited = new();
 
     private Dictionary<string, long> recordedOf = [];
 
@@ -97,7 +100,7 @@ internal sealed class DraftOrder
         HashSet<long> current = late ? [.. seen.Where(item => !shown.TryGetValue((read, item), out var by) || (by is not null && by.Page == place!.Page && by.Number < place.Number))] : seen;
         foreach (var item in current)
         {
-            shown[(read, item)] = place;
+            shown.Set((read, item), place);
         }
 
         var before = Last is null ? null : read.Showed;

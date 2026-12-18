@@ -34,19 +34,10 @@ internal static class MarkingFormPost
         var content = ContentOf(given);
         var unfit = before && !IsMalformed(form) ? MarkingForm.Problem.None : UnfitOf(form, target, given, conflicts);
         var answer = unfit == MarkingForm.Problem.None
-            ? await opened.RecordOnceAsync(content, () => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None))
+            ? await opened.RecordOnceAsync(
+                content,
+                EndingTheDraft(forms, desk.Forms, target, given.Whole, opened.Load, sources.Log, () => MarkingRecording.RecordAsync(parts, marked, AskedOf(form, marked, given) with { Load = opened.Load }, CancellationToken.None)))
             : null;
-
-        // The draft of the level recorded is over, in the turn of its sendings, which the page asked next waits for; the recording does not wait for one held on the way.
-        if (answer is { Result.Outcome: AnnotationOutcome.Recorded })
-        {
-            var recorded = desk.Forms.Of(opened.Load, target)?.Read;
-            _ = forms.KeepingAsync(target.Reader, target.Item, () =>
-            {
-                desk.Forms.DraftEnded(target, given.Whole, recorded);
-                return Task.FromResult(true);
-            });
-        }
 
         if (answer is { Result.Outcome: AnnotationOutcome.Recorded, Row: { } row } && !(opened.Content == content && HoldsSupport(row, given, MarkingSupport.ReadOf(sources, target, form), form)))
         {
@@ -63,6 +54,43 @@ internal static class MarkingFormPost
                 new Posted(null, new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Suggestion = served.Suggestion, Read = served.Read, DraftCookie = target.DraftCookie, Given = given, Refused = problem }),
             _ => Expired(sources, target, given),
         };
+    }
+
+    /// <summary>The recording given, which, once it records, ends the draft of the level recorded in the turn of its sendings, which the page asked next waits for; the recording does not
+    /// wait for one held on the way. The opening runs it once, so the same page sent again does not end a draft begun since, and the form it ends from is taken before it records, so that a
+    /// load lost meanwhile still ends it.</summary>
+    internal static Func<Task<MarkingAnswer>> EndingTheDraft(OpenedForms forms, MarkingForms drafts, ServedForm target, bool whole, string load, ILogger? log, Func<Task<MarkingAnswer>> record)
+    {
+        var recorded = drafts.Of(load, target)?.Read;
+        return async () =>
+        {
+            var answer = await record();
+            if (answer is { Result.Outcome: AnnotationOutcome.Recorded })
+            {
+                _ = LoggedAsync(
+                    forms.KeepingAsync(target.Reader, target.Item, () =>
+                    {
+                        drafts.DraftEnded(target, whole, recorded);
+                        return Task.FromResult(true);
+                    }),
+                    log);
+            }
+
+            return answer;
+        };
+    }
+
+    /// <summary>Waits for the end of a draft, which nothing else waits for, telling the log of a failure only its type.</summary>
+    internal static async Task LoggedAsync(Task ending, ILogger? log)
+    {
+        try
+        {
+            await ending;
+        }
+        catch (Exception failure) when (ServingFailure.CanReport(failure))
+        {
+            log?.DraftNotEnded(failure.GetType().FullName ?? failure.GetType().Name);
+        }
     }
 
     private static Posted Expired(MarkingSources sources, ServedForm target, MarkingForm.Marked given) =>

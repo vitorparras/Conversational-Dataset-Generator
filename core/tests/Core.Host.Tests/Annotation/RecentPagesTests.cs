@@ -6,7 +6,7 @@ namespace Core.Host.Tests.Annotation;
 /// <summary>The pages kept of the sendings of a draft: up to a limit, the one silent for longest forgotten first.</summary>
 public sealed class RecentPagesTests
 {
-    private readonly RecentPages<long> pages = new();
+    private readonly RecentPages<string, long> pages = new();
 
     [Fact]
     public void PageSilentForLongestIsForgottenBeyondTheLimit()
@@ -15,7 +15,7 @@ public sealed class RecentPagesTests
         pages.Set("zqx-segunda", 1);
         pages.Set("zqx-primeira", 2);
 
-        SetOthers(RecentPages<long>.Limit - 1);
+        SetOthers(RecentPages<string, long>.Limit - 1);
 
         Assert.True(pages.TryGetValue("zqx-primeira", out var said));
         Assert.Equal(2, said);
@@ -28,7 +28,7 @@ public sealed class RecentPagesTests
     {
         pages.Set("zqx-primeira", 1);
 
-        SetOthers(RecentPages<long>.Limit - 1);
+        SetOthers(RecentPages<string, long>.Limit - 1);
 
         Assert.True(pages.TryGetValue("zqx-primeira", out _));
     }

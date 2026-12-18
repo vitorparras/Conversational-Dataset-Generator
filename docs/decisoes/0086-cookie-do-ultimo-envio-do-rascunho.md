@@ -19,8 +19,9 @@ Só o navegador sabe que havia um envio a caminho.
 - recolhe o menu do cabeçalho na tela estreita;
 - mostra o aviso de espera de um formulário e impede o segundo envio enquanto o primeiro não volta;
 - envia em segundo plano, a cada mudança, o formulário que declara onde o rascunho é guardado;
-- **escreve, ao mandar o rascunho, um cookie do item só com o nome do carregamento e o número do
-  envio, sem marca dentro, e o apaga quando o servidor aceita esse envio ou em 10 minutos.**
+- **escreve, ao mandar o rascunho, um cookie da pessoa e do item, de nome que não identifica nenhum
+  dos dois, só com o nome do carregamento e o número do envio, sem marca dentro, e o apaga quando o
+  servidor aceita esse envio ou em 10 minutos.**
 
 O rascunho vai como está no formulário, um envio de cada vez, o último estado por último. O que a
 conexão derrubou vai de novo na próxima mudança, quando ela volta ou quando a página fecha. A

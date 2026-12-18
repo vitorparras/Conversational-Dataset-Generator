@@ -29,7 +29,7 @@ public sealed class DraftArrivalsTests
     public void PageThatSentLongestAgoIsForgottenBeyondTheLimit()
     {
         arrivals.Add(Last);
-        foreach (var page in Enumerable.Range(0, RecentPages<long>.Limit))
+        foreach (var page in Enumerable.Range(0, RecentPages<string, long>.Limit))
         {
             arrivals.Add(new(string.Create(CultureInfo.InvariantCulture, $"zqx-mais-{page}"), 1));
         }

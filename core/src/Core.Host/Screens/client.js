@@ -241,7 +241,7 @@
         }
     }
 
-    // The page loaded next waits for the sending the cookie of the item names, its load and its number and never a mark, for as long as it may still be on its way.
+    // The page loaded next waits for the sending the cookie of the person and the item names, its load and its number and never a mark, for as long as it may still be on its way.
     var AWAITED = 600;
 
     function nameSending(sent, seconds) {

@@ -6,7 +6,7 @@
 <p class="status">Depois de aberta, nada disto muda.</p>
 <form class="form" method="post" action="@ScreenPaths.Campaign" data-wait="abrir-espera">
     <PageDomain />
-    <CampaignFacts Declared="Declared" Version="@Version" Items="Items" People="People" />
+    <CampaignFacts Declared="Declared" Version="@Version" Items="Items" Who="Who" />
     @foreach (var (field, value) in Typed.Kept)
     {
         <input type="hidden" name="@field" value="@value" />
@@ -38,5 +38,5 @@
     public long Items { get; set; }
 
     [Parameter, EditorRequired]
-    public IReadOnlyList<string> People { get; set; } = [];
+    public IReadOnlyList<string> Who { get; set; } = [];
 }

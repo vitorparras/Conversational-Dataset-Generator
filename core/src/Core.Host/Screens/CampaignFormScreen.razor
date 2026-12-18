@@ -13,8 +13,8 @@
     <p class="field__hint">Todos os campos são obrigatórios.</p>
     <ChoiceGroup Name="@CampaignTyped.FormField" Legend="Forma do material" Options="FormOptions" Value="@Typed[CampaignTyped.FormField]" Required="true" Inline="true"
                  Error="@ErrorIn(CampaignDefect.FormMissing, CampaignDefect.LabeledSequence, CampaignDefect.NoItems)" Autofocus="@(Defects.Count == 0 || Leads(CampaignTyped.FormField))" />
-    <CheckGroup Name="@CampaignTyped.PeopleField" Legend="Quem anota, com treino e qualificação" Options="PeopleOptions()" Chosen="Has(CampaignTyped.PeopleField)"
-                Nothing="Ninguém tem a função Anotação neste domínio." Autofocus="@Leads(CampaignTyped.PeopleField)"
+    <CheckGroup Name="@CampaignTyped.WhoField" Legend="Quem anota, com treino e qualificação" Options="WhoOptions()" Chosen="Has(CampaignTyped.WhoField)"
+                Nothing="Ninguém tem a função Anotação neste domínio." Autofocus="@Leads(CampaignTyped.WhoField)"
                 Error="@ErrorIn(CampaignDefect.PeopleMissing, CampaignDefect.PersonNotAnnotating, CampaignDefect.PairNeedsTwoPeople)" />
     <div class="pair">
         @Number(CampaignTyped.PairField, "Itens em dupla (%)", CampaignDefect.PairPercent)
@@ -45,7 +45,7 @@
     private static readonly IReadOnlyList<ChoiceGroup.Option> FormOptions = [.. CampaignRule.Forms.Select(form => new ChoiceGroup.Option(form, BatchDetailTexts.FormNameOf(form)))];
 
     private static readonly IReadOnlyList<ChoiceGroup.Option> CountsOptions =
-        [new(CampaignTyped.Categories, "Categorias"), new(CampaignTyped.Principal, "Principal"), new(CampaignTyped.Axes, "Dimensões")];
+        [new(CampaignTyped.Kinds, "Categorias"), new(CampaignTyped.Principal, "Principal"), new(CampaignTyped.Axes, "Dimensões")];
 
     private static readonly IReadOnlyList<ChoiceGroup.Option> SuggestionOptions = [new(CampaignTyped.No, "Não"), new(CampaignTyped.Yes, "Sim")];
 
@@ -57,7 +57,7 @@
 
     /// <summary>Who can be chosen to annotate.</summary>
     [Parameter, EditorRequired]
-    public IReadOnlyList<CampaignPerson> Annotators { get; set; } = [];
+    public IReadOnlyList<CampaignPerson> Readers { get; set; } = [];
 
     /// <summary>Everything that kept the campaign from opening, in the order the form asks it; none when the form was just asked for.</summary>
     [Parameter]
@@ -77,8 +77,8 @@
         _ => $"a campanha não abriu: faltam {Defects.Count} pontos.",
     };
 
-    private IReadOnlyList<ChoiceGroup.Option> PeopleOptions() =>
-        [.. Annotators.Select(person => new ChoiceGroup.Option(person.Id.ToString(CultureInfo.InvariantCulture), person.Name))];
+    private IReadOnlyList<ChoiceGroup.Option> WhoOptions() =>
+        [.. Readers.Select(person => new ChoiceGroup.Option(person.Id.ToString(CultureInfo.InvariantCulture), person.Name))];
 
     private Func<string, bool> Has(string field) => choice => Typed.Has(field, choice);
 
@@ -94,7 +94,7 @@
     {
         CampaignDefect.AnotherOpen or CampaignDefect.TaxonomyMissing => null,
         CampaignDefect.FormMissing or CampaignDefect.LabeledSequence or CampaignDefect.NoItems => CampaignTyped.FormField,
-        CampaignDefect.PeopleMissing or CampaignDefect.PersonNotAnnotating or CampaignDefect.PairNeedsTwoPeople => CampaignTyped.PeopleField,
+        CampaignDefect.PeopleMissing or CampaignDefect.PersonNotAnnotating or CampaignDefect.PairNeedsTwoPeople => CampaignTyped.WhoField,
         CampaignDefect.PairPercent => CampaignTyped.PairField,
         CampaignDefect.Floor => CampaignTyped.FloorField,
         CampaignDefect.RepeatPercent => CampaignTyped.RepeatField,

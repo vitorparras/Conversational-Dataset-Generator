@@ -8,7 +8,7 @@ namespace Core.Host.Campaigning;
 public sealed class CampaignTyped
 {
     internal const string FormField = "forma";
-    internal const string PeopleField = "quem";
+    internal const string WhoField = "quem";
     internal const string PairField = "dupla";
     internal const string FloorField = "piso";
     internal const string RepeatField = "volta";
@@ -18,7 +18,7 @@ public sealed class CampaignTyped
     internal const string StopField = "termina";
     internal const string StopOnField = "termina-em";
 
-    internal const string Categories = "categorias";
+    internal const string Kinds = "categorias";
     internal const string Principal = "principal";
     internal const string Axes = "dimensoes";
     internal const string Yes = "sim";
@@ -27,7 +27,7 @@ public sealed class CampaignTyped
     internal const string OnDate = "data";
 
     private static readonly string[] Fields =
-        [FormField, PeopleField, PairField, FloorField, RepeatField, DaysField, CountsField, SuggestionField, StopField, StopOnField];
+        [FormField, WhoField, PairField, FloorField, RepeatField, DaysField, CountsField, SuggestionField, StopField, StopOnField];
 
     private readonly Dictionary<string, StringValues> sent;
 
@@ -54,12 +54,12 @@ public sealed class CampaignTyped
         return new CampaignDeclaration
         {
             Form = this[FormField],
-            People = [.. People()],
+            People = [.. Who()],
             PairPercent = Whole(PairField),
             FloorPercent = Hundredths(this[FloorField]),
             RepeatPercent = Whole(RepeatField),
             RepeatDays = Whole(DaysField),
-            CountsCategories = Has(CountsField, Categories),
+            CountsCategories = Has(CountsField, Kinds),
             CountsPrincipal = Has(CountsField, Principal),
             CountsAxes = Has(CountsField, Axes),
             Suggestion = this[SuggestionField] switch { Yes => true, No => false, _ => null },
@@ -69,7 +69,7 @@ public sealed class CampaignTyped
     }
 
     // What is not a number names nobody, and is refused as somebody who does not annotate.
-    private IEnumerable<long> People() => !sent.TryGetValue(PeopleField, out var chosen)
+    private IEnumerable<long> Who() => !sent.TryGetValue(WhoField, out var chosen)
         ? []
         : chosen.Select(person => long.TryParse(person, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0);
 

@@ -68,7 +68,7 @@ public sealed class Campaigns
             {
                 People = people,
                 Declared = latest.Declared with { People = people.ConvertAll(person => person.Id) },
-                Progress = await ProgressAsync(scope, campaign, cancellationToken).ConfigureAwait(false),
+                Progress = await ProgressAsync(scope, campaign, cancellationToken).ConfigureAwait(false)
             };
         }
     }
@@ -174,19 +174,21 @@ public sealed class Campaigns
         Bound[] of = [DomainOf(act.DomainId), new("campaign", NpgsqlDbType.Bigint, campaign)];
         Bound people = new("people", AssignmentWriting.IdentifierArray, declared.People.Distinct().ToArray());
         _ = await ScalarAsync(scope, (ContentQueries.InsertCampaignPeople, [.. of, people]), cancellationToken).ConfigureAwait(false);
-        _ = await ScalarAsync(scope, (ContentQueries.InsertCampaignItems, [.. of, FormOf(declared.Form)]), cancellationToken).ConfigureAwait(false);
+        var taken = await RowsAsync(scope, ContentQueries.ReadItemsToAnnotate, [FormOf(declared.Form)], row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
+        Bound items = new("items", AssignmentWriting.IdentifierArray, taken.ToArray());
+        _ = await ScalarAsync(scope, (ContentQueries.InsertCampaignItems, [.. of, items]), cancellationToken).ConfigureAwait(false);
         return campaign;
     }
 
     private static async Task<CampaignGround> GroundInAsync(CustodyScope scope, int domainId, string? form, CampaignSetting setting, CancellationToken cancellationToken) => new(
         setting,
         await RowsAsync(scope, ContentQueries.ReadAnnotators, [DomainOf(domainId), Annotation], PersonOf, cancellationToken).ConfigureAwait(false),
-        (long)(await ScalarAsync(scope, (ContentQueries.ReadItemsToAnnotate, [FormOf(form)]), cancellationToken).ConfigureAwait(false))!,
+        await ScalarAsync(scope, (ContentQueries.ReadItemCountToAnnotate, [FormOf(form)]), cancellationToken).ConfigureAwait(false) is long count ? count : 0,
         await ScalarAsync(scope, (ContentQueries.ReadCampaignIsOpen, []), cancellationToken).ConfigureAwait(false) is true);
 
     private static async Task<CampaignProgress> ProgressAsync(CustodyScope scope, Bound campaign, CancellationToken cancellationToken) =>
         (await RowsAsync(scope, ContentQueries.ReadCampaignProgress, [campaign, Annotation], row => new CampaignProgress(row.GetInt32(0), row.GetInt32(1)), cancellationToken)
-            .ConfigureAwait(false)).Single();
+            .ConfigureAwait(false)).SingleOrDefault() ?? new CampaignProgress(0, 0);
 
     private static Bound[] Values(CampaignAct act, CampaignDeclaration declared, CampaignSetting setting) =>
     [
@@ -195,7 +197,7 @@ public sealed class Campaigns
         new("categories", NpgsqlDbType.Boolean, declared.CountsCategories), new("principal", NpgsqlDbType.Boolean, declared.CountsPrincipal),
         new("axes", NpgsqlDbType.Boolean, declared.CountsAxes), new("suggestion", NpgsqlDbType.Boolean, declared.Suggestion),
         new("until", NpgsqlDbType.Date, declared.Stop is CampaignStop.OnDate ? declared.StopOn : null), new("floor", NpgsqlDbType.Integer, declared.FloorPercent),
-        new("seed", NpgsqlDbType.Text, Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(SeedSize))), new("person", NpgsqlDbType.Bigint, act.PersonId),
+        new("seed", NpgsqlDbType.Text, Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(SeedSize))), new("person", NpgsqlDbType.Bigint, act.PersonId)
     ];
 
     private static Campaign CampaignOf(NpgsqlDataReader row)

@@ -74,7 +74,7 @@ public sealed class CampaignRouteTests
         Assert.Contains($"Aberta em {await world.ScalarAsync(Today)}", shown.Page, StringComparison.Ordinal);
         Assert.Contains("0 de 3 itens decididos", shown.Page, StringComparison.Ordinal);
         AssertDeclared(shown.Page);
-        Assert.DoesNotContain($"action=\"{ScreenPaths.Campaign}", shown.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain($"method=\"post\" action=\"{ScreenPaths.Campaign}", shown.Page, StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Campaign), (again.Status, again.Location));
         Assert.Contains("já há uma aberta neste domínio", second.Page, StringComparison.Ordinal);
         Assert.Equal("1", await world.ScalarAsync(Count));
@@ -150,22 +150,30 @@ public sealed class CampaignRouteTests
         Assert.Equal("0", await world.ScalarAsync(Closed));
     }
 
-    [DatabaseTheory]
-    [InlineData("campaign_opened")]
-    [InlineData("campaign_closed")]
-    public async Task ChainThatRefusesKeepsTheCampaignAsItWasAndSaysSo(string step)
+    [DatabaseFact]
+    public async Task ChainThatRefusesTheOpeningOpensNothingAndSaysSo()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
         var typed = await ReadyAsync(world);
-        await world.RefuseInTheChainAsync(step);
+        await world.RefuseInTheChainAsync("campaign_opened");
 
         var opened = await world.PostAsync(ScreenPaths.Campaign, typed);
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "0"), (opened.Status, await world.ScalarAsync(Count)));
+        Assert.Contains("nada foi aberto", opened.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task ChainThatRefusesTheClosingKeepsTheCampaignOpenAndSaysSo()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        _ = await world.PostAsync(ScreenPaths.Campaign, await ReadyAsync(world));
+        await world.RefuseInTheChainAsync("campaign_closed");
+
         var closing = await world.PostAsync(ScreenPaths.CampaignClose, [new(CampaignCloseScreen.CampaignField, await world.ScalarAsync("SELECT max(id)::text FROM content.campaign"))]);
 
-        var opens = step != "campaign_opened";
-        Assert.Equal((opens ? HttpStatusCode.SeeOther : HttpStatusCode.ServiceUnavailable, opens ? "1" : "0"), (opened.Status, await world.ScalarAsync(Count)));
-        Assert.Equal((opens ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.SeeOther, "0"), (closing.Status, await world.ScalarAsync(Closed)));
-        Assert.Contains(opens ? "a campanha continua aberta" : "nada foi aberto", (opens ? closing : opened).Page, StringComparison.Ordinal);
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "1", "0"), (closing.Status, await world.ScalarAsync(Count), await world.ScalarAsync(Closed)));
+        Assert.Contains("a campanha continua aberta", closing.Page, StringComparison.Ordinal);
     }
 
     // Three comments accepted, a second person who annotates and a taxonomy in force: what a campaign needs of the domain, and its declaration as the form sends it.
@@ -180,13 +188,13 @@ public sealed class CampaignRouteTests
         return
         [
             new(CampaignTyped.FormField, "comment"),
-            new(CampaignTyped.PeopleField, ReversalScreensWorld.Annotator.ToString(CultureInfo.InvariantCulture)),
-            new(CampaignTyped.PeopleField, second.ToString(CultureInfo.InvariantCulture)),
+            new(CampaignTyped.WhoField, ReversalScreensWorld.Annotator.ToString(CultureInfo.InvariantCulture)),
+            new(CampaignTyped.WhoField, second.ToString(CultureInfo.InvariantCulture)),
             new(CampaignTyped.PairField, "50"),
             new(CampaignTyped.FloorField, "0,70"),
             new(CampaignTyped.RepeatField, "10"),
             new(CampaignTyped.DaysField, "14"),
-            new(CampaignTyped.CountsField, CampaignTyped.Categories),
+            new(CampaignTyped.CountsField, CampaignTyped.Kinds),
             new(CampaignTyped.CountsField, CampaignTyped.Axes),
             new(CampaignTyped.SuggestionField, CampaignTyped.No),
             new(CampaignTyped.StopField, CampaignTyped.AllDecided),

@@ -84,7 +84,7 @@ public sealed class CampaignScreenTests(BrowserFixture browser, ReversalHostFixt
     {
         await page.Locator($"input[name={CampaignTyped.FormField}]").First.FocusAsync();
         await page.Keyboard.PressAsync("Space");
-        await CheckAsync(page, CampaignTyped.PeopleField);
+        await CheckAsync(page, CampaignTyped.WhoField);
         await TypeAsync(page, CampaignTyped.PairField, "0");
         await TypeAsync(page, CampaignTyped.FloorField, "0,70");
         await TypeAsync(page, CampaignTyped.RepeatField, "0");

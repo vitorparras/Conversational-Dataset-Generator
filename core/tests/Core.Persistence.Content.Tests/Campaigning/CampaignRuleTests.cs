@@ -28,7 +28,7 @@ public sealed class CampaignRuleTests
         Assert.Equal(
             [
                 CampaignDefect.FormMissing, CampaignDefect.PeopleMissing, CampaignDefect.PairPercent, CampaignDefect.Floor, CampaignDefect.RepeatPercent, CampaignDefect.RepeatDays,
-                CampaignDefect.DivergenceMissing, CampaignDefect.SuggestionMissing, CampaignDefect.StopMissing,
+                CampaignDefect.DivergenceMissing, CampaignDefect.SuggestionMissing, CampaignDefect.StopMissing
             ],
             CampaignRule.DefectsOf(new CampaignDeclaration(), Ground));
 
@@ -56,24 +56,32 @@ public sealed class CampaignRuleTests
     public void EveryOtherFormOpens(string form) => Assert.Empty(CampaignRule.DefectsOf(Whole with { Form = form }, Ground));
 
     [Theory]
-    [InlineData(-1, false)]
-    [InlineData(0, true)]
-    [InlineData(100, true)]
-    [InlineData(101, false)]
-    public void SharesAndFloorGoFromZeroToAHundred(int typed, bool taken)
+    [InlineData(0)]
+    [InlineData(100)]
+    public void SharesAndFloorTakeFromZeroToAHundred(int typed) =>
+        Assert.Empty(CampaignRule.DefectsOf(Whole with { PairPercent = typed, RepeatPercent = typed, FloorPercent = typed }, Ground));
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(101)]
+    public void SharesAndFloorRefuseWhatIsOutside(int typed)
     {
-        Assert.Equal(taken ? [] : [CampaignDefect.PairPercent], CampaignRule.DefectsOf(Whole with { PairPercent = typed }, Ground));
-        Assert.Equal(taken ? [] : [CampaignDefect.RepeatPercent], CampaignRule.DefectsOf(Whole with { RepeatPercent = typed }, Ground));
-        Assert.Equal(taken ? [] : [CampaignDefect.Floor], CampaignRule.DefectsOf(Whole with { FloorPercent = typed }, Ground));
+        Assert.Equal([CampaignDefect.PairPercent], CampaignRule.DefectsOf(Whole with { PairPercent = typed }, Ground));
+        Assert.Equal([CampaignDefect.RepeatPercent], CampaignRule.DefectsOf(Whole with { RepeatPercent = typed }, Ground));
+        Assert.Equal([CampaignDefect.Floor], CampaignRule.DefectsOf(Whole with { FloorPercent = typed }, Ground));
     }
 
     [Theory]
-    [InlineData(-1, false)]
-    [InlineData(0, true)]
-    [InlineData(365, true)]
-    [InlineData(366, false)]
-    public void DaysUntilAnItemGoesBackGoFromNoneToAYear(int typed, bool taken) =>
-        Assert.Equal(taken ? [] : [CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatDays = typed }, Ground));
+    [InlineData(0)]
+    [InlineData(365)]
+    public void AnItemGoesBackFromTheSameDayToAYearLater(int typed) =>
+        Assert.Empty(CampaignRule.DefectsOf(Whole with { RepeatDays = typed }, Ground));
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(366)]
+    public void AnItemDoesNotGoBackOutsideTheYear(int typed) =>
+        Assert.Equal([CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatDays = typed }, Ground));
 
     [Fact]
     public void OnePersonOpensOnlyWithNothingReadByTwo()

@@ -29,7 +29,7 @@ public sealed class CampaignRecordingTests
 
         Assert.Equal((AnnotationOutcome.NoOpenCampaign, AnnotationOutcome.NoOpenCampaign), (never, closed));
         Assert.Equal(0L, await CountAsync(ready.World));
-        Assert.Empty(await ready.World.Content.Database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.custody_event WHERE step = 'annotation_recorded'"));
+        Assert.Empty(await ready.World.Content.Database.FirstColumnAsOwnerAsync("SELECT sequence::text FROM public.custody_event WHERE step = 'annotation_recorded'"));
     }
 
     [DatabaseFact]

@@ -18,10 +18,10 @@ public sealed class RestoredCampaignTests
         foreach (var table in Tables)
         {
             var rows = $"SELECT string_agg(to_jsonb(t)::text, E'\\n' ORDER BY id) FROM content.{table} t";
-            var source = (string?)await FidelityWorld.InSystemScopeAsync(copied.World.DataSource, 1, rows);
+            var source = Assert.IsType<string>(await FidelityWorld.InSystemScopeAsync(copied.World.DataSource, 1, rows));
             var lines = await File.ReadAllLinesAsync(Path.Combine(copied.Folder, $"content.{table}.jsonl"), TestContext.Current.CancellationToken);
 
-            Assert.False(string.IsNullOrEmpty(source));
+            Assert.NotEmpty(source);
             Assert.Equal(source.Split('\n').Length, lines.Length);
             Assert.Equal(source, (string?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, rows));
         }

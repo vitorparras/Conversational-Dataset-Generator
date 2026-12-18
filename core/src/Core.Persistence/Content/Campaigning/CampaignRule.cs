@@ -7,7 +7,7 @@ public static class CampaignRule
     private const string LabeledSequenceForm = "labeled_sequence";
 
     /// <summary>The forms a campaign can be about, by their codes.</summary>
-    public static IReadOnlyList<string> Forms { get; } = ["conversation", "comment", "document"];
+    public static IReadOnlyList<string> Forms => ["conversation", "comment", "document"];
 
     /// <summary>Every point missing or wrong in the declaration; none when the campaign can open.</summary>
     /// <param name="declared">What was declared.</param>

@@ -53,7 +53,7 @@ internal static class CampaignScreensEndpoint
                 [nameof(CampaignReviewScreen.Declared)] = declared,
                 [nameof(CampaignReviewScreen.Version)] = ground.Setting.TaxonomyVersion,
                 [nameof(CampaignReviewScreen.Items)] = ground.Items,
-                [nameof(CampaignReviewScreen.People)] = ground.Annotators.Where(person => declared.People.Contains(person.Id)).Select(person => person.Name).ToList(),
+                [nameof(CampaignReviewScreen.Who)] = ground.Annotators.Where(person => declared.People.Contains(person.Id)).Select(person => person.Name).ToList(),
             });
     });
 
@@ -110,7 +110,7 @@ internal static class CampaignScreensEndpoint
         ScreenResult.Of(context, typeof(CampaignFormScreen), CampaignFormScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(CampaignFormScreen.Typed)] = typed,
-            [nameof(CampaignFormScreen.Annotators)] = ground.Annotators,
+            [nameof(CampaignFormScreen.Readers)] = ground.Annotators,
             [nameof(CampaignFormScreen.Defects)] = defects,
             [nameof(CampaignFormScreen.NotRecorded)] = notRecorded,
         });

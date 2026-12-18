@@ -58,7 +58,7 @@ public sealed class EmptyingGuardTests
         var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => EmptyAsync(world, curator, item, (EmptyingMotive)99));
 
         Assert.StartsWith("The motive is not one an emptying may give.", refused.Message, StringComparison.Ordinal);
-        Assert.Equal(false, await world.OwnerInDomainAsync(1, "SELECT emptied_at IS NOT NULL FROM content.item_text WHERE id = @id", ("id", item)));
+        Assert.False((bool)(await world.OwnerInDomainAsync(1, "SELECT emptied_at IS NOT NULL FROM content.item_text WHERE id = @id", ("id", item)))!);
     }
 
     [DatabaseFact]

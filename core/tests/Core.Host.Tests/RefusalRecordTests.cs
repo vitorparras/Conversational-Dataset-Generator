@@ -20,7 +20,7 @@ public sealed class RefusalRecordTests
 
         _ = await Assert.ThrowsAnyAsync<NpgsqlException>(() => record.RecordAsync(1, AccessRefusal.NotReached, Route, NullLogger.Instance));
 
-        Assert.True(await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, clock.GetUtcNow()));
+        Assert.True(await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, clock.GetUtcNow(), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -30,7 +30,7 @@ public sealed class RefusalRecordTests
         var clock = new ManualClock();
         var minute = new RefusalMinute();
         var record = new RefusalRecord(new CustodyChain(source), minute, clock);
-        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, clock.GetUtcNow());
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, clock.GetUtcNow(), TestContext.Current.CancellationToken);
 
         var recording = record.RecordAsync(1, AccessRefusal.NotReached, Route, NullLogger.Instance);
         var (endedBeforeTheDeadline, deadlinesOnTheClock) = (recording.IsCompleted, clock.Waiting);

@@ -54,7 +54,7 @@ public sealed class MaterialBlocksTests
     {
         var texts = new Dictionary<long, string> { [100] = "zqx Frase zqx frase", [105] = "frase", [108] = "nada" };
 
-        Assert.Equal(new[] { 2, 1, 0 }, MaterialBlocks.FoundByBlock(Nine, texts, "FRASE"));
+        Assert.Equal([2, 1, 0], MaterialBlocks.FoundByBlock(Nine, texts, "FRASE"));
     }
 
     [Fact]

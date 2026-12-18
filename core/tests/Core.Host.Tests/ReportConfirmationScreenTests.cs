@@ -56,7 +56,7 @@ public sealed class ReportConfirmationScreenTests
         Assert.Equal("alvo", Assert.Single(page.QuerySelectorAll("mark")).TextContent);
         Assert.Equal(["", "pessoa", "lugar", "organizacao", ReportConfirmationScreen.RejectedChoice], ChoicesOf(page, 1));
         Assert.Contains($"Relato 7: {ReportMotives.CaptionOf(ReportMotive.Context)}.", page.Body!.TextContent, StringComparison.Ordinal);
-        Assert.Contains($"Relato 8: {ReportMotives.CaptionOf(ReportMotive.Name)}.", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Contains($"Relato 8: {ReportMotives.CaptionOf(ReportMotive.Name)}.", page.Body.TextContent, StringComparison.Ordinal);
     }
 
     [Theory]

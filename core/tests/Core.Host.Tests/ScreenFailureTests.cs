@@ -157,7 +157,7 @@ public sealed class ScreenFailureTests
             },
             cancellationToken);
 
-    private static async Task<IResult> SendAsync(HttpContext context) => Results.Json((await RequestReader.FormAsync(context))?.Count);
+    private static Task SendAsync(HttpContext context) => RequestReader.FormAsync(context);
 
     private static IResult Refuse() => throw new BadHttpRequestException(InternalDetail, StatusCodes.Status413PayloadTooLarge);
 

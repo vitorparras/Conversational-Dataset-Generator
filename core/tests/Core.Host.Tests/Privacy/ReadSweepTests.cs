@@ -202,7 +202,7 @@ public sealed partial class ReadSweepTests
 
         var found = LabelsIn(await ReadsAsync(world, [Planted]));
 
-        Assert.Equal(from way in new[] { "page", "interface" } from label in AnnotationLabels select $"GET {Planted} ({way}): {label}", found);
+        Assert.Equal(from way in (string[])["page", "interface"] from label in AnnotationLabels select $"GET {Planted} ({way}): {label}", found);
     }
 
     // The curator who sweeps reads these addresses as ones that do not exist, so they are read here by who annotates, with the block opened too.

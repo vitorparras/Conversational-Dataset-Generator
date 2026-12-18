@@ -1,4 +1,5 @@
 using System.Data;
+using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
@@ -86,6 +87,7 @@ public sealed class AssignmentAroundGrantTests
 
         internal long Item { get; }
 
+        [SuppressMessage("Reliability", "CA2000", Justification = "The world goes to the meeting that is returned, which disposes it.")]
         internal static async Task<Meeting> CreateAsync()
         {
             var world = await IngestionWorld.CreateAsync();

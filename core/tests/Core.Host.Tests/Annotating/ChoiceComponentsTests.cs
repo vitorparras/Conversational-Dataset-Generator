@@ -36,7 +36,7 @@ public sealed class ChoiceComponentsTests
 
         var box = page.QuerySelector("input")!;
         Assert.Equal(("zqx-caixa", "true"), (box.GetAttribute("name"), box.GetAttribute("value")));
-        Assert.All(new[] { "data-shortcut", "aria-keyshortcuts", "aria-describedby", "autofocus" }, absent => Assert.False(box.HasAttribute(absent)));
+        Assert.All(["data-shortcut", "aria-keyshortcuts", "aria-describedby", "autofocus"], absent => Assert.False(box.HasAttribute(absent)));
         Assert.Null(page.QuerySelector("kbd"));
     }
 

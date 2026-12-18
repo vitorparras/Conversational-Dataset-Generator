@@ -27,7 +27,7 @@ public sealed class GlossaryDoubtGuardsTests
     {
         await using var world = await ContentWorld.CreateAsync();
         _ = await world.RaiseDoubtAsync(Term);
-        using var withoutTheLabel = SyntheticCustody.Holding(["mapa-reversao/1/v1"]);
+        using var withoutTheLabel = SyntheticCustody.Holding("mapa-reversao/1/v1");
 
         var stored = (byte[])(await world.AsSuperuserInDomainAsync(1, "SELECT term || dek_wrapped FROM content.glossary_doubt"))!;
         var closed = await world.DoubtsWith(withoutTheLabel).ReadOpenAsync(ContentActor.Person(Curator), 1, Token);

@@ -52,7 +52,7 @@ public sealed partial class TaxonomyChangeRecordTests
         var again = await versions.RecordAsync([Row("ensaio-1", 'a') with { CategoryDigests = $"zqx-cat-a={new string('9', 64)}" }], Token);
 
         Assert.Contains("já foi carregada com outro conteúdo", ofAnotherFile, StringComparison.Ordinal);
-        Assert.Equal((DBNull.Value, null, null), (afterAnother, ofItsOwn, again));
+        Assert.All<object?>([afterAnother, ofItsOwn, again], Assert.Null);
         Assert.Equal(OfEach, await world.InDomainAsync(1, Digests));
     }
 

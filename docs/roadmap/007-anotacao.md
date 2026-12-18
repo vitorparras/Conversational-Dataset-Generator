@@ -36,6 +36,17 @@ A [fase 6](006-acesso.md) e a [fase 5](005-pseudonimizacao.md). Também o eixo d
 5. Cada uma das quatro formas tem sua anotação, e toda anotação registra sobre o que recaiu e sob
    qual versão da taxonomia foi feita.
 
+## Resultado
+
+Fase concluída em 2026-12-18, com a [régua pesada](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/runs/50279828200)
+verde em `552e36bd` e os alertas do CodeQL, do Dependabot e do SonarCloud zerados. Os itens ASVS
+V3.7.2 e V15.3.3 entraram na [lista ASVS](../arquitetura/024-lista-asvs-nivel-2.md), cada um com o teste
+que o prova.
+
+A anotação de trecho grava pela rota JSON; selecionar o trecho na tela ainda não existe
+([008](../arquitetura/008-modulo-anotacao.md)). Ficaram para a [fase 8](008-concordancia.md): #1411,
+#1463, #1464 e #1465.
+
 ## O que destrava
 
 A medição de concordância, e com uma base que significa algo: divergência observada passa a ser

@@ -36,8 +36,8 @@ que ainda não foi declarada concluída.
    claro.
 6. [Acesso](006-acesso.md) (concluída) — papel, domínio e registro. Antes de o acervo se abrir a
    mais de uma pessoa, a negação precisa vir do banco.
-7. [Anotação](007-anotacao.md) — taxonomia carregada na inicialização, procedência da sugestão e a
-   tela onde o trabalho humano acontece.
+7. [Anotação](007-anotacao.md) (concluída) — taxonomia carregada na inicialização, procedência da
+   sugestão e a tela onde o trabalho humano acontece.
 8. [Concordância](008-concordancia.md) — mais de uma anotação sobre o mesmo item, a medida da
    divergência e a arbitragem que a resolve.
 9. [Exportação](009-exportacao.md) — dataset com o recorte declarado e as métricas recalculáveis

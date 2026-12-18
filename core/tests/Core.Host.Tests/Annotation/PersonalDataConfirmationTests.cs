@@ -45,16 +45,11 @@ public sealed class PersonalDataConfirmationTests
         Assert.Single(page.QuerySelectorAll($"#{PersonalDataConfirmation.ConfirmedField}"));
     }
 
-    [Theory]
-    [InlineData(typeof(CriterionScreen))]
-    [InlineData(typeof(GlossaryEntryScreen))]
-    public async Task EveryFieldWrittenFreelyInTheFormIsChecked(Type screen)
+    [Fact]
+    public async Task EveryFieldWrittenFreelyInTheFormIsChecked()
     {
-        var page = await ScreenPattern.DocumentAsync(screen, Refused(screen, PersonalDataConfirmation.View.Clean, checkedText: false));
-
-        var written = page.QuerySelectorAll("form textarea, form input[type='text']").Select(field => field.GetAttribute("name"));
-
-        Assert.Equal(written, screen == typeof(CriterionScreen) ? CriterionScreen.Texts : GlossaryEntryScreen.Texts);
+        Assert.Equal(await WrittenFreelyInAsync(typeof(CriterionScreen)), CriterionScreen.Texts);
+        Assert.Equal(await WrittenFreelyInAsync(typeof(GlossaryEntryScreen)), GlossaryEntryScreen.Texts);
     }
 
     // The form came back because the key could not be read: a box with no word of what it is about would ask for a blind confirmation.
@@ -85,16 +80,24 @@ public sealed class PersonalDataConfirmationTests
     }
 
     // Refused for another reason after the confirmation: the same text goes again without being confirmed twice.
-    [Fact]
-    public async Task ConfirmationGivenStaysMarkedWhenTheFormComesBackForAnotherReason()
+    [Theory]
+    [InlineData(typeof(CriterionScreen), CriterionScreen.DecisionField, CriterionScreen.Problem.NotRecorded)]
+    [InlineData(typeof(GlossaryEntryScreen), GlossaryEntryScreen.MeaningField, GlossaryEntryScreen.Problem.NotRecorded)]
+    public async Task ConfirmationGivenStaysMarkedWhenTheFormComesBackForAnotherReason(Type screen, string field, object problem)
     {
-        var parameters = Refused(typeof(CriterionScreen), new([new(CriterionScreen.DecisionField, ["nome de pessoa"])], Mark) { Confirmed = true });
-        parameters[nameof(CriterionScreen.Refused)] = CriterionScreen.Problem.NotRecorded;
+        var parameters = Refused(screen, new([new(field, ["nome de pessoa"])], Mark) { Confirmed = true });
+        parameters[nameof(CriterionScreen.Refused)] = problem;
 
-        var page = await ScreenPattern.DocumentAsync(typeof(CriterionScreen), parameters);
+        var page = await ScreenPattern.DocumentAsync(screen, parameters);
 
         Assert.True(Assert.Single(page.QuerySelectorAll($"#{PersonalDataConfirmation.ConfirmedField}")).HasAttribute("checked"));
         Assert.Empty(page.QuerySelectorAll(".field__error"));
+    }
+
+    private static async Task<IEnumerable<string?>> WrittenFreelyInAsync(Type screen)
+    {
+        var page = await ScreenPattern.DocumentAsync(screen, Refused(screen, PersonalDataConfirmation.View.Clean, checkedText: false));
+        return page.QuerySelectorAll("form textarea, form input[type='text']").Select(field => field.GetAttribute("name"));
     }
 
     private static Dictionary<string, object?> Refused(Type screen, PersonalDataConfirmation.View found, bool checkedText = true) => screen == typeof(CriterionScreen)

@@ -1,0 +1,29 @@
+using System.Numerics;
+using System.Text.Json;
+
+namespace Core.Agreement.Tests;
+
+/// <summary>The cases of core/tests/fixtures/agreement, each with the answers worked out by hand and why.</summary>
+internal static class KnownAnswers
+{
+    private static readonly Lazy<IReadOnlyList<KnownCase>> Cases = new(Read);
+
+    public static IEnumerable<string> Names => Cases.Value.Select(known => known.Name);
+
+    public static KnownCase Of(string name) => Cases.Value.Single(known => known.Name == name);
+
+    /// <summary>The exact fraction a text such as 2/3 or 4 stands for.</summary>
+    public static Fraction? Exact(string? text)
+    {
+        var parts = text?.Split('/').Select(part => BigInteger.Parse(part, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        return parts is null ? null : Fraction.Of(parts[0], parts.Count == 1 ? BigInteger.One : parts[1]);
+    }
+
+    private static IReadOnlyList<KnownCase> Read()
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "agreement", "known-answers.json"));
+        return JsonSerializer.Deserialize<KnownFile>(text, JsonSerializerOptions.Web)?.Cases ?? throw new InvalidOperationException("The set of known answers is empty.");
+    }
+
+    private sealed record KnownFile(IReadOnlyList<KnownCase> Cases);
+}

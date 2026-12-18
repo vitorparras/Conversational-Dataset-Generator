@@ -5,7 +5,7 @@ internal sealed class DraftArrivals
 {
     private readonly Lock turn = new();
 
-    private readonly RecentPages<long> lastOf = new();
+    private readonly RecentPages<string, long> lastOf = new();
 
     private TaskCompletionSource next = new(TaskCreationOptions.RunContinuationsAsynchronously);
 

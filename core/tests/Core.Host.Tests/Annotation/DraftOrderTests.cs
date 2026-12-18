@@ -304,7 +304,7 @@ public sealed class DraftOrderTests
         order.Follow(Nothing, drafted: false);
         order.Await(new(Page, 2), Nothing);
         order.Await(new(Other, 2), Nothing);
-        foreach (var page in Enumerable.Range(0, RecentPages<long>.Limit - 1))
+        foreach (var page in Enumerable.Range(0, RecentPages<string, long>.Limit - 1))
         {
             order.Await(new(string.Create(CultureInfo.InvariantCulture, $"zqx-mais-{page}"), 1), Nothing);
         }
@@ -321,13 +321,28 @@ public sealed class DraftOrderTests
     {
         _ = order.Take(new(Page, 2), read, Newer, [7]);
         _ = order.Take(new(Other, 2), read, Newer, [8]);
-        foreach (var page in Enumerable.Range(0, RecentPages<long>.Limit - 1))
+        foreach (var page in Enumerable.Range(0, RecentPages<string, long>.Limit - 1))
         {
             _ = order.Take(new(string.Create(CultureInfo.InvariantCulture, $"zqx-mais-{page}"), 1), read, Newer, [9]);
         }
 
         Assert.True(order.Take(new(Other, 1), read, Older, [8]).Late);
         Assert.False(order.Take(new(Page, 1), read, Older, [7]).Late);
+    }
+
+    // What each item was shown by is remembered only for the items shown most lately, so a page that sends ever more items keeps no more of them.
+    [Theory]
+    [InlineData(DraftOrder.ShownLimit - 1, false)]
+    [InlineData(DraftOrder.ShownLimit, true)]
+    public void ItemShownLongestAgoIsForgottenBeyondTheLimit(int others, bool forgotten)
+    {
+        _ = order.Take(new(Page, 2), read, Newer, [7]);
+        _ = order.Take(new(Other, 1), read, Newer, [.. Enumerable.Range(1000, others).Select(item => (long)item)]);
+
+        var taken = order.Take(new(Page, 1), read, Older, [7]);
+
+        Assert.Equal((Newer, true), (taken.Given, taken.Late));
+        Assert.Equal(forgotten ? [7] : [], taken.Seen);
     }
 
     [Fact]

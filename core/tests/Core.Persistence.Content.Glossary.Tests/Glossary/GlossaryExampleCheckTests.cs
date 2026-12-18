@@ -70,16 +70,17 @@ public sealed class GlossaryExampleCheckTests
     }
 
     [DatabaseTheory]
-    [InlineData("3, false, 'person'", "glossary_example_refused")]
-    [InlineData("NULL, true, 'domain'", "glossary_example_refused")]
-    [InlineData("3, false, 'person'", "free_text_confirmed")]
-    [InlineData("NULL, true, 'domain'", "free_text_confirmed")]
-    public async Task DatabaseTakesTheRefusalAndTheConfirmationOnlyOfAPersonAboutADomain(string actorAndKind, string step)
+    [InlineData("3, false, 'person', NULL", "glossary_example_refused")]
+    [InlineData("NULL, true, 'domain', NULL", "glossary_example_refused")]
+    [InlineData("3, false, 'person', NULL", "free_text_confirmed")]
+    [InlineData("NULL, true, 'domain', NULL", "free_text_confirmed")]
+    [InlineData("3, false, 'domain', 'zqx'", "free_text_confirmed")]
+    public async Task DatabaseTakesTheRefusalAndTheConfirmationOnlyOfAPersonAboutADomain(string shape, string step)
     {
         await using var world = await ContentWorld.CreateAsync();
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync(
-            $"INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) VALUES ({actorAndKind}, 1, '{step}', 'administrative_act')"));
+            $"INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, reference, item_id, step, reason) VALUES ({shape}, 1, '{step}', 'administrative_act')"));
 
         Assert.Equal("custody_event_glossary_shape", refused.ConstraintName);
     }

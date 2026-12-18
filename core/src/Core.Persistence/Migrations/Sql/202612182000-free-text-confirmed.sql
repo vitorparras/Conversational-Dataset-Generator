@@ -30,4 +30,5 @@ ALTER TABLE public.custody_event
         AND (step <> 'taxonomy_change_declared' OR coalesce(reference ~ '^(clarified|redefined|removed|split)/[a-z0-9][a-z0-9._-]{0,63}$', false))),
     ADD CONSTRAINT custody_event_glossary_shape CHECK (
         step NOT IN ('glossary_example_refused', 'free_text_confirmed')
-            OR (item_kind = 'domain' AND actor_person_id IS NOT NULL AND reason = 'administrative_act' AND corrects IS NULL));
+            OR (item_kind = 'domain' AND actor_person_id IS NOT NULL AND reason = 'administrative_act' AND corrects IS NULL
+                AND (step <> 'free_text_confirmed' OR reference IS NULL)));

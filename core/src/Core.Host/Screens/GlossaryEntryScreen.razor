@@ -41,20 +41,20 @@
     <p class="field__hint">Escreva sem dado pessoal: quem anota lê este texto.</p>
     <Field Id="@TermField" Caption="Termo" Value="@Draft.Term" Required="true" Autocomplete="off"
            Hint="@(Doubts.Answering is null ? null : "Este termo veio de uma dúvida; o verbete registrado a encerra.")" Error="@ErrorOf(TermField)" Autofocus="@FocusOn(TermField)" />
-    <PersonalDataConfirmation Below="@TermField" Found="Check" />
+    <PersonalDataConfirmation Below="@TermField" Found="Boxed" />
     <Field Id="@MeaningField" Caption="Sentido no domínio" Rows="3" Value="@Draft.Meaning" Required="true" Error="@ErrorOf(MeaningField)" Autofocus="@FocusOn(MeaningField)" />
-    <PersonalDataConfirmation Below="@MeaningField" Found="Check" />
+    <PersonalDataConfirmation Below="@MeaningField" Found="Boxed" />
     <Field Id="@CommonField" Caption="Sentido no uso comum (opcional)" Rows="2" Value="@Draft.CommonMeaning" Hint="Preencha quando o uso comum dá outro sentido ao termo, junto com a distinção."
            Error="@ErrorOf(CommonField)" Autofocus="@FocusOn(CommonField)" />
-    <PersonalDataConfirmation Below="@CommonField" Found="Check" />
+    <PersonalDataConfirmation Below="@CommonField" Found="Boxed" />
     <Field Id="@DistinctionField" Caption="Distinção (opcional)" Rows="2" Value="@Draft.Distinction" Hint="O que separa um sentido do outro."
            Error="@ErrorOf(DistinctionField)" Autofocus="@FocusOn(DistinctionField)" />
-    <PersonalDataConfirmation Below="@DistinctionField" Found="Check" />
+    <PersonalDataConfirmation Below="@DistinctionField" Found="Boxed" />
     <Field Id="@ContextField" Caption="Contexto em que aparece" Rows="2" Value="@Draft.Context" Required="true" Error="@ErrorOf(ContextField)" Autofocus="@FocusOn(ContextField)" />
-    <PersonalDataConfirmation Below="@ContextField" Found="Check" />
+    <PersonalDataConfirmation Below="@ContextField" Found="Boxed" />
     <Field Id="@ExampleField" Caption="Exemplo" Rows="2" Value="@Draft.Example" Required="true" Hint="Escreva um exemplo sintético, nunca um trecho do material."
            Error="@ErrorOf(ExampleField)" Autofocus="@FocusOn(ExampleField)" />
-    <PersonalDataConfirmation Below="@ExampleField" Found="Check" />
+    <PersonalDataConfirmation Below="@ExampleField" Found="Boxed" />
     <Field Id="@ReplacesField" Caption="Substitui (opcional)" Options="ReplacedOptions()" Value="@Draft.Replaces?.ToString(CultureInfo.InvariantCulture)"
            Error="@ErrorOf(ReplacesField)" Autofocus="@FocusOn(ReplacesField)" />
     <WaitNotice Id="verbete-espera" Text="Conferindo o texto e o exemplo e registrando o verbete; não feche a página." />
@@ -155,6 +155,9 @@
     /// <summary>What looks like personal data in the texts, when that is why the form came back.</summary>
     [Parameter]
     public PersonalDataConfirmation.View Check { get; set; } = PersonalDataConfirmation.View.Clean;
+
+    // The box only under what it is about: refused for another reason, the fields say nothing of personal data, and only a confirmation already given goes back.
+    private PersonalDataConfirmation.View Boxed => Refused is Problem.PersonalData || Check.Confirmed ? Check : PersonalDataConfirmation.View.Clean;
 
     /// <summary>Whether the address says an entry has just been recorded.</summary>
     [Parameter]

@@ -88,6 +88,17 @@ public sealed class FreeTextCheckTests
         Assert.Equal((false, false), (again.Allows, again.Confirmed));
     }
 
+    // The two forms give the same characters in a row: only the length of each part tells them apart.
+    [Fact]
+    public async Task ConfirmationIsNotWorthForTheSameWordsMovedFromOneFieldToTheOther()
+    {
+        var shown = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Person), Typed(Seeded, "zqx-livre"));
+
+        var again = await CheckedAsync(Finding(Seeded, OccurrenceKinds.Person), Typed($"{Seeded}{Second}zqx-livre", "", shown.Shown));
+
+        Assert.False(again.Allows);
+    }
+
     [Fact]
     public async Task ConfirmationIsNotWorthForAKindThatWasNotShown()
     {

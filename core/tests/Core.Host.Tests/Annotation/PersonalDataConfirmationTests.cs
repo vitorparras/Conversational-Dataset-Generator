@@ -48,6 +48,33 @@ public sealed class PersonalDataConfirmationTests
     [Theory]
     [InlineData(typeof(CriterionScreen))]
     [InlineData(typeof(GlossaryEntryScreen))]
+    public async Task EveryFieldWrittenFreelyInTheFormIsChecked(Type screen)
+    {
+        var page = await ScreenPattern.DocumentAsync(screen, Refused(screen, PersonalDataConfirmation.View.Clean, checkedText: false));
+
+        var written = page.QuerySelectorAll("form textarea, form input[type='text']").Select(field => field.GetAttribute("name"));
+
+        Assert.Equal(written, screen == typeof(CriterionScreen) ? CriterionScreen.Texts : GlossaryEntryScreen.Texts);
+    }
+
+    // The form came back because the key could not be read: a box with no word of what it is about would ask for a blind confirmation.
+    [Theory]
+    [InlineData(typeof(CriterionScreen), CriterionScreen.ReasonField, CriterionScreen.Problem.NotRecorded)]
+    [InlineData(typeof(GlossaryEntryScreen), GlossaryEntryScreen.ExampleField, GlossaryEntryScreen.Problem.NotRecorded)]
+    public async Task BoxIsNotShownWhenTheFieldDoesNotSayWhatWasFound(Type screen, string field, object problem)
+    {
+        var parameters = Refused(screen, new([new(field, ["nome de pessoa"])], Mark));
+        parameters[nameof(CriterionScreen.Refused)] = problem;
+
+        var page = await ScreenPattern.DocumentAsync(screen, parameters);
+
+        Assert.Empty(page.QuerySelectorAll(".field__error"));
+        Assert.Empty(page.QuerySelectorAll($"[name='{PersonalDataConfirmation.ConfirmedField}'], [name='{PersonalDataConfirmation.ShownField}']"));
+    }
+
+    [Theory]
+    [InlineData(typeof(CriterionScreen))]
+    [InlineData(typeof(GlossaryEntryScreen))]
     public async Task StoppedServiceIsSaidWithNoBoxToConfirm(Type screen)
     {
         var page = await ScreenPattern.DocumentAsync(screen, Refused(screen, PersonalDataConfirmation.View.Clean, checkedText: false));

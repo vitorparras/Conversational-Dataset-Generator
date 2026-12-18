@@ -92,7 +92,7 @@ public sealed class HolderModeTests
 
         Assert.Equal((int)ExitCode.CustodianFailed, exit.Code);
         Assert.Contains("nada foi gravado", exit.Error, StringComparison.Ordinal);
-        Assert.Empty(new[] { "Installation:", "Custody:", "Ingestion:", "Metrics:", "Taxonomy:", NeverPrinted }.Where(key => exit.Error.Contains(key, StringComparison.Ordinal)));
+        Assert.DoesNotContain(new[] { "Installation:", "Custody:", "Ingestion:", "Metrics:", "Taxonomy:", NeverPrinted }, key => exit.Error.Contains(key, StringComparison.Ordinal));
     }
 
     [Fact]

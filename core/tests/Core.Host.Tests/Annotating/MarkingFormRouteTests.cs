@@ -275,6 +275,23 @@ public sealed partial class MarkingFormRouteTests
         Assert.Equal(["zqx-cat-a|zqx-cat-a|zqx-eixo/alto|accepted"], await world.ReadAsync(Rows));
     }
 
+    // The form has no field for the provenance: the one sent goes by the name of the JSON and by the one a field of the form would have.
+    [DatabaseTheory]
+    [InlineData(false, "accepted", "created")]
+    [InlineData(true, "created", "accepted")]
+    public async Task ProvenanceSentByTheFormIsIgnored(bool suggested, string forged, string derived)
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        world.Mechanism = suggested ? SuggestionMechanism.Exercise : world.Mechanism;
+        List<KeyValuePair<string, string>> fields =
+            [.. Marked(OpeningOf(await world.ScreenAsync(world.Item)), ["zqx-cat-a"], "zqx-cat-a"), new("provenance", forged), new("procedencia", forged)];
+
+        var sent = await world.ScreenAsync(world.Item, fields);
+
+        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        Assert.Equal([$"zqx-cat-a|zqx-cat-a|zqx-eixo/alto|{derived}"], await world.ReadAsync(Rows));
+    }
+
     [DatabaseFact]
     public async Task ItemNoLongerAssignedRecordsNothing()
     {

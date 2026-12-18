@@ -25,8 +25,6 @@ public sealed partial class AnnotationScreenRouteTests
 
     private static readonly DateTimeOffset Eight = new(2031, 3, 4, 8, 0, 0, TimeSpan.Zero);
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
     [DatabaseFact]
     public async Task OnlyAnnotationOfTheDomainReachesTheItem()
     {

@@ -94,7 +94,7 @@ public sealed class GlossaryEntriesTests
         var required = await world.ScalarAsync(
             "SELECT attnotnull FROM pg_catalog.pg_attribute WHERE attrelid = 'content.glossary_entry'::regclass AND attname = @column", ("column", column));
 
-        Assert.Equal(true, required);
+        Assert.True((bool)required!);
     }
 
     [DatabaseTheory]
@@ -197,7 +197,7 @@ public sealed class GlossaryEntriesTests
     {
         await using var world = await ContentWorld.CreateAsync();
         await RecordedAsync(world, Second);
-        using var withoutTheLabel = SyntheticCustody.Holding(["mapa-reversao/1/v1"]);
+        using var withoutTheLabel = SyntheticCustody.Holding("mapa-reversao/1/v1");
 
         var stored = (byte[])(await world.InDomainAsync(
             1, "SELECT term || meaning || usage_context || example || common_meaning || distinction || dek_wrapped FROM content.glossary_entry"))!;

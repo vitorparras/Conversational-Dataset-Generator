@@ -65,7 +65,7 @@ public sealed class GlossaryExampleCheckTests
         _ = await RecordAsync(world, "Exemplo zqx inteiro");
 
         Assert.Equal($"domain:1:glossary_example_refused:administrative_act:f:{Curator}", await world.ScalarAsync(Refusals));
-        Assert.Equal(true, await world.ScalarAsync("SELECT occurred_at BETWEEN @start AND clock_timestamp() FROM public.custody_event WHERE step = 'glossary_example_refused'", ("start", start!)));
+        Assert.True((bool)(await world.ScalarAsync("SELECT occurred_at BETWEEN @start AND clock_timestamp() FROM public.custody_event WHERE step = 'glossary_example_refused'", ("start", start!)))!);
         Assert.Equal(0L, await world.ScalarAsync("SELECT count(*) FROM public.custody_event e WHERE e::text ~* 'zqx-(termo|sentido|contexto)|exemplo zqx'"));
     }
 
@@ -199,7 +199,7 @@ public sealed class GlossaryExampleCheckTests
         await using var world = await ContentWorld.CreateAsync();
         _ = await ItemAsync(world, 1);
         _ = await ItemAsync(world, 1);
-        using var without = SyntheticCustody.Holding(["mapa-reversao/1/v1"]);
+        using var without = SyntheticCustody.Holding("mapa-reversao/1/v1");
 
         var refused = await world.GlossaryWith(without).RecordAsync(1, Curator, new GlossaryDraft("t", "s", "c", "ausente zqx"), Token);
 

@@ -45,6 +45,7 @@ internal sealed class ReportedWorld : IAsyncDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
+    [SuppressMessage("Reliability", "CA2000", Justification = "The world goes to the one that is returned, which disposes it.")]
     internal static async Task<ReportedWorld> CreateAsync()
     {
         var people = await AssignmentWorld.CreateAsync();

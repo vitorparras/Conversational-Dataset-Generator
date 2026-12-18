@@ -11,18 +11,20 @@ public sealed class RefusalMinuteTests
     private const string Route = "/lotes/{id:long}";
     private static readonly DateTimeOffset Start = new(2026, 12, 13, 10, 0, 0, TimeSpan.Zero);
 
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
     [Fact]
     public async Task RepeatedRefusalsWithinAMinuteAdmitTheFirstOnly()
     {
         var minute = new RefusalMinute();
-        var first = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start);
+        var first = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start, Token);
         minute.Settle(1, Route, AccessRefusal.NotReached, Start, taken: true);
 
         bool[] admitted =
         [
             first,
-            await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(30)),
-            await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(59)),
+            await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(30), Token),
+            await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(59), Token),
         ];
 
         Assert.Equal([true, false, false], admitted);
@@ -32,10 +34,10 @@ public sealed class RefusalMinuteTests
     public async Task ARefusalAMinuteAfterTheLastAdmittedIsAdmittedAgain()
     {
         var minute = new RefusalMinute();
-        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start);
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start, Token);
         minute.Settle(1, Route, AccessRefusal.NotReached, Start, taken: true);
 
-        var again = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddMinutes(1));
+        var again = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddMinutes(1), Token);
 
         Assert.True(again);
     }
@@ -44,13 +46,13 @@ public sealed class RefusalMinuteTests
     public async Task AnotherPersonRouteOrReasonIsAdmittedWithinTheSameMinute()
     {
         var minute = new RefusalMinute();
-        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start);
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start, Token);
 
         bool[] admitted =
         [
-            await minute.AdmitsAsync(2, Route, AccessRefusal.NotReached, Start),
-            await minute.AdmitsAsync(1, "/esvaziamento", AccessRefusal.NotReached, Start),
-            await minute.AdmitsAsync(1, Route, AccessRefusal.NoAccessDeclared, Start),
+            await minute.AdmitsAsync(2, Route, AccessRefusal.NotReached, Start, Token),
+            await minute.AdmitsAsync(1, "/esvaziamento", AccessRefusal.NotReached, Start, Token),
+            await minute.AdmitsAsync(1, Route, AccessRefusal.NoAccessDeclared, Start, Token),
         ];
 
         Assert.Equal([true, true, true], admitted);
@@ -60,19 +62,19 @@ public sealed class RefusalMinuteTests
     public async Task AMinuteNotTakenAdmitsTheNextRefusalWithinIt()
     {
         var minute = new RefusalMinute();
-        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start);
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start, Token);
 
         minute.Settle(1, Route, AccessRefusal.NotReached, Start, taken: false);
 
-        Assert.True(await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(1)));
+        Assert.True(await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(1), Token));
     }
 
     [Fact]
     public async Task ARefusalWhileTheFirstIsWrittenWaitsAndGoesWhenTheChainDidNotTakeTheFirst()
     {
         var minute = new RefusalMinute();
-        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start);
-        var second = minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(1));
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start, Token);
+        var second = minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(1), Token);
         var decidedBeforeTheFirst = second.IsCompleted;
 
         minute.Settle(1, Route, AccessRefusal.NotReached, Start, taken: false);
@@ -84,8 +86,8 @@ public sealed class RefusalMinuteTests
     public async Task ARefusalWhileTheFirstIsWrittenWaitsAndStaysOutWhenTheChainTookTheFirst()
     {
         var minute = new RefusalMinute();
-        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start);
-        var second = minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(1));
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start, Token);
+        var second = minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(1), Token);
         var decidedBeforeTheFirst = second.IsCompleted;
 
         minute.Settle(1, Route, AccessRefusal.NotReached, Start, taken: true);
@@ -97,9 +99,9 @@ public sealed class RefusalMinuteTests
     public async Task OfTwoRefusalsWaitingOnAFirstNotTakenOnlyOneGoes()
     {
         var minute = new RefusalMinute();
-        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start);
-        var second = minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(1));
-        var third = minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(2));
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start, Token);
+        var second = minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(1), Token);
+        var third = minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(2), Token);
 
         minute.Settle(1, Route, AccessRefusal.NotReached, Start, taken: false);
         _ = await Task.WhenAny(second, third);
@@ -113,21 +115,21 @@ public sealed class RefusalMinuteTests
     public async Task SettlingAnOlderMinuteKeepsTheOneAdmittedAfterIt()
     {
         var minute = new RefusalMinute();
-        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start);
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start, Token);
         minute.Settle(1, Route, AccessRefusal.NotReached, Start, taken: true);
-        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddMinutes(1));
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddMinutes(1), Token);
         minute.Settle(1, Route, AccessRefusal.NotReached, Start.AddMinutes(1), taken: true);
 
         minute.Settle(1, Route, AccessRefusal.NotReached, Start, taken: false);
 
-        Assert.False(await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddMinutes(1).AddSeconds(1)));
+        Assert.False(await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddMinutes(1).AddSeconds(1), Token));
     }
 
     [Fact]
     public async Task ARefusalThatGivesUpWaitingStaysOutAndLeavesTheMinuteToTheNext()
     {
         var minute = new RefusalMinute();
-        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start);
+        _ = await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start, Token);
         using var deadline = new CancellationTokenSource();
         var second = minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(1), deadline.Token);
         var decidedBeforeTheDeadline = second.IsCompleted;
@@ -136,6 +138,6 @@ public sealed class RefusalMinuteTests
         var gaveUp = await second;
         minute.Settle(1, Route, AccessRefusal.NotReached, Start, taken: false);
 
-        Assert.Equal((false, false, true), (decidedBeforeTheDeadline, gaveUp, await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(2))));
+        Assert.Equal((false, false, true), (decidedBeforeTheDeadline, gaveUp, await minute.AdmitsAsync(1, Route, AccessRefusal.NotReached, Start.AddSeconds(2), Token)));
     }
 }

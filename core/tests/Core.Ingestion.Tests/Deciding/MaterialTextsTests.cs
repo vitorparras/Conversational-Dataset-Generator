@@ -82,9 +82,9 @@ public sealed class MaterialTextsTests
     [Fact]
     public void EachMessageAndTheCommentGoWithTheirAuthorAndADocumentWithNone()
     {
-        var conversation = Found.Accepted(MaterialForm.Conversation, [Units.Message("ZQXUM", "ZQXAUTORA", 0), Units.Message("ZQXDOIS", "ZQXOUTRA", 10)]);
-        var comment = Found.Accepted(MaterialForm.Comment, [Units.Message("ZQXCOMENTARIO", "ZQXAUTORA", null)]);
-        var document = Found.Accepted(MaterialForm.Document, [Units.Plain("ZQXSECAO")]);
+        var conversation = Found.Accepted(MaterialForm.Conversation, Units.Message("ZQXUM", "ZQXAUTORA", 0), Units.Message("ZQXDOIS", "ZQXOUTRA", 10));
+        var comment = Found.Accepted(MaterialForm.Comment, Units.Message("ZQXCOMENTARIO", "ZQXAUTORA", null));
+        var document = Found.Accepted(MaterialForm.Document, Units.Plain("ZQXSECAO"));
 
         Assert.Equal(["ZQXAUTORA", "ZQXOUTRA"], MaterialTexts.AuthorsOf(conversation));
         Assert.Equal(["ZQXAUTORA"], MaterialTexts.AuthorsOf(comment));

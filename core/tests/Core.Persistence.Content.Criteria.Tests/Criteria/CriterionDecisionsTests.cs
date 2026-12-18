@@ -87,7 +87,7 @@ public sealed class CriterionDecisionsTests
         var required = await world.ScalarAsync(
             "SELECT attnotnull FROM pg_catalog.pg_attribute WHERE attrelid = 'content.criterion_decision'::regclass AND attname = @column", ("column", column));
 
-        Assert.Equal(true, required);
+        Assert.True((bool)required!);
     }
 
     [DatabaseFact]
@@ -251,7 +251,7 @@ public sealed class CriterionDecisionsTests
     {
         await using var world = await ContentWorld.CreateAsync();
         await RecordedAsync(world, First);
-        using var withoutTheLabel = SyntheticCustody.Holding(["mapa-reversao/1/v1"]);
+        using var withoutTheLabel = SyntheticCustody.Holding("mapa-reversao/1/v1");
 
         var stored = (byte[])(await world.InDomainAsync(1, "SELECT question || decision || rationale || dek_wrapped FROM content.criterion_decision"))!;
         var closed = await new CriterionDecisions(world.DataSource, withoutTheLabel.Content).ReadAsync(world.Actor, 1, at: null, Token);

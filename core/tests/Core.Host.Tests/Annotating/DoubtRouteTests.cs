@@ -170,7 +170,7 @@ public sealed partial class DoubtRouteTests
         var fields = Chosen(await ListedAsync(world, items[0]), $"{items[0]}:0");
 
         var curating = await world.GlossaryScreenAsync(items[0], fields, curator);
-        world.Key.Before = () => world.RemoveAssignmentAsync(items[0]);
+        world.Key.Before(() => world.RemoveAssignmentAsync(items[0]));
         var takenMeanwhile = await world.GlossaryScreenAsync(items[0], fields);
         var taken = await world.GlossaryScreenAsync(items[0], fields);
 
@@ -224,11 +224,11 @@ public sealed partial class DoubtRouteTests
     }
 
     /// <summary>Acts right before the reading of the key given: the glossary makes the first, the opening of the item the second and the recording the third.</summary>
-    private static void BeforeTheKey(MarkingWorld world, int reading, Func<Task> act) => world.Key.Before = reading == 1 ? act : () =>
+    private static void BeforeTheKey(MarkingWorld world, int reading, Func<Task> act) => world.Key.Before(reading == 1 ? act : () =>
     {
         BeforeTheKey(world, reading - 1, act);
         return Task.CompletedTask;
-    };
+    });
 
     private static async Task<IReadOnlyList<GlossaryDoubt>> OpenAsync(MarkingWorld world)
     {

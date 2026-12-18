@@ -158,7 +158,7 @@ public sealed class ItemReportsRefusalTests
         await using var world = await ReportedWorld.CreateAsync();
         _ = await world.ReportAsync(Two);
         var before = await world.EverythingAsync();
-        using var withoutTheLabel = SyntheticCustody.Holding(["mapa-reversao/1/v1"]);
+        using var withoutTheLabel = SyntheticCustody.Holding("mapa-reversao/1/v1");
 
         var outcome = await world.Items.DecideAsync(
             ReplacementOver(world.People.Content.DataSource, withoutTheLabel.Content), new ItemDecision(world.People.Curator, 1, world.Item, [Confirmed(Marker, 1)]), Token);

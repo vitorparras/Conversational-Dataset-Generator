@@ -61,8 +61,8 @@ public sealed class ReadingRefusedByTheDatabaseTests
 
     private static MaterialReader Reader(ContentWorld world) => new(world.DataSource, world.Content);
 
-    private static Task RefuseReadingsAsync(ContentWorld world, string trigger, string condition, string code) =>
-        world.AsSuperuserAsync(
+    private static async Task RefuseReadingsAsync(ContentWorld world, string trigger, string condition, string code) =>
+        _ = await world.AsSuperuserAsync(
             "CREATE FUNCTION public.zqx_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
             + $"BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '{code}'; END $f$; "
             + $"{trigger} FOR EACH ROW WHEN (NEW.step = 'pseudonymized_text_read' AND {condition}) EXECUTE FUNCTION public.zqx_refuses()");

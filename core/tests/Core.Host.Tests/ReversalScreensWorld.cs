@@ -283,7 +283,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     internal void LoseTheKey() => key.Lost = true;
 
     /// <summary>Does the act once, the next time the key is read, which on the screen of an item is after the gate and the facts let the person through and before the text is read.</summary>
-    internal void BeforeTheNextKey(Func<Task> act) => key.Before = act;
+    internal void BeforeTheNextKey(Func<Task> act) => key.Before(act);
 
     private static long Parsed(string id) => long.Parse(id, NumberStyles.None, CultureInfo.InvariantCulture);
 
@@ -303,10 +303,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
 
         internal bool Lost { get; set; }
 
-        internal Func<Task>? Before
-        {
-            set => before = value;
-        }
+        internal void Before(Func<Task> act) => before = act;
 
         public async Task<MasterKeyReading> ReadAsync(CancellationToken cancellationToken)
         {

@@ -69,7 +69,7 @@ internal sealed class BrowserTab : IAsyncDisposable
     public async Task RunAndWaitForTheDropAsync(Func<Task> act)
     {
         var dropped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Page.RequestFailed += (_, request) =>
+        Page.RequestFailed += (sender, request) =>
         {
             if (request.Method == "PUT")
             {

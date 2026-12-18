@@ -30,7 +30,7 @@ public sealed class DeniedByDefaultWalkTests
         }
 
         Assert.NotEmpty(asked);
-        Assert.Empty(asked.Where(answer => answer.Status != 404));
+        Assert.DoesNotContain(asked, answer => answer.Status != 404);
         Assert.Equal(
             walked.Select(route => CustodyEvent.AccessRefused(person, CustodyReason.RouteNotReached, route.Pattern).Reference).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal),
             (await world.RefusalEventsAsync()).Select(refusal => refusal.Split('|')[^1]).Order(StringComparer.Ordinal));

@@ -41,7 +41,7 @@ public sealed class MarkingFormTests
             ["Definição zqx a.", "Definição zqx a1. Subcategoria de Categoria ZQX A.", "Definição zqx b."],
             Boxes(page).Select(box => page.GetElementById(box.GetAttribute("aria-describedby")!)!.TextContent));
         Assert.Equal(2, page.QuerySelectorAll("details").Length);
-        Assert.All(new[] { "exemplo zqx um", "exemplo zqx dois" }, example => Assert.Contains(example, page.Body!.TextContent, StringComparison.Ordinal));
+        Assert.All(["exemplo zqx um", "exemplo zqx dois"], example => Assert.Contains(example, page.Body!.TextContent, StringComparison.Ordinal));
     }
 
     [Fact]

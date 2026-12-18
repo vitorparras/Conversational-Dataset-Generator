@@ -32,7 +32,7 @@ public sealed class TaxonomyScreenTests
         Assert.Matches("<p class=\"status\">Versão ensaio-1, vigente desde <time [^>]+>02/12/2026\u00A0às\u00A001:30\u00A0UTC</time></p>", page);
         Assert.All(page.Split("<a ")[1..], link => Assert.StartsWith("href=\"#", link, StringComparison.Ordinal));
         Assert.All(
-            new[] { "method=\"post\"", "data-draft", "<textarea", "<select", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
+            ["method=\"post\"", "data-draft", "<textarea", "<select", "contenteditable"], edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
         Assert.StartsWith(" class=\"filter\" method=\"get\" action=\"/taxonomia\"", Assert.Single(page.Split("<form")[1..]), StringComparison.Ordinal);
         Assert.Contains($" name=\"{CriteriaList.ReplacedKey}\"", Assert.Single(page.Split("<input")[1..]), StringComparison.Ordinal);
         Assert.Contains(">Mostrar</button>", Assert.Single(page.Split("<button")[1..]), StringComparison.Ordinal);
@@ -87,9 +87,14 @@ public sealed class TaxonomyScreenTests
         var forms = page.Split("<form")[1..];
         Assert.Equal(3, forms.Length);
         Assert.StartsWith(" class=\"filter\" role=\"search\" method=\"post\" action=\"/taxonomia#glossario\"", Assert.Single(forms, form => form.Contains("method=\"post\"", StringComparison.Ordinal)), StringComparison.Ordinal);
-        Assert.Equal(["buscar", "mostrar", "mostrar"], page.Split("<button")[1..].Select(button => button.Contains(">Buscar</button>", StringComparison.Ordinal) ? "buscar" : button.Contains(">Mostrar</button>", StringComparison.Ordinal) ? "mostrar" : "outro").Order(StringComparer.Ordinal));
+        Assert.Equal(["buscar", "mostrar", "mostrar"], page.Split("<button")[1..].Select(button => button switch
+        {
+            _ when button.Contains(">Buscar</button>", StringComparison.Ordinal) => "buscar",
+            _ when button.Contains(">Mostrar</button>", StringComparison.Ordinal) => "mostrar",
+            _ => "outro",
+        }).Order(StringComparer.Ordinal));
         Assert.All(page.Split("<a ")[1..], link => Assert.StartsWith("href=\"#", link, StringComparison.Ordinal));
-        Assert.All(new[] { "data-draft", "<textarea", "<select", "contenteditable" }, edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
+        Assert.All(["data-draft", "<textarea", "<select", "contenteditable"], edit => Assert.DoesNotContain(edit, page, StringComparison.Ordinal));
     }
 
     [Theory]

@@ -362,7 +362,7 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await using var tab = await OpenAsync();
         var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var named = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        tab.Page.Request += (_, request) => _ = request.IsNavigationRequest && asked.TrySetResult();
+        tab.Page.Request += (sender, request) => _ = request.IsNavigationRequest && asked.TrySetResult();
         await tab.Page.RouteAsync("**/rascunho", async route =>
         {
             await asked.Task;

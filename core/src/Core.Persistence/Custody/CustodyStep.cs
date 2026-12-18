@@ -223,4 +223,7 @@ public enum CustodyStep
 
     /// <summary>A new version of the taxonomy declared what became of a category: by the system, about the domain, with the kind of the change and the category as the reference.</summary>
     TaxonomyChangeDeclared,
+
+    /// <summary>Who curates confirmed that what looked like personal data in the text of an entry of the glossary or of a criterion is not: the item is the domain, and nothing says which text.</summary>
+    FreeTextConfirmed,
 }

@@ -26,7 +26,7 @@ public static class KappaMeasure
         return
         [
             .. people.SelectMany((first, index) => people.Skip(index + 1).Select(second => Between(measured, first, second)))
-                .Where(kappa => kappa.Observed.Items + kappa.ChosenAgainstTied > 0),
+                .Where(kappa => kappa.Observed.Items + kappa.ChosenAgainstTied > 0)
         ];
     }
 

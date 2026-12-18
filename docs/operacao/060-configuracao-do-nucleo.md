@@ -152,7 +152,14 @@ criado com o núcleo no ar fica sem taxonomia até a partida seguinte. O `migrat
 criar domínio ([027](027-criar-dominio.md)) sim. `GET /taxonomy`, com sessão de uma das quatro
 funções que têm domínio, devolve a taxonomia do domínio da sessão como a partida a carregou:
 domínio, arquivo, resumo, versão, categorias, eixos e motivos, com identificador e rótulo em cada
-categoria, eixo, valor de eixo e motivo; sem taxonomia carregada, 404.
+categoria, eixo, valor de eixo e motivo, e as mudanças declaradas; sem taxonomia carregada, 404.
+
+Num domínio com anotação, a versão nova da taxonomia só sobe com as mudanças das categorias
+declaradas no arquivo ([064](064-arquivo-da-taxonomia.md)). Se a última versão gravada ainda não tem
+o resumo das categorias, a partida pede subir uma vez com o arquivo dela. **Limite:** o arquivo
+anterior à #1396, sem rótulo em eixo, valor ou motivo, já não é lido, e com os rótulos ele deixa de
+ser o mesmo arquivo. O domínio que tem anotação e cuja última versão gravada é de um arquivo assim
+não sobe versão nova, e nenhum arquivo resolve: a saída exige decisão de quem mantém a ferramenta.
 
 `Ingestion:MaxBytes` é opcional e vale 10485760 (10 MiB): o maior arquivo, em bytes, que uma
 submissão aceita. Um arquivo maior é registrado como rejeitado (413) sem ser lido além do limite;

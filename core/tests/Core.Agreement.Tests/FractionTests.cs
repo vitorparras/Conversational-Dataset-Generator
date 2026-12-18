@@ -12,6 +12,9 @@ public sealed class FractionTests
     public void QuotientIsExact() => Assert.Equal(Fraction.Of(2, 9), Fraction.Of(2, 3).DividedBy(3));
 
     [Fact]
+    public void ProductIsExact() => Assert.Equal(Fraction.Of(3, 2), Fraction.Of(1, 4).Times(6));
+
+    [Fact]
     public void DifferenceIsExact() => Assert.Equal(Fraction.Of(-1, 6), Fraction.Of(1, 3).Minus(Fraction.Of(1, 2)));
 
     [Fact]

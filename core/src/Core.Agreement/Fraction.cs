@@ -28,6 +28,8 @@ public sealed record Fraction
 
     public Fraction Minus(Fraction other) => Of((Numerator * other.Denominator) - (other.Numerator * Denominator), Denominator * other.Denominator);
 
+    public Fraction Times(BigInteger factor) => Of(Numerator * factor, Denominator);
+
     public Fraction DividedBy(BigInteger divisor) => Of(Numerator, Denominator * divisor);
 
     /// <summary>The quotient by a positive fraction.</summary>

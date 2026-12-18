@@ -13,6 +13,9 @@ internal static class PairCredit
     public static Fraction Overlap(ReadingPair pair) =>
         Fraction.Of(pair.First.Categories.Intersect(pair.Second.Categories).Count(), pair.First.Categories.Union(pair.Second.Categories).Count());
 
+    /// <summary>One less the disagreement observed over the one of chance; none when chance alone gives no disagreement.</summary>
+    public static Fraction? Corrected(Fraction observed, Fraction chance) => chance.Numerator.IsZero ? null : Full.Minus(observed.DividedBy(chance));
+
     /// <summary>The mean of the pairs of an item; a pair without a credit is no pair to compare.</summary>
     public static Fraction Mean(IReadOnlyList<ItemReading> item, Func<ReadingPair, Fraction?> credit)
     {

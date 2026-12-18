@@ -172,11 +172,11 @@ internal sealed class ReversalCase : IAsyncDisposable
     }
 
     /// <summary>A request of the person of the curation of the host over a new item, asked as the screen asks it, for the second person to decide.</summary>
-    public async Task<(long Request, long Item, string Marker)> AskedAsync()
+    public async Task<(long Request, long Item, string Marker)> AskedAsync(string reason = "zqx-motivo-sintetico", string use = "zqx-uso-sintetico")
     {
         var (item, marker) = await ItemAsync();
         using var access = await Host.Services.GetRequiredService<ReversalDesk>().OpenAsync(CancellationToken.None) ?? throw new InvalidOperationException("The key was not read.");
-        var draft = new ReversalRequestDraft { Item = item.ToString(CultureInfo.InvariantCulture), Marker = marker, Term = "30", Reason = "zqx-motivo-sintetico", Use = "zqx-uso-sintetico" };
+        var draft = new ReversalRequestDraft { Item = item.ToString(CultureInfo.InvariantCulture), Marker = marker, Term = "30", Reason = reason, Use = use };
         var asked = await access.Requests.AskAsync(1, Host.CuratorId, draft, CancellationToken.None);
         return (asked.Id ?? throw new InvalidOperationException($"The request ended in {asked.Outcome}."), item, marker);
     }

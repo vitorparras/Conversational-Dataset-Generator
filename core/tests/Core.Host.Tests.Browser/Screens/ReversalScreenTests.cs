@@ -166,7 +166,9 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
     [InlineData("Dark")]
     public async Task AuthorizeAndDeclineFitTheFirstFoldOfANotebook(string mode)
     {
-        var (asked, _, _) = await reversal.Case.AskedAsync();
+        // Two lines each, as a real request has: with one line the buttons fit even with the block of who asked above them.
+        var twoLines = string.Join(' ', Enumerable.Repeat("zqx", 45));
+        var (asked, _, _) = await reversal.Case.AskedAsync(twoLines, twoLines);
         await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Second, $"/reversao/autorizar/{asked}");
         await MediaMode.Named(mode).ApplyAsync(tab.Page);
         await tab.Page.SetViewportSizeAsync(1366, 768);
@@ -178,6 +180,7 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
         var ends = await tab.Page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('#autorizar, #recusar')].map(shown => shown.getBoundingClientRect().bottom)");
         Assert.Equal(2, ends.Length);
         Assert.All(ends, end => Assert.InRange(end, 1, 768));
+        await CaptureAsync(tab.Page, "reversao-decisao-duas-linhas");
     }
 
     [Theory]

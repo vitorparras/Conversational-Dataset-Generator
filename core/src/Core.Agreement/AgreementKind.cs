@@ -14,4 +14,7 @@ public enum AgreementKind
 
     /// <summary>The value along one dimension.</summary>
     Dimension,
+
+    /// <summary>The limits of the stretch marked.</summary>
+    Boundary,
 }

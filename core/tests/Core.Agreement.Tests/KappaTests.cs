@@ -32,6 +32,7 @@ public sealed class KappaTests
     [InlineData(AgreementKind.SetTotal)]
     [InlineData(AgreementKind.SetPartial)]
     [InlineData(AgreementKind.Dimension)]
+    [InlineData(AgreementKind.Boundary)]
     public void WhatIsNotThePrincipalIsRefusedWithTheReason(AgreementKind kind)
     {
         ItemReading[] readings = [Readings.Of(1, "P1", "a"), Readings.Of(1, "P2", "a")];

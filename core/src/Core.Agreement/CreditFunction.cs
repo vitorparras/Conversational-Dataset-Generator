@@ -8,4 +8,7 @@ public enum CreditFunction
 
     /// <summary>The categories both marked over the categories either marked.</summary>
     Jaccard,
+
+    /// <summary>One when both limits are within the tolerance told beside the result, zero otherwise.</summary>
+    WithinTolerance,
 }

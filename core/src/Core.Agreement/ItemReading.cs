@@ -13,4 +13,7 @@ public sealed record ItemReading(long? Item, string Person, IReadOnlyList<string
 {
     /// <summary>The value given along each dimension, both in codes; the dimension with no value is absent.</summary>
     public IReadOnlyDictionary<string, string> Dimensions { get; init; } = ReadOnlyDictionary<string, string>.Empty;
+
+    /// <summary>The stretch marked; none when the annotation is of the whole item.</summary>
+    public ReadingSpan? Span { get; init; }
 }

@@ -3,8 +3,10 @@
 > Descrição. 2026-11-04.
 > Estado no código: a N1 lista o que cada pessoa tem a anotar (#619); a N2 lê o item (#126) e grava
 > a anotação pelo formulário (#127, #1388), com o rascunho do que ainda não foi gravado (#128), para
-> o item ou o material inteiro, com o escopo da leitura (#129) e os trechos de apoio (#130), e
-> relata dado pessoal (#131); as rotas estão em `core/src/Core.Host/Endpoints/`.
+> o item ou o material inteiro, com o escopo da leitura (#129) e os trechos de apoio (#130),
+> relata dado pessoal (#131) e consulta o glossário (#132) e os critérios (#133); a B1 e a B2 não
+> existem ([fase 8](../roadmap/008-concordancia.md)). As rotas estão em
+> `core/src/Core.Host/Endpoints/`.
 
 Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de teclado são da
 [0010](../decisoes/0010-tecnologia-da-interface.md); os padrões comuns, da

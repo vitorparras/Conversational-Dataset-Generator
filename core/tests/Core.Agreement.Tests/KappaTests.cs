@@ -6,13 +6,24 @@ public sealed class KappaTests
     [Fact]
     public void KappaComesWithWhatItHides()
     {
-        var kappa = Between(Readings.Of(1, "P1", "a"), Readings.Of(1, "P2", "a"), Readings.Of(2, "P1", "a"), Readings.Of(2, "P2", "b"));
+        var kappa = Between(Readings.Of(1, "P1", "a"), Readings.Of(1, "P2", "b"), Readings.Of(2, "P1", "a"), Readings.Of(2, "P2", "a"));
 
         Assert.Equal(
-            (Fraction.Of(0, 1), Fraction.Of(1, 2), Fraction.Of(1, 2), 2, "P1", "P2"),
-            (kappa.Value, kappa.Chance, kappa.Observed.Value, kappa.Observed.Items, kappa.First.Person, kappa.Second.Person));
+            (Fraction.Of(0, 1), Fraction.Of(1, 2), Fraction.Of(1, 2), 2, Fraction.Of(3, 4), "P1", "P2"),
+            (kappa.Value, kappa.Chance, kappa.Observed.Value, kappa.Observed.Items, kappa.Concentration, kappa.First.Person, kappa.Second.Person));
         Assert.Equal([new CategoryUse("a", 2)], kappa.First.Categories);
         Assert.Equal([new CategoryUse("a", 1), new CategoryUse("b", 1)], kappa.Second.Categories);
+    }
+
+    [Fact]
+    public void ConventionAndBaseOfTheCampaignTravelWithTheResult()
+    {
+        var kappa = Between(Readings.Of(1, "P1", "a"), Readings.Of(1, "P2", "a"), Readings.Of(2, "P1", "a"));
+
+        Assert.Equal(
+            (new AgreementConvention(AgreementKind.Principal, CreditFunction.Equality, ItemCredit.MeanOfPairs),
+                new AgreementBase(ReplicatedCounting.Once, Items: 1, SingleReading: 1, Undecided: 0, Replicated: 0, WholeMaterial: 0)),
+            (kappa.Observed.Convention, kappa.Base));
     }
 
     [Theory]
@@ -69,6 +80,14 @@ public sealed class KappaTests
     }
 
     [Fact]
+    public void PositiveCoefficientCarriesNoCaution()
+    {
+        var kappa = Between(Readings.Of(1, "P1", "a"), Readings.Of(1, "P2", "a"), Readings.Of(2, "P1", "b"), Readings.Of(2, "P2", "b"));
+
+        Assert.Equal((Fraction.Of(1, 1), null), (kappa.Value, kappa.Caution));
+    }
+
+    [Fact]
     public void ChanceThatExplainsEverythingLeavesNoValue()
     {
         var kappa = Between(Readings.Of(1, "P1", "a"), Readings.Of(1, "P2", "a"));
@@ -92,6 +111,16 @@ public sealed class KappaTests
         var pairs = KappaMeasure.OfEachPair(readings, ReplicatedCounting.Once);
 
         Assert.Equal([("P1", "P2", 1), ("P2", "P3", 1)], pairs.Select(kappa => (kappa.First.Person, kappa.Second.Person, kappa.Observed.Items)));
+    }
+
+    [Fact]
+    public void PairWithOnlyChosenAgainstTiedIsStillTold()
+    {
+        ItemReading[] readings = [Readings.Of(1, "P1", "a"), Readings.Of(1, "P2", "a") with { PrincipalDerived = true }];
+
+        var kappa = Assert.Single(KappaMeasure.OfEachPair(readings, ReplicatedCounting.Once));
+
+        Assert.Equal((0, 1), (kappa.Observed.Items, kappa.ChosenAgainstTied));
     }
 
     /// <summary>Asked with the people out of order, which changes nothing.</summary>

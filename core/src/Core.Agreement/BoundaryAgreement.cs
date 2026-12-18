@@ -1,7 +1,7 @@
 namespace Core.Agreement;
 
 /// <summary>The agreement on the stretch marked, whatever the category given to it.</summary>
-/// <param name="Base">The items measured and the ones left out; those that lost a span and were left with a single one are in it, and not in the agreement.</param>
+/// <param name="Base">The items measured and the ones left out; those left with fewer than two spans that still describe the text are in it, and not in the agreement.</param>
 /// <param name="Tolerance">How many code points apart each limit may be and still agree.</param>
 /// <param name="Observed">The agreement among the spans that still describe the text.</param>
 /// <param name="Stale">The annotations of the base left out, for a span whose text changed.</param>

@@ -69,6 +69,24 @@ public sealed class BoundaryAgreementTests
         Assert.Equal((1, 1, Fraction.Of(1, 1)), (measured.Observed.Items, measured.Stale, measured.Observed.Value));
     }
 
+    [Fact]
+    public void StaleSpanOfAnItemOutOfTheBaseIsNotCounted()
+    {
+        var measured = Measure(Stale(1, "P1", 10, 20));
+
+        Assert.Equal((0, 1, 0), (measured.Base.Items, measured.Base.SingleReading, measured.Stale));
+    }
+
+    [Theory]
+    [InlineData(20, 1)]
+    [InlineData(21, 0)]
+    public void ToleranceOfZeroAsksForTheSameLimits(int end, int credit)
+    {
+        var measured = BoundaryMeasure.Of([Marked(1, "P1", 10, 20), Marked(1, "P2", 10, end)], ReplicatedCounting.Once, tolerance: 0);
+
+        Assert.Equal((0, Fraction.Of(credit, 1)), (measured.Tolerance, measured.Observed.Value));
+    }
+
     [Theory]
     [InlineData(-1, 5)]
     [InlineData(5, 5)]

@@ -6,11 +6,17 @@ namespace Core.Host.Marking;
 /// <typeparam name="TKey">What names a page.</typeparam>
 /// <typeparam name="T">What a page says.</typeparam>
 /// <param name="limit">How many pages are kept.</param>
-internal sealed class RecentPages<TKey, T>(int limit = RecentPages<TKey, T>.Limit)
+internal sealed class RecentPages<TKey, T>(int limit)
     where TKey : notnull
 {
     /// <summary>How many pages are kept unless told otherwise, as many as the forms a person keeps open.</summary>
     internal const int Limit = 100;
+
+    /// <summary>Keeps as many pages as the forms a person keeps open.</summary>
+    internal RecentPages()
+        : this(Limit)
+    {
+    }
 
     private readonly Dictionary<TKey, (T Said, long Turn)> of = [];
 

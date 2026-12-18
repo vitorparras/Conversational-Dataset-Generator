@@ -5,18 +5,23 @@ namespace Core.Host.Marking;
 /// <summary>What each page said last of its sendings, kept for the pages that said something most lately, up to a limit: the one silent for longest is forgotten first.</summary>
 /// <typeparam name="TKey">What names a page.</typeparam>
 /// <typeparam name="T">What a page says.</typeparam>
-/// <param name="limit">How many pages are kept.</param>
-internal sealed class RecentPages<TKey, T>(int limit)
+internal sealed class RecentPages<TKey, T>
     where TKey : notnull
 {
     /// <summary>How many pages are kept unless told otherwise, as many as the forms a person keeps open.</summary>
     internal const int Limit = 100;
+
+    private readonly int limit;
 
     /// <summary>Keeps as many pages as the forms a person keeps open.</summary>
     internal RecentPages()
         : this(Limit)
     {
     }
+
+    /// <summary>Keeps as many pages as the limit given.</summary>
+    /// <param name="limit">How many pages are kept.</param>
+    internal RecentPages(int limit) => this.limit = limit;
 
     private readonly Dictionary<TKey, (T Said, long Turn)> of = [];
 
